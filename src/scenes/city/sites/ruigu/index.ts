@@ -14,9 +14,11 @@ const hills = (x: number, z: number) => x > 7400 || z < -6400, g0: Ground = { h:
 const OPEN = new Set(['shengdao', 'zhongshan', 'dongyi', 'xiyi', 'xier', 'nanyi', 'w1', 'w3', 'd_417', 'xiangling', 'fuji', 'swroad']), place = within(LOTS.map(q => [q.id, q.p]));
 /** 切分的范围：比完全归规划管的地方再大一圈，西边和落叶城的交界是一条直线 */
 const REGION = LAND.map(([x, z]) => { const l = Math.hypot(x - 500, z - 1500); return [x + (x - 500) / l * 480, z + (z - 1500) / l * 480] as [number, number]; });
+/** 引擎自动切出来的街，按中点的分区决定画不画。这三条的中点落在手工场地里，不处理的话整条街都会丢掉，只剩一条空地。中点按周围的分区算，街在场地边上断开 */
+const KNOTS: [number, number][] = [[1587.5, -736.5], [-4043.5, 2484.5], [-1758.5, -2137]];
 const open = (): Site => ({
   center: [600, -600], weight, ground, plain: (x, z) => hills(x, z) ? (eastGround(x, z, g0), g0.h) : plain(x, z), river: (x, z) => hills(x, z) ? 1e4 : riverD(x, z), creek: (x, z) => hills(x, z) ? 1e4 : creekD(x, z), region: REGION, lines: LINES, split: () => slices().reduce(cutBy, [{ p: REGION, e: REGION.map(() => 0) }]),
-  zone: (x, z) => zoneAt(x, z, place(x, z)), dense: denseAt, wild: wildAt, turf: turfAt, ruin: ruinAt, worn: (x, z) => clamp(.42 + .3 * wildAt(x, z)),
+  zone: (x, z) => zoneAt(x, z, KNOTS.some(q => Math.hypot(x - q[0], z - q[1]) < 3) ? undefined : place(x, z)), dense: denseAt, wild: wildAt, turf: turfAt, ruin: ruinAt, worn: (x, z) => clamp(.42 + .3 * wildAt(x, z)),
   // 引擎问街道时会给 240 米的外扩，那是给高架用的；这里的铁路和公路只要让开几十米
   keepOut: (x, z, m) => hills(x, z) || linkAt(x, z) < 12 + Math.min(m, 24),
   sizes: { [Z.Urban]: [3.4e5, 1.5e4], [Z.OldRes]: [3.2e5, 1.15e4], [Z.Estate]: [4e5, 3e4], [Z.Industry]: [4.4e5, 4.6e4], [Z.Village]: [6e5, 2.2e4], [Z.Place]: [3.4e5, 1.6e4] },

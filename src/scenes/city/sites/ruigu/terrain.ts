@@ -33,7 +33,7 @@ const hash2 = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311
 export function ground(x: number, z: number, g: Ground): void {
   const o = outAt(x, z); let h = level(x, z, base(x, z)); const n = wn(x, z, 260, 44), w = wildAt(x, z); g.water = -Infinity;
   // 城里露出来的地是长了草的院子和空地；越往城缘树越多，城外一两百米就是林子
-  if (o < -40) { const e = smooth(-480, -170, o + 80 * n); g.veg = Math.max(.12 + .3 * w * smooth(-.1, .5, n), e * (.5 + .5 * smooth(-.4, .1, wn(x, z, 130, 48)))); g.surf = n > .22 ? Surf.Grass : Surf.DryGrass; g.surfW = mix(.8, .1, e); }
+  if (o < -40) { const e = smooth(-480, -170, o + 80 * n); g.veg = Math.max(.12 + .3 * w * smooth(-.1, .5, n), e * (.5 + .5 * smooth(-.4, .1, wn(x, z, 130, 48)))); g.surf = Surf.DryGrass; g.surfW = mix(.72 + .2 * n, .1, e); /* 城里不用青草：从楼缝里露出来会亮得刺眼 */ }
   else { g.veg = clamp(.72 + .4 * smooth(-60, 60, o + 60 * n + 60 * wn(x, z, 900, 45))); g.surf = Surf.Auto; g.surfW = 0; const f = smooth(.12, .34, wn(x, z, 620, 46)) * smooth(40, 200, o) * (1 - smooth(700, 1500, o)); if (f > 0) fields(x, z, f, g); }
   const l = inLot(x, z); if (l > 0) g.veg = mix(g.veg, .14, l);
   const r = riverAt(x, z), c = creekAt(x, z);
