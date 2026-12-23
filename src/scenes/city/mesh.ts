@@ -21,8 +21,14 @@ export class Mesh {
   n = 0; ni = 0; private P: Float32Array[] = []; private A: Att[] = []; private I: Uint32Array[] = []; private p!: Float32Array; private t!: Att; private x!: Uint32Array;
   // 当前局部坐标系：原点 + 三个基向量（s 沿建筑长边，y 向上，t 沿短边）
   private o = [0, 0, 0]; private X = [1, 0, 0]; private Y = [0, 1, 0]; private Z = [0, 0, 1];
-  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6; /** 大于 0 时，之后写的普通构件都算在路灯下，值是灯光强弱 */ amb = 0;
+  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6;
   /** 区块中心：按地球曲率把离中心远的顶点压低。bare：只要外形，不记颜色和贴图坐标 */ constructor(readonly cx: number, readonly cz: number, readonly cy = 0, private bare = false) {}
+  private lamp?: { n: number; c: RGB | number[]; J: number; warm: boolean }; /** 画进来的发光构件折算成的灯：x、y、z、光强、红、绿、蓝 */ readonly lamps: number[] = [];
+  /** 一段发光构件画完了：每 5 米以内的归成一盏灯，放在正中，光强按表面积算 */
+  private shut() {
+    const l = this.lamp; if (!l) return; this.lamp = undefined; let a: number[] | undefined; const put = () => { if (!a) return; const [x, y, z, X, Y, Z] = a, p = X - x, q = Y - y, r = Z - z, S = Math.min(1.7, 2 * (p * q + q * r + p * r)), J = l.J * S; if (J > .25) this.lamps.push((x + X) / 2, (y + Y) / 2, (z + Z) / 2, J, ...(l.warm ? [1, .7, .4].map((v, i) => v * (.55 + .45 * l.c[i])) : [l.c[0], l.c[1], l.c[2]])); };
+    for (let i = l.n; i < this.n; i++) { const P = this.P[i >> BIT], j = (i & MASK) * 3, x = P[j], y = P[j + 1], z = P[j + 2]; if (a && Math.max(Math.abs(x - a[0]), Math.abs(y - a[1]), Math.abs(z - a[2]), Math.abs(x - a[3]), Math.abs(y - a[4]), Math.abs(z - a[5])) < 5) { a[0] = Math.min(a[0], x); a[1] = Math.min(a[1], y); a[2] = Math.min(a[2], z); a[3] = Math.max(a[3], x); a[4] = Math.max(a[4], y); a[5] = Math.max(a[5], z); } else { put(); a = [x, y, z, x, y, z]; } } put();
+  }
   /** 用完归还工作数组；之后不能再写 */ free() { back(POS, this.P, p => p); back(ATT, this.A, p => p.nor); back(IDX, this.I, p => p); this.n = this.ni = 0; }
   frame(x: number, y: number, z: number, ux = 1, uz = 0, lean = 0, dir = 0): this {
     this.o = [x - this.cx, y - this.cy, z - this.cz]; this.X = [ux, 0, uz]; this.Y = [0, 1, 0]; this.Z = [-uz, 0, ux];
@@ -32,7 +38,8 @@ export class Mesh {
   /** 直接指定基向量（倒伏的楼、斜梁） */
   axes(o: number[], X: number[], Y: number[], Z: number[]): this { this.o = [o[0] - this.cx, o[1] - this.cy, o[2] - this.cz]; this.X = X; this.Y = Y; this.Z = Z; return this; }
   mat(sty: StyName, layer: Layer, tint: RGB | number[], o: { seed?: number; wear?: number; green?: number; soot?: number; lit?: number; hive?: number } = {}): this {
-    const lamp = this.amb > 0 && o.lit === undefined && (sty === 'plain' || sty === 'metal'); if (lamp) sty = 'plainL'; this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(lamp ? this.amb : o.lit ?? 0); this.m = b8(o.hive ?? 0); return this;
+    if (!this.bare) { this.shut(); if ((sty === 'lamp' || sty === 'glow' && !((o.green ?? 0) > .4)) && (o.lit ?? 0) > .05) this.lamp = { n: this.n, c: tint, J: (sty === 'lamp' ? 34 : 14) * o.lit! ** 1.6, warm: sty === 'lamp' }; }
+    this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(o.lit ?? 0); this.m = b8(o.hive ?? 0); return this;
   }
   v(s: number, y: number, t: number, nx: number, ny: number, nz: number, u: number, v: number, ao = 1): number {
     const i = this.n++, q = i & MASK; if (!q) { this.P.push(this.p = POS.pop() ?? new Float32Array(PG * 3)); if (!this.bare) this.A.push(this.t = ATT.pop() ?? newAtt()); } const { o, X, Y, Z, p } = this, x = o[0] + X[0] * s + Y[0] * y + Z[0] * t, z = o[2] + X[2] * s + Y[2] * y + Z[2] * t;
@@ -92,6 +99,7 @@ export class Mesh {
   private indices(): Uint32Array | Uint16Array { const o = this.n > 65535 ? new Uint32Array(this.ni) : new Uint16Array(this.ni); this.I.forEach((x, g) => o.set(this.ni - g * PG * 3 < PG * 3 ? x.subarray(0, this.ni - g * PG * 3) : x, g * PG * 3)); return o; }
   /** 压成显卡直接能读的格式，每个顶点 28 字节。坐标精度是区块半径的三万分之一：街道级 3 毫米，8 公里级 9 厘米（只在 7 公里以外显示）。不加余量位，深度预绘和投影才能直接用同一份坐标 */
   done(): Geo {
+    this.shut();
     const k = this.n, idx = this.indices(); back(IDX, this.I, p => p); const q = pack(this.P, k, new Int16Array(k * 4)); back(POS, this.P, p => p); const all = <T extends Int8Array | Uint8Array | Int16Array>(o: T, s: number, f: (a: Att) => T): T => { this.A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); return o; };
     return { ...q, nor: all(new Int8Array(k * 4), 4, a => a.nor), uv: all(new Int16Array(k * 2), 2, a => a.uv), a0: all(new Uint8Array(k * 4), 4, a => a.a0), a1: all(new Uint8Array(k * 4), 4, a => a.a1), a2: all(new Uint8Array(k * 4), 4, a => a.a2), idx };
   }

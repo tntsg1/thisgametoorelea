@@ -7,6 +7,7 @@ import type { Mesh } from './mesh.ts';
 import { C as MC, mx as blend } from './pal.ts';
 import type { P } from './poly.ts';
 import { STY, type StyName } from './styles.ts';
+import { wet } from './wet.ts';
 
 interface Tier { s: number; t: number; a: number; b: number; y0: number; y1: number; cut?: number; sty?: StyName; roof?: boolean }
 const dk = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
@@ -33,12 +34,12 @@ export function build(m: Mesh, b: Bld, y0: number, lod: number, far = false) {
   const r = rng(b.seed * 131 + 5); m.frame(b.x, y0, b.z, b.ux, b.uz, b.lean, b.dir); const AO = clamp(.84 - b.h / 1500, .46, .84); m.aoLo = AO; // 楼越高街谷越暗
   if (b.fallen) return fallen(m, b, y0, lod, r);
   switch (b.m) {
-    case M.Rubble: return mound(m, b, lod, b.h, 1, r); case M.House: return house(m, b, lod, r); case M.Shed: return shed(m, b, lod, r); case M.Chimney: return chimney(m, b, lod); case M.Tank: return tank(m, b, lod);
+    case M.Rubble: return mound(m, b, lod, b.h, 1, r); case M.House: house(m, b, lod, r); if (lod && b.tag?.startsWith('wet')) wet(m, b, { s: 0, t: 0, a: b.a, b: b.b }, b.h, lod, rng(b.seed * 17 + 3)); return; case M.Shed: return shed(m, b, lod, r); case M.Chimney: return chimney(m, b, lod); case M.Tank: return tank(m, b, lod);
     case M.Custom: return;
   }
   const top = b.h * b.keep; if (b.hive > .12 && lod > 0) roots(m, b, lod);
   if (b.m === M.Mega || b.m === M.Tower && b.h > 150) mega(m, b, lod, r, AO, broken, far); else {
-  const T = tiers(b);
+  const T = tiers(b); if (b.tag?.startsWith('wet') && lod && !far) for (const q of T) if (q.y0 <= 0) wet(m, b, q, top, lod, rng(b.seed * 17 + 3));
   T.forEach((q, i) => {
     const base = q.y0 > 0 ? q.y0 : -2.5; if (q.y0 >= top) return; // 向下埋 2.5 米，坡地上不悬空
     if (b.keep < 1 && q.y1 > top - (q.a + q.b) * .5) return broken(m, b, q, top, lod, r, base);

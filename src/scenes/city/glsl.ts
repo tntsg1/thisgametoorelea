@@ -43,7 +43,7 @@ float fb(vec2 p){return textureLod(uFb,p*.015625,0.).r;} // 三层噪声预先�
 float pul(float x,float a,float b,float w){float d=b-a;vec2 X=vec2(x-w*.5,x+w*.5),F=floor(X)*d+clamp(fract(X)-a,0.,d);return(F.y-F.x)/w;}
 float ln(float x,float c,float hw,float w){return clamp((hw+w*.5-abs(x-c))/w,0.,1.)*min(1.,2.*hw/w);}
 // 天空与对面楼群的反射，单位与场景辐亮度一致
-vec3 sky(vec3 R){float k=dot(R,vUp);vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.03+.75*uDay);vec3 a=normalize(R-vUp*k+1e-5);float az=a.x*3.+a.z*2.;float h=.05+.34*h2(vec2(floor(az*9.),3.))*step(.25,h2(vec2(floor(az*9.),8.)));return mix(vec3(.10,.105,.11)*(.05+uDay),s,smoothstep(h-.01,h+.015,k));}
+vec3 sky(vec3 R){float k=dot(R,vUp);vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*uDay*uDay*uDay);/* 夜里和引擎的星光、月光天空同一量级，否则没人住的楼窗户比墙亮，像开着灯 */vec3 a=normalize(R-vUp*k+1e-5);float az=a.x*3.+a.z*2.;float h=.05+.34*h2(vec2(floor(az*9.),3.))*step(.25,h2(vec2(floor(az*9.),8.)));return mix(vec3(.10,.105,.11)*(.004+uDay*uDay*uDay),s,smoothstep(h-.01,h+.015,k));}
 vec4 T0,T1,T2,T3,T4;
 /** 中等尺度的明暗。取一次贴图，只在用到的地方调用；写成 if，免得显卡把两边都算一遍 */
 float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));return .5;}
@@ -51,7 +51,6 @@ float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));r
 #define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42)
 // 发光面白天要看得见，夜里不能刺眼：强度随日光收放
 #define NG mix(.10,1.,uDay)
-#define LAMP_POOL 210.
 #define LGRASS ${LY.grass}
 `;
 /** 替换 color_fragment：算出反照率、法线、粗糙度、遮蔽、自发光。
@@ -153,7 +152,6 @@ export const FRAG = /* glsl */`
   float cr=abs(vn(vM*.55+vn(vM*1.9)*1.6+seed)-.5);float ck=(1.-smoothstep(.0,.02+px*.35,cr))*wear*(1.-smoothstep(.1,.5,px));col*=1.-.62*ck;if(wear>0.)col=mix(col,col*.7,smoothstep(.70,.72,vn(floor(vM*vec2(.35,.13)+seed)*.77+.5))*wear*.6);
   float nq=1.-smoothstep(.03,.12,px),tg=.80-green*.34;float lo=tg-mix(.06,.02,nq),gs=0.,gb=fb(vM*.21+seed*.3)+(1.-smoothstep(0.,.07,cr))*.18+smoothstep(hw*.55,hw*1.1,au)*.22;if(gb+nq*.27>lo){if(nq>0.)gb+=nq*(.22*(vn(vM*5.3)-.5)+.20*(vn(vM*17.)-.5)+.12*(vn(vM*47.)-.5));gs=smoothstep(lo,tg+mix(.06,.03,nq),gb);}
   if(gs>.002&&green>=.05){vec3 gc=mix(vec3(.055,.082,.026),STRAW*.34,vn(vM*1.7)*.55)*(.6+.9*vn(vM*6.));if(nq>0.)gc*=mix(1.,.4+1.2*vn(vM*vec2(53.,21.)),nq);col=mix(col,gc,gs*.92);}cRough=mix(.86,.95,gs);
-  if(lit>.5&&uDay<.6){float d0=mod(v+36.,72.)-36.,d1=mod(v,72.)-36.,lu=soot*32.;float a0=d0*d0+(u+lu)*(u+lu)+42.,a1=d1*d1+(u-lu)*(u-lu)+42.;cEm+=col*vec3(1.,.74,.42)*NG*(1./(a0*sqrt(a0))+1./(a1*sqrt(a1)))*LAMP_POOL;} // 路灯隔 36 米一盏、两边交错，灯高 6.5 米
  }
  else if(K==6){ // 屋面：卷材接缝、积水痕、碎石
   float sm=max(ln(mod(vM.x,1.05),.5,.02,px),0.)*(1.-smoothstep(.1,.4,px));T4=ST(4);float g2=md(mg*.43+seed*1.7,px);col*=1.-.25*sm;float pd=smoothstep(.56,.70,fb(vO.xz*.11+seed));col*=1.-.38*pd;cRough=mix(cRough,.35,pd*.5);col=mix(col,col*vec3(1.05,.98,.9),g2*.5);if(T4.w>.5){float gg=smoothstep(.25,.45,g1+g2*.4);col=mix(col,vec3(.06,.09,.028)*(.6+.9*vn(vM*3.)),gg);}
@@ -180,7 +178,6 @@ export const FRAG = /* glsl */`
   float ed=pul(q.x,.018,.034,w)+pul(q.y,.022,.04,w);col*=1.+.5*clamp(ed,0.,1.)*(1.-smoothstep(.05,.3,px));if(ar){vec2 c=abs(fract(q)-vec2(.76,.62));float v=step(max(c.x*T0.z,c.y*T0.y*1.6),1.5)*step(.6,hh)*step(hh,.8);col=mix(col,GRAPH*(.5+.8*pul(vM.y*2.2,.0,.5,px*2.2)),v*.85*(1.-smoothstep(.3,1.2,px)));}
   cRough=.52;vec3 R2=reflect(-V,N);cEm+=sky(R2)*(.03+.35*pow(1.-clamp(dot(N,V),0.,1.),4.))*(1.-.6*wear);}
  else if(T4.w>.5){vec2 q=vM/vec2(T0.z,T0.y);float w=max(px/T0.y,.002);float j=max(pul(q.x,.0,.012,w),pul(q.y,.0,.016,w));col*=1.-.4*j;vec2 hq=abs(fract(q*vec2(2.,1.)+.25)-.5);float ho=1.-smoothstep(.012,.02+w,length(hq*vec2(T0.z*.5,T0.y)*.35));col*=1.-.6*ho*(1.-smoothstep(.03,.12,px));col*=.86+.28*h1(vec3(floor(q),seed));}}
- if(K==0&&T0.w>8.5&&uDay<.6)cEm+=col*vec3(1.,.74,.42)*NG*lit*LAMP_POOL*.0037*(.55+.45*clamp(dot(N,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)),0.,1.)); // 路灯下的车、货、摊子，和路面同一个亮度
  // ── 共用的老化：雨痕、泛碱、墙脚潮气、苔藓藤蔓、熏黑
  if(K!=7&&K!=12&&K!=8&&K!=5&&K!=13&&K!=10&&K!=14){
   if(wall>.3){float s1=.5,s2=.5,wf=smoothstep(.12,.8,px);if(wf<1.&&wear>0.){s1=mix(vn(vec2(vM.x*1.35+seed*3.,vM.y*.035)),.5,wf);s2=mix(vn(vec2(vM.x*5.3+seed,vM.y*.09)),.5,wf);}float st=smoothstep(.42,.95,s1*.65+s2*.45)*wear;col*=1.-.42*st*(1.-glassy*.6);col=mix(col,col*vec3(1.10,.94,.80),smoothstep(.6,.9,s2)*wear*.35);float ft=exp(-max(vM.y,0.)*.55);col*=1.-.32*ft*(.4+wear);}

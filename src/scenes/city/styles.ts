@@ -14,7 +14,7 @@ export interface Sty {
 const D: Sty = { k: K.Plain, fh: 3, bay: 3.3, gf: 0, ww: .5, wh: .5, wy: .52, rec: .22, frame: [.5, .5, .48], mull: 1, glass: [.03, .04, .045], refl: .8, brk: .3, lit: .4, cur: .3, band: 0 };
 const s = (o: Partial<Sty>): Sty => ({ ...D, ...o });
 export const STY = {
-  plain: s({}), /** 路灯照得到的东西：lit 是灯光强弱 */ plainL: s({ gf: 9 }),
+  plain: s({}),
   // 住宅
   flat: s({ k: K.Window, fh: 3, bay: 3.4, ww: .56, wh: .5, rec: .2, cur: .5, brk: .4 }),
   flatOld: s({ k: K.Window, fh: 2.9, bay: 3.0, ww: .46, wh: .47, rec: .16, frame: [.33, .38, .34], mull: 2, cur: .45, brk: .5 }),

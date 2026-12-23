@@ -11,7 +11,7 @@ import type { Layer, StyName } from './styles.ts';
 
 export interface Area { p: P[]; c: RGB; a?: number; /** 田垄：方向、垄距、垄沟颜色、起算点 */ rows?: { u: P; s: number; c: RGB; o: P } }
 /** 专门构件。r 为水平半径，min/max 为出现的 LOD 范围（0 远 … 3 近） */
-export interface Item { x: number; z: number; r: number; min: number; max?: number; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void }
+export interface Item { x: number; z: number; r: number; min: number; max?: number; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void; /** 夜里照亮地面的灯，每盏五个数：x、z、离地高度、强度、照亮的半径（高度的两倍）。夜景由 engine/nightlights.ts 画 */ lamps?: number[] }
 export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[]; /** 排完一大片以后调一次：把 blds 里的楼压成紧凑记录、清空 blds，次序不变。上万栋楼都写成对象攒到最后会一下占掉十几兆 */ pack(): void; /** 已经压好的 */ packed: Recs; /** 有人住的街区：楼脚铺院地、门口有小路、街边有人行道。值是院地的几种颜色，在贴图里按楼现画，不占内存 */ yard?: RGB[] }
 /** 建好以后的场地。楼只留紧凑记录，blds 每次现解 */
 export interface Built extends Readonly<Omit<Era, 'pack' | 'packed'>> { recs: Recs; /** 只还原碰得到范围的街，逐块、逐张贴图取用时用它；streets 会把整个场地的街全部还原一遍 */ near(v: Box, m?: number): Street[] }
@@ -72,5 +72,5 @@ export function lamp(m: Mesh, x: number, y: number, z: number, dx: number, dz: n
 /** 一排路灯，每 6 盏合成一个构件 */
 export function lampRow(items: Item[], line: P[], step: number) {
   const at: { p: P; t: P }[] = []; let acc = step * .5; for (let i = 0; i < line.length - 1; i++) { const a = line[i], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .01) continue; let u = step - acc; while (u < L) { at.push({ p: [mix(a[0], b[0], u / L), mix(a[1], b[1], u / L)], t: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] }); u += step; } acc = (acc + L) % step; }
-  for (let i = 0; i < at.length; i += 6) { const g = at.slice(i, i + 6), c = g[g.length >> 1].p; items.push({ x: c[0], z: c[1], r: step * 4, min: 0, build(m, _y, lod, gy) { for (const e of g) { const y = gy(e.p[0], e.p[1]); if (lod > 1) { lamp(m, e.p[0], y, e.p[1], e.t[1], -e.t[0], 7); continue; } const k = lod ? 1.2 : 1.9; m.frame(e.p[0], y, e.p[1]); m.mat('lamp', 'concrete', [1, .86, .62], { lit: 1 }); m.box(0, 7 - k * .5, 0, k, 7 + k * .5, k, { bottom: true }); } } }); }
+  for (let i = 0; i < at.length; i += 6) { const g = at.slice(i, i + 6), c = g[g.length >> 1].p; items.push({ x: c[0], z: c[1], r: step * 4, min: 0, lamps: g.flatMap(e => [e.p[0], e.p[1], 6.5, 5, 13]), build(m, _y, lod, gy) { for (const e of g) { const y = gy(e.p[0], e.p[1]); if (lod > 1) { lamp(m, e.p[0], y, e.p[1], e.t[1], -e.t[0], 7); continue; } const k = lod ? 1.2 : 1.9; m.frame(e.p[0], y, e.p[1]); m.mat('lamp', 'concrete', [1, .86, .62], { lit: 1 }); m.box(0, 7 - k * .5, 0, k, 7 + k * .5, k, { bottom: true }); } } }); }
 }

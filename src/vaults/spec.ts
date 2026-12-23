@@ -1,6 +1,6 @@
 // 各避难所共用的数据格式：楼层、烘焙范围、剖切方式、取景和说明。主线程和 Worker 都会用到，只放数据，不放几何。
 import type { Region } from './bake.ts';
-export interface Level { /** 楼层编号，从 1 起 */ k: number; /** 地面相对入口地面的高度 */ y: number; /** 净高 */ h: number; /** 大致半径，取景和标注用 */ r: number; name: string; /** 按钮上的字 */ tag: string; /** 从第几章起开放 */ open: number; /** 墙面下部的漆色和高度 */ dado?: [number, number, number, number] }
+export interface Level { /** 楼层编号，从 1 起 */ k: number; /** 地面相对入口地面的高度 */ y: number; /** 净高 */ h: number; /** 大致半径，取景和标注用 */ r: number; name: string; /** 按钮上的字 */ tag: string; /** 从第几章起开放 */ open: number; /** 开放前和开放后的室内亮度倍数，默认 [0.3, 1] */ on?: [number, number]; /** 墙面下部的漆色和高度 */ dado?: [number, number, number, number] }
 /** 房间标注：[名称, x, z, 起始章, 终止章] */
 export type Room = [string, number, number, number?, number?];
 export interface Frame { x: number; y: number; z: number; d: number; tilt: number; heading: number; fov?: number }

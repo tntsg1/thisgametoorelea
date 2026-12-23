@@ -5,6 +5,7 @@ import { TexArray } from '../../engine/gl.ts';
 import { FRAG, FRAG_PARS, VERT, VERT_N, VERT_PARS } from './glsl.ts';
 import { rng } from '../../shared/noise.ts';
 import { LAYERS, SI, STYN, styleTable } from './styles.ts';
+import { cutKey } from '../../engine/lighting.ts';
 
 export const TEX = 512, STEPS = 16;
 const CUT = ['leaf_a', 'leaf_b', 'foliage'];
@@ -44,7 +45,7 @@ export class CityMaterial {
         // 玻璃上的太阳高光会超出半精度范围变成无穷大，泛光再把它扩散成黑斑，所以输出前限幅
         .replace('#include <opaque_fragment>', 'for(int i=0;i<3;i++){float v=outgoingLight[i];uint q=floatBitsToUint(v);if(q==0x7f800000u)outgoingLight[i]=120.;else if((q&0x7f800000u)==0x7f800000u||v<0.)outgoingLight[i]=diffuseColor[i]*.1;}outgoingLight=min(outgoingLight,vec3(120.));\n#include <opaque_fragment>').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;'); };
     if (fade === undefined && !leaf) m.userData.solid = true; // 不镂空、顶点不改动，可以参加引擎的深度预绘
-    m.customProgramCacheKey = () => 'city' + (leaf ? 'L' : '') + (far ? 'D' : ''); return m;
+    m.customProgramCacheKey = () => 'city' + (leaf ? 'L' : '') + (far ? 'D' : '') + cutKey(m); return m;
   }
   /** fade：1 完整；0–1 淡入；负数为与之互补的淡出 */
   get(fade: number, kind: Kind): THREE.Material { const L = this.sets[kind]; if (fade >= 1) return L[STEPS * 2]; const k = Math.max(0, Math.min(STEPS - 1, Math.round(Math.abs(fade) * (STEPS + 1)) - 1)); return L[fade < 0 ? STEPS + k : k]; }

@@ -11,6 +11,9 @@ export const EU = {
 };
 /** 云影：随镜头移动的小图，以及阴天时天光变灰的程度。数值由 clouds.ts 每帧写入 */
 export const CSU = { tCSh: { value: null as THREE.Texture | null }, uCShE: { value: new THREE.Vector3() }, uCShN: { value: new THREE.Vector3() }, /** xy 偏移，z 是否启用 */ uCShO: { value: new THREE.Vector4() }, uCOv: { value: 0 } };
+/** 灯光照明贴图（lampmap.ts 写入）：近处一格每边 LAMP_NEAR 米，远处一格每边 LAMP_FAR 米 */
+export const LAMP_NEAR = 128, LAMP_FAR = 1150;
+export const LMU = { tLmp: { value: null as THREE.Texture | null }, /** 世界方向 → 贴图坐标系（东、南、上） */ uLmpM: { value: new THREE.Matrix3() }, uLmpO: { value: new THREE.Vector3() }, /** 夜晚程度，0 为不算 */ uLmp: { value: 0 } };
 export const CUT_GLSL = /* glsl */`
 uniform mat4 uCutM;uniform float uCutOn;uniform vec4 uCutS;
 bool cutAway(vec3 rel){if(uCutOn<.5)return false;vec3 q=abs((uCutM*vec4(rel,1.)).xyz);return max(q.x,max(q.y,q.z))<1.;}
@@ -36,6 +39,13 @@ float pitV(vec3 rel){if(uCutOn<.5)return 1.;vec3 q=(uCutM*vec4(rel,1.)).xyz;if(m
 vec3 pitL(vec3 rel,vec3 up){if(uCutOn<.5)return vec3(0);return vec3(1.,.92,.82)*.018*(1.-smoothstep(-.12,.02,dot(up,uSun)))*smoothstep(1.,.7,pitV(rel));}
 float aoS(vec3 rel){float pv=pitV(rel);if(uAoOn<.5)return pv;vec4 c=uAoM*vec4(rel,1.);if(c.w<=0.)return pv;vec2 u=c.xy/c.w*.5+.5;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return pv;vec2 a=textureLod(tAO,u,0.).rg;return pv*mix(1.,a.x,1.-smoothstep(.03,.12,abs(a.y-log2(c.w))));}
 vec3 geoN(vec3 rel){vec3 n=normalize(cross(dFdx(rel),dFdy(rel)));return dot(n,rel)>0.?-n:n;}
+uniform highp sampler2D tLmp;uniform mat3 uLmpM;uniform vec3 uLmpO;uniform float uLmp;
+/** 附近的灯照到这里的照度。1.4 公里外交给 nightlights.ts 的光点，两边的淡入淡出相反，总量接得上 */
+vec3 lampE(vec3 rel,vec3 N,vec3 up){if(uLmp<=0.)return vec3(0);float D=length(rel);if(D>1400.)return vec3(0);vec3 q=uLmpM*rel+uLmpO,n=uLmpM*N;vec2 g=q.xy+n.xy*.55;float m=max(abs(g.x),abs(g.y));if(m>${LAMP_FAR}.)return vec3(0);
+ bool nr=m<${LAMP_NEAR}.-1.-9.*jitN();vec2 u=(nr?g/${LAMP_NEAR}.:g/${LAMP_FAR}.)*.25+.25;if(!nr)u.x+=.5;vec4 b=textureLod(tLmp,u+vec2(0.,.5),0.);if(b.w<1e-4)return vec3(0);vec4 a=textureLod(tLmp,u,0.);
+ /* 同一处有几盏灯时，方位互相抵消的那部分当作散开的光 */ vec3 L=vec3(b.xy/b.w,a.w/b.w-q.z);float r2=b.z/b.w,d2=max(r2+L.z*L.z,1.2),k=clamp(dot(L,L)/d2,0.,1.),nl=max(0.,dot(n,L)/sqrt(dot(L,L)+.02));
+ vec3 E=a.rgb*(r2+36.)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.10,1.,smoothstep(-2.2,.4,L.z))+a.rgb*.05*(.7-.5*n.z);
+ return E*uLmp*pitV(rel)*(1.-smoothstep(450.,1400.,D))*smoothstep(${LAMP_FAR}.,${LAMP_FAR}.*.86,m);}
 float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 float specG(vec3 N,vec3 V,vec3 L,float nl,float a,float f0){vec3 H=normalize(V+L);float nv=max(.05,dot(N,V)),nh=max(0.,dot(N,H)),vh=max(0.,dot(V,H)),k=a*.5;return D_ggx(nh,a)*(f0+(1.-f0)*pow(1.-vh,5.))/(4.*mix(nl,1.,k)*mix(nv,1.,k)+1e-4);}
 /** 主光可见度 */
@@ -43,7 +53,7 @@ float keySh(vec3 rel,float nl){return nl<=0.?0.:shadow(rel,geoN(rel),nl,jitN());
 /** 不透明表面的完整受光。alb 反照率，N 法线，up 当地天顶，V 指向镜头 */
 vec3 shade(vec3 alb,vec3 N,vec3 up,vec3 V,float rgh,float f0,float ao,vec3 rel){
  Sky s=skyAt(rel,up);float ns=max(0.,dot(N,uSun)),a=rgh*rgh;ao*=aoS(rel);vec3 E=s.sun*ns;if(uKeyMoon<.5&&E.g>0.)E*=keySh(rel,ns);
- vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao+pitL(rel,up)*(.7+.3*dot(N,up)))+E*specG(N,V,uSun,ns,a,f0);
+ vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao+pitL(rel,up)*(.7+.3*dot(N,up))+lampE(rel,N,up)*ao)+E*specG(N,V,uSun,ns,a,f0);
  if(s.moon.g>0.){float nm=max(0.,dot(N,uMoon));vec3 M=s.moon*nm;if(uKeyMoon>.5)M*=keySh(rel,nm);c+=M*(alb/PI+specG(N,V,uMoon,nm,a,f0));}
  float g1=1.-rgh,fr=f0+(max(g1*g1,f0)-f0)*pow(1.-max(0.,dot(N,V)),5.);return c+skySpec(reflect(-V,N),up,s,rgh)*fr*ao*(1.-.6*rgh);}
 /** 空气透视：远处叠上散射光。每个不透明片元最后调用一次 */
@@ -54,7 +64,7 @@ float nightF(vec3 up){return 1.-smoothstep(-.09,.05,dot(up,uSun));}
 `;
 (THREE.ShaderChunk as any).lighting = BODY; (THREE.ShaderChunk as any).cut = CUT_GLSL;
 /** 合并进自写着色器的 uniforms */
-export const LU: Record<string, THREE.IUniform> = { ...U, ...AUM, ...SU, ...EU, ...CSU };
+export const LU: Record<string, THREE.IUniform> = { ...U, ...AUM, ...SU, ...EU, ...CSU, ...LMU };
 
 // ── 让 Three.js 自带的材质自动接入同一套光照。函数名加前缀，避免和场景里自己注入的函数重名
 const names = [...new Set([...(COMMON + BODY).matchAll(/(?:^|[;}\n])\s*(?:vec[234]|float|bool|void|Sky)\s+(\w+)\s*\(/g)].map(m => m[1])), 'Sky', 'RG', 'RT'].filter(n => n !== 'main'), rx = new RegExp(`\\b(${names.join('|')})\\b`, 'g');
@@ -67,7 +77,7 @@ const LIT = /* glsl */`
  directLight.visible=true;directLight.direction=normalize((viewMatrix*vec4(uSun,0.)).xyz);directLight.color=es.sun;if(uKeyMoon<.5&&es.sun.g>0.)directLight.color*=e_keySh(eRel,eNs);
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
  if(es.moon.g>0.){float eNm=dot(eN,uMoon);directLight.direction=normalize((viewMatrix*vec4(uMoon,0.)).xyz);directLight.color=es.moon;if(uKeyMoon>.5)directLight.color*=e_keySh(eRel,eNm);RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
- irradiance+=e_skyDif(eN,eUp,es,vec3(.16,.15,.13))*eAo+e_pitL(eRel,eUp)*(.7+.3*dot(eN,eUp));
+ irradiance+=e_skyDif(eN,eUp,es,vec3(.16,.15,.13))*eAo+e_pitL(eRel,eUp)*(.7+.3*dot(eN,eUp))+e_lampE(eRel,eN,eUp)*eAo;
 #if defined(RE_IndirectSpecular)&&defined(STANDARD)
  radiance+=e_skySpec(reflect(-eV,eN),eUp,es,material.roughness)*eAo;
 #endif
@@ -96,5 +106,7 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
   }, set(this: THREE.Material, user: Function) { hooks.set(this, { user, fn: noop, key: '-' }); },
 });
 function noop() {}
+/** 自己写 customProgramCacheKey 的材质必须把它接在后面，否则挖开剖面时仍沿用没有挖空的旧着色器，坑口上会飘着没剪掉的东西 */
+export const cutKey = (m: THREE.Material) => { const u = m.userData; return (u.noCut ? 'n' : '') + (u.cutOn ? 'c' : '') + (u.cutFill ? 'f' : ''); };
 /** 场景自己改了顶点的材质要用原着色器画阴影，不能换成统一的深度材质 */
 export const customised = (m: THREE.Material) => !!hooks.get(m)?.user || (m as any).isShaderMaterial;

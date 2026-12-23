@@ -10,7 +10,7 @@ import type { Mesh } from './mesh.ts';
 import { hash3, noise2 } from '../../shared/noise.ts';
 import { blank } from './recs.ts';
 import { RoadCls } from './site.ts';
-import { lamped, tree } from './roads.ts';
+import { tree } from './roads.ts';
 
 /** 占地索引的格子、登记构件的格子（与街道级区块同边长） */ const CELL = 64, SPAN = 256;
 const CLOTH: RGB[] = [mx(MC.rust, MC.ceramic, .25), mx(MC.vaultBlue, MC.ceramic, .35), mx(MC.canvas, MC.ceramic, .3), mx(MC.olive, MC.canvas, .4), mx(MC.hazard, MC.canvas, .6), mx(MC.sand, MC.ceramic, .5)];
@@ -80,14 +80,12 @@ function coop(p: Pen, seed: number) { const m = p.f(); m.mat('plain', 'bark', T.
 /** 储水桶架：四条腿上的铁皮水箱 */
 function cistern(p: Pen, seed: number) { const m = p.f(); m.mat('metal', 'rust', T.iron, { wear: .8 }); for (const x of [-.6, .6]) for (const z of [-.6, .6]) m.bar([x, -.2, z], [x * .9, 2.2, z * .9], .07); for (const e of [-1, 1]) { m.bar([-.58, .3, e * .59], [.56, 2, e * .55], .035); m.bar([e * .59, .3, -.58], [e * .55, 2, .56], .035); } m.mat('plain', 'corrugated', mx(MC.alloy, MC.ceramic, .3), { seed, wear: .7 }); m.tube(0, 2.2, 0, .78, 3.5, .78, p.lod > 2 ? 14 : 8, false); m.tube(0, 3.5, 0, .82, 3.75, .08, p.lod > 2 ? 14 : 8); m.mat('metal', 'rust', T.steel); m.bar([.5, 2.2, 0], [.5, .8, 0], .05); }
 
-/** 沿路 v、离中线 u 处的路灯光，和着色器里路面的算法一致：灯隔 36 米一盏、两边交错，正下方是 1 */
-const lampAt = (v: number, u: number, hw: number) => { const L = hw - .7, d = (a: number) => (((v + a) % 72) + 72) % 72 - 36, f = (x: number, y: number) => (42 / (x * x + y * y + 42)) ** 1.5; return Math.min(1, f(d(36), u + L) + f(d(0), u - L)); };
 /** 把占地抄下来，按格登记构件。必须在这一章的楼和路都排完以后调用 */
 export function life(e: Era, o: Life): void {
   const B = new Float32Array((e.packed.n + e.blds.length) * 9), seg: number[] = [], bt: [number, number][] = [], st: [number, number][] = []; let i0 = 1e9, j0 = 1e9, i1 = -1e9, j1 = -1e9; const c = (v: number) => Math.floor(v / CELL);
   const over = (q: [number, number][], n: number, x0: number, z0: number, x1: number, z1: number) => { for (let i = c(x0); i <= c(x1); i++) for (let j = c(z0); j <= c(z1); j++) { if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j; q.push([i * 65536 + j + 32768, n]); } };
   e.pack(); const Q = e.packed, one = blank(); for (let i = 0; i < Q.n; i++) { const b = Q.read(i, one); B.set([b.x, b.z, b.ux, b.uz, b.a, b.b, b.h, b.lit, b.m === M.House ? 1 : b.sty === 'shack' ? 2 : b.m === M.Shed ? 3 : 0], i * 9); const R = Math.hypot(b.a, b.b) + 3; over(bt, i, b.x - R, b.z - R, b.x + R, b.z + R); }
-  for (const s of e.streets) { let L = 0; for (let i = 0; i < s.p.length - 1; i++) { const a = s.p[i], b = s.p[i + 1], n = seg.length / 8, l = Math.hypot(b[0] - a[0], b[1] - a[1]), R = s.hw + 4; if (l < .01) continue; seg.push(a[0], a[1], b[0], b[1], s.hw, s.cls + (lamped(s) ? .5 : 0), L, s.seed); L += l; over(st, n, Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R); } }
+  for (const s of e.streets) { let L = 0; for (let i = 0; i < s.p.length - 1; i++) { const a = s.p[i], b = s.p[i + 1], n = seg.length / 8, l = Math.hypot(b[0] - a[0], b[1] - a[1]), R = s.hw + 4; if (l < .01) continue; seg.push(a[0], a[1], b[0], b[1], s.hw, s.cls, L, s.seed); L += l; over(st, n, Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R); } }
   // 每格碰得到的楼和路段：前缀和加一条编号表，全是紧凑数组
   const S = new Float32Array(seg), W = i1 - i0 + 1, H = j1 - j0 + 1, none = new Uint16Array(0), index = (q: [number, number][]) => { const at = new Uint32Array(W * H + 1), cell = (k: number) => (Math.floor(k / 65536) - i0) * H + (k & 65535) - 32768 - j0; for (const [k] of q) at[cell(k) + 1]++; for (let i = 0; i < W * H; i++) at[i + 1] += at[i]; const li = new Uint16Array(q.length), n = at.slice(); for (const [k, v] of q) li[n[cell(k)]++] = v; return (i: number, j: number) => i < i0 || i > i1 || j < j0 || j > j1 ? none : li.subarray(at[(i - i0) * H + j - j0], at[(i - i0) * H + j - j0 + 1]); }; if (e.packed.n > 65535 || S.length > 524280) throw new Error('这处场地的楼或路段超过 65535，索引要换成 32 位');
   const bAt = index(bt), sAt = index(st); bt.length = st.length = seg.length = 0;
@@ -104,15 +102,14 @@ export function life(e: Era, o: Life): void {
       const took: number[] = [], near = lod > 2, pen = (x: number, z: number, a: number) => new Pen(m, lf, lod, gy, x, z, a), clear = (x: number, z: number, r: number) => { for (let i = 0; i < took.length; i += 3) if (Math.hypot(took[i] - x, took[i + 1] - z) < took[i + 2] + r) return false; return true; }, take = (x: number, z: number, r: number, road = false) => { if (keep?.(x, z) || hitB(x, z, r * .8) || !road && hitS(x, z, r * .7) || !clear(x, z, r)) return false; took.push(x, z, r); return true; };
       // ── 路边和路面 ──
       for (const i of sAt(ci, cj)) {
-        const k = i * 8, ax = S[k], az = S[k + 1], l = Math.hypot(S[k + 2] - ax, S[k + 3] - az), dx = (S[k + 2] - ax) / l, dz = (S[k + 3] - az) / l, hw = S[k + 4], cls = Math.floor(S[k + 5]) as RoadCls, glow = S[k + 5] % 1 > 0, dirt = cls === RoadCls.Dirt, a = Math.atan2(dz, dx), step = 5.5;
+        const k = i * 8, ax = S[k], az = S[k + 1], l = Math.hypot(S[k + 2] - ax, S[k + 3] - az), dx = (S[k + 2] - ax) / l, dz = (S[k + 3] - az) / l, hw = S[k + 4], cls = S[k + 5] as RoadCls, dirt = cls === RoadCls.Dirt, a = Math.atan2(dz, dx), step = 5.5;
         for (let j = Math.ceil(S[k + 6] / step); j * step < S[k + 6] + l; j++) { const d = j * step - S[k + 6], px = ax + dx * d, pz = az + dz * d; if (!here(px, pz)) continue; const w = o.busy(px, pz); if (w <= 0 || keep?.(px, pz)) continue; const lift = dirt ? .05 : .1;
-          for (const e of [-1, 1]) { const r = rng(hash3(j, e + 5, S[k + 7]) * 1e9 | 0), t = r(), v = r(), sd = r() * 65535 | 0, u = (q: number): [number, number] => { m.amb = glow ? lampAt(j * step, q * e, hw) : 0; return [px - dz * q * e, pz + dx * q * e]; }, face = e > 0 ? a : a + Math.PI; // 朝路的一面是 −t
+          for (const e of [-1, 1]) { const r = rng(hash3(j, e + 5, S[k + 7]) * 1e9 | 0), t = r(), v = r(), sd = r() * 65535 | 0, u = (q: number): [number, number] => [px - dz * q * e, pz + dx * q * e], face = e > 0 ? a : a + Math.PI; // 朝路的一面是 −t
             if (hw > 5 && w > .55 && t < (w - .4) * .5) { const q = u(hw + 1.7); if (take(q[0], q[1], 1.9)) stall(pen(q[0], q[1], face), { w: 1.2 + v * .7, seed: sd, lit: v > .4 ? .6 : 0 }); }
             else if (t < .3 * w + .08) { const q = u(hw + .9); if (take(q[0], q[1], .9)) { const g = pen(q[0], q[1], face); if (v < .3) { if (near) bench(g, sd); } else if (v < .62) goods(g, 1.6 + v, sd); else if (v < .8) cart(pen(q[0], q[1], face + (r() - .5) * .5), sd); else if (near) bikes(g, 2 + (sd & 3), sd); } }
             else if (t > 1 - .16 * cars * w && hw > 3) { const q = u(hw - 1.35); if (take(q[0], q[1], 2.2, true) && !hitB(q[0], q[1], 1)) { const g = pen(q[0], q[1], a + (e > 0 ? 0 : Math.PI)); if (hw > 5 && v < .55) truck(g, { kind: v < .3 ? 'pickup' : 'cargo', c: CLOTH[sd % 5].map(c => c * .8) as RGB, load: (['canvas', 'crates', 'none', 'logs'] as const)[sd % 4], seed: sd & 255 }); else trike(g, sd & 255); } }
             else if (lf && trees && hw > 4.4 && t > .5 && t < .5 + trees * .28) { const q = u(hw + 1.3); if (take(q[0], q[1], 1.2)) { const h = 4.5 + v * 3.5; tree(m, lf, q[0], gy(q[0], q[1]), q[1], h, rng(sd), lod, 0); if (near) { m.frame(q[0], gy(q[0], q[1]), q[1]); m.mat('plain', 'concrete_worn', T.conc, { wear: .8 }); for (const s of [-.6, .6]) { m.box(s, -.2, 0, .07, .16, .67); m.box(0, -.2, s, .55, .16, .07); } } } }
-            if (near && e > 0 && !dirt) { const n = r(), t1 = (r() * 2 - 1) * (hw - 1.4); m.amb = glow ? lampAt(j * step, t1, hw) : 0; const g = pen(px - dz * t1, pz + dx * t1, a); if (n < .28) patch(g, .8 + r() * 2.2, .5 + r() * .8, n < .16 ? mx(MC.asphalt, MC.concrete, .3, .98) : mx(MC.concrete, MC.sand, .3, .82), sd, lift + .035); else if (n < .36) { const q = g.f(); q.mat('metal', 'rust', T.iron, { seed: sd, wear: .8 }); q.tube(0, lift - .05, 0, .36, lift + .035, .36, 12); } }
-            m.amb = 0; } }
+            if (near && e > 0 && !dirt) { const n = r(), t1 = (r() * 2 - 1) * (hw - 1.4), g = pen(px - dz * t1, pz + dx * t1, a); if (n < .28) patch(g, .8 + r() * 2.2, .5 + r() * .8, n < .16 ? mx(MC.asphalt, MC.concrete, .3, .98) : mx(MC.concrete, MC.sand, .3, .82), sd, lift + .035); else if (n < .36) { const q = g.f(); q.mat('metal', 'rust', T.iron, { seed: sd, wear: .8 }); q.tube(0, lift - .05, 0, .36, lift + .035, .36, 12); } } } }
       }
       // ── 房前屋后 ──
       for (const i of bAt(ci, cj)) {
