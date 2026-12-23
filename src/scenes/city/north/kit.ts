@@ -379,7 +379,7 @@ export function container(p: Pen, o: { c?: RGB; L?: number; office?: boolean; li
 /** 格构梁：四根弦杆加斜腹杆 */
 export function lattice(m: Mesh, lod: number, a: number[], d: number[], u: number[], v: number[], L: number, w: number, n: number, th: number, w1 = w) {
   const at = (i: number, x: number, y: number) => { const k = mix(w, w1, i / n); return a.map((q, j) => q + d[j] * L * i / n + u[j] * x * k + v[j] * y * k); }; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.bar(at(0, x, y), at(n, x, y), th);
-  if (lod > 1) for (let i = 0; i < n; i++) for (const [x, y, X, Y] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { m.bar(at(i, i % 2 ? x : X, i % 2 ? y : Y), at(i + 1, i % 2 ? X : x, i % 2 ? Y : y), th * .55); if (lod > 2) m.bar(at(i, x, y), at(i, X, Y), th * .5); }
+  const f = m.far ? 2 : 1; /* 250 米以外斜撑两格并一格 */ if (lod > 1) for (let i = 0; i < n; i += f) for (const [x, y, X, Y] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { const o = i / f % 2; m.bar(at(i, o ? x : X, o ? y : Y), at(Math.min(n, i + f), o ? X : x, o ? Y : y), th * .55 * f ** .5); if (lod > 2) m.bar(at(i, x, y), at(i, X, Y), th * .5); }
 }
 /** 塔吊：格构塔身、吊臂、配重、吊索 */
 export function crane(p: Pen, H: number, J: number, slew: number, seed = 1) {

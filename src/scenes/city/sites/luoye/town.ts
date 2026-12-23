@@ -127,7 +127,7 @@ function town(ch: number, e: Era) {
     else if (k === 'flat') flatLot(e, l, ch >= C.million ? 6 : ch >= C.boom ? 4 : 3, ch >= C.million ? 11 : ch >= C.boom ? 6 : 5, fr); else rowLot(e, l, ch >= C.million ? 4 : 3, fr, B > .5);
   }
   if (!dirt) slim(e, () => { for (const [l, b] of fr) shops(e, l.p, b, (l.seed + Math.abs(Math.round(b.x))) & 65000, Math.max(.3, busy(b.x, b.z))); }, 2);
-  tidy(e, .06); if (!camp) { const shut = closed.map(l => ({ l, R: Math.sqrt(l.A) * 1.2 })); life(e, { seed: 517, busy: (x, z) => ordAt(x, z) < R + 40 ? busy(x, z) * .9 : 0, keep: (x, z) => { const [s, t] = un(x, z); return s > YARD.s0 - 20 && s < YARD.s1 + 20 && t > -180 && t < 170 && (t > -62 || Math.abs(s) < 96) || shut.some(q => Math.abs(q.l.c[0] - x) < q.R && Math.abs(q.l.c[1] - z) < q.R && inside(q.l.p, x, z)); }, cars: .35, yards: .3, trees: .3 }); tidy(e, .06); }
+  tidy(e, .06); if (!camp) { const shut = closed.map(l => ({ l, R: Math.sqrt(l.A) * 1.2 })); slim(e, () => life(e, { seed: 517, busy: (x, z) => ordAt(x, z) < R + 40 ? busy(x, z) * .9 : 0, keep: (x, z) => { const [s, t] = un(x, z); return s > YARD.s0 - 20 && s < YARD.s1 + 20 && t > -180 && t < 170 && (t > -62 || Math.abs(s) < 96) || shut.some(q => Math.abs(q.l.c[0] - x) < q.R && Math.abs(q.l.c[1] - z) < q.R && inside(q.l.p, x, z)); }, cars: .35, yards: .3, trees: .3 })); tidy(e, .06); }
   void MUD; void crate; void junk; void rebar; void barrow; void mesh; void WARM; void nanAt; void TARM;
 }
 export const towns: Place[] = [place('ly:town', CITY, [...STAGES, C.guard, 426].sort((a, b) => a - b), town)];
