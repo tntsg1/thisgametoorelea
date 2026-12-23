@@ -1,0 +1,5 @@
+// 全部场地。新增一个城市：建 sites/<id>/index.ts，导出一个 SiteDef，在这里加一行。
+import type { SiteDef } from '../site.ts';
+import { qingquan } from './qingquan/index.ts';
+
+export const SITES: SiteDef[] = [qingquan];
