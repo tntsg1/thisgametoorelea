@@ -110,7 +110,7 @@ export class Ground {
   }
   private store(n: Node, r: TileRes) {
     if (n.layer < 0) { const l = this.free.pop() ?? this.evict(); if (l === undefined) return; n.layer = l; } this.pos.put(n.layer, r.pos); this.ta.put(n.layer, r.a); this.tb.put(n.layer, r.b); n.center = r.center; n.minH = r.minH; n.maxH = Math.max(r.maxH, r.maxW); n.water = r.water; n.deep = r.water && r.maxH < -18; n.rad = Math.hypot(n.hu, n.hv, n.sag + n.maxH - r.minH) * 1.02 + 20; this.live.add(n); this.stat.tiles = this.live.size;
-    if (r.ov) { if (n.ov < 0) n.ov = this.takeOv(); n.lost = n.ov < 0 ? this.frame : 0; if (n.ov >= 0) { for (let i = 0; i < 8; i++) this.ov!.put(n.ov, r.ov[i], i); } } else if (n.ov >= 0) { this.freeOv.push(n.ov); n.ov = -1; } this.version++;
+    this.moved = true; if (r.ov) { if (n.ov < 0) n.ov = this.takeOv(); n.lost = n.ov < 0 ? this.frame : 0; if (n.ov >= 0) { for (let i = 0; i < 8; i++) this.ov!.put(n.ov, r.ov[i], i); } } else if (n.ov >= 0) { this.freeOv.push(n.ov); n.ov = -1; } this.version++;
   }
   private drop(n: Node) { n.ac?.abort(); n.ac = undefined; if (n.layer >= 0) this.free.push(n.layer); if (n.ov >= 0) this.freeOv.push(n.ov); n.layer = n.ov = -1; n.shown = -1; this.live.delete(n); }
   private old: Node[] = []; private oldAt = -1;
@@ -132,7 +132,8 @@ export class Ground {
   private mats = 0; private sumBytes() { this.stat.bytes = this.pos.bytes + this.ta.bytes + this.tb.bytes + (this.ov?.bytes ?? 0) + this.mats; }
   /** 收回一层道路贴图：先收没用到的，再收四个下级都有贴图的上级。后一种等它重新露出来时再补 */
   private evictOv(): number | undefined {
-    let b: Node | undefined, c: Node | undefined; for (const n of this.live) if (n.ov >= 0) { if (n.used < this.frame - 2) { if (!b || n.used < b.used) b = n; } else if (!b && n.kids && n.kids.every(k => k.ov >= 0 && k.used >= this.frame - 2) && (!c || n.l > c.l)) c = n; }
+    // 下级刚出现、还在从上级的贴图淡过来时，尽量不收这个上级
+    const rank = (n: Node) => n.l + (n.kids!.some(k => k.shown >= 0 && this.now - k.shown < .5) ? 0 : 100); let b: Node | undefined, c: Node | undefined; for (const n of this.live) if (n.ov >= 0) { if (n.used < this.frame - 2) { if (!b || n.used < b.used) b = n; } else if (!b && n.kids && n.kids.every(k => k.ov >= 0 && k.used >= this.frame - 2) && (!c || rank(n) > rank(c))) c = n; }
     const n = b ?? c; if (!n) { this.ovRoom = false; return; } const o = n.ov; n.ov = -1; if (b) n.dirty = true; else n.lost = this.frame; return o;
   }
 
@@ -159,6 +160,14 @@ export class Ground {
     if (this.ov) { this.ovAt(a, n, n, o + 20); this.ovAt(a, n, q ?? n, o + 24); } else a[o + 20] = a[o + 24] = -1;
   }
   private ovAt(a: Float32Array, n: Node, m: Node, k: number) { let s = 1, x = 0, y = 0, c: Node | undefined = n; while (c && c !== m) { s *= .5; x = x * .5 + (c.x & 1) * .5; y = y * .5 + (c.y & 1) * .5; c = c.par; } while (c && c.ov < 0) { s *= .5; x = x * .5 + (c.x & 1) * .5; y = y * .5 + (c.y & 1) * .5; c = c.par; } a[k] = c ? c.ov : -1; a[k + 1] = s; a[k + 2] = x; a[k + 3] = y; }
+  /** 把这一帧要画的地块写进实例缓冲 */
+  private fillList() {
+    const p = this.p; let w = 0, k = 0; for (const n of this.list) { if (n.water) this.write(this.winst, w++, n, p); if (!n.deep) { if (n.water) this.inst.set(this.winst.subarray((w - 1) * STRIDE, w * STRIDE), k++ * STRIDE); else this.write(this.inst, k++, n, p); } }
+    for (const [b, g, n] of [[this.ibuf, this.geo, k], [this.wbuf, this.wgeo, w]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.water.visible = w > 0;
+    this.moved = false;
+  }
+  /** 列表写好以后又有数据到了：贴图层可能换了主人，地块中心也可能变了。不重写的话，这一帧会用错贴图，闪一下 */
+  private moved = false; sync() { if (this.moved) this.fillList(); }
   private rest = 0; private lp = new Float64Array(20);
   /** pv：相机相对坐标的投影 × 视图矩阵 */
   update(cam: CameraState, pv: THREE.Matrix4, chapter: number, now: number) {
@@ -167,8 +176,7 @@ export class Ground {
     for (let i = 0; i < 4; i++) { const a = i >> 1, s = i & 1 ? -1 : 1, x = e[3] + s * e[a], y = e[7] + s * e[4 + a], z = e[11] + s * e[8 + a], k = 1 / Math.sqrt(x * x + y * y + z * z); P[i * 4] = x * k; P[i * 4 + 1] = y * k; P[i * 4 + 2] = z * k; P[i * 4 + 3] = (e[15] + s * e[12 + a]) * k; }
     const hz = Math.acos(Math.min(1, (R - 500) / Math.max(L, R - 499))) + Math.acos(R / (R + 9000)); const ch = Math.cos(hz), sh = Math.sin(hz); for (const r of this.roots) this.visit(r, p, ch, sh, L, this.list, true);
     // 上下限之间留出空档，系数不会来回跳
-    const ls = this.list; ls.sort((a, b) => a.l === b.l ? 0 : b.l - a.l); let w = 0, k = 0; for (const n of ls) { if (n.water) this.write(this.winst, w++, n, p); if (!n.deep) { if (n.water) this.inst.set(this.winst.subarray((w - 1) * STRIDE, w * STRIDE), k++ * STRIDE); else this.write(this.inst, k++, n, p); } }
-    for (const [b, g, n] of [[this.ibuf, this.geo, k], [this.wbuf, this.wgeo, w]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.water.visible = w > 0; this.stat.drawn = ls.length;
+    const ls = this.list; ls.sort((a, b) => a.l === b.l ? 0 : b.l - a.l); this.fillList(); this.stat.drawn = ls.length;
     this.want.sort((a, b) => b.pri - a.pri); const cap = this.pool.size + 3; this.stat.wanted = this.want.length;
     // 需要的地块多过层数时降低精度，直到放得下；放不下的绝不去生成，否则做完没处放、下一帧又重做，会把后台线程全部占住
     const fresh = this.want.reduce((k, n) => k + (n.layer < 0 ? 1 : 0), 0); let room = this.layers - (this.need - fresh) - this.inflight - 4; if (this.need > this.layers * .95) this.fit = Math.max(.4, this.fit * .985); else if (this.fit < 1 && this.need < this.layers * .8) this.fit = Math.min(1, this.fit * 1.003); this.stat.fit = this.fit;
