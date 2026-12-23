@@ -3,7 +3,7 @@
 import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, Use, blocks, buildings, cellsIn, hiveAt, mainRoads, type Bld, type Block, type RGB, type Street } from './city.ts';
-import { places, type Place } from './places.ts';
+import { places, type Area, type Place } from './places.ts';
 import { C as MC, mx as blend } from './pal.ts';
 import { CENTER, CREEK, CREEK_W, LAKE, REGION_BOUNDS, RIVER, RIVER_V, RoadCls, SITE, Z, farmed, flatD } from './plan.ts';
 import { bbox, hitBox, offsetLine, type Box, type P } from './poly.ts';
@@ -94,8 +94,14 @@ function carpet(g: Ctx, v: View) {
   B.flush(g);
 }
 
+/** 田垄：从同一个起算点数过去，和立体的庄稼对齐。远处看不清单条，合并成几垄一条，颜色也更淡 */
+function rows(g: Ctx, { p, rows: q }: Area, v: View) {
+  const { u, s, c, o } = q!; let k = 1; while (s * k * v.pxPerM < 3) k *= 3; if (k > 9) return; let s0 = 1e9, s1 = -1e9, t0 = 1e9, t1 = -1e9; const box = (x: number, z: number): P => [(x - o[0]) * u[0] + (z - o[1]) * u[1], (z - o[1]) * u[0] - (x - o[0]) * u[1]], P0 = p.map(e => box(e[0], e[1])), V = [box(v.minX, v.minZ), box(v.maxX, v.minZ), box(v.maxX, v.maxZ), box(v.minX, v.maxZ)];
+  for (const e of P0) { s0 = Math.min(s0, e[0]); s1 = Math.max(s1, e[0]); t0 = Math.min(t0, e[1]); t1 = Math.max(t1, e[1]); } s0 = Math.max(s0, Math.min(...V.map(e => e[0]))); s1 = Math.min(s1, Math.max(...V.map(e => e[0]))); t0 = Math.max(t0, Math.min(...V.map(e => e[1]))); t1 = Math.min(t1, Math.max(...V.map(e => e[1]))); if (s0 >= s1 || t0 >= t1) return;
+  const S = s * k; g.beginPath(); for (let t = (Math.ceil(t0 / S - .5) + .5) * S; t < t1; t += S) { g.moveTo(o[0] + u[0] * s0 - u[1] * t, o[1] + u[1] * s0 + u[0] * t); g.lineTo(o[0] + u[0] * s1 - u[1] * t, o[1] + u[1] * s1 + u[0] * t); } g.lineWidth = S * .42; g.strokeStyle = css(c, k > 1 ? .5 / k ** .5 : .72); g.stroke();
+}
 /** 手工场地：地面色块 → 道路 → 屋顶 */
-function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter); for (const a of e.areas) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); } roads(g, e.streets, v); if (v.pxPerM >= .015) roofs(g, B, e.blds, v); }
+function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter); for (const a of e.areas) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } roads(g, e.streets, v); if (v.pxPerM >= .015) roofs(g, B, e.blds, v); }
 
 const CH = [200, 213, 242, 286, 415, 640, 660];
 export const overlays: GroundOverlay[] = [{ id: 'scenes:city', siteKey: SITE, bounds: REGION_BOUNDS, order: 20, changesAt: [...new Set([...CH, ...places.flatMap(p => p.changesAt)])].sort((a, b) => a - b),

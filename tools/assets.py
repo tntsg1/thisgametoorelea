@@ -1,5 +1,5 @@
 """把 assets_src/raw 里的公开素材压成 assets/ 下的运行时格式。
-用法：python -I tools/assets.py earth|tex  （在 G:/CODE 里请经 run_limited.py 启动）
+用法：python -I tools/assets.py earth|tex  （占资源，请经资源守卫启动）
 来源：NOAA ETOPO 2022（公有领域）、NASA Blue Marble Next Generation 2004-07（公有领域）、ambientCG（CC0）。
 """
 import sys, os, io, json, zlib, zipfile, struct

@@ -1,5 +1,5 @@
 // 冒烟检查：用独立的隐藏浏览器打开页面或离线包，确认能启动、没有报错，并按机位截图到 shots/。
-// 经资源守卫启动：python G:/CODE/tools/run_limited.py --report r.json --output r.log -- node tools/smoke.mjs --url="file:///…/废土地球.html" --name=offline
+// 经资源守卫启动：python <资源守卫> --report r.json --output r.log -- node tools/smoke.mjs --url="file:///…/废土地球.html" --name=offline
 import { chromium } from 'playwright-core';
 import { mkdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';

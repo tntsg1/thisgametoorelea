@@ -1,5 +1,5 @@
 // 显存清单：拦截 WebGL 的分配调用，列出每张贴图、缓冲、渲染缓冲的大小和分配位置，并对照显卡进程的私有内存。
-// 经资源守卫启动：python G:/CODE/tools/run_limited.py --report r.json --output r.log -- node tools/gpumem.mjs --url=http://localhost:5180/ [--view=x/z,距离,倾角,朝向 --wait=20 --every=2]
+// 经资源守卫启动：python <资源守卫> --report r.json --output r.log -- node tools/gpumem.mjs --url=http://localhost:5180/ [--view=x/z,距离,倾角,朝向 --wait=20 --every=2]
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
