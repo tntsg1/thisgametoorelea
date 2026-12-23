@@ -6,9 +6,9 @@ import { SITE, WALL } from './plan.ts';
 import { DOME, Shield } from './shield.ts';
 import { Store } from './store.ts';
 import { RiftStream } from './stream.ts';
-import { Wrecks } from './wrecks.ts';
+import { KINDS, Wrecks } from './wrecks.ts';
 
-let wrecks: Wrecks | undefined, s: RiftStream | undefined, store: Store | undefined, shield: Shield | undefined, panel: Panel | undefined, world: World, came = false; const ms: number[] = [];
+let wrecks: Wrecks[] = [], s: RiftStream | undefined, store: Store | undefined, shield: Shield | undefined, panel: Panel | undefined, world: World, came = false; const ms: number[] = [];
 /** 打开或关上剖面、圣盾；fly 为真时飞过去看 */
 export function show(k: 'store' | 'shield' | 'off', on = true, fly = true) {
   if (!s || !store || !shield) return; if (k === 'off') { want = shield.want = false; return; }
@@ -20,13 +20,14 @@ export function show(k: 'store' | 'shield' | 'off', on = true, fly = true) {
 let want = false;
 const mod: WorldModule & { stream?: RiftStream; show: typeof show } = {
   id: 'rift', show,
-  init(w) { world = w; s = mod.stream = new RiftStream(w); store = new Store(w, s); shield = new Shield(w); wrecks = new Wrecks(w); panel = new Panel(w, k => show(k, k === 'store' ? !want : !shield!.want)); w.on('open', o => { if (o.panel === 'rift') show(o.arg === 'store' || o.arg === 'shield' ? o.arg : 'off'); }); },
+  init(w) { world = w; s = mod.stream = new RiftStream(w); store = new Store(w, s); shield = new Shield(w); wrecks = KINDS.map(k => new Wrecks(w, k)); panel = new Panel(w, k => show(k, k === 'store' ? !want : !shield!.want)); w.on('open', o => { if (o.panel === 'rift') show(o.arg === 'store' || o.arg === 'shield' ? o.arg : 'off'); }); },
   update(_w, dt) {
-    if (!s || !store || !shield) return; const t = performance.now(); s.update(dt); wrecks?.update(dt); const [x, y, z] = s.eye, d = Number.isNaN(x) ? Infinity : Math.hypot(x - 2600, y - 600, z);
+    if (!s || !store || !shield) return; const t = performance.now(); s.update(dt); for (const q of wrecks) q.update(dt); const [x, y, z] = s.eye, d = Number.isNaN(x) ? Infinity : Math.hypot(x - 2600, y - 600, z);
     // 飞近过一次以后再离开，就自动关上
     if (d < 9000) came = true; else if (came && d > 16000) { came = false; want = shield.want = false; } store.set(want && s.open && d < 24000); shield.update(dt, s.open); panel?.update(d < 9000 || want || shield.want, want, shield.want); ms.push(performance.now() - t); if (ms.length > 600) ms.shift();
   },
-  stats() { const q = [...ms].sort((a, b) => a - b); return { ...(s?.stats() ?? {}), ...(wrecks?.stats() ?? {}), 裂谷主线程p99: +(q[q.length * .99 | 0] ?? 0).toFixed(2) }; },
-  dispose() { panel?.dispose(); store?.dispose(); shield?.dispose(); wrecks?.dispose(); s?.dispose(); s = mod.stream = undefined; },
+  trim(l) { if (l) { want = shield!.want = false; store?.set(false); } s?.trim(l); for (const q of wrecks) q.trim(l); },
+  stats() { const q = [...ms].sort((a, b) => a - b); return { ...(s?.stats() ?? {}), ...Object.assign({}, ...wrecks.map(q => q.stats())), 裂谷主线程p99: +(q[q.length * .99 | 0] ?? 0).toFixed(2) }; },
+  dispose() { panel?.dispose(); store?.dispose(); shield?.dispose(); for (const q of wrecks) q.dispose(); wrecks = []; s?.dispose(); s = mod.stream = undefined; },
 };
 export default mod;

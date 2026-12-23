@@ -80,7 +80,9 @@ def sprite(n, size=512, ss=4):
         for _ in range(46): c = math.floor(r() * 9); tx = size * (.5 + (r() - .5) * .55); rot = (r() - .5) * .95; h = size * (.5 + r() * .5); draw(tx, size, rot, W * .025 + c * w * 1.03, 0, w, H * .92, -size * .035, -h, size * .07, h)
     else:
         cols, rows = 3, 3 if n == 'leaf_a' else 2; cw, ch = W / cols, H / rows
-        for k in range(120): b = r() * 6.283; q = math.sqrt(r()) * size * .40; w = size * (.13 + r() * .06); rot = b + 1.57 + (r() - .5) * 1.6; cx = math.floor(r() * cols) * cw; cy = math.floor(r() * rows) * ch; draw(size / 2 + math.cos(b) * q, size / 2 + math.sin(b) * q, rot, cx, cy, cw, ch, -w / 2, -w / 2, w, w * ch / cw, .62 + .5 * k / 120)
+        tw = []
+        for _ in range(15): b = r() * 6.283; q = math.sqrt(r()) * size * .33; tw.append((math.cos(b) * q, math.sin(b) * q))
+        for k in range(270): t = tw[k % 15]; g0 = r() * 6.283; e = math.sqrt(r()) * size * .125; X = t[0] + math.cos(g0) * e; Y = t[1] + math.sin(g0) * e; b = math.atan2(Y, X); q = math.hypot(X, Y); w = size * (.082 + r() * .042); rot = b + 1.57 + (r() - .5) * 1.6; cx = math.floor(r() * cols) * cw; cy = math.floor(r() * rows) * ch; draw(size / 2 + math.cos(b) * q, size / 2 + math.sin(b) * q, rot, cx, cy, cw, ch, -w / 2, -w / 2, w, w * ch / cw, .62 + .5 * k / 270)
     p = out.reshape(size, ss, size, ss, 4).mean((1, 3)); al = p[:, :, 3:]; rgb = p[:, :, :3] / np.maximum(al, 1e-4); solid = al[:, :, 0] > .5; avg = rgb[solid].mean(0); rgb[al[:, :, 0] < 40 / 255] = avg
     return np.clip(np.round(np.dstack([rgb, al]) * 255), 0, 255).astype(np.uint8), [round(float(v) ** 2.2, 4) for v in avg]
 

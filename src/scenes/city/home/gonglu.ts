@@ -1,0 +1,53 @@
+// 公路镇。括号里的数字是章号。
+// 原文写到的：一百来户人家，直接把房子搭在省际公路上，沿路狭长一条，标志是一块三层楼高的公路牌（205、208）；地势高，两边是长着松柏的缓坡（208）；
+// 第 212 章前后全镇撤离，以后荒着（213、257、287）；第 1053 章以后旧址一带已经是曙光城的新城区，有高楼和广场。
+// 推测的：每间房子怎么搭、两头的路障和哨塔、水井、菜地、修车铺、公路牌的样子，撤离以后塌掉哪些；新城区的楼和广场。
+import { noise2, rng } from '../../../shared/noise.ts';
+import { M, type RGB } from '../city.ts';
+import { bx, ell, street, type Era } from '../kit.ts';
+import { cart, cistern, goods, life, plot, stall } from '../life.ts';
+import { T, bushes, container, face, fire, flag, jig, junk, lampPost, lattice, laundry, oil, pile, razor, Site, tower, trees, truck, well, woodpile, type Pen } from '../north/kit.ts';
+import { C as MC, mx as blend } from '../pal.ts';
+import { GONGLU } from '../plan.ts';
+import { curve, distLine, sdPoly, type P } from '../poly.ts';
+import { RoadCls } from '../site.ts';
+import { canopy, cheval, fountain, frontage, joints, pave, planter } from './kit.ts';
+
+const ROAD: P[] = curve([[9918, -10996], [9660, -10965], [9340, -10928], [9000, -10888]], 20), A0 = Math.atan2(108, -918), SIGN: P = [9560, -10954], C: P = [9450, -10941];
+const COL: RGB[] = [blend(T.rust, MC.concrete, .3, .85), blend(T.blue, MC.concrete, .45, .85), blend(T.olive, MC.concrete, .25), T.tin, T.tarp, blend(MC.ceramic, MC.sand, .5, .85), blend(MC.hazard, MC.concrete, .5, .75)];
+
+export function gonglu(ch: number, e: Era) {
+  const { blds, areas, streets } = e, S = new Site(e, [0, 0]), alive = ch >= 201 && ch < 213, old = ch >= 213, r = rng(208); if (ch >= 1053) return city(S, e);
+  streets.push(street(ROAD, 13, RoadCls.Hwy, { lamps: alive })); areas.push({ p: ell(C[0], C[1], 430, 74, 36, .1, 6), c: blend(MC.soil, MC.olive, .35, .85), a: .7 }); const off = (x: number, z: number) => sdPoly(GONGLU, x, z) > -10 || Math.hypot(x - SIGN[0], z - SIGN[1]) < 10 || distLine(ROAD, x, z) < 4.6; let n = 0;
+  // 房子就搭在路面上，只在正中留一条走车的道；第二、三排在路肩和坡上
+  frontage([{ l: ROAD, hw: 0 }], { step: 9.6, rows: 3, depth: 13, seed: 205, jitter: .16, off, make(x, z, a, q, row) {
+    const k = n++, t = q(), A = 3 + q() * 1.7, B = 2.5 + q() * .8, c = jig(COL[Math.floor(q() * 7)], .8 + q() * .25), dead = old && q() < .3, w = noise2(x / 70, z / 70, 5); if (q() > .9 - row * .26 + w * .3 || row > 1 && Math.abs(x - C[0]) > 260) return false; const wear = old ? 1 : .85, green = old ? .45 : .1, lit = alive ? .6 : 0;
+    if (t < .24) { S.put(x, z, a, 5, 1, p => { container(p, { c, seed: k, office: true, lit: alive }); if (t < .09) container(p.at(.6, 0, .05), { c: jig(COL[k % 7], .8), seed: k + 1, y: 2.62, office: true, lit: alive }); if (p.lod > 1 && !old) laundry(p.at(0, 3), 4, k); }); return 4; }
+    if (t < .34) { S.put(x, z, a, 7, 1, p => bus(p, c, k, alive)); return 6; } if (dead) { S.put(x, z, a, 5, 1, p => { junk(p, 3, k); const m = p.f(); m.mat('plain', 'bark', T.old, { wear: 1, green: .3 }); for (const s of [-A, A]) for (const u of [-B, B]) m.bar([s, -.3, u], [s + (k % 3 - 1) * .4, 1.2 + (k + s) % 2, u], .14); }); return 4; }
+    const two = q() < .24, h = two ? 5.2 : 2.7; blds.push(bx(x, z, A, B, h, two ? 'house' : 'shack', ['corrugated', 'bark', 'brick', 'plaster'][Math.floor(q() * 4)] as 'brick', c, { m: q() < .6 ? M.House : M.Box, roof: 'corrugated', rtint: jig(T.tin, .7 + q() * .35), wear, green, lit, keep: old && q() < .25 ? .6 : 1, seed: k * 11 + 3 }, a)); return A + .6;
+  } });
+  S.put(SIGN[0], SIGN[1], A0 + Math.PI / 2, 16, 0, p => sign(p, old)); for (const s of [0, 1]) S.put(s ? 9860 : 9050, s ? -10990 : -10895, A0 + Math.PI / 2 + s * Math.PI, 18, 1, p => block(p, s, alive));
+  // 修车铺、水井、摊子、菜地
+  S.put(9400, -10956, A0, 12, 1, p => { canopy(p, 6, 3.4, 3.6, T.rust, 3); if (p.lod > 1) { truck(p.at(-2, 0), { c: jig(T.rust, .7), load: 'none', seed: 4 }); const m = p.f(); for (let i = 0; i < 6; i++) oil(m, 4 + (i % 3) * .7, -2 + (i > 2 ? .7 : 0), [T.blue, T.rust, T.olive][i % 3], i); } }); S.put(9490, -10936, 0, 4, 1, p => well(p)); if (!old) { for (let i = 0; i < 9; i++) S.put(9610 - i * 17, -10954 + i * 2, A0 + (i % 2 ? 0 : Math.PI), 3, 1, p => i % 4 === 3 ? cart(p, i) : stall(p, { seed: i + 11, lit: i % 2 ? .5 : 0 })); S.put(9470, -10950, 0, 3, 1, p => fire(p, true, true, 3)); }
+  for (let i = 0; i < 16; i++) { const x = 9150 + (i % 8) * 88 + r() * 20, z = -10906 - (x - 9150) * .117 + (i < 8 ? -72 : 60); if (sdPoly(GONGLU, x, z) < -9) S.put(x, z, A0, 7, 2, p => old ? junk(p, 1.6, i) : (plot(p, 6, 3.4, i), i % 3 ? 0 : cistern(p.at(8, 0), i))); }
+  const pts: [number, number, number][] = []; for (let i = 0; i < 700 && pts.length < 170; i++) { const x = 9010 + r() * 890, z = -11085 + r() * 290, d = distLine(ROAD, x, z); if (sdPoly(GONGLU, x, z) > -3 || d < 46 || r() > (d - 40) / 42 + noise2(x / 44, z / 44, 9) * .7 || blds.some(b => Math.hypot(b.x - x, b.z - z) < b.a + 3)) continue; pts.push([x, z, 7 + r() * 6]); } trees(S, pts, 208); // 坡上的松柏
+  for (let i = 0; i < (old ? 46 : 18); i++) { const x = 9040 + r() * 840, d = (r() - .5) * (old ? 60 : 120); bushes(S, x, -10892 - (x - 9000) * .117 + d, 12, old ? 44 : 26, i + 5, .8, .8); }
+  if (alive) life(e, { seed: 205, cars: 0, trees: 0, yards: .8, busy: () => .3 });
+}
+/** 三层楼高的公路牌：双柱门架，横跨整条路；荒废后掉了一块、缠上草 */
+function sign(p: Pen, old: boolean) {
+  const m = p.f(), G = 15, H = 10, green = blend(MC.vaultBlue, MC.olive, .45, .85); m.mat('metal', 'rust', T.steel, { wear: 1 }); for (const e of [-1, 1]) { for (const t of [-.6, .6]) m.bar([e * G, -.6, t], [e * G, H, t], .4); for (let y = 1; y < H; y += 1.8) m.bar([e * G, y, -.6], [e * G, y + 1.4, .6], .12); m.mat('plain', 'concrete_worn', T.conc, { wear: 1 }); m.box(e * G, -.8, 0, .9, .7, 1.4); m.mat('metal', 'rust', T.steel, { wear: 1 }); } lattice(m, p.lod, [-G, H - 1.4, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], G * 2, 1.3, 18, .13);
+  for (const [i, [s, w]] of [[-7.6, 6.6], [6.6, 6]].entries()) { const y0 = 5.6, y1 = 11.8; for (const f of [-1, 1]) { m.mat('plain', 'plaster', jig(green, old ? .75 : .95), { seed: i, wear: 1, green: old ? .4 : 0 }); m.box(s, y0, f * .95, w, y1, .08, { bottom: true }); if (p.lod < 1) continue; const z = f * 1.06; m.mat('plain', 'plaster', T.white, { wear: .9 }); for (const [a, b, c, d] of [[0, y0 + .18, w - .25, .08], [0, y1 - .26, w - .25, .08]]) m.box(s + a, b, z, c, b + d, .02, { bottom: true }); for (const e of [-1, 1]) m.box(s + e * (w - .3), y0 + .2, z, .06, y1 - .2, .02, { bottom: true }); if (p.lod > 1) { // 地名用笔画示意，箭头指路
+        for (let k = 0; k < 3; k++) { const x = s - w * .55 + k * 1.9; m.box(x, y0 + 4.9, z, .68, y0 + 5.05, .02, { bottom: true }); m.box(x, y0 + 4, z, .55, y0 + 4.15, .02, { bottom: true }); m.box(x, y0 + 3.4, z, .07, y0 + 5.2, .02, { bottom: true }); m.box(x - .5 + (k % 2), y0 + 3.4, z, .07, y0 + 4.4, .02, { bottom: true }); } m.box(s + w * .55, y0 + 1, z, .16, y0 + 4.4, .02, { bottom: true }); face(m, [[s + w * .55 - .7, y0 + 4.3, z + f * .02], [s + w * .55 + .7, y0 + 4.3, z + f * .02], [s + w * .55, y0 + 5.4, z + f * .02]], [0, 0, f]); m.box(s - w * .3, y0 + 1.7, z, w * .45, y0 + 1.9, .02, { bottom: true }); m.box(s - w * .4, y0 + .9, z, w * .32, y0 + 1.1, .02, { bottom: true }); } } if (old && i) { m.mat('plain', 'plaster', jig(green, .7), { wear: 1 }); m.box(s + 1, -.1, 4, 2.6, .06, 1.7); } }
+  if (p.lod > 1) { m.mat('metal', 'rust', T.iron); for (let y = .4; y < H; y += .4) m.bar([G + .5, y, -.3], [G + .5, y, .3], .05); }
+}
+/** 报废的大巴改成住处：车身、窗、顶上的行李和铁皮烟囱 */
+function bus(p: Pen, c: RGB, k: number, lit: boolean) { const m = p.f(), n = p.lod > 2 ? 12 : 6; m.mat('plain', 'rust', c, { seed: k, wear: 1 }); m.box(0, .55, 0, 5.2, 1.5, 1.25, { bottom: true }); m.box(0, 2.3, 0, 5.2, 2.9, 1.25, { bottom: true }); for (let i = 0; i <= 7; i++) for (const t of [-1.2, 1.2]) m.box(-5.15 + i * 1.47, 1.5, t, .07, 2.3, .05); for (const e of [-1, 1]) for (let i = 0; i < 7; i++) { const on = lit && (i + k) % 3 === 0; m.mat(on ? 'lamp' : 'plain', 'concrete', on ? T.warm : (i + k) % 4 ? T.glass : T.plank, { lit: on ? .6 : 0 }); m.box(-4.4 + i * 1.47, 1.5, e * 1.17, .68, 2.3, .03); } m.mat('plain', 'concrete', T.glass); for (const s of [-5.12, 5.12]) m.box(s, 1.5, 0, .04, 2.3, 1.1); m.mat('plain', 'plaster', T.dark); for (const s of [-3.3, 3.4]) for (const t of [-1.05, 1.05]) m.limb([[s, .42, t - .12], [s, .42, t + .12]], [.46, .46], n); if (p.lod < 2) return; m.mat('metal', 'rust', T.iron); m.tube(2.6, 2.9, .5, .1, 4.1, .1, 8); goods(p.at(-1.6, 0, 0, true, 2.9), 2, k); canopy(p.at(0, -2.7), 2.4, 1.3, 2.4, jig(T.tarp, .9), k); }
+/** 两头的路障：破车、水泥墩、铁丝网、哨塔 */
+function block(p: Pen, k: number, alive: boolean) { for (const e of [-1, 1]) { const q = p.at(e * 8.4, 0, .1 * e); bus(q, jig(COL[k + 2], .7), k + e, false); cheval(p.at(e * 3.4, -3, .2), 3, k); razor(p.at(e * 9, -2.4), 8, k + e); } if (alive) lampPost(p.at(-4, 3), 4.6, true); tower(p.at(13, 6), { h: 7, lit: alive, seed: k + 2 }); if (alive) flag(p.at(-13, 4), 7, T.rust); woodpile(p.at(-13, 9), 4, 1.3, k); pile(p.at(9, 9), 2.2, 1, 'rubble', jig(T.conc, .8), k); }
+/** 1053 起：曙光城新城区，广场和沿街高楼 */
+function city(S: Site, e: Era) {
+  const { blds, areas, streets } = e, r = rng(1053); streets.push(street(ROAD, 13, RoadCls.New, { lamps: true })); const lanes: P[][] = [[[9700, -11062], [9690, -10880]], [[9560, -11046], [9550, -10866]], [[9340, -11020], [9330, -10838]], [[9190, -11002], [9180, -10818]]]; for (const l of lanes) streets.push(street(l, 5, RoadCls.New, { lamps: true })); areas.push({ p: GONGLU, c: blend(pave, MC.concrete, .4) }, { p: ell(9446, -10894, 62, 34, 24, .03, 2), c: pave });
+  const free = (x: number, z: number, a: number) => distLine(ROAD, x, z) > 13 + 13 && sdPoly(GONGLU, x, z) < -a * .8 && lanes.every(l => distLine(l, x, z) > a + 8) && Math.hypot((x - 9446) / 1.5, z + 10894) > 48; for (let i = 0; i < 26; i++) for (const s of [-1, 1]) { const x = 9040 + i * 34 + r() * 5, z = -10892 - (x - 9000) * .117 + s * (42 + r() * 5), a = 10 + r() * 3.5; if (!free(x, z, a)) continue; const h = 34 + r() * r() * 88; blds.push(bx(x, z, a, 10 + r() * 3, h, h > 70 ? 'curtain' : r() < .5 ? 'office' : 'panel', 'concrete', blend(MC.ceramic, [MC.sand, MC.alloy, MC.canvas][i % 3], .3 + r() * .3), { m: h > 60 ? M.Tower : M.Box, roof: 'concrete', lit: .8, wear: .15, green: 0, seed: i * 17 + s + 5 }, A0 + (s > 0 ? 0 : Math.PI))); }
+  S.put(9446, -10894, A0, 34, 1, p => { joints(p, 42, 24, (s, t) => Math.hypot(s, t) < 9); fountain(p, 6); for (let i = 0; i < 8; i++) planter(p.at(-34 + i * 9.7, i % 2 ? 16 : -16), i); for (const s of [-30, -14, 14, 30]) lampPost(p.at(s, 0), 6, true); }); S.put(SIGN[0], SIGN[1], A0 + Math.PI / 2, 16, 0, p => sign(p, false)); trees(S, Array.from({ length: 34 }, (_, i) => [9050 + i * 25, -10892 - (50 + i * 25) * .117 + (i % 2 ? 20 : -20), 6 + (i % 3)] as [number, number, number]), 7); life(e, { seed: 1053, cars: .5, trees: .2, yards: 0, busy: () => .5 });
+}

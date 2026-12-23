@@ -5,15 +5,15 @@ import { spike } from './sdf.ts';
 import { local } from './bones.ts';
 import { WILD, drake, drakeBits } from './beasts.ts';
 import { GUTS, brain, flesh, ribs1, viscera } from './anatomy.ts';
-import { crest, drawClaws, ridge, saur, saurBones, scaly, scalyPaint, skullCut, strap, type Saur } from './saur.ts';
+import { crest, drawClaws, ridge, saur, saurBones, scaly, scalyPaint, skullCut, strap, wearOf, type Saur } from './saur.ts';
 import { hose } from './bits.ts';
 import { cape } from './drape.ts';
 
 const v3 = (a: V3, i: number, v: number): V3 => { const c: V3 = [...a]; c[i] = v; return c; };
 /** 把蜥蜴身体、头、皮肤、骨骼、内脏一起画出来 */
-export const beast = (b: B, o: Saur, head: V3, hdir: V3, hk: number, q: { h: number; hf: number; line: V3[]; half: number; fr?: number; amp?: number; paint?: Parameters<typeof scalyPaint>[1]; flesh?: number; rib?: number; more?: (f: ReturnType<typeof saur>) => void; hide?: string; box?: [V3, V3] }) => {
-  const S = saur(o), { f, A, N, R, claws } = S, s = o.s; f.join(drake(), head, hdir, hk); q.more?.(S); const back = ridge(q.line, q.half), H = local(head, hdir), P = (x: number, y: number, z: number) => H.P(x * hk, y * hk, z * hk); scaly(f, back, { fr: q.fr, amp: q.amp, fine: (x, y, z) => Math.hypot(x - P(0, 0, .22)[0], y - P(0, 0, .22)[1], z - P(0, 0, .22)[2]) < .30 * hk ? .4 : 1 });
-  const c = P(0, -.02, .20), k = .36 * hk; b.m(q.hide ?? 'hide'); f.parts(b, q.h, [[q.box?.[0] ?? add(c, [-k * .9, -k, -k]), q.box?.[1] ?? add(c, [k * .9, k, k]), q.hf]], { ao: .11 * s, paint: scalyPaint(back, q.paint) }); b.aim(head, hdir, () => b.at([0, 0, 0], 0, () => drakeBits(b), hk)); drawClaws(b, claws);
+export const beast = (b: B, o: Saur, head: V3, hdir: V3, hk: number, q: { h: number; hf: number; line: V3[]; half: number; fr?: number; amp?: number; wear?: Parameters<typeof wearOf>[2]; paint?: Parameters<typeof scalyPaint>[1]; flesh?: number; rib?: number; more?: (f: ReturnType<typeof saur>) => void; hide?: string; box?: [V3, V3] }) => {
+  const S = saur(o), { f, A, N, R, claws } = S, s = o.s; f.join(drake(), head, hdir, hk); q.more?.(S); const back = ridge(q.line, q.half), H = local(head, hdir), P = (x: number, y: number, z: number) => H.P(x * hk, y * hk, z * hk); const wear = wearOf(o, S, q.wear); scaly(f, back, { fr: q.fr, amp: q.amp, wear, fine: (x, y, z) => Math.hypot(x - P(0, 0, .22)[0], y - P(0, 0, .22)[1], z - P(0, 0, .22)[2]) < .30 * hk ? .4 : 1 });
+  const c = P(0, -.02, .20), k = .36 * hk; b.m(q.hide ?? 'hide'); f.parts(b, q.h, [[q.box?.[0] ?? add(c, [-k * .9, -k, -k]), q.box?.[1] ?? add(c, [k * .9, k, k]), q.hf]], { ao: .11 * s, paint: scalyPaint(back, { ...q.paint, wear, fr: q.fr }) }); b.aim(head, hdir, () => b.at([0, 0, 0], 0, () => drakeBits(b), hk)); drawClaws(b, claws);
   const cav = viscera(b, A, { R, neck: N, neckR: .030 * s, flat: .92 }), bn = skullCut(head, hdir, hk); saurBones(b, o, S); ribs1(b, A, R, .56, .90, q.rib ?? 9, .012 * s, { flat: .92 }); brain(b, P(0, .034, .008), .046 * hk, hdir);
   flesh(b, f, { h: q.h * 1.35, n: q.flesh ?? 30000, skin: .008 * s, fat: .014 * s, cav: g => { cav(g); g.e(P(0, .034, .006), [.05 * hk, .043 * hk, .058 * hk], .004, hdir, [0, 1, 0], true); }, bone: bn, grain: 1 / s, fine: [add(c, [-k * .7, -k, -k * 1.05]), add(c, [k * .3, k, k]), q.hf * 1.6] }); return S;
 };
@@ -23,7 +23,7 @@ export const sheet = (b: B, at: (u: number, v: number) => V3, nu: number, nv: nu
 /** 妮蔻。第 282 章：住在西门口的木棚子里；第 293、300 章：楚光的坐骑，戴心灵干涉仪项圈。鞍具是推测 */
 const niko: Model = {
   view: [48, 10, 1], cut: [-1, 0, 0, 0], tol: .0022,
-  mats: { ...WILD, ...GUTS, hide: ['skin', { color: '#2f3238', rough: .56, chip: 0, dust: .18, dustColor: '#4a453c', alt: '#6b2f29', hide: [.016, .6, .34, 0] }], claw: ['bone', { color: '#2b2723', rough: .24, dust: .1 }], hide2: ['leather', { color: '#5b3c26', rough: .62, dust: .3, wear: .4 }], web: ['cloth', { color: '#3a3d34', rough: .85, dust: .3, sheen: '' }], rug: ['cloth', { color: '#2f5f8e', rough: .9, dust: .3 }], met: ['steel', { color: '#8b9195', rough: .34, chip: .3, dust: .2 }], dark: ['paint', { color: '#24292d', rough: .45, chip: .35 }], lit: ['lamp', { color: '#58c8ff', glow: 1.3 }] },
+  mats: { ...WILD, ...GUTS, hide: ['skin', { color: '#34363a', rough: .74, chip: 0, dust: .30, dustColor: '#5a5142', alt: '#6b2f29', sheen: '', hide: [.017, .85, .55, 0] }], claw: ['bone', { color: '#2b2723', rough: .24, dust: .1 }], hide2: ['leather', { color: '#5b3c26', rough: .62, dust: .3, wear: .4 }], web: ['cloth', { color: '#3a3d34', rough: .85, dust: .3, sheen: '' }], rug: ['cloth', { color: '#2f5f8e', rough: .9, dust: .3 }], met: ['steel', { color: '#8b9195', rough: .34, chip: .3, dust: .2 }], dark: ['paint', { color: '#24292d', rough: .45, chip: .35 }], lit: ['lamp', { color: '#58c8ff', glow: 1.3 }] },
   make(b) {
     const o: Saur = { s: 1, dor: [0, 1, .12], spine: [[0, 1.18, -.62], [0, 1.27, -.26], [0, 1.36, .12], [0, 1.44, .48]], r: [.21, .23, .25, .285, .27, .22], neck: [[0, 1.47, .50], [0, 1.60, .74], [0, 1.76, .92], [0, 1.86, 1.06]], nr: [.205, .175, .140, .118], tail: [[0, 1.20, -.62], [.03, 1.10, -1.02], [.14, .84, -1.44], [.24, .52, -1.86], [.16, .24, -2.24], [-.10, .13, -2.52]], tr: [.20, .155, .115, .078, .045, .012],
       legs: [{ h: [.20, 1.08, -.58], k: [.36, .80, -.12], a: [.36, .36, -.48], t: [.38, .075, -.20], d: [.18, 0, 1] }, { h: [-.20, 1.08, -.60], k: [-.36, .74, -.24], a: [-.38, .36, -.66], t: [-.40, .075, -.42], d: [-.20, 0, 1] }],
@@ -49,7 +49,7 @@ const niko: Model = {
 /** 死爪之母。第 392、393 章：十数米长，巨龙一样的母体，头顶两支长得离谱的角。体内的卵是推测 */
 const mother: Model = {
   view: [46, 9, 1], cut: [-1, 0, 0, 0], tol: .010,
-  mats: { ...WILD, ...GUTS, hide: ['skin', { color: '#3a3833', rough: .60, chip: 0, dust: .30, dustColor: '#5a5142', alt: '#6b2f29', hide: [.055, .6, .34, 0] }], claw: ['bone', { color: '#2b2723', rough: .26, dust: .15 }], horn: ['bone', { color: '#7d6b50', rough: .46, dust: .2 }], egg: ['bone', { color: '#b9a98a', rough: .4, whole: true, dust: 0 }], met: ['steel', { color: '#6d7376', rough: .5, wear: .5, chip: .4, dust: .4 }], tube: ['rubber', { color: '#23282a', dust: .3 }] },
+  mats: { ...WILD, ...GUTS, hide: ['skin', { color: '#3d3a34', rough: .78, chip: 0, dust: .38, dustColor: '#5a5142', alt: '#6b2f29', sheen: '', hide: [.052, .85, .55, 0] }], claw: ['bone', { color: '#2b2723', rough: .26, dust: .15 }], horn: ['bone', { color: '#7d6b50', rough: .46, dust: .2 }], egg: ['bone', { color: '#b9a98a', rough: .4, whole: true, dust: 0 }], met: ['steel', { color: '#6d7376', rough: .5, wear: .5, chip: .4, dust: .4 }], tube: ['rubber', { color: '#23282a', dust: .3 }] },
   make(b) {
     const s = 3.1, z = (p: V3): V3 => [p[0] * s, p[1] * s, p[2] * s], Z = (p: V3[]) => p.map(z);
     const o: Saur = { s, m: 1.05, claw: 1.05, dor: [0, 1, .10], spine: Z([[0, 1.00, -.86], [0, 1.12, -.40], [0, 1.20, .08], [0, 1.24, .56]]), r: [.27, .33, .37, .36, .33, .25].map(v => v * s), neck: Z([[0, 1.27, .58], [0, 1.44, .92], [0, 1.74, 1.18], [0, 1.94, 1.42]]), nr: [.235, .19, .155, .128].map(v => v * s), tail: Z([[0, 1.02, -.86], [-.03, .90, -1.32], [-.16, .62, -1.84], [-.22, .32, -2.36], [.02, .16, -2.90], [.42, .10, -3.30]]), tr: [.255, .20, .15, .10, .06, .014].map(v => v * s),
@@ -71,7 +71,7 @@ const mother: Model = {
 /** 垃圾君的蜥蜴人身体。第 28、31 章：约两米，墨绿鳞、琥珀眼、有尾；第 67 章：怕冷，裹鹿皮大衣。只做躯体，不做人物相貌 */
 const lizardman: Model = {
   view: [30, 6, 1], cut: [-1, 0, 0, 0], tol: .0016,
-  mats: { ...WILD, ...GUTS, hide: ['skin', { color: '#2f4636', rough: .50, chip: 0, dust: .15, dustColor: '#4a453c', alt: '#6b2f29', hide: [.009, .6, .34, 0] }], claw: ['bone', { color: '#322c26', rough: .26, dust: .1 }], coat: ['leather', { color: '#7d5c3c', rough: .82, dust: .25 }], pelt: ['cloth', { color: '#8d765a', rough: .95, dust: .2 }], web: ['leather', { color: '#3c2c20', rough: .7, dust: .3 }], met: ['steel', { color: '#7f8588', rough: .4, chip: .3, dust: .25 }] },
+  mats: { ...WILD, ...GUTS, hide: ['skin', { color: '#354a39', rough: .70, chip: 0, dust: .25, dustColor: '#5a5142', alt: '#6b2f29', sheen: '', hide: [.0095, .85, .55, 0] }], claw: ['bone', { color: '#322c26', rough: .26, dust: .1 }], coat: ['leather', { color: '#7d5c3c', rough: .82, dust: .25 }], pelt: ['cloth', { color: '#8d765a', rough: .95, dust: .2 }], web: ['leather', { color: '#3c2c20', rough: .7, dust: .3 }], met: ['steel', { color: '#7f8588', rough: .4, chip: .3, dust: .25 }] },
   make(b) {
     const s = .50, o: Saur = { s, m: 1.0, claw: .72, hand: .62, foot: .92, dor: [0, .12, -1], spine: [[0, .96, -.04], [0, 1.12, -.02], [0, 1.30, .005], [0, 1.47, .035]], r: [.110, .108, .118, .140, .138, .098], neck: [[0, 1.48, .04], [0, 1.58, .075], [0, 1.67, .125], [0, 1.735, .185]], nr: [.088, .072, .064, .058], tail: [[0, .97, -.08], [.02, .84, -.26], [.08, .60, -.44], [.14, .34, -.62], [.10, .14, -.86], [-.06, .07, -1.12]], tr: [.088, .076, .058, .040, .024, .006],
       legs: [{ h: [.095, .92, -.01], k: [.155, .53, .10], a: [.150, .20, -.075], t: [.165, .048, .03], d: [.20, 0, 1] }, { h: [-.095, .92, -.02], k: [-.155, .52, .05], a: [-.155, .20, -.14], t: [-.170, .048, -.03], d: [-.24, 0, 1] }],

@@ -46,6 +46,10 @@ export interface CameraState {
 export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; dispose(): void }
 export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开，默认会。地下设施要保持完整就传 false，并用自己单独的材质，不要和地上物体共用 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
 
+/** 一组灯，位置相对这一组的中心（东、上、南，米） */
+export interface LampSet { /** 每盏四个数：x、y、z、光强 */ p: Float32Array; /** 每盏四个字节：颜色 */ c: Uint8Array; /** 每盏八个整数：32 个方向（从东往南转）上到最近墙面的距离，每个方向一字节，单位 0.25 米 */ o: Uint32Array }
+export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boolean; dispose(): void }
+
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
   run<T = unknown>(task: string, payload: unknown, o?: { priority?: number; signal?: AbortSignal; transfer?: Transferable[] }): Promise<T>;
@@ -112,6 +116,7 @@ export interface World {
    * 一个 Mount 建议是 128–512 米见方的合并区块，不要一栋楼一个。总数控制在 3000 以内。
    */
   mount(o: THREE.Object3D, siteKey: string, x: number, y: number, z: number, opt: MountOptions): Mount;
+  /** 登记一组会照亮周围的灯。只在夜里、离镜头约一公里以内起作用；灯头本身仍由场景自己画 */ lights(q: LampSet, siteKey: string, x: number, y: number, z: number): LightGroup;
   readonly jobs: Jobs; readonly assets: Assets;
   /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影、天光、空气透视和剖面挖空，不要再加自己的灯。 */
   tex(name: string): TexSet;

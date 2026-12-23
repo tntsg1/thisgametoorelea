@@ -1,0 +1,13 @@
+// 只画地面贴图，不开三维：几秒钟看清路面、人行道、院地、田垄画得对不对。
+// node tools/ground.mjs --x=20 --z=-9800 --m=160 --ch=630 --out=shots/ground.png；--m 是画面宽多少米，--w、--h 是图宽高像素，--raw=文件 另存不带底色的 RGBA 原始数据（tools/site.ts 用），--site=城市（默认清泉市）
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const A = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('='))), n = (k, d) => A[k] === undefined ? d : +A[k], W = n('w', 1400), H = n('h', Math.round(W * .57)), M = n('m', 160), px = W / M, x = n('x', 0), z = n('z', 0), t = join(tmpdir(), 'ground-' + process.pid);
+writeFileSync(t + '.ts', `import { overlays } from ${JSON.stringify(process.cwd() + '/src/scenes/city/overlay.ts')}; (globalThis as any).draw = (g: any, v: any, id: string) => { const o = overlays.find(o => o.id === id); if (!o) throw new Error('没有这个场地：' + id + '，可选 ' + overlays.map(o => o.id).join(' ')); g.setTransform(v.pxPerM, 0, 0, v.pxPerM, -v.minX * v.pxPerM, -v.minZ * v.pxPerM); o.draw(g, v); };`);
+execFileSync('npx', ['esbuild', t + '.ts', '--bundle', '--format=iife', '--loader:.glsl=text', '--outfile=' + t + '.js', '--log-level=error']);
+let pw; try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/opt/')('playwright'); } const b = await pw.chromium.launch(), p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => { console.error(String(e)); process.exitCode = 1; });
+await p.setContent(`<body style="margin:0;background:rgb(105,112,72)"><canvas width=${W} height=${H}></canvas>`); await p.addScriptTag({ content: readFileSync(t + '.js', 'utf8') }); const ms = await p.evaluate(([v, id]) => { const go = () => { const t = performance.now(); draw(document.querySelector('canvas').getContext('2d'), v, id); return performance.now() - t; }; go(); return go(); }, [{ minX: x - M / 2, maxX: x + M / 2, minZ: z - H / px / 2, maxZ: z + H / px / 2, pxPerM: px, chapter: n('ch', 630) }, A.site ? 'scenes:' + A.site : 'scenes:city']);
+if (A.raw) writeFileSync(A.raw, Buffer.from(await p.evaluate(([w, h]) => { const d = document.querySelector('canvas').getContext('2d').getImageData(0, 0, w, h).data; let s = ''; for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode(...d.subarray(i, i + 32768)); return btoa(s); }, [W, H]), 'base64')); else await p.screenshot({ path: A.out ?? 'shots/ground.png' }); await b.close(); for (const e of ['.ts', '.js']) rmSync(t + e, { force: true }); console.log(A.raw ?? A.out ?? 'shots/ground.png', '画了', Math.round(ms), '毫秒');

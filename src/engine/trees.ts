@@ -56,7 +56,7 @@ function bush(h: number, w: number, seed: number, lod: number): TreeMesh {
   const r = rng(seed), b = new Builder(), mid: V = [0, h * .25, 0], n = lod ? 9 : 26; for (let k = 0; k < n; k++) { const a = k * 2.39996, q = Math.sqrt((k + .5) / n), d = nrm([Math.cos(a) * q * 1.1, .95 - .5 * q, Math.sin(a) * q * 1.1]); b.card([Math.cos(a) * q * w * .45, -.05 + (1 - q) * h * .25, Math.sin(a) * q * w * .45], d, side(d, r), h * (lod ? .95 : .72) * (.8 + .5 * r()), k % 3 ? CELL.broadB : CELL.broadA, mid, .5 + .45 * q, .8, r() < .5); } return b.done();
 }
 const span = (m: TreeMesh) => { let lo = 1e9, hi = -1e9; for (let i = 1; i < m.pos.length; i += 3) { lo = Math.min(lo, m.pos[i]); hi = Math.max(hi, m.pos[i]); } const cy = (Math.max(lo, -.2) + hi) / 2; let q = 0; for (let i = 0; i < m.pos.length; i += 3) q = Math.max(q, Math.hypot(m.pos[i], m.pos[i + 1] - cy, m.pos[i + 2])); return { cy, rad: q }; };
-/** 五种：圆冠阔叶、高冠阔叶、松、枯树、灌木 */
+/** 七种：圆冠阔叶、高冠阔叶、松、枯树、灌木、杨、柏 */
 export function species(): Species[] {
   const mk = (name: string, f: (lod: number) => TreeMesh, trans: number, tint: V): Species => { const a = f(0), b = f(1); return { name, lod: [a, b], ...span(a), trans, tint }; };
   return [
@@ -65,10 +65,51 @@ export function species(): Species[] {
     mk('松', l => pine(15, 3.4, 5, l), .3, [.80, .92, .86]),
     mk('枯树', l => broad({ h: 9.5, crown: 2.9, base: .30, squash: 1, limbs: l ? 7 : 11, cell: CELL.twig, leaf: 1.6, lean: .3, dead: true }, 41, l), .1, [1.25, 1.02, .82]),
     mk('灌木', l => bush(2.3, 2.9, 11, l), .7, [1.12, 1.0, .80]),
+    mk('杨', l => broad({ h: 17, crown: 2.1, base: .20, squash: 2.2, limbs: l ? 11 : 16, cell: CELL.broadB, leaf: 1.45, lean: .05 }, 61, l), .85, [1.10, 1.08, .86]),
+    mk('柏', l => pine(9.5, 1.75, 17, l), .3, [.74, .84, .74]),
   ];
 }
-/** 散布表：边长 256 格，循环使用。r、g 格内偏移，b 种类，a 出现门槛；相邻格的种类由低频噪声决定，形成成片的林分 */
+export const KINDS = 7;
+/** 细分过的二十面体，去掉重复顶点 */
+function ico(sub: number): { v: V[]; f: [number, number, number][] } {
+  const t = (1 + Math.sqrt(5)) / 2, v: V[] = ([[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]] as V[]).map(nrm); let f: [number, number, number][] = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let k = 0; k < sub; k++) { const m = new Map<number, number>(), mid = (a: number, b: number) => { const q = Math.min(a, b) * 65536 + Math.max(a, b), o = m.get(q); if (o !== undefined) return o; v.push(nrm(add(v[a], v[b]))); m.set(q, v.length - 1); return v.length - 1; }; f = f.flatMap(([a, b, c]) => { const x = mid(a, b), y = mid(b, c), z = mid(c, a); return [[a, x, z], [b, y, x], [c, z, y], [x, y, z]] as [number, number, number][]; }); } return { v, f };
+}
+/** 一块石头：球体被十几个平面削过，棱角分明，底部略平 */
+function stone(b: Builder, r: () => number, c: V, size: V, sub: number) {
+  const { v, f } = ico(sub), cut = Array.from({ length: 13 }, (): [V, number] => [nrm([r() - .5, (r() - .5) * .9, r() - .5]), .52 + .40 * r()]), P = v.map(d => { let l = 1; for (const [n, k] of cut) { const q = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (q > .05) l = Math.min(l, k / q); } l *= .97 + .06 * Math.sin(d[0] * 9 + d[1] * 7 + d[2] * 11); return [d[0] * l, d[1] * l, d[2] * l] as V; });
+  for (const t of f) { const [p, q, o] = t.map(i => P[i]), n = nrm(crs(add(q, p, -1), add(o, p, -1))), ids: number[] = []; for (const w of [p, q, o]) { const e = nrm(w), m = nrm([(n[0] * .8 + e[0] * .2) / size[0], (n[1] * .8 + e[1] * .2) / size[1], (n[2] * .8 + e[2] * .2) / size[2]]); b.p.push(c[0] + w[0] * size[0], c[1] + w[1] * size[1], c[2] + w[2] * size[2]); b.n.push(...m); b.u.push(0, 0, 2, .55 + .45 * Math.min(1, Math.max(0, w[1] + .6))); ids.push(b.p.length / 3 - 1); } b.i.push(...ids); }
+}
+/** 近处的小东西。uv 第三个数：0 树皮，1 叶，2 石头 */
+export interface Prop { name: string; mesh: TreeMesh; /** 大小范围（倍数） */ size: [number, number]; /** 画到多远（米） */ far: number; /** 顺着坡面倾斜的程度 */ tilt: number; /** 埋进地里的深度（倍数） */ sink: number; /** 出现的比例：林地、草地、裸石 */ on: [number, number, number] }
+export function props(): Prop[] {
+  const mk = (seed: number, f: (b: Builder, r: () => number) => void) => { const b = new Builder(); f(b, rng(seed)); return b.done(); }, up: V = [0, -1, 0];
+  const frond = (b: Builder, r: () => number, c: V, a: number, len: number, w: number, rise: number, cell: number) => { let p = c, e = rise; for (let k = 0; k < 2; k++) { const d = nrm([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]); b.card(p, d, [-Math.sin(a) * w, (r() - .5) * .3, Math.cos(a) * w], len * .56, cell, up, .55 + .4 * k, 1, r() < .5); p = add(p, d, len * .5); e -= .75; } };
+  return [
+    { name: '大石', mesh: mk(3, (b, r) => stone(b, r, [0, 0, 0], [1, .68, .82], 2)), size: [.35, 1.7], far: 62, tilt: .6, sink: .22, on: [.16, .07, .85] },
+    { name: '碎石', mesh: mk(5, (b, r) => { for (let k = 0; k < 7; k++) { const a = k * 2.4, d = .16 + .10 * k * (.7 + .5 * r()), s = .05 + .13 * r() ** 2; stone(b, r, [Math.cos(a) * d, s * .3, Math.sin(a) * d], [s * 1.2, s * .7, s], k < 2 ? 1 : 0); } }), size: [.6, 1.5], far: 34, tilt: 1, sink: 0, on: [.30, .16, .95] },
+    { name: '倒木', mesh: mk(9, (b, r) => { b.tube([[-4.2, .22, 0], [-1.5, .24, .12], [1.6, .20, .02], [4.4, .10, -.2]], [.27, .24, .18, .09], 8, .85); for (let k = 0; k < 6; k++) { const x = -1.8 + k * 1.05, a = r() * 6.28; b.tube([[x, .22, 0], [x + .35, .22 + Math.abs(Math.sin(a)) * .55, Math.cos(a) * .6]], [.05, .015], 4, .8); } }), size: [.55, 1.25], far: 62, tilt: 1, sink: .10, on: [.55, .03, .02] },
+    { name: '蕨', mesh: mk(12, (b, r) => { for (let k = 0; k < 10; k++) frond(b, r, [0, .02, 0], k * 2.39996 + r() * .3, .62 + .3 * r(), .55, .85 + .3 * r(), CELL.pine); }), size: [.7, 1.5], far: 44, tilt: .5, sink: 0, on: [.95, .10, .03] },
+    { name: '落枝', mesh: mk(15, (b, r) => { for (let k = 0; k < 4; k++) { const a = r() * 6.28, x = (r() - .5) * .9, z = (r() - .5) * .9, l = .35 + .5 * r(); b.tube([[x, .02, z], [x + Math.cos(a) * l * .5, .05, z + Math.sin(a) * l * .5], [x + Math.cos(a) * l, .02, z + Math.sin(a) * l]], [.013, .011, .005], 3, .8); } for (let k = 0; k < 8; k++) { const a = r() * 6.28; b.card([(r() - .5) * 1.3, .015 + .01 * k, (r() - .5) * 1.3], [Math.cos(a), .06, Math.sin(a)], [-Math.sin(a), .1 * (r() - .5), Math.cos(a)], .42, k & 1 ? CELL.broadA : CELL.broadB, up, .75, 1, r() < .5); } }), size: [.7, 1.3], far: 30, tilt: 1, sink: 0, on: [.95, .12, .04] },
+    { name: '高草', mesh: mk(18, (b, r) => { for (let k = 0; k < 9; k++) { const a = k * 2.39996, q = Math.sqrt(k / 9) * .28; b.card([Math.cos(a) * q, 0, Math.sin(a) * q], nrm([Math.cos(a) * .35, 1, Math.sin(a) * .35]), [-Math.sin(a), 0, Math.cos(a)], .75 + .5 * r(), CELL.grass + k % 3, up, .8, 1, r() < .5); } for (let k = 0; k < 4; k++) { const a = r() * 6.28; b.card([Math.cos(a) * .2, .1, Math.sin(a) * .2], nrm([Math.cos(a) * .6, .8, Math.sin(a) * .6]), [-Math.sin(a), 0, Math.cos(a)], .5, CELL.broadB, up, .8, 1); } }), size: [.6, 1.35], far: 52, tilt: .3, sink: 0, on: [.32, .85, .10] },
+    { name: '巨石', mesh: mk(23, (b, r) => { stone(b, r, [0, 0, 0], [1, .8, .7], 1); stone(b, r, [1.15, -.25, .35], [.5, .42, .55], 1); }), size: [1.4, 5.2], far: 700, tilt: .7, sink: .30, on: [.05, .03, .85] },
+  ];
+}
+/** 每一格放哪种小东西，按散布表的一个字节分段；巨石另有一套更大的格子 */
+export const propOf = (h: number): number => h < 34 ? 0 : h < 92 ? 1 : h < 100 ? 2 : h < 150 ? 3 : h < 196 ? 4 : 5;
+/** 选树种。r、g、b 是散布表里的三个字节，e 是一块地的环境：针叶比例 | 灌木比例 << 8 | 湿润程度 << 16（各 0–255）。veg.ts 里的着色器有一份相同的写法 */
+export function kindOf(r: number, g: number, b: number, e: number): number {
+  const h1 = r * 7 + g * 13 & 255, h2 = r * 31 + g * 5 & 255, wet = e >> 16 & 255; if (h1 < 6) return 3; if (h2 < (e >> 8 & 255)) return 4; if (b < (e & 255)) return wet < 90 ? 6 : 2; if (wet > 150 && (b & 63) < wet - 150) return 5; return (b * 5 & 255) < 128 ? 0 : 1;
+}
+/** 一丛树：把低精度的树按林分摆进边长 W 米的一块，合成一个网格，给远处的树丛图片用 */
+export function clump(kinds: number[], sp: Species[], W: number, seed: number): { mesh: Omit<TreeMesh, 'idx'> & { idx: Uint32Array }; rad: number; cy: number } {
+  const r = rng(seed), n = Math.round(W / 5.4), P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5 + (r() - .5) * 1.1 - n / 2) * W / n, z = (j + .5 + (r() - .5) * 1.1 - n / 2) * W / n; if (Math.hypot(x, z) > W * .62) continue; const m = sp[kinds[Math.floor(r() * kinds.length)]].lod[1], s = .62 + .62 * r() ** 1.3, a = r() * 6.28, c = Math.cos(a) * s, q = Math.sin(a) * s, o = P.length / 3; for (let k = 0; k < m.pos.length; k += 3) { P.push(x + m.pos[k] * c + m.pos[k + 2] * q, m.pos[k + 1] * s, z - m.pos[k] * q + m.pos[k + 2] * c); N.push((m.nor[k] * c + m.nor[k + 2] * q) / s, m.nor[k + 1], (-m.nor[k] * q + m.nor[k + 2] * c) / s); } for (const u of m.uv) U.push(u); for (const t of m.idx) I.push(o + t); }
+  let hi = 0, rad = 0; for (let k = 1; k < P.length; k += 3) hi = Math.max(hi, P[k]); const cy = hi * .5; for (let k = 0; k < P.length; k += 3) rad = Math.max(rad, Math.hypot(P[k], P[k + 1] - cy, P[k + 2])); return { mesh: { pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I), tris: I.length / 3 }, rad, cy };
+}
+/** 散布表：边长 256 格，循环使用。r、g 格内偏移，b 林分（相邻格相近，成片），a 出现门槛 */
 export function scatter(n = 256): Uint8Array {
-  const r = rng(99), o = new Uint8Array(n * n * 4), G = 16, g = Float32Array.from({ length: G * G * 2 }, () => r()), low = (x: number, y: number, c: number) => { const u = x / n * G, v = y / n * G, i = Math.floor(u), j = Math.floor(v), s = (t: number) => t * t * (3 - 2 * t), a = s(u - i), b = s(v - j), q = (p: number, w: number) => g[((w % G) * G + p % G) * 2 + c]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
-  for (let y = 0, k = 0; y < n; y++) for (let x = 0; x < n; x++, k += 4) { const p = low(x, y, 0) + (r() - .5) * .35, q = r(), sp = q < .045 ? 3 : q < .17 ? 4 : low(x, y, 1) + (r() - .5) * .3 > .60 ? 2 : p > .5 ? 0 : 1; o[k] = r() * 255; o[k + 1] = r() * 255; o[k + 2] = sp; o[k + 3] = 4 + r() * 250; } return o;
+  const r = rng(99), o = new Uint8Array(n * n * 4), G = 16, g = Float32Array.from({ length: G * G }, () => r()), low = (x: number, y: number) => { const u = x / n * G, v = y / n * G, i = Math.floor(u), j = Math.floor(v), s = (t: number) => t * t * (3 - 2 * t), a = s(u - i), b = s(v - j), q = (p: number, w: number) => g[(w % G) * G + p % G]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+  const L = new Float32Array(n * n); for (let y = 0, k = 0; y < n; y++) for (let x = 0; x < n; x++, k++) L[k] = low(x, y) + (r() - .5) * .22; const rank = new Float32Array(n * n); Array.from(L.keys()).sort((a, b) => L[a] - L[b]).forEach((k, i) => { rank[k] = i / (n * n); }); // 换成名次，0–255 分布均匀
+  for (let k = 0; k < n * n; k++) { o[k * 4] = r() * 256; o[k * 4 + 1] = r() * 256; o[k * 4 + 2] = rank[k] * 256; o[k * 4 + 3] = 4 + r() * 250; } return o;
 }

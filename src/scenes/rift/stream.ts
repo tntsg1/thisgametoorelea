@@ -48,6 +48,11 @@ export class RiftStream {
     t.mount = this.w.mount(a.g, SITE, m.x, m.y, m.z, { radius: m.r, castShadow: true, minPx: 3 }); t.mount.visible = false; t.got = true; t.bytes = a.bytes; this.bytes += a.bytes; this.all.add(t); this.w.prime(...a.list);
   }
   private drop(t: Live) { t.mount?.dispose(); for (const o of [t.mesh, t.rock, ...t.shades, t.lamps, t.pools]) o?.geometry.dispose(); t.mount = t.mesh = t.rock = t.lamps = t.pools = undefined; t.shades = []; t.got = false; t.f = 0; t.on = false; this.bytes -= t.bytes; t.bytes = 0; this.all.delete(t); }
+  /** 打开图鉴时让出显存：1 丢掉没在画的；2 把细块收掉，只留能盖住同一片的粗块，回来时不会有空白 */
+  trim(level: 0 | 1 | 2) {
+    if (!level) return; const stop = (t: Live) => { t.ac?.abort(); t.ac = undefined; t.kids.forEach(stop); }, under = (t: Live): boolean => t.kids.some(k => k.on || under(k)), fold = (t: Live) => { for (const k of t.kids) { if (k.got) this.drop(k); fold(k); } }; this.want.length = 0; this.tree.forEach(stop);
+    const go = (t: Live) => { if (level > 1 && t.got && t.mount && under(t)) { fold(t); t.on = true; t.out = false; t.f = 1; } else if (!t.on && t.got && !under(t)) this.drop(t); t.kids.forEach(go); }; this.tree.forEach(go);
+  }
   // ───────── 选级 ─────────
   private plan(t: Live): boolean {
     t.seen = this.frame; t.d = gap(t.n.box, ...this.eye); t.sub = t.kids.length > 0 && t.d < t.n.near * this.q * (t.sub ? 1.12 : 1); if (t.sub) { let ok = true; for (const k of t.kids) if (!this.plan(k)) ok = false; t.full = ok; if (ok) return true; if (t.lv < 2) this.load(t); return t.got; } this.load(t); return t.got;
