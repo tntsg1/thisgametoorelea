@@ -35,4 +35,8 @@ const r1704 = out('gonglu1704', R1704_O, R1704_A, box(-150, 150, -58, 62), (s, t
 export const MILL_O: P = [-19478, 11527], MILL_A = -.147;
 const mill = out('famuchang', MILL_O, MILL_A, box(-190, 190, -112, 170), (s, t) => { const yard = Math.hypot((s + 20) / 128, (t - 4) / 92) + .1 * n2(s, t, 30, 209); return yard < 1 ? 0 : t < -78 ? .25 : Math.min(.95, .06 + .9 * smooth(1.12, 1.62, yard)); });
 
-export const OUT: NorthSite[] = [fun, stele, wind, train, opera, r1704, mill];
+/** 新时代数据中心：五环线和四环线之间的一座百层大厦（264、265），站在密集高楼区的北沿。西边一块是大楼，东边一块是架过枪的那栋 */
+export const NDATA_O: P = [106, 5536], NDATA_A = -.05;
+const data = out('shuju', NDATA_O, NDATA_A, box(-146, 156, -100, 112), (s, t) => Math.abs(s) < 9 || t > 94 ? .02 : .1 + .4 * smooth(.05, .5, n2(s, t, 27, 264)));
+
+export const OUT: NorthSite[] = [fun, stele, wind, train, opera, r1704, mill, data];
