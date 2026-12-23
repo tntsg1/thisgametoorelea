@@ -55,6 +55,6 @@ export function card(id: string, c: CardCtx): HTMLElement {
 const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id); return m && (m[1] ?? 'all'); };
 /** 飞到地点。大范围俯视，小地方斜着看。 */
 export function flyToPlace(w: World, id: string) {
-  const lv = under(id); if (lv) { w.emit('open', { panel: 'vault', arg: lv }); return true; }
+  const lv = under(id); if (lv) { w.emit('open', { panel: 'vault', arg: lv }); return true; } if (id === 'dlg_energy_store' || id === 'dlg_shengdun') { w.emit('open', { panel: 'rift', arg: id === 'dlg_shengdun' ? 'shield' : 'store' }); return true; }
   const s = spot(id, w.chapter); if (!s) return false; const d = viewDistance(primary(id)); w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, distance: d, tilt: d > 3e5 ? 8 : d > 4e4 ? 35 : 55, heading: 0 }); return true;
 }
