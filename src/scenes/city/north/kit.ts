@@ -29,19 +29,30 @@ export class Pen {
   /** (s, t) 处地面相对本处的高差 */
   h(s: number, t: number) { const p = this.w(s, t); return this.gy(p[0], p[1]) - this.y; }
 }
+/** 把多边形的边弄毛：每隔几米取一点，按噪声往里外挪 k 米，再整体往外推 out 米 */
+function rough(p: P[], k: number, out: number, seed: number): P[] {
+  let A = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; A += a[0] * b[1] - b[0] * a[1]; } const w = Math.sign(A) || 1, q: P[] = [];
+  for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.max(1, Math.min(40, Math.round(L / 3.2))), nx = (b[1] - a[1]) / L * w, nz = -(b[0] - a[0]) / L * w; for (let j = 0; j < n; j++) { const s = a[0] + (b[0] - a[0]) * j / n, t = a[1] + (b[1] - a[1]) * j / n, d = out + k * (noise2(s / 4.3 + seed * 7, t / 4.3, 29) + .6 * noise2(s / 1.7, t / 1.7 + seed, 30)); q.push([s + nx * d, t + nz * d]); } }
+  return q;
+}
 /** 场地作者：把构件登记进这一章的场景 */
 export class Site {
   constructor(readonly e: Era, readonly o: P, readonly a = 0) {}
   w(s: number, t: number): P { const c = Math.cos(this.a), d = Math.sin(this.a); return [this.o[0] + c * s - d * t, this.o[1] + d * s + c * t]; }
   put(s: number, t: number, da: number, r: number, min: number, f: (p: Pen) => void, max?: number) { const q = this.w(s, t), a = this.a + da; this.e.items.push({ x: q[0], z: q[1], r, min, max, build(m, y, lod, gy, lf) { f(new Pen(m, lf, lod, gy, q[0], q[1], a, y)); } }); }
+  /** 地面色块。边缘按噪声弄毛；a 小于 .9 的当作土和碎石，外面再加一圈淡的过渡 */
   area(p: P[], c: RGB, a?: number, rows?: { u: P; s: number; c: RGB }) {
+    if (!rows) { const soft = (a ?? 1) < .9, k = soft ? 1.3 : .3; if (soft) this.patch(rough(p, 2.6, 1.6, 5), c, a! * .42); return this.patch(rough(p, k, 0, 1), c, a); }
+    this.patch(p, c, a, rows);
+  }
+  private patch(p: P[], c: RGB, a?: number, rows?: { u: P; s: number; c: RGB }) {
     const q = p.map(v => this.w(v[0], v[1])), k = Math.cos(this.a), d = Math.sin(this.a);
     this.e.areas.push({ p: q, c, a, rows: rows && { u: [rows.u[0] * k - rows.u[1] * d, rows.u[0] * d + rows.u[1] * k], s: rows.s, c: rows.c, o: q[0] } });
   }
   /** 不规则的圆块 */
   spot(s: number, t: number, r: number, c: RGB, a = .8, k = .28, seed = 1, sq = 1) {
-    const n = Math.max(9, Math.min(26, Math.round(r * 1.2)));
-    this.area(Array.from({ length: n }, (_, i) => { const w = i / n * 6.28318, q = r * (1 + k * noise2(Math.cos(w) * 1.4 + seed * 3.1, Math.sin(w) * 1.4 + s * .13, 27)); return [s + Math.cos(w) * q, t + Math.sin(w) * q * sq] as P; }), c, a);
+    const n = Math.max(12, Math.min(34, Math.round(r * 1.8)));
+    for (const [g, h] of r > 2.4 ? [[1.12, .3], [.92, .42], [.68, .5]] : [[1.08, .45], [.8, .7]]) this.patch(Array.from({ length: n }, (_, i) => { const w = i / n * 6.28318, q = r * g * (1 + k * noise2(Math.cos(w) * 1.4 + seed * 3.1, Math.sin(w) * 1.4 + s * .13, 27)); return [s + Math.cos(w) * q, t + Math.sin(w) * q * sq] as P; }), c, a * h);
   }
   street(p: P[], hw: number, cls: number, o: Partial<Street> = {}) { const q = p.map(v => this.w(v[0], v[1])); this.e.streets.push({ p: q, hw, cls, seed: Math.abs(Math.round(q[0][0] * 7 + q[0][1])), ruin: 0, ...o } as Street); }
   bld(s: number, t: number, a: number, b: number, h: number, m: number, sty: StyName, mat: Layer, tint: RGB, o: Partial<Bld> = {}, da = 0) {
@@ -102,8 +113,10 @@ export function fire(p: Pen, on: boolean, pot = false, seed = 1) {
 }
 /** 柴堆：两头看得见断面 */
 export function woodpile(p: Pen, L: number, H: number, seed = 1) {
-  const m = p.f(), r = rng(seed), d = .17; if (p.lod < 3) { m.mat('plain', 'bark', T.log, { seed, wear: .8 }); m.box(0, 0, 0, L / 2, H, .42); return; }
-  for (let y = d / 2, row = 0; y < H; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) log(m, [s, y, -.42 + r() * .08], [s, y, .42 - r() * .08], d * (.42 + r() * .1), 6, jig(T.log, .85 + r() * .3), row * 7 + s * 9 | 0);
+  const m = p.f(), r = rng(seed), d = .19; if (p.lod < 3) { m.mat('plain', 'bark', T.log, { seed, wear: .8 }); m.box(0, 0, 0, L / 2, H, .42); return; }
+  // 里面的木头只看得见两头：中间一个实心垛，两面各贴一片六边形的断口；最上一排才是整根
+  const top = H - d * .87; m.mat('plain', 'bark', jig(T.log, .7), { seed, wear: .8 }); m.box(0, 0, 0, L / 2, top, .36); for (let y = d / 2, row = 0; y < top; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) { const R = d * (.42 + r() * .1), k = r() * .07; m.mat('plain', 'bark', jig(T.cut, .75 + r() * .3), { seed: row * 7 + s * 9 | 0, wear: .6 }); for (const e of [-1, 1]) face(m, Array.from({ length: 6 }, (_, i) => [s + Math.cos(i * 1.047) * R, y + Math.sin(i * 1.047) * R, e * (.44 - k)]), [0, 0, e]); }
+  for (let y = top + d / 2, row = 0; y < H; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) log(m, [s, y, -.42 + r() * .08], [s, y, .42 - r() * .08], d * (.42 + r() * .1), 6, jig(T.log, .85 + r() * .3), row * 7 + s * 9 | 0);
   m.mat('plain', 'bark', T.log, { seed }); for (const e of [-1, 1]) m.bar([e * (L / 2 + .06), -.2, 0], [e * (L / 2 + .06), H + .25, 0], .09);
 }
 /** 一只压扁的麻袋：半长向量 (x, z)、半宽 b、半高 h */

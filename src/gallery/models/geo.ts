@@ -48,6 +48,9 @@ const inset = (p: P2[], d: number): P2[] => {
   return o;
 };
 
+/** 外框到洞、洞到洞的最小间距。细框的倒角不能超过它的一半，否则端面会把洞盖住 */
+const gap = (out: P2[], holes: P2[][]) => { const L = [out, ...holes]; let m = 1e9; const near = (p: P2[], q: P2[]) => { for (const a of p) for (let i = 0; i < q.length; i++) { const c = q[i], d = q[(i + 1) % q.length], x = d[0] - c[0], y = d[1] - c[1], t = clamp(((a[0] - c[0]) * x + (a[1] - c[1]) * y) / (x * x + y * y || 1), 0, 1); m = Math.min(m, Math.hypot(c[0] + x * t - a[0], c[1] + y * t - a[1])); } }; for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) if (i !== j) near(L[i], L[j]); return m; };
+
 // ───────── 凸体 ─────────
 /** 凸多面体：每个面是从外面看逆时针的多边形 */
 export class Convex {
@@ -176,7 +179,7 @@ export class B {
     if (this.eye && !this.busy) return this.prim(() => this.prism(out, z0, z1, o)); if (this.sift) { const l = [1e9, 1e9], h = [-1e9, -1e9]; for (const q of out) for (let j = 0; j < 2; j++) { l[j] = Math.min(l[j], q[j]!); h[j] = Math.max(h[j], q[j]!); } const d = [h[0] - l[0], h[1] - l[1], Math.abs(z1 - z0)].sort((x, y) => y - x); if (!this.big(d[0] * d[1])) return this; }
     if (o.plane && o.plane !== 'z') { this.mx(o.plane === 'x' ? [0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0] : [1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0], () => this.prism(out, z0, z1, { ...o, plane: 'z' })); return this; } if (z1 < z0) [z0, z1] = [z1, z0];
     if (this.tol > 0) { out = this.slim(out); if (o.holes) o = { ...o, holes: o.holes.map(h => this.slim(h)) }; }
-    const b = (o.b ?? 0) < this.tol ? 0 : Math.min(o.b ?? 0, (z1 - z0) * .45), w = o.wear ?? b * 2, C = [out, ...(o.holes ?? [])].map((c, i) => (area(c) > 0) === (i === 0) ? c : [...c].reverse()), caps: [number[], P2[]][][] = [[], []];
+    const lim = o.holes?.length && o.b ? gap(out, o.holes) : 1e9, b = (o.b ?? 0) < this.tol ? 0 : Math.min(o.b ?? 0, (z1 - z0) * .45, lim * .3), w = Math.min(o.wear ?? b * 2, lim * .45 - b), C = [out, ...(o.holes ?? [])].map((c, i) => (area(c) > 0) === (i === 0) ? c : [...c].reverse()), caps: [number[], P2[]][][] = [[], []];
     for (const c of C) {
       const n = c.length, sn = c.map((p, i) => { const q = c[(i + 1) % n], x = q[0] - p[0], y = q[1] - p[1], l = Math.hypot(x, y) || 1; return [y / l, -x / l] as P2; }), rows: [d: number, z: number, t: number, e: number][] = b > 0 ? [[b, z0, -1, .55], [b * .293, z0 + b * .293, -.5, 1], [0, z0 + b, 0, .55], ...(z1 - z0 > (b + w) * 2.2 ? [[0, z0 + b + w, 0, 0], [0, z1 - b - w, 0, 0]] as [number, number, number, number][] : []), [0, z1 - b, 0, .55], [b * .293, z1 - b * .293, .5, 1], [b, z1, 1, .55]] : [[0, z0, 0, 0], [0, z1, 0, 0]], R = rows.map(r => r[0] ? inset(c, r[0]) : c);
       // 每个轮廓点：相邻两段夹角小就共用法线，否则各用各的

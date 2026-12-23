@@ -4,6 +4,8 @@ import { spot } from '../../src/atlas/places.ts';
 import { FIELD, heaps, list, shape } from '../../src/scenes/rift/crater.ts';
 import { BOX, DECKS } from '../../src/scenes/rift/energy.ts';
 import { ABYSS, CITY, DEEP, HALL, PAD, RIM, SITE, TN, WALL, Y0, height, pit, tierA, tierY } from '../../src/scenes/rift/plan.ts';
+import { LONG, powerSpots, road, roadPatch } from '../../src/scenes/rift/track.ts';
+import { site } from '../../src/shared/geo.ts';
 import { STORE, find, gap, make, roots, type Node } from '../../src/scenes/rift/tree.ts';
 
 const tris = (n: Node) => { const m = make(n); return ((m.geo?.idx.length ?? 0) + (m.rock?.idx.length ?? 0)) / 3; };
@@ -34,3 +36,8 @@ test('核弹坑连绵上百公里，坑有深浅，残骸落在坑的附近', ()
   // 地面连续：相邻两米高差不突变（滑塌陡坎最陡约七十五度）
   for (let i = 0; i < 4000; i++) { const q = p[i % p.length], a = i * 2.399, r = q.r * (i % 23) / 10, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, h0 = shape(x, z).h, h1 = shape(x + 2, z).h; assert.ok(Math.abs(h1 - h0) < 8, `${x | 0},${z | 0} ${h0} ${h1}`); }
 });
+test('门前长路：从广场出发一路向南，坡度平缓，路面不进水，路基压得住地形', () => {
+  assert.ok(LONG > 12000); let p = road(0); assert.ok(Math.abs(p[0] + 485) < 20); for (let z = 20; z <= LONG; z += 20) { const q = road(z), L = Math.hypot(20, q[0] - p[0]); assert.ok(Math.abs(q[1] - p[1]) / L < .075, `z=${z} 坡度 ${(q[1] - p[1]) / L}`); assert.ok(q[1] > 172, `z=${z} 海拔 ${q[1]}`); p = q; }
+  const g = { h: 260, water: -Infinity, veg: 1, surf: 0, surfW: 0 }; roadPatch.apply(road(5000)[0], 5000, 630, g); assert.ok(Math.abs(g.h - road(5000)[1]) < .5); const e = { h: 150, water: 178, veg: 1, surf: 0, surfW: 0 }; roadPatch.apply(road(5000)[0], 5000, 630, e); assert.ok(e.h > e.water);
+});
+test('输电线：塔距不超过一千一百米，从谷边一直到布格拉', () => { const P = powerSpots(); assert.ok(P.length > 200); for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); assert.ok(d > 250 && d <= 1100, `${i} ${d}`); } const f = site('daliegu:'), b = site('bugela:'), l = f.toLL(P[P.length - 1].x, P[P.length - 1].z), e = b.fromLL(l.lon, l.lat); assert.ok(Math.hypot(...e) < 8000, String(e)); });
