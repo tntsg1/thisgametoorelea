@@ -397,7 +397,7 @@ export function rebar(p: Pen, L = 9, n = 14, seed = 1) { const m = p.f(), r = rn
 /** 手推斗车（32） */
 export function barrow(p: Pen, seed = 1) { const m = p.f(), y = .38; wheel(m, .55, 0, .2, .07, 10); m.mat('plain', 'rust', seed % 2 ? mx(olive, rust, .4) : mx(vaultBlue, rust, .55), { seed, wear: 1 }); m.loft([[-.25, -.2], [.38, -.2], [.38, .2], [-.25, .2]], [[-.48, -.33], [.62, -.33], [.62, .33], [-.48, .33]], y, y + .34); m.mat('plain', 'gravel', T.gravel); m.cap([[-.46, -.31], [.6, -.31], [.6, .31], [-.46, .31]], y + .3); m.mat('metal', 'rust', T.iron, { wear: .9 }); for (const e of [-.24, .24]) { m.bar([.55, .2, e * .4], [-.4, .36, e], .035); m.bar([-.4, .36, e], [-1.05, .62, e], .035); m.bar([-.32, .36, e], [-.36, 0, e], .035); } }
 /** 数字牌：七段数码的笔画，拼楼号、站号。默认朝 −t，face = 1 朝 +t */
-export function digits(m: Mesh, txt: string, s: number, y: number, t: number, h: number, c: RGB, face = -1) {
+export function digits(m: Mesh, txt: string, s: number, y: number, t: number, h: number, c: RGB, /** 画在 −t 一面填 1，+t 一面填 −1，反了字是镜像 */ face = 1) {
   const SEG: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' }, w = h * .5, k = h * .055, V: Record<string, number[]> = { a: [0, h, w / 2, k], b: [w / 2, h * .75, k, h * .25], c: [w / 2, h * .25, k, h * .25], d: [0, 0, w / 2, k], e: [-w / 2, h * .25, k, h * .25], f: [-w / 2, h * .75, k, h * .25], g: [0, h / 2, w / 2, k] };
   m.mat('plain', 'concrete', c, { wear: .5 }); [...txt].forEach((ch, i) => { const x = (i - (txt.length - 1) / 2) * w * 1.75; for (const q of SEG[ch] ?? '') { const v = V[q]; m.box(s - (x + v[0]) * face * -1 * -1, y + v[1] - v[3], t, v[2], y + v[1] + v[3], .03, { bottom: true }); } });
 }
