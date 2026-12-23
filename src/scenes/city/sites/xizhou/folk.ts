@@ -4,7 +4,7 @@ import { rng, mix } from '../../../../shared/noise.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { RGB } from '../../city.ts';
 import type { Mesh } from '../../mesh.ts';
-import type { Pen } from '../../north/kit.ts';
+import type { Pen, Site } from '../../north/kit.ts';
 
 type V3 = number[]; const TAU = 6.283185, jig = (c: RGB, k: number): RGB => [Math.min(.98, c[0] * k), Math.min(.98, c[1] * k), Math.min(.98, c[2] * k)];
 export type Kit = 'civ' | 'worker' | 'corp'; export interface Folk { seed: number; pose?: 'stand' | 'walk' | 'carry' | 'talk'; kit?: Kit }
@@ -49,4 +49,9 @@ export function person(p: Pen, o: Folk) {
   if (pose !== 'carry' && r() < .35) { m.mat('plain', 'plaster', jig(COAT[Math.floor(r() * 8)], .85), { seed: 7, wear: .5 }); const BG = [[.99, .02], [.985, .9], [1.02, 1], [1.2, 1.02], [1.33, .96], [1.385, .74], [1.39, .02]]; surf(m, even(16), 7, (a, i) => { const h = lerpRow(BG, i), c = Math.cos(a), d = Math.sin(a), q = (v: number) => Math.sign(v) * Math.abs(v) ** .55; return S([q(c) * .145 * h[1], h[0], .205 + q(d) * .085 * h[1]]); }); m.box(0, 1.03 * k, .3 * k, .1, 1.17 * k, .025);m.mat('plain', 'plaster', MC.graphite, { wear: .5 }); for (const e of [-1, 1]) m.limb([1.02, 1.15, 1.28, 1.37].map((y, i) => tor(F + e * (.62 - i * .04), y, .012)).concat([S([e * .1, 1.42, .06]), S([e * .1, 1.34, .16])]), Array.from({ length: 6 }, () => .012), 4); }
   // 脖子和头
   const yaw = (r() - .5) * .9, c = Math.cos(yaw), s = Math.sin(yaw); m.mat('plain', 'plaster', SKIN[Math.floor(rng(o.seed * 131 + 18)() * 4)], { wear: .15 }); const rh = rng(o.seed * 131 + 18); m.limb([S([0, 1.4, .012]), S([0, 1.46, .006]), S([0, 1.52, -.006])], [.056, .053, .055], 9); head(m, 0, rh, yaw, hat, female, v => S([v[0] * c - v[2] * s, 1.603 + v[1], -.012 + v[0] * s + v[2] * c]));
+}
+/** 一群人：每项是中心 s、t、人数、散开的半径、衣着。两三个一伙说话，其余走动、搬东西或站着干活 */
+export function people(S: Site, groups: [number, number, number, number, Kit][], seed: number) {
+  groups.forEach(([s, t, n, R, kit], g) => { const r = rng(seed * 31 + g), at: number[][] = []; for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R, x = s + Math.cos(a) * d, z = t + Math.sin(a) * d, h = r() * TAU, k = r(); if (k < .3 && i + 1 < n) { at.push([x, z, h, 3], [x - Math.sin(h) * -.95, z - Math.cos(h) * .95, h + Math.PI, 3]); i++; } else at.push([x, z, h, k < .65 ? 1 : k < .8 ? 2 : 0]); }
+    for (const [x, z, h, p] of at) S.put(x, z, h, 1, 2, q => person(q, { seed: Math.round(x * 71 + z * 13 + g) & 65535, pose: (['stand', 'walk', 'carry', 'talk'] as const)[p], kit })); });
 }

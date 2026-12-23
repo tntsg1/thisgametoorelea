@@ -9,7 +9,8 @@ import { booth, boom, flag, jersey, sandbags, tower, razor, bushes } from '../..
 import { T as CH, UNIV, V101, LOTS } from './plan.ts';
 import { tankVeh } from './industry.ts';
 import { portal } from './portal.ts';
-import { COOL, HUE, K, MC, Site, WARM, container, floodMast, jig, lampBox, mesh, mx, prefab, stacks, trees, truck, type Era, type P, type Pen, type RGB } from './lib.ts';
+import { people } from './folk.ts';
+import { tidy, COOL, HUE, K, MC, Site, WARM, container, floodMast, jig, lampBox, mesh, mx, prefab, stacks, trees, truck, type Era, type P, type Pen, type RGB } from './lib.ts';
 
 const PAVE: RGB = mx(MC.concrete, MC.sand, .2, .95), TARM: RGB = mx(MC.asphalt, MC.concrete, .22), GRASS: RGB = mx(MC.olive, MC.straw, .22, .93), TRACK: RGB = mx(MC.rust, MC.sand, .3, .95), DIRT: RGB = mx(MC.sand, MC.asphalt, .3, .74), OLDW: RGB = mx(MC.concrete, MC.canvas, .3, .95);
 const box = (a: number, b: number, c: number, d: number): P[] => [[a, b], [c, b], [c, d], [a, d]];
@@ -65,6 +66,7 @@ export const camp101: Place = place('xz:101camp', UNIV, [CH.campUniv, CH.camp2, 
     S.area(box(-282, -272, -150, -122), PAVE, 1); for (const t of [-240, -190]) S.bld(-214, t, 46, 18, 13, M.Shed, 'shed', 'corrugated', mx(MC.graphite, MC.alloy, .5), { roof: 'corrugated', rtint: mx(MC.graphite, MC.alloy, .35), lit: .6, wear: .2, green: 0, seed: 4 }); mesh(e, ([[-280, -270], [-152, -270], [-152, -124], [-280, -124], [-280, -270]] as P[]).map(q => S.w(q[0], q[1])), 4.2, { razor: true, gate: (x, z) => { const q = S.w(-215, -124); return Math.hypot(x - q[0], z - q[1]) < 7; } }); for (const [s, t] of [[-274, -264], [-158, -264], [-158, -130], [-274, -130]]) { S.put(s, t, 0, 5, 1, p => { tower(p, { h: 9, steel: true, lit: true, seed: 5 }); }); floodMast(S, s + 5, t + 4, 14, true, COOL); } for (const s of [-226, -204]) S.put(s, -118, 0, 4, 2, p => sandbags(p, [[-3, 1], [-3, -1.6], [3, -1.6], [3, 1]], 6, 9)); S.put(-215, -112, 0, 10, 2, p => razor(p, 18, 2)); S.put(-240, -140, 0, 5, 1, p => tankVeh(p, { seed: 9 })); S.put(-190, -140, 0, 5, 1, p => tankVeh(p, { seed: 11 })); }
   if (ch >= 816) { S.area(oval(-212, -10, 80, 66), PAVE, 1); S.area(oval(-212, -10, 58, 46), mx(MC.sand, MC.canvas, .3, .9), 1); S.put(-212, -10, 0, 78, 0, arena); } else { S.area(oval(-212, -10, 62, 50), TARM, .9); S.area(oval(-212, -10, 13, 13, 20), HUE.white, .9); S.area(oval(-212, -10, 12.2, 12.2, 20), TARM, 1); S.area(box(-216, -16, -214.6, -4), HUE.white, .9); S.area(box(-209.4, -16, -208, -4), HUE.white, .9); S.area(box(-215, -10.7, -209, -9.3), HUE.white, .9); S.bld(-212, 58, 24, 7, 7.6, M.Box, 'office', 'plaster', HUE.white, { lit: .8, wear: .2, green: 0 }); }
   const r = rng(412), pts: [number, number, number][] = []; for (let i = 0; i < 46; i++) pts.push([-128 + (i % 2) * 256 + (r() - .5) * 3, mix(-260, 260, r()), 5 + r() * 5]); for (let i = 0; i < 26; i++) pts.push([mix(-270, 270, r()), 101 + (r() - .5) * 3, 5 + r() * 4]); trees(S, pts.filter(q => Math.abs(q[0]) > 12), 412);
+  people(S, ([[0, 20, 16, 26, 'worker'], [-70, 30, 7, 16, 'civ'], [70, 34, 7, 16, 'civ'], [0, 76, 6, 9, 'worker']] as [number, number, number, number, 'civ' | 'worker'][]).concat(three ? [[-150, -60, 9, 24, 'worker'], [150, 150, 9, 24, 'worker'], [0, 180, 8, 26, 'civ']] : []), 412); tidy(e, .16);
 });
 /** 101 号避难所的地面入口（362 起被发现）：道路尽头的混凝土门洞，之前埋在废墟里。第 362–365 章旁边扎着临时营地 */
 export const vault101: Place = place('xz:v101', LOTS.find(l => l.id === 'v101')!.p, [CH.camp101, CH.campUniv], (ch, e) => {

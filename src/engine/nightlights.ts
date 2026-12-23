@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Mount, World } from '../../contracts/world.ts';
 import { EMIT } from '../shared/style.ts';
 import type { Lamps } from './lamps.ts';
+import { Pass, target } from './gl.ts';
 import { LU } from './lighting.ts';
 import { COMMON } from './shared.ts';
 
@@ -23,23 +24,31 @@ ${COMMON}
 #include <lighting>
 void main(){vec2 d=(gl_PointCoord-.5)*vS.x,e=d/vS.yz;float g=vA.x*exp(-dot(e,e))+vA.y*exp(-dot(d,d)/.6);if(g<1e-6)discard;gl_FragColor=vec4(uTint*g*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
 
-/** 近处：路灯和作业灯在地面上照出的光斑。和远处的光点交替淡入淡出。灯离地高度是半径的一半，光斑按点光源照平地的规律变暗 */
+/** 近处：路灯和作业灯真正照亮周围的东西。主画面画完以后，每盏灯画一个盒子，按深度图还原表面的位置和朝向；
+ *  表面颜色由已经画好的夜色除以天光和月光得到，所以树是绿的、墙是墙的颜色。和远处的光点交替淡入淡出。灯离地高度是半径的一半 */
 const VP = /* glsl */`
 #include <common>
-attribute vec3 aP;attribute vec2 aL;varying vec3 vD;varying highp vec3 eRel;
-void main(){float D=length((modelViewMatrix*vec4(aP,1.)).xyz),H=aL.y*.5,f=aL.x<0.?1.-smoothstep(450.,1400.,D):0.;if(f<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
- vec4 mv=modelViewMatrix*vec4(aP+vec3(position.x*H*3.,.15-H,position.z*H*3.),1.);vD=vec3(position.xz*3.,-aL.x/(PI*H*H)*f);float d=length(mv.xyz);mv.xyz*=1.-min(d*.012+.08,4.)/d;eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`;
+attribute vec3 aP;attribute vec2 aL;flat varying highp vec3 vL;flat varying vec3 vUp,vI;flat varying highp vec4 vJ;
+void main(){vec4 c=modelViewMatrix*vec4(aP,1.);float H=aL.y*.5,f=aL.x<0.?1.-smoothstep(450.,1400.,length(c.xyz)):0.;if(f<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vL=c.xyz;vUp=normalize(normalMatrix*vec3(0.,1.,0.));vI=vec3(H,-aL.x/PI*f,0.);vJ=vec4(1./projectionMatrix[0][0],1./projectionMatrix[1][1],projectionMatrix[2].xy);
+ gl_Position=projectionMatrix*(modelViewMatrix*vec4(aP+vec3(position.x*H*3.,position.y>0.?H*.6:-H-3.,position.z*H*3.),1.));}`;
 const FP = /* glsl */`
-uniform vec3 uTint;uniform float uOn;varying vec3 vD;varying highp vec3 eRel;
+uniform vec3 uTint;uniform float uOn;uniform highp sampler2D tD;uniform highp sampler2D tC;flat varying highp vec3 vL;flat varying vec3 vUp,vI;flat varying highp vec4 vJ;
 ${COMMON}
 #include <lighting>
-void main(){float q=dot(vD.xy,vD.xy),g=vD.z/((1.+q)*(1.+q))*(1.-smoothstep(4.,9.,q));if(g<1e-6)discard;gl_FragColor=vec4(uTint*g*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
-const QUAD = new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]);
+highp vec3 at(ivec2 i){highp float d=texelFetch(tD,i,0).r;return vec3(((vec2(i)+.5)*uVp*2.-1.+vJ.zw)*vJ.xy,-1.)*(d<=0.?1e7:.15/d);}
+void main(){ivec2 I=ivec2(gl_FragCoord.xy);highp vec3 p=at(I),l=vL-p;float H=vI.x,h=dot(l,vUp),d2=dot(l,l),q=(d2-h*h)/(H*H);if(q>9.||h<-.6*H)discard;
+ highp vec3 a=at(I+ivec2(1,0)),b=at(I-ivec2(1,0)),c=at(I+ivec2(0,1)),d=at(I-ivec2(0,1));vec3 X=abs(a.z-p.z)<abs(p.z-b.z)?a-p:p-b,Y=abs(c.z-p.z)<abs(p.z-d.z)?c-p:p-d,N=normalize(cross(X,Y));if(dot(N,p)>0.)N=-N;
+ vec3 L=l/sqrt(d2);float nl=max(0.,(dot(N,L)+.12)/1.12),g=vI.y*(max(0.,dot(L,vUp))+.05)*nl/max(d2,.6)*(1.-smoothstep(4.,9.,q))*smoothstep(-.6*H,-.1*H,h);if(g<1e-6)discard;
+ vec3 rel=p*mat3(viewMatrix),up=normalize(rel+uCam);Sky s=skyAt0(rel,up);vec3 k=texelFetch(tC,I,0).rgb*PI/(s.sky+s.moon*max(0.,s.mm)*.6);k=max(k*min(1.,.45/max(1e-4,lum(k))),vec3(.03));
+ gl_FragColor=vec4(uTint*g*k*5.*uOn*nightF(up)*airT(rel),0.);}`;
+const CUBE = new Float32Array([-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1]), FACE = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
 
 export class NightLights {
-  /** 灯的总数 */ count = 0; private list: { m: Mount; g: THREE.BufferGeometry; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }[] = []; private asked = NaN; private busy = false; private dead = false;
+  /** 灯的总数 */ count = 0; private list: { m: Mount; g: THREE.BufferGeometry; o: THREE.Object3D; near: THREE.Mesh; r: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }[] = []; private asked = NaN; private busy = false; private dead = false;
   private mat = new THREE.ShaderMaterial({ name: '夜间灯光', uniforms: { ...LU, uOn: { value: 0 }, uTint: { value: new THREE.Vector3(...EMIT.life.map(v => v ** 1.5)) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  private pool = new THREE.ShaderMaterial({ name: '灯下光斑', uniforms: this.mat.uniforms, vertexShader: VP, fragmentShader: FP, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  private pool = new THREE.ShaderMaterial({ name: '灯光照亮近处', uniforms: { ...this.mat.uniforms, tD: { value: null }, tC: { value: null } }, vertexShader: VP, fragmentShader: FP, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, /* 只加颜色，不动透明度 */ blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  /** 近处的灯单独一遍画，不进主场景 */ private near = new THREE.Scene(); private src: THREE.WebGLRenderTarget | null = null; private out = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); private fb: WebGLFramebuffer | null = null; private last: WebGLTexture | null = null; private copy = new Pass('uniform highp sampler2D t;out vec4 o;void main(){o=texelFetch(t,ivec2(gl_FragCoord.xy),0);}', { t: { value: null } });
   constructor(private w: World) {}
   /** 换了时期：重算有人住的地方。旧的画到新的到齐为止；同一时间只算一份，拖动时间轴时不会排成队 */
   private load(ch: number) {
@@ -48,12 +57,21 @@ export class NightLights {
   }
   private add(q: Lamps) {
     const g = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(q.data, 5), o = new THREE.Points(g, this.mat); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), q.r); o.frustumCulled = false; o.renderOrder = 9; o.userData.noShadow = true; o.raycast = () => {};
-    const pg = new THREE.InstancedBufferGeometry(), ib = new THREE.InstancedInterleavedBuffer(q.data, 5), po = new THREE.Mesh(pg, this.pool); pg.setAttribute('position', new THREE.BufferAttribute(QUAD, 3)); pg.setIndex([0, 1, 2, 0, 2, 3]); pg.setAttribute('aP', new THREE.InterleavedBufferAttribute(ib, 3, 0)); pg.setAttribute('aL', new THREE.InterleavedBufferAttribute(ib, 2, 3)); pg.instanceCount = q.data.length / 5; pg.boundingSphere = g.boundingSphere; po.frustumCulled = false; po.renderOrder = 8; po.userData.noShadow = true; po.raycast = () => {}; g.addEventListener('dispose', () => pg.dispose()); o.add(po);
+    const pg = new THREE.InstancedBufferGeometry(), ib = new THREE.InstancedInterleavedBuffer(q.data, 5), po = new THREE.Mesh(pg, this.pool); pg.setAttribute('position', new THREE.BufferAttribute(CUBE, 3)); pg.setIndex(FACE); pg.setAttribute('aP', new THREE.InterleavedBufferAttribute(ib, 3, 0)); pg.setAttribute('aL', new THREE.InterleavedBufferAttribute(ib, 2, 3)); pg.instanceCount = q.data.length / 5; po.frustumCulled = false; po.matrixAutoUpdate = po.matrixWorldAutoUpdate = false; this.near.add(po);
     let sum = 0; for (let i = 3; i < q.data.length; i += 5) sum += Math.abs(q.data[i]);
-    this.list.push({ g, glow: new THREE.Vector4(...this.w.site(q.site).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, q.site, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += q.data.length / 5;
+    this.list.push({ g, o, near: po, r: q.r, glow: new THREE.Vector4(...this.w.site(q.site).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, q.site, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += q.data.length / 5;
   }
-  private clear() { for (const { m, g } of this.list) { m.dispose(); g.dispose(); } this.list.length = this.count = 0; }
+  private clear() { for (const { m, g, near } of this.list) { m.dispose(); g.dispose(); near.geometry.dispose(); this.near.remove(near); } this.list.length = this.count = 0; }
+  /** 主画面画完、叠云之前调用：近处的灯照亮周围。rt 带深度贴图；base 是最高档的尺寸，动态分辨率换档时不重新分配。附近没有灯时什么也不做 */
+  light(r: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, base: { width: number; height: number }, cam: THREE.Camera, gate: { on: boolean }) {
+    let any = false; for (const { m, o, near, r: R } of this.list) { const e = o.matrixWorld.elements; if (near.visible = m.visible && Math.hypot(e[12], e[13], e[14]) < R + 1400) { near.matrixWorld.copy(o.matrixWorld); any = true; } }
+    if (!any) { if (this.src && this.w.night <= .01) { this.src.dispose(); this.src = null; } return; }
+    this.src ??= target(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const { src, out, near } = this, w = rt.width, h = rt.height; if (src.width !== base.width || src.height !== base.height) src.setSize(base.width, base.height); src.viewport.set(0, 0, w, h); this.copy.u.t.value = rt.texture; this.copy.run(r, src);
+    // 只带颜色的帧缓冲，指向主画面的颜色贴图。这样叠加时可以读主画面的深度
+    const gl = r.getContext() as WebGL2RenderingContext, t = (r as any).properties.get(rt.texture).__webglTexture as WebGLTexture; if (t !== this.last || out.width !== w || out.height !== h) { this.last = t; this.fb ??= gl.createFramebuffer()!; const old = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, old); out.width = w; out.height = h; out.viewport.set(0, 0, w, h); out.scissor.set(0, 0, w, h); (r as any).setRenderTargetFramebuffer(out, this.fb); }
+    const u = this.pool.uniforms; u.tD.value = rt.depthTexture; u.tC.value = src.texture; near.matrixWorldAutoUpdate = false; const on = gate.on, ac = r.autoClear; r.autoClear = false; r.setRenderTarget(out); gate.on = true; r.render(near, cam); gate.on = on; r.autoClear = ac;
+  }
   /** 每帧调用。白天不算也不画，第一次入夜才生成 */
   update(towns: THREE.Vector4[]) { const { w } = this, on = w.night > .01 && w.camera.alt < TOP; if (on && !this.busy && this.asked !== w.chapter) this.load(w.chapter); this.mat.uniforms.uOn.value = w.night; for (const { m } of this.list) m.visible = on; towns.forEach((t, i) => { const q = this.list[i]; if (q && on) t.copy(q.glow); else t.set(0, 0, 0, 0); }); }
-  dispose() { this.dead = true; this.clear(); this.mat.dispose(); this.pool.dispose(); }
+  dispose() { this.dead = true; this.clear(); this.mat.dispose(); this.pool.dispose(); this.copy.dispose(); this.src?.dispose(); }
 }
