@@ -6,7 +6,7 @@ import { D2R, R } from './geo.ts';
  * 水面不在 0 米的地方：[西, 东, 南, 北, 水面海拔]，靠前的优先。DRY 表示低于海平面但没有水。底图在大湖处存的是湖底高程，所以大湖也要登记水面。
  * 来源是 world/draw.py 的 LOW；那里的死亡谷和死海方框碰到了真正的海，这里拆细，并补上底图里另外几处。
  */
-export const DRY = -1e5;
+export const DRY = -1e5; /** 干流的漫滩宽，支流按河宽算 */ export const MAIN_WF = 420;
 export const LOWLAND: readonly (readonly [number, number, number, number, number, string])[] = [
   [87, 92, 41.6, 43.8, DRY, '吐鲁番'], [24.8, 30, 28, 30.8, DRY, '盖塔拉'], [30, 31.1, 29, 29.7, DRY, '法尤姆'], [20.2, 22.5, 29.2, 30.6, DRY, '锡尔特'], [4, 9.3, 32.8, 35, DRY, '杰里德'],
   [35.2, 35.9, 30.2, 32.95, -390, '死海'], [35, 35.2, 30.2, 31.4, DRY, '死海南'], [40, 40.8, 12.8, 14.75, DRY, '阿法尔'], [40.8, 41.2, 12.8, 14.2, DRY, '阿法尔东'],
@@ -36,8 +36,19 @@ const dirOf = (lon: number, lat: number, o: Float64Array, i: number) => { const 
 /** 漫滩外缘到山坡完全不受河影响的距离 */ export const bankW = (hw: number) => 560 + hw * 1.5;
 export const reach = (hw: number, wf: number) => wf + bankW(hw);
 
+/** 把折线的转角磨圆。数据里点距几百米，点与点之间走直线，几十米宽的河一个折点转四五十度，看上去就是尖角。圆弧半径约为半宽的五倍，切掉的一段最多占相邻两段的四成；水位、宽度沿弧线内插，不会升高 */
+export function roundBends(st: Streams): Streams {
+  const o: number[][] = [[], [], [], []], len: number[] = [], F = [st.lon, st.lat, st.lv, st.hw]; let p = 0;
+  for (const n of st.len) { const from = o[0].length; for (let i = p; i < p + n; i++) { const keep = () => F.forEach((f, k) => o[k].push(f[i])); if (i === p || i === p + n - 1 || st.hw[i] < 6) { keep(); continue; }
+      const k = Math.cos(st.lat[i] * D2R), D = D2R * R, ax = (st.lon[i] - st.lon[i - 1]) * k * D, ay = (st.lat[i] - st.lat[i - 1]) * D, bx = (st.lon[i + 1] - st.lon[i]) * k * D, by = (st.lat[i + 1] - st.lat[i]) * D, A = Math.hypot(ax, ay), B = Math.hypot(bx, by); if (A < 1 || B < 1) { keep(); continue; }
+      const t = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / A / B))); if (t < .24) { keep(); continue; } const c = Math.min(5 * st.hw[i] * Math.tan(Math.min(t, 2.4) / 2), 3.6 * st.hw[i], A * .4, B * .4), m = Math.min(5, 1 + Math.ceil(t / .24)), u = c / A, v = c / B;
+      for (let j = 0; j <= m; j++) { const w = j / m, x = (1 - w) ** 2, y = w * w; F.forEach((f, q) => o[q].push(f[i] + (f[i - 1] - f[i]) * u * x + (f[i + 1] - f[i]) * v * y)); } } p += n; len.push(o[0].length - from); }
+  return { box: st.box, main: st.main, len, lon: Float32Array.from(o[0]), lat: Float32Array.from(o[1]), lv: Float32Array.from(o[2]), hw: Float32Array.from(o[3]) };
+}
+
 /** 平滑折线、算水位。水位顺流不升；河道穿过山脊时最多下切 260 米，不会挖出两公里深的裂缝。精细河网覆盖的范围用它自己的干支流 */
 export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) => number, st?: Streams): RiverData {
+  if (st) st = roundBends(st);
   const out: number[] = [], off = [0], v = new Float64Array(3), u = new Float64Array(3), end = () => { const a = off.at(-1)!, b = out.length / ST; if (b - a > 1) off.push(b); else out.length = a * ST; };
   const inside = (x: number, y: number) => !!st && x > st.box[0] + .13 && x < st.box[1] - .13 && y > st.box[2] + .13 && y < st.box[3] - .13;
   for (const r of src) {
@@ -51,7 +62,7 @@ export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) 
   }
   const fine = off.length - 1; if (!st) return { p: new Float32Array(out), off: new Int32Array(off), fine };
   const N = st.lon.length, p = new Float32Array(out.length + N * ST), O = new Int32Array(off.length + st.len.length), base = out.length / ST, main = new Set(st.main.map(m => m.line)); p.set(out); O.set(off);
-  for (let l = 0, i = 0; l < st.len.length; l++) { let s = 0; for (let k = 0; k < st.len[l]; k++, i++) { dirOf(st.lon[i], st.lat[i], v, 0); if (k) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); p.set([v[0], v[1], v[2], st.lv[i], st.hw[i], s, main.has(l) ? 420 : Math.min(1500, Math.max(24, st.hw[i] * 3.2))], (base + i) * ST); } O[off.length + l] = base + i; }
+  for (let l = 0, i = 0; l < st.len.length; l++) { let s = 0; for (let k = 0; k < st.len[l]; k++, i++) { dirOf(st.lon[i], st.lat[i], v, 0); if (k) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); p.set([v[0], v[1], v[2], st.lv[i], st.hw[i], s, main.has(l) ? MAIN_WF : Math.min(1500, Math.max(24, st.hw[i] * 3.2))], (base + i) * ST); } O[off.length + l] = base + i; }
   // 登记到细格子：先数个数，再填
   const [x0, x1, y0, y1] = st.box, w = Math.ceil((x1 - x0) * FC), h = Math.ceil((y1 - y0) * FC), start = new Int32Array(w * h + 1); let list = new Int32Array(0);
   for (let pass = 0; pass < 2; pass++) { const at = pass ? start.slice() : start;

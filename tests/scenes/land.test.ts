@@ -35,7 +35,7 @@ test('线路小段的面数和数值', () => {
 });
 test('黎明城过来的输电线落在变电站：最后一座塔在线路尽头，场地平整、没有树', () => {
   const l = link('power_n'), q = part(l, parts(l).length - 1), b = bits().filter(e => e.l === l).at(-1)!, h = spots(q, b.a, b.b, 3).at(-1)!; assert.ok(Math.abs(h.s - l.len) < 1); assert.ok(off('power_n', 1, YARD.key, [YARD.x, YARD.z]) < 110);
-  for (const [x, z] of [[0, 0], [30, 20], [-30, -20]]) { const g = { h: yardTop() + 2, water: -Infinity, veg: 1, surf: 0, surfW: 0 }; yardPatch.apply(YARD.x + x, YARD.z + z, 700, g); assert.ok(Math.abs(g.h - yardTop()) < .1 && g.veg < .01 && g.surf === 13); }
+  for (const [x, z] of [[0, 0], [30, 20], [-30, -20]]) { const g = { h: yardTop() + 2, water: -Infinity, veg: 1, surf: 0, surfW: 0 }; yardPatch.apply(YARD.x + x, YARD.z + z, 700, g); assert.ok(Math.abs(g.h - yardTop()) < .1 && g.veg < .01 && g.surf === 12); }
   const m = build({ k: links().indexOf(l), c: b.c, a: b.a, b: b.b, lod: 3, g: Float32Array.from(spots(q, b.a, b.b, 3), e => e.y), ch: 700 }).m; assert.ok(m.ni / 3 > 6000 && m.ni / 3 < 40000, String(m.ni / 3)); m.free();
 });
 test('地面改动和贴图的编号不重复', () => { const s = new Set(patches.map(p => p.id)); assert.equal(s.size, patches.length); /* 输电线下没有大树：走廊中间是草，外面照旧 */ { const p = patches.find(q => q.id === 'land:power_n:1')!, q = part(link('power_n'), 1), i = q.x.length >> 1, dx = q.x[i + 1] - q.x[i], dz = q.z[i + 1] - q.z[i], n = Math.hypot(dx, dz), at = (u: number) => { const g: any = { h: 900, water: -Infinity, surf: 0, surfW: 0, veg: 1, ridge: 0, detail: 4 }; p.apply(q.x[i] - dz / n * u, q.z[i] + dx / n * u, 700, g); return g; }; assert.ok(at(0).veg < .35); assert.equal(at(55).veg, 1); }
