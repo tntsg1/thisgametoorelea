@@ -2,6 +2,7 @@
 import type { P } from '../poly.ts';
 import { battery } from './battery.ts';
 import { camp } from './camp.ts';
+import { eco } from './eco.ts';
 import { huayuan } from './huayuan.ts';
 import type { Era } from './kit.ts';
 import { lab } from './lab.ts';
@@ -36,5 +37,6 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['zhonglou', at('zhonglou'), [240, 268, 275, 279, 420, 760], bell],
   ['jiayouzhan', at('jiayouzhan'), [207, 213, 420], gas],
   ['xinwu', at('xinwu'), [176, 286, 420], college],
+  ['baohuyuan', at('baohuyuan'), [292, 300, 642, 646], eco],
   ['podao', at('podao'), [550, 600, 634, 641], podao],
 ];
