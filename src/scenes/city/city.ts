@@ -21,7 +21,15 @@ export interface Bld {
 export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number }
 export interface Block { /** 路缘线 */ curb: P[]; /** 建筑退线 */ lot: P[]; c: P; b: Box; z: Z; seed: number; wild: number; belt: number; use: Use }
 export const enum Use { Built = 0, Park, Plaza, Rubble, Field, Wood, Wild, Lot }
-export interface Cell { i: number; poly: Poly; c: P; b: Box; z: Z; /** 街坊和街道、建筑记录、连廊：用到才算，久不用的扔掉 */ net?: Net; recs?: Recs; links?: Link[] }
+/** 大街区。全城两千多格一直留着，坐标全排在一个数组里（写成对象要 8 MB），用到时再还原 */
+export class Cell {
+  /** 街坊和街道、建筑记录、连廊：用到才算，久不用的扔掉 */ net?: Net; recs?: Recs; links?: Link[];
+  constructor(readonly i: number, readonly z: Z, private f: Float64Array, private o: number) {}
+  get c(): P { return [this.f[this.o + 4], this.f[this.o + 5]]; }
+  get b(): Box { const { f, o } = this; return { x0: f[o], z0: f[o + 1], x1: f[o + 2], z1: f[o + 3] }; }
+  hit(b: Box) { const { f, o } = this; return f[o] < b.x1 && f[o + 2] > b.x0 && f[o + 1] < b.z1 && f[o + 3] > b.z0; }
+  get poly(): Poly { const { f, o } = this, n = f[o + 6], p: P[] = new Array(n), e: number[] = new Array(n); for (let k = 0, j = o + 7; k < n; k++, j += 3) { p[k] = [f[j], f[j + 1]]; e[k] = f[j + 2]; } return { p, e }; }
+}
 /** 两栋巨楼之间的连廊。p、q 在两边墙面上，ya、yb 是离各自楼脚的高度；torn：一头断开滑落，斜搭在邻楼上 */
 export interface Link { a: Bld; b: Bld; p: P; q: P; ya: number; yb: number; w: number; h: number; lit: number; hive: number; torn: boolean; seed: number }
 
@@ -42,14 +50,14 @@ export function cells(): Cell[] {
   ps = ps.flatMap(q => subdivide(q, c => { const z = zc(c); return z === Z.Crater || z === Z.Blast ? 2.4e6 : isBuilt(z) ? 1.05e6 : z === Z.Place ? 2e6 : z === Z.Field ? 1.5e6 : z === Z.Village ? 1.6e6 : 5e6; }, A => A > 2.6e6 ? 20 : 16, rnd, cuts));
   const mask = (x: number, z: number) => !!placeAt(x, z, 4) || lakeD(x, z) < 12 || riverD(x, z) < 20 || Math.hypot(x - CENTER[0], z - CENTER[1]) < craterR(Math.atan2(z - CENTER[1], x - CENTER[0])) + 60;
   for (const c of cuts) { const m: P = [(c.p[0][0] + c.p[c.p.length - 1][0]) / 2, (c.p[0][1] + c.p[c.p.length - 1][1]) / 2], z = zc(m), b = isBuilt(z); if (!b && z !== Z.Village && z !== Z.Field) continue; for (const p of clip(c.p, mask)) ARTS.push({ p, h0: near(p[0], c.p[0]) ? c.h0 : 0, h1: near(p[p.length - 1], c.p[c.p.length - 1]) ? c.h1 : 0, hw: b ? c.hw : 4, cls: b ? RoadCls.Art : RoadCls.Dirt, seed: ARTS.length * 7 + 3, ruin: .5 }); }
-  CELLS = ps.map((poly, i) => { const c = centroid(poly.p); return { i, poly, c, b: bbox(poly.p), z: zc(c) }; });
-  for (const c of CELLS) for (let i = Math.floor(c.b.x0 / G); i <= Math.floor(c.b.x1 / G); i++) for (let j = Math.floor(c.b.z0 / G); j <= Math.floor(c.b.z1 / G); j++) { const k = gk(i, j); let q = grid.get(k); if (!q) grid.set(k, q = []); q.push(c.i); }
+  const f = new Float64Array(ps.reduce((n, q) => n + 7 + q.p.length * 3, 0)); let o = 0; CELLS = ps.map((q, i) => { const c = centroid(q.p), b = bbox(q.p), at = o; f.set([b.x0, b.z0, b.x1, b.z1, c[0], c[1], q.p.length], o); o += 7; q.p.forEach((p, k) => { f[o++] = p[0]; f[o++] = p[1]; f[o++] = q.e[k]; }); return new Cell(i, zc(c), f, at); });
+  for (const c of CELLS) { const b = c.b; for (let i = Math.floor(b.x0 / G); i <= Math.floor(b.x1 / G); i++) for (let j = Math.floor(b.z0 / G); j <= Math.floor(b.z1 / G); j++) { const k = gk(i, j); let q = grid.get(k); if (!q) grid.set(k, q = []); q.push(c.i); } }
   return CELLS;
 }
 /** 最近用过的街区格，两份名单：街坊的多边形一格约 4 KB，建筑记录一格约 11 KB。结果是确定的，久不用的扔掉，要用再算（一格不到 1 毫秒） */
 const NETS = new Map<number, Cell>(), RECS = new Map<number, Cell>(), NET_MAX = 300, REC_MAX = 280;
 function hot(m: Map<number, Cell>, max: number, c: Cell, drop: (c: Cell) => void) { m.delete(c.i); m.set(c.i, c); if (m.size > max) { const [i, o] = m.entries().next().value!; m.delete(i); drop(o); } }
-export function cellsIn(b: Box): Cell[] { const C = cells(), s = new Set<number>(); for (let i = Math.floor(b.x0 / G); i <= Math.floor(b.x1 / G); i++) for (let j = Math.floor(b.z0 / G); j <= Math.floor(b.z1 / G); j++) for (const k of grid.get(gk(i, j)) ?? []) s.add(k); return [...s].map(i => C[i]).filter(c => hitBox(c.b, b)); }
+export function cellsIn(b: Box): Cell[] { const C = cells(), s = new Set<number>(); for (let i = Math.floor(b.x0 / G); i <= Math.floor(b.x1 / G); i++) for (let j = Math.floor(b.z0 / G); j <= Math.floor(b.z1 / G); j++) for (const k of grid.get(gk(i, j)) ?? []) s.add(k); return [...s].map(i => C[i]).filter(c => c.hit(b)); }
 /** 折线去掉落在 mask 内的部分 */
 export function clip(p: P[], mask: (x: number, z: number) => boolean, step = 14): P[][] {
   const out: P[][] = []; let cur: P[] = []; const push = () => { if (cur.length > 1) out.push(cur); cur = []; };
