@@ -66,18 +66,21 @@ export function stacks(S: Site, s: number, t: number, a: number, b: number, seed
 export { mix, noise2, rng };
 /** 地上的油漆线、板缝：按格子合成贴地薄面。涂进地面（area）的话颜色按网格插值，窄线会成楔形、看着发糊。follow：跟着坡面起伏，每 8 米取一次高 */
 export class Marks {
-  private q = new Map<RGB, P[][]>(); private L: number;
-  /** skip：不画线的地方，比如花坛 */ constructor(private follow = false, private skip?: (s: number, t: number) => boolean) { this.L = follow ? 8 : 160; }
-  quad(c: RGB, ...p: P[]) { if (this.skip?.((p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2)) return; const a = this.q.get(c); if (a) a.push(p); else this.q.set(c, [p]); }
+  /** 每块八个数（四个角）。贴地的先按 80 米一块存，画的时候才细分，不然几百个厂的地面线要占几十兆内存 */ private q = new Map<RGB, number[]>(); private L: number;
+  /** skip：不画线的地方，比如花坛 */ constructor(private follow = false, private skip?: (s: number, t: number) => boolean) { this.L = follow ? 80 : 160; }
+  quad(c: RGB, ...p: P[]) { if (!this.follow && this.skip?.((p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2)) return; let a = this.q.get(c); if (!a) this.q.set(c, a = []); for (const [x, z] of p) a.push(x, z); }
   /** 局部坐标的矩形，四个数一个 */
   add(c: RGB, ...r: number[]) { const L = this.L; for (let k = 0; k < r.length; k += 4) { const s0 = Math.min(r[k], r[k + 2]), s1 = Math.max(r[k], r[k + 2]), t0 = Math.min(r[k + 1], r[k + 3]), t1 = Math.max(r[k + 1], r[k + 3]); for (let i = Math.floor(s0 / L); i * L < s1; i++) for (let j = Math.floor(t0 / L); j * L < t1; j++) { const a = Math.max(s0, i * L), b = Math.max(t0, j * L), u = Math.min(s1, i * L + L), v = Math.min(t1, j * L + L); this.quad(c, [a, b], [a, v], [u, v], [u, b]); } } }
   /** 折线，w 是线宽 */
   path(c: RGB, p: P[], w: number) { for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z), n = Math.max(1, Math.ceil(l / this.L)), u = z / l * w / 2, v = -x / l * w / 2; for (let k = 0; k < n; k++) { const s = a[0] + x * k / n, t = a[1] + z * k / n, e = a[0] + x * (k + 1) / n, f = a[1] + z * (k + 1) / n; this.quad(c, [s - u, t - v], [e - u, f - v], [e + u, f + v], [s + u, t + v]); } } }
   /** fine：只在近处画的细线（分缝） */
   put(S: Site, fine?: RGB, cell = 160) {
-    const by = new Map<string, { i: number; j: number; v: Map<RGB, P[][]> }>();
-    for (const [c, r] of this.q) for (const p of r) { const i = Math.floor((p[0][0] + p[2][0]) / 2 / cell), j = Math.floor((p[0][1] + p[2][1]) / 2 / cell), id = i + ',' + j; let e = by.get(id); if (!e) by.set(id, e = { i, j, v: new Map() }); const a = e.v.get(c); if (a) a.push(p); else e.v.set(c, [p]); }
-    for (const { i, j, v } of by.values()) { const s = (i + .5) * cell, t = (j + .5) * cell; S.put(s, t, 0, cell * .72, 0, p => { const m = p.f(), h = this.follow ? (x: number, z: number) => p.h(x, z) : () => 0; let y = this.follow ? p.lod > 1 ? .045 : p.lod ? .1 : .25 : p.lod > 1 ? .03 : p.lod ? .07 : .16; for (const [c, r] of v) { y += .006; if (c === fine && p.lod < 1) continue; m.mat('plain', 'concrete', c, { wear: .3 }); for (const q of r) m.poly(q.map(([a, b]) => [a - s, h(a - s, b - t) + y, b - t]), [0, 1, 0]); } }); }
+    const by = new Map<string, { i: number; j: number; v: Map<RGB, number[]> }>(), { follow, skip } = this;
+    for (const [c, r] of this.q) for (let k = 0; k < r.length; k += 8) { const i = Math.floor((r[k] + r[k + 4]) / 2 / cell), j = Math.floor((r[k + 1] + r[k + 5]) / 2 / cell), id = i + ',' + j; let e = by.get(id); if (!e) by.set(id, e = { i, j, v: new Map() }); let a = e.v.get(c); if (!a) e.v.set(c, a = []); for (let n = 0; n < 8; n++) a.push(r[k + n]); }
+    for (const { i, j, v } of by.values()) { const s = (i + .5) * cell, t = (j + .5) * cell, V = [...v].map(([c, a]) => [c, Float32Array.from(a, (x, n) => x - (n & 1 ? t : s))] as const); S.put(s, t, 0, cell * .72, 0, p => { const m = p.f(); let y = follow ? p.lod > 1 ? .045 : p.lod ? .1 : .25 : p.lod > 1 ? .03 : p.lod ? .07 : .16; for (const [c, r] of V) { y += .006; if (c === fine && p.lod < 1) continue; m.mat('plain', 'concrete', c, { wear: .3 }); for (let k = 0; k < r.length; k += 8) {
+      const x = [r[k], r[k + 2], r[k + 4], r[k + 6]], z = [r[k + 1], r[k + 3], r[k + 5], r[k + 7]]; if (!follow) { m.poly(x.map((q, n) => [q, y, z[n]]), [0, 1, 0]); continue; }
+      const nu = Math.max(1, Math.ceil(Math.hypot(x[1] - x[0], z[1] - z[0]) / 8)), nv = Math.max(1, Math.ceil(Math.hypot(x[2] - x[1], z[2] - z[1]) / 8)), at = (a: number, b: number): number[] => { const A = a / nu, B = b / nv, X = mix(mix(x[0], x[1], A), mix(x[3], x[2], A), B), Z = mix(mix(z[0], z[1], A), mix(z[3], z[2], A), B); return [X, p.h(X, Z) + y, Z]; };
+      for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) { const q = [at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)]; if (skip?.(s + (q[0][0] + q[2][0]) / 2, t + (q[0][2] + q[2][2]) / 2)) continue; m.poly(q, [0, 1, 0]); } } } }); }
   }
 }
 /** 路缘石：沿折线一块接一块，收住铺装的边。跟着地面起伏 */
