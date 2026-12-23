@@ -112,7 +112,7 @@ export const FRAG = /* glsl */`
    col=mix(col,wh,m*keep);col=mix(col,ye,y*keep);}
   // 龟裂与修补
   float cr=abs(vn(vM*.55+vn(vM*1.9)*1.6+seed)-.5);float ck=(1.-smoothstep(.0,.02+px*.35,cr))*wear*(1.-smoothstep(.1,.5,px));col*=1.-.62*ck;float pa=smoothstep(.70,.72,vn(floor(vM*vec2(.35,.13)+seed)*.77+.5))*wear;col=mix(col,col*.7,pa*.6);
-  float gs=smoothstep(.74-green*.38,.86-green*.30,fb(vM*.21+seed*.3)+(1.-smoothstep(0.,.07,cr))*.18+smoothstep(hw*.55,hw*1.1,au)*.22);col=mix(col,vec3(.055,.082,.026)*(.6+.9*vn(vM*6.)),gs*step(.05,green)*.92);cRough=mix(.86,.95,gs);
+  float nq=1.-smoothstep(.03,.12,px),tg=.80-green*.34;float gs=smoothstep(tg-mix(.06,.02,nq),tg+mix(.06,.03,nq),fb(vM*.21+seed*.3)+(1.-smoothstep(0.,.07,cr))*.18+smoothstep(hw*.55,hw*1.1,au)*.22+nq*(.22*(vn(vM*5.3)-.5)+.20*(vn(vM*17.)-.5)+.12*(vn(vM*47.)-.5)));col=mix(col,mix(vec3(.055,.082,.026),STRAW*.34,vn(vM*1.7)*.55)*(.6+.9*vn(vM*6.))*mix(1.,.4+1.2*vn(vM*vec2(53.,21.)),nq),gs*step(.05,green)*.92);cRough=mix(.86,.95,gs);
  }
  else if(K==6){ // 屋面：卷材接缝、积水痕、碎石
   float sm=max(ln(mod(vM.x,1.05),.5,.02,px),0.)*(1.-smoothstep(.1,.4,px));col*=1.-.25*sm;float pd=smoothstep(.56,.70,fb(vO.xz*.11+seed));col*=1.-.38*pd;cRough=mix(cRough,.35,pd*.5);col=mix(col,col*vec3(1.05,.98,.9),g2*.5);if(T4.w>.5){float gg=smoothstep(.25,.45,g1+g2*.4);col=mix(col,vec3(.06,.09,.028)*(.6+.9*vn(vM*3.)),gg);}
