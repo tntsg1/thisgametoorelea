@@ -44,7 +44,7 @@ uniform highp sampler2D tLmp;uniform mat3 uLmpM;uniform vec3 uLmpO;uniform float
 vec3 lampE(vec3 rel,vec3 N,vec3 up){if(uLmp<=0.)return vec3(0);float D=length(rel);if(D>1400.)return vec3(0);vec3 q=uLmpM*rel+uLmpO,n=uLmpM*N;vec2 g=q.xy+n.xy*.55;float m=max(abs(g.x),abs(g.y));if(m>${LAMP_FAR}.)return vec3(0);
  bool nr=m<${LAMP_NEAR}.-1.-9.*jitN();vec2 u=(nr?g/${LAMP_NEAR}.:g/${LAMP_FAR}.)*.25+.25;if(!nr)u.x+=.5;vec4 b=textureLod(tLmp,u+vec2(0.,.5),0.);if(b.w<1e-4)return vec3(0);vec4 a=textureLod(tLmp,u,0.);
  /* 同一处有几盏灯时，方位互相抵消的那部分当作散开的光 */ vec3 L=vec3(b.xy/b.w,a.w/b.w-q.z);float r2=b.z/b.w,d2=max(r2+L.z*L.z,1.2),k=clamp(dot(L,L)/d2,0.,1.),nl=max(0.,dot(n,L)/sqrt(dot(L,L)+.02));
- vec3 E=a.rgb*(r2+36.)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.10,1.,smoothstep(-2.2,.4,L.z))+a.rgb*.05*(.7-.5*n.z);
+ vec3 E=a.rgb*(r2+36.)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.16,1.,smoothstep(-5.,.4,L.z))+a.rgb*.05*(.7-.5*n.z);
  return E*uLmp*pitV(rel)*(1.-smoothstep(450.,1400.,D))*smoothstep(${LAMP_FAR}.,${LAMP_FAR}.*.86,m);}
 float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 float specG(vec3 N,vec3 V,vec3 L,float nl,float a,float f0){vec3 H=normalize(V+L);float nv=max(.05,dot(N,V)),nh=max(0.,dot(N,H)),vh=max(0.,dot(V,H)),k=a*.5;return D_ggx(nh,a)*(f0+(1.-f0)*pow(1.-vh,5.))/(4.*mix(nl,1.,k)*mix(nv,1.,k)+1e-4);}

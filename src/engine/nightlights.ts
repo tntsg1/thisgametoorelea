@@ -12,17 +12,19 @@ import { COMMON } from './shared.ts';
 const TOP = 3e6;
 const VS = /* glsl */`
 #include <common>
-attribute vec2 aL;uniform vec2 uVp;varying vec4 vS;varying vec2 vA;varying highp vec3 eRel;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(length(mv.xyz),1.),p=2.*uVp.y/projectionMatrix[1][1]*D;vec3 V=mv.xyz/D;float el=max(.12,abs(dot(V,normalize(normalMatrix*vec3(0.,1.,0.))))),I=abs(aL.x);
- float r=abs(aL.y)/p,sx=max(r,.75),sy=max(r*el,.75);vS=vec4(clamp(3.6*sx,2.6,110.),sx,sy,aL.y<0.?1.:0.);
+attribute vec2 aL;uniform vec2 uVp;varying vec4 vS;varying vec2 vA,vH;varying highp vec3 eRel;
+void main(){
+ /* 光团在地上，灯头在光团上方：450 米以外以地面为准画，灯头往上挪；再近时只剩灯头 */
+ float h=aL.x<0.&&length((modelViewMatrix*vec4(position,1.)).xyz)>450.?abs(aL.y)*.5:0.;vec4 mv=modelViewMatrix*vec4(position-vec3(0.,h,0.),1.);float D=max(length(mv.xyz),1.),p=2.*uVp.y/projectionMatrix[1][1]*D;vec3 V=mv.xyz/D;float el=max(.12,abs(dot(V,normalize(normalMatrix*vec3(0.,1.,0.))))),I=abs(aL.x);
+ float r=abs(aL.y)/p,sx=max(r,.75),sy=max(r*el,.75);vH=(normalMatrix*vec3(0.,1.,0.)).xy*h/p;vS=vec4(clamp(max(3.6*sx,2.*length(vH)+3.),2.6,110.),sx,sy,aL.y<0.?1.:0.);
  /* 路灯照亮的是地面，从上往下看最亮；窗户在墙上，从上往下几乎看不到 */
  vA=vec2(min(I*(aL.x<0.?.3+.7*el:1.-.85*el)/(PI*sx*sy*p*p),4.),aL.x<0.?min(I*.10/(PI*.6*p*p),2.5):0.)*vec2(smoothstep(450.,1400.,D),smoothstep(25.,90.,D));/* 灯头本身的亮点留到近处 */
  /* 朝镜头挪一点，免得被粗一级的地面盖住 */ mv.xyz*=1.-min(D*.015,50.)/D;eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=vS.x;gl_Position=projectionMatrix*mv;}`;
 const FS = /* glsl */`
-uniform vec3 uTint,uCool;uniform float uOn;varying vec4 vS;varying vec2 vA;varying highp vec3 eRel;
+uniform vec3 uTint,uCool;uniform float uOn;varying vec4 vS;varying vec2 vA,vH;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
-void main(){vec2 d=(gl_PointCoord-.5)*vS.x,e=d/vS.yz;float g=vA.x*exp(-dot(e,e))+vA.y*exp(-dot(d,d)/.6);if(vS.x>9.)g*=1.-smoothstep(.3,.5,length(gl_PointCoord-.5));/* 大光斑到图块边缘收干净 */if(g<1e-6||cutAway(eRel))discard;gl_FragColor=vec4(mix(uTint,uCool,vS.w)*g*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
+void main(){vec2 d=(gl_PointCoord-.5)*vS.x,e=d/vS.yz,t=d-vec2(vH.x,-vH.y);float g=vA.x*exp(-dot(e,e));if(vS.x>9.)g*=1.-smoothstep(.3,.5,length(gl_PointCoord-.5));/* 大光斑到图块边缘收干净 */g+=vA.y*exp(-dot(t,t)/.6);if(g<1e-6||cutAway(eRel))discard;gl_FragColor=vec4(mix(uTint,uCool,vS.w)*g*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
 
 interface Lit { m: Mount; g: THREE.BufferGeometry; n: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }
 interface City { id: string; key: string; at: THREE.Vector3; /** 已经要过哪一章 */ asked: number; list: Lit[] }
