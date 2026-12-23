@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Mesh } from '../../src/scenes/city/mesh.ts';
 import { DAM, LV, SIXIN, T, WELL, dawnR } from '../../src/scenes/city/sites/xizhou/plan.ts';
-import { lampsAll } from '../../src/engine/lamps.ts';
+import { lampsAt } from '../../src/engine/lamps.ts';
 import { places } from '../../src/scenes/city/sites/xizhou/places.ts';
 import { Net } from '../../src/scenes/city/recs.ts';
 import { RoadCls } from '../../src/scenes/city/site.ts';
@@ -27,9 +27,9 @@ for (const part of [0, 1, 2]) test(`西洲：手工场地的构件都能建出�
   }
 });
 test('西洲夜里有灯：建城前黎明城全黑，618 章街灯成片；每盏灯都在场地里、高出地面', () => {
-  const at = (ch: number) => lampsAll(ch).filter(q => q.site === 'xizhou:'), n = (ch: number, id: string) => (at(ch).find(q => q.id === id)?.data.length ?? 0) / 5;
-  assert.equal(n(334, 'xz:dawn'), 0); assert.ok(n(618, 'xz:dawn') > 1500, '黎明城灯数 ' + n(618, 'xz:dawn')); assert.ok(n(618, 'xz:airbase') > 10); assert.ok(at(618).reduce((s, q) => s + q.data.length / 5, 0) < 40000);
-  for (const q of at(618)) for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite) && Math.abs(I) <= 200 && R > 2 && R < 90, q.id); const h = q.y + y + (x * x + z * z) / 12742000 - groundY(q.x + x, q.z + z, 630); assert.ok(h > .5 && h < 60, `${q.id} 灯离地 ${h.toFixed(1)}`); }
+  const at = (ch: number) => lampsAt(ch, 'xizhou'), n = (ch: number, id: string) => (at(ch).find(q => q.id === id)?.data.length ?? 0) / 5;
+  assert.equal(n(334, 'xz:dawn'), 0); assert.ok(n(618, 'xz:dawn') > 1500, '黎明城灯数 ' + n(618, 'xz:dawn')); assert.ok(n(618, 'xz:airbase') > 10); const air = at(618).find(q => q.id === 'xz:airbase')!; let cool = 0; for (let i = 4; i < air.data.length; i += 5) if (air.data[i] < 0) cool++; assert.ok(cool >= 36, '冷白灯 ' + cool); assert.ok(at(618).reduce((s, q) => s + q.data.length / 5, 0) < 40000);
+  for (const q of at(618)) for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite) && Math.abs(I) <= 200 && Math.abs(R) > 2 && Math.abs(R) < 90, q.id); assert.ok(R > 0 || I < 0, q.id + ' 窗光不能记成冷白灯'); const h = q.y + y + (x * x + z * z) / 12742000 - groundY(q.x + x, q.z + z, 630); assert.ok(h > .5 && h < 60, `${q.id} 灯离地 ${h.toFixed(1)}`); }
 });
 test('西洲：四新区淹水时墙边有浮萍、水草和漂来的杂物，都贴着水面；618 章退水后没有', () => {
   const p = places.find(q => q.id === 'xz:yashi')!, tile = (ch: number) => p.era(ch).items.filter(q => q.r === 90 && q.min === 2 && Math.hypot(q.x + 4040, q.z + 740) < 130); assert.equal(tile(618).length, 0); const it = tile(335); assert.ok(it.length > 0);
@@ -41,4 +41,7 @@ test('便道的标记进出紧凑存储不丢，也不和路灯标记混在一�
 });
 test('西洲：竣工的铸造井，井口里的地面全部挖到底，不留凸出来的土', () => {
   for (let i = 0; i < 72; i++) for (const r of [0, .5, .9, 1]) { const w = i / 72 * 6.283185, h = groundY(WELL.x + Math.cos(w) * WELL.r * r, WELL.z + Math.sin(w) * WELL.r * r, T.well); assert.ok(h < 507.5 - WELL.depth + 1, `${i} ${r} ${h}`); }
+});
+test('西洲：有人住的新楼磨损都压在 .08 以下，不会出现破窗（618、985）', () => {
+  for (const id of ['dam', 'xz:dawn', 'xz:industry', 'xz:industry2', 'xz:airbase', 'xz:101camp']) for (const ch of [618, 985]) { let n = 0; for (const b of places.find(q => q.id === id)!.era(ch).blds) if (b.lit > .2 && b.keep >= 1 && !b.pre) { n++; assert.ok(b.wear < .08, `${id} ${ch} ${b.sty} 磨损 ${b.wear}`); } if (id === 'xz:dawn') assert.ok(n > 2000); }
 });

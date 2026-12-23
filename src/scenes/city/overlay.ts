@@ -5,9 +5,9 @@ import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
 import { M, Use, type Bld, type Block, type RGB, type Street } from './city.ts';
 import type { Area, Built, Place } from './kit.ts';
 import { sweep } from './mem.ts';
-import { C as MC, mx as blend } from './pal.ts';
+import { C as MC, EARTH, mx as blend } from './pal.ts';
 import { Batch, DRY, GREEN, HIVE, PAVE, RUB, css, line, strokes, type Pic, type View } from './paper.ts';
-import { hitBox, offsetLine, type Box, type P } from './poly.ts';
+import { hitBox, inside, offsetLine, type Box, type P } from './poly.ts';
 import type { Recs } from './recs.ts';
 import { RoadCls, Z, isBuilt } from './site.ts';
 import { SITES } from './sites/index.ts';
@@ -15,11 +15,21 @@ import { town, type Town } from './town.ts';
 
 type Ctx = Pic;
 const { asphalt, concrete, rust, alloy, soil } = MC, mix3 = blend;
-const ROAD: Record<number, RGB> = { [RoadCls.Exp]: blend(asphalt, concrete, .45), [RoadCls.Art]: blend(asphalt, concrete, .2), [RoadCls.St]: blend(asphalt, concrete, .15), [RoadCls.Lane]: blend(asphalt, concrete, .22), [RoadCls.Hwy]: blend(asphalt, concrete, .25), [RoadCls.Dirt]: blend(soil, asphalt, .35), [RoadCls.New]: blend(concrete, alloy, .3), [RoadCls.Rail]: blend(soil, asphalt, .4) };
+const ROAD: Record<number, RGB> = { [RoadCls.Exp]: blend(asphalt, concrete, .45), [RoadCls.Art]: blend(asphalt, concrete, .2), [RoadCls.St]: blend(asphalt, concrete, .15), [RoadCls.Lane]: blend(asphalt, concrete, .22), [RoadCls.Hwy]: blend(asphalt, concrete, .25), [RoadCls.Dirt]: EARTH, [RoadCls.New]: blend(concrete, alloy, .3), [RoadCls.Rail]: blend(EARTH, asphalt, .4) };
 /** 作物：麦黄、青苗、菜地、翻耕、休耕 */
 const CROP: RGB[] = [blend(MC.olive, MC.alloy, 0, .9), blend(MC.olive, MC.alloy, 0, 1.01), blend(MC.olive, MC.alloy, 0, .78), blend(MC.olive, MC.alloy, 0, 1.08), blend(MC.olive, MC.alloy, 0, .87), blend(MC.straw, MC.alloy, 0, .81), blend(MC.soil, MC.asphalt, .3, .94), blend(MC.canvas, MC.asphalt, .5, .84), blend(MC.olive, MC.alloy, 0, .97)];
 /** 城缘程度：越靠近平整区边界，草木越多、颜色越透，城区不会在某条线上突然断掉 */
 const rim = (T: Town, c: P) => 1 - T.s.dense(c[0], c[1]);
+/** 把多边形的直边直角磨成不规则的边：沿边加点，按噪声推拉，角收圆。grow 是整体外扩的米数 */
+function soft(p: P[], grow: number, amp: number, step: number, round = 0): P[] {
+  let cx = 0, cz = 0; for (const q of p) cx += q[0] / p.length, cz += q[1] / p.length; const o: P[] = []; let R = 0; for (const q of p) R += Math.hypot(q[0] - cx, q[1] - cz) / p.length;
+  for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], n = Math.min(12, Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step))); for (let k = 0; k < n; k++) { const x = mix(a[0], b[0], k / n), z = mix(a[1], b[1], k / n), d = Math.hypot(x - cx, z - cz) || 1, e = mix(d, Math.min(d, R * .86), round) + grow + amp * (noise2(x / (step * 1.7), z / (step * 1.7), 77) + .6 * noise2(x / (step * .6), z / (step * .6), 78)); o.push([cx + (x - cx) / d * e, cz + (z - cz) / d * e]); } } return o;
+}
+/** 城缘的一格：建成密度往外降到零，画成一片片大小不一的房前屋后，不画整块多边形 */
+function fringe(T: Town, B: Batch, c: { p: P[]; seed: number }, col: (x: number, z: number) => RGB, px: number) {
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of c.p) x0 = Math.min(x0, x), z0 = Math.min(z0, z), x1 = Math.max(x1, x), z1 = Math.max(z1, z); const s = Math.max(110, 2.2 / px), r = rng(c.seed);
+  for (let x = x0 - s; x < x1 + s; x += s) for (let z = z0 - s; z < z1 + s; z += s) { const u = x + r() * s, v = z + r() * s, k = T.s.dense(u, v), t = r(), q = r(); if (t > k * 1.25 || !inside(c.p, clamp(u, x0 + 1, x1 - 1), clamp(v, z0 + 1, z1 - 1)) && t > k * .6) continue; const R = s * (.45 + .5 * k) * (.7 + .6 * q), a0 = q * 6.3, o: P[] = []; for (let i = 0; i < 7; i++) { const a = a0 + i * .898, d = R * (.62 + .55 * r()); o.push([u + Math.cos(a) * d, v + Math.sin(a) * d * .8]); } B.poly(o, col(u, v), .35 + .5 * k); }
+}
 /** 街坊的整体颜色：屋顶、路面、草木按比例混合。远处只看得到它 */
 function tone(T: Town, b: Block): RGB {
   const r = rng(b.seed ^ 0x3c), t = r(), v = .9 + .2 * r(); let c: RGB = b.z === Z.Industry ? mix3(blend(alloy, concrete, .4, .85), blend(rust, alloy, .6, .75), t) : b.z === Z.Core || b.z === Z.Mega || b.z === Z.Mega4 ? mix3(blend(alloy, asphalt, .55), blend(concrete, asphalt, .35), t) : b.z === Z.Blast ? blend(concrete, soil, .4, .8) : mix3(blend(concrete, asphalt, .4), blend(concrete, asphalt, .2), t);
@@ -31,7 +41,7 @@ const zoneTone = (z: Z, w: number): RGB => // 与街坊颜色同源
 /** 农田：地块按道路方向再切成条，各条作物不同；近处画垄沟 */
 function field(T: Town, g: Ctx, B: Batch, b: Block, px: number, ch: number) {
   const r = rng(b.seed ^ 0x91), box = b.b, a = Math.atan2(b.curb[1][1] - b.curb[0][1], b.curb[1][0] - b.curb[0][0]), base = CROP[Math.floor(r() * CROP.length)], farm = T.s.farm(b.c[0], b.c[1], ch); if (farm === 'none') return;
-  if (farm === 'idle') { const t = r(); B.poly(b.curb, mix3(blend(MC.olive, MC.alloy, 0, .88), blend(MC.olive, MC.sand, .3, .84), t), .67); if (px > .06) { B.flush(g); g.beginPath(); line(g, [...b.curb, b.curb[0]]); g.lineWidth = 2.6; g.strokeStyle = css(blend(MC.olive, MC.alloy, 0, .63), .8); g.stroke(); } return; } // 荒掉的旧田：只剩田埂和灌木带
+  if (farm === 'idle') { const t = r(); B.poly(b.curb, mix3(blend(MC.olive, MC.alloy, 0, .88), blend(MC.olive, MC.sand, .3, .84), t), px < .1 ? .22 : .5); if (px > .06) { B.flush(g); g.beginPath(); line(g, [...b.curb, b.curb[0]]); g.lineWidth = 2.6; g.strokeStyle = css(blend(MC.olive, MC.alloy, 0, .63), .8); g.stroke(); } return; } // 荒掉的旧田：只剩田埂和灌木带
   if (px < .03) { B.poly(b.curb, base); return; }
   g.save(); g.beginPath(); g.moveTo(b.curb[0][0], b.curb[0][1]); for (const p of b.curb) g.lineTo(p[0], p[1]); g.clip(); g.translate(b.c[0], b.c[1]); g.rotate(a); const R = Math.hypot(box.x1 - box.x0, box.z1 - box.z0) / 2 + 4;
   for (let y = -R; y < R;) { const w = 14 + r() * 46, c = r() < .6 ? base : CROP[Math.floor(r() * CROP.length)], v = .93 + r() * .14; g.fillStyle = css([c[0] * v, c[1] * v, c[2] * v]); g.fillRect(-R, y, R * 2, w + .3);
@@ -40,10 +50,10 @@ function field(T: Town, g: Ctx, B: Batch, b: Block, px: number, ch: number) {
   g.restore();
 }
 function ground(T: Town, g: Ctx, B: Batch, b: Block, px: number, ch: number) {
-  if (b.z === Z.Field || b.use === Use.Field) return field(T, g, B, b, px, ch); if (b.use === Use.Wild) return; if (b.use === Use.Wood) { const r = rng(b.seed ^ 0x3c); B.poly(b.curb, mix3(GREEN, DRY, .2 + .5 * r()), .9); return; }
+  if (b.z === Z.Field || b.use === Use.Field) return field(T, g, B, b, px, ch); if (b.use === Use.Wild) return; if (b.use === Use.Wood) { const r = rng(b.seed ^ 0x3c); B.poly(soft(b.curb, 9, 9, 34, .25), mix3(GREEN, DRY, .2 + .3 * r()), .84); return; } // 林子长过了旧街道，边是乱的
   if (b.z === Z.Village) { if (px > .05) B.poly(b.curb, mix3(DRY, blend(MC.canvas, MC.alloy, 0, .72), .4), .55); else B.poly(b.curb, mix3(DRY, GREEN, .5), .6); return; }
-  if (px < .045) { B.poly(b.curb, tone(T, b), 1 - rim(T, b.c) ** 1.6 * .92); return; }
-  const w = clamp(b.wild * 1.1 - .1), c = mix3(b.use === Use.Rubble || b.z === Z.Blast ? RUB : PAVE, mix3(GREEN, DRY, .4), w * .8), h = T.s.hive(b.c[0], b.c[1]); const e = rim(T, b.c), al = 1 - e ** 1.6 * .92; B.poly(b.curb, mix3(blend(MC.alloy, MC.sand, .5, .76), c, .5), al); B.poly(b.lot, h > 0 ? mix3(c, HIVE, h * .7) : mix3(c, GREEN, e * .5), b.use === Use.Park ? .35 : al);
+  if (px < .045) { const e = rim(T, b.c); B.poly(e > .12 ? soft(b.curb, -4 * e, 5 + 16 * e, 40, .6 * e) : b.curb, tone(T, b), 1 - e ** .85 * .97); return; }
+  const w = clamp(b.wild * 1.1 - .1), c = mix3(b.use === Use.Rubble || b.z === Z.Blast ? RUB : PAVE, mix3(mix3(GREEN, DRY, .4), EARTH, .4), .12 + w * .76), h = T.s.hive(b.c[0], b.c[1]); const e = rim(T, b.c), al = 1 - e ** 1.6 * .92; B.poly(b.curb, mix3(blend(MC.alloy, MC.sand, .5, .76), c, .5), al); B.poly(b.lot, h > 0 ? mix3(c, HIVE, h * .7) : mix3(c, GREEN, e * .5), b.use === Use.Park ? .35 : al);
 }
 /** 街坊里的草木斑块、裂缝、瓦砾、停车位 */
 function patches2(B: Batch, b: Block, v: View) {
@@ -100,7 +110,7 @@ function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter)
 export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingquan' ? 'scenes:city' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 20, changesAt: d.changesAt,
   draw(g: Ctx, v: View) {
     sweep(); const T = town(d.id), s = T.s, px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, B = new Batch(), cs = T.cellsIn(vb); s.under?.(g, v);
-    if (px < .0075) { for (const c of cs) { if (isBuilt(c.z)) { const e = rim(T, c.c); B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - e ** 1.3); } else if (c.z === Z.Field) { const k = s.farm(c.c[0], c.c[1], v.chapter); if (k === 'crop') B.poly(c.poly.p, CROP[c.i % 4], .8); else if (k === 'idle') B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } } B.flush(g); s.water?.(g, v); roads(g, T.mainRoads(vb), v); for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v); return; }
+    if (px < .0075) { for (const c of cs) { if (isBuilt(c.z) || c.z === Z.Wild && c.poly.p.some(q => isBuilt(s.zone(q[0], q[1])))) { const e = rim(T, c.c); if (e > .05 || c.poly.p.some(q => rim(T, q) > .3)) { fringe(T, B, { p: c.poly.p, seed: c.i * 131 + 7 }, (x, z) => zoneTone(c.z, clamp(.35 + noise2(x / 3100, z / 3100, 71) * .3 + .5 * rim(T, [x, z]))), px); continue; } B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - e ** 1.3); } else if (c.z === Z.Field) { const k = s.farm(c.c[0], c.c[1], v.chapter); if (k === 'crop') B.poly(c.poly.p, CROP[c.i % 4], .8); else if (k === 'idle') B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } } B.flush(g); s.water?.(g, v); roads(g, T.mainRoads(vb), v); for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v); return; }
     const st: Street[] = [];
     // 街坊之间露出来的就是街道，先铺一层路面色；野地留空，交给引擎的地表
     if (px >= .02) { for (const c of cs) if (isBuilt(c.z)) { const e = rim(T, c.c); B.poly(c.poly.p, mix3(ROAD[RoadCls.St], GREEN, .2 + .5 * e), .9 * (1 - e)); } B.flush(g); }

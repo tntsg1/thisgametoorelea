@@ -7,7 +7,9 @@ import { LY, SI, STY, type Layer, type StyName } from './styles.ts';
 import type { RGB } from './city.ts';
 
 export interface Shell { pos: Int16Array; /** 坐标的水平、竖直半径 */ sx: number; sy: number; idx: Uint32Array | Uint16Array }
-export interface Geo extends Shell { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array }
+export interface Geo extends Shell { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array; /** 按三角形大小排过序时，各档累计的索引数，档见 PART */ part?: number[] }
+/** 三角形分档的面积界限（平方米） */
+export const PART = [.3, .1, .03, .01] as const;
 const b8 = (v: number) => v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
 /** 工作数组按页使用：一页 8192 个顶点或三角形，用完放回来给下一块。整块连续的大数组翻倍时要同时占着新旧两份，每种用途又各留一份最大的 */
 const BIT = 13, PG = 1 << BIT, MASK = PG - 1; interface Att { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array }
@@ -96,12 +98,19 @@ export class Mesh {
   }
   /** 离区块中心最远处的距离平方，和最高点 */
   reach(): { r: number; top: number } { let r = 0, top = 0; for (let g = 0, k = this.n; k > 0; g++, k -= PG) { const p = this.P[g], e = Math.min(k, PG) * 3; for (let i = 0; i < e; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (y > top) top = y; const d = x * x + y * y + z * z; if (d > r) r = d; } } return { r, top }; }
+  /** 三角形按大小分成 PART 那几档，大的排前面，档内次序不变。近处的区块里不到 0.3 平方米的三角形占七八成，面积只占百分之几：深度预绘只画大的，离远了小的整档不画 */
+  private sorted<T extends Uint32Array | Uint16Array>(I: T): { idx: T; end: number[] } {
+    const N = I.length / 3, at = new Uint8Array(N), n = PART.map(() => 0), P = this.P, v = (i: number, c: number) => P[Math.floor(i / PG)][i % PG * 3 + c]; n.push(0);
+    for (let t = 0; t < N; t++) { const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2], x = v(a, 0), y = v(a, 1), z = v(a, 2), ux = v(b, 0) - x, uy = v(b, 1) - y, uz = v(b, 2) - z, vx = v(c, 0) - x, vy = v(c, 1) - y, vz = v(c, 2) - z, A = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; let k = 0; while (k < PART.length && A < PART[k]) k++; at[t] = k; n[k]++; }
+    const o = n.map((_, k) => n.slice(0, k).reduce((p, q) => p + q, 0) * 3), idx = new (I.constructor as new (n: number) => T)(I.length); for (let t = 0; t < N; t++) { const k = at[t], e = o[k]; idx[e] = I[t * 3]; idx[e + 1] = I[t * 3 + 1]; idx[e + 2] = I[t * 3 + 2]; o[k] = e + 3; }
+    return { idx, end: o };
+  }
   private indices(): Uint32Array | Uint16Array { const o = this.n > 65535 ? new Uint32Array(this.ni) : new Uint16Array(this.ni); this.I.forEach((x, g) => o.set(this.ni - g * PG * 3 < PG * 3 ? x.subarray(0, this.ni - g * PG * 3) : x, g * PG * 3)); return o; }
   /** 压成显卡直接能读的格式，每个顶点 28 字节。坐标精度是区块半径的三万分之一：街道级 3 毫米，8 公里级 9 厘米（只在 7 公里以外显示）。不加余量位，深度预绘和投影才能直接用同一份坐标 */
-  done(): Geo {
+  done(split = false): Geo {
     this.shut();
-    const k = this.n, idx = this.indices(); back(IDX, this.I, p => p); const q = pack(this.P, k, new Int16Array(k * 4)); back(POS, this.P, p => p); const all = <T extends Int8Array | Uint8Array | Int16Array>(o: T, s: number, f: (a: Att) => T): T => { this.A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); return o; };
-    return { ...q, nor: all(new Int8Array(k * 4), 4, a => a.nor), uv: all(new Int16Array(k * 2), 2, a => a.uv), a0: all(new Uint8Array(k * 4), 4, a => a.a0), a1: all(new Uint8Array(k * 4), 4, a => a.a1), a2: all(new Uint8Array(k * 4), 4, a => a.a2), idx };
+    const k = this.n, all0 = this.indices(), part = split ? this.sorted(all0) : undefined, idx = part ? part.idx : all0; back(IDX, this.I, p => p); const q = pack(this.P, k, new Int16Array(k * 4)); back(POS, this.P, p => p); const all = <T extends Int8Array | Uint8Array | Int16Array>(o: T, s: number, f: (a: Att) => T): T => { this.A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); return o; };
+    return { ...q, nor: all(new Int8Array(k * 4), 4, a => a.nor), uv: all(new Int16Array(k * 2), 2, a => a.uv), a0: all(new Uint8Array(k * 4), 4, a => a.a0), a1: all(new Uint8Array(k * 4), 4, a => a.a1), a2: all(new Uint8Array(k * 4), 4, a => a.a2), idx, part: part?.end };
   }
   /** 只要外形：投影用。位置相同的顶点合成一个，去掉压扁的三角形 */
   outline(): Shell {

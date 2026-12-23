@@ -20,14 +20,14 @@ export function railT(m: Mesh, t0: number, t1: number, y: number, s: number, lod
 /** 灯头：朝下的小灯箱，夜里亮 */
 export const lampBox = (m: Mesh, s: number, y: number, t: number, a = .3, b = .14, lit = 1, c: RGB = WARM) => { m.mat(lit ? 'lamp' : 'plain', 'concrete', lit ? c : HUE.dark, { lit }); m.box(s, y, t, a, y + .1, b, { bottom: true }); };
 /** 高杆灯：作业区照明，四到六个灯头朝下 */
-/** 有人住的新楼：外墙磨损压低。窗户破不破由着色器按磨损度算，不压低的话新楼会有破玻璃 */
+/** 有人住的新楼：外墙磨损压低。窗户破不破由着色器按磨损度算，不压低的话新楼会有破玻璃。只管还没打包的楼，要在 life()、e.pack() 之前调 */
 export const tidy = (e: Era, w = .1) => { for (const b of e.blds) if (b.keep >= 1 && !b.pre) b.wear = Math.min(b.wear, w + (b.seed & 7) * .002); };
 /** 给刚登记的构件加一盏远处看得见的灯；近处由 lamp、glow 面片自己照亮周围（engine/lampmap.ts） */
-export const lit = (S: Site, s: number, t: number, h: number, I: number) => { const q = S.w(s, t), i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(q[0], q[1], h, I, h * 2); };
+export const lit = (S: Site, s: number, t: number, h: number, I: number, /** 冷白灯，远处的光也是冷白的 */ cool = false) => { const q = S.w(s, t), i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(q[0], q[1], h, I, cool ? -h * 2 : h * 2); };
 /** 给刚登记的构件（最后一个参数里的 S.put）加一个远处的亮点：火堆、挂灯。h 是离当地地面的高度 */
 export const shine = (S: Site, h: number, I: number, _put?: void) => { const i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(i.x, i.z, h, I, Math.max(2.4, h * 2)); };
-export function floodMast(S: Site, s: number, t: number, h = 20, on = true, c: RGB = WARM) {
-  S.put(s, t, 0, h * .3, 0, p => { const m = p.f(); m.mat('metal', 'concrete', HUE.zinc, { wear: .4 }); if (p.lod > 0) { m.tube(0, -.4, 0, .34, h, .14, p.lod > 2 ? 8 : 5, false); m.box(0, -.4, 0, .5, .35, .5); m.box(0, h - .25, 0, 1.5, h, .1, { bottom: true }); m.box(0, h - .25, 0, .1, h, 1.5, { bottom: true }); } const k = p.lod > 1 ? .34 : 1.1; m.mat(on ? 'lamp' : 'plain', 'concrete', on ? c : HUE.dark, { lit: 1 }); if (p.lod > 1) for (const [a, b] of [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]]) m.box(a, h - .5, b, k, h - .25, k * .7, { bottom: true }); else m.box(0, h - .7, 0, k, h, k, { bottom: true }); }); if (on) lit(S, s, t, h, h * h * .16);
+export function floodMast(S: Site, s: number, t: number, h = 20, on = true, c: RGB = WARM) { const cool = c[2] >= c[0];
+  S.put(s, t, 0, h * .3, 0, p => { const m = p.f(); m.mat('metal', 'concrete', HUE.zinc, { wear: .4 }); if (p.lod > 0) { m.tube(0, -.4, 0, .34, h, .14, p.lod > 2 ? 8 : 5, false); m.box(0, -.4, 0, .5, .35, .5); m.box(0, h - .25, 0, 1.5, h, .1, { bottom: true }); m.box(0, h - .25, 0, .1, h, 1.5, { bottom: true }); } const k = p.lod > 1 ? .34 : 1.1; m.mat(!on ? 'plain' : cool ? 'glow' : 'lamp', 'concrete', on ? c : HUE.dark, { lit: 1 }); if (p.lod > 1) for (const [a, b] of [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]]) m.box(a, h - .5, b, k, h - .25, k * .7, { bottom: true }); else m.box(0, h - .7, 0, k, h, k, { bottom: true }); }); if (on) lit(S, s, t, h, h * h * .16, cool);
 }
 /** 输电线：格构铁塔加三相双回下垂的导线。塔和它到下一座的导线是一个构件 */
 export function powerLine(e: Era, pts: P[], h = 32, step = 330) {
