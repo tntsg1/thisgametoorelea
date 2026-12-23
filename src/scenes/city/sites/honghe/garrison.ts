@@ -8,10 +8,10 @@ import { yard } from '../../out/ground.ts';
 import { RoadCls } from '../../site.ts';
 import { hanzi } from '../../hanzi.ts';
 import { HUE, floodMast, lampBox, prefab } from '../xizhou/lib.ts';
-import { MC, Site, T, jig, mast, mix, mx, noise2, people, rng, walk, type Mesh, type P, type Pen, type RGB } from './lib.ts';
+import { MC, Site, T, YARD, jig, mast, mix, mx, noise2, people, rng, walk, type Mesh, type P, type Pen, type RGB } from './lib.ts';
 import { lotOf } from './plan.ts';
 
-const L = lotOf('garrison'), A = 91, GATE = -28, EARTH = mx(mx(T.dirt, MC.sand, .4), MC.canvas, .12), GRAV = mx(T.gravel, MC.sand, .3), WARM: RGB = [1, .82, .56];
+const L = lotOf('garrison'), A = 91, GATE = -28, EARTH = YARD, GRAV = mx(T.gravel, MC.sand, .3), WARM: RGB = [1, .82, .56];
 /** 石笼墙：一格一格的铁丝网箱，里面装土。远看是一道矮墙，近看一格一格鼓出来 */
 function gabion(S: Site, pts: P[], rows: number, seed: number, wire = true) {
   for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / 9)), w = Math.atan2(b[1] - a[1], b[0] - a[0]), l = len / n; for (let k = 0; k < n; k++) S.put(mix(a[0], b[0], (k + .5) / n), mix(a[1], b[1], (k + .5) / n), w, l / 2 + 1, 0, p => {
@@ -62,7 +62,7 @@ export const garrison: Place = place('hh_garrison', L.p, [277, 343], (ch, e) => 
   // 住处：343 章以前是帐篷，以后换成板房，照样留两排帐篷给来往的玩家
   if (firm) { prefab(S, 38, 66, Math.PI, 11, { fl: 2, seed: 4 }); prefab(S, -8, 68, Math.PI, 8, { seed: 5 }); prefab(S, 80, 30, -Math.PI / 2, 9, { seed: 6, lit: .5 }); } for (let i = 0; i < (firm ? 6 : 14); i++) { const s = firm ? 34 + (i % 3) * 7 : 2 + (i % 7) * 8.6, t = firm ? 26 + Math.floor(i / 3) * 9 : 58 + Math.floor(i / 7) * 13; S.put(s, t, Math.PI / 2 * (firm ? 1 : -1) + (r() - .5) * .08, 4, 1, p => tent(p, { w: 3.4, d: 2.3, wallH: 1.3, h: 2.8, c: jig(mx(T.olive, T.khaki, .4 + (i % 3) * .2), 1), seed: i, lit: i % 2 ? .5 : 0 })); }
   // 车场：卡车、履带的工程车、修车棚
-  yard(S, [[36, -44], [86, -46], [86, 12], [70, 14]], mx(EARTH, T.dark, .22), .6, 3, 6); for (let i = 0; i < (firm ? 5 : 4); i++) S.put(78, -36 + i * 9, Math.PI + (r() - .5) * .08, 6, 1, p => truck(p, { c: i === 1 ? HUE.white : T.olive, load: (['armor', 'canvas', 'crates', 'armor', 'none'] as const)[i], seed: i + 30 })); S.put(48, -30, .4, 6, 1, p => truck(p, { kind: 'pickup', c: T.olive, seed: 41 }));
+  yard(S, [[36, -44], [86, -46], [86, 12], [70, 14]], mx(EARTH, T.dark, .12), .6, 3, 6); for (let i = 0; i < (firm ? 5 : 4); i++) S.put(78, -36 + i * 9, Math.PI + (r() - .5) * .08, 6, 1, p => truck(p, { c: i === 1 ? HUE.white : T.olive, load: (['armor', 'canvas', 'crates', 'armor', 'none'] as const)[i], seed: i + 30 })); S.put(48, -30, .4, 6, 1, p => truck(p, { kind: 'pickup', c: T.olive, seed: 41 }));
   S.put(44, -8, 0, 10, 1, p => { const m = p.f(); m.mat('metal', 'rust', HUE.steel, { wear: .6 }); for (const s of [-6, 0, 6]) for (const t of [-4, 4]) m.bar([s, -.3, t], [s, 4.4, t], .16); m.mat('plain', 'corrugated', mx(T.tin, T.olive, .4), { wear: .7 }); m.box(0, 4.4, 0, 6.8, 4.5, 4.8, { bottom: true }); truck(p.at(-2, 0, 0), { c: T.olive, load: 'none', seed: 50 }); m.mat('plain', 'bark', T.plank); p.f(); m.box(4.6, .8, 2.6, 1.3, .9, .5, { bottom: true }); for (let i = 0; i < 4; i++) oil(m, 3 + i * .7, -3, [T.blue, T.red, T.olive, T.rust][i], i); lampBox(m, 0, 4.2, 0, .5, .1, .5); });
   // 弹药：三面土墙围着
   S.put(-54, 72, 0, 9, 1, p => { sandbags(p, [[-7, 5], [-7, -5], [7, -5], [7, 5]], 7, 12); const m = p.f(); for (let i = 0; i < 16; i++) crate(m, -5 + (i % 8) * 1.4, i < 8 ? -2.6 : -1, .6, .48, .38, T.olive, 0, i); for (let i = 0; i < 6; i++) crate(m, -4 + i * 1.4, -2.6, .6, .48, .38, T.olive, .5, i + 20); m.mat('plain', 'plaster', T.khaki, { wear: .6 }); m.quad([[-6.8, 2.6, -4.8], [6.8, 2.6, -4.8], [6.8, 2.2, 1], [-6.8, 2.2, 1]], [0, .99, .07], [[0, 0], [12, 0], [12, 6], [0, 6]]); m.mat('plain', 'bark', T.old); for (const s of [-6.6, 0, 6.6]) m.bar([s, 0, .9], [s, 2.2, .9], .1); });

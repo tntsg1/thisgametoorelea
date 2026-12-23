@@ -10,11 +10,11 @@ import { RoadCls } from '../../site.ts';
 import { M } from '../../city.ts';
 import { hanzi } from '../../hanzi.ts';
 import { W, front, toLine } from '../ruigu/lib.ts';
-import { CLOTH, LAMP, MC, MUD, Occ, Site, T, awning, banner, beast, crowd, jig, mast, merc, mix, mudHouse, mudWall, mx, noise2, people, rng, roped, shoe, walk, type Mesh, type P, type Pen, type RGB, type Ware } from './lib.ts';
+import { CLOTH, LAMP, MC, MUD, Occ, Site, T, TRACK, YARD, awning, banner, beast, crowd, hold, jig, mast, merc, mix, mudHouse, mudWall, mx, noise2, people, rng, roped, shoe, walk, type Mesh, type P, type Pen, type RGB, type Ware } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { bales, heap } from './scrap.ts';
 
-const L = lotOf('mati'), EARTH = mx(mx(T.dirt, MC.sand, .35), MC.canvas, .15), WORN = mx(T.dirt, MC.sand, .12), DUNG = mx(T.mud, MC.straw, .2), COPPER: RGB = mx(mx(MC.rust, MC.hazard, .35), MC.sand, .18, 1.15);
+const L = lotOf('mati'), EARTH = YARD, WORN = mx(YARD, TRACK, .6), DUNG = mx(T.mud, MC.straw, .2), COPPER: RGB = mx(mx(MC.rust, MC.hazard, .35), MC.sand, .18, 1.15);
 /** 围墙一圈，从西门北侧顺时针到西门南侧；东门在 EAST */
 const WALL: P[] = [[-229, -8], [-226, -62], [-213, -118], [-178, -163], [-112, -183], [-38, -188], [44, -178], [128, -184], [186, -164], [214, -112], [226, -54], [228, -8]], WALL2: P[] = [[229, 8], [224, 66], [217, 122], [176, 168], [96, 180], [12, 189], [-68, 178], [-140, 186], [-196, 160], [-219, 104], [-228, 48], [-230, 9]];
 const RING = [...WALL, ...WALL2];
@@ -103,7 +103,7 @@ export const mati: Place = place('mati', L.p, [285, 343, 520], (ch, e) => {
   // 牲口圈：西北角
   const PEN: P[] = [[-212, -52], [-178, -46], [-172, -88], [-206, -96], [-212, -52]]; S.area(PEN.slice(0, 4), DUNG, .85); block(-192, -70, 24, 24); mudWall(S, PEN, 1.25, 51, { w: .3, gap: (s, t) => Math.abs(s + 177) < 4 && Math.abs(t + 60) < 8 }); for (let i = 0; i < 9; i++) S.put(-204 + (i % 3) * 11 + r() * 4, -86 + Math.floor(i / 3) * 12 + r() * 4, r() * 6.28, 2.2, 1, p => beast(p, { seed: i + 3, yak: i % 3 === 0, lie: i % 4 === 1 })); S.put(-190, -90, .1, 4, 1, p => { const m = p.f(); m.mat('plain', 'bark', T.old, { wear: .8 }); m.box(0, .2, 0, 3, .6, .4); m.mat('plain', 'grass', T.hay); m.box(0, .6, 0, 2.8, .82, .32); }); S.put(-207, -72, 0, 2.4, 1, p => { const m = p.f(); m.mat('plain', 'grass', T.hay, { seed: 1 }); m.loft([[-1.9, -1.6], [1.9, -1.6], [1.9, 1.6], [-1.9, 1.6]], [[-.6, -.5], [.6, -.5], [.6, .5], [-.6, .5]], 0, 2.4); });
   // 房子：先沿街一排，再往街坊里头填；大小、朝向、层数、颜色都不一样
-  let id = 0; const house = (s: number, t: number, a: number, w: number, d: number, shop: boolean, Q = S) => { const k = id++, fl = r() < (toLine(MAIN, s, t) < 22 ? .34 : .14) ? 2 : 1, lit = r() < .62 ? .7 : 0, c = r() < .25 ? jig(MUD[k % 7], .9) : MUD[(k * 5 + (s > 0 ? 2 : 0)) % 7]; Q.put(s, t, a, Math.hypot(w, d), 0, p => mudHouse(p, { w, d, fl, seed: k * 7 + 3, lit, c, shop, loft: fl === 1 && k % 6 === 2 })); };
+  let id = 0; const house = (s: number, t: number, a: number, w: number, d: number, shop: boolean, Q = S) => { const k = id++, fl = r() < (toLine(MAIN, s, t) < 22 ? .34 : .14) ? 2 : 1, lit = r() < .62 ? .7 : 0, c = r() < .25 ? jig(MUD[k % 7], .9) : MUD[(k * 5 + (s > 0 ? 2 : 0)) % 7]; hold(Q, s, t, w, d, 3 * fl, a); Q.put(s, t, a, Math.hypot(w, d), 0, p => mudHouse(p, { w, d, fl, seed: k * 7 + 3, lit, c, shop, loft: fl === 1 && k % 6 === 2 })); };
   const along = (l: P[], hw: number, set: number, shops: number) => { for (const side of [-1, 1]) { const q: [number, number, number][] = []; walk(l, 1, (s, t, a) => q.push([s, t, a])); for (let i = 2 + r() * 3 | 0; i < q.length - 3;) { const w = 2.7 + r() * r() * 3.6, d = 2.6 + r() * 2.4, j = Math.min(q.length - 1, Math.round(i + w)), [x, z, a] = q[j], off = hw + set + r() * r() * 1.6 + d, s = x - Math.sin(a) * off * side, t = z + Math.cos(a) * off * side, da = (side > 0 ? a : a + Math.PI) + (r() - .5) * .07; if (inside(s, t, Math.max(w, d) + 1.4) && occ.bar(s, t, da, w, d, .12)) { house(s, t, da, w, d, r() < shops); i += Math.ceil(w * 2 + .3 + (r() < .22 ? 2 + r() * 3 : r() * .5)); } else i += 2; } } };
   along(MAIN, 2.7, 2.7, .55); along(NORTH, 1.8, .5, .12); along(SOUTH, 1.8, .5, .12); for (const l of CROSS) along(l, 1.5, .5, .1);
   // 街坊里头：先放带院墙的院子，一户两三间；剩下的缝里插单间
