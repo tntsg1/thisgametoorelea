@@ -145,13 +145,19 @@ export class CityStream {
   }
   /** 正在画的一块：换淡入材质，按距离截断，被近楼完全挡住的不画。k 是一米外一米对应的像素数 */
   private pose(n: Node, k: number) {
-    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? Math.max(n.t.hz.below(n.i * S, n.j * S, S), n.t.rg.below(n.i * S, n.j * S, S)) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y, px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
+    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? Math.max(n.t.hz.below(n.i * S, n.j * S, S), n.t.rg.below(n.i * S, n.j * S, S)) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y || this.off(n), px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
     const upto = (cut: [number, number][], h: number) => { let e = 0; for (const [q, i] of cut) { if (q < h) return i; e = i; } return e; };
     if (n.mesh) { n.mesh.material = this.mat.get(v, far ? 'far' : 'solid'); let e = 1; if (n.res!.cut) { e = upto(n.res!.cut, Math.max((n.lv === 1 ? 5.5 : 2) * px, Y)); n.mesh.geometry.setDrawRange(0, e); } const p = n.res!.part; if (p) { const tiny = (n.d / k) ** 2; let i: number = PART.length; while (i && PART[i - 1] < tiny) i--; (n.mesh.userData.part as Part).end = p[i]; n.mesh.geometry.setDrawRange(0, p[i]); } /* 占不到一个像素的三角形整档不画，它们只会带来闪烁 */ n.mesh.visible = e > 0 && !hid; }
     // 方块矮于半个像素就不画；影子只给高过一个像素的
     if (n.box) { const m = n.box, c = n.res!.cutBox!; CityMaterial.fade(n.boxMat!, v); m.count = upto(c, Math.max(.5 * px, Y)); m.visible = m.count > 0 && !hid; const s = n.boxShade!; s.count = upto(c, px); s.visible = cast && s.count > 0; }
     if (n.leaf) { n.leaf.material = this.mat.get(v, 'leaf'); n.leaf.visible = !hid; } if (n.shade) n.shade.visible = cast; if (n.lamps) n.lamps.visible = n.on && this.w.night > .02;
     if (!n.mount!.object.visible) return; for (const m of [n.mesh, n.leaf, n.box]) if (m?.visible) { const t = m === n.box ? n.box!.count * 10 : Math.min(m.geometry.drawRange.count, m.geometry.index!.count) / 3; this.calls++; this.tris += t; this.lt[n.lv] += t; }
+  }
+  /** 整块都在画面某一条边之外。引擎按包围球裁，几公里宽的远区块在画面外也会被画出来 */
+  private off(n: Node): boolean {
+    if (n.d < 4000) return false; const c = this.w.camera, F = c.forward, U = c.up, X = F[1] * U[2] - F[2] * U[1], Y = F[2] * U[0] - F[0] * U[2], Z = F[0] * U[1] - F[1] * U[0], S = SIZE[n.lv], f = this.w.site(n.t.def.siteKey), v = Math.tan(c.fovY / 2) * 1.004, h = v * c.viewW / c.viewH; let m = 15;
+    for (let i = 0; i < 8 && m; i++) { const p = f.toWorld((n.i + (i & 1)) * S, i & 4 ? n.res!.top + 30 : n.res!.y - 200, (n.j + (i >> 1 & 1)) * S), x = p[0] - c.pos[0], y = p[1] - c.pos[1], z = p[2] - c.pos[2], d = x * F[0] + y * F[1] + z * F[2], a = x * X + y * Y + z * Z, b = x * U[0] + y * U[1] + z * U[2]; m &= (a > d * h ? 1 : 0) | (a < -d * h ? 2 : 0) | (b > d * v ? 4 : 0) | (b < -d * v ? 8 : 0); }
+    return m !== 0;
   }
   private prune(n: Node) { if (!n.kids) return; for (const k of n.kids) { this.prune(k); if (k.ac && this.frame - k.seen > 20) { k.ac.abort(); k.ac = undefined; } } if (n.kids.every(k => !k.kids && !k.ac && !k.res && k.f <= 0 && this.frame - k.seen > 60)) n.kids = undefined; }
   /** 见 WorldModule.trim。把细的子块收掉，换回盖着同一片地的粗块，所以回来时不会有空白。从远到近收，近处的细节留到最后 */

@@ -86,6 +86,10 @@ function riverField(g: Grid, reach: number): { d: Float32Array; lv: Float32Array
   return { d, lv };
 }
 
+/** 定点校准：没有场景的城市，中心点的高度要和真实高程一致。周围两公里的起伏收到三成（城建在缓坡上；成品取样时还会偏几百米，坡太陡就对不准），也不让侵蚀把中心放到细小的山脊或沟里。[经度, 纬度, 真实高程, 半径（米）] */
+const ANCHOR: [number, number, number, number][] = [[108.02, 32.87, 838, 2000], [107.2, 33.6, 1639, 2000]];
+function anchor(g: Grid, f: (c: number, w: number, a: number) => void): void { ANCHOR.forEach(([lo, la, , r], a) => { const cx = (lo - BOX.lon0) * g.k, cy = (BOX.lat1 - la) * g.k, m = Math.ceil(r * 2.4 / g.dy); for (let y = Math.max(1, Math.floor(cy) - m); y < Math.min(g.h - 1, cy + m); y++) for (let x = Math.max(1, Math.floor(cx - m * 1.4)); x < Math.min(g.w - 1, cx + m * 1.4); x++) { const w = 1 - smooth(r * .6, r * 2.2, Math.hypot((x + .5 - cx) * g.dx[y], (y + .5 - cy) * g.dy)); if (w > 0) f(y * g.w + x, w, a); } }); }
+
 const DX = [-1, 0, 1, -1, 1, -1, 0, 1], DY = [-1, -1, -1, 0, 0, 1, 1, 1];
 interface State { g: Grid; z: Float32Array; base: Float32Array; ks: Float32Array; fix: Uint8Array; fz: Float32Array; A: Float32Array; rec: Int32Array; order: Int32Array }
 /** 从出口往上淹没（桶队列）：得到无洼地的流向和从低到高的顺序 */
@@ -115,6 +119,7 @@ function erode(s: State, iters: number, dt: number, lpR: number): void {
     if (!last) { const LZ = blur(z, w, h, lpR); let e = 0; for (let c = 0; c < n; c++) { const d = LB[c] - LZ[c]; e += Math.abs(d); if (!fix[c]) { z[c] += d * GAIN; const q = ks[c] + clamp(d, -120, 120) * ADP; ks[c] = q < .4 ? .4 : q > 110 ? 110 : q; } } if (it % 10 === 9) log(`  k=${g.k} 第 ${it + 1} 轮，低频偏差 ${(e / n).toFixed(1)} 米`); }
     // 坡面蠕动：坡面磨圆，沟床不动
     for (let y = 0; y < h; y++) { const b = y * w, cur = (y & 1) * w, pre = (y & 1 ^ 1) * w; for (let x = 0; x < w; x++) T[cur + x] = z[b + x]; if (!y || y === h - 1) continue; for (let x = 1; x < w - 1; x++) { const c = b + x; if (fix[c]) continue; const l = (T[pre + x] + z[c + w] + T[cur + x - 1] + T[cur + x + 1]) * .25 - T[cur + x]; z[c] += l * CREEP * (l < 0 ? 1 : 1 - smooth(4e5, 5e6, A[c])); } }
+    anchor(g, (c, q) => { if (!fix[c]) z[c] += (base[c] - z[c]) * q * .85; });
   }
   route(s, wk); drain(s);
 }
@@ -134,6 +139,7 @@ function setup(k: number, prev?: State): State {
     let q = 0; const amp = Math.min(130, .8 + sd * .5 + ll * 14) * NOI; if (dem) { const wl = g.dy * 4.5; z[c] = b + gnoise3(X / wl, Y / wl, Z / wl) * Math.min(10, .2 + sd * .05); } else if (!prev) { q = gnoise3(X / 5200, Y / 5200, Z / 5200) + .6 * gnoise3(X / 2500, Y / 2500, Z / 2500); z[c] = b + q * amp; } else { const wl = g.dy * 4.5; q = gnoise3(X / wl, Y / wl, Z / wl); z[c] += q * amp * (prev.g.k < 100 ? .32 : .16); }
     if (fix[c]) z[c] = fz[c];
   } }
+  anchor(g, (c, q, a) => { if (fix[c]) return; const v = ANCHOR[a][2], d = (v - base[c]) * .7 * q; base[c] += d; z[c] += d; });
   return { g, z, base, ks, fix, fz, A: new Float32Array(g.n), rec: new Int32Array(g.n), order: new Int32Array(g.n) };
 }
 

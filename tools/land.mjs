@@ -33,8 +33,8 @@ const shots = async (q, say) => {
       // 等数据期间不真正绘制，只跑选地块和上传；画过几帧让大气查找表先就位，等完再让植被图和阴影重画
       // 软件渲染一帧要两三秒，风和水按真实时间走会在多帧累积里拖成横条；改成每帧固定走六十分之一秒，和真机一样
       const T = dbg.ground.uniforms.uTime; if (T && !T.fix) { let n = 0; T.fix = true; Object.defineProperty(T, 'value', { get: () => 100 + n / 60, set: () => { n++; } }); }
-      for (let i = 0; i < 3; i++) await frame(); const R = dbg.renderer, draw = R.render; R.render = () => {}; const s = performance.now(); let calm = 0;
-      try { while (performance.now() - s < q.wait && calm < 5) { await frame(); const z = w.stats(); calm = !z.pending && !z.inflight && !z.wanted ? calm + 1 : 0; } } finally { R.render = draw; }
+      for (let i = 0; i < 3; i++) await frame(); const R = dbg.renderer, draw = R.render; R.render = () => {}; const s = performance.now(); let calm = 0, fr = 0; /* 城市判断自己有没有被山挡住要连着采四十八帧，跑不够就会把看不见的楼也算进三角形 */
+      try { while (performance.now() - s < q.wait && (calm < 5 || fr < 60)) { await frame(); fr++; const z = w.stats(); calm = !z.pending && !z.inflight && !z.wanted ? calm + 1 : 0; } } finally { R.render = draw; }
       const V = dbg.veg; V.fc = [1e9, 0]; V.nc = [1e9, 0]; V.wc = [1e9, 0]; V.slice = -1; V.ver = V.nver = -1; dbg.shadows.invalidate(); dbg.post.cut(); return { late: calm < 5, ms: performance.now() - s };
     }, [v, q]); const t1 = Date.now();
     await p.setViewportSize({ width: W, height: H }); const s = await p.evaluate(async n => { const frame = () => new Promise(r => requestAnimationFrame(r)); await frame(); await frame(); const w = window.world; for (let i = 0, c = 0; i < 60 && c < 3; i++) { await frame(); const z = w.stats(); c = !z.pending && !z.inflight ? c + 1 : 0; } for (let i = 0; i < n; i++) await frame(); const s = w.stats(), g = dbg.ground.stat, c = w.camera; return `调用 ${s.mainCalls} 三角 ${(s.mainTris / 1e4).toFixed(0)} 万 地块 ${g.drawn} 帧 ${s.p50.toFixed(0)} 毫秒 显存 ${(s.bytes / 1e6).toFixed(0)} MB 离地 ${c.agl.toFixed(0)} 米`; }, v.frames ?? q.frames);

@@ -34,6 +34,9 @@ test('河边地面连续，走 1 米高差不超过 3 米', () => {
 // ── 河谷行省的精细高程和河网 ──
 const raw = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; };
 const st = await decodeStreams(raw('streams')), pq = buildRivers(src, (a, b) => t.raw(a, b), st), pt = new Terrain(t.lo, t.hi, []); pt.pv = await decodeHeights(raw('province')); pt.tp = prominence(pt.pv); pt.rivers = new Rivers(pq);
+test('没有场景的城市，中心点和真实高程相差不超过六十米', () => {
+  for (const [n, lon, lat, h] of [['瑞谷市', 108.02, 32.87, 838], ['落叶城', 107.2, 33.6, 1639]] as const) { const g = G(); pt.sample(llToDir(lon, lat), 700, [], g, 4); assert.ok(Math.abs(g.h - h) < 60, `${n} ${g.h}`); }
+});
 test('省内河网：每条河顺流不升，抽查的河段都有水，走 1 米高差不超过 3 米', () => {
   let hit = 0, tot = 0, worst = 0; for (let r = pq.fine + 1; r + 1 < pq.off.length; r++) { let up = 0; for (let i = pq.off[r] + 1; i < pq.off[r + 1]; i++) up = Math.max(up, pq.p[i * ST + 3] - pq.p[(i - 1) * ST + 3]); assert.ok(up < 1, `第 ${r} 条河水位升高 ${up}`); }
   for (let r = pq.fine + 1; r + 1 < pq.off.length; r += 23) { const i = (pq.off[r] + pq.off[r + 1] >> 1) * ST, a = [0, 1, 2].map(k => pq.p[i + k] / R), e = [0, 1, 2].map(k => pq.p[i + ST + k] - pq.p[i + k]), l = Math.hypot(...e) || 1, n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l); let p = NaN, wet = false;
