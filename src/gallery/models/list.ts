@@ -34,6 +34,12 @@ import { orion } from './orion.ts';
 import { pioneer } from './pioneer.ts';
 import { fauna } from './fauna.ts';
 import { gemini } from './gemini.ts';
+import { orca } from './orca.ts';
+import { rayplane } from './rayplane.ts';
+import { legionair } from './legionair.ts';
+import { goblinair } from './goblinair.ts';
+import { rivalair } from './rivalair.ts';
+import { yunting } from './yunting.ts';
 import { hammer } from './hammer.ts';
 import { tianting } from './tianting.ts';
 import { kv1 } from './kv1.ts';
@@ -109,4 +115,10 @@ export const MODELS: Record<string, Model> = {
   ...slimes,
   ...walkers,
   ...biggun,
+  ...orca,
+  ...rayplane,
+  ...legionair,
+  ...goblinair,
+  ...rivalair,
+  ...yunting,
 };
