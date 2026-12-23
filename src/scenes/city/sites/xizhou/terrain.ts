@@ -3,7 +3,7 @@
 import type { Ground, Surf, TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { Field, inside, sdPoly, type P } from '../../poly.ts';
-import { AIRBASE, CANAL, CLEAR, CREEK, DAM, DAWN2, DIKE, INDUSTRY, INDUSTRY2, LV, NEWRIVER, OLD, PORT, QINGSHI, RUNWAY, SITE, SNAKE, T, UNIV, dawnO, dawnR, WELL, XIONGYA, hill, inSixin, pathOf, wildness, wn } from './plan.ts';
+import { AIRBASE, CANAL, CLEAR, CREEK, DAM, DAWN2, DIKE, INDUSTRY, INDUSTRY2, LV, NEWRIVER, OLD, PORT, PORTFILL, QINGSHI, RUNWAY, SITE, SNAKE, T, UNIV, dawnO, dawnR, WELL, XIONGYA, digDepth, hill, inSixin, pathOf, wildness, wn } from './plan.ts';
 import { TR, trib } from './river.ts';
 
 const S = { Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
@@ -71,6 +71,7 @@ export function base(x: number, z: number): number {
   if (sm > 524) { const q = wn(x, z, 1700, 94) + .3 * wn(x, z, 640, 95) - .3; if (q > 0) h += k * smooth(524, 542, sm) * q * q * mix(150, 210, up); } // 零散的小山丘
   if (x < -9600 && z > -9000 && z < 9500) { const q = smooth(-9600, -11200, x); h += q * (wn(x, z, 2300, 101) * 8 + wn(x, z, 820, 102) * 4.5 + wn(x, z, 300, 103) * 1.6); } // 湖岸的湾和岬
   if (x < -7400 && x > -10600 && z < -2700 && z > -5700) for (const q of KNOLL) { const d = segD(x, z, q.a, q.b) + 40 * wn(x, z, 260, 104); if (d < q.r * 3) h += Math.max(0, q.h + 5 * wn(x, z, 300, 105) - h) * Math.exp(-((Math.max(0, d) / q.r) ** 2)); }
+  if (x < -4800 && x > -5850 && z > 380 && z < 1240) h -= 4.4 * (1 - smooth(.66, 1.2, Math.hypot((x + 5330) / 350, (z - 790) / 270))); // 别墅区低洼，只有南边入口露在水面上（334）
   // 松林峪：东西向的坡谷夹在两道高地之间，北边、南边各有一个豁口走公路和铁路（310–327）
   if (z > 11900 && z < 16400 && Math.abs(x) < 5200) { const w = wn(x, z, 900, 96) * 90, gn = 1 - Math.exp(-(((x - 1840) / 300) ** 2)) * .9, gw = 1 - Math.exp(-(((x + 2420) / 260) ** 2)) * .95, gs = 1 - Math.exp(-(((x + 1080) / 290) ** 2)) * .92, r = (c: number, s: number) => Math.exp(-(((z + w - c) / s) ** 2)); const f = 1 - smooth(3300, 5100, Math.abs(x - 200)); h += f * 62 * r(12960, 330) * gn * gw * (.8 + .5 * wn(x, z, 700, 97)) + f * 74 * r(15040, 360) * gs * (.8 + .5 * wn(x, z, 800, 98)) - f * 14 * r(14020, 260); }
   h += k * (noise2(x / 1900, z / 1900, 73) * (17 + 30 * up) + noise2(x / 640, z / 640, 74) * (8 + 14 * up)) + (.35 + .65 * k) * (noise2(x / 210, z / 210, 75) * (1.3 + 5 * up * k) + noise2(x / 70, z / 70, 76) * (.35 + 1.4 * up * k)); return h;
@@ -104,13 +105,15 @@ export function ground(x: number, z: number, ch: number, g: Ground): void {
     }
     // 建坝期间：上下游各一道土石围堰，基坑里抽干（推测）
     if (ch >= T.dam0 && ch < T.dam1 && x < -7600 && x > -9600 && z < -3100 && z > -5100) { const [ds, u] = damST(x, z), q = Math.abs(u), e = smooth(-40, 30, ds) * smooth(DAM_L + 40, DAM_L - 30, ds); if (e > 0 && q < 135) { if (q < 104) { g.water = -Infinity; h = Math.max(base(x, z), 488); g.surf = S.Dirt; g.surfW = 1; g.veg = 0; } const H = 513.6 - Math.max(0, Math.abs(q - 104) - 4) / 2; if (H > h) { h = mix(h, H, e); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; if (h > g.water) g.water = g.water > -1e8 && h > g.water ? -Infinity : g.water; } } }
+    if (ch >= T.well - 25 && ch < T.well) { const r = Math.hypot(x - WELL.x, z - WELL.z), R = WELL.r; if (r < R + 60) { h = mix(wellH, h, smooth(R + 10, R + 60, r)) - digDepth(x - WELL.x, z - WELL.z); g.water = -Infinity; g.surf = S.Dirt; g.surfW = 1 - smooth(R + 10, R + 55, r); g.veg = 0; } }
     if (ch >= T.well) { const r = Math.hypot(x - WELL.x, z - WELL.z), R = WELL.r; if (r < R + 260) { h = r < R + 6 ? wellH - WELL.depth : mix(wellH, h, smooth(R + 60, R + 260, r)); g.water = -Infinity; g.surf = S.Concrete; g.surfW = 1 - smooth(R + 90, R + 200, r); g.veg = 0; } }
   }
   // 天水支流：和引擎画的河接在一起
   if (z < -6200 && trib(x, z)) { const d = TR.d + 26 * wn(x, z, 420, 83), lv = TR.lv; if (d < 1500) { if (d < 0) { h = lv - .4 - Math.min(9, -d / 13); g.surf = S.Mud; g.surfW = 1; g.veg = 0; g.water = lv; } else { const port = Math.abs(x - PORT[0]) < 330 ? 1 : 0; h = TR.north ? Math.min(Math.max(h, lv + .5), mix(lv + .6, h, smooth(0, 520 + 200 * wn(x, z, 900, 84), d))) : Math.min(h, mix(lv + .7, h, smooth(port ? 8 : 0, port ? 34 : 150 + 90 * wn(x, z, 700, 85), d))); h = Math.max(h, lv + Math.min(.6, d * .05)); if (d < 3) g.water = lv; if (d < 40) { g.surf = d < 22 ? S.Gravel : S.Grass; g.surfW = 1 - smooth(20, 40, d); g.veg *= smooth(8, 50, d); } } } }
+  if (ch >= T.boom && Math.abs(x - PORT[0]) < 230 && z > -9360 && z < -9080) { const d = sdPoly(PORTFILL, x, z); if (d < 34) { const k = smooth(0, 34, Math.max(0, z < -9276 ? d * 8 : d)); if (k < 1) { h = mix(463.6, h, k); if (d < 1.5) { g.water = -Infinity; g.surf = S.Gravel; g.surfW = 1; } else if (h > g.water && g.water > -1e8 && h > g.water + .3) g.water = -Infinity; } } } // 河港填岸
   g.h = h;
   // 场地清出来的空地
-  for (const q of CLEAR) if (ch >= q.from && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) { const d = sdPoly(q.p, x, z); if (d < q.e) { g.veg = Math.min(g.veg, mix(q.v, 1, smooth(0, q.e, d))); } }
+  for (const q of CLEAR) if (ch >= q.from && ch < q.to && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) { const d = sdPoly(q.p, x, z); if (d < q.e) { g.veg = Math.min(g.veg, mix(q.v, 1, smooth(0, q.e, d))); } }
   if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z), dawnO(x, z) - dawnR(ch) - 60 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k)); if (g.surfW < .5 && ch < T.big) { g.surf = S.Dirt; g.surfW = .8 * (1 - k); } } }
   // 街区里长多少草木
   if (g.surfW < .5 && x > -6700 && x < 9600 && z > -3500 && z < 3900) g.veg = Math.min(g.veg, .25 + .75 * wildness(x, z));
@@ -118,7 +121,7 @@ export function ground(x: number, z: number, ch: number, g: Ground): void {
 export function groundY(x: number, z: number, ch = 630): number { ground(x, z, ch, tmp); return tmp.h; }
 export function groundInfo(x: number, z: number, ch = 630): Ground { const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; ground(x, z, ch, g); return g; }
 /** 会让地面变样的章号 */
-export const CHANGES = [T.dike, T.dike + 15, T.dike + 30, T.dike + 45, T.dawn, 345, T.campUniv, T.rail, T.airbase, 417, T.boom, 540, T.dam0, T.dam1 - 30, T.dam1, T.big, 800, 900, T.move, T.well].sort((a, b) => a - b);
+export const CHANGES = [T.dike, T.dike + 15, T.dike + 30, T.dike + 45, T.dawn, 345, T.campUniv, T.rail, T.airbase, 417, T.boom, 540, T.dam0, T.dam1 - 30, T.dam1, T.big, 800, 900, T.move, T.well - 25, T.well, ...CLEAR.flatMap(q => [q.from, q.to]).filter(c => c > 0 && c < 9999)].filter((c, i, a) => a.indexOf(c) === i).sort((a, b) => a - b);
 /** 建坝前在湖水底下、坝建成后露出来的地方 */
 export const drained = (x: number, z: number): boolean => x > -9900 && x < -1400 && basinD.at(x, z) < 0 && (x > -6300 || lakeSide(x, z) < 0) && !damLake(x, z);
 const damLake = (x: number, z: number) => { if (z > -3350 || x > -7600) return false; const [, t] = damST(x, z); return t > -4; };
@@ -127,7 +130,7 @@ export const lakeAt = (x: number, z: number): number => { if (x > -6900 || x < -
 export const riverAt = (x: number, z: number): number => z < -6200 && trib(x, z) ? TR.d + 26 * wn(x, z, 420, 83) : 1e4;
 export const creekAt = (x: number, z: number): number => { const a = creekH.near(x, z), b = nrH.near(x, z), c = canalH.near(x, z); return Math.min(a ? a.d - 9 : 1e4, b ? b.d - 14 : 1e4, c ? c.d - 48 : 1e4); };
 /** 这里的空地和第 630 章不一样 */
-const moved = (x: number, z: number, ch: number) => { if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && dawnR(ch) !== dawnR(630)) return true; for (const q of CLEAR) if (ch >= q.from !== 630 >= q.from && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) return true; return false; };
+const moved = (x: number, z: number, ch: number) => { if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && dawnR(ch) !== dawnR(630)) return true; for (const q of CLEAR) if ((ch >= q.from && ch < q.to) !== (630 >= q.from && 630 < q.to) && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) return true; return false; };
 const o: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
 /** 引擎按第 630 章的地面铺好以后，这里改成当前章的样子；支流在过渡带里的水面也在这里校正 */
 export const patches: TerrainPatch[] = [{ id: 'xizhou:chapters', siteKey: SITE, bounds: BOUNDS, order: 1, changesAt: CHANGES, apply(x, z, ch, g) {

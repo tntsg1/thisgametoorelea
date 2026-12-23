@@ -27,13 +27,15 @@ const near = (a: P, b: P) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < .5;
 const G = 2048, gk = (i: number, j: number) => (i + 64) * 256 + j + 64;
 /** 由坐标得到的 0–1 随机数，与生成顺序无关 */
 const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
-/** 最近用过的大街区，两份名单：街坊的多边形一格约 4 KB，建筑记录一格约 11 KB。结果是确定的，久不用的扔掉，要用再算（一格不到 1 毫秒） */
-const NET_MAX = 300, REC_MAX = 280;
+/** 街坊布局一格约 4 KB，清泉市全部留住也就 10 MB；重排一次会产生几十倍的临时数据，远处一张地面贴图要扫一两千格，所以不轻易扔。名单由各场地合用，满了先扔最早排的 */
+const NETS = new Set<Cell>(), NET_MAX = 4000;
+/** 建筑记录一格约 11 KB，只留最近用过的。结果是确定的，要用再算（一格不到 1 毫秒） */
+const REC_MAX = 280;
 function hot(m: Map<number, Cell>, max: number, c: Cell, drop: (c: Cell) => void) { m.delete(c.i); m.set(c.i, c); if (m.size > max) { const [i, o] = m.entries().next().value!; m.delete(i); drop(o); } }
 const far = () => 1e4, no = () => 0;
 export class Town {
   readonly s: Full; used = 0; /** 高架的桥跨，roads.ts 用 */ spans?: unknown;
-  private list?: Cell[]; private arts: Street[] = []; private grid = new Map<number, number[]>(); private mains?: (Street & { b: Box })[]; private nets = new Map<number, Cell>(); private recs = new Map<number, Cell>(); private g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
+  private list?: Cell[]; private arts: Street[] = []; private grid = new Map<number, number[]>(); private mains?: (Street & { b: Box })[]; private recs = new Map<number, Cell>(); private g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
   constructor(readonly def: SiteDef) {
     const s = def.open(); this.s = { ...s, lake: s.lake ?? far, river: s.river ?? far, creek: s.creek ?? far, keepOut: s.keepOut ?? (() => false), dense: s.dense ?? (() => 1), wild: s.wild ?? (() => .3), belt: s.belt ?? (() => 6), height: s.height ?? lowrise, hive: s.hive ?? no, place: s.place ?? (() => undefined), farm: s.farm ?? (() => 'idle'),
       ruin: s.ruin ?? ((x, z, w) => clamp(.2 + w * .35 + noise2(x / 700, z / 700, 91) * .2, 0, 1)) };
@@ -62,16 +64,16 @@ export class Town {
   }
 
   // ───────── 第三级：街坊 ─────────
-  /** 一格的街坊和街道。hold 为假时算完不留 */
-  net(c: Cell, hold = true): { blocks: Iterable<Block>; streets(v?: Box, m?: number): Iterable<Street> } { if (!hold && !c.net) { const q = this.makeNet(c); return { blocks: q.blocks, streets: (v, m = 0) => v ? q.streets.filter(s => hitBox(bbox(s.p), v, s.hw + m)) : q.streets }; } if (!c.net) { const q = this.makeNet(c); c.net = new Net(q.blocks, q.streets); } hot(this.nets, NET_MAX, c, o => { o.net?.free(); o.net = undefined; }); const n = c.net; return { blocks: n.blocks(), streets: (v, m) => n.streets(v, m) }; }
+  /** 一格的街坊和街道 */
+  net(c: Cell): Net { if (!c.net) { const q = this.makeNet(c); c.net = new Net(q.blocks, q.streets); NETS.add(c); if (NETS.size > NET_MAX) { const o = NETS.values().next().value!; NETS.delete(o); o.net?.free(); o.net = undefined; } } return c.net; }
   /** 还原街坊、街道。给了范围就只还原碰得到的街坊 */
-  blocks(c: Cell, v?: Box): Block[] { this.net(c); return [...c.net!.blocks(v)]; }
-  streets(c: Cell, v?: Box, m = 0): Street[] { this.net(c); return [...c.net!.streets(v, m)]; }
-  private makeNet(c: Cell, roads = true): { blocks: Block[]; streets: Street[] } {
+  blocks(c: Cell, v?: Box): Block[] { return [...this.net(c).blocks(v)]; }
+  streets(c: Cell, v?: Box, m = 0): Street[] { return [...this.net(c).streets(v, m)]; }
+  private makeNet(c: Cell): { blocks: Block[]; streets: Street[] } {
     const s = this.s, rnd = rng(c.i * 7919 + 17), cuts: Cut[] = [], out: Block[] = [], streets: Street[] = [];
     const tz = (q: P) => s.zone(q[0], q[1]), parts = subdivide(c.poly, q => s.sizes?.[tz(q)]?.[1] ?? T_BLOCK[tz(q)] ?? (s.belt(q[0], q[1]) < 6 ? 6e4 : 9e5), A => { const z = c.z; return z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts);
     const skip = (x: number, z: number) => !!s.place(x, z, 2) || s.lake(x, z) < 10 || s.river(x, z) < 16 || s.creek(x, z) < 1 || s.keepOut(x, z, 240);
-    if (roads) for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); const dn = z === Z.Field || z === Z.Village ? 1 : s.dense((m[0] + n[0]) / 2, (m[1] + n[1]) / 2); if (z === Z.Wild || dn < .12 + .3 * hash(m[0], m[1])) continue; for (const p of clip(k.p, skip)) streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village || dn < .5 ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + streets.length, ruin: .5 }); }
+    for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); const dn = z === Z.Field || z === Z.Village ? 1 : s.dense((m[0] + n[0]) / 2, (m[1] + n[1]) / 2); if (z === Z.Wild || dn < .12 + .3 * hash(m[0], m[1])) continue; for (const p of clip(k.p, skip)) streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village || dn < .5 ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + streets.length, ruin: .5 }); }
     for (const q of parts) {
       const seed = (c.i * 1013 + out.length * 37) | 0, r = rng(seed), ct = centroid(q.p); let z = tz(ct); const belt = s.belt(ct[0], ct[1]);
       if (z === Z.Place || z === Z.Crater || s.lake(ct[0], ct[1]) < 0 || s.river(ct[0], ct[1]) < 0) continue;
@@ -87,20 +89,25 @@ export class Town {
 
   // ───────── 第四级：建筑 ─────────
   /** 某个大街区内的建筑记录 */
-  records(c: Cell): Recs { c.recs ??= new Recs(this.makeBlds(c)); hot(this.recs, REC_MAX, c, o => { o.recs?.free(); o.recs = o.links = undefined; }); return c.recs; }
+  records(c: Cell): Recs { if (!c.recs) { const q = this.work; q.n = 0; for (const b of this.makeBlds(c)) q.push(b); c.recs = q.copy(); } hot(this.recs, REC_MAX, c, o => { o.recs?.free(); o.recs = o.links = undefined; }); return c.recs; }
   /** 逐栋取大街区里楼心落在范围内的楼。hold 为假时算完就丢，给一次扫过几百格的远景用；one 见 Recs.in */
   *scan(c: Cell, b: Box, hold: boolean, one?: Bld): Generator<Bld> { if (hold || c.recs) yield* this.records(c).in(b, one); else for (const q of this.makeBlds(c)) if (q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1) yield q; }
   /** 某个大街区内的全部建筑。每次都是新的对象，改了不影响记录 */
   buildings(c: Cell): Bld[] { return this.records(c).all(); }
-  private makeBlds(c: Cell): Bld[] {
-    const s = this.s, out: Bld[] = []; for (const bl of c.net ? c.net.blocks() : this.makeNet(c, false).blocks) if (bl.use === Use.Built || bl.use === Use.Rubble) {
+  /** 记录先写进这里，量好大小再抄出去 */ private work = new Recs([], 64);
+  /** 逐个街坊生成，交出一批就丢：整格攒着会熬过小回收，在老生代里越堆越多 */
+  private *makeBlds(c: Cell): Generator<Bld> { for (const bl of this.net(c).blocks()) yield* this.finish(this.blockBlds(bl)); }
+  private blockBlds(bl: Block): Bld[] {
+    const s = this.s; if (bl.use === Use.Built || bl.use === Use.Rubble) {
       const r = rng(bl.seed ^ 0x5bd1), hv = s.hive(bl.c[0], bl.c[1]), ruin = s.ruin(bl.c[0], bl.c[1], bl.wild), x: Ctx = { s, r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : ruin, hive: hv };
-      if (bl.use === Use.Rubble && r() < .55) { rubble(x); out.push(...x.out); continue; }
-      raise(x); out.push(...x.out);
-    } else if (bl.use === Use.Wood) { // 被森林吞没的街坊：只剩零星残楼
-      const r = rng(bl.seed ^ 0x77), x: Ctx = { s, r, bl, out: [], ruin: 1.3, hive: 0 }; urbanBlock({ ...x, bl: { ...bl, wild: 1 } }); x.out = x.out.filter(() => r() < .16);
-      out.push(...x.out);
-    }
+      if (bl.use === Use.Rubble && r() < .55) { rubble(x); return x.out; }
+      raise(x); return x.out;
+    } if (bl.use === Use.Wood) { // 被森林吞没的街坊：只剩零星残楼
+      const r = rng(bl.seed ^ 0x77), x: Ctx = { s, r, bl, out: [], ruin: 1.3, hive: 0 }; urbanBlock({ ...x, bl: { ...bl, wild: 1 } }); return x.out.filter(() => r() < .16);
+    } return [];
+  }
+  private finish(out: Bld[]): Bld[] {
+    const s = this.s;
     // 通用厂区会盖出两百米的装置塔和烟囱，小城市用不上：都压到 top 以内，烟囱可以再高一点
     const top = this.def.top; for (const q of out) { const lim = q.m === M.Chimney ? top + 25 : top; if (q.h > lim) { q.h = Math.round(lim * (.55 + .45 * (q.seed % 97 / 97))); if (q.m === M.Tower && q.h < 60) q.m = M.Box; } }
     return out.filter(q => { const k = s.dense(q.x, q.z); if (k >= 1) return true; if (hash(q.x, q.z) > k * 1.15) return false; if (q.h > 14 && q.m !== M.Rubble) q.h = Math.max(4, Math.round(q.h * (.3 + .7 * k) / 3.2)) * 3.2; q.green = clamp(q.green + .3 * (1 - k), 0, .8); return true; });

@@ -2,6 +2,7 @@
 // 联盟旗是蓝底加齿轮（413）。
 import { rng } from '../../../shared/noise.ts';
 import { C as MC, mx } from '../pal.ts';
+import { RoadCls } from '../plan.ts';
 import type { P } from '../poly.ts';
 import { Occ, Site, T, boom, booth, bushes, board, container, crane, crate, digits, face, fence, fire, flag, glow, jersey, jig, junk, lampPost, lattice, oil, pile, poles, razor, rubble, ruin, sandbags, tent, tower, truck, walk, well, wheel, woodpile, type Era, type Pen } from './kit.ts';
 import { EAST_O, NORTH_O, SOUTH_O, WEST_O } from './polys.ts';
@@ -23,8 +24,8 @@ const nest = (p: Pen, seed: number) => { sandbags(p, Array.from({ length: 11 }, 
 const solar = (p: Pen, n: number) => { const m = p.f(); for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2) * 2.3, q = [[s - 1.05, .7, -.8], [s + 1.05, .7, -.8], [s + 1.05, 1.75, .8], [s - 1.05, 1.75, .8]]; m.mat('curtain', 'concrete', mx(MC.vaultBlue, MC.graphite, .6)); face(m, q, [0, .8, -.5]); m.mat('metal', 'concrete', T.steel); face(m, q.map(v => [v[0], v[1] - .04, v[2]]), [0, -.8, .5]); for (const e of [-.8, .8]) { m.bar([s + e, -.1, -.6], [s + e, .84, -.6], .05); m.bar([s + e, -.1, .6], [s + e, 1.62, .6], .05); } } };
 
 /** 每处都有的部分：雨棚、岗亭、道闸、错开的水泥墩、机枪位、办公板房、围网、界桩、路灯 */
-function base(S: Site, occ: Occ, hw: number, seed: number, o: { wing: number; sideN?: number }) {
-  const A = hw + 27, r = rng(seed); S.area([[-40, -A], [38, -A - 2], [42, A], [-38, A + 2]], mx(T.gravel, T.dirt, .4), .85); for (let i = 0; i < 26; i++) { const s = -38 + r() * 76, t = (r() < .5 ? -1 : 1) * (hw + 2 + r() * 24); S.spot(s, t, 1.5 + r() * 4, r() < .5 ? T.mud : mx(T.conc, T.gravel, .5), .55, .5, i); }
+function base(S: Site, occ: Occ, hw: number, seed: number, o: { wing: number; cls?: RoadCls }) {
+  const A = hw + 27, r = rng(seed); S.area([[-40, -A], [38, -A - 2], [42, A], [-38, A + 2]], mx(T.gravel, T.dirt, .4), .85); if (o.cls !== undefined) S.street([[-60, 0], [0, 0], [62, 0]], hw, o.cls); for (let i = 0; i < 26; i++) { const s = -38 + r() * 76, t = (r() < .5 ? -1 : 1) * (hw + 2 + r() * 24); S.spot(s, t, 1.5 + r() * 4, r() < .5 ? T.mud : mx(T.conc, T.gravel, .5), .55, .5, i); }
   occ.add(0, 0, hw + 6); for (const s of [-30, -16, 16, 30]) occ.add(s, 0, hw + 2);
   S.put(0, 0, 0, hw + 6, 1, p => { canopy(p, hw, true, seed); const n = Math.floor(hw / 2.4); for (const e of [-3, 0, 3]) solar(p.at(e, (e ? 1 : -1) * hw * .45, 1.571, true, 6.1), n >> 1 || 1); for (let i = 0; i < 3; i++) { const m = p.f(6.64); m.mat('plain', 'corrugated', T.tin, { seed: i, wear: .7 }); m.box(-2 + i * 2, 0, hw * .3 * (i - 1), .55, .7, .55); } }); S.put(0, 0, 0, 3, 1, p => booth(p, { lit: true, seed })); for (const e of [-1, 1]) { S.put(2.6 * e, 0, 0, 2, 2, p => jersey(p, 1, seed)); S.put(e * 4.6, e * 1.5, e * 1.571, hw, 2, p => boom(p, hw - 2.4, e > 0 && seed % 2 === 0)); }
   for (const e of [-1, 1]) for (const [d, f] of [[17, 1], [28, -1]]) S.put(e * d, e * f * hw * .52, 1.571, hw, 1, p => jersey(p, Math.round(hw * .42), seed + d));
@@ -40,7 +41,7 @@ function edge(S: Site, occ: Occ, seed: number, R: number, n: number) { const r =
 
 /** 北：远溪镇以南的公路上，商队歇脚的地方 */
 export function postN(ch: number, e: Era) {
-  if (ch < 286) return; const S = new Site(e, NORTH_O, -1.758), occ = new Occ(), hw = 15, r = rng(2861); base(S, occ, hw, 1, { wing: 82 });
+  if (ch < 286) return; const S = new Site(e, NORTH_O, -1.758), occ = new Occ(), hw = 15, r = rng(2861); base(S, occ, hw, 1, { wing: 82, cls: RoadCls.Hwy });
   occ.add(-24, 34, 13); for (let i = 0; i < 5; i++) S.put(-34 + (i % 3) * 10, 28 + Math.floor(i / 3) * 10, r() * .5 - .25, 4, 1, p => tent(p, { seed: i, lit: i % 2 ? .8 : 0, c: [T.khaki, T.tarp, mx(MC.rust, MC.canvas, .5)][i % 3], wallH: 1.1 })); S.put(-13, 40, 0, 3, 2, p => fire(p, true, true, 3)); S.put(-9, 31, 0, 3, 2, well); S.put(-20, 47, .2, 4, 2, p => woodpile(p, 5, 1.3, 2)); occ.add(-12, 38, 8);
   for (let i = 0; i < 3; i++) S.put(-36 + i * 11.5, -(hw - 3.6), Math.PI, 6, 1, p => truck(p, { load: (['crates', 'canvas', 'logs'] as const)[i], seed: i + 3, c: [T.olive, mx(MC.rust, MC.olive, .4), T.blue][i] }));
   // 无线电桅杆：信号要覆盖到榆木区以北（220）
@@ -71,7 +72,7 @@ export function postS(ch: number, e: Era) {
 export const hog = (p: Pen, seed: number) => { const m = p.f(); m.mat('metal', 'rust', mx(T.rust, T.iron, (seed % 4) * .2), { seed, wear: 1 }); for (const [a, b] of [[[-.75, 0, -.5], [.75, 1.25, .5]], [[.75, 0, -.5], [-.75, 1.25, .5]], [[0, 0, .85], [0, 1.25, -.75]]]) m.bar(a, b, .14, .14); };
 /** 东：公路镇旧址外，回收品分拣和集装箱堆场 */
 export function postE(ch: number, e: Era) {
-  if (ch < 286) return; const S = new Site(e, EAST_O, -.1206), occ = new Occ(), hw = 14, r = rng(2864); base(S, occ, hw, 4, { wing: 78 });
+  if (ch < 286) return; const S = new Site(e, EAST_O, -.1206), occ = new Occ(), hw = 14, r = rng(2864); base(S, occ, hw, 4, { wing: 78, cls: RoadCls.Hwy });
   for (let i = 0; i < 14; i++) { const s = -36 + (i % 5) * 7.2, t = hw + 20 + Math.floor(i / 5) * 3.4; S.put(s, t, (i * 5 % 3 - 1) * .03, 4, 1, p => container(p, { seed: i, c: [T.blue, mx(MC.rust, MC.graphite, .2), mx(MC.olive, MC.alloy, .4), mx(MC.straw, MC.rust, .4)][i % 4] })); if (i % 3 === 0) S.put(s + .3, t, .04, 4, 1, p => container(p, { seed: i + 20, c: [mx(MC.alloy, MC.concrete, .4), T.blue][i % 2], y: 2.62 })); } occ.add(-22, hw + 24, 19);
   for (let i = 0; i < 9; i++) { const s = 18 + (i % 3) * 8, t = hw + 16 + Math.floor(i / 3) * 7.5; occ.add(s, t, 4); S.put(s, t, r() * 6, 4, 1, p => i % 3 === 2 ? pile(p, 2.6, 1.5, 'rust', jig(T.rust, .9), i) : junk(p, 2.3, i + 5)); }
   occ.add(4, hw + 30, 4); S.put(4, hw + 30, 0, 6, 1, p => crane(p, 11, 9, 2.4, 3)); S.put(-30, -(hw - 3.6), Math.PI, 6, 1, p => truck(p, { load: 'crates', seed: 8 }));
