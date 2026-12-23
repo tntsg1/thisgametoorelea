@@ -6,7 +6,7 @@ import { CENTER, LINES, RAIL, REGION, REGION_BOUNDS, SITE, beltAt, dense, farmed
 import type { P } from '../../poly.ts';
 import { RoadCls, cutBy, type Site, type SiteDef } from '../../site.ts';
 import { craterR, creekD, extra, ground, lakeD, plain, regionW, riverD } from '../../terrain.ts';
-import { carpet, crater, water } from './paint.ts';
+import { basin, carpet, crater, water } from './paint.ts';
 
 const away = (x: number, z: number) => Math.hypot(x - CENTER[0], z - CENTER[1]);
 const site: Site = {
@@ -22,6 +22,6 @@ const site: Site = {
   // 北郊几乎未受战略武器直接打击（31），越往市中心毁得越重
   ruin(x, z, wild) { const d = away(x, z); return clamp(.3 + wild * .3 + (1 - smooth(3500, 12000, d)) * .3 + noise2(x / 700, z / 700, 91) * .22 + hiveAt(x, z) * .2 - (d > 16000 ? .1 : 0), .1, 1); },
   farm: (x, z, ch) => z < -1500 && x < 0 && ch < 200 ? 'none' : farmed(x, z) ? 'crop' : 'idle',
-  places, place: placeAt, under: crater, water, over: carpet,
+  places, place: placeAt, under: crater, water, over(g, v) { basin(g, v); carpet(g, v); },
 };
 export const qingquan: SiteDef = { id: 'qingquan', siteKey: SITE, bounds: REGION_BOUNDS, top: 1700, changesAt: [...new Set([200, 213, 242, 286, 415, 640, 660, ...places.flatMap(p => p.changesAt)])].sort((a, b) => a - b), patches: extra, open: () => site };

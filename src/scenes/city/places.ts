@@ -5,6 +5,7 @@ import { beite } from './home/beite.ts';
 import { dawn } from './home/dawn.ts';
 import { gonglu } from './home/gonglu.ts';
 import { carve, jushiNear, marketAt, plazaAt, siteAt } from './home/jushi.ts';
+import { RIM, baoxin } from './home/baoxin.ts';
 import { LINGHU, linghu } from './home/linghu.ts';
 import { outpost } from './home/outpost.ts';
 import { steel } from './home/steel.ts';
@@ -124,6 +125,7 @@ const factory = place('factory', FACTORY, [52, 101, 193, 300], steel);
 const beite1 = place('beite', BEITE, [124, 221], beite);
 const niuma = place('niuma', NIUMA, [87], (ch, e) => { if (ch < 87) return; e.areas.push({ p: NIUMA, c: blend(MC.rust, MC.canvas, .4, .93) }); for (let i = 0; i < 7; i++) { const j = Math.floor(i / 4) * 50, x = -575 + (i % 4) * 33 - j * .69, z = -835 + (i % 4) * 32 + j * .72; e.items.push({ x, z, r: 9, min: 2, build(m, y) { m.frame(x, y, z); m.mat('plain', 'brick', blend(MC.rust, MC.ceramic, .1, .97), { seed: i, wear: .9, soot: .6 }); m.tube(0, -1, 0, 6, 3.4, 5.2, 14, false); m.tube(0, 3.4, 0, 5.2, 5.6, 1.1, 14, true); m.tube(3.6, 0, 3.6, .8, 9, .6, 8); } }); } fill(e, { p: [[-545, -715], [-470, -668], [-415, -620], [-415, -580], [-525, -672]], e: [1, 1, 1, 1, 1] }, 'house', { t: 0, hw: 2, seed: 87 }); e.blds.push(bx(-445, -705, 16, 7, 5, 'shed', 'corrugated', blend(MC.soil, MC.concrete, .35, 1.06), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.rust, MC.alloy, .2, 1.02) })); });
 /** 菱湖沿岸：芦苇、栈道、鸟粪石；236 劳改营，260 水渠，415 村子，551 养殖场 */
+const rim: Place = { ...place('baoxin', RIM, [], baoxin), poly: [] }; // 坑沿一圈，远看不画底色
 const lake: Place = { ...place('linghu', LINGHU, [60, 236, 260, 300, 415, 551], linghu), poly: [] }; // 只有岸边一圈，远看不画底色
 /** 布朗农庄：第 288 章归新联盟，第 526 章起有拖拉机 */
 const brown = place('brown', BROWN, [288, 526], farm);
@@ -131,5 +133,5 @@ const airport = place('airport', AIRPORT, [286, 456], (ch, e) => { if (ch < 286)
   const g = Math.atan2(uz, ux); for (let i = 0; i < 5; i++) { const p = at(760 + i * 115, 285); e.blds.push(bx(p[0], p[1], 46, 28, 17, 'shed', 'corrugated', blend(MC.alloy, MC.graphite, 0, .91), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.alloy, MC.canvas, .25, 1.02) }, g)); } const t = at(1420, 285); e.blds.push(bx(t[0], t[1], 50, 12, 9.6, 'office', 'concrete', blend(MC.ceramic, MC.sand, .4), {}, g)); const w = at(1500, 262); e.items.push({ x: w[0], z: w[1], r: 8, min: 1, build(m, y) { m.frame(w[0], y, w[1]); m.mat('panelwall', 'concrete', blend(MC.ceramic, MC.sand, .4, 1.02)); m.tube(0, -1, 0, 3, 26, 2.6, 10); m.mat('curtain', 'concrete', blend(MC.alloy, MC.graphite, 0, .91), { lit: .9 }); m.tube(0, 26, 0, 4.4, 30, 5.4, 10); m.mat('plain', 'concrete', blend(MC.concrete, MC.alloy, .15, 1.1)); m.tube(0, 30, 0, 5.8, 30.7, 5.8, 10); } }); });
 const yuanxi1 = place('yuanxi', YUANXI, [217, 240, 260, 300], yuanxi);
 const gonglu1 = place('gonglu', GONGLU, [201, 213, 1053], gonglu);
-export const places: Place[] = [jushi, shuguang, park, factory, beite1, niuma, lake, brown, airport, yuanxi1, gonglu1, ...north.map(q => place(...q))];
+export const places: Place[] = [jushi, shuguang, park, factory, beite1, niuma, lake, rim, brown, airport, yuanxi1, gonglu1, ...north.map(q => place(...q))];
 export { offsetLine };
