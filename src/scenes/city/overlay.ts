@@ -9,9 +9,9 @@ import { C as MC, EARTH, mx as blend } from './pal.ts';
 import { Batch, DRY, GREEN, HIVE, PAVE, RUB, css, line, strokes, type Pic, type View } from './paper.ts';
 import { bbox, hitBox, inside, offsetLine, type Box, type P } from './poly.ts';
 import type { Recs } from './recs.ts';
-import { RoadCls, Z, isBuilt } from './site.ts';
+import { RoadCls, THIN, Z, isBuilt } from './site.ts';
 import { SITES } from './sites/index.ts';
-import { THIN, town, type Town } from './town.ts';
+import { town, type Town } from './town.ts';
 
 type Ctx = Pic;
 const { asphalt, concrete, rust, alloy, soil } = MC, mix3 = blend;

@@ -6,8 +6,8 @@ import { Use, type Block, type RGB, type Street } from './city.ts';
 import type { Mesh } from './mesh.ts';
 import { area2, earcut, inset, inside, type Box, type P } from './poly.ts';
 import type { StyName } from './styles.ts';
-import { RoadCls, Z } from './site.ts';
-import { THIN, type Town } from './town.ts';
+import { RoadCls, THIN, Z } from './site.ts';
+import type { Town } from './town.ts';
 
 /** 沿路的贴图坐标每 720 米折回一次：正好是各种标线周期的整数倍，接缝看不出来，数值也不会大到失真 */
 const LAP = 720;
