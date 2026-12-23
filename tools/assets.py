@@ -8,6 +8,7 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW, OUT = os.path.join(ROOT, 'assets_src', 'raw'), os.path.join(ROOT, 'assets')
+BASE = os.path.join(ROOT, 'assets_src', 'earth_base')
 # 高清区：小说主要舞台（中国全境、东南亚、印度、青藏高原），保留原始 1 角分精度
 HI = dict(lon0=66.0, lon1=136.0, lat0=-2.0, lat1=54.0)
 
@@ -29,11 +30,11 @@ def pack_height(a, name, meta):
     u = (d & 0xffff).astype(np.uint16)
     body = zlib.compress(np.concatenate([(u & 255).astype(np.uint8).ravel(), (u >> 8).astype(np.uint8).ravel()]).tobytes(), 9)
     head = json.dumps({**meta, 'w': a.shape[1], 'h': a.shape[0]}).encode()
-    with open(os.path.join(OUT, 'earth', name), 'wb') as f: f.write(struct.pack('<4sI', b'HGT1', len(head)) + head + body)
+    with open(os.path.join(BASE, name), 'wb') as f: f.write(struct.pack('<4sI', b'HGT1', len(head)) + head + body)
     print(name, a.shape, len(body) // 1024, 'KB', int(a.min()), int(a.max()), flush=True)
 
 def earth():
-    os.makedirs(os.path.join(OUT, 'earth'), exist_ok=True)
+    os.makedirs(BASE, exist_ok=True)  # 只写底稿；改动和成品由 world/edit.py 生成
     im = Image.open(os.path.join(RAW, 'etopo_60s_surface.tif')); H = np.empty((im.height, im.width), np.int16)
     for y in range(0, im.height, 540): H[y:y + 540] = np.rint(np.asarray(im.crop((0, y, im.width, y + 540)), dtype=np.float32))  # 分条读，控制内存峰值
     im.close()
@@ -48,8 +49,8 @@ def earth():
     g = np.where(land, np.maximum(g, 1), np.minimum(g, -1))
     pack_height(g, 'height_lo.bin', dict(lon0=-180, lon1=180, lat0=-90, lat1=90)); del H, g, land
     c = Image.open(os.path.join(RAW, 'bmng_july_21600.jpg')).convert('RGB')
-    c.crop((c0, r0, c1, r1)).save(os.path.join(OUT, 'earth', 'color_hi.webp'), quality=84, method=5)
-    c.resize((8192, 4096), Image.LANCZOS).save(os.path.join(OUT, 'earth', 'color_lo.webp'), quality=82, method=5)
+    c.crop((c0, r0, c1, r1)).save(os.path.join(BASE, 'color_hi.webp'), quality=84, method=5)
+    c.resize((8192, 4096), Image.LANCZOS).save(os.path.join(BASE, 'color_lo.webp'), quality=82, method=5)
 
 def member(z, suf):
     n = [n for n in z.namelist() if n.endswith(suf)]

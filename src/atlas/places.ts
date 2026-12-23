@@ -1,0 +1,54 @@
+// 地点位置：运行时按 锚点表 → 坐标补充表 → 相对父地点的偏移 解析。更换坐标表后这里不用改。
+import coordsRaw from '../../data/coords.json';
+import layoutRaw from '../../world/layout.json';
+import { R, anchorAt, llToWorld, site, type SiteFrame, type V3 } from '../shared/geo.ts';
+import { byId, PLACES, primary } from './data.ts';
+
+// ── 全球布局：草稿阶段只取距离核对表；定稿（status 不再是 draft）后，行省多边形和没有锚点的地点改用它 ──
+interface Layout { status: string; provinces: Record<string, [number, number][]>; places: { id: string; lon: number; lat: number }[]; checks: { a: string; b: string; book_km: [number, number]; chapters: string }[] }
+export const LAYOUT = layoutRaw as unknown as Layout;
+let final = LAYOUT.status !== 'draft'; export const useLayout = (on?: boolean) => { if (on !== undefined && on !== final) { final = on; cacheCh = NaN; } return final; };
+const laid = new Map(LAYOUT.places.map(p => [p.id, p])), PROV: Record<string, string> = { 河谷行省: 'hegu', 落霞行省: 'luoxia', 云间行省: 'yunjian_province', 锦川行省: 'jinchuan', 海涯行省: 'haiya', 百越行省: 'baiyue', 婆罗行省: 'poluo', 大荒漠: 'dahuangmo', 巴托亚行省: 'batuoya', 威兰特行省: 'weilante', 东帝国: 'dongfang', 彷徨沼泽: 'huangzhao', 北帝国: 'beifang' };
+export const polygons = () => final ? Object.entries(LAYOUT.provinces).map(([name, p]) => ({ name, id: PROV[name], p })) : undefined;
+const centre = (id: string): [number, number] | undefined => { const n = Object.keys(PROV).find(k => PROV[k] === id), p = n && LAYOUT.provinces[n]; if (!p) return; let A = 0, x = 0, y = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length], f = a[0] * b[1] - b[0] * a[1]; A += f; x += (a[0] + b[0]) * f; y += (a[1] + b[1]) * f; }); return [x / 3 / A, y / 3 / A]; };
+
+type Row = { at: [number, number] } | { from: string; e: number; n: number } | { in: string } | { none: string };
+export const COORDS = coordsRaw as unknown as Record<string, Row>;
+export interface Spot { site: SiteFrame; x: number; z: number; /** 位置来源 */ how: 'anchor' | 'table' | 'offset' | 'parent' }
+export const HOW = { anchor: '按原文方位和距离定位', table: '按资料库坐标定位（推测）', offset: '按与其他地点的距离推算（推测）', parent: '原文只写了所属地点，具体位置未知' };
+
+const dupes = new Map<string, string[]>(); for (const p of PLACES) if (p.same) dupes.set(p.same, [...dupes.get(p.same) ?? [], p.id]);
+const cache = new Map<string, Spot | undefined>(); let cacheCh = NaN;
+export function spot(id: string, chapter: number): Spot | undefined {
+  if (chapter !== cacheCh) { cache.clear(); cacheCh = chapter; }
+  if (cache.has(id)) return cache.get(id);
+  cache.set(id, undefined); // 先占位，防止互相引用时死循环
+  const v = find(primary(id), chapter) ?? find(id, chapter); cache.set(id, v); return v;
+}
+function find(id: string, ch: number): Spot | undefined {
+  for (const k of [id, ...dupes.get(id) ?? []]) { const a = anchorAt(k, ch) ?? anchorAt(k, 1) ?? anchorAt(k, 1e9); if (a) return { ...a, how: 'anchor' }; }
+  if (final) { const l = laid.get(id), c = l ? [l.lon, l.lat] : centre(id); if (c) return { site: site(`ll:${c[0]},${c[1]}`), x: 0, z: 0, how: 'table' }; }
+  for (const k of [id, ...dupes.get(id) ?? []]) {
+    const c = COORDS[k]; if (!c || 'none' in c) continue;
+    if ('at' in c) return { site: site(`ll:${c.at[0]},${c.at[1]}`), x: 0, z: 0, how: 'table' };
+    const b = spot('in' in c ? c.in : c.from, ch); if (!b) continue;
+    if ('in' in c) return { ...b, how: 'parent' };
+    if (Math.hypot(c.e, c.n) < 60) return { site: b.site, x: b.x + c.e * 1e3, z: b.z - c.n * 1e3, how: 'offset' };
+    const o = b.site.toLL(b.x, b.z), t = site(`ll:${o.lon},${o.lat}`).toLL(c.e * 1e3, -c.n * 1e3); return { site: site(`ll:${t.lon},${t.lat}`), x: 0, z: 0, how: 'offset' };
+  }
+  return undefined;
+}
+/** 没有位置的地点及原因 */
+export const unplaced = () => PLACES.filter(p => !p.same && !spot(p.id, 630)).map(p => ({ id: p.id, name: p.name, why: (COORDS[p.id] as { none?: string })?.none ?? '上级地点没有位置' }));
+export const spotLL = (s: Spot) => s.site.toLL(s.x, s.z);
+export const spotWorld = (s: Spot, h: number, out?: V3): V3 => s.site.toWorld(s.x, h, s.z, out);
+/** 原文写过距离的地点对：原文数字和地图上的实际数字（公里） */
+export function distances(id: string, ch: number) {
+  return LAYOUT.checks.flatMap(c => { const o = c.a === id ? c.b : c.b === id ? c.a : undefined, a = o && spot(id, ch), b = o && spot(o, ch); if (!a || !b) return []; const p = a.site.dir(a.x, a.z), q = b.site.dir(b.x, b.z), km = Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])) * R / 1e3; return [{ to: o!, km, book: c.book_km, chapters: c.chapters, ok: km >= c.book_km[0] * .97 && km <= c.book_km[1] * 1.03 }]; });
+}
+/** 取景距离（米）：有尺寸按尺寸，没有就按类别 */
+export function viewDistance(id: string): number {
+  const p = byId.get(id); if (p?.size) return Math.max(120, Math.min(4e6, p.size * 1.6));
+  return ({ city: 26000, district: 5000, water: 60000, facility: 1200, region: 900000, station: 500, rail: 9000, town: 2600, building: 420, vault: 700, road: 3000, mountain: 90000, ship: 900, other: 1500 } as Record<string, number>)[p?.kind ?? ''] ?? 2000;
+}
+export { llToWorld };
