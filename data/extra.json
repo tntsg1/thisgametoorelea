@@ -68,7 +68,7 @@
  {"type":"location","text":"在清泉市以东约七十公里，离它最近的大聚居地是垃圾城。","ch":390,"basis":"原文"},
  {"type":"appearance","text":"混凝土路断成几截，两边是塌掉的房子；研究所有围墙，墙外立着一圈带血的木桩。","ch":390,"basis":"原文"},
  {"type":"interior","text":"主楼至少三层，三楼是控制室，下面有地下室，院里有一座激光发射单元。","ch":390,"basis":"原文"}]},
-{"id":"beipo","name":"北坡工业区（TS市南郊）","aliases":[],"kind":"facility","parent":"ts_city","region":"r02","first_ch":217,"last_ch":230,"in":[217,230],"facts":[
+{"id":"beipo","name":"北坡工业区（天水市南郊）","aliases":[],"kind":"facility","parent":"ts_city","region":"r02","first_ch":217,"last_ch":230,"in":[217,230],"facts":[
  {"type":"function","text":"黑蛇部的兵工厂，奴隶在这里炼铁、打铁、装配枪械。","ch":217,"basis":"原文"},
  {"type":"appearance","text":"厂房残破，地上散着大块碎混凝土；熔炼厂房里吊着一只铁水炉。","ch":217,"basis":"原文"},
  {"type":"population","text":"近千名奴隶在这里干活。","ch":217,"basis":"原文"}]},

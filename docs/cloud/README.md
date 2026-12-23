@@ -7,7 +7,7 @@
 | 检查 | 检查.md | src/engine 里的天空、大气、云、天气、光照、后期、夜间灯光；全局巡检 |
 | 地图 | 地图.md | src/engine 里的地形、地面材质、植被、树、水面；src/scenes/ground.ts；城际道路、铁路、河流、村落 |
 | 城市 | 城市.md | src/scenes/city 引擎本身和清泉市 |
-| 西洲 | 西洲.md | src/scenes/city/sites/xizhou；TS 市和北坡工业区 |
+| 西洲 | 西洲.md | src/scenes/city/sites/xizhou；天水市和北坡工业区 |
 | 裂谷 | 裂谷.md | src/scenes/rift、src/scenes/bugela；落叶城和钢铁之心号 src/scenes/city/sites/luoye |
 | 避难所 | 避难所.md | src/vaults |
 | 图鉴 | 图鉴.md | src/gallery 的展台、内核和舰站、载具、飞机、列车、装备、物品 |

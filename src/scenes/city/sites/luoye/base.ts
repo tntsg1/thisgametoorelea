@@ -3,7 +3,7 @@
 // 飞艇上待命三支千人队，地面五支（402）；丛林兵团五百人攻进来，留守两支百人队十分钟内被击溃，火箭炮把营地烧成火海（404）；飞艇被夺后降到离地约一百米（406），夜里开灯用吊塔接机翼（407），收锚链飞走（409）。
 // 帐篷怎么排、防空车几辆、留下的锚坑后来怎么样是推测。
 import { place, type Place } from '../../kit.ts';
-import { Occ, booth, boom, bushes, carcass, crater, fire, flag, junk, lampPost, oil, pile, sandbags, tent, tower, trees, truck, woodpile, crate, jersey } from '../../north/kit.ts';
+import { Occ, booth, boom, bushes, carcass, crater, flag, junk, lampPost, oil, pile, sandbags, tent, tower, trees, truck, woodpile, crate, jersey } from '../../north/kit.ts';
 import { cheval, trench } from '../../home/kit.ts';
 import { people } from '../ruigu/lib.ts';
 import { shine } from '../xizhou/lib.ts';
@@ -12,7 +12,7 @@ import { airship } from './airship.ts';
 import { crowd } from './camp.ts';
 import { curve } from '../../poly.ts';
 import { RoadCls } from '../../site.ts';
-import { DUST, GRAVEL, HUE, MC, MUD, Pen, Site, T, WARM, captive, goods, hearth, jig, legion, mx, noise2, person, rifle, rng, wire, type Era, type P, type RGB } from './lib.ts';
+import { face, DUST, GRAVEL, HUE, MC, MUD, Pen, Site, T, WARM, blaze, captive, goods, hearth, jig, legion, mx, noise2, person, rifle, rng, wire, type Era, type P, type RGB } from './lib.ts';
 import { ANCHORS, BASE, T as C } from './plan.ts';
 import { at as ground } from './terrain.ts';
 
@@ -50,7 +50,7 @@ function base(ch: number, e: Era) {
   for (const [s, t, a] of [[104, 58, .9], [-62, -58, -2.1]] as const) { occ.add(s, t, 7); if (ours && !here) continue; S.put(s, t, a, 5, 1, p => { if (dead) { tankVeh(p, { c: T.char, turret: false }); junk(p.at(1, 1), 2.4, 4); } else flak(p, s); }); if (!dead) S.put(s + 2, t + 6, a, 4, 2, p => sandbags(p, [[-4, 0], [4, 0]], 3, t)); }
   // 一片片帐篷，五支千人队轮流下来，地面常驻的按百人队扎营：每队两排，中间一条过道、一堆火
   let id = 0; for (const [cs, ct, a, k] of [[-88, 56, .1, 6], [30, 88, -.05, 7], [92, -30, 1.35, 6], [6, -96, .06, 7], [-106, -30, 1.5, 5], [-64, 96, .3, 5], [26, 60, -.05, 7], [66, -42, 1.35, 5], [2, -68, .06, 6], [-84, -36, 1.5, 4], [66, 28, .32, 5], [-84, 30, .12, 4], [74, 90, .16, 4], [-70, -92, -.35, 5], [52, -92, .3, 4]] as const) { const M = new Site(e, S.w(cs, ct), BASE.a + a); id += 20; M.spot(0, 0, 20, jig(MUD, .8), old ? .2 : .55, .4, id); for (let i = 0; i < k; i++) for (const g of [-1, 1]) { const s = (i - (k - 1) / 2) * 7.4, t = g * 6.4, c = Math.cos(a), d = Math.sin(a), X = cs + s * c - t * d, Z = ct + s * d + t * c; if (!occ.free(X, Z, 3.6)) continue; occ.add(X, Z, 3.4); const n = id + i * 2 + (g > 0 ? 1 : 0), q = rng(n * 5); if (!dead) { M.put(s, t, g * Math.PI / 2, 4, 1, p => tent(p, { w: 2.7, d: 2.3, wallH: 1.1, h: 2.7, c: TENT[n % 3], seed: n, lit: n % 3 ? .55 : 0 })); if (n % 6 === 0) shine(M, 1.2, .5); }
-      else if (old) { if (n % 5 === 0) M.put(s, t, q() * 6, 3, 2, p => junk(p, 1.6, n)); } else { M.spot(s, t, 4, mx(T.char, MUD, .15), .85, .3, n); if (q() < .75) M.put(s, t, q() * .5, 3.4, 2, p => { const m = p.f(); m.mat('plain', 'bark', T.char, { wear: 1, soot: 1 }); for (let j = 0; j < 7; j++) { const x = (j - 3) * .8; m.bar([x, 0, -1.7 + q() * .4], [x + q() * .5, .6 + q() * 1.6, -.2 + q() * .6], .09); } m.mat('plain', 'plaster', jig(TENT[n % 3], .4), { soot: 1, wear: 1 }); m.poly([[-2, .3, -1.6], [1.4, .1, -1.8], [1.8, .9, .1], [-1.7, 1.1, .3]], [0, .8, -.6]); }); if (fire404 && q() < .55) { M.put(s + 1, t, q() * 6, 2.4, 2, p => { fire(p, true, false, n); fire(p.at(1.1, .8), true, false, n + 1); }); shine(M, 1.4, 3.4); } } }
+      else if (old) { if (n % 5 === 0) M.put(s, t, q() * 6, 3, 2, p => junk(p, 1.6, n)); } else { M.spot(s, t, 4, mx(T.char, MUD, .15), .85, .3, n); if (q() < .75) M.put(s, t, q() * .5, 3.4, 2, p => { const m = p.f(); m.mat('plain', 'bark', T.char, { wear: 1, soot: 1 }); for (let j = 0; j < 7; j++) { const x = (j - 3) * .8; m.bar([x, 0, -1.7 + q() * .4], [x + q() * .5, .6 + q() * 1.6, -.2 + q() * .6], .09); } m.mat('plain', 'plaster', jig(TENT[n % 3], .4), { soot: 1, wear: 1 }); face(m, [[-2, .3, -1.6], [1.4, .1, -1.8], [1.8, .9, .1], [-1.7, 1.1, .3]], [0, .8, -.6]); }); if (fire404 && q() < .55) { M.put(s + 1, t, q() * 6, 2.4, 2, p => blaze(p, 1.7, 2.2 + n % 5 * .45, n)); shine(M, 1.4, 3.4); } } }
     if (legionnaire) { for (let i = 0; i < 2; i++) { hearth(M, (i - .5) * 15, 0, true, id + i); shine(M, .7, 1.8); } crowd(M, 16, id, w => [(w() * 2 - 1) * 20, (w() * 2 - 1) * 1.8], .3); for (let i = 0; i < 9; i++) M.put((i - 4) * 4.6, (i % 2 ? 2.4 : -2.6), i, 1, 2, p => legion(p, { seed: id + i, armor: i % 3 === 0 })); } }
   // 升降梯旁边的货场：弹药箱、油桶、口粮；400 章起工程设备往飞艇上搬
   { const n = ch < C.four ? 7 : ch < 400 ? 12 : 18; if (!old) for (let i = 0; i < n; i++) { const s = -62 + (i % 6) * 5.2, t = -24 - Math.floor(i / 6) * 5; if (!occ.free(s, t, 2.4)) continue; occ.add(s, t, 2.4); S.put(s, t, i * .1, 3, 2, p => { const m = p.f(); if (dead && i % 2) { junk(p, 1.7, i); return; } if (i % 4 === 3) for (let j = 0; j < 6; j++) oil(m, (j % 3) * .7 - .7, (j / 3 | 0) * .7, BLACK, j); else if (i % 4 === 2) goods(p, 'sack', i); else for (let j = 0; j < 8; j++) crate(m, (j % 2) * 1.2 - .6, ((j >> 1) % 2) * .9, .55, .42, .38, j % 3 ? T.olive : T.plank, j > 3 ? .43 : 0, j + i); }); }

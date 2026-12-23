@@ -122,7 +122,7 @@ export const BOUNDS: [number, number, number, number] = [-2700, -17600, 15200, 3
 /** e：让出的米数，自建网格盖住的地方，地形要退到网格后面。返回海拔；base 为底图高度 */
 export function height(x: number, z: number, base: number, e = 0): number {
   toAxis(x, z); const { s, d } = AX, a = Math.abs(d), side = d < 0 ? -1 : 1, far = s < 0 ? Math.abs(z) : s > END ? Math.hypot(a, s - END) : a;
-  if (far > 3300) return base; const near = 1 - smooth(200, 900, s), wp = (1 - smooth(1800 + 250 * near, 3300, far)) * (s < 0 ? 1 : 1 - smooth(END - 2600, END + 900, s)), top = mix(RIM, RIM + .4 * (base - 690), smooth(1260 + 700 * near, 1800 + 800 * near, a)); let h = mix(base, Math.max(base, top), wp);
+  if (far > 3300) return base; const near = 1 - smooth(200, 900, s), wp = (1 - smooth(1800 + 250 * near, 3300, far)) * (s < 0 ? 1 : 1 - smooth(END - 2600, END + 900, s)), top = mix(RIM, RIM + .8 * (base - RIM), smooth(1260 + 700 * near, 1800 + 800 * near, a)); let h = mix(base, Math.max(base, top), wp);
   const f = frontX(z), o = f - x + e * (1 - endFront(z)); if (o > -150) { const w = frontW(z), k = riseAt(front1(z), w - o); if (k < 1) { const id = z < 0 ? -3 : 3, low = Math.min(h, mix(base, YARD, yardW(Math.min(x, -900), z))) + (f - x > w - 60 && f - x < w + 120 ? talus(Math.abs(z), Math.max(0, f - x - w), id) * yardW(-900, z) : 0); h = Math.max(low, low + (h - low) * k - (k > .02 && k < .985 ? 2 * (1 - endFront(z)) : 0)); } }
   if (z < -WALL - 20 && z > -2300) { const f2 = smooth(1330, 1530, x) * (1 - smooth(2900, 3100, x)) * (1 - smooth(1990, 2250, -z)); if (f2 > 0) h = mix(h, RIM, f2); } // 大厅和停机坪的平台
   if (s > -260 && s < END && a < 1400) h = Math.min(h, valley(s, a - e * (1 - endWall(s)), side, top)); return h;
