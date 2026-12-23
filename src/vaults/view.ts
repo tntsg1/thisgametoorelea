@@ -16,11 +16,12 @@ import { S404 } from './s404.ts';
 import { S401 } from './s401.ts';
 import { S79 } from './s79.ts';
 import { SHIVE } from './shive.ts';
+import { M1, M2, M3, M4 } from './smetro.ts';
 import { SWS } from './swenshi.ts';
 import { SXW } from './sxiwang.ts';
 import { lin, MAT } from '../shared/style.ts';
 import { SMALL } from './kit.ts';
-export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, SHIVE, SXW, SWS];
+export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, SHIVE, SXW, SWS, M1, M2, M3, M4];
 
 /** off 地面；all 阶梯剖面；数字是单层俯视 */
 export type Mode = 'off' | 'all' | number;

@@ -1,5 +1,4 @@
 // 巨石城到北郊的地铁线：四处剖面的楼层、取景和说明。模型在 metro.ts（车站、隧道、列车）、mcamp.ts（区间和部落营地）、mramp.ts（坡道口）。花园街站在 117 号里。
-// 没有做完：巨石城外站看过几张预览，湿地公园站没有看过，另两处只有规格没有模型。所以没有登记进 view.ts 的 SPECS，正式界面里不出现，只能用 tools/vault.mjs 预览。
 // 原文写到的：地铁网早就断了，里面住着异种（184）；打算翻修巨石城到北郊的隧道，封掉岔路，铺电缆、跑电车（361）；从菱湖到巨石城附近挑一条线清理修复（547）；
 // 初步清理完成，清掉孵化巢和藏在里面的食人部落，接着规划和曙光城对接的坡道（550）；大批劳动力在巨石城外的隧道工地上（551）；子实体从地下通道涌出，北郊各支路被切断（634）；
 // 母巢没了以后恢复通车，城外的地铁站在 1061 的一年前翻修过（1061）。
@@ -21,7 +20,7 @@ export const YR = -8.2, GX = 24, MX = 70, RZ = 2.72;
 const turnOf = (i: number, j: number) => Math.atan2(NLINE[j][1] - NLINE[i][1], NLINE[j][0] - NLINE[i][0]);
 const amb = [.03, .031, .032] as [number, number, number], LIT: [number, number][] = [[-1e9, 500], [547, 575], [600, 630]];
 const frame = (d: number, tilt: number, heading: number, y: number, x = 0, z = 0) => ({ x, y, z, d, tilt, heading });
-const base = { open: [], hidden: ['ceil', 'ceilS', 'ceilW', 'ceilE', 'ceilX', 'ceilY', 'ceilSW', 'ceilSE', 'ceilTW', 'ceilTE', 'ceilP', 'ceilN'], tall: [], apron: [], core: [], axis: true } satisfies Partial<Spec>;
+const base = { auto: [3, 4.5] as [number, number], open: [], hidden: ['ceil', 'ceilS', 'ceilW', 'ceilE', 'ceilX', 'ceilY', 'ceilSW', 'ceilSE', 'ceilTW', 'ceilTE', 'ceilP', 'ceilN'], tall: [], apron: [], core: [], axis: true } satisfies Partial<Spec>;
 /** 车站的公共部分 */
 function stop(o: { id: string; anchor: string; at: Spec['at']; turn: number; title: string; name: string; west: string; east: string; rooms: Room[]; about: Record<number, string>; note: string; lit: [number, number][]; say: string }): Spec {
   const levels: Level[] = [
@@ -59,21 +58,21 @@ export const M3: Spec = stop({
   note: '起点和封锁按第 547、634 章；站的形式、深度、积水和各处布置是推测。',
 });
 
-const cx = -4600, cz = 5538;
+const cx = -3650, cz = 5149;
 export const M2: Spec = {
-  ...base, id: 'm2', anchor: 'tunnel_cannibals', at: { x: cx, z: cz, ground: [cx, cz] }, turn: turnOf(3, 4), title: '隧道部落营地', sub: '巨石城—北郊地铁线的区间', entry: [0, 0], step: [TZ, TZ], up: { 1: 1e4, 2: TZ },
+  ...base, id: 'm2', anchor: 'tunnel_cannibals', at: { x: cx, z: cz, ground: [cx, cz] }, turn: turnOf(4, 5), title: '隧道部落营地', sub: '巨石城—北郊地铁线的区间', entry: [0, 0], step: [TZ, TZ], up: { 1: 1e4, 2: TZ },
   levels: [
     { k: 1, y: YF, h: 4.4, r: 24, tag: '风机房', name: '区间风井 风机房', open: 550, on: [1, 1], dado: [.36, .4, .4, 1.2], lit: [[-1e9, 500], [550, 551], [552, 575], [600, 630]], say: '第 550 章清剿以后可以进入' },
     { k: 2, y: YT, h: 6, r: 92, tag: '隧道', name: '区间风井 底层与隧道', open: 550, on: [1, 1], dado: [0, 0, 0, 0], lit: [[-1e9, 500], [550, 551], [552, 575], [600, 630]], say: '第 550 章清剿以后可以进入' },
   ],
-  regions: [{ level: 1, x0: -VX - .5, z0: -VZ - .5, w: VX * 2 + 1, d: VZ * 2 + 1, h: 4.4, amb }, { level: 2, x0: -VX - .5, z0: -VZ - .5, w: VX * 2 + 1, d: VZ * 2 + 1, h: 6, amb }, { level: 2, x0: -86, z0: -SW, w: 86 - VX, d: SW * 2, h: 5, amb }, { level: 2, x0: VX, z0: -SW, w: 86 - VX, d: SW * 2, h: 5, amb }],
+  regions: [{ level: 1, x0: -VX - .5, z0: -VZ - .5, w: VX * 2 + 1, d: VZ * 2 + 1, h: 4.4, amb: [.055, .052, .046] }, { level: 2, x0: -VX - .5, z0: -VZ - .5, w: VX * 2 + 1, d: VZ * 2 + 1, h: 6, amb: [.055, .052, .046] }, { level: 2, x0: -86, z0: -SW, w: 86 - VX, d: SW * 2, h: 5, amb: [.055, .052, .046] }, { level: 2, x0: VX, z0: -SW, w: 86 - VX, d: SW * 2, h: 5, amb: [.055, .052, .046] }],
   within(k, x, _y, z) { return Math.abs(x) < VX && Math.abs(z) < VZ || k === 2 && Math.abs(x) < 84 && Math.abs(Math.abs(z) - TZ) < 2.6; },
   view(k) { return k === 1 ? frame(54, 46, 16, YF) : k === 2 ? frame(96, 48, 14, YT) : frame(124, 52, 14, YT + 4); },
   hole(k) { return k === 1 ? [-VX - 8, -VZ - 6, VX + 8, VZ + 6, YF - 1.3] : [-88, -19, 88, 19, YT - 1.3]; }, reach: 32, dig: { h: 90, east: 90, extra: 34, deep: 34, bed: YT - 1.3 }, under: {}, see: { 1: [2], 2: [1] },
   label: { 1: [0, -4], 2: [-40, 0] }, solids: [{ lv: 1, y0: YF - .3, y1: YF + 4.6, b: [-VX, -VZ, VX, VZ] }, { lv: 2, y0: YT - .5, y1: YF - .3, b: [-VX, -VZ, VX, VZ] }],
   rooms: {
     1: [['头人的住处', -10, -5, -9, 549], ['风机', 9, 0], ['通地面的风道', 9, -8], ['检修楼梯', -14, 8], ['配电', -9, -8, 552]],
-    2: [['窝棚', -9, -7.6, -9, 551], ['火堆', 0, 0, -9, 551], ['关人的笼子', 11, 8, -9, 551], ['垃圾堆成的路障', -22, 4.2, -9, 551], ['塌方', -70, -4.2, -9, 551], ['孵化巢', 62, 4.2, -9, 549], ['搜查的士兵', 4, 5, 550, 551], ['清理', 0, 0, 552, 599], ['电车', 34, 4.2, 600, 633], ['电车', 34, 4.2, 641], ['长过来的菌毯', 60, 0, 634, 640]],
+    2: [['窝棚', -9, -7.6, -9, 551], ['火堆', 0, 0, -9, 551], ['关人的笼子', 9.6, -9, -9, 551], ['垃圾堆成的路障', -22, 4.2, -9, 551], ['塌方', -70, -4.2, -9, 551], ['孵化巢', 62, 4.2, -9, 549], ['搜查的士兵', 4, 4, 550, 551], ['清理', 0, 0, 552, 599], ['电车', 34, 4.2, 600, 633], ['电车', 34, 4.2, 641], ['长过来的菌毯', 60, 0, 634, 640]],
   },
   about: {
     1: '两条隧道中间的通风竖井，上面是风机房。部落的头人住在这里，第 552 章起换上新风机。风井和这一层的样子是推测。',
