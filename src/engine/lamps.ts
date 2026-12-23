@@ -8,6 +8,7 @@ import type { Place } from '../scenes/city/kit.ts';
 import { SITES } from '../scenes/city/sites/index.ts';
 import { town } from '../scenes/city/town.ts';
 import { SITE } from '../scenes/city/plan.ts';
+import type { Ground } from '../../contracts/world.ts';
 
 /** 从第几章起有人住。没列出的手工场地一律不亮；公路镇第 213–1052 章是撤离后的旧址，不亮 */
 export const SINCE: Record<string, number> = { jushi: 1, shuguang: 164, park: 16, factory: 193, beite: 1, niuma: 87, brown: 1, airport: 286, yuanxi: 240 };
@@ -24,7 +25,7 @@ export function heads(s: Street): [number, number][] {
 }
 export const lampsAt = (ch: number): Lamps[] => lampsOf(SITE, places.filter(p => ch >= (SINCE[p.id] ?? Infinity)), ch, groundY);
 /** 全部城市。清泉市按上面的表，别的城市由场地自己的 lit 说明 */
-export const lampsAll = (ch: number): Lamps[] => [...lampsAt(ch), ...SITES.filter(d => d.siteKey !== SITE).flatMap(d => { const { s, y } = town(d.id); return s.lit ? lampsOf(d.siteKey, s.places.filter(p => s.lit!(p.id, ch)), ch, y) : []; })];
+export const lampsAll = (ch: number): Lamps[] => [...lampsAt(ch), ...SITES.filter(d => d.siteKey !== SITE).flatMap(d => { const { s } = town(d.id); if (!s.lit) return []; const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, y = (x: number, z: number) => { s.ground(x, z, g); for (const p of d.patches ?? []) if (x > p.bounds[0] && x < p.bounds[2] && z > p.bounds[1] && z < p.bounds[3]) p.apply(x, z, ch, g); return g.h; }; return lampsOf(d.siteKey, s.places.filter(p => s.lit!(p.id, ch)), ch, y); })];
 function lampsOf(site: string, ps: readonly Place[], ch: number, groundY: (x: number, z: number) => number): Lamps[] {
   return ps.map(p => {
     const e = p.era(ch), x = (p.b.x0 + p.b.x1) / 2, z = (p.b.z0 + p.b.z1) / 2, y = groundY(x, z), a: number[] = [], on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); let r = 0;
