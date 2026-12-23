@@ -35,9 +35,9 @@ export const EGG = { a: 150, h: 226 };
 const eggR = (v: number) => EGG.a * Math.pow(Math.max(0, 1 - v * v), .5) * (1 - .10 * v) * (1 + .12 * Math.sin(Math.PI * Math.min(1, v * 1.35)));
 /** 巨蛋里的补光灯：挂在每层林地楼板底下，照着下面一层。[环内角度, 离地高, 半径] */
 const GROW: [number, number, number][] = []; for (let k = 1; k <= 4; k++) { const R = eggR(Math.min(.95, k * 34 / EGG.h)) * .74, n = 22 - k * 3; for (let i = 0; i < n; i++) GROW.push([(i + (k & 1) * .5) / n * T, 8 + k * 34 - 5, R]); }
-export function egg(x: number, z: number, broken: number): Item & { glow: number[] } {
-  const w = lin3([1, .80, .56]), glow: number[] = []; GROW.forEach(([a, y, R], i) => { if (broken && i % 3) return; glow.push(x + Math.cos(a) * R, y, z + Math.sin(a) * R, 16, w[0], w[1], w[2]); });
-  return { x, z, r: EGG.a * 1.35, min: 0, glow, build(m, y, lod) {
+export function egg(x: number, z: number, broken: number): Item & { glow: number[]; floor: number[] } {
+  const w = lin3([1, .80, .56]), glow: number[] = [], floor: number[] = []; GROW.forEach(([a, y, R], i) => { if (broken && i % 3) return; floor.push(x + Math.cos(a) * R, y - 28.6, z + Math.sin(a) * R, 24); glow.push(x + Math.cos(a) * R, y, z + Math.sin(a) * R, 16, w[0], w[1], w[2]); });
+  return { x, z, r: EGG.a * 1.35, min: 0, glow, floor, build(m, y, lod) {
     const r = rng(1062), nu = lod > 1 ? 40 : lod ? 28 : 16, nv = lod > 1 ? 14 : lod ? 10 : 6, p = (i: number, j: number, off = 0): number[] => { const v = Math.min(.985, j / nv * .985), a = (i + (j & 1) * .5) / nu * T, R = eggR(v) + off; return [Math.cos(a) * R, 8 + v * EGG.h, Math.sin(a) * R]; };
     m.frame(x, y, z); m.aoLo = .85; m.mat('bigwall', 'concrete', mx(MC.concrete, MC.ceramic, .3), { seed: 3, wear: .4 }); m.tube(0, -4, 0, EGG.a + 14, 8, EGG.a + 9, nu * 2); m.mat('roof', 'concrete_worn', PAL.roof[1], { wear: .4 });
     // 里面：四层环形林地

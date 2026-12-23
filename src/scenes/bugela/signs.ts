@@ -7,7 +7,7 @@ import type { Item } from '../city/kit.ts';
 import { EMIT, LOOK, MAT, lin } from '../../shared/style.ts';
 
 /** 会发彩色光的构件：每盏 [x, 离地高, z, 发光面积×亮度, 红, 绿, 蓝]（颜色是线性值） */
-export type Neon = Item & { glow: number[] };
+export type Neon = Item & { glow: number[]; /** 照亮的楼层面：[x, 离地高, z, 半径] 一组 */ floor?: number[] };
 /** 建筑色是编码过的 sRGB，光要用线性值 */
 export const lin3 = (c: readonly number[]): [number, number, number] => [c[0] ** 2.2, c[1] ** 2.2, c[2] ** 2.2];
 /** 笔画字：每个字母在 4×6 的格子里，一串数字两两一组是一个点（列行），空格分开的是另一笔 */

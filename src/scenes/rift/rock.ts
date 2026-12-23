@@ -8,7 +8,7 @@ import { A0, ABYSS, GATE, TH, TW, WALL, Y0, YWALL, AB0, AB1, CITY, DEEP, LAY, RI
 export const snap = (v: number) => Math.round(v / 1024) * 1024;
 /** 塬边往里多铺的宽度：地形在崖顶往里让出的米数随远近变，这一条要盖得住 */
 const STRIP = [640, 210, 80, 44];
-const STEP = [60, 18, 6.5, 2.4], P = { x: 0, y: 0, z: 0, ao: 1 }; type Fn = (u: number, v: number) => void;
+const STEP = [60, 18, 6.5, 3], P = { x: 0, y: 0, z: 0, ao: 1 }; type Fn = (u: number, v: number) => void;
 const n3 = (x: number, y: number, z: number) => { gnoise3(x, y, z); return G.v; };
 const h1 = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** 竖向节理把岩壁切成一根根宽窄不一的岩块：块与块前后错开，缝往里凹。u 是沿崖壁的米数，w 是平均块宽 */
