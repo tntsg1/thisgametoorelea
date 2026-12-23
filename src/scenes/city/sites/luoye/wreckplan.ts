@@ -26,5 +26,7 @@ export function wreckAt(x: number, z: number, ch: number): number {
 const BX: [number, number, number, number] = [-8300, -7000, -5320, -2500];
 /** 残骸周围断掉的树、烧过的草。只改草木，不动高程 */
 export const wreckPatch: TerrainPatch = { id: 'scenes:luoye-wrecks', siteKey: SITE, bounds: BX, order: 32, changesAt: [376, 402, T.works], apply(x, z, ch, g) {
-  const d = wreckAt(x, z, ch); if (d > 38) return; const k = 1 - smooth(17, 33, d + 5 * wn(x, z, 18, 57)), old = ch >= T.works; g.veg = Math.min(g.veg, mix(g.veg, old ? .16 : .05, k)); if (!old && g.water < -1e8) { g.surf = Surf.Dirt; g.surfW = .5 * smooth(.5, 1, k); }
+  const d = wreckAt(x, z, ch); if (d > 44) return; const n = wn(x, z, 21, 57), n2 = wn(x, z, 6.5, 58), k = 1 - smooth(13, 34, d + 13 * n + 4 * n2), old = ch >= T.works; if (k <= .02) return;
+  // 林子断掉，草还在：盖上草皮，只有滑过来的那一条和几处烧过的地方翻出土
+  g.veg = Math.min(g.veg, mix(g.veg, .1, k)); if (g.water > -1e8) return; const raw = old ? 0 : 1 - smooth(3, 11, d + 6 * n + 4 * n2); if (raw > .5) { g.surf = Surf.Dirt; g.surfW = .55 * raw; } else if (k > .15) { g.surf = n2 > .25 && !old ? Surf.DryGrass : Surf.Grass; g.surfW = .62 * k; }
 } };
