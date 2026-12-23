@@ -57,7 +57,7 @@ export function card(id: string, c: CardCtx): HTMLElement {
 const VAULTS: Record<string, string> = { vault101: '101:all', camp101_ug: '101:1', v101_virtual: '101:1', vault101_virtual: '101:1', vault100: '100:all', vault100_station: '100:1', vault100_floors: '100:4', v117: '117:all', v79: '79:all', xiangling_library: '79:1', v401: '401:all' };
 const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id); return m ? m[1] ?? 'all' : VAULTS[id]; };
 /** 让整条线路都在画面里 */
-function flyRoute(w: World, id: string) { const r = ROUTES[id], x = r.p.map(q => q[0]), z = r.p.map(q => q[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...z), d = Math.max(...z); w.flyTo({ siteKey: r.site, x: (a + b) / 2, z: (c + d) / 2 + (d - c) * .1, distance: Math.max(b - a, (d - c) * 1.5) * 1.3, tilt: 18, heading: 0 }); }
+function flyRoute(w: World, id: string) { const r = ROUTES[id], x = r.p.map(q => q[0]), z = r.p.map(q => q[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...z), d = Math.max(...z), D = Math.max(b - a, (d - c) * 1.5) * 1.3; /* 右边让出卡片，下边让出坐标和时间轴 */ w.flyTo({ siteKey: r.site, x: (a + b) / 2 + D * .15, z: (c + d) / 2 + (d - c) * .1, distance: D, tilt: 18, heading: 0 }); }
 /** 飞到地点。大范围俯视，小地方斜着看。 */
 export function flyToPlace(w: World, id: string) {
   const lv = under(id); if (lv) { w.emit('open', { panel: 'vault', arg: lv }); return true; } if (id === 'dlg_energy_store' || id === 'dlg_shengdun') { w.emit('open', { panel: 'rift', arg: id === 'dlg_shengdun' ? 'shield' : 'store' }); return true; }
