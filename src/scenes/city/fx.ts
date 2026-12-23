@@ -24,19 +24,24 @@ export function sporeTree(): Puff[] {
   for (let i = 0; i < 150; i++) { const a = r() * TAU, q = r() ** .7, R = craterR(a) * (.1 + 1.95 * q), n = noise2(Math.cos(a) * R / 700, Math.sin(a) * R / 700, 92); if (n < -.25) continue; add(Math.cos(a) * R, 20 + 70 * r() + 70 * smooth(.8, 0, q), Math.sin(a) * R, 170 + 190 * r(), .2 * smooth(-.25, .3, n) * (1 - .5 * q), .1 + .15 * r(), .5); }
   return o;
 }
+/** 城区上空的低云和谷雾（264、382：巨楼钻进云层）。云底在楼腰以上，分成高低两层，成片漂着，片与片之间留空 */
+export function lowCloud(): Puff[] {
+  const r = rng(0x264), o: Puff[] = []; for (let i = 0; i < 1500 && o.length < 230; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 11500, x = Math.cos(a) * d, z = Math.sin(a) * d * .86, n = noise2(x / 2600, z / 2600, 264) + .35 * noise2(x / 900, z / 900, 265), hi = r() < .7; if (n < (hi ? .06 : .16) || Math.hypot(x, z) < 1500) continue; const k = smooth(.05, .5, n) * smooth(11500, 7500, d); if (k < .05) continue; o.push({ x, y: (hi ? 560 : 170) + 130 * noise2(x / 1900, z / 1900, 266) + r() * 60, z, r: (hi ? 520 : 380) + r() * 480, d: (hi ? .34 : .2) * k, c: .35 + r() * .6, s: r(), sway: .8 }); }
+  return o;
+}
 /** 烟柱：粒子沿风向上升、变大、变淡，循环不断 */
 export interface Plume { x: number; y: number; z: number; r: number; h: number; c: [number, number, number]; k: number }
 
 const VS = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aP;attribute vec4 aQ;uniform float uTime2,uGrow,uPlume;varying vec3 vG;varying float vY;varying vec2 vQ;varying vec4 vS;varying highp vec3 eRel;varying float vN;
+attribute vec4 aP;attribute vec4 aQ;uniform float uTime2,uGrow,uPlume,uSq;varying vec3 vG;varying float vY;varying vec2 vQ;varying vec4 vS;varying highp vec3 eRel;varying float vN;
 void main(){
  vec3 p=aP.xyz;float r=aP.w,d=aQ.x,t=uTime2;vQ=position.xy;
  if(uPlume>.5){float a=fract(t*aQ.w+aQ.z);float H=aP.w;vec3 w=vec3(.82,0.,.34);p+=vec3(0.,1.,0.)*H*(1.-exp(-a*2.2))+w*H*1.5*a*a+vec3(sin(aQ.z*40.+a*7.),0.,cos(aQ.z*57.+a*6.))*H*.05*a;r=H*(.045+.34*pow(a,.8));d=aQ.x*smoothstep(0.,.05,a)*pow(1.-a,1.6);}
  else{float s=aQ.w*r;p+=vec3(sin(t*.021+aQ.z*31.),.5*sin(t*.017+aQ.z*53.),cos(t*.019+aQ.z*47.))*s*.16;}
  r*=uGrow;vec4 mv=modelViewMatrix*vec4(p,1.);float D=-mv.z;float an=aQ.z*6.283+t*.006*(aQ.z-.5);vec2 q=position.xy;vY=p.y;float cr=smoothstep(2300.,3400.,p.y);vG=mat3(modelMatrix)*normalize(vec3(p.x*mix(3.,.55,cr),mix(120.,p.y-2700.,cr),p.z*mix(3.,.55,cr)));
- vS=vec4(d*smoothstep(r*.15,r*1.1,D),aQ.y,aQ.z,r);vN=an;mv.xy+=q*r;mv.z+=min(r*.35,D*.4);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`;
+ vS=vec4(d*smoothstep(r*.15,r*1.1,D),aQ.y,aQ.z,r);vN=an;if(uSq<1.){vec3 U=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);float e=abs(dot(normalize(mv.xyz),U));vG=mat3(modelMatrix)*vec3(0.,1.,0.);q.y*=mix(uSq,1.,e);vec2 w=normalize(U.xy+vec2(0.,1e-4));q=q.x*vec2(w.y,-w.x)+q.y*w;}mv.xy+=q*r;mv.z+=min(r*.35,D*.4);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`;
 const FS = /* glsl */`
 uniform sampler2D uPuff;uniform vec3 uColA,uColB;uniform float uTime2,uPlume;varying vec3 vG;varying float vY;varying vec2 vQ;varying vec4 vS;varying float vN;varying highp vec3 eRel;
 ${COMMON}
@@ -57,12 +62,12 @@ interface Cloud { mount: Mount; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; bas
 export class Fx {
   private list: Cloud[] = []; private tex = puffTex(); private tick = 0;
   constructor(private w: World) {}
-  private make(n: number, P: Float32Array, Q: Float32Array, plume: boolean, a: number[], b: number[], x: number, y: number, z: number, R: number, from: number, to: number) {
+  private make(n: number, P: Float32Array, Q: Float32Array, plume: boolean, a: number[], b: number[], x: number, y: number, z: number, R: number, from: number, to: number, sq = 1) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aP', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R);
-    const u: Record<string, THREE.IUniform> = { ...LU, uPuff: { value: this.tex }, uColA: { value: new THREE.Vector3(...a) }, uColB: { value: new THREE.Vector3(...b) }, uTime2: { value: 0 }, uGrow: { value: 1 }, uPlume: { value: plume ? 1 : 0 } };
+    const u: Record<string, THREE.IUniform> = { ...LU, uPuff: { value: this.tex }, uColA: { value: new THREE.Vector3(...a) }, uColB: { value: new THREE.Vector3(...b) }, uTime2: { value: 0 }, uGrow: { value: 1 }, uPlume: { value: plume ? 1 : 0 }, uSq: { value: sq } };
     const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, premultipliedAlpha: false }), mesh = new THREE.Mesh(g, mat); mesh.renderOrder = plume ? 12 : 11; mesh.castShadow = mesh.receiveShadow = false; const mount = this.w.mount(mesh, SITE, x, y, z, { radius: R, castShadow: false, minPx: 6 }); this.list.push({ mount, mesh, mat, base: plume ? undefined : P.slice(), from, to, dir: [0, 0, 0], ox: x, oy: y, oz: z, f: this.w.chapter >= from && this.w.chapter < to ? 1 : 0 });
   }
-  cloud(ps: Puff[], x: number, y: number, z: number, R: number, a: number[], b: number[], from = 1, to = 1e9) { const n = ps.length, P = new Float32Array(n * 4), Q = new Float32Array(n * 4); ps.forEach((p, i) => { P.set([p.x, p.y, p.z, p.r], i * 4); Q.set([p.d, p.c, p.s, p.sway], i * 4); }); this.make(n, P, Q, false, a, b, x, y, z, R, from, to); }
+  cloud(ps: Puff[], x: number, y: number, z: number, R: number, a: number[], b: number[], from = 1, to = 1e9, sq = 1) { const n = ps.length, P = new Float32Array(n * 4), Q = new Float32Array(n * 4); ps.forEach((p, i) => { P.set([p.x, p.y, p.z, p.r], i * 4); Q.set([p.d, p.c, p.s, p.sway], i * 4); }); this.make(n, P, Q, false, a, b, x, y, z, R, from, to, sq); }
   plumes(ps: Plume[], x: number, y: number, z: number, R: number, from = 1, to = 1e9) { const K = 26, P = new Float32Array(ps.length * K * 4), Q = new Float32Array(ps.length * K * 4), r = rng(77); ps.forEach((p, i) => { const s = r(); for (let k = 0; k < K; k++) { P.set([p.x - x, p.y - y, p.z - z, p.h], (i * K + k) * 4); Q.set([p.k, .3 + r() * .5, (k + s) / K, 1 / 46], (i * K + k) * 4); } }); this.make(ps.length * K, P, Q, true, ps[0].c.map(v => v * .7), ps[0].c, x, y, z, R, from, to); }
   update(dt: number) {
     const w = this.w, p = w.site(SITE).toLocal(w.camera.pos); this.tick++;

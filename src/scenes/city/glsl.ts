@@ -143,10 +143,10 @@ export const FRAG = /* glsl */`
   vec2 q=mg*vec2(.030,.017)+seed*.13;float n=fb(q)+.32*(vn(mg*vec2(.16,.06)+seed)-.5);float h=smoothstep(1.02-hive*1.02,1.13-hive*.98,n+.24*hive);if(K==10)h=1.;
   float f1=1.-smoothstep(4.,16.,px),f2=1.-smoothstep(.8,3.5,px),f3=1.-smoothstep(.12,.6,px);vec2 wq=mg*.045+vec2(fb(mg*.05+4.),fb(mg*.05+19.))*1.5;
   float v1=1.-smoothstep(.0,.055+px*.01,abs(vn(wq)-.5)),v2=1.-smoothstep(.0,.07,abs(vn(wq*3.1+7.)-.5)),v3=1.-smoothstep(.0,.09,abs(vn(wq*9.7+3.)-.5));float vein=mix(.16,v1,f1)+mix(.10,v2*.55,f2)+v3*.25*f3;
-  float lump=fb(mg*.35+seed),wet=vn(mg*1.9);vec3 fc=mix(FLESHD*.75,FLESH*.36+.010,clamp(.06+.62*mix(.4,lump*lump*1.6,f2)*n+.22*vein,0.,1.));fc*=.7+.6*mix(.5,wet,f3);fc=mix(fc,FLESH*.62+.028,clamp(vein-.5,0.,1.)*.6);
+  float lump=fb(mg*.35+seed),wet=vn(mg*1.9);vec3 fc=mix(FLESHD*.75,FLESH*.36+.010,clamp(.06+.62*mix(.4,lump*lump*1.6,f2)*n+.22*vein,0.,1.));fc*=.7+.6*mix(.5,wet,f3);fc=mix(fc,FLESH*1.25+.012,clamp(vein-.5,0.,1.)*.7);
   float rim=h*(1.-h)*4.;fc=mix(fc,FLESHD*.6,rim*.5);
-  fc*=1.-.35*v1*f1*(1.-v2);col=mix(col,fc,h);vec3 sR=sky(reflect(-V,N));float sF=pow(1.-clamp(dot(V,N),0.,1.),4.);cEm=mix(cEm,sR*(.012+.16*sF)*(.4+.6*wet),h);
-  cRough=mix(cRough,mix(.42,.16,f2*(.35+.65*wet)),h);cAO*=1.-.25*h*(1.-lump);vec3 bn=Tg*(vn(mg*.55+3.)-.5+(vn(mg*2.1)-.5)*.6)+Bg*(vn(mg*.55+31.)-.5+(vn(mg*2.1+20.)-.5)*.6);vec2 vg=vec2(vn(wq+vec2(.35,0.))-vn(wq-vec2(.35,0.)),vn(wq+vec2(0.,.35))-vn(wq-vec2(0.,.35)))*(1.-2.*step(.5,vn(wq)))*v1*f1;cN=normalize(mix(cN,N+(Tg*vg.x+Bg*vg.y)*1.6+bn*1.35*f3+bn*.6*f2*(1.-f3),h));glassy*=1.-h;}
+  fc*=1.-.35*v1*f1*(1.-v2);col=mix(col,fc,h);vec3 sR=sky(reflect(-V,N));float sF=pow(1.-clamp(dot(V,N),0.,1.),4.);cEm=mix(cEm,sR*(.006+.07*sF)*smoothstep(.35,.85,wet),h);
+  cRough=mix(cRough,mix(.68,.44,f2*smoothstep(.45,.85,wet)),h);cAO*=1.-.25*h*(1.-lump);vec3 bn=Tg*(vn(mg*.55+3.)-.5+(vn(mg*2.1)-.5)*.6)+Bg*(vn(mg*.55+31.)-.5+(vn(mg*2.1+20.)-.5)*.6);vec2 vg=vec2(vn(wq+vec2(.35,0.))-vn(wq-vec2(.35,0.)),vn(wq+vec2(0.,.35))-vn(wq-vec2(0.,.35)))*(1.-2.*step(.5,vn(wq)))*v1*f1;cN=normalize(mix(cN,N+(Tg*vg.x+Bg*vg.y)*.9+bn*.55*f3+bn*.4*f2*(1.-f3),h));glassy*=1.-h;}
  if(px<.06&&K!=7&&K!=12&&K!=8&&K!=13&&K!=10){float gl=glassy;cN=normalize(cN+(Tg*tn.x+Bg*tn.y)*(1.-gl)*1.0);cRough=mix(clamp(orm.g*1.05,.25,1.),cRough,gl>.5||K==5?1.:.35);cAO*=mix(1.,orm.r,.7*(1.-gl));}
  cAO=.34+.66*cAO;cEm=clamp(cEm,0.,16.);diffuseColor.rgb=clamp(col,0.,1.);
 }

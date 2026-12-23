@@ -2,17 +2,18 @@
 import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
 import { SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
+import { Horizon } from './horizon.ts';
 import { CityMaterial } from './material.ts';
 import type { Geo } from './mesh.ts';
 import { REGION_BOUNDS, SITE } from './plan.ts';
 
-const NEAR = [8200, 4400, 1300, 900, 260], FADE = .35, KEEP = 900, LAST = SIZE.length - 1;
+const NEAR = [7000, 3700, 1250, 850, 250], FADE = .35, KEEP = 900, LAST = SIZE.length - 1;
 /** 投影网格的材质：普通材质，引擎会换成统一的深度材质，不跑立面着色器 */
 const CAST = new THREE.MeshBasicMaterial();
 interface Node { shade?: THREE.Mesh; lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; mesh?: THREE.Mesh; leaf?: THREE.Mesh; mount?: Mount; ac?: AbortController; f: number; on: boolean; out: boolean; used: number; ch: number; stale?: boolean; empty?: boolean; d: number }
 const mk = (lv: number, i: number, j: number): Node => ({ lv, i, j, f: 0, on: false, out: false, used: 0, ch: -1, d: 0 });
 export class CityStream {
-  private roots: Node[] = []; private all = new Set<Node>(); private frame = 0; private mat: CityMaterial; private sv = new THREE.Vector3(); tris = 0; calls = 0; genMs: number[] = []; failed = 0;
+  private lt = SIZE.map(() => 0); private hz = new Horizon(); private hp = [1e9, 0, 0]; private roots: Node[] = []; private all = new Set<Node>(); private frame = 0; private mat: CityMaterial; private sv = new THREE.Vector3(); tris = 0; calls = 0; genMs: number[] = []; failed = 0;
   constructor(private w: World) { this.mat = new CityMaterial(w); const [x0, z0, x1, z1] = REGION_BOUNDS; for (let i = Math.floor(x0 / SIZE[0]); i * SIZE[0] < x1; i++) for (let j = Math.floor(z0 / SIZE[0]); j * SIZE[0] < z1; j++) this.roots.push(mk(0, i, j)); }
   private load(n: Node) {
     if (n.ac || n.res && !n.stale) return; const ac = n.ac = new AbortController(), ch = this.w.chapter, q: ChunkReq = { lv: n.lv, i: n.i, j: n.j, ch };
@@ -34,15 +35,16 @@ export class CityStream {
     const w = this.w, f = w.site(SITE), c = w.camera, p = f.toLocal(c.pos); this.frame++; if (Number.isNaN(p[0])) { for (const n of this.all) if (n.mount) n.mount.visible = false; return; }
     // 相机在切平面上的位置会随高度外移，换算成脚下的地面坐标
     for (const r of this.roots) this.visit(r, p[0], p[1], p[2]);
+    if (this.frame % 12 === 0 || Math.hypot(p[0] - this.hp[0], p[1] - this.hp[1], p[2] - this.hp[2]) > .4) { this.hp = [p[0], p[1], p[2]]; this.hz.begin(p[0], p[1], p[2]); for (const n of this.all) if (n.on && n.d < 2800 && n.res?.occ && n.f >= 1) this.hz.add(n.res.occ); }
     const U = f.dir(p[0], p[2]), s = w.sun, day = Math.max(0, Math.min(1, ((U[0] * s[0] + U[1] * s[1] + U[2] * s[2]) + .12) / .34)), F = c.forward, V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]]; this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.mat.update(day, this.sv, w.time);
-    const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0;
+    const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0; this.lt.fill(0);
     for (const n of this.all) { if (n.on ? n.f < 1 : n.f > 0) n.f = this.mat.ready || !n.on ? Math.max(0, Math.min(1, n.f + dt / FADE * (n.on ? 1 : -1))) : n.f; if (!n.mount) { if (this.frame - n.used > KEEP) this.drop(n); continue; } const vis = n.f > 0 && this.mat.ready; n.mount.visible = vis;
-      if (vis) { const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f; if (n.mesh) { n.mesh.material = this.mat.get(v, false, n.lv === 0); if (n.res!.cut) { const h = 2 * n.d / k; let e = 0; for (const [q, i] of n.res!.cut) { if (q < h) break; e = i; } n.mesh.geometry.setDrawRange(0, e); n.mesh.visible = e > 0; } } if (n.leaf) n.leaf.material = this.mat.get(v, true); if (n.shade) n.shade.visible = n.on || n.f > .5; if (n.mount.object.visible) for (const m of [n.mesh, n.leaf]) if (m?.visible) { this.calls++; this.tris += Math.min(m.geometry.drawRange.count, m.geometry.index!.count) / 3; } }
+      if (vis) { let hid = false; const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f; if (n.mesh) { n.mesh.material = this.mat.get(v, false, n.lv === 0); const S = SIZE[n.lv], Y = n.d > 450 ? this.hz.below(n.i * S, n.j * S, S) - n.res!.y - 14 : -Infinity; hid = n.res!.top < Y; n.mesh.visible = !hid; if (n.res!.cut) { const h = Math.max((n.lv ? 2 : 4.5) * n.d / k, Y); let e = 0; for (const [q, i] of n.res!.cut) { if (q < h) break; e = i; } n.mesh.geometry.setDrawRange(0, e); n.mesh.visible = e > 0 && !hid; } } if (n.leaf) { n.leaf.material = this.mat.get(v, true); n.leaf.visible = !hid; } if (n.shade) n.shade.visible = n.on || n.f > .5; if (n.mount.object.visible) for (const m of [n.mesh, n.leaf]) if (m?.visible) { const t = Math.min(m.geometry.drawRange.count, m.geometry.index!.count) / 3; this.calls++; this.tris += t; this.lt[n.lv] += t; } }
       else if (this.frame - n.used > KEEP) this.drop(n); }
     if (this.frame % 60 === 0) for (const r of this.roots) this.prune(r);
   }
   private prune(n: Node) { if (!n.kids) return; for (const k of n.kids) { this.prune(k); if (k.ac && this.frame - k.used > 20) { k.ac.abort(); k.ac = undefined; } } if (n.kids.every(k => this.frame - k.used > KEEP && !k.kids && k.f <= 0)) { for (const k of n.kids) this.drop(k); n.kids = undefined; } }
   setChapter(ch: number) { for (const n of this.all) if (n.res && n.res.at.some(c => (n.ch < c) !== (ch < c))) { n.stale = true; n.ac?.abort(); n.ac = undefined; } else if (n.res) n.ch = ch; }
-  stats() { const g = [...this.genMs].sort((a, b) => a - b), lv = SIZE.map(() => 0); for (const n of this.all) if (n.f > 0 && !n.empty) lv[n.lv]++; return { chunks: this.all.size, shown: lv.join('/'), calls: this.calls, tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed }; }
+  stats() { const g = [...this.genMs].sort((a, b) => a - b), lv = SIZE.map(() => 0); for (const n of this.all) if (n.f > 0 && !n.empty) lv[n.lv]++; return { chunks: this.all.size, shown: lv.join('/'), trisByLevel: this.lt.map(t => Math.round(t / 1000)).join('/'), calls: this.calls, tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed }; }
   dispose() { for (const n of [...this.all]) this.drop(n); this.mat.dispose(); }
 }
