@@ -24,10 +24,23 @@ export interface Spec {
 }
 
 const RAD = Math.PI / 180;
+/** 镜头的位置，和它看这一层时坑口的范围 */
+function pitOf(s: Spec, k: number, v: ReturnType<Spec['view']>): { x: number; y: number; z: number; B: number[] } {
+  const H = s.hole(k), E = Math.min(s.reach ?? 165, -H[4] * 1.25), h = v.d * Math.sin(v.tilt * RAD), x = v.x - Math.sin(v.heading * RAD) * h, z = v.z + Math.cos(v.heading * RAD) * h, y = v.y + v.d * Math.cos(v.tilt * RAD), o = k ? s.view(k) : { x: 0, z: 0 }, q = Math.hypot(x - o.x, z - o.z), dx = (x - o.x) / q, dz = (z - o.z) / q;
+  return { x, y, z, B: [H[0] - (-dx > .36 ? E : 0), H[1] - (-dz > .36 ? E : 0), H[2] + (dx > .36 ? E : 0), H[3] + (dz > .36 ? E : 0)] };
+}
+/** 从镜头到目标有没有山坡挡着。坑口范围以内的土都挖掉了，只查范围以外比入口高的；平地由 clear 管。ground：相对入口地面的高度 */
+export function sees(s: Spec, k: number, v: ReturnType<Spec['view']>, ground: (x: number, z: number) => number): boolean {
+  const { x, y, z, B } = pitOf(s, k, v), a = v.heading * RAD, w = v.d * .28; for (const e of [0, -w, w]) for (let i = 1; i <= 20; i++) { const t = i / 20, X = v.x + Math.cos(a) * e * (1 - t) + (x - v.x) * t, Z = v.z + Math.sin(a) * e * (1 - t) + (z - v.z) * t, Y = v.y + (y - v.y) * t; if (X > B[0] && Z > B[1] && X < B[2] && Z < B[3]) continue; const g = ground(X, Z); if (g > 3 && Y < g + (i === 20 ? 14 : 4)) return false; } return true;
+}
+/** 在山坡上时换一个看得见的角度：先试更陡的俯角，再试左右转动，改得最少的优先 */
+export function around(s: Spec, k: number, side: number, fovY: number, ground: (x: number, z: number) => number): ReturnType<Spec['view']> {
+  const v0 = s.view(k), try1 = (dt: number, dh: number) => { const q: Spec = { ...s, view: j => j === k ? { ...v0, tilt: v0.tilt - dt, heading: v0.heading + dh } : s.view(j) }, v = aimed(q, k, side, fovY); return clear(q, k, v) && sees(q, k, v, ground) ? v : undefined; };
+  const list: [number, number, number][] = []; for (let dt = 0; dt < v0.tilt - 12; dt += 6) for (const dh of [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]) list.push([dt + Math.abs(dh) * .32, dt, dh]); list.sort((a, b) => a[0] - b[0]); for (const [, dt, dh] of list) { const v = try1(dt, dh); if (v) return v; } return aimed(s, k, side, fovY);
+}
 /** 从这个机位看过去，视线会不会被土挡住：镜头在挖开的范围里，或者在地面以上、视线从坑口穿过去。挖开的范围和 view.ts 的 cut() 一致；at 是要看的点，不给就是画面中心 */
 export function clear(s: Spec, k: number, v: ReturnType<Spec['view']>, at: { x: number; z: number } = v): boolean {
-  const H = s.hole(k), E = Math.min(s.reach ?? 165, -H[4] * 1.25), h = v.d * Math.sin(v.tilt * RAD), x = v.x - Math.sin(v.heading * RAD) * h, z = v.z + Math.cos(v.heading * RAD) * h, y = v.y + v.d * Math.cos(v.tilt * RAD), o = k ? s.view(k) : { x: 0, z: 0 }, q = Math.hypot(x - o.x, z - o.z), dx = (x - o.x) / q, dz = (z - o.z) / q;
-  const B = [H[0] - (-dx > .36 ? E : 0), H[1] - (-dz > .36 ? E : 0), H[2] + (dx > .36 ? E : 0), H[3] + (dz > .36 ? E : 0)], inside = (a: number, b: number, m: number) => a > B[0] + m && b > B[1] + m && a < B[2] - m && b < B[3] - m; if (y < 4) return inside(x, z, 6); const t = -v.y / (y - v.y); return inside(at.x + (x - at.x) * t, at.z + (z - at.z) * t, 4);
+  const { x, y, z, B } = pitOf(s, k, v), inside = (a: number, b: number, m: number) => a > B[0] + m && b > B[1] + m && a < B[2] - m && b < B[3] - m; if (y < 4) return inside(x, z, 6); const t = -v.y / (y - v.y); return inside(at.x + (x - at.x) * t, at.z + (z - at.z) * t, 4);
 }
 /** 某一层的取景。side：左侧面板盖住的宽度占画面高度的几分之几；取景往左让开一半，避难所落在没被盖住的那一块正中。让多了会看到坑外的土，就少让一点 */
 export function aimed(s: Spec, k: number, side: number, fovY: number): ReturnType<Spec['view']> {

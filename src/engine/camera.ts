@@ -43,7 +43,7 @@ export class Rig {
   level() { const a = this.angles(); this.orient(a.heading, a.tilt); }
   set(v: View) { const f = this.orient; f.call(this, v.heading, v.tilt, v.dir); this.pos = add(scale(v.dir, R + v.h), this.F, -v.dist); this.level(); }
   /** 当前视角换算成以屏幕中心地面点为目标的描述；中心是天空时取前方一段距离 */
-  view(target?: V3): View { let p = target ?? this.cast(this.F); if (!p) p = add(this.pos, this.F, Math.max(20, Math.min(this.agl * 4, 2e7))); const L = len(p), dir = scale(p, 1 / L), d = sub(this.pos, p), dist = len(d), u = dir, [e, n] = eastNorth(u), t = Math.acos(Math.max(-1, Math.min(1, -dot(this.F, u)))), f = add(scale(this.F, Math.sin(t)), this.Up, Math.cos(t)); return { dir, h: L - R, dist, heading: Math.atan2(dot(f, e), dot(f, n)), tilt: t }; }
+  view(target?: V3): View { let p = target ?? this.cast(this.F); if (!p || !target && len(sub(p, this.pos)) < 1) /* 镜头在剖面坑里、低于地面时，求交会得到镜头自己，距离为 0，飞行时取对数就成了无效值 */ p = add(this.pos, this.F, Math.max(20, Math.min(this.agl * 4, 2e7))); const L = len(p), dir = scale(p, 1 / L), d = sub(this.pos, p), dist = len(d), u = dir, [e, n] = eastNorth(u), t = Math.acos(Math.max(-1, Math.min(1, -dot(this.F, u)))), f = add(scale(this.F, Math.sin(t)), this.Up, Math.cos(t)); return { dir, h: L - R, dist, heading: Math.atan2(dot(f, e), dot(f, n)), tilt: t }; }
   private turn(k: V3, t: number) { this.pos = rotate(this.pos, k, t); this.F = rotate(this.F, k, t); this.Up = rotate(this.Up, k, t); }
   /** 相机坐标里的一个方向（右、上、前）换算成：与正下方的夹角 gam，相对正前方的方位 az。只和倾角有关。 */
   private aim(a: number, b: number, c: number, tilt: number): { gam: number; az: number } { const s = Math.sin(tilt), k = Math.cos(tilt), f = b * k + c * s, u = b * s - c * k; return { gam: Math.atan2(Math.hypot(a, f), -u), az: Math.atan2(a, f) }; }
