@@ -12,7 +12,7 @@ export const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
 uniform sampler2D uSty;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT;uniform vec3 uSunV;
-const vec3 TECH=${v3(EMIT.tech)},LIFE=${v3(EMIT.life)},BIO=${v3(EMIT.bio)},FLESH=${v3(lin(MAT.flesh))},FLESHD=${v3(lin(MAT.fleshDark))},GRAPH=${v3(lin(MAT.graphite))},RUST=${v3(lin(MAT.rust))},OLIVE=${v3(lin(MAT.olive))},STRAW=${v3(lin(MAT.straw))};
+const vec3 TECH=${v3(EMIT.tech)},LIFE=${v3(EMIT.life)},FLESH=${v3(lin(MAT.flesh))},FLESHD=${v3(lin(MAT.fleshDark))},GRAPH=${v3(lin(MAT.graphite))},RUST=${v3(lin(MAT.rust))},OLIVE=${v3(lin(MAT.olive))},STRAW=${v3(lin(MAT.straw))};
 float cRough,cMetal,cAO;vec3 cN,cEm;
 float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -63,7 +63,7 @@ export const FRAG = /* glsl */`
   // 立面分格：巨楼有竖肋和水平接缝；预制板有板缝
   if(K==3){float rib=pul(q.x*.25,.0,.11,w.x*.25);col*=mix(1.,.78,rib);col*=1.-.4*pul(q.y,.0,.05,w.y)*(1.-smoothstep(.2,.8,w.y));}
   if(!sec&&S==SI_PANEL)col*=1.-.45*(1.-(1.-pul(q.x,.0,.012,w.x))*(1.-pul(q.y,.0,.014,w.y)));
-  if(mech>0.){col=mix(col,tint*.34*(.7+.5*pul(vM.y*2.,.0,.5,w.y*fh*2.)),.85);if(lit>0.)cEm+=TECH*lit*step(h1(vec3(floor(vM.x/38.),id.y,seed)),lit*1.1)*ln(fract(q.y),.44,.07,w.y)*NG*3.;}
+  if(mech>0.){col=mix(col,tint*.34*(.7+.5*pul(vM.y*2.,.0,.5,w.y*fh*2.)),.85);if(lit>0.){float wq=max(length(vec2(dx.x,dy.x))/5.,.002);cEm+=TECH*lit*step(h1(vec3(floor(vM.x/5.),id.y,seed)),lit*.22)*pul(vM.x/5.,.3,.62,wq)*pul(q.y,.36,.52,w.y)*NG*2.4;}}
   vec3 dt=vec3(dot(-V,Tg),dot(-V,Bg),max(dot(V,N),.06));dt.xy/=max(length(Tg),.2);
   float f0=K==2||K==3?.19:.05,fres=f0+(1.-f0)*pow(1.-clamp(dot(V,N),0.,1.),5.);float brkP=T4.x*clamp(wear*1.5-.1,.02,1.6);
   // 远处：平均玻璃色
@@ -78,7 +78,7 @@ export const FRAG = /* glsl */`
     vec2 ps=clamp((p-A)/(B-A),0.,.999);float nm=T2.w+1.;if(shop)nm=3.;float ix=floor(ps.x*nm);float ph=h1(vec3(id*vec2(3.,1.)+ix,seed+17.));vec2 e=min(p-A,B-p);float mx=abs(fract(ps.x*nm+.5)-.5)/nm*(B.x-A.x);float fw=sec?0.:.055;float fr=sec?0.:max(1.-smoothstep(fw,fw+w.x*bay+.005,min(e.x,e.y)),nm>1.5?1.-smoothstep(fw*.5,fw*.5+w.x*bay+.005,mx):0.);if(K==1&&T2.w>.5&&!shop){float tr=abs(ps.y-.68)*(B.y-A.y);fr=max(fr,1.-smoothstep(.025,.03+w.y*fh,tr));}
     bool bro=sec||ph<brkP;
     // 室内盒子
-    float D=sec?T1.w:3.6+3.*cell;vec3 ro3=vec3(p,0.);vec2 lo=vec2(0.,sec?.02*fh:.0),hi=vec2(bay,fh*(sec?.9:.94));vec2 tt=vec2(dt.x>0.?hi.x-p.x:p.x-lo.x,dt.y>0.?hi.y-p.y:p.y-lo.y)/max(abs(dt.xy),1e-4);float tz=D/dt.z,t=min(min(tt.x,tt.y),tz);vec3 H=vec3(p+dt.xy*t,dt.z*t);vec3 rc=mix(vec3(.42,.40,.37),mix(vec3(.38,.42,.40),vec3(.46,.42,.36),h1(vec3(id,seed+5.))),.7);
+    float D=sec?T1.w:3.6+3.*cell;vec3 ro3=vec3(p,0.);vec2 lo=vec2(0.,sec?.02*fh:.0),hi=vec2(bay,fh*(sec?.9:.94));vec2 tt=vec2(dt.x>0.?hi.x-p.x:p.x-lo.x,dt.y>0.?hi.y-p.y:p.y-lo.y)/max(abs(dt.xy),1e-4);float tz=D/dt.z,t=max(min(min(tt.x,tt.y),tz),0.);vec3 H=vec3(p+dt.xy*t,dt.z*t);vec3 rc=mix(vec3(.42,.40,.37),mix(vec3(.38,.42,.40),vec3(.46,.42,.36),h1(vec3(id,seed+5.))),.7);
     float fall=exp(-H.z*(sec?.26:.42));vec3 ic=rc*(t==tz?.8:(t==tt.x?.62:(dt.y>0.?.85:.42+.3*vn(H.xz*2.))));if(t==tz){float dr=step(abs(H.x-bay*(.25+.5*cell)),.5)*step(H.y,2.1);ic*=1.-.8*dr;}ic*=.10+.72*fall;ic*=.75+.4*vn(H.xy*1.3+seed);if(sec){ic*=mix(1.,.6,vn(H.xz*.8));}
     vec3 il=lampC*on*(1.-.45*H.z/D)*(K==1?.34:.16)*(sec?0.:1.);
     float cu=step(ph,T4.z*.9)*(sec||shop?0.:1.);float cw=ps.x<.5?ps.x:1.-ps.x;float cv=cu*step(cw,.16+.34*fract(ph*37.));vec3 cc=mix(vec3(.55,.52,.46),mix(vec3(.4,.45,.5),vec3(.5,.35,.28),fract(ph*91.)),.5)*(.6+.4*sin(p.x*42.+ph*20.)*.5)*(1.-wear*.4);
@@ -123,7 +123,7 @@ export const FRAG = /* glsl */`
  else if(K==13){float e=lit*4.*NG;if(green>.5){float bl=fract(uCityT*.55+seed*.37);e*=smoothstep(0.,.08,bl)*(1.-smoothstep(.3,.5,bl))*1.4+.06;}col=GRAPH;cEm+=vT.rgb*e;cRough=.4;}
  else if(K==0&&T4.w>3.5){ // 磁轨翼缘：上下两条导轨槽，中间一条灯带，分段熄灭
   float wy=max(length(vec2(dx.y,dy.y)),.004),wx=max(length(vec2(dx.x,dy.x)),.01);col*=1.-.55*ln(vM.y,.7,.16,wy)-.55*ln(vM.y,3.3,.16,wy);float slot=ln(vM.y,1.98,.52,wy);col=mix(col,GRAPH*.5,slot*.9);col*=1.-.35*pul(vM.x/6.,.0,.02,wx/6.);
-  float on=step(h1(vec3(floor(vM.x/24.),floor(vO.y/3.),seed)),lit*1.15)*step(.01,lit);cEm+=TECH*on*ln(vM.y,1.98,.24,wy)*(2.2+1.2*lit)*NG;cRough=.5;}
+  float on=step(h1(vec3(floor(vM.x/12.),floor(vO.y/3.),seed)),lit*.55)*step(.01,lit);cEm+=TECH*on*pul(vM.x/12.,.46,.54,wx/12.)*ln(vM.y,1.98,.3,wy)*3.2*NG;cRough=.5;}
  else if(K==0&&T4.w>1.5){ // 合金件与装甲板：错缝板块、检修口、边缘磨亮
   bool ar=T4.w>2.5;vec2 q=vM/vec2(T0.z,T0.y);q.x+=.5*mod(floor(q.y),2.);float w=max(px/T0.y,.002);vec2 id=floor(q);float hh=h1(vec3(id,seed));float j=max(pul(q.x,.0,.016,w),pul(q.y,.0,.02,w));col*=.84+.3*hh;if(ar&&hh>.45){float k=pul(q.x,.5,.514,w)*step(.72,hh)+pul(q.y,.34,.354,w)*step(hh,.72);j=max(j,k);}col*=1.-.62*clamp(j,0.,1.);
   float ed=pul(q.x,.018,.034,w)+pul(q.y,.022,.04,w);col*=1.+.5*clamp(ed,0.,1.)*(1.-smoothstep(.05,.3,px));if(ar){vec2 c=abs(fract(q)-vec2(.76,.62));float v=step(max(c.x*T0.z,c.y*T0.y*1.6),1.5)*step(.6,hh)*step(hh,.8);col=mix(col,GRAPH*(.5+.8*pul(vM.y*2.2,.0,.5,px*2.2)),v*.85*(1.-smoothstep(.3,1.2,px)));}
@@ -137,7 +137,7 @@ export const FRAG = /* glsl */`
   if(green>.02&&K==6){float g=smoothstep(.66-green*.4,.80-green*.34,fb(vO.xz*.19+seed));col=mix(col,vec3(.060,.082,.030)*(.6+.8*vn(vO.xz*3.)),g*.9);cRough=mix(cRough,.92,g);}
   col*=1.-.7*soot*smoothstep(.35,.75,fb(mg*.06+seed*5.));
  }
- // ── 菌毯：肉膜从楼脚往上包，边缘成舌状；膜上有隆起的脉络，脉络里猩红光缓慢搏动。远处滤成平均色，夜里连成一片暗红
+ // ── 菌毯：肉膜从楼脚往上包，边缘成舌状；膜上有隆起的脉络。它不发光（style.md），靠暗酒红、深褐和湿润反光辨认
  if(K==10)hive=1.;else if(wall>.3)hive=clamp(hive*1.55-max(vM.y,0.)/(120.+620.*hive)*.62,0.,1.);
  if(hive>.02&&K!=13&&K!=7&&K!=12){
   vec2 q=mg*vec2(.030,.017)+seed*.13;float n=fb(q)+.32*(vn(mg*vec2(.16,.06)+seed)-.5);float h=smoothstep(1.02-hive*1.02,1.13-hive*.98,n+.24*hive);if(K==10)h=1.;
@@ -145,9 +145,9 @@ export const FRAG = /* glsl */`
   float v1=1.-smoothstep(.0,.055+px*.01,abs(vn(wq)-.5)),v2=1.-smoothstep(.0,.07,abs(vn(wq*3.1+7.)-.5)),v3=1.-smoothstep(.0,.09,abs(vn(wq*9.7+3.)-.5));float vein=mix(.16,v1,f1)+mix(.10,v2*.55,f2)+v3*.25*f3;
   float lump=fb(mg*.35+seed),wet=vn(mg*1.9);vec3 fc=mix(FLESHD*.75,FLESH*.36+.010,clamp(.06+.62*mix(.4,lump*lump*1.6,f2)*n+.22*vein,0.,1.));fc*=.7+.6*mix(.5,wet,f3);fc=mix(fc,FLESH*.62+.028,clamp(vein-.5,0.,1.)*.6);
   float rim=h*(1.-h)*4.;fc=mix(fc,FLESHD*.6,rim*.5);
-  float pu=.55+.45*sin(uCityT*.9-vM.y*.012+seed*.7+mg.x*.02),gl=(mix(.045,.012,f1)+pow(clamp(vein-.12*f1,0.,1.4),2.6)*1.2)*pu*(.3+.7*hive);col=mix(col,fc,h);cEm=mix(cEm,BIO*gl*mix(.045,.05,uDay),h);
-  cRough=mix(cRough,mix(.46,.26,f3*wet),h);cAO*=1.-.25*h*(1.-lump);vec3 bn=Tg*(vn(mg*.55+3.)-.5+(vn(mg*2.1)-.5)*.6)+Bg*(vn(mg*.55+31.)-.5+(vn(mg*2.1+20.)-.5)*.6);cN=normalize(mix(cN,N+bn*1.35*f3+bn*.5*f2*(1.-f3),h));glassy*=1.-h;}
+  fc*=1.-.35*v1*f1*(1.-v2);col=mix(col,fc,h);cEm*=1.-h;
+  cRough=mix(cRough,mix(.42,.16,f2*(.35+.65*wet)),h);cAO*=1.-.25*h*(1.-lump);vec3 bn=Tg*(vn(mg*.55+3.)-.5+(vn(mg*2.1)-.5)*.6)+Bg*(vn(mg*.55+31.)-.5+(vn(mg*2.1+20.)-.5)*.6);vec2 vg=vec2(vn(wq+vec2(.35,0.))-vn(wq-vec2(.35,0.)),vn(wq+vec2(0.,.35))-vn(wq-vec2(0.,.35)))*(1.-2.*step(.5,vn(wq)))*v1*f1;cN=normalize(mix(cN,N+(Tg*vg.x+Bg*vg.y)*1.6+bn*1.35*f3+bn*.6*f2*(1.-f3),h));glassy*=1.-h;}
  if(px<.06&&K!=7&&K!=12&&K!=8&&K!=13&&K!=10){float gl=glassy;cN=normalize(cN+(Tg*tn.x+Bg*tn.y)*(1.-gl)*1.0);cRough=mix(clamp(orm.g*1.05,.25,1.),cRough,gl>.5||K==5?1.:.35);cAO*=mix(1.,orm.r,.7*(1.-gl));}
- cAO=.34+.66*cAO;diffuseColor.rgb=clamp(col,0.,1.);
+ cAO=.34+.66*cAO;cEm=clamp(cEm,0.,16.);diffuseColor.rgb=clamp(col,0.,1.);
 }
 `;

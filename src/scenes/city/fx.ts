@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
 import { LU } from '../../engine/lighting.ts';
 import { COMMON } from '../../engine/shared.ts';
-import { EMIT } from '../../shared/style.ts';
 import { rng, noise2, smooth } from '../../shared/noise.ts';
 import { CENTER, SITE } from './plan.ts';
 import { PIT, craterR } from './terrain.ts';
@@ -39,14 +38,14 @@ void main(){
  r*=uGrow;vec4 mv=modelViewMatrix*vec4(p,1.);float D=-mv.z;float an=aQ.z*6.283+t*.006*(aQ.z-.5);vec2 q=position.xy;vY=p.y;float cr=smoothstep(2300.,3400.,p.y);vG=mat3(modelMatrix)*normalize(vec3(p.x*mix(3.,.55,cr),mix(120.,p.y-2700.,cr),p.z*mix(3.,.55,cr)));
  vS=vec4(d*smoothstep(r*.15,r*1.1,D),aQ.y,aQ.z,r);vN=an;mv.xy+=q*r;mv.z+=min(r*.35,D*.4);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`;
 const FS = /* glsl */`
-uniform sampler2D uPuff;uniform vec3 uColA,uColB;uniform float uTime2,uPlume,uBio;varying vec3 vG;varying float vY;varying vec2 vQ;varying vec4 vS;varying float vN;varying highp vec3 eRel;
+uniform sampler2D uPuff;uniform vec3 uColA,uColB;uniform float uTime2,uPlume;varying vec3 vG;varying float vY;varying vec2 vQ;varying vec4 vS;varying float vN;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
 void main(){
  float l=dot(vQ,vQ);if(l>1.)discard;mat2 R=mat2(cos(vN),sin(vN),-sin(vN),cos(vN));vec4 t=texture2D(uPuff,(R*vQ)*.5+.5);float a=uPlume>.5?t.a*vS.x*smoothstep(1.,.45,l):mix(.55,1.,t.a)*(.45+.55*t.b)*vS.x*pow(max(1.-l,0.),1.35);if(a<.004)discard;
  vec3 nv=normalize(vec3(vQ*.9+(t.rg-.5)*1.5*R,.75));vec3 N=normalize(nv*mat3(viewMatrix));if(uPlume<.5)N=normalize(mix(N,normalize(vG),.68));vec3 alb=mix(uColA,uColB,vS.y);
  vec3 up=normalize(eRel+uCam),V=-normalize(eRel);Sky s=skyAt(eRel,up);float w=dot(N,uSun)*.42+.5,back=pow(max(0.,dot(-V,uSun)),6.);
- vec3 c=alb/PI*(s.sun*(w*w*(.35+.75*vS.y)+back*.7*(1.-a))+s.sky*(.45+.4*vS.y+.25*N.y)+s.moon*w)*mix(.72,1.12,t.b);if(uPlume<.5){c*=.62+.38*smoothstep(-.75,.6,dot(normalize(vG),up));c+=vec3(${EMIT.bio.join(',')})*uBio*(exp(-max(vY,0.)/520.)+.10*exp(-max(vY,0.)/2600.))*(.5+.5*t.b)*mix(.035,.13,nightF(up));}c=air(c,eRel);
+ vec3 c=alb/PI*(s.sun*(w*w*(.35+.75*vS.y)+back*.7*(1.-a))+s.sky*(.45+.4*vS.y+.25*N.y)+s.moon*w)*mix(.72,1.12,t.b);if(uPlume<.5){c*=.62+.38*smoothstep(-.75,.6,dot(normalize(vG),up));}c=air(c,eRel);
  gl_FragColor=vec4(c,a);}`;
 
 /** 灰度噪声团：rg 法线、b 明暗、a 密度。128 见方，生成约 6 毫秒，放在空闲时做 */
@@ -60,7 +59,7 @@ export class Fx {
   constructor(private w: World) {}
   private make(n: number, P: Float32Array, Q: Float32Array, plume: boolean, a: number[], b: number[], x: number, y: number, z: number, R: number, from: number, to: number) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aP', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R);
-    const u: Record<string, THREE.IUniform> = { ...LU, uPuff: { value: this.tex }, uColA: { value: new THREE.Vector3(...a) }, uColB: { value: new THREE.Vector3(...b) }, uTime2: { value: 0 }, uGrow: { value: 1 }, uBio: { value: .16 }, uPlume: { value: plume ? 1 : 0 } };
+    const u: Record<string, THREE.IUniform> = { ...LU, uPuff: { value: this.tex }, uColA: { value: new THREE.Vector3(...a) }, uColB: { value: new THREE.Vector3(...b) }, uTime2: { value: 0 }, uGrow: { value: 1 }, uPlume: { value: plume ? 1 : 0 } };
     const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, premultipliedAlpha: false }), mesh = new THREE.Mesh(g, mat); mesh.renderOrder = plume ? 12 : 11; mesh.castShadow = mesh.receiveShadow = false; const mount = this.w.mount(mesh, SITE, x, y, z, { radius: R, castShadow: false, minPx: 6 }); this.list.push({ mount, mesh, mat, base: plume ? undefined : P.slice(), from, to, dir: [0, 0, 0], ox: x, oy: y, oz: z, f: this.w.chapter >= from && this.w.chapter < to ? 1 : 0 });
   }
   cloud(ps: Puff[], x: number, y: number, z: number, R: number, a: number[], b: number[], from = 1, to = 1e9) { const n = ps.length, P = new Float32Array(n * 4), Q = new Float32Array(n * 4); ps.forEach((p, i) => { P.set([p.x, p.y, p.z, p.r], i * 4); Q.set([p.d, p.c, p.s, p.sway], i * 4); }); this.make(n, P, Q, false, a, b, x, y, z, R, from, to); }
