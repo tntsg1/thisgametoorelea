@@ -3,11 +3,11 @@
 import { place, type Place } from '../../kit.ts';
 import { M } from '../../city.ts';
 import { cheval } from '../../home/kit.ts';
-import { Occ, booth, crate, crater, fire, jersey, junk, oil, pile, razor, rubble, ruin, sandbags, tent, trees, truck, lattice } from '../../north/kit.ts';
+import { Occ, booth, crate, crater, fire, jersey, junk, oil, pile, razor, rubble, ruin, sandbags, tent, truck, lattice } from '../../north/kit.ts';
 import { car } from '../../roads.ts';
 
 import { shine } from '../xizhou/lib.ts';
-import { MC, Site, T, claw, ditch, hole, sod, ivy, jig, lane, mix, mx, noise2, overgrown, patchWall, rng, rowsAlong, toLine, trolley, type Era, type P, type RGB, bushes, people } from './lib.ts';
+import { MC, Site, T, claw, ditch, hole, sod, ivy, jig, lane, mix, mx, noise2, overgrown, patchWall, rng, rowsAlong, toLine, trolley, type Era, type P, type RGB, bushes, people, trees } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { attacker, chain, holed, ifv, mg, slabs, wing } from './wreck.ts';
 

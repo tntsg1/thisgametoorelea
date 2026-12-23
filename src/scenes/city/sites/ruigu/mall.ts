@@ -5,10 +5,10 @@ import { hanzi } from '../../hanzi.ts';
 import { place, type Place } from '../../kit.ts';
 import { M } from '../../city.ts';
 import { planter } from '../../home/kit.ts';
-import { Occ, container, crate, crater, drum, face, junk, lampPost, pile, rubble, trees } from '../../north/kit.ts';
+import { Occ, container, crate, crater, drum, face, junk, lampPost, pile, rubble } from '../../north/kit.ts';
 import { car, shrub } from '../../roads.ts';
 import { Marks } from '../xizhou/lib.ts';
-import { MC, Pen, Site, T, W, front, ivy, jig, mx, noise2, rng, roofBits, roofSkin, trolley, type Era, type P, type RGB, bushes } from './lib.ts';
+import { MC, Pen, Site, T, W, front, ivy, jig, mx, noise2, rng, roofBits, roofSkin, trolley, type Era, type P, type RGB, bushes, trees } from './lib.ts';
 import { lotOf } from './plan.ts';
 
 /** 楼的半长、半宽、中心；各层楼面；天井半径、穹顶半径和矢高 */

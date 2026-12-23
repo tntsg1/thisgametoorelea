@@ -80,6 +80,12 @@ export const LINES: Line[] = [
 const F = site(SITE), near = links().filter(l => l.kind !== 'power').map(l => { const p: P[] = []; for (let i = 0; i < l.n; i++) { if (Math.abs(l.lon[i] - 108.02) > .14 || Math.abs(l.lat[i] - 32.87) > .12) continue; const [x, z] = F.fromLL(l.lon[i], l.lat[i]); if (x > -8000 && x < 9000 && z > -8000 && z < 11000) p.push([x, z]); } return { id: l.id, kind: l.kind, hw: l.hw, p }; }).filter(q => q.p.length > 1);
 /** 铁路、绕城路、417 号公路由 src/scenes/land 画。这里只让开 */
 export const LINKS = near;
+/** 铁路和城里大街的平交道口（517）：a 是钢轨走向，w 是路的走向，hw 路面半宽，y 是道床顶面。街面在这里顺着接到轨面（terrain.ts），道口的设施在 rail.ts */
+export interface Xing { id: string; x: number; z: number; y: number; a: number; w: number; hw: number }
+export const XING: Xing[] = (() => {
+  const o: Xing[] = [], l = links().find(q => q.id === 'rail_w'); if (!l) return o; const R: number[][] = []; for (let i = 0; i < l.n; i++) { if (Math.abs(l.lon[i] - 108.02) > .1 || Math.abs(l.lat[i] - 32.87) > .1) continue; const [x, z] = F.fromLL(l.lon[i], l.lat[i]); R.push([x, z, l.y[i]]); }
+  for (const s of LINES) { if (!['shengdao', 'dongsan', 'e1', 'e4', 'e6', 'xiangling', 'dongyi', 'nanyi', 'q3'].includes(s.id)) continue; for (let i = 0; i + 1 < s.pts.length; i++) for (let k = 0; k + 1 < R.length; k++) { const [a, c] = [s.pts[i], s.pts[i + 1]], p = R[k], q = R[k + 1], ux = c[0] - a[0], uz = c[1] - a[1], vx = q[0] - p[0], vz = q[1] - p[1], D = ux * vz - uz * vx; if (Math.abs(D) < 1e-6) continue; const t = ((p[0] - a[0]) * vz - (p[1] - a[1]) * vx) / D, u = ((p[0] - a[0]) * uz - (p[1] - a[1]) * ux) / D; if (t < 0 || t > 1 || u < 0 || u >= 1) continue; o.push({ id: s.id, x: a[0] + ux * t, z: a[1] + uz * t, y: p[2] + (q[2] - p[2]) * u + .5, a: Math.atan2(vz, vx), w: Math.atan2(uz, ux), hw: s.hw }); } } return o;
+})();
 const lane = near.map(q => ({ ...q, path: new Path([q.p], 160) }));
 /** 离走廊边多远（米），负数在里面 */
 export const linkAt = (x: number, z: number, only?: string) => { let d = 1e4; for (const q of lane) { if (only && q.kind !== only) continue; const n = q.path.near(x, z); if (n) d = Math.min(d, n.d - q.hw); } return d; };

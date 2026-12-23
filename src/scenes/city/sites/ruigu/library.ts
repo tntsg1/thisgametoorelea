@@ -6,11 +6,11 @@
 import { hanzi } from '../../hanzi.ts';
 import { place, type Place } from '../../kit.ts';
 import { plot, stall } from '../../life.ts';
-import { container, crate, crater, fire, junk, lampPost, laundry, oil, pile, rubble, sandbags, tent, trees, truck, ruin, Occ, booth } from '../../north/kit.ts';
+import { container, crate, crater, fire, junk, lampPost, laundry, oil, pile, rubble, sandbags, tent, truck, ruin, Occ, booth } from '../../north/kit.ts';
 import { car, shrub } from '../../roads.ts';
 import { Marks, floodMast, shine } from '../xizhou/lib.ts';
 import { M } from '../../city.ts';
-import { MC, Pen, Site, T, W, claw, front, hovel, ivy, jig, mx, noise2, patchWall, rng, roofBits, roofSkin, shelf, trolley, truss, type Era, type P, type RGB, bushes, people } from './lib.ts';
+import { MC, Pen, Site, T, W, claw, front, hovel, ivy, jig, mx, noise2, patchWall, rng, roofBits, roofSkin, shelf, trolley, truss, type Era, type P, type RGB, bushes, people, trees } from './lib.ts';
 import { LIFT, TURN, lotOf } from './plan.ts';
 
 /** 外墙的四边、一翼的进深、走廊宽、各层楼面（离平场地面） */

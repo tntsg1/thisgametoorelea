@@ -2,11 +2,11 @@
 // 驿站在 375 章被撞倒一片帐篷，382 章居民被赶走、带不走的东西烧掉；聚居地也在那几天清空。第 630 章只剩空地、碎布、坏木箱、烧痕、填死的井。
 import { place, type Place } from '../../kit.ts';
 import { stall } from '../../life.ts';
-import { Occ, boom, booth, cabin, container, crate, face, fence, fire, flag, hides, jersey, laundry, log, logGate, oil, palisade, pile, sandbags, stump, tent, tower, trees, truck, wheel, well, woodpile } from '../../north/kit.ts';
+import { Occ, boom, booth, cabin, container, crate, face, fence, fire, flag, hides, jersey, laundry, log, logGate, oil, palisade, pile, sandbags, stump, tent, tower, truck, wheel, well, woodpile } from '../../north/kit.ts';
 import { shrub } from '../../roads.ts';
 import { shine } from '../xizhou/lib.ts';
 import { cottage, relics, wreckHouse } from './cottage.ts';
-import { MC, Site, T, bushes, hovel, jig, mix, mx, noise2, rng, toLine, type Era, type P, type Pen, type RGB, people } from './lib.ts';
+import { MC, Site, T, bushes, hovel, jig, mix, mx, noise2, rng, toLine, type Era, type P, type Pen, type RGB, people, trees } from './lib.ts';
 import { LINES, lotOf } from './plan.ts';
 
 const open = (id: string, e: Era) => { const L = lotOf(id); return { L, S: new Site(e, [L.x, L.z], L.r) }; };
