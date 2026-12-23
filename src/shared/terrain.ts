@@ -74,6 +74,9 @@ function stripes(x: number, y: number, z: number, sx: number, sy: number, sz: nu
 }
 
 const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7; // PWN：省级高程已经包含的山体噪声比例；后两个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
+/** 省级高程的范围，与 world/province.ts 的 BOX 一致。省内取样位置的扭曲是外面的 WARP_IN 倍，场景里复制了扭曲算法的地方（西洲的 river.ts）也用它 */
+export const PV = { lon0: 103.2, lon1: 114.7, lat0: 29.1, lat1: 45.7 }, WARP_IN = .5;
+const inside = (p: typeof PV, lon: number, lat: number): number => smooth(.03, .4, Math.min(lon - p.lon0, p.lon1 - lon, lat - p.lat0, p.lat1 - lat));
 /** 黄土高原的程度 0..1：沟壑更深更密，土质松软。范围与 world/province.ts 的 loess 一致，这里少一层扰动 */
 export const loess = (lon: number, lat: number): number => smooth(34.8, 35.3, lat) * (1 - smooth(38.3 + (lon - 109) * .35, 39.3 + (lon - 109) * .35, lat)) * smooth(103.3, 104.5, lon) * (1 - smooth(111.5, 112.7, lon));
 /** 比周围一公里半高多少，由省级高程算出，存成一半分辨率 */
@@ -98,10 +101,9 @@ export class Terrain {
   /** 以 dir 为中心、ang 弧度范围内会起作用的 patch */
   near(dir: ArrayLike<number>, ang: number): Placed[] { return this.placed.length ? this.placed.filter(q => { const d = q.dir[0] * dir[0] + q.dir[1] * dir[1] + q.dir[2] * dir[2]; return d > Math.cos(Math.min(3.1, q.ang + ang)); }) : NONE; }
   /** 高程原图（未加细节），结果写进 B；pw 是省级高程占的比例 */
-  private inside(lon: number, lat: number): number { const p = this.pv!; return smooth(.03, .4, Math.min(lon - p.lon0, p.lon1 - lon, lat - p.lat0, p.lat1 - lat)); }
   private base(lon: number, lat: number): void {
     const p = this.pv; this.pw = 0; if (p) {
-      const w = this.inside(lon, lat); if (w >= 1) { sampleFull(p, lon, lat); this.pw = 1; return; }
+      const w = inside(p, lon, lat); if (w >= 1) { sampleFull(p, lon, lat); this.pw = 1; return; }
       if (w > 0) { this.wide(lon, lat); const h = B.h, x = B.e, n = B.n, r = B.r; sampleFull(p, lon, lat); B.h = h + (B.h - h) * w; B.e = x + (B.e - x) * w; B.n = n + (B.n - n) * w; B.r = r + (B.r - r) * w; B.c *= w; this.pw = w; return; }
     }
     this.wide(lon, lat);
@@ -120,7 +122,7 @@ export class Terrain {
   sample(dir: ArrayLike<number>, chapter: number, sel: Placed[], g: GroundX, detail = 4): GroundX {
     const X = dir[0], Y = dir[1], Z = dir[2], px = X * R, py = Y * R, pz = Z * R; let wx = 0, wy = 0, wz = 0;
     // 1 扭曲取样位置：两公里一格的海岸线和山谷因此有自然的曲折。省级高程自己有曲折，扭曲减半，否则局部会拉伸到近三倍，坡度也放大
-    const wk = this.pv ? 1 - .5 * this.inside(Math.atan2(X, Z) / D2R, Math.asin(Y < -1 ? -1 : Y > 1 ? 1 : Y) / D2R) : 1;
+    const wk = 1 - (1 - WARP_IN) * inside(PV, Math.atan2(X, Z) / D2R, Math.asin(Y < -1 ? -1 : Y > 1 ? 1 : Y) / D2R);
     for (let i = 0, wl = 5200, a = 520 * wk; i < 3; i++, wl *= .29, a *= .3) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k + 31.7, py * k + 11.3, pz * k - 7.9); a *= f; wx += G.x * a; wy += G.y * a; wz += G.z * a; a /= f; }
     const qx = X + wx / R, qy = Y + wy / R, qz = Z + wz / R, ql = Math.sqrt(qx * qx + qy * qy + qz * qz), sl = qy / ql;
     const lon = Math.atan2(qx, qz) / D2R, lat = Math.asin(sl < -1 ? -1 : sl > 1 ? 1 : sl) / D2R; this.base(lon, lat); const pw = this.pw, bc = pw > 0 ? B.c : 0, soil = pw > 0 ? loess(lon, lat) * pw : 0;

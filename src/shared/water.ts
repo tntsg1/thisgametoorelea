@@ -28,6 +28,8 @@ export async function decodeStreams(buf: ArrayBuffer): Promise<Streams> {
 /** 平滑后的河道，每点 ST 个数：x、y、z（米，地球半径上）、水位、半宽、沿河距离、河漫滩宽；off 是每条河的起点序号。fine 之后的河来自精细河网，用细格子登记（CSR） */
 export interface RiverData { p: Float32Array; off: Int32Array; fine: number; grid?: { lon0: number; lat0: number; w: number; h: number; start: Int32Array; list: Int32Array } }
 /** RiverData.p 每点的个数 */ export const ST = 7;
+/** 半宽（米）：t 是沿河的位置 0–1。天水另定：西洲附近主河道至少 1.5 公里宽，比支流宽（405、415） */
+export const halfOf = (r: { id: string; width: number; even?: boolean }, t: number): number => r.id === 'tianshui' ? 780 + 320 * Math.min(1, t * 1.6) : HALF[Math.max(1, Math.min(4, r.width))] * (r.even ? 1 : .28 + .72 * Math.min(1, t * 2.2));
 const HALF = [0, 90, 170, 320, 560], CELL = 10, PAD = .034, FC = 40; // 半宽（米）按 1–4 级；格子 0.1°；登记时外扩约 3.8 公里；精细河网每度 40 格
 const dirOf = (lon: number, lat: number, o: Float64Array, i: number) => { const a = lon * D2R, b = lat * D2R, c = Math.cos(b); o[i] = Math.sin(a) * c * R; o[i + 1] = Math.sin(b) * R; o[i + 2] = Math.cos(a) * c * R; };
 /** 精细河道影响两岸的最远距离（离水边，米） */
@@ -43,8 +45,8 @@ export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) 
     const lv: number[] = []; let run = 1e9;
     for (const [i, p] of q.entries()) { const k = 1 / Math.max(.2, Math.cos(p[1] * D2R)), v = r.lv?.[i]; if (v != null) { lv.push(v); run = Math.min(run, v); continue; } let m = height(p[0], p[1]); for (let a = 0; a < 6; a++) m = Math.min(m, height(p[0] + Math.sin(a) * .013 * k, p[1] + Math.cos(a) * .013)); run = Math.min(run, m); lv.push(Math.max(run, m - 260)); }
     for (let k = 0; k < 4; k++) for (let i = 1, a = lv[0]; i < lv.length - 1; i++) { const b = lv[i]; lv[i] = b * .5 + (a + lv[i + 1]) * .25; a = b; }
-    const n = q.length, W = HALF[Math.max(1, Math.min(4, r.width))]; let s = 0;
-    for (let i = 0; i < n; i++) { const p = q[i], sea = seaLevel(p[0], p[1]), t = i / (n - 1); dirOf(p[0], p[1], v, 0); if (i) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); if (inside(p[0], p[1])) { end(); continue; } out.push(v[0], v[1], v[2], Math.max(sea <= DRY ? -1e4 : sea + .05, lv[i] - 1.5), W * (r.even ? 1 : .28 + .72 * Math.min(1, t * 2.2)), s, 0); }
+    const n = q.length; let s = 0;
+    for (let i = 0; i < n; i++) { const p = q[i], sea = seaLevel(p[0], p[1]), t = i / (n - 1); dirOf(p[0], p[1], v, 0); if (i) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); if (inside(p[0], p[1])) { end(); continue; } out.push(v[0], v[1], v[2], Math.max(sea <= DRY ? -1e4 : sea + .05, lv[i] - 1.5), halfOf(r, t), s, 0); }
     end();
   }
   const fine = off.length - 1; if (!st) return { p: new Float32Array(out), off: new Int32Array(off), fine };

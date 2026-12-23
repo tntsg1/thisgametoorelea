@@ -42,15 +42,20 @@ vec4 tileA(){vec4 a=texture(tA,vec3(mapUV(vUV),vL.x));if(vM>0.)a=mix(a,texture(t
 vec4 ov1(vec4 f,vec2 u){if(f.x<0.)return vec4(0);return texture(tOv,vec3((${GUT}.+(u*f.y+f.zw)*${OVL - 2 * GUT}.)/${OVL}.,f.x));}
 vec4 overlay(){vec4 c=ov1(vF,vUV);if(vM>0.)c=mix(c,ov1(vG,vUV),vM);return c;}
 `;
+/** 高清底图的拼法（像素）：上面是东亚 1 角分一格，从 py 行起是河谷行省 15 角秒一格 */
+export const CHI = { w: 4200, h: 3360, H: 7376, py: 3376, pw: 2760, ph: 3984 };
 export const BASE_FS = /* glsl */`
-uniform sampler2D tCLo,tCHi,tN;uniform vec4 uHiB;uniform float uHasHi;
+uniform sampler2D tCLo,tCHi,tN;uniform vec4 uHiB,uPvB;uniform float uHasHi;
 // 经纬度取样。导数从方向向量解析求得，180° 经线和极点都没有接缝
 struct LL{vec2 p,dx,dy;};
 LL llOf(vec3 u,vec3 dx,vec3 dy){float c2=max(1e-7,u.x*u.x+u.z*u.z),c=sqrt(c2);LL r;r.p=vec2(atan(u.x,u.z),asin(clamp(u.y,-1.,1.)));r.dx=vec2((u.z*dx.x-u.x*dx.z)/c2,dx.y/c);r.dy=vec2((u.z*dy.x-u.x*dy.z)/c2,dy.y/c);r.dx.x=clamp(r.dx.x,-1.,1.);r.dy.x=clamp(r.dy.x,-1.,1.);return r;}
 float hiW(vec2 p){if(uHasHi<.5)return 0.;vec2 a=(p-uHiB.xy)/(uHiB.zw-uHiB.xy),e=min(a,1.-a);return smoothstep(.002,.02,min(e.x,e.y));}
+/** 省级底图（500 米一格）占的比例。它拼在高清底图的下方；离远了格子比像素还小，就用原来的 */
+float pvW(LL l){if(uHasHi<.5)return 0.;vec2 a=(l.p-uPvB.xy)/(uPvB.zw-uPvB.xy),e=min(a,1.-a);return smoothstep(.008,.035,min(e.x,e.y))*(1.-smoothstep(3.,9.,max(length(l.dx),length(l.dy))*13751.));}
 vec4 llTex(sampler2D lo,sampler2D hi,LL l){float w=hiW(l.p);vec4 c=vec4(0);const vec2 k=vec2(.15915494,-.31830989);
  if(w<1.)c=textureGrad(lo,vec2(.5+l.p.x*k.x,.5+l.p.y*k.y),l.dx*k,l.dy*k);
- if(w>0.){vec2 s=1./(uHiB.zw-uHiB.xy);vec4 d=textureGrad(hi,vec2((l.p.x-uHiB.x)*s.x,(uHiB.w-l.p.y)*s.y),l.dx*s*vec2(1,-1),l.dy*s*vec2(1,-1));c=mix(c,d,w);}return c;}
+ if(w>0.){vec2 s=1./(uHiB.zw-uHiB.xy);s.y*=${(CHI.h / CHI.H).toFixed(8)};vec4 d=textureGrad(hi,vec2((l.p.x-uHiB.x)*s.x,(uHiB.w-l.p.y)*s.y),l.dx*s*vec2(1,-1),l.dy*s*vec2(1,-1));float w2=pvW(l);
+  if(w2>0.){vec2 q=vec2(${(CHI.pw / CHI.w).toFixed(8)},${(CHI.ph / CHI.H).toFixed(8)})/(uPvB.zw-uPvB.xy);d=mix(d,textureGrad(hi,vec2((l.p.x-uPvB.x)*q.x,${(CHI.py / CHI.H).toFixed(8)}+(uPvB.w-l.p.y)*q.y),l.dx*q*vec2(1,-1),l.dy*q*vec2(1,-1)),w2);}c=mix(c,d,w);}return c;}
 `;
 export const GROUND_FS = COMMON + TILE_FS + BASE_FS + /* glsl */`
 uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel,tDune;uniform vec4 uAvg[${NM}];uniform float uMatOn,uMatS;uniform vec2 uVeg;
@@ -90,7 +95,7 @@ void main(){
  vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float fp=max(length(dx),length(dy)),fpm=max(1e-3,sqrt(abs(dx.x*dy.y-dx.y*dy.x)));
  // 多尺度噪声：周期都能整除坐标周期，跨地块连续
  float lf=log2(max(fp*.7,1e-4));vec4 n0=.5+(nq(m/262144.,lf-9.)-.5)*1.2,n1=nr(m,16384.,lf),n2=nr(m,2048.,lf),n3=nr(p,256.,lf);
- LL l=llOf(up,dFdx(up),dFdy(up));vec2 wob=((n1.xy-.5)*2600.+(n2.xy-.5)*500.)/RE;l.p+=wob*vec2(1./max(.05,cos(l.p.y)),1.);
+ LL l=llOf(up,dFdx(up),dFdy(up));vec2 wob=mix((n1.xy-.5)*2600.+(n2.xy-.5)*500.,(n1.xy-.5)*420.+(n2.xy-.5)*380.,pvW(l))/RE;l.p+=wob*vec2(1./max(.05,cos(l.p.y)),1.);
  vec3 base=llTex(tCLo,tCHi,l).rgb;base*=1.75/(1.+1.55*lum(base));
  float far=smoothstep(350.,1600.,fp);
  float slope=1.-nl.z,h=vH,L=lum(base),sum=base.r+base.g+base.b+1e-4,gr=(base.g-.5*(base.r+base.b))/sum;

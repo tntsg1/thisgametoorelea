@@ -1,12 +1,14 @@
-// 河谷行省的精细高程和水系：用 1 角分的真实高程做底，离线算一遍降雨侵蚀，得到连通的山脊、支谷和河网。
+// 河谷行省的精细高程和水系：用 ETOPO 2022 的 15 角秒真实高程做底（先跑 world/dem.py），再离线算一遍降雨侵蚀，让谷网连通、河水顺流而下。
+// 没有 assets_src/dem15.bin 时退回 1 角分的底图，四公里以下的起伏全靠侵蚀。
 //   npx esbuild world/province.ts --bundle --platform=node --format=esm --outfile=assets_src/province.mjs && node --max-old-space-size=9000 assets_src/province.mjs [--k=300] [--out=assets/earth] [--png=shots]
 // 写出 province.bin（HGT1，带 scale）和 streams.bin（STR1：干支流折线，每点经度、纬度、水位、半宽）。
-// 原则：四公里以上的起伏保持真实高程，四公里以下由侵蚀决定；天水、黄河、长江按 rivers.json 的走向做侵蚀基准面。改了 edit.py 或 rivers.json 以后要重跑。
-import { readFileSync, writeFileSync } from 'node:fs';
+// 原则：山脊和谷地的位置保持真实，侵蚀只负责疏通和磨出更细的支谷；天水、黄河、长江按 rivers.json 的走向做侵蚀基准面。改了 edit.py 或 rivers.json 以后要重跑。
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { decodeHeights, sampleGrid, type HeightGrid } from '../src/shared/terrain.ts';
 import { D2R, R } from '../src/shared/geo.ts';
 import { G, gnoise3 as gn, ihash, smooth, clamp } from '../src/shared/noise.ts';
+import { halfOf } from '../src/shared/water.ts';
 import riverSrc from './rivers.json';
 
 const arg = (k: string, d: string) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -16,24 +18,30 @@ const MY = D2R * R; // 一度的米数
 const gnoise3 = (x: number, y: number, z: number) => { gn(x, y, z); return G.v; };
 const buf = readFileSync('assets/earth/height_hi.bin'), hi: HeightGrid = await decodeHeights(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) as ArrayBuffer);
 
+// 真实高程，加上 edit.py 在 1 角分底图上做过的改动（大裂谷）。两份数据同源，相减正好是改动量
+const dem: HeightGrid | undefined = existsSync('assets_src/dem15.bin') ? (() => { const b = readFileSync('assets_src/dem15.bin'), n = b.readUInt32LE(4), m = JSON.parse(b.subarray(8, 8 + n).toString()); return { ...m, data: new Int16Array(b.buffer.slice(b.byteOffset + 8 + n, b.byteOffset + b.length) as ArrayBuffer), ox: 0, oy: 0, cw: m.w, ch: m.h, scale: .25 }; })() : undefined;
+const edit = dem ? (() => { const k = 4, w = dem.w / k, h = dem.h / k, d = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = 0; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) t += dem.data[(y * k + j) * dem.w + x * k + i]; const lon = dem.lon0 + (x + .5) / 60, lat = dem.lat1 - (y + .5) / 60, e = lat > 44.95 ? 0 : sampleGrid(hi, lon, lat) - t / (k * k) * .25; d[y * w + x] = Math.abs(e) < 3 ? 0 : Math.round(e); } return { ...dem, w, h, cw: w, ch: h, data: d, scale: 1 } as HeightGrid; })() : undefined;
+const top = (lon: number, lat: number): number => { if (!dem || lat > 44.98) return sampleGrid(hi, lon, lat); const v = sampleGrid(dem, lon, lat) + sampleGrid(edit!, lon, lat), k = smooth(44.6, 44.97, lat); return k > 0 ? v + (sampleGrid(hi, lon, lat) - v) * k : v; };
+
 // ── 干流：顺流水位 ──
 interface Main { id: string; p: [number, number][]; lv: number[]; hw: number[] }
-const HALF = [0, 90, 170, 320, 560], inBox = (x: number, y: number, m = 0) => x > BOX.lon0 - m && x < BOX.lon1 + m && y > BOX.lat0 - m && y < BOX.lat1 + m;
+const inBox = (x: number, y: number, m = 0) => x > BOX.lon0 - m && x < BOX.lon1 + m && y > BOX.lat0 - m && y < BOX.lat1 + m;
 function mains(): Main[] {
   const out: Main[] = [];
-  for (const r of riverSrc as unknown as { id: string; width: number; pts: [number, number][] }[]) {
+  for (const r of riverSrc as unknown as { id: string; width: number; pts: [number, number][]; lv?: (number | null)[]; even?: boolean }[]) {
     if (!r.pts.some(p => inBox(p[0], p[1]))) continue;
     let q = r.pts.map(p => [p[0], p[1]] as [number, number]); for (let k = 0; k < 3; k++) q = q.map((p, i) => i && i < q.length - 1 ? [p[0] * .5 + (q[i - 1][0] + q[i + 1][0]) * .25, p[1] * .5 + (q[i - 1][1] + q[i + 1][1]) * .25] : p);
-    const m = q.map(p => { const k = 1 / Math.cos(p[1] * D2R); let v = sampleGrid(hi, p[0], p[1]); for (let a = 0; a < 6; a++) v = Math.min(v, sampleGrid(hi, p[0] + Math.sin(a) * .013 * k, p[1] + Math.cos(a) * .013)); return v; });
+    const m = q.map(p => { const k = 1 / Math.cos(p[1] * D2R); let v = sampleGrid(hi, p[0], p[1]); for (let a = 0; a < 6; a++) v = Math.min(v, sampleGrid(hi, p[0] + Math.sin(a) * .013 * k, p[1] + Math.cos(a) * .013)); return v; }), set = r.lv?.some(v => v != null) ? r.lv : undefined;
     // 与 buildRivers 同一套水位，接上行省外面的河段；再改成顺流不升
     let run = 1e9; const lv = m.map(v => { run = Math.min(run, v); return Math.max(run, v - 260); }); for (let k = 0; k < 4; k++) for (let i = 1, a = lv[0]; i < lv.length - 1; i++) { const b = lv[i]; lv[i] = b * .5 + (a + lv[i + 1]) * .25; a = b; }
-    const n = q.length, W = HALF[r.width], hw = q.map((_, i) => W * (.28 + .72 * Math.min(1, i / (n - 1) * 2.2))); let cut = -1, cut2 = -1;
+    const n = q.length, hw = q.map((_, i) => halfOf(r, i / (n - 1))); let cut = -1, cut2 = -1;
     if (r.id === 'huanghe') { // 大裂谷南端水流进谷底湖，下游从当地地面重新起算
       cut = q.findIndex(p => p[1] < 36.62 && p[0] > 110 && p[0] < 111); let v = 1e9; for (let i = 0; i < cut; i++) lv[i] = v = Math.min(v, m[i]); cut2 = q.findIndex((p, i) => i > cut && p[1] < 36.1); v = 1e9; for (let i = cut2; i < n; i++) lv[i] = v = Math.min(v, m[i]);
       for (let i = 0; i < n; i++) { if (i < cut) hw[i] *= smooth(0, 9, cut - i); else hw[i] *= .12 + .88 * smooth(0, 60, i - cut2); }
-    } else if (r.id === 'tianshui') { const a = lv.map((_, i) => Math.min(...lv.slice(Math.max(0, i - 14), i + 15))); for (let i = 0; i < n; i++) lv[i] = a[i]; for (let i = n - 2; i >= 0; i--) lv[i] = Math.max(lv[i], lv[i + 1]); for (let i = 0; i < 14; i++) hw[i] *= .25 + .75 * smooth(0, 14, i); }
+    } else if (r.id === 'tianshui') { const a = lv.map((_, i) => Math.min(...lv.slice(Math.max(0, i - 14), i + 15))); for (let i = 0; i < n; i++) lv[i] = a[i]; for (let i = n - 2; i >= 0; i--) lv[i] = Math.max(lv[i], lv[i + 1]); for (let i = 0; i < 14; i++) hw[i] *= .25 + .75 * smooth(0, 14, i); if (set) { let a = 0; for (let i = 0; i < n; i++) if (set[i] != null) { lv[i] = set[i]!; a = i; } for (let i = a + 1; i < n; i++) lv[i] = Math.min(lv[i], lv[i - 1]); } }
+    else if (r.even) for (let i = 0; i < n; i++) lv[i] = set![i]!;
     else { let v = 1e9; for (let i = 0; i < n; i++) lv[i] = v = Math.min(v, m[i]); }
-    for (let k = 0; k < 6; k++) for (let i = 1; i < n - 1; i++) if (i !== cut2 && i !== cut - 1) lv[i] = lv[i] * .5 + (lv[i - 1] + lv[i + 1]) * .25;
+    for (let k = 0; k < 6; k++) for (let i = 1; i < n - 1; i++) if (i !== cut2 && i !== cut - 1 && !r.even) lv[i] = lv[i] * .5 + (lv[i - 1] + lv[i + 1]) * .25;
     const seg = (a: number, b: number) => { let s = a; while (s < b) { while (s < b && !inBox(q[s][0], q[s][1], .03)) s++; let e = s; while (e < b && inBox(q[e][0], q[e][1], .03)) e++; if (e - s > 3) out.push({ id: r.id, p: q.slice(s, e), lv: lv.slice(s, e).map(v => v - 1.5), hw: hw.slice(s, e) }); s = e; } };
     if (cut > 0) { seg(0, cut); seg(cut2, n); } else seg(0, n);
   }
@@ -93,7 +101,7 @@ function route(s: State, wk: { rank: Int32Array; next: Int32Array; head: Int32Ar
 }
 function drain(s: State): void { const { g, A, rec, order } = s; for (let c = 0; c < g.n; c++) A[c] = g.dx[c / g.w | 0] * g.dy; for (let i = g.n - 1; i >= 0; i--) { const c = order[i], r = rec[c]; if (r !== c) A[r] += A[c]; } }
 
-const CREEP = +arg('creep', '.6'), LP = +arg('lp', '1800'), TAL = +arg('tal', '.45'), NOI = +arg('noi', '.5'), GAIN = +arg('gain', '.2'), ADP = +arg('adp', '.01'), JIT = +arg('jit', '.9'), KS = +arg('ks', '1');
+const CREEP = +arg('creep', dem ? '.15' : '.6'), LP = +arg('lp', dem ? '380' : '1800'), TAL = +arg('tal', dem ? '1.1' : '.45'), NOI = +arg('noi', '.5'), GAIN = +arg('gain', dem ? '.6' : '.2'), ADP = +arg('adp', '.01'), JIT = +arg('jit', '.9'), KS = +arg('ks', '1');
 function erode(s: State, iters: number, dt: number, lpR: number): void {
   const { g, z, base, ks, fix, fz, A, rec, order } = s, { w, h, n } = g, wk = { rank: new Int32Array(n), next: new Int32Array(n), head: new Int32Array(32000), tail: new Int32Array(32000), seen: new Uint8Array(n) }, LB = blur(base, w, h, lpR);
   const AC = 7e5, T = new Float32Array(w * 2); // 汇水不到 0.7 平方公里的是坡面，不下切
@@ -113,7 +121,7 @@ function erode(s: State, iters: number, dt: number, lpR: number): void {
 
 /** 某一级的底图、陡度和干流 */
 function setup(k: number, prev?: State): State {
-  const g = new Grid(k), base = new Float32Array(g.n), reach = 9000; for (let y = 0, c = 0; y < g.h; y++) for (let x = 0; x < g.w; x++, c++) base[c] = sampleGrid(hi, g.lon(x), g.lat(y));
+  const g = new Grid(k), base = new Float32Array(g.n), reach = 9000; for (let y = 0, c = 0; y < g.h; y++) for (let x = 0; x < g.w; x++, c++) base[c] = top(g.lon(x), g.lat(y));
   const km = Math.max(1, Math.round(2600 / g.dy)), m = blur(base, g.w, g.h, km), sq = new Float32Array(g.n); for (let c = 0; c < g.n; c++) { const d = base[c] - m[c]; sq[c] = d * d; } const v = blur(sq, g.w, g.h, km);
   const f = riverField(g, reach), ks = prev ? upsample(prev.ks, prev.g, g) : new Float32Array(g.n), fix = new Uint8Array(g.n), fz = new Float32Array(g.n), z = prev ? upsample(prev.z, prev.g, g) : new Float32Array(g.n);
   for (let y = 0, c = 0; y < g.h; y++) { const la = g.lat(y), cl = Math.cos(la * D2R); for (let x = 0; x < g.w; x++, c++) {
@@ -123,13 +131,13 @@ function setup(k: number, prev?: State): State {
       if (f.d[c] < Math.max(wf, g.dy * .5)) { fix[c] = 1; fz[c] = f.d[c] < 0 ? f.lv[c] - 1 : f.lv[c] + 2.2 + 1.6 * gnoise3(X / 900, Y / 900, Z / 900) + Math.min(5, f.d[c] * .004); } }
     base[c] = b; if (prev) ks[c] = Math.max(.4, ks[c]); else ks[c] = KS * Math.max(.8, Math.max(sd * .42 * (1 - smooth(240, 420, sd) * .25), ll * Math.min(34, 6 + sd * .9)));
     // 起始噪声：给水系一个不规则的起点
-    let q = 0; const amp = Math.min(130, .8 + sd * .5 + ll * 14) * NOI; if (!prev) { q = gnoise3(X / 5200, Y / 5200, Z / 5200) + .6 * gnoise3(X / 2500, Y / 2500, Z / 2500); z[c] = b + q * amp; } else { const wl = g.dy * 4.5; q = gnoise3(X / wl, Y / wl, Z / wl); z[c] += q * amp * (prev.g.k < 100 ? .32 : .16); }
+    let q = 0; const amp = Math.min(130, .8 + sd * .5 + ll * 14) * NOI; if (dem) { const wl = g.dy * 4.5; z[c] = b + gnoise3(X / wl, Y / wl, Z / wl) * Math.min(10, .2 + sd * .05); } else if (!prev) { q = gnoise3(X / 5200, Y / 5200, Z / 5200) + .6 * gnoise3(X / 2500, Y / 2500, Z / 2500); z[c] = b + q * amp; } else { const wl = g.dy * 4.5; q = gnoise3(X / wl, Y / wl, Z / wl); z[c] += q * amp * (prev.g.k < 100 ? .32 : .16); }
     if (fix[c]) z[c] = fz[c];
   } }
   return { g, z, base, ks, fix, fz, A: new Float32Array(g.n), rec: new Int32Array(g.n), order: new Int32Array(g.n) };
 }
 
-const plan = [[37.5, 90, 3], [75, 45, 2.2], [150, 30, 1.4], [300, 20, 1]].filter(p => p[0] <= K);
+const plan = (dem ? [[300, +arg('it', '5'), +arg('dt', '.6')]] : [[37.5, 90, 3], [75, 45, 2.2], [150, 30, 1.4], [300, 20, 1]]).filter(p => p[0] <= K);
 let S: State | undefined; for (const [k, it, dt] of plan) { S = setup(k, S); log(`k=${k} ${S.g.w}×${S.g.h}`); erode(S, it, dt, Math.max(1, Math.round(LP / S.g.dy))); }
 const s = S!, base2 = s.base, g = s.g, { w, h, n } = g, z = s.z;
 

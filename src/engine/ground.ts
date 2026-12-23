@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Assets, CameraState } from '../../contracts/world.ts';
 import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
-import { cropGrid, Terrain, type HeightGrid } from '../shared/terrain.ts';
+import { cropGrid, Terrain, type HeightGrid, PV } from '../shared/terrain.ts';
 import { overlays, patches } from '../scenes/ground.ts';
 import { baked } from './baked.ts';
 import { fallback } from './gate.ts';
@@ -10,7 +10,7 @@ import { faceDir, MAP, MAPW, MESH, OVL, P1, P2, warpU } from './cube.ts';
 import { toBC1 } from './bc1.ts';
 import { canopyTex, duneTex, noiseTex, reliefTex } from './gentex.ts';
 import { Pass, TexArray } from './gl.ts';
-import { GROUND_DEPTH_FS, GROUND_FS, GROUND_VS, MATS } from './ground.glsl.ts';
+import { CHI, GROUND_DEPTH_FS, GROUND_FS, GROUND_VS, MATS } from './ground.glsl.ts';
 import type { JobPool } from './jobs.ts';
 import { LU } from './lighting.ts';
 import { CASC } from './shadows.ts';
@@ -46,7 +46,7 @@ export class Ground {
     const hk = [0, ...Array.from({ length: MESH / 2 + 1 }, (_, i) => 1 + i * 2), W - 1], hw = hk.length, hx = new Uint16Array((hw - 1) ** 2 * 6); for (let j = 0, k = 0; j < hw - 1; j++) for (let i = 0; i < hw - 1; i++) { const a = hk[j] * W + hk[i], b = hk[j] * W + hk[i + 1], c = hk[j + 1] * W + hk[i], d = hk[j + 1] * W + hk[i + 1]; hx[k++] = a; hx[k++] = b; hx[k++] = c; hx[k++] = b; hx[k++] = d; hx[k++] = c; }
     const ga = new THREE.BufferAttribute(g, 3), ib = new THREE.BufferAttribute(hx, 1), ia = new THREE.BufferAttribute(idx, 1), build = (inst: Float32Array, half = false) => { const q = new THREE.InstancedBufferGeometry(), b = new THREE.InstancedInterleavedBuffer(inst, STRIDE, 1); b.setUsage(THREE.DynamicDrawUsage); q.setIndex(half ? ib : ia); q.setAttribute('g', ga); 'ABCDEFG'.split('').forEach((n, i) => q.setAttribute('i' + n, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); q.instanceCount = 0; return [q, b] as const; };
     this.inst = new Float32Array(layers * STRIDE); this.winst = new Float32Array(layers * STRIDE); [this.geo, this.ibuf] = build(this.inst); [this.wgeo, this.wbuf] = build(this.winst);
-    const h = this.hi?.[0]; const u: Record<string, THREE.IUniform> = this.uniforms = { ...LU, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tWav: { value: waveTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tDune: { value: duneTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, /** 立体的树画到多远（0 为没画）、淡入程度 */ uVeg: { value: new THREE.Vector2() }, /** 1 表示遮蔽和粗糙度在法线数组的后半部分（预先压缩的贴图） */ uMatS: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uHS: { value: 32767 } };
+    const h = this.hi?.[0]; const u: Record<string, THREE.IUniform> = this.uniforms = { ...LU, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tWav: { value: waveTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tDune: { value: duneTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, /** 立体的树画到多远（0 为没画）、淡入程度 */ uVeg: { value: new THREE.Vector2() }, /** 1 表示遮蔽和粗糙度在法线数组的后半部分（预先压缩的贴图） */ uMatS: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uPvB: { value: new THREE.Vector4(PV.lon0, PV.lat0, PV.lon1, PV.lat1).multiplyScalar(D2R) }, uHS: { value: 32767 } };
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, uniforms: u }); this.mesh = new THREE.Mesh(this.geo, this.mat);
     const wm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: WATER_FS, uniforms: u, defines: { WATER: 1 }, transparent: true, depthWrite: true }); this.water = new THREE.Mesh(this.wgeo, wm); this.water.renderOrder = 5;
     const dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_DEPTH_FS, uniforms: u, colorWrite: false, side: THREE.DoubleSide }); dm.allowOverride = false; this.sh = Array.from({ length: CASC }, (_, i) => { const a = new Float32Array(SHN * STRIDE), [g, b] = build(a, i > 0), m = new THREE.Mesh(g, dm); m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(2); return { a, b, g, m }; });
@@ -63,9 +63,15 @@ export class Ground {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return new THREE.ExternalTexture(t as any); };
     // 高程贴图只用来区分海陆，处理完底图就释放
     const using_ = async <T>(h: THREE.ExternalTexture, f: (h: THREE.Texture) => Promise<T>) => { const o = await f(h); gl.deleteTexture(h.sourceTexture as any); h.dispose(); return o; };
-    const col = async (n: string, wrap: boolean, h: THREE.Texture) => { const src = new THREE.Texture(await assets.image(n)); src.flipY = false; src.colorSpace = THREE.SRGBColorSpace; src.wrapS = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; src.generateMipmaps = false; src.minFilter = THREE.LinearFilter; src.needsUpdate = true; const im = src.image as ImageBitmap, t = this.landOnly(src, h, im.width, im.height, wrap); src.dispose(); im.close(); return toBC1(r, t); };
-    u.tCLo.value = await using_(hTex(this.lo, true), h => col('assets/earth/color_lo.webp', true, h)); u.tCHi.value = this.hi ? await using_(hTex(this.hi, false), h => col('assets/earth/color_hi.webp', false, h)) : u.tCLo.value;
+    const img = async (n: string, wrap: boolean) => { const src = new THREE.Texture(await assets.image(n)); src.flipY = false; src.colorSpace = THREE.SRGBColorSpace; src.wrapS = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; src.generateMipmaps = false; src.minFilter = THREE.LinearFilter; src.needsUpdate = true; return src; };
+    const col = async (n: string, wrap: boolean, h: THREE.Texture, pv?: string) => { const src = await img(n, wrap), im = src.image as ImageBitmap; let t = this.landOnly(src, h, im.width, im.height, wrap); src.dispose(); im.close(); if (pv) { const q = await img(pv, false); t = this.stack(t, q); q.dispose(); (q.image as ImageBitmap).close(); } return toBC1(r, t); };
+    u.tCLo.value = await using_(hTex(this.lo, true), h => col('assets/earth/color_lo.webp', true, h)); u.tCHi.value = this.hi ? await using_(hTex(this.hi, false), h => col('assets/earth/color_hi.webp', false, h, 'assets/earth/color_pv.webp')) : u.tCLo.value;
     void this.materials(assets);
+  }
+  /** 把省级底图拼到高清底图下面，合成一张 */
+  private stack(hi: THREE.WebGLRenderTarget, pv: THREE.Texture) {
+    const t = new THREE.WebGLRenderTarget(CHI.w, CHI.H, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }), p = new Pass(`uniform sampler2D a,b;out vec4 o;void main(){ivec2 q=ivec2(gl_FragCoord.xy);o=q.y<${CHI.py - 8}?texelFetch(a,min(q,ivec2(${CHI.w - 1},${CHI.h - 1})),0):texelFetch(b,clamp(q-ivec2(0,${CHI.py}),ivec2(0),ivec2(${CHI.pw - 1},${CHI.ph - 1})),0);o.a=1.;}`, { a: { value: hi.texture }, b: { value: pv } });
+    p.run(this.r, t); p.dispose(); hi.dispose(); return t;
   }
   /** 底图里海洋是深蓝色，直接用会在海岸内侧留一圈脏边。这里把海面像素换成附近陆地颜色的外推，海的颜色另按水深算。 */
   private landOnly(src: THREE.Texture, h: THREE.Texture, w: number, hh: number, wrap: boolean) {
