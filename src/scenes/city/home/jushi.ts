@@ -3,7 +3,7 @@
 // 第 544 章巨石大厦倒塌，大家在巨壁内侧门前设救助站（546）；之后拆内城、盖预制板公寓楼安置没房的人（550、555）。
 // 推测的：摊位怎么排、收税的岗亭和道闸、卸货场、救助站的帐篷和灶台、废墟上的挖掘机和堆料、预制板厂的位置和大小。
 import { noise2, rng } from '../../../shared/noise.ts';
-import { M, clip } from '../city.ts';
+import { M, clip, type Bld } from '../city.ts';
 import { TIN, bx, ell, street, type Era } from '../kit.ts';
 import { bench, bikes, goods, life, stall, trike } from '../life.ts';
 import { barrow, board, booth, boom, bricks, carcass, cement, container, crane, crate, digger, fire, flag, glow, jersey, jig, junk, lampPost, laundry, Pen, pile, rebar, sandbags, Site, stairs, T, tent, truck } from '../north/kit.ts';
@@ -12,6 +12,7 @@ import { distLine, sdPoly, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import { LOOK } from '../../../shared/style.ts';
 import { HOTEL, hotel } from './hotel.ts';
+import { innerAt } from './jushi_inner.ts';
 import { lotsAt } from './jushi_plan.ts';
 import { canopy } from './kit.ts';
 import { dim } from './jushi_kit.ts';
@@ -28,11 +29,17 @@ export const marketAt = (x: number, z: number, g = 0) => inR(x, z, HALLS, g) || 
 /** 排好的小街从单独布置的地块里剪掉 */
 export function carve(e: Era, s0: number, mask: (x: number, z: number) => boolean) { const cut = e.streets.slice(s0).flatMap(t => clip(t.p, mask, 4).filter(p => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) > 10).map(p => ({ ...t, p }))); e.streets.length = s0; for (const t of cut) e.streets.push(t); }
 
+/** 街区是按中心点避让大路的，大楼的一角还会压在路面上：把压住的一边往里收，收得太窄的去掉。从 n0 起改 */
+export function offRoads(bs: Bld[], n0: number, roads: { p: P[]; hw: number }[]) {
+  const keep = bs.splice(n0).filter(b => { for (let n = 0; n < 8; n++) { let best = .05, ax = 0, sg = 1; const R = Math.hypot(b.a, b.b); for (const { p, hw } of roads) { const w = hw + 1.4; for (let i = 0; i < p.length - 1; i++) { const [x0, z0] = p[i], dx = p[i + 1][0] - x0, dz = p[i + 1][1] - z0, L = Math.hypot(dx, dz) || 1, t = ((b.x - x0) * dx + (b.z - z0) * dz) / L, m = R + w; if (Math.abs((b.x - x0) * dz - (b.z - z0) * dx) / L > m || t < -m || t > L + m) continue; for (let k = Math.max(0, t - m), e = Math.min(L, t + m); k <= e; k += 2) { const x = x0 + dx * k / L - b.x, z = z0 + dz * k / L - b.z, u = x * b.ux + z * b.uz, v = -x * b.uz + z * b.ux, du = b.a + w - Math.abs(u), dv = b.b + w - Math.abs(v), d = Math.min(du, dv); if (d > best) { best = d; ax = du < dv ? 0 : 1; sg = (ax ? v : u) < 0 ? -1 : 1; } } } }
+      if (best <= .05) return true; const q = -sg * best / 2; if (ax) { b.b -= best / 2; b.x -= b.uz * q; b.z += b.ux * q; } else { b.a -= best / 2; b.x += b.ux * q; b.z += b.uz * q; } if (b.a < 3.4 || b.b < 3.2) return false; } return false; }); for (const b of keep) bs.push(b);
+}
+
 export function jushiNear(ch: number, e: Era, o: { wall: P[]; inner: P[]; avenues: { p: P[]; hw: number }[]; rings: P[][] }) {
   const S = new Site(e, [0, 0]), after = ch >= 544; market(S, e, after); outside(S, e); hotel(ch, e); nmetro(ch, e); if (after) works(S, e, ch >= 550);
   e.yard = [blend(MC.concrete, MC.asphalt, .4, .95), blend(MC.concrete, MC.sand, .4, .82), blend(MC.asphalt, MC.sand, .35, 1.02), blend(MC.soil, MC.concrete, .5, .88), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.rust, MC.concrete, .7, .72)];
   const [A] = o.avenues, gate = A.p[0];
-  life(e, { seed: 2480 + (after ? 1 : 0), cars: .55, trees: .12, yards: .35, walls: .9, infill: .5, keep: (x, z) => marketAt(x, z, 1) || lotsAt(ch, x, z, 1) || plazaAt(x, z, 4) || after && siteAt(x, z, 4) || Math.hypot(x - gate[0], z - gate[1]) < 34 || !after && sdPoly(o.inner, x, z) < 0,
+  life(e, { seed: 2480 + (after ? 1 : 0), cars: .55, trees: .12, yards: .35, walls: .9, infill: .5, keep: (x, z) => marketAt(x, z, 1) || lotsAt(ch, x, z, 1) || plazaAt(x, z, 4) || after && siteAt(x, z, 4) || innerAt(x, z) || Math.hypot(x - gate[0], z - gate[1]) < 34 || !after && sdPoly(o.inner, x, z) < 0,
     busy: (x, z) => { const d = sdPoly(o.wall, x, z); if (d > 0) return x > -7960 && Math.abs(z - 9090) < 420 ? .5 : .3; if (d > -40) return .16; if (after && sdPoly(o.inner, x, z) < 0) return noise2(x / 34, z / 34, 77) > .02 ? .14 : 0; /* 内城住的人少：杂物一片一片地有 */ const a = distLine(A.p, x, z), b = Math.min(...o.rings.map(q => distLine(q, x, z))), g = Math.hypot(x - gate[0], z - gate[1]); return Math.min(1, .3 + .55 * Math.max(0, 1 - a / 60) + .3 * Math.max(0, 1 - b / 50) + .35 * Math.max(0, 1 - g / 420)); } });
 }
 /** 集市 */
