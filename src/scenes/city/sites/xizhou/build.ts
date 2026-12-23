@@ -5,14 +5,16 @@ import { M, PAL, Use, fit, jit, lots, pick, type Bld, type Ctx } from '../../cit
 import { inside, obb, rectIn } from '../../poly.ts';
 import { C as MC, mx } from '../../pal.ts';
 import { STY, type Layer, type StyName } from '../../styles.ts';
-import { QINGSHI, Z, inSixin, lotAt, wooded } from './plan.ts';
+import { wetTag } from '../../wet.ts';
+import { LV, Z, inSixin, lotAt, wooded } from './plan.ts';
+import { groundY } from './terrain.ts';
 
 type F = { x: number; z: number; ux: number; uz: number; a: number; b: number };
 // ───────── 建筑 ─────────
 function put(c: Ctx, f: F, h: number, m: M, sty: StyName, o: Partial<Bld> = {}): Bld | undefined {
   const { r, bl } = c; if (lotAt(f.x, f.z, Math.max(f.a, f.b) + 5) || wooded(f.x, f.z) > .42) return undefined; const q = STY[sty], n = Math.max(1, Math.round(h / q.fh)); h = n * q.fh;
   let keep = 1, lean = 0; const R = c.ruin, t = r(), dir = r() * 6.283; if (t < R * .16) keep = .08 + r() * .16; else if (t < R * .4) keep = .34 + r() * .4; else if (t < R * .8) keep = .8 + r() * .18; if (r() < R * .06 && h > 14) lean = .015 + r() * .05;
-  const b: Bld = { ...f, h, m, sty, mat: 'concrete_worn', tint: jit(r, pick(r, PAL.old)), roof: 'concrete_worn', rtint: jit(r, pick(r, PAL.roof), .1), seed: Math.floor(r() * 65535), keep, lean, dir, wear: clamp(.6 + R * .4 + (r() - .5) * .3), green: clamp(bl.wild * .95 - .08 + (r() - .5) * .3, .05, .85), soot: r() < .1 ? .3 + r() * .6 : r() * .12, lit: 0, hive: 0, tag: inSixin(bl.c[0], bl.c[1]) ? 'wet' : undefined, ...o }; c.out.push(b); return b;
+  const b: Bld = { ...f, h, m, sty, mat: 'concrete_worn', tint: jit(r, pick(r, PAL.old)), roof: 'concrete_worn', rtint: jit(r, pick(r, PAL.roof), .1), seed: Math.floor(r() * 65535), keep, lean, dir, wear: clamp(.6 + R * .4 + (r() - .5) * .3), green: clamp(bl.wild * .95 - .08 + (r() - .5) * .3, .05, .85), soot: r() < .1 ? .3 + r() * .6 : r() * .12, lit: 0, hive: 0, tag: inSixin(bl.c[0], bl.c[1]) ? wetTag(LV.flood - groundY(f.x, f.z)) : undefined, ...o }; c.out.push(b); return b;
 }
 const OLDW: { s: StyName; m: Layer; w: number }[] = [{ s: 'flatOld', m: 'plaster', w: 3 }, { s: 'flatOld', m: 'concrete_worn', w: 2 }, { s: 'flatOld', m: 'brick', w: 2 }, { s: 'flat', m: 'plaster', w: 1.4 }], wall = (r: () => number) => { let t = r() * 8.4; for (const q of OLDW) if ((t -= q.w) <= 0) return q; return OLDW[0]; };
 /** 层数：县城以四到七层为主，中心偶有十几层 */
@@ -34,4 +36,3 @@ export function build(c: Ctx): boolean {
   const { r, bl } = c; if (bl.use === Use.Rubble) c.ruin = Math.max(ruinAt(bl.c[0], bl.c[1], bl.wild), .8);
   switch (bl.z) { case Z.Urban: urban(c); break; case Z.Industry: plant(c); break; case Z.Estate: rows(c, true); break; case Z.Village: village(c); break; case Z.OldRes: old(c); break; default: return false; } void r; return true;
 }
-void QINGSHI;
