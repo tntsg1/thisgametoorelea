@@ -31,9 +31,10 @@ void main(){
  if(cutAway(vR))discard;
 #endif
  vec4 a=tileA();float d=a.w;if(d<0.)discard;vec3 up=normalize(vR+uCam);float dist=length(vR);vec3 V=-vR/dist;
- vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float t=uTime,fp=max(length(dx),length(dy)),sea=1.-smoothstep(.3,3.,abs(vD));
+ vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float t=uTime,fp=max(length(dx),length(dy)),lv=vH+vD,sea=1.-smoothstep(.3,3.,min(abs(lv),abs(lv+28.))); // 水面海拔为 0 的是海，里海也按海画
  // 风区：大片深浅不同的水面。湖面和浅水浪小
  vec4 n0=textureGrad(tN,m/262144.,dFdx(m)/262144.,dFdy(m)/262144.),n1=textureGrad(tN,m.yx/16384.+n0.xy*.35,dFdx(m.yx)/16384.,dFdy(m.yx)/16384.),n2=textureGrad(tN,p/2048.+n1.xy*.5+t*.0007,dx/2048.,dy/2048.);
+ n0=mix(n0,vec4(.5),smoothstep(1200.,7000.,fp)); // 这层噪声 262 公里重复一次，太空里会看出方格
  float wind=clamp(1.+(n0.x-.5)*1.1+(n1.y-.5)*1.2+(n2.x-.5)*1.3,.3,1.8)*mix(.42,1.,sea)*(.35+.65*smoothstep(0.,6.,d));
  vec2 s=vec2(0);float var=0.,h=0.,A=.118*wind;vec2 q=p+(n2.xy-.5)*46.;
  wav(q,mat2(1.,2.,2.,-1.),2.236,1024.,dx,dy,vec2(-.0118,-.0043)*t,A*.72,s,var,h);

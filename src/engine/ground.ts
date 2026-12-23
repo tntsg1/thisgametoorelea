@@ -27,9 +27,10 @@ export class Ground {
   readonly stat = { tiles: 0, drawn: 0, inflight: 0, wanted: 0, overlays: 0, bytes: 0, /** 这一帧用到的地块，含上级和视野外预备的 */ used: 0, /** 为了放得下而降低的精度，1 为没有降低 */ fit: 1 };
   private roots: Node[]; private live = new Set<Node>(); private free: number[] = []; private freeOv: number[] = []; private frame = 0; private now = 0; private inflight = 0; private want: Node[] = [];
   private pos: TexArray; private ta: TexArray; private tb: TexArray; private ov?: TexArray; private noOv: THREE.Texture; /** 道路贴图层上限，按画质定；实际层数按需增长 */ ovMax = 160; private ovIdle = 0; private geo: THREE.InstancedBufferGeometry; private wgeo: THREE.InstancedBufferGeometry; private ibuf: THREE.InstancedInterleavedBuffer; private wbuf: THREE.InstancedInterleavedBuffer; private inst: Float32Array; private winst: Float32Array;
+  private top!: { a: Float32Array; b: THREE.InstancedInterleavedBuffer; g: THREE.InstancedBufferGeometry; m: THREE.Mesh };
   private cutMats: THREE.ShaderMaterial[] = []; private plain: THREE.ShaderMaterial[] = []; private sh: { a: Float32Array; b: THREE.InstancedInterleavedBuffer; g: THREE.InstancedBufferGeometry; m: THREE.Mesh }[]; private all: Node[] = []; private p: V3 = [0, 0, 0];
   private planes = new Float64Array(16); private list: Node[] = [];
-  constructor(private r: THREE.WebGLRenderer, private pool: JobPool, readonly terrain: Terrain, private lo: HeightGrid[], private hi: HeightGrid[] | undefined, readonly layers = 880) {
+  constructor(private r: THREE.WebGLRenderer, private pool: JobPool, readonly terrain: Terrain, private lo: HeightGrid[], private hi: HeightGrid[] | undefined, readonly layers = 1024) {
     const gl = r.getContext() as WebGL2RenderingContext;
     this.pos = new TexArray(r, { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, w: MESH + 1, layers, filter: 'nearest', bytes: 16 });
     this.ta = new TexArray(r, { internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT, w: MAPW, layers, filter: 'linear', bytes: 8 });
@@ -43,10 +44,11 @@ export class Ground {
     const hk = [0, ...Array.from({ length: MESH / 2 + 1 }, (_, i) => 1 + i * 2), W - 1], hw = hk.length, hx = new Uint16Array((hw - 1) ** 2 * 6); for (let j = 0, k = 0; j < hw - 1; j++) for (let i = 0; i < hw - 1; i++) { const a = hk[j] * W + hk[i], b = hk[j] * W + hk[i + 1], c = hk[j + 1] * W + hk[i], d = hk[j + 1] * W + hk[i + 1]; hx[k++] = a; hx[k++] = b; hx[k++] = c; hx[k++] = b; hx[k++] = d; hx[k++] = c; }
     const ga = new THREE.BufferAttribute(g, 3), ib = new THREE.BufferAttribute(hx, 1), ia = new THREE.BufferAttribute(idx, 1), build = (inst: Float32Array, half = false) => { const q = new THREE.InstancedBufferGeometry(), b = new THREE.InstancedInterleavedBuffer(inst, STRIDE, 1); b.setUsage(THREE.DynamicDrawUsage); q.setIndex(half ? ib : ia); q.setAttribute('g', ga); 'ABCDEFG'.split('').forEach((n, i) => q.setAttribute('i' + n, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); q.instanceCount = 0; return [q, b] as const; };
     this.inst = new Float32Array(layers * STRIDE); this.winst = new Float32Array(layers * STRIDE); [this.geo, this.ibuf] = build(this.inst); [this.wgeo, this.wbuf] = build(this.winst);
-    const h = this.hi?.[0]; const u: Record<string, THREE.IUniform> = this.uniforms = { ...LU, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tWav: { value: waveTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tDune: { value: duneTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, /** 1 表示遮蔽和粗糙度在法线数组的后半部分（预先压缩的贴图） */ uMatS: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uHS: { value: 32767 } };
+    const h = this.hi?.[0]; const u: Record<string, THREE.IUniform> = this.uniforms = { ...LU, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tWav: { value: waveTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tDune: { value: duneTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, /** 立体的树画到多远（0 为没画）、淡入程度 */ uVeg: { value: new THREE.Vector2() }, /** 1 表示遮蔽和粗糙度在法线数组的后半部分（预先压缩的贴图） */ uMatS: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uHS: { value: 32767 } };
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, uniforms: u }); this.mesh = new THREE.Mesh(this.geo, this.mat);
     const wm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: WATER_FS, uniforms: u, defines: { WATER: 1 }, transparent: true, depthWrite: true }); this.water = new THREE.Mesh(this.wgeo, wm); this.water.renderOrder = 5;
     const dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_DEPTH_FS, uniforms: u, colorWrite: false, side: THREE.DoubleSide }); dm.allowOverride = false; this.sh = Array.from({ length: CASC }, (_, i) => { const a = new Float32Array(SHN * STRIDE), [g, b] = build(a, i > 0), m = new THREE.Mesh(g, dm); m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(2); return { a, b, g, m }; });
+    { const a = new Float32Array(SHN * STRIDE), [g, b] = build(a), v = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, uniforms: { ...u, uVU: { value: new THREE.Vector4() } }, defines: { VEGMAP: 1 }, depthTest: false, depthWrite: false }), m = new THREE.Mesh(g, v); m.frustumCulled = false; m.matrixAutoUpdate = false; this.top = { a, b, g, m }; }
     this.plain = [this.mat, wm, dm]; this.cutMats = this.plain.map(m => { const c = m.clone(); c.uniforms = u; c.defines = { ...m.defines, CUT: 1 }; c.allowOverride = m.allowOverride; fallback.set(c, m); return c; });
     for (const m of [this.mesh, this.water]) { m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); }
     this.roots = [0, 1, 2, 3, 4, 5].map(f => this.mk(f, 0, 0, 0));
@@ -103,8 +105,8 @@ export class Ground {
   private city = overlays.map(o => { const f = site(o.siteKey), [a, b, c, d] = o.bounds; return { dir: f.dir((a + c) / 2, (b + d) / 2), ang: Math.hypot(c - a, d - b) / 2 / R }; });
   private inCity(n: Node) { const s = 2 / 2 ** n.l; return s * R < 4e5 && this.city.some(q => q.dir[0] * n.dir[0] + q.dir[1] * n.dir[1] + q.dir[2] * n.dir[2] > Math.cos(q.ang + s * .75)); }
   private build(n: Node, chapter: number) {
-    const ac = n.ac = new AbortController(), c = this.crops(n), req: TileReq = { face: n.f, level: n.l, x: n.x, y: n.y, chapter, ...c }; this.inflight++; n.dirty = false;
-    this.pool.run<TileRes>('earth:tile', req, { priority: 100, few: this.inCity(n), signal: ac.signal, transfer: [c.lo?.data.buffer, c.hi?.data.buffer].filter(Boolean) as ArrayBuffer[] }).then(r => this.pool.upload(() => { if (n.ac !== ac) return; n.ac = undefined; this.store(n, r); }, 40)).catch(e => { if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') console.error(e); }).finally(() => { this.inflight--; });
+    const ac = n.ac = new AbortController(), c = this.crops(n), req: TileReq = { face: n.f, level: n.l, x: n.x, y: n.y, chapter, ...c }, /* 楼群任务的优先级是 0–60：几公里以上的粗地块在它前面，细地块插在近处和远处的楼群之间，视野外的预备地块最后 */ hid = n.pri < 5e4; this.inflight++; if (hid) this.spare++; n.dirty = false;
+    this.pool.run<TileRes>('earth:tile', req, { priority: hid ? -5 : n.l < 12 || n.layer < 0 && n.pri >= 1e6 ? 100 : 52, few: this.inCity(n), signal: ac.signal, transfer: [c.lo?.data.buffer, c.hi?.data.buffer].filter(Boolean) as ArrayBuffer[] }).then(r => this.pool.upload(() => { if (n.ac !== ac) return; n.ac = undefined; this.store(n, r); }, 40)).catch(e => { if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') console.error(e); }).finally(() => { this.inflight--; if (hid) this.spare--; });
   }
   private store(n: Node, r: TileRes) {
     if (n.layer < 0) { const l = this.free.pop() ?? this.evict(); if (l === undefined) return; n.layer = l; } this.pos.put(n.layer, r.pos); this.ta.put(n.layer, r.a); this.tb.put(n.layer, r.b); n.center = r.center; n.minH = r.minH; n.maxH = Math.max(r.maxH, r.maxW); n.water = r.water; n.deep = r.water && r.maxH < -18; n.rad = Math.hypot(n.hu, n.hv, n.sag + n.maxH - r.minH) * 1.02 + 20; this.live.add(n); this.stat.tiles = this.live.size;
@@ -116,7 +118,7 @@ export class Ground {
   /** 取一层道路贴图：先用空的，再扩容，到上限后淘汰最久没用的 */
   private takeOv(): number {
     const f = this.freeOv.pop(); if (f !== undefined) return f; const n = this.ov?.s.layers ?? 0; if (n >= this.ovMax) return this.evictOv() ?? -1;
-    const gl = this.r.getContext() as WebGL2RenderingContext, m = n ? this.ovMax : Math.min(this.ovMax, 48) /* 只扩一次：扩的时候新旧两份同时占显存，分几次扩反而峰值更高 */, u = this.uniforms.tOv; this.ov = this.ov ? this.ov.grown(m) : new TexArray(this.r, { internal: gl.SRGB8_ALPHA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: OVL, layers: m, levels: 8, filter: 'trilinear', aniso: 8, bytes: 4 }); u.value = this.ov.tex; for (let i = m - 1; i > n; i--) this.freeOv.push(i); this.sumBytes(); return n;
+    const gl = this.r.getContext() as WebGL2RenderingContext, m = this.ovMax, /* 一次给足：反复扩容复制时驱动会暂存几份旧的 */ u = this.uniforms.tOv; this.ov = this.ov ? this.ov.grown(m) : new TexArray(this.r, { internal: gl.SRGB8_ALPHA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: OVL, layers: m, levels: 8, filter: 'trilinear', aniso: 8, bytes: 4 }); u.value = this.ov.tex; for (let i = m - 1; i > n; i--) this.freeOv.push(i); this.sumBytes(); return n;
   }
   /** 回到太空一段时间后把道路贴图层整个还给显卡 */
   private freeOverlays() { if (!this.ov) return; for (const n of this.live) if (n.ov >= 0) { n.ov = -1; n.dirty = true; } this.freeOv.length = 0; this.ov.dispose(); this.ov = undefined; this.uniforms.tOv.value = this.noOv; this.sumBytes(); }
@@ -128,7 +130,7 @@ export class Ground {
   }
 
   /** 这一帧需要的地块数（含还没生成的），和按层数上限自动调节的精度 */
-  private need = 0; private fit = 1; private Kf = 2; private ovRoom = true;
+  /** 正在做的视野外地块数，最多 4 个，不和画面里的抢线程 */ private spare = 0; private need = 0; private fit = 1; private Kf = 2; private ovRoom = true;
   private visit(n: Node, p: ArrayLike<number>, ch: number, sh: number, L: number, out: Node[], drawable: boolean): void {
     n.used = this.frame; const c = n.dir, above = n.l < 3 || (c[0] * p[0] + c[1] * p[1] + c[2] * p[2]) / L > ch * n.ca - sh * n.sa, vis = above && this.seen(n, p), d = this.dist(n, p), deep = above && n.l < this.maxLevel + (n.ov >= 0 ? 2 : 0), K = vis ? this.Kf : this.Kf * .5 * this.fit, want = deep && d < K * n.size; this.need++; // 视野外只保留一半精度，转头时再补
     if (n.layer < 0 || n.dirty) this.request(n, (n.layer < 0 ? 1e6 : 0) + 1000 - n.l);
@@ -136,6 +138,7 @@ export class Ground {
       n.kids ??= [0, 1, 2, 3].map(i => this.mk(n.f, n.l + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1), n)); let ok = true; for (const k of n.kids) { k.used = this.frame; if (k.layer < 0) { ok = false; this.request(k, (vis ? 5e4 : 0) + (want ? 2e4 : 0) + 1e4 * n.size / (d + n.size * .2) - n.l); } }
       if (!want || !ok) this.need += 4;
       if (want && ok) { for (const k of n.kids) { if (k.shown < 0) k.shown = drawable && n.shown >= 0 ? this.now : -10; this.visit(k, p, ch, sh, L, out, drawable && vis); } return; }
+      this.need += 4;
     }
     if (n.lost && vis && this.ovRoom && this.frame - n.lost > 90) { n.lost = 0; n.dirty = true; this.request(n, 900 - n.l); }
     if (n.shown < 0) n.shown = this.now; if (n.kids) for (const k of n.kids) k.shown = -1; if (n.layer >= 0) { if (vis) out.push(n); if (above && !n.deep) this.all.push(n); }
@@ -156,12 +159,13 @@ export class Ground {
     this.frame++; this.now = now; const p = cam.pos, L = Math.hypot(...p), e = pv.elements, P = this.planes; this.want.length = 0; this.list.length = 0; this.all.length = 0; this.need = 0; this.p = p;
     for (let i = 0; i < 4; i++) { const a = i >> 1, s = i & 1 ? -1 : 1, x = e[3] + s * e[a], y = e[7] + s * e[4 + a], z = e[11] + s * e[8 + a], k = 1 / Math.sqrt(x * x + y * y + z * z); P[i * 4] = x * k; P[i * 4 + 1] = y * k; P[i * 4 + 2] = z * k; P[i * 4 + 3] = (e[15] + s * e[12 + a]) * k; }
     const hz = Math.acos(Math.min(1, (R - 500) / Math.max(L, R - 499))) + Math.acos(R / (R + 9000)); const ch = Math.cos(hz), sh = Math.sin(hz); for (const r of this.roots) this.visit(r, p, ch, sh, L, this.list, true);
+    // 上下限之间留出空档，系数不会来回跳
     const ls = this.list; ls.sort((a, b) => a.l === b.l ? 0 : b.l - a.l); let w = 0, k = 0; for (const n of ls) { if (n.water) this.write(this.winst, w++, n, p); if (!n.deep) { if (n.water) this.inst.set(this.winst.subarray((w - 1) * STRIDE, w * STRIDE), k++ * STRIDE); else this.write(this.inst, k++, n, p); } }
     for (const [b, g, n] of [[this.ibuf, this.geo, k], [this.wbuf, this.wgeo, w]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.water.visible = w > 0; this.stat.drawn = ls.length;
     this.want.sort((a, b) => b.pri - a.pri); const cap = this.pool.size + 3; this.stat.wanted = this.want.length;
     // 需要的地块多过层数时降低精度，直到放得下；放不下的绝不去生成，否则做完没处放、下一帧又重做，会把后台线程全部占住
     const fresh = this.want.reduce((k, n) => k + (n.layer < 0 ? 1 : 0), 0); let room = this.layers - (this.need - fresh) - this.inflight - 4; if (this.need > this.layers * .95) this.fit = Math.max(.4, this.fit * .985); else if (this.fit < 1 && this.need < this.layers * .8) this.fit = Math.min(1, this.fit * 1.003); this.stat.fit = this.fit;
-    for (const n of this.want) { if (this.inflight >= cap) break; if (n.layer < 0 && room-- <= 0) continue; this.build(n, chapter); } this.stat.inflight = this.inflight; this.stat.overlays = (this.ov?.s.layers ?? 0) - this.freeOv.length; this.ovIdle = cam.alt > 2.5e6 ? this.ovIdle + 1 : 0; if (this.ovIdle === 900) this.freeOverlays();
+    for (const n of this.want) { if (this.inflight >= cap) break; if (n.pri < 5e4 && this.spare > 4 || n.layer < 0 && room-- <= 0) continue; this.build(n, chapter); } this.stat.inflight = this.inflight; this.stat.overlays = (this.ov?.s.layers ?? 0) - this.freeOv.length; this.ovIdle = cam.alt > 2.5e6 ? this.ovIdle + 1 : 0; if (this.ovIdle === 900) this.freeOverlays();
     if (this.frame % 30 === 0) { this.ovRoom = this.freeOv.length > 0 || (this.ov?.s.layers ?? 0) < this.ovMax || [...this.live].some(n => n.ov >= 0 && n.used < this.frame - 2); for (const r of this.roots) this.prune(r); let u = 0; for (const n of this.live) if (n.used >= this.frame - 2) u++; this.stat.used = u; }
   }
   /** 剖面打开时换成带丢弃的着色器；平时用不带丢弃的版本，提前深度剔除才有效 */
@@ -171,8 +175,11 @@ export class Ground {
   /** 预编译剖面版本要用的物体 */
   cutProbe() { const s = new THREE.Scene(); for (const [i, g] of [[0, this.geo], [1, this.wgeo], [2, this.sh[0].g]] as const) { const m = new THREE.Mesh(g, this.cutMats[i]); m.frustumCulled = false; s.add(m); } return s; }
   /** 某一级阴影要画的地块：落在以 center 为轴心、沿光线方向的圆柱里的叶子，视野外的也算 */
-  shadowMesh(i: number, r: number, c: V3, L: V3, deep: number): THREE.Mesh {
-    const s = this.sh[i], p = this.p; let k = 0; for (const n of this.all) { const x = n.center[0] - p[0] - c[0], y = n.center[1] - p[1] - c[1], z = n.center[2] - p[2] - c[2], t = x * L[0] + y * L[1] + z * L[2]; if (t < -r * 1.5 - n.rad || t > deep + n.rad || Math.max(0, x * x + y * y + z * z - t * t) > (r * 1.42 + n.rad) ** 2) continue; if (k >= SHN) break; this.write(s.a, k++, n, p); }
+  shadowMesh(i: number, r: number, c: V3, L: V3, deep: number): THREE.Mesh { return this.fill(this.sh[i], r, c, L, deep); }
+  /** 从正上方画植被图要用的地块。A 朝上，y 为镜头在局部坐标里的高度 */
+  topMesh(r: number, c: V3, A: V3, y: number): THREE.Mesh { ((this.top.m.material as THREE.ShaderMaterial).uniforms.uVU.value as THREE.Vector4).set(A[0], A[1], A[2], y); return this.fill(this.top, r, c, A, 2e4, 2e4); }
+  private fill(s: { a: Float32Array; b: THREE.InstancedInterleavedBuffer; g: THREE.InstancedBufferGeometry; m: THREE.Mesh }, r: number, c: V3, L: V3, deep: number, low = r * 1.5): THREE.Mesh {
+    const p = this.p; let k = 0; for (const n of this.all) { const x = n.center[0] - p[0] - c[0], y = n.center[1] - p[1] - c[1], z = n.center[2] - p[2] - c[2], t = x * L[0] + y * L[1] + z * L[2]; if (t < -low - n.rad || t > deep + n.rad || Math.max(0, x * x + y * y + z * z - t * t) > (r * 1.42 + n.rad) ** 2) continue; if (k >= SHN) break; this.write(s.a, k++, n, p); }
     s.b.clearUpdateRanges(); s.b.addUpdateRange(0, k * STRIDE); s.b.needsUpdate = true; s.g.instanceCount = k; s.m.visible = k > 0; return s.m;
   }
   /** 长时间没用到的分支取消未完成的任务并释放节点；显存层按最久未用淘汰 */

@@ -7,13 +7,14 @@ import { Pass, target } from './gl.ts';
 import { EU } from './lighting.ts';
 const NEAR = .15, halton = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = i / b | 0; } return r; };
 const AO_FS = /* glsl */`uniform highp sampler2D tD;uniform vec2 uRes,uTan;uniform float uFrame;out vec4 o;
-float Z(vec2 u){float d=textureLod(tD,u,0.).r;return d<=0.?1e12:${NEAR}/d;}
-vec3 P(vec2 u){return vec3((u*2.-1.)*uTan,1.)*Z(u);}
-void main(){vec2 px=1./uRes;float z=Z(v);if(z>4e6){o=vec4(1.,40.,0.,1.);return;}vec3 p=P(v),a=P(v+vec2(px.x,0.)),b=P(v-vec2(px.x,0.)),c=P(v+vec2(0.,px.y)),d=P(v-vec2(0.,px.y));
+// 位置和深度都取同一个像素的中心。半分辨率的像素中心正好落在四个深度像素之间，直接取样会忽上忽下，平地上出现横纹
+vec3 T(ivec2 i){float d=texelFetch(tD,clamp(i,ivec2(0),ivec2(uRes)-1),0).r;return vec3(((vec2(i)+.5)/uRes*2.-1.)*uTan,1.)*(d<=0.?1e12:${NEAR}/d);}
+vec3 P(vec2 u){return T(ivec2(u*uRes));}
+void main(){vec2 px=1./uRes;ivec2 I=ivec2(gl_FragCoord.xy)*2;vec3 p=T(I);float z=p.z;if(z>4e6){o=vec4(1.,40.,0.,1.);return;}vec3 a=T(I+ivec2(1,0)),b=T(I-ivec2(1,0)),c=T(I+ivec2(0,1)),d=T(I-ivec2(0,1));vec2 v0=(vec2(I)+.5)*px;
  vec3 X=abs(a.z-p.z)<abs(p.z-b.z)?a-p:p-b,Y=abs(c.z-p.z)<abs(p.z-d.z)?c-p:p-d,N=normalize(cross(Y,X));if(dot(N,p)>0.)N=-N;
  vec2 g=gl_FragCoord.xy;float n1=fract(52.9829189*fract(dot(g,vec2(.06711056,.00583715)))+uFrame*.61803399),n2=fract(n1*7.13+.37*mod(g.x+2.*g.y,4.)),occ=0.;float R=min(.055*z,60.+.012*z);float rs=R/z/uTan.y*.5;rs=clamp(rs,4.*px.y,.09);
  const int D=3,S=4;for(int i=0;i<D;i++){float an=(float(i)+n1)*3.14159265/float(D);vec2 dir=vec2(cos(an)*uRes.y/uRes.x,sin(an))*rs;
-  for(int s=0;s<2;s++){float h=0.;for(int k=0;k<S;k++){float t=(float(k)+n2)/float(S);t=t*t+.03;vec2 u=v+(s==0?dir:-dir)*t;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)break;vec3 q=P(u)-p;float l=length(q);float w=clamp(1.-l*l/(R*R*2.2),0.,1.);h=max(h,(dot(q,N)/max(l,1e-6)-.06)*w);}occ+=h;}}
+  for(int s=0;s<2;s++){float h=0.;for(int k=0;k<S;k++){float t=(float(k)+n2)/float(S);t=t*t+.03;vec2 u=v0+(s==0?dir:-dir)*t;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)break;vec3 q=P(u)-p;float l=length(q);float w=clamp(1.-l*l/(R*R*2.2),0.,1.);h=max(h,(dot(q,N)/max(l,1e-6)-.06)*w);}occ+=h;}}
  o=vec4(clamp(1.-occ/float(D*2)*1.55,0.,1.),log2(z),0.,1.);}`;
 const AOB_FS = /* glsl */`uniform highp sampler2D t;uniform vec2 uPx;out vec4 o;void main(){vec2 c=textureLod(t,v,0.).rg;float s=c.x*1e-3,w=1e-3;for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){vec2 a=textureLod(t,v+(vec2(x,y)-.5)*uPx,0.).rg;float k=exp(-abs(a.y-c.y)*30.);s+=a.x*k;w+=k;}o=vec4(s/w,c.y,0.,1.);}`;
 /** 按位判断非数和无穷大。写成 !(x<1e9) 会被编译器改写而失效 */
