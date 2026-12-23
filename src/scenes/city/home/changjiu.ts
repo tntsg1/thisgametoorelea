@@ -3,7 +3,8 @@
 // 营地离舰身不到一百米：五排营房用泡沫喷成，远看像混凝土，每排上下两层、每层 22 个 3×4 米单间；正中央是分男女的浴室和厕所，二层是水箱，旁边有锅炉和暖气管；整个营地约十五亩，外围有两架无人机和两台履带车巡逻；中间支着一口大锅（142）。
 // 堡垒走后（164）：三米高的混凝土围墙，四角各一座五米高的梯形炮楼，留下三百吨水泥和几间库房；东侧一间泡沫营房关俘虏（165）；流民的窝棚在东门外，分成四伙以上（168–170），暴风雪里全塌了（212）；废车拆下来运到南门，用两台液压机压块（175）；
 // 地堡式的临时指挥所，只有一条坑道能进（218）；北门里正对工地，有砖垛和盖到第二层、第三层外墙砌了一半的宿舍楼（225）；开荒（241）；三座集体宿舍和成片的砖木排屋，一户三十六平（247）；西门口有村子（283）。
-// 推测的：围墙圈多大、各处的位置和尺寸、舰身在营地的哪一侧、宿舍一栋多长、排屋和田块的数目。
+// 北门口是商队的卸货点，空地上晒着玉米（255）；后来北门外铺了水泥街，有贸易站、旅店、酒馆、驿站，离贸易站最近的旅馆后院有牛棚，木牌上写着“公路”（276）。
+// 推测的：围墙圈多大、各处的位置和尺寸、舰身在营地的哪一侧、宿舍一栋多长、排屋和田块的数目，北门外几条街的走向和每间铺子。
 import { noise2, rng } from '../../../shared/noise.ts';
 import { M, type RGB } from '../city.ts';
 import { bunker, wallLine, type Era } from '../kit.ts';
@@ -12,6 +13,9 @@ import type { Mesh } from '../mesh.ts';
 import type { P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import { barrow, bricks, bushes, cement, container, crate, face, fire, flag, glow, jig, oil, rebar, rod, sandbags, Site, T, trees, truck, walk, wheel, woodpile, type Pen } from '../north/kit.ts';
+import { cart, stall } from '../life.ts';
+import { lampPost } from '../north/kit.ts';
+import { plaque } from '../north/sign.ts';
 import { gate } from './kit.ts';
 
 /** 营地正中央（浴室）。围墙内 x −85…85，z −135…70；北边是工地，南边是老营地 */
@@ -207,6 +211,28 @@ function village(S: Site, ch: number) {
 /** 围墙外开出来的地：一垄垄的田（241 起） */
 function fields(S: Site, ch: number) { const r = rng(241), C = [mx(T.dirt, T.mud, .5), mx(T.mud, T.grass, .3), mx(T.dirt, T.grass, .35)]; for (let i = 0; i < (ch >= 247 ? 6 : 3); i++) for (let j = 0; j < 4; j++) { const s = 130 + i * 210, t = 130 + j * 122, a = s < 320 && j < 0; if (a) continue; const x = 98, y = 56; S.area([[s - x, t - y], [s + x, t - y + 3], [s + x - 2, t + y], [s - x + 1, t + y - 2]], C[(i + j * 2) % 3], .95, { u: j % 2 ? [1, 0] : [0, 1], s: 1.6 + r() * .6, c: jig(C[(i + j) % 3], .8) }); if ((i + j) % 3 === 0) S.put(s + x - 8, t + y - 6, r() * 3, 3, 2, p => barrow(p, i)); } }
 
+/** 北门外：卸货点和晒玉米的空地（255）；水泥街、贸易站、旅店、酒馆、驿站（276）。贸易站和公路旅馆的位置跟后来的曙光城一致 */
+function north(S: Site, ch: number) {
+  const r = rng(255); S.area([[10, -138], [76, -138], [76, -156], [10, -156]], mx(MC.concrete, MC.soil, .3), .9); for (const [i, [s, a]] of ([[18, 1.5], [24.5, 1.6], [58, .1]] as P[]).entries()) S.put(s, -146, a, 5, 1, p => truck(p, { c: jig([T.khaki, T.olive, T.blue][i], .85), load: i % 2 ? 'canvas' : 'crates', seed: i + 255 }));
+  S.put(41, -147, 0, 10, 2, p => { const m = p.f(); for (let i = 0; i < 24; i++) crate(m, -7 + (i % 8) * 1.35, -2 + (i / 8 | 0) * 1.6, .55, .7 + (i % 3) * .25, .5, i % 4 ? T.plank : T.olive, 0, i); for (const [q, k] of [[8.5, 1], [11, 2]]) cart(p.at(q, 2, k), k); });
+  if (ch < 276) { for (let i = 0; i < 8; i++) { const x = -78 + (i % 4) * 17, y = -153 + (i >> 2) * 8.6, C = mx(MC.straw, MC.hazard, .16, 1.12); S.area([[x, y], [x + 15, y + .3], [x + 14.8, y + 7], [x - .2, y + 6.8]], mx(MC.canvas, MC.olive, .3), .95); S.area([[x + .7, y + .7], [x + 14.3, y + .9], [x + 14.1, y + 6.4], [x + .6, y + 6.1]], C, .95, { u: [0, 1], s: .5, c: jig(C, .82) }); S.put(x + 7, y + 3.4, 0, 8, 2, p => { const m = p.f(), q = rng(i + 9); m.mat('plain', 'gravel', C, { seed: i }); for (let k = 0; k < 26; k++) { const u = (q() - .5) * 12, v = (q() - .5) * 4.6; m.box(u, .02, v, .5 + q() * .5, .1 + q() * .08, .3 + q() * .3); } }); } return; }
+  S.street([[0, -135], [0, -345]], 5.5, RoadCls.New, { ruin: 0 }); S.street([[-64, -345], [262, -345]], 5.5, RoadCls.New, { ruin: 0 }); S.street([[130, -345], [130, -262], [5, -262]], 3.6, RoadCls.New, { ruin: 0 }); S.area([[-34, -188], [-8, -188], [-8, -336], [-34, -336]], mx(T.dirt, T.gravel, .5), .7); S.area([[8, -188], [36, -188], [36, -336], [8, -336]], mx(T.dirt, T.gravel, .5), .7);
+  const wood = mx(T.plank, MC.concrete, .25), shop = (s: number, t: number, da: number, a: number, b: number, two: boolean, name: string, k: number) => {
+    S.bld(s, t, a, b, two ? 5.8 : 3.1, M.House, 'house', k % 3 === 1 ? 'bark' : 'brick', k % 3 === 1 ? wood : jig(brick, .95 + (k % 4) * .06), { roof: 'roof_tile', rtint: jig(mx(MC.rust, MC.graphite, .3 + (k % 3) * .15), 1), lit: .6, seed: 276 + k, wear: .2, green: 0 }, da);
+    S.put(s, t, da, a + 3, 1, p => { if (name) plaque(p.at(0, -b - .35, Math.PI), name, two ? 3 : 2.75, .9, { c: jig(T.plank, .8), ink: T.white, seed: k, wear: .3 }); const m = p.f(); m.mat('plain', 'bark', T.old, { wear: .4 }); m.box(0, 2.55, -b - 1.1, a * .8, 2.68, 1.05, { bottom: true }); for (const e of [-1, 1]) m.bar([e * a * .76, 0, -b - 2], [e * a * .76, 2.6, -b - 2], .14); m.mat('plain', 'concrete_worn', T.conc, { wear: .3 }); m.box(0, -.3, -b - 1.1, a * .85, .12, 1.2); }); };
+  const L = Math.PI / 2; ([[-19, -204, L, 9, 5, 1, '旅店'], [-19, -232, L, 8, 5, 0, '酒馆'], [-19, -286, L, 10, 5, 1, '旅店'], [-18, -316, L, 7, 4.4, 0, ''], [19, -206, -L, 8, 5, 1, ''], [19, -236, -L, 9, 5, 0, '酒馆'], [19, -290, -L, 9, 5, 1, '旅店'], [60, -329, Math.PI, 9, 5, 1, ''], [94, -329, Math.PI, 8, 5, 0, ''], [170, -329, Math.PI, 9, 5, 1, '旅店'], [206, -329, Math.PI, 8, 5, 0, '']] as [number, number, number, number, number, number, string][]).forEach(([s, t, a, x, y, two, n], k) => shop(s, t, a, x, y, !!two, n, k));
+  // 酒馆门口的桶和长凳
+  for (const [s, t, a] of [[-11.4, -224, 0], [11.4, -228, 0]] as const) S.put(s, t, a, 3, 2, p => { const m = p.f(); for (let i = 0; i < 4; i++) oil(m, (i % 2) * .7 - .3, (i >> 1) * .7, i % 2 ? T.plank : T.old, i); m.mat('plain', 'bark', T.plank); m.box(0, .42, 3, .2, .5, 1.6, { bottom: true }); for (const e of [-1.3, 1.3]) m.box(0, 0, 3 + e, .15, .42, .08); });
+  // 牲口棚：旅馆后院一座，驿站一座，前头是食槽和拴牲口的横杆（276）
+  const stable = (s: number, t: number, a: number, n: number, k: number) => S.put(s, t, a, n * 1.8 + 3, 1, p => { const m = p.f(), w = n * 1.8; m.mat('plain', 'bark', T.old, { seed: k, wear: .6 }); for (let i = 0; i <= n; i++) { const q = -w + i * 3.6; m.bar([q, -.2, -2.6], [q, 2.6, -2.6], .16); m.bar([q, -.2, 2.6], [q, 3.4, 2.6], .16); if (p.lod > 1) for (const h of [.6, 1.2]) m.bar([q, h, -2.4], [q, h, 2.4], .08); } m.mat('plain', 'bark', wood, { seed: k + 1, wear: .5 }); m.box(0, 0, 2.7, w, 3.2, .05); m.mat('plain', 'corrugated', jig(T.tin, .85), { seed: k, wear: .7 }); face(m, [[-w - .5, 2.65, -3.3], [w + .5, 2.65, -3.3], [w + .5, 3.5, 3.1], [-w - .5, 3.5, 3.1]], [0, 1, -.13]); face(m, [[-w - .5, 2.6, -3.3], [w + .5, 2.6, -3.3], [w + .5, 3.45, 3.1], [-w - .5, 3.45, 3.1]], [0, -1, .13]); m.mat('plain', 'bark', T.plank, { wear: .7 }); m.box(0, .3, -2.9, w * .9, .75, .28); for (const h of [.95]) m.bar([-w, h, -3.8], [w, h, -3.8], .09); if (p.lod > 1) for (let i = 0; i < 5; i++) { m.mat('plain', 'bark', jig(MC.straw, .85 + i * .05), { seed: i }); m.box(-w + 1 + i * 1.25, (i % 2) * .5, 4, .55, .5 + (i % 2) * .5, .4); } });
+  stable(150, -322, Math.PI, 5, 3); stable(428, -392, -L, 6, 5); for (let i = 0; i < 4; i++) S.put(140 + i * 5, -336, 1.57 + i * .1, 2, 2, p => cart(p, i + 3));
+  // 公路旅馆：公路镇来的人开的，这时候还是砖木房（276、485）
+  S.area([[384, -424], [440, -424], [440, -352], [384, -352]], mx(T.dirt, T.gravel, .4), .85); S.bld(406, -388, 13, 6.5, 6.2, M.House, 'house', 'bark', wood, { roof: 'roof_tile', rtint: mx(MC.rust, MC.graphite, .4), lit: .7, seed: 485, wear: .25, green: 0 }, L * 3); S.put(406, -388, L * 3, 16, 1, p => { plaque(p.at(-3, -9.4, Math.PI), '公路', 1.5, 1.1, { c: T.plank, ink: T.white, seed: 6, wear: .6, post: true }); const m = p.f(); m.mat('plain', 'bark', T.old, { wear: .4 }); m.box(2, 2.7, -7.7, 7, 2.85, 1.3, { bottom: true }); for (const e of [-1, 0, 1]) m.bar([2 + e * 6.6, 0, -8.8], [2 + e * 6.6, 2.75, -8.8], .16); m.box(2, -.3, -7.7, 7.4, .14, 1.5); });
+  // 贸易站：大库房、磅秤、货垛、摊子
+  S.area([[250, -432], [380, -432], [380, -336], [250, -336]], mx(MC.concrete, MC.soil, .18), .92); S.bld(320, -416, 44, 13, 9, M.Shed, 'shed', 'corrugated', mx(MC.sand, MC.concrete, .2, .9), { roof: 'corrugated', rtint: mx(MC.rust, MC.alloy, .25, .9), seed: 7, lit: .5, wear: .3, green: 0 }, Math.PI);
+  S.put(320, -384, 0, 62, 1, p => { plaque(p.at(0, -18.75), '贸易站', 6.2, 1.8, { c: T.red, ink: T.white, seed: 276, wear: .3 }); for (let i = 0; i < 6; i++) truck(p.at(-38 + i * 8.4, -10, 1.571), { c: jig([T.olive, T.khaki, T.blue][i % 3], .85), load: (['canvas', 'crates', 'logs'] as const)[i % 3], seed: i + 60 }); for (let i = 0; i < 6; i++) stall(p.at(-14 + i * 7, 27, Math.PI), { seed: i + 11, lit: i % 2 ? .6 : 0, w: 1.7 }); for (let i = 0; i < 5; i++) cart(p.at(18 + i * 4.4, 4, .3 * i), i + 1); for (const q of [-46, 0, 46]) lampPost(p.at(q, 14), 7, true); if (p.lod < 2) return; const m = p.f(); for (let i = 0; i < 24; i++) crate(m, -34 + (i % 8) * 1.4, 4 + (i / 8 | 0) * 1.6, .55, .6 + r() * .5, .5, i % 5 ? T.plank : T.olive, 0, i); m.mat('metal', 'rust', T.iron); m.box(-4, -.1, 6, 4.8, .13, 1.7); for (const e of [-1, 1]) m.box(-4 + e * 5.2, 0, 6, .2, 1.1, .2); });
+  for (const t of [-196, -246, -300]) S.put(7.4, t, 0, 2, 1, p => lampPost(p, 6, true)); for (const s of [40, 110, 190]) S.put(s, -352.5, 0, 2, 1, p => lampPost(p, 6, true));
+}
 export function changjiu(ch: number, e: Era) {
   if (ch < 138) return; const S = new Site(e, O), wall = ch >= 164, r = rng(164);
   // 通到旧公路的土路；围墙以后从南门出去
@@ -230,8 +256,8 @@ export function changjiu(ch: number, e: Era) {
     if (ch >= 175 && ch < 260) S.put(26, -124, 0, 34, 1, p => { for (let i = 0; i < 26; i++) bricks(p.at(-18 + (i % 13) * 2.7, (i / 13 | 0) * 2.6 - 3, (i % 5) * .06), jig(brick, .95 + (i % 4) * .05), 5 + i % 4, i); if (p.lod > 1) { rebar(p.at(24, -2), 9, 14, 3); rebar(p.at(24, 1), 9, 10, 5); barrow(p.at(-21, 2, .5), 1); barrow(p.at(17, 3, 2.2), 2); } });
     if (ch >= 212) { S.put(64, -24, Math.PI / 2, 20, 0, command); S.spot(64, -24, 15, mx(T.dirt, T.grass, .3), .8, .3, 8); }
     S.put(-58, 56, 0, 10, 1, p => { for (let i = 0; i < 3; i++) truck(p.at(-8 + i * 4.6, 0, 1.571), { c: jig(i % 2 ? T.olive : T.khaki, .9), load: i % 2 ? 'crates' : 'canvas', seed: i }); }); S.put(70, 54, .3, 6, 1, p => { container(p, { seed: 3, c: jig(T.blue, .85) }); container(p.at(0, 3.2), { seed: 4, c: jig(T.rust, .9) }); });
-    if (ch >= 247) village(S, ch); if (ch >= 241) fields(S, ch);
+    if (ch >= 247) village(S, ch); if (ch >= 255) north(S, ch); if (ch >= 241) fields(S, ch);
   }
   // 周围是半荒的平地：稀疏的树和灌木，舰身压过的地方没有
-  const tr: [number, number, number][] = []; for (let i = 0; i < 420; i++) { const s = (r() - .5) * 1300, t = (r() - .5) * 900 - 20; if (Math.abs(t - HULL) < 26 || Math.abs(s) < 130 && t > HULL && t < 100 || ch >= 168 && s > 80 && s < 230 && Math.abs(t) < 85 || ch >= 247 && s < -90 && s > -535 && t > -165 && t < 150 || ch >= 241 && s > 20 && t > 62 || t > 90 && t < 350 && Math.abs(t - 130 - s * .3) < 26 || noise2(s / 130, t / 130, 7) < -.05) continue; tr.push([s, t, 5 + r() * 7]); } trees(S, tr, 142); for (let i = 0; i < 26; i++) { const s = (r() - .5) * 700, t = 95 + r() * 60; if (ch < 241) bushes(S, s, t, 7, 14, i, .8, .9); }
+  const tr: [number, number, number][] = []; for (let i = 0; i < 420; i++) { const s = (r() - .5) * 1300, t = (r() - .5) * 900 - 20; if (Math.abs(t - HULL) < 26 || ch >= 255 && Math.abs(s) < 90 && t < -130 && t > -190 || ch >= 276 && s > -70 && s < 450 && t < -130 && t > -445 || Math.abs(s) < 130 && t > HULL && t < 100 || ch >= 168 && s > 80 && s < 230 && Math.abs(t) < 85 || ch >= 247 && s < -90 && s > -535 && t > -165 && t < 150 || ch >= 241 && s > 20 && t > 62 || t > 90 && t < 350 && Math.abs(t - 130 - s * .3) < 26 || noise2(s / 130, t / 130, 7) < -.05) continue; tr.push([s, t, 5 + r() * 7]); } trees(S, tr, 142); for (let i = 0; i < 26; i++) { const s = (r() - .5) * 700, t = 95 + r() * 60; if (ch < 241) bushes(S, s, t, 7, 14, i, .8, .9); }
 }

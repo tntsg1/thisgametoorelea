@@ -5,6 +5,7 @@ import { DOME, HQ, SOUTH, STEEL, rows } from '../../src/scenes/city/sites/bugela
 import { SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { M } from '../../src/scenes/city/city.ts';
 import { inside } from '../../src/scenes/city/poly.ts';
+import { roadY } from '../../src/scenes/city/roads.ts';
 import { town } from '../../src/scenes/city/town.ts';
 import { lights } from '../../src/scenes/bugela/lights.ts';
 import { WORDS } from '../../src/scenes/bugela/signs.ts';
@@ -30,4 +31,11 @@ test('各级区块都能生成，顶点都在合理范围', () => { for (const [
 test('夜灯：路灯、霓虹、窗光都有，红蓝两色占霓虹的多数，内战期间南区的灯灭掉一大片', () => {
   const n = (ch: number) => { const q = lights(ch).pts; let lamp = 0, win = 0, red = 0, blue = 0, neon = 0, south = 0; for (let i = 0; i < q.length; i += 8) { assert.ok(Number.isFinite(q[i + 3]) && q[i + 3] > 0); if (inside(SOUTH, q[i], q[i + 2])) south++; if (q[i + 7] === 1) { win++; continue; } const [r, g, b] = [q[i + 4], q[i + 5], q[i + 6]]; if (!q[i + 7]) lamp++; else { neon++; if (r > .9 && g < .2) red++; if (b > .9 && r < .3) blue++; } } return { lamp, win, red, blue, neon, south }; }, a = n(630), b = n(1062);
   assert.ok(a.lamp > 3000 && a.win > 12000 && a.neon > 3000, JSON.stringify(a)); assert.ok(a.red + a.blue > a.neon * .5, JSON.stringify(a)); assert.ok(b.south < a.south * .6, `${a.south} ${b.south}`);
+});
+test('出城的三条路到城际公路为止都有路面，坡不陡，西边的沟上架着桥', () => {
+  const L = (id: string) => s.lines.find(l => l.id === id)!.pts, ways: [string, [number, number][], number][] = [['东', L('skywayB'), 1173.4], ['西', [...L('skywayA')].reverse(), 1237.1], ['北', L('northB'), 1206.9]];
+  for (const [n, p, end] of ways) {
+    let y0 = NaN, gap = 0; for (let i = 0; i + 1 < p.length; i++) { const [a, b] = [p[i], p[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.ceil(d / 10); for (let j = 0; j < k; j++) { const x = a[0] + (b[0] - a[0]) * j / k, z = a[1] + (b[1] - a[1]) * j / k, y = roadY(T, x, z), over = !!s.deck!(x, z); if (over) gap += d / k; else assert.ok(s.weight(x, z) >= .98, `${n} ${x | 0},${z | 0} ${s.weight(x, z)}`); if (y0 === y0) assert.ok(Math.abs(y - y0) / (d / k) < .12, `${n} ${x | 0},${z | 0} 坡 ${(y - y0) / (d / k)}`); y0 = y; } }
+    assert.ok(Math.abs(roadY(T, ...p.at(-1)!) - end) < .3, `${n} 接口 ${roadY(T, ...p.at(-1)!)}`); assert.ok(n === '西' ? gap > 600 && gap < 720 : gap === 0, `${n} ${gap}`);
+  }
 });

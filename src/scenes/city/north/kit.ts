@@ -150,7 +150,7 @@ export function sandbags(p: Pen, pts: P[], k: number, seed = 1, c: RGB = T.bag) 
 }
 /** 堆料：带起伏的圆锥堆 */
 export function pile(p: Pen, R: number, H: number, layer: Layer, c: RGB, seed = 1, sq = 1) {
-  const m = p.f(), n = p.lod > 2 ? 16 : p.lod > 1 ? 10 : 7, k = p.lod > 2 ? 5 : p.lod > 1 ? 3 : 2;
+  const m = p.f(), n = (p.lod > 2 ? 16 : p.lod > 1 ? 10 : 7) + (R > 4 && p.lod > 0 ? 10 : 0), k = (p.lod > 2 ? 5 : p.lod > 1 ? 3 : 2) + (R > 4 && p.lod > 1 ? 2 : 0);
   const at = (i: number, j: number) => { const w = i / n * 6.28318, q = j / k, e = 1 + .22 * noise2(Math.cos(w) * 1.7 + seed * 3, Math.sin(w) * 1.7, 31), s = Math.cos(w) * R * q * e, t = Math.sin(w) * R * q * e * sq; return [s, j === k ? p.h(s, t) - .15 : H * (1 - q) ** 1.12 * (1 + .16 * noise2(s * .9 + seed, t * .9, 33)), t]; };
   m.mat('plain', layer, c, { seed, wear: .6 }); for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const a = at(i, j), b = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1), w = (i + .5) / n * 6.28318, nn = [Math.cos(w) * H, R, Math.sin(w) * H], l = Math.hypot(...nn); m.quad([a, b, d, e], nn.map(v => v / l), [a, b, d, e].map(v => [v[0], v[2]]), j ? .9 : 1); }
 }

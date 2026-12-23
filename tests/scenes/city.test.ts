@@ -74,3 +74,9 @@ test('窄而高的楼各级细节都能生成，每一段的平面都有效', ()
 test('高架快速路：只有还在供电维护的城市有灯，灯都在桥面以上', () => {
   assert.equal(deckHeads(T).length, 0, '清泉市的高架早就断电'); const B = town('bugela'), q = deckHeads(B); assert.ok(q.length > 100, `布格拉 ${q.length}`); for (const [x, z, y] of q) assert.ok(y - B.y(x, z) > 9, `${x} ${z} ${y - B.y(x, z)}`);
 });
+test('曙光城：没有路从楼底下穿过去', () => {
+  const e = town('qingquan').s.places.find(p => p.id === 'shuguang')!.era(640), G = 64, at = new Map<number, number[][]>(), key = (x: number, z: number) => Math.floor(x / G) * 8192 + Math.floor(z / G); let bad = 0, n = 0;
+  for (const b of e.blds) { n++; const R = Math.hypot(b.a, b.b); for (let x = Math.floor((b.x - R) / G); x <= Math.floor((b.x + R) / G); x++) for (let z = Math.floor((b.z - R) / G); z <= Math.floor((b.z + R) / G); z++) { const k = x * 8192 + z, l = at.get(k), q = [b.x, b.z, b.ux, b.uz, b.a, b.b]; if (l) l.push(q); else at.set(k, [q]); } }
+  for (const s of e.streets) for (let i = 1; i < s.p.length; i++) { const [a, c] = [s.p[i - 1], s.p[i]], m = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 4)); for (let j = 0; j < m; j++) { const x = a[0] + (c[0] - a[0]) * j / m, z = a[1] + (c[1] - a[1]) * j / m; if ((at.get(key(x, z)) ?? []).some(q => { const d = x - q[0], f = z - q[1]; return Math.abs(d * q[2] + f * q[3]) < q[4] - .3 && Math.abs(-d * q[3] + f * q[2]) < q[5] - .3; })) bad++; } }
+  assert.ok(n > 12000, `楼 ${n}`); assert.equal(bad, 0, `压路 ${bad} 处`);
+});

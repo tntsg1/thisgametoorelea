@@ -7,7 +7,7 @@ const noise2 = (x: number, y: number, seed: number) => clamp(raw(x, y, seed) * .
 export interface Dig { /** 西、北、南三侧离中心多远 */ h: number; /** 南侧另算时的距离 */ south?: number; east: number; extra: number; deep: number; /** 全貌坑底的高度 */ bed: number }
 export const REACH: Dig = { h: 94, east: 184, extra: 165, deep: 132, bed: -114.5 };
 /** 分段：贴图名、上下界（米） */
-export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean; /** 很高的岩台单独成一块，镜头转到这个 x 以东时不画，免得挡住后面的竖井 */ ledge?: number }
+export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean; /** 很高的岩台单独成一块，镜头转到这个 x 以东时不画，免得挡住后面的竖井 */ ledge?: number; /** 三角形按方块分组，画不到的组不提交。每组十个数：起点、个数、球心三个、半径、x 和 z 的范围 */ tiles: Float32Array }
 const SOIL = 11, WEATH = 27, BENCHES = [11.5, 36, 63, 90, 131, 175, 222, 270, 318, 366, 414, 462];
 type C3 = [number, number, number]; const lerp = (a: C3, b: C3, t: number): C3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** 基岩的层序：厚薄不一，硬层突出，软层凹进 */
@@ -16,7 +16,16 @@ const bed = (s: number) => { let a = 0, b = BEDS.length - 1; while (a < b) { con
 /** 每个深度的行：土层密，深处疏，层界和台阶处加密 */
 const rowsOf = (deep: number, BENCH: number[]) => { const o = [0, .22, .5, .62, 1.1, 1.8, 2.6, 3.4, 4]; for (let d = 5; d < SOIL; d++) o.push(d); for (let d = SOIL; d < deep; d += d < 130 ? 1.6 : 2.7) o.push(d); for (const b of BENCH) o.push(b + .02, b + .75); return o.sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > .12); };
 const parts = () => ({ pos: [] as number[], nor: [] as number[], uv: [] as number[], col: [] as number[], idx: [] as number[] }); type Raw = ReturnType<typeof parts>;
-const pack = (tex: Part['tex'], r: Raw, rim = false): Part => ({ tex, rim, pos: new Float32Array(r.pos), nor: new Int8Array(r.nor.map(v => Math.round(clamp(v, -1, 1) * 127))), uv: new Float32Array(r.uv), col: new Uint8Array(r.col.map(v => clamp(v * 2) * 255)), idx: new Uint32Array(r.idx) });
+const pack = (tex: Part['tex'], r: Raw, rim = false): Part => { const pos = new Float32Array(r.pos), idx = new Uint32Array(r.idx), tiles = tile(pos, idx); return { tex, rim, tiles, pos, nor: new Int8Array(r.nor.map(v => Math.round(clamp(v, -1, 1) * 127))), uv: new Float32Array(r.uv), col: new Uint8Array(r.col.map(v => clamp(v * 2) * 255)), idx }; };
+/** 把三角形按所在的方块重新排序，同一块的连在一起。整面岩壁长几百米到一公里，镜头里往往只有一小段 */
+export function tile(pos: Float32Array, idx: Uint32Array): Float32Array {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < pos.length; i++) { const e = i % 3; if (pos[i] < lo[e]) lo[e] = pos[i]; if (pos[i] > hi[e]) hi[e] = pos[i]; }
+  const span = Math.max(...hi.map((v, e) => v - lo[e])), T = span > 700 ? 90 : 60, n = lo.map((v, e) => hi[e] - v < T * .7 ? 1 : Math.ceil((hi[e] - v) / T)), N = idx.length / 3, cell = new Uint32Array(N), num = new Uint32Array(n[0] * n[1] * n[2] + 1), at = (t: number, e: number) => (pos[idx[t * 3] * 3 + e] + pos[idx[t * 3 + 1] * 3 + e] + pos[idx[t * 3 + 2] * 3 + e]) / 3;
+  for (let t = 0; t < N; t++) { let c = 0; for (let e = 0; e < 3; e++) c = c * n[e] + Math.min(n[e] - 1, Math.floor((at(t, e) - lo[e]) / T)); cell[t] = c; num[c + 1]++; } for (let i = 1; i < num.length; i++) num[i] += num[i - 1];
+  const src = idx.slice(), put = num.slice(), out: number[] = []; for (let t = 0; t < N; t++) { const q = put[cell[t]]++ * 3; idx[q] = src[t * 3]; idx[q + 1] = src[t * 3 + 1]; idx[q + 2] = src[t * 3 + 2]; }
+  for (let c = 0; c + 1 < num.length; c++) { const a = num[c] * 3, b = num[c + 1] * 3; if (a === b) continue; const l = [1e9, 1e9, 1e9], h = [-1e9, -1e9, -1e9]; for (let i = a; i < b; i++) for (let e = 0; e < 3; e++) { const v = pos[idx[i] * 3 + e]; if (v < l[e]) l[e] = v; if (v > h[e]) h[e] = v; } out.push(a, b - a, (l[0] + h[0]) / 2, (l[1] + h[1]) / 2, (l[2] + h[2]) / 2, Math.hypot(h[0] - l[0], h[1] - l[1], h[2] - l[2]) / 2, l[0], h[0], l[2], h[2]); }
+  return new Float32Array(out);
+}
 
 /** side：0 西（朝东）、1 北（朝南）、2 东、3 南。几何以坑沿平面为 0，朝坑内为正；沿墙坐标 u 是固定的世界位置，坑壁平移时地层不会跟着滑动 */
 export function rockWall(side: number, dig = REACH): Part[] {

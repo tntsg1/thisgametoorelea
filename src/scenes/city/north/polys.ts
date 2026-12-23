@@ -1,6 +1,7 @@
 // 北郊手工场地的范围、林草和挖土。只有数据，不引用 plan.ts（plan.ts 和 terrain.ts 都要用它）。
 import { noise2, smooth } from '../../../shared/noise.ts';
 import { PA, PODAO } from '../home/cut_n.ts';
+import { OUT } from '../out/polys.ts';
 import { bbox, inside, sdPoly, type Box, type P } from '../poly.ts';
 
 export interface NorthSite { id: string; p: P[]; b: Box; /** 林草多少 0–1，引擎按它长树 */ veg(x: number, z: number): number; /** 相对原地面的挖填，米 */ dig?(x: number, z: number): number }
@@ -59,7 +60,9 @@ const YL: [number, number, number, number][] = [[0, 0, 250, 200], [215, 4, 142, 
 /** 榆木区老城的疏密：中间一片，沿几条路伸出去的几片，1 在片中心，0 在边上，负数是林子。s、t 是场地自己的坐标 */
 export const yumuD = (s: number, t: number) => { let d = -9; for (const [x, z, a, b] of YL) d = Math.max(d, 1 - Math.hypot((s - x) / a, (t - z) / b)); return d + .24 * noise2(s / 66, t / 66, 88) + .1 * noise2(s / 23, t / 23, 89); };
 const yl = (x: number, z: number): P => { const u = x - YUMU_O[0], v = z - YUMU_O[1], c = Math.cos(.16), d = Math.sin(.16); return [c * u + d * v, c * v - d * u]; };
-const yumu = site('yumu', [[-8090, -17699], [-8005, -17787], [-7927, -17957], [-7791, -17985], [-7656, -17943], [-7562, -17959], [-7432, -17948], [-7366, -17856], [-7361, -17734], [-7257, -17656], [-7249, -17564], [-7269, -17486], [-7298, -17399], [-7314, -17301], [-7449, -17282], [-7514, -17191], [-7674, -17207], [-7740, -17298], [-7904, -17345], [-7990, -17440], [-7994, -17542], [-8091, -17568]], (x, z) => { const [s, t] = yl(x, z), d = yumuD(s, t); return (1 - .72 * smooth(-.16, .3, d)) * (.8 + .2 * noise2(x / 40, z / 40, 86)); }, (x, z) => { const [s, t] = yl(x, z); return 15 * smooth(-.05, .95, 1.02 - Math.hypot((s + 20) / 430, (t - 10) / 360) + .3 * noise2(s / 170, t / 170, 90)) + 2.2 * noise2(x / 60, z / 60, 87); });
+/** 场地的边：从中心往外一圈，每个方向取老城最远伸到的地方，再让出十来米 */
+const YE: P[] = Array.from({ length: 84 }, (_, i) => { const w = i / 84 * 6.28318, c = Math.cos(w), d = Math.sin(w); let R = 120; for (let q = 120; q < 520; q += 8) if (yumuD(c * q, d * q) > -.04) R = q; const u = c * (R + 12), v = d * (R + 12), C = Math.cos(.16), D = Math.sin(.16); return [YUMU_O[0] + C * u - D * v, YUMU_O[1] + D * u + C * v]; });
+const yumu = site('yumu', YE, (x, z) => { const [s, t] = yl(x, z), d = yumuD(s, t); return (1 - .72 * smooth(-.16, .3, d)) * (.8 + .2 * noise2(x / 40, z / 40, 86)); }, (x, z) => { const [s, t] = yl(x, z); return 15 * smooth(-.05, .95, 1.02 - Math.hypot((s + 20) / 430, (t - 10) / 360) + .3 * noise2(s / 170, t / 170, 90)) + 2.2 * noise2(x / 60, z / 60, 87); });
 /** 军团的火炮阵地 */
 export const PAO_O: P = [-6600, -18600];
 const pao = site('yumu_pao', [[-6760, -18660], [-6640, -18750], [-6470, -18720], [-6430, -18600], [-6500, -18480], [-6700, -18460]], (x, z) => { const s = x - PAO_O[0], t = z - PAO_O[1], c = Math.cos(.35), d = Math.sin(.35), u = c * s - d * t, v = d * s + c * t; return .75 * smooth(0, 14, Math.max(Math.abs(u) - 114, Math.abs(v) - 66)) + .04; });
@@ -133,7 +136,7 @@ const gyp = site('shigao', rect(GYP_O, GYP_A, -40, 40, -52, 24), (x, z) => { con
 export const HILL: [number, number, number][] = [[-6050, -28600, 0], [-5380, -28980, 1], [-4780, -28560, 0], [-4180, -28840, 1], [-3580, -28620, 2], [-2960, -28980, 0], [-2380, -28560, 1], [-1820, -28120, 0]], HILL_A = -Math.PI / 2;
 const hills = HILL.map(([x, z], k) => site('qiu' + (k + 1), Array.from({ length: 16 }, (_, i) => [x + Math.cos(i * .3927) * 92, z + Math.sin(i * .3927) * 92] as P), (u, v) => .8 * smooth(26, 60, Math.hypot(u - x, v - z)), (u, v) => { const d = Math.hypot(u - x, v - z); return (9 + k % 3 * 1.6) * (1 - smooth(16, 90, d)); }));
 
-export const NORTH: NorthSite[] = [apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot, town, gym, m11, f68, b67, gyp, ...hills];
+export const NORTH: NorthSite[] = [...OUT, apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot, town, gym, m11, f68, b67, gyp, ...hills];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);

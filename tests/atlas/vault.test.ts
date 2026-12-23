@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FILES, LAYERS, SRC } from '../../src/vaults/layers.ts';
-import { BED, rockFloor, rockWall } from '../../src/vaults/rock.ts';
+import { BED, rockFloor, rockWall, tile } from '../../src/vaults/rock.ts';
 import { anchorAt } from '../../src/shared/geo.ts';
 import { MISSING, SMALL } from '../../src/vaults/kit.ts';
 import { build, plan } from '../../src/vaults/v404.ts';
@@ -88,6 +88,11 @@ test('每层都有说明和房间标注，标注落在楼层范围内', () => { 
 test('101 每层都有说明和房间标注', () => { for (const l of S101.levels) { assert.ok(S101.about[l.k]); assert.ok(S101.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S101.hole(l.k); for (const [n, x, z] of S101.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 - 12 && z < z1, n); } });
 test('117 每层都有说明和房间标注', () => { for (const l of S117.levels) { assert.ok(S117.about[l.k]); assert.ok(S117.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S117.hole(l.k); for (const [n, x, z] of S117.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); } });
 test('材质引用的贴图都在素材目录里', () => { assert.equal(SRC.length, LAYERS); for (const f of FILES) assert.ok(existsSync(`assets/tex/${f}.webp`), f); });
+test('岩壁分块：一个三角形不多不少，每块的球和范围包住自己的顶点', () => {
+  const key = (p: { pos: Float32Array }, a: ArrayLike<number>) => { const k: string[] = []; for (let i = 0; i < a.length; i += 3) k.push([a[i], a[i + 1], a[i + 2]].join()); return k.sort().join(' '); };
+  const n = 40, pos = new Float32Array(n * n * 3), idx: number[] = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { pos.set([i * 9, Math.sin(i + j) * 3, j * 9], (j * n + i) * 3); if (i < n - 1 && j < n - 1) { const q = j * n + i; idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); } } const was = key({ pos }, idx), I = new Uint32Array(idx); tile(pos, I); assert.equal(key({ pos }, I), was);
+  for (const p of [...rockWall(1), ...rockFloor(true, S404.bench, S404.clear)]) { const t = p.tiles; let at = 0; for (let i = 0; i < t.length; i += 10) { assert.equal(t[i], at); at += t[i + 1]; for (let k = t[i]; k < at; k++) { const v = p.idx[k] * 3, x = p.pos[v], y = p.pos[v + 1], z = p.pos[v + 2]; if (Math.hypot(x - t[i + 2], y - t[i + 3], z - t[i + 4]) > t[i + 5] + .01 || x < t[i + 6] - .01 || x > t[i + 7] + .01 || z < t[i + 8] - .01 || z > t[i + 9] + .01) assert.fail(`${p.tex} 第 ${i / 10} 块`); } } assert.equal(at, p.idx.length); assert.ok(t.length / 10 < 420, `${p.tex} ${t.length / 10}`); }
+});
 test('开挖面：岩壁只朝坑内突出，坑底不高过楼板，索引有效', () => {
   for (let i = 0; i < 4; i++) { const sgn = i < 2 ? 1 : -1, ax = i % 2 ? 2 : 0; for (const p of rockWall(i)) { let min = 9, max = -9; for (let k = ax; k < p.pos.length; k += 3) { const v = p.pos[k] * sgn; min = Math.min(min, v); max = Math.max(max, v); } assert.ok(min > -1.2 && max < 11.5, `${i} ${p.tex} ${min} ${max}`); let top = 0; for (const v of p.idx) top = Math.max(top, v); assert.ok(top < p.pos.length / 3); } }
   const [f] = rockFloor(true, S404.bench, S404.clear), [g] = rockFloor(false); let a = -1e9, b = -1e9; for (let k = 0; k < f.pos.length; k += 3) if (Math.hypot(f.pos[k], f.pos[k + 2]) < 80) { a = Math.max(a, f.pos[k + 1]); b = Math.max(b, g.pos[k + 1]); } assert.ok(a < BED + 2.2, '全貌坑底高过筏基'); assert.ok(b < 1.55, '单层坑底高过楼板');
