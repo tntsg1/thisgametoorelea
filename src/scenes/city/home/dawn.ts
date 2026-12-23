@@ -7,11 +7,12 @@ import { clamp, noise2, rng, smooth } from '../../../shared/noise.ts';
 import { M, PAL, clip, jit, pick, type Bld, type RGB, type Street } from '../city.ts';
 import { CONC, GRASS, PAINT, TILE, bunker, bx, ell, fill, street, wallLine, type Era } from '../kit.ts';
 import { alliance } from './alliance.ts';
+import { changjiu } from './changjiu.ts';
 import { civic, civicAll, inn } from './dawn_civic.ts';
 import { built, gapTo, lively, mend, parkAt, quarters, streetsOf } from './dawn_plan.ts';
 import { bench, bikes, cart, cistern, goods, life, stall } from '../life.ts';
 import { bollard, fountain, gate, joints, pave, planter, portico, spill, stone, white, yardFloor } from './kit.ts';
-import { bushes, barrow, board, booth, container, crate, flag, glow, jig, lampPost, pile, Pen, rebar, Site, T, tent, trees, truck, walk } from '../north/kit.ts';
+import { bushes, barrow, board, booth, container, crate, flag, glow, jig, lampPost, pile, Pen, rebar, Site, T, trees, truck } from '../north/kit.ts';
 import { C as MC, mx as blend } from '../pal.ts';
 import { SHUGUANG } from '../plan.ts';
 import { areaOf, bbox, centroid, curve, distLine, inside, sdPoly, split, type P, type Poly } from '../poly.ts';
@@ -59,7 +60,7 @@ function open(S: Site, e: Era, p: P[], bs: Bld[], st: Street[], off: (x: number,
 }
 
 export function dawn(ch: number, e: Era) {
-  const { items, blds, areas, streets } = e, S = new Site(e, [0, 0]), city = ch >= 286; if (!city) for (const p of HWY) e.streets.push(street(p, 14, RoadCls.Hwy, { lamps: false })); if (ch < 164) return;
+  const { items, blds, areas, streets } = e, S = new Site(e, [0, 0]), city = ch >= 286; if (!city) { for (const p of HWY) e.streets.push(street(p, 14, RoadCls.Hwy, { lamps: false })); changjiu(ch, e); return; }
   for (const q of CORE) items.push(bunker(q[0], q[1]));
   // 围墙在大路经过的地方开门：北门、南门、西门、东门
   const G = city ? 13 : 6.5, gates: [P, number][] = [[[nx(-10099), -10099], 0], [[nx(-9540), -9540], Math.PI], [[-240, ez(-240)], -Math.PI / 2], [[250, ez(250)], Math.PI / 2]], tint = blend(MC.concrete, MC.alloy, 0, 1.21), run = (p: P[]) => wallLine(items, p, 3, .5, { tint, wire: !city });
@@ -74,7 +75,7 @@ export function dawn(ch: number, e: Era) {
   if (city) {
     quarters(ch, e, S, { off, lot: busyLot, core: CORE, roads: live, all: [...roads, ...QUARTER], poly: SHUGUANG }, (p, bs, st, no) => open(S, e, p, bs, st, no));
     core(ch, e, S, carve); square(ch, S, e); triumph(ch, S, e); trade(ch, S, e);
-  } else farm(ch, e, S);
+  }
   if (city) civicAll(ch, S, e);
   alliance(ch, e, S, TOWER, SQ); e.pack(); if (city) mend(e, main, (x, z) => sdPoly(CORE, x, z) < 8 || busyLot(x, z, 5) || parkAt(ch, x, z, 4));
   if (city) e.yard = [blend(MC.soil, MC.concrete, .35, .9), blend(MC.concrete, MC.sand, .4, .82), blend(MC.soil, MC.olive, .3, .9), blend(MC.rust, MC.concrete, .65, .75), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.sand, MC.soil, .5, .85)];
@@ -149,13 +150,4 @@ function trade(ch: number, S: Site, e: Era) {
   S.put(x, z + 10, 0, 62, 1, p => { const near = p.lod > 2, r = rng(303), C = [T.olive, T.khaki, T.blue, T.red, T.rust]; for (let i = 0; i < 9; i++) truck(p.at(-36 + i * 8.6, i % 3 === 1 ? -7 : -8.2, 1.571 + (i % 4 === 2 ? Math.PI : 0)), { c: jig(C[i % 5], .82), kind: i % 5 === 4 ? 'pickup' : 'cargo', load: (['canvas', 'crates', 'logs'] as const)[i % 3], seed: i + 60 }); for (let i = 0; i < 6; i++) container(p.at(-38 + (i % 3) * 7.2, 20 + (i > 2 ? 3 : 0)), { c: jig(C[(i * 2 + 1) % 5], .85), seed: i });
     for (let i = 0; i < 7; i++) stall(p.at(-4 + i * 6, 25, Math.PI), { seed: i + 11, lit: i % 2 ? .7 : 0, w: 1.7 }); for (const [s, t] of [[-46, 14], [0, 14], [46, 14]]) lampPost(p.at(s, t), 7.5, true); if (!near) return; const m = p.f(); for (let i = 0; i < 24; i++) { const s = 4 + (i % 8) * 1.3, t = 8 + Math.floor(i / 8) * 1.4, h = .6 + r() * .4; crate(m, s, t, .5, h, .45, i % 5 ? T.plank : T.olive, 0, i); if (r() < .45) crate(m, s, t, .42, .5, .4, T.plank, h, i); }
     m.mat('plain', 'concrete_worn', T.conc); m.box(34, -.3, 14, 5, .1, 1.9); m.mat('metal', 'rust', T.iron); m.box(34, .1, 14, 4.8, .13, 1.7); booth(p.at(41, 14, 1.571), { lit: true, seed: 5 }); board(p.at(-48, 27, 1.571), { w: 2.2, h: 1.5, c: T.red, lines: 5, seed: 8 }); });
-}
-/** 长久农庄时期（164–285）：墙里是指挥所、仓库、宿舍工地、帐篷 */
-function farm(ch: number, e: Era, S: Site) {
-  const { blds, areas } = e; areas.push({ p: CORE.map(([x, z]) => [x * .96, z] as P), c: blend(MC.sand, MC.asphalt, .3, .86) }, { p: rect(-10, -9860, 52, -9740), c: CONC });
-  blds.push(bx(-75, -9730, 22, 9, 9.6, 'office', 'concrete', blend(MC.ceramic, MC.sand, .5, 1.03)), bx(110, -9700, 24, 8, 6.4, 'house', 'brick', blend(MC.rust, MC.concrete, .1, 1.19), { m: M.House, roof: 'roof_tile', rtint: TILE[0] }), bx(-160, -9960, 34, 12, 8, 'shed', 'corrugated', blend(MC.canvas, MC.vaultBlue, .35, 1.12), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.sand, MC.vaultBlue, .3, 1.05) }), bx(110, -9880, 30, 7, 9, 'panel', 'concrete', blend(MC.alloy, MC.sand, .45, 1.19), { m: M.Slab }), bx(-160, -9640, 16, 7, 6, 'house', 'brick', blend(MC.rust, MC.canvas, .3), { m: M.House, roof: 'roof_tile', rtint: TILE[1] }));
-  // 粮仓：四座圆筒仓；北门里的宿舍楼工地
-  for (let i = 0; i < 4; i++) blds.push(bx(-200 + i * 13, -10040, 5, 5, 12, 'plain', 'corrugated', blend(MC.alloy, MC.ceramic, .3), { m: M.Tank })); blds.push(bx(130, -10030, 32, 8, 9.6, 'frame', 'concrete', T.conc, { m: M.Frame, lit: 0 })); S.put(130, -10000, 0, 40, 1, p => { pile(p.at(-24, 6), 4, 2, 'gravel', blend(MC.asphalt, MC.sand, .5, 1.1), 3); pile(p.at(-14, 8), 3.4, 1.7, 'dirt', blend(MC.sand, MC.canvas, .3), 5); if (p.lod > 1) { rebar(p.at(4, 5), 9, 16, 2); rebar(p.at(6, 8), 9, 12, 4); barrow(p.at(-8, 3, .6), 1); } });
-  walk([[70, -9620], [215, -9620]], 9, (x, z, _a, i) => S.put(x, z, 1.571, 4, 1, p => tent(p, { seed: i, lit: i % 3 ? .4 : 0 }))); S.put(-160, -9925, 0, 40, 1, p => { for (let i = 0; i < 5; i++) truck(p.at(-24 + i * 9, 0, 1.571), { c: jig(i % 2 ? T.olive : T.khaki, .85), load: i % 2 ? 'crates' : 'canvas', seed: i }); });
-  for (const [x, z] of [[-40, -9770], [70, -9770], [-60, -9900], [70, -9930], [-180, -9880], [190, -9760]]) S.put(x, z, 0, 3, 1, p => lampPost(p, 6, true));
 }
