@@ -10,6 +10,7 @@ import { search, type Hit } from './search.ts';
 import { CSS } from './style.ts';
 import { timeline } from './timeline.ts';
 import { UI } from '../shared/style.ts';
+import { audio } from '../audio/index.ts';
 
 /** 十二刻度细环：全套界面唯一的图形标记，来自避难所齿轮门。罗盘、选中点、载入页共用；橙色那一格指北 */
 const compass = () => { const b = h('div'); b.innerHTML = `<svg viewBox="-30 -30 60 60" aria-hidden="true" fill="none" stroke="${UI.text}"><circle r="15" stroke-width="1.4"/>${Array.from({ length: 12 }, (_, i) => `<path d="M0 ${i ? -17.5 : -17}V${i ? -21.5 : -26}" stroke-width="${i ? 3 : 4}"${i ? '' : ` stroke="${UI.amber}"`} transform="rotate(${i * 30})"/>`).join('')}<circle r="1.6" fill="${UI.text}" stroke="none"/></svg>`; return b.firstElementChild as SVGElement; };
@@ -64,10 +65,14 @@ const mod: WorldModule = {
     window.addEventListener('keydown', e => { const t = e.target as HTMLElement; if (e.ctrlKey || e.altKey || e.metaKey || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return; const k = e.key.toLowerCase(); if (k === '/') { e.preventDefault(); input.focus(); input.select(); } else if (k === 'h') bare(!root.classList.contains('bare')); else if (k === 'p') capture(); else if (k === 'f') full(); else if (k === 'escape') { if (root.classList.contains('bare')) bare(false); else if (readEl) closeRead(); else if (sideKey) openPanel(undefined); else if (cardId) w.emit('select', undefined); } });
     root.append(rail, box, tl.el, nav, scale, toastEl);
 
+    // 声音默认关闭，第一次进入时在声音图标旁边给一行提示，不挡操作
+    let hintEl: HTMLElement | undefined, hinted = audio.on || store.get('soundHint', false); const noHint = () => { hintEl?.remove(); hintEl = undefined; };
+    const soundHint = () => { hinted = true; const r = btns.get('sound')!.getBoundingClientRect(); hintEl = h('div', { class: 'hint', style: `top:${r.top + r.height / 2 - 17}px` }, h('button', { type: 'button', onclick: () => { audio.set(true); store.set('soundHint', true); noHint(); } }, '开启声音'), h('button', { type: 'button', class: 'x', 'aria-label': '不再提示', onclick: () => { store.set('soundHint', true); noHint(); } }, icon('close'))); root.append(hintEl); setTimeout(noHint, 20000); };
+
     let n = 0, lastDeg = '', nextReserve = 0, lastKey = '', last = performance.now(); tick = () => {
       const t = performance.now(); frames.push(t - last); last = t; if (frames.length > 300) frames.shift(); if (shoot) { shoot = false; Promise.resolve().then(save); } if (++n % 8) return;
       const c = centre(), mpp = c.d * 2 * Math.tan(w.camera.fovY / 2) / w.camera.viewH; let m = mpp * 120; const p = 10 ** Math.floor(Math.log10(m)); m = m / p >= 5 ? 5 * p : m / p >= 2 ? 2 * p : p; bar.style.width = Math.round(m / mpp) + 'px';
-      const deg = `${Math.abs(c.lat).toFixed(3)}<i>${c.lat < 0 ? 'S' : 'N'}</i>${Math.abs(c.lon).toFixed(3)}<i>${c.lon < 0 ? 'W' : 'E'}</i>`; if (deg !== lastDeg) xy.innerHTML = lastDeg = deg; hgt.textContent = '镜头高 ' + metres(Math.max(0, w.camera.agl)); span.textContent = metres(m); (north.firstElementChild as SVGElement).style.transform = `rotate(${-c.heading}deg)`; if (n % 24 === 0) sideTick?.(); { const now = performance.now(), key = root.className + (sideKey ?? "") + (cardId ?? ""); if (now > nextReserve || key !== lastKey) { nextReserve = now + 400; lastKey = key; atlas.labels.reserve = [rail, box, tl.el, nav, scale, side, cardEl].flatMap(e => { const r = e?.isConnected && !root.classList.contains('bare') ? e.getBoundingClientRect() : undefined; return r ? [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4] : []; }); atlas.labels.touch(); } }
+      const deg = `${Math.abs(c.lat).toFixed(3)}<i>${c.lat < 0 ? 'S' : 'N'}</i>${Math.abs(c.lon).toFixed(3)}<i>${c.lon < 0 ? 'W' : 'E'}</i>`; if (deg !== lastDeg) xy.innerHTML = lastDeg = deg; hgt.textContent = '镜头高 ' + metres(Math.max(0, w.camera.agl)); span.textContent = metres(m); (north.firstElementChild as SVGElement).style.transform = `rotate(${-c.heading}deg)`; if (n % 24 === 0) sideTick?.(); if (!hinted && !document.getElementById('boot') && !root.classList.contains('bare')) soundHint(); if (hintEl && (audio.on || sideKey)) noHint(); { const now = performance.now(), key = root.className + (sideKey ?? "") + (cardId ?? ""); if (now > nextReserve || key !== lastKey) { nextReserve = now + 400; lastKey = key; atlas.labels.reserve = [rail, box, tl.el, nav, scale, side, cardEl].flatMap(e => { const r = e?.isConnected && !root.classList.contains('bare') ? e.getBoundingClientRect() : undefined; return r ? [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4] : []; }); atlas.labels.touch(); } }
     };
   },
 };

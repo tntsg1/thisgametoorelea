@@ -1,4 +1,5 @@
 // 引擎入口：把地形、镜头、大气、光照、阴影、成像串成每帧流程。接口见 contracts/world.ts。
+import { OVER } from '../shared/overlay.ts';
 import * as THREE from 'three';
 import type { CameraState, Cut, Events, Mount, MountOptions, Quality, Settings, TexSet, World, WorldModule } from '../../contracts/world.ts';
 import { anchorAt, D2R, R, dirToLL, llToDir, site, type V3 } from '../shared/geo.ts';
@@ -22,7 +23,7 @@ import { GpuTimer } from './timer.ts';
 export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModule[]): Promise<World> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true, stencil: false });
   renderer.info.autoReset = false; renderer.debug.checkShaderErrors = location.hostname === 'localhost' && !location.search.includes('bench'); renderer.shadowMap.enabled = false;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 1e13); cam.matrixAutoUpdate = false;
+  const scene = new THREE.Scene(), overlay = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 1e13); cam.matrixAutoUpdate = false;
   const sun: V3 = [0, 0, 1], moon: V3 = [0, 0, -1], atm = new Atmosphere(renderer), post = new Post(renderer), shadows = new Shadows(renderer), gpu = new GpuTimer(renderer);
   // 天空画在所有不透明物体之后，只填空白像素；透明物体再叠在它上面
   const skyGeo = new THREE.BufferGeometry(); skyGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -70,7 +71,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const ray = new THREE.Raycaster();
 
   const world: World = {
-    camera, scene, renderer, assets, jobs: pool, sun, get night() { return night; }, get hour() { return hour; }, settings, get chapter() { return chapter; }, get time() { return time; }, get quality() { return settings.quality; }, site,
+    camera, scene, overlay, renderer, assets, jobs: pool, sun, get night() { return night; }, get hour() { return hour; }, settings, get chapter() { return chapter; }, get time() { return time; }, get quality() { return settings.quality; }, site,
     set(p) { const q = settings.quality; Object.assign(settings, p); if ('hour' in p && p.hour !== undefined) settings.hour = ((p.hour % 24) + 24) % 24; applySettings(); if (q !== settings.quality) emit('quality', settings.quality); emit('settings', settings); }, stats: () => stats(),
     groundAt: (key, x, z) => terrain.heightAt(site(key), x, z, chapter),
     groundGrid: (key, x0, z0, dx, dz, nx, nz) => ground.grid({ key, x0, z0, dx, dz, nx, nz, chapter, detail: 4 }),
@@ -80,7 +81,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
       t = { map: L('c', true), normalMap: L('n', false), ormMap: L('o', false), metres: texInfo[name]?.metres ?? 2 }; texCache.set(name, t); return t; },
     setCut(c: Cut | undefined) { for (const x of filled) { x.side = THREE.FrontSide; delete x.userData.cutFill; x.needsUpdate = true; } filled.length = 0; pit.set(c); ground.setCut(!!c); shScene.overrideMaterial = c ? shadows.matCut : shadows.mat; if (c) for (const m of mounts) mark(m); shadows.invalidate(); emit('cut', c); },
     setChapter(ch) { if (ch === chapter) return; const a = chapter; chapter = ch; ground.setChapter(a, ch); pit.refresh(); for (const m of modules) m.setChapter?.(ch); emit('chapter', ch); },
-    flyTo(t) { const dir = norm('siteKey' in t ? site(t.siteKey).dir(t.x, t.z) : llToDir(t.lon, t.lat)), h = surfaceDir(dir) + ('siteKey' in t ? t.y ?? 0 : 0); return ctl.fly({ dir, h, dist: t.distance ?? 900, heading: (t.heading ?? 0) * D2R, tilt: (t.tilt ?? 45) * D2R }); },
+    flyTo(t) { const dir = norm('siteKey' in t ? site(t.siteKey).dir(t.x, t.z) : llToDir(t.lon, t.lat)), h = surfaceDir(dir) + ('siteKey' in t ? t.y ?? 0 : 0); return ctl.fly({ dir, h, dist: t.distance ?? 900, heading: (t.heading ?? 0) * D2R, tilt: (t.tilt ?? 45) * D2R }, t.seconds); },
     project(w) { const v = new THREE.Vector4(w[0] - camera.pos[0], w[1] - camera.pos[1], w[2] - camera.pos[2], 1), d = Math.hypot(v.x, v.y, v.z); v.applyMatrix4(cam.matrixWorldInverse); const depth = -v.z; v.applyMatrix4(cam.projectionMatrix); const x = (v.x / v.w + 1) / 2 * camera.viewW, y = (1 - v.y / v.w) / 2 * camera.viewH; const o = camera.pos, r = norm([w[0] - o[0], w[1] - o[1], w[2] - o[2]]), b = dot(o, r), q = b * b - (dot(o, o) - (R - 200) ** 2), hid = q > 0 && -b - Math.sqrt(q) > 0 && -b - Math.sqrt(q) < d - 300; return { x, y, depth, visible: depth > 0 && !hid && x > -50 && y > -50 && x < camera.viewW + 50 && y < camera.viewH + 50 }; },
     pick(px, py) { const r = rig.ray(px, py); ray.ray.origin.set(0, 0, 0); ray.ray.direction.set(...r); ray.near = 0; ray.far = 1e9; const h = ray.intersectObjects(root.children.filter(o => o.visible), true).find(q => { if (!pit.cut) return true; const m = (q.object as THREE.Mesh).material as THREE.Material; return m?.userData?.noCut || !pit.inside([camera.pos[0] + q.point.x, camera.pos[1] + q.point.y, camera.pos[2] + q.point.z]); }); let o: THREE.Object3D | null | undefined = h?.object; while (o && !o.userData.id && o.parent && o.parent !== root) o = o.parent; const w: V3 | undefined = h ? [camera.pos[0] + h.point.x, camera.pos[1] + h.point.y, camera.pos[2] + h.point.z] : rig.cast(r); return w && { world: w, object: h?.object, id: o?.userData.id }; },
     on(k, fn) { let s = listeners.get(k); if (!s) listeners.set(k, s = new Set()); s.add(fn as any); return () => s!.delete(fn as any); }, emit: emit as any,
@@ -101,7 +102,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     for (const m of modules) try { m.update?.(world, dt); } catch (e) { console.error(m.id, e); } pool.flush(camera.moving ? 3 : 6); retag(); renderer.info.reset(); post.begin(cam, camera.pos);
     gpu.begin('lut'); atm.update(camera.pos, ipv); gpu.next('shadow'); EU.uPass.value = 1; shadows.update(camera.pos, camera.forward, camera.agl, key.L, key.on, ground.version, drawShadow(key.L)); EU.uPass.value = 0; gpu.next('main');
     updateMounts(); for (const o of scene.children) if (o !== root) { if (!o.matrixAutoUpdate) o.matrixWorldNeedsUpdate = true; o.updateMatrixWorld(); } renderer.setRenderTarget(post.rt); renderer.setClearColor(0, 0); renderer.render(scene, cam); main.calls = renderer.info.render.calls; main.tris = renderer.info.render.triangles;
-    gpu.next('post'); post.end(cam, camera.pos, pv, dt, camera.moving); gpu.end(); look(); cpu += (performance.now() - t0 - cpu) * .05;
+    gpu.next('post'); post.end(cam, camera.pos, pv, dt, camera.moving); if (overlay.children.length) { OVER.tDepth.value = post.rt.depthTexture; OVER.uPx.value.set(1 / post.w, 1 / post.hh); renderer.autoClear = false; renderer.setRenderTarget(null); renderer.render(overlay, cam); renderer.autoClear = true; } gpu.end(); look(); cpu += (performance.now() - t0 - cpu) * .05;
   };
   // 指针下的真实表面（含楼顶）：每帧异步读一个深度，缩放和拖动以它为准；读数过期就退回地形求交
   const ptr = { x: 0, y: 0, on: false }; let seen: { x: number; y: number; t: number; p?: V3 } | undefined, reading = false; canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.on = true; }); canvas.addEventListener('pointerleave', () => { ptr.on = false; });

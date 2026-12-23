@@ -48,9 +48,9 @@ export const PANELS: Record<string, { title: string; icon: string; build(c: Pane
     const setQ = (v: string) => { store.set('quality', v); w.set ? w.set({ quality: v as Quality }) : w.emit('quality', v as Quality); };
     return { el: [seg('画质', [['low', '低'], ['medium', '中'], ['high', '高'], ['ultra', '极高']], w.settings?.quality ?? w.quality, setQ, !w.set), h('h3', null, '实时数据'), kv], tick };
   } },
-  help: { title: '帮助', icon: 'help', build() {
+  help: { title: '帮助', icon: 'help', build(c) {
     const un = unplaced(), rows: [string, string][] = [['左键拖动', '移动地图'], ['滚轮', '以鼠标位置为中心缩放'], ['右键拖动，或 Ctrl＋左键', '旋转和倾斜'], ['单击地名', '打开地点卡'], ['/', '搜索'], ['H', '显示或隐藏界面'], ['P', '保存图片'], ['F', '全屏'], ['Esc', '关闭面板']];
-    return { el: [h('div', { class: 'kv' }, rows.flatMap(([a, b]) => [h('b', null, a), h('span', null, b)])), h('h3', null, '资料'), h('p', { class: 'note' }, `共 ${PLACES.length} 条地点资料、${DB.relations.length} 条关系，${DB.resolved.length} 处矛盾或缺口已选定说法，写在各地点卡里。标着“推测”的内容原文没有明说。${atlas.private ? '已载入本机的完整资料。' : '当前是公开版资料，不含小说原文。'}`), h('p', { class: 'note' }, `有 ${un.filter(u => u.why !== '不在地表').length} 处地点原文没有写位置，地图上没有标：${un.filter(u => u.why !== '不在地表').map(u => u.name.replace(/[（(].*$/, '')).join('、')}。`)] };
+    return { el: [h('div', { class: 'kv' }, rows.flatMap(([a, b]) => [h('b', null, a), h('span', null, b)])), h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: () => c.world.emit('open', { panel: 'intro' }) }, '重看开场')), h('h3', null, '资料'), h('p', { class: 'note' }, `共 ${PLACES.length} 条地点资料、${DB.relations.length} 条关系，${DB.resolved.length} 处矛盾或缺口已选定说法，写在各地点卡里。标着“推测”的内容原文没有明说。${atlas.private ? '已载入本机的完整资料。' : '当前是公开版资料，不含小说原文。'}`), h('p', { class: 'note' }, `有 ${un.filter(u => u.why !== '不在地表').length} 处地点原文没有写位置，地图上没有标：${un.filter(u => u.why !== '不在地表').map(u => u.name.replace(/[（(].*$/, '')).join('、')}。`)] };
   } },
 };
 export const frames: number[] = [];
