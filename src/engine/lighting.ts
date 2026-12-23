@@ -1,12 +1,91 @@
-// 光照：阳光、天光、阴影。地面着色器和 MeshStandardMaterial 共用这一段。
+// 光照：阳光、月光、天光、阴影、遮蔽、空气透视、剖面挖空。地面、水面和场景里的所有材质共用这一段。
+// 自己写着色器的模块：把 LU 合并进 uniforms，片元里 #include <lighting>，就能用 shade() 和 air()。
 import * as THREE from 'three';
-export const LIGHTING = /* glsl */`
-vec3 skyE(vec3 N,vec3 up){float s=dot(up,uSun);float d=smoothstep(-.1,.25,s);return mix(vec3(.30,.27,.22),vec3(.55,.75,1.05),dot(N,up)*.5+.5)*d*1.1+vec3(.004,.006,.012);}
-float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
-vec3 shade(vec3 alb,vec3 N,vec3 up,vec3 V,float rgh,float f0,float ao,vec3 rel){
- float nl=max(0.,dot(N,uSun)),s=dot(up,uSun);vec3 E=uSunE*smoothstep(-.02,.06,s);
- vec3 H=normalize(V+uSun);float a=rgh*rgh,nv=max(.05,dot(N,V)),nh=max(0.,dot(N,H)),vh=max(0.,dot(V,H)),k=a*.5;
- float sp=D_ggx(nh,a)*(f0+(1.-f0)*pow(1.-vh,5.))/(4.*mix(nl,1.,k)*mix(nv,1.,k)+1e-4);
- return alb/PI*(E*nl+skyE(N,up)*ao*PI*.32)+E*nl*sp;}
+import { ATM, AUM } from './atmosphere.ts';
+import { SHADOW_GLSL, SU } from './shadows.ts';
+import { COMMON, U } from './shared.ts';
+export const EU = {
+  /** 1 / 渲染分辨率 */ uVp: { value: new THREE.Vector2(1, 1) }, uFrame: { value: 0 }, /** 阴影属于月亮时为 1 */ uKeyMoon: { value: 0 }, /** 没有日月时的星光 */ uStar: { value: new THREE.Vector3(.0011, .0013, .0019) },
+  tAO: { value: null as THREE.Texture | null }, uAoM: { value: new THREE.Matrix4() }, uAoOn: { value: 0 }, /** 1 = 正在画阴影图 */ uPass: { value: 0 },
+  /** 剖面盒：把相对镜头的位置换到盒子坐标（内部为 ±1） */ uCutM: { value: new THREE.Matrix4() }, uCutOn: { value: 0 }, /** 盒子半边长（米），w：地面在盒子坐标里的高度 */ uCutS: { value: new THREE.Vector4(1, 1, 1, 1) },
+};
+export const CUT_GLSL = /* glsl */`
+uniform mat4 uCutM;uniform float uCutOn;uniform vec4 uCutS;
+bool cutAway(vec3 rel){if(uCutOn<.5)return false;vec3 q=abs((uCutM*vec4(rel,1.)).xyz);return max(q.x,max(q.y,q.z))<1.;}
 `;
-(THREE.ShaderChunk as any).lighting = LIGHTING;
+const BODY = ATM + SHADOW_GLSL + CUT_GLSL + /* glsl */`
+uniform vec2 uVp;uniform float uFrame,uKeyMoon,uAoOn,uPass;uniform vec3 uStar;uniform highp sampler2D tAO;uniform mat4 uAoM;
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float jitN(){return fract(ign(gl_FragCoord.xy)+uFrame*.61803399);}
+struct Sky{vec3 sun,moon,sky;float r,mu,mm;};
+/** 某处的阳光、月光（垂直受光面）和水平面天光 */
+Sky skyAt(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.66)*1.4;return s;}
+/** 朝向 N 的面收到的天光，下半球换成地面反光 */
+vec3 skyDif(vec3 N,vec3 up,Sky s,vec3 near){vec3 gb=(s.sun*max(0.,s.mu)+s.moon*max(0.,s.mm)+s.sky)*mix(vec3(.15,.14,.12),near,.7);return mix(gb,s.sky,dot(N,up)*.5+.5);}
+vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));return mix(skyRad(R),d,max(uSpace,smoothstep(.15,.6,rgh)));}
+/** 屏幕空间遮蔽，取自上一帧并按镜头位移对齐 */
+float pitV(vec3 rel){if(uCutOn<.5)return 1.;vec3 q=(uCutM*vec4(rel,1.)).xyz;if(max(abs(q.x),abs(q.z))>1.01||q.y>uCutS.w)return 1.;float d=(uCutS.w-q.y)*uCutS.y,w=min(uCutS.x,uCutS.z)*1.6;return max(.12,1.-d/sqrt(d*d+w*w));}
+float aoS(vec3 rel){float pv=pitV(rel);if(uAoOn<.5)return pv;vec4 c=uAoM*vec4(rel,1.);if(c.w<=0.)return pv;vec2 u=c.xy/c.w*.5+.5;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return pv;vec2 a=textureLod(tAO,u,0.).rg;return pv*mix(1.,a.x,1.-smoothstep(.03,.12,abs(a.y-log2(c.w))));}
+vec3 geoN(vec3 rel){vec3 n=normalize(cross(dFdx(rel),dFdy(rel)));return dot(n,rel)>0.?-n:n;}
+float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
+float specG(vec3 N,vec3 V,vec3 L,float nl,float a,float f0){vec3 H=normalize(V+L);float nv=max(.05,dot(N,V)),nh=max(0.,dot(N,H)),vh=max(0.,dot(V,H)),k=a*.5;return D_ggx(nh,a)*(f0+(1.-f0)*pow(1.-vh,5.))/(4.*mix(nl,1.,k)*mix(nv,1.,k)+1e-4);}
+/** 主光可见度 */
+float keySh(vec3 rel,float nl){return nl<=0.?0.:shadow(rel,geoN(rel),nl,jitN());}
+/** 不透明表面的完整受光。alb 反照率，N 法线，up 当地天顶，V 指向镜头 */
+vec3 shade(vec3 alb,vec3 N,vec3 up,vec3 V,float rgh,float f0,float ao,vec3 rel){
+ Sky s=skyAt(rel,up);float ns=max(0.,dot(N,uSun)),a=rgh*rgh;ao*=aoS(rel);vec3 E=s.sun*ns;if(uKeyMoon<.5&&E.g>0.)E*=keySh(rel,ns);
+ vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao)+E*specG(N,V,uSun,ns,a,f0);
+ if(s.moon.g>0.){float nm=max(0.,dot(N,uMoon));vec3 M=s.moon*nm;if(uKeyMoon>.5)M*=keySh(rel,nm);c+=M*(alb/PI+specG(N,V,uMoon,nm,a,f0));}
+ float g1=1.-rgh,fr=f0+(max(g1*g1,f0)-f0)*pow(1.-max(0.,dot(N,V)),5.);return c+skySpec(reflect(-V,N),up,s,rgh)*fr*ao*(1.-.6*rgh);}
+/** 空气透视：远处叠上散射光。每个不透明片元最后调用一次 */
+vec3 air(vec3 c,vec3 rel){vec3 T,L=airTo(rel,gl_FragCoord.xy*uVp,jitN(),T);return c*T+L;}
+vec3 airT(vec3 rel){vec3 T;airTo(rel,gl_FragCoord.xy*uVp,jitN(),T);return T;}
+/** 当地夜晚程度 0–1，黄昏开始亮灯 */
+float nightF(vec3 up){return 1.-smoothstep(-.09,.05,dot(up,uSun));}
+`;
+(THREE.ShaderChunk as any).lighting = BODY; (THREE.ShaderChunk as any).cut = CUT_GLSL;
+/** 合并进自写着色器的 uniforms */
+export const LU: Record<string, THREE.IUniform> = { ...U, ...AUM, ...SU, ...EU };
+
+// ── 让 Three.js 自带的材质自动接入同一套光照。函数名加前缀，避免和场景里自己注入的函数重名
+const names = [...new Set([...(COMMON + BODY).matchAll(/(?:^|[;}\n])\s*(?:vec[234]|float|bool|void|Sky)\s+(\w+)\s*\(/g)].map(m => m[1])), 'Sky', 'RG', 'RT'].filter(n => n !== 'main'), rx = new RegExp(`\\b(${names.join('|')})\\b`, 'g');
+const INJ = (COMMON + BODY).replace(rx, 'e_$1');
+const LIT = /* glsl */`
+{ vec3 eUp=normalize(eRel+uCam),eN=normalize(normal*mat3(viewMatrix)),eV=-normalize(eRel);e_Sky es=e_skyAt(eRel,eUp);float eNs=dot(eN,uSun),eAo=e_aoS(eRel);
+#ifdef DOUBLE_SIDED
+ float eTw=1.;
+#endif
+ directLight.visible=true;directLight.direction=normalize((viewMatrix*vec4(uSun,0.)).xyz);directLight.color=es.sun;if(uKeyMoon<.5&&es.sun.g>0.)directLight.color*=e_keySh(eRel,eNs);
+ RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+ if(es.moon.g>0.){float eNm=dot(eN,uMoon);directLight.direction=normalize((viewMatrix*vec4(uMoon,0.)).xyz);directLight.color=es.moon;if(uKeyMoon>.5)directLight.color*=e_keySh(eRel,eNm);RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
+ irradiance+=e_skyDif(eN,eUp,es,vec3(.16,.15,.13))*eAo;
+#if defined(RE_IndirectSpecular)&&defined(STANDARD)
+ radiance+=e_skySpec(reflect(-eV,eN),eUp,es,material.roughness)*eAo;
+#endif
+}
+`;
+function inject(this: THREE.Material, s: THREE.WebGLProgramParametersWithUniforms) {
+  const m = this as any, lit = m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial, depth = m.isMeshDepthMaterial || m.isMeshDistanceMaterial, ud = m.userData; Object.assign(s.uniforms, LU);
+  s.vertexShader = s.vertexShader.replace('void main() {', 'varying highp vec3 eRel;\nvoid main() {').replace(/#include <project_vertex>/, '#include <project_vertex>\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
+  if (!s.vertexShader.includes('eRel=')) s.vertexShader = s.vertexShader.replace(/(vec4 mvPosition[^;]*;)/, '$1\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
+  const head = depth ? 'varying highp vec3 eRel;\n' + CUT_GLSL.replace(/cutAway/g, 'e_cutAway') : 'varying highp vec3 eRel;\n' + INJ;
+  let f = s.fragmentShader.replace('void main() {', head + '\nvoid main() {'); if (ud.cutOn && !ud.noCut) f = f.replace('#include <clipping_planes_fragment>', 'if(e_cutAway(eRel))discard;\n#include <clipping_planes_fragment>');
+  if (!depth) {
+    if (m.alphaTest > 0 || m.alphaHash || m.allowOverride === false) f = f.replace(/#include <alphahash_fragment>/, '#include <alphahash_fragment>\n if(uPass>.5){gl_FragColor=vec4(0.);return;}');
+    if (lit) f = f.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n' + LIT);
+    if (ud.night) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance*=e_nightF(normalize(eRel+uCam));'); if (ud.night && !lit) f = f.replace('#include <opaque_fragment>', 'outgoingLight*=e_nightF(normalize(eRel+uCam));\n#include <opaque_fragment>');
+    if (ud.cutFill) f = f.replace('#include <opaque_fragment>', 'if(uCutOn>.5&&!gl_FrontFacing){vec3 eU=normalize(eRel+uCam);e_Sky eS=e_skyAt(eRel,eU);float eH=step(.5,fract(dot(eRel+uCam-floor((eRel+uCam)/64.)*64.,vec3(1.1,1.3,.9))*1.2));outgoingLight=mix(vec3(.17,.085,.06),vec3(.23,.12,.085),eH)*(eS.sun*max(0.,eS.mu)*.45+eS.sky)*.3183;}\n#include <opaque_fragment>');
+    if (m.fog !== false) f = f.replace('#include <opaque_fragment>', (m.blending === THREE.AdditiveBlending ? 'outgoingLight*=e_airT(eRel);' : 'outgoingLight=e_air(outgoingLight,eRel);') + '\n#include <opaque_fragment>');
+  }
+  s.fragmentShader = f;
+}
+const hooks = new WeakMap<THREE.Material, { user?: Function; fn: Function; key: string }>();
+Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
+  configurable: true, get(this: THREE.Material) {
+    const m = this as any; if (m.isShaderMaterial || m.isRawShaderMaterial || m.isShadowMaterial) return hooks.get(this)?.user ?? noop; const h = hooks.get(this), key = `${m.userData?.night ? 1 : 0}${m.userData?.noCut ? 1 : 0}${m.userData?.cutFill ? 1 : 0}${m.userData?.cutOn ? 1 : 0}${m.fog === false ? 1 : 0}${m.blending === THREE.AdditiveBlending ? 1 : 0}${m.alphaTest > 0 || m.alphaHash || m.allowOverride === false ? 1 : 0}`; if (h && h.key === key) return h.fn;
+    const user = h?.user, fn = function (this: THREE.Material, s: any, r: any) { inject.call(m, s); user?.call(m, s, r); }; fn.toString = () => 'earth' + key + (user ? user.toString() : ''); hooks.set(this, { user, fn, key }); return fn;
+  }, set(this: THREE.Material, user: Function) { hooks.set(this, { user, fn: noop, key: '-' }); },
+});
+function noop() {}
+/** 场景自己改了顶点的材质要用原着色器画阴影，不能换成统一的深度材质 */
+export const customised = (m: THREE.Material) => !!hooks.get(m)?.user || (m as any).isShaderMaterial;

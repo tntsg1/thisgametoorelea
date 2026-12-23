@@ -43,7 +43,7 @@ vec4 ov1(vec4 f,vec2 u){if(f.x<0.)return vec4(0);return texture(tOv,vec3((${GUT}
 vec4 overlay(){vec4 c=ov1(vF,vUV);if(vM>0.)c=mix(c,ov1(vG,vUV),vM);return c;}
 `;
 export const BASE_FS = /* glsl */`
-uniform sampler2D tCLo,tCHi,tHLo,tHHi,tN;uniform vec4 uHiB;uniform float uHS,uHasHi;
+uniform sampler2D tCLo,tCHi,tN;uniform vec4 uHiB;uniform float uHasHi;
 // 经纬度取样。导数从方向向量解析求得，180° 经线和极点都没有接缝
 struct LL{vec2 p,dx,dy;};
 LL llOf(vec3 u,vec3 dx,vec3 dy){float c2=max(1e-7,u.x*u.x+u.z*u.z),c=sqrt(c2);LL r;r.p=vec2(atan(u.x,u.z),asin(clamp(u.y,-1.,1.)));r.dx=vec2((u.z*dx.x-u.x*dx.z)/c2,dx.y/c);r.dy=vec2((u.z*dy.x-u.x*dy.z)/c2,dy.y/c);r.dx.x=clamp(r.dx.x,-1.,1.);r.dy.x=clamp(r.dy.x,-1.,1.);return r;}
@@ -53,32 +53,39 @@ vec4 llTex(sampler2D lo,sampler2D hi,LL l){float w=hiW(l.p);vec4 c=vec4(0);const
  if(w>0.){vec2 s=1./(uHiB.zw-uHiB.xy);vec4 d=textureGrad(hi,vec2((l.p.x-uHiB.x)*s.x,(uHiB.w-l.p.y)*s.y),l.dx*s*vec2(1,-1),l.dy*s*vec2(1,-1));c=mix(c,d,w);}return c;}
 `;
 export const GROUND_FS = COMMON + TILE_FS + BASE_FS + /* glsl */`
-uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel;uniform vec4 uAvg[${NM}];uniform float uMatOn;out vec4 oC;
+uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel,tDune;uniform vec4 uAvg[${NM}];uniform float uMatOn;out vec4 oC;
 #include <lighting>
 const int SL[17]=int[17](-1,0,1,2,3,3,9,4,8,5,7,7,11,12,13,10,4);
 // 固定在地面上的细碎起伏，周期取 2 的幂，随像素大小在相邻两级之间混合
 vec4 rel1(vec2 p,vec2 m,float e){float P=exp2(e);return P>4096.?textureGrad(tRel,m/P,dFdx(m)/P,dFdy(m)/P):textureGrad(tRel,p/P,dFdx(p)/P,dFdy(p)/P);}
 vec4 relief(vec2 p,vec2 m,float fp){float e=clamp(log2(fp*700.),1.,21.),i=floor(e),f=e-i;return mix(rel1(p,m,i),rel1(p,m,i+1.),smoothstep(.15,.85,f));}
+vec4 du1(vec2 p,vec2 m,float e){float P=exp2(e);vec2 q=P>4096.?m:p;q=vec2(q.x+q.y,q.x-q.y)/P;return textureGrad(tDune,q,dFdx(q),dFdy(q));}
+vec4 dune(vec2 p,vec2 m,float fp){float e=clamp(log2(fp*260.),9.,15.),i=floor(e),f=e-i;return mix(du1(p,m,i),du1(p,m,i+1.),smoothstep(.2,.8,f));}
 vec4 nz(vec2 p,float period){return texture(tN,p/period);}
 // 旋转 26.6° 的两层叠加：整数系数保证仍按坐标周期连续，重复周期变成两层的公倍数，看不出点阵
-vec4 nr(vec2 p,float period){return .5+(texture(tN,vec2(p.x+2.*p.y,2.*p.x-p.y)/(period*2.))-.5)*.72+(texture(tN,vec2(3.*p.x-p.y,p.x+3.*p.y)/(period*8.)).yxwz-.5)*.72;}
+// 分级由像素大小直接算出，比按导数取样省；放大时平滑插值，阈值化后边缘不成方块
+vec4 nq(vec2 u,float l){vec2 t=u*512.+.5,i=floor(t),f=t-i;f=f*f*f*(f*(f*6.-15.)+10.);return textureLod(tN,(i+f-.5)/512.,l);}
+vec4 nr(vec2 p,float period,float lf){float l=lf-log2(period);return .5+(nq(vec2(p.x+2.*p.y,2.*p.x-p.y)/(period*2.),l+9.16)-.5)*.72+(nq(vec2(3.*p.x-p.y,p.x+3.*p.y)/(period*8.),l+7.66).yxwz-.5)*.72;}
 vec3 gAlb;vec3 gNrm;float gRgh,gAO,gHgt;
 // 取一种材质，累加到结果。k 是低频噪声，用来在两组随机偏移之间切换，去掉重复图案；第二个大尺度让中距离也有纹理
 void addMat(int id,float w,vec3 tint,vec2 p,float k,vec2 dx,vec2 dy,float fp){
- if(w<.01)return;float per=uAvg[id].w;vec3 det=vec3(1);vec4 n=vec4(.5,.5,1.,.85);float hg=.5,f1=uMatOn*(1.-smoothstep(.12,.45,fp/per)),f2=uMatOn*(1.-smoothstep(.12,.45,fp/(per*7.3)));
+ if(w<.035)return;float per=uAvg[id].w;vec3 det=vec3(1);vec4 n=vec4(.5,.5,1.,.85);float hg=.5,f1=uMatOn*(1.-smoothstep(.12,.45,fp/per)),f2=uMatOn*(1.-smoothstep(.12,.45,fp/(per*7.3)));
  if(f2>0.){vec2 q=p/(per*7.3)+k;vec3 c=textureGrad(tMA,vec3(q.yx,id),dx.yx/(per*7.3),dy.yx/(per*7.3)).rgb/uAvg[id].rgb;det*=mix(1.,lum(c),.55*f2);}
  if(f1>0.){vec2 q=p/per;float j=k*7.,i=floor(j),f=smoothstep(.3,.7,fract(j));vec2 a=h22(vec2(i,3.)),b=h22(vec2(i+1.,3.));dx/=per;dy/=per;vec4 c=vec4(0),m=vec4(0);
   if(f<1.){c+=textureGrad(tMA,vec3(q+a,id),dx,dy)*(1.-f);m+=textureGrad(tMN,vec3(q+a,id),dx,dy)*(1.-f);}if(f>0.){c+=textureGrad(tMA,vec3(q+b,id),dx,dy)*f;m+=textureGrad(tMN,vec3(q+b,id),dx,dy)*f;}
   det*=mix(vec3(1),c.rgb/uAvg[id].rgb,f1);n=mix(n,m,f1);hg=mix(.5,c.a,f1);}
  gAlb+=w*tint*min(det,vec3(3.));gNrm+=w*vec3(n.xy*2.-1.,1.);gRgh+=w*n.w;gAO+=w*n.z;gHgt+=w*hg;}
 void main(){
+#ifdef CUT
+ if(cutAway(vR))discard;
+#endif
  vec3 up=normalize(vR+uCam),T=normalize(FU[vL.z]-up*dot(FU[vL.z],up)),B=cross(up,T);float dist=length(vR);vec3 V=-vR/dist;vec4 a=tileA();
  vec3 nl=vec3(a.xy,sqrt(max(.02,1.-dot(a.xy,a.xy))));float ridge=a.z,dep=a.w;
  vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float fp=max(length(dx),length(dy)),fpm=max(1e-3,sqrt(abs(dx.x*dy.y-dx.y*dy.x)));
  // 多尺度噪声：周期都能整除坐标周期，跨地块连续
- vec4 n0=nr(m,131072.),n1=nr(m,16384.),n2=nr(m,2048.),n3=nr(p,256.);
+ float lf=log2(max(fp*.7,1e-4));vec4 n0=.5+(nq(m/262144.,lf-9.)-.5)*1.2,n1=nr(m,16384.,lf),n2=nr(m,2048.,lf),n3=nr(p,256.,lf);
  LL l=llOf(up,dFdx(up),dFdy(up));vec2 wob=((n1.xy-.5)*2600.+(n2.xy-.5)*500.)/RE;l.p+=wob*vec2(1./max(.05,cos(l.p.y)),1.);
- vec3 base=llTex(tCLo,tCHi,l).rgb;base*=1.75/(1.+1.55*lum(base));float hMap=llTex(tHLo,tHHi,l).r*uHS;
+ vec3 base=llTex(tCLo,tCHi,l).rgb;base*=1.75/(1.+1.55*lum(base));
  float far=smoothstep(350.,1600.,fp);
  float slope=1.-nl.z,h=vH,L=lum(base),sum=base.r+base.g+base.b+1e-4,gr=(base.g-.5*(base.r+base.b))/sum;
  // 从底图颜色读出植被、森林、雪
@@ -86,22 +93,22 @@ void main(){
  vec4 rl=relief(p,m,fp);float rug=smoothstep(.01,.22,slope),cav=(rl.w-.5)*2.;
  float pat=(n1.x-.5)*1.1+(n2.y-.5)*1.+(n3.x-.5)*.6-ridge*.2-(slope-.1)*.7+(n0.y-.5)*.7-cav*.12;
  float vb=texture(tB,vec3(mapUV(vUV),vL.x)).z;
- float veg=mix(smoothstep(-.2,.2,vegF*1.35-.6+pat),vegF,far)*vb,fr=mix(smoothstep(-.10,.10,forF*1.25-.66+pat*1.25+(n2.z-.5)*.35),forF*.8,far)*veg;
- float rock=smoothstep(.14,.36,slope+(n3.y-.5)*.14+ridge*.05+cav*.03)*(1.-.45*fr),snow=mix(smoothstep(.35,.65,snowF+(n2.x-.5)*.5+(n1.y-.5)*.3-rock*.45),snowF,far);
+ float veg=mix(smoothstep(-.3,.3,vegF*1.35-.6+pat),vegF,far)*vb,fr=mix(smoothstep(-.17,.17,forF*1.25-.66+pat*1.15+(n2.z-.5)*.45+(n3.w-.5)*.4),forF*.8,far)*veg;
+ float rock=smoothstep(.14,.36,slope+(n3.y-.5)*.14+ridge*.05+cav*.03)*(1.-.45*fr),alt=abs(l.p.y)*57.2958,line=5950.-2600.*smoothstep(31.,48.,alt)-1500.*smoothstep(48.,70.,alt)-1700.*smoothstep(70.,82.,alt),hi=smoothstep(-250.,650.,h-line+(n2.x-.5)*700.+(n1.y-.5)*500.-rock*900.);snowF=max(snowF,hi);float snow=mix(smoothstep(.35,.65,snowF+(n2.x-.5)*.5+(n1.y-.5)*.3-rock*.45),snowF,far);
  // 各类地表的颜色都以底图颜色为基准：林地偏暗、空地偏亮偏黄，按覆盖比例混合后平均值等于底图
- base=mix(base,vec3(L),.10)+.003;
- vec3 tree=base*mix(vec3(.70,.74,.66),vec3(.80,.83,.80),forF),grs=base*mix(vec3(1.02,1.02,.98),vec3(1.75,1.55,1.35),forF),soil=base*mix(vec3(1.),vec3(2.5,1.75,1.7),vegF),rk=mix(vec3(.15,.14,.125),base,.45);
+ base=mix(base,vec3(L)*vec3(1.06,1.,.90),.12+.16*vegF)+.003;
+ vec3 tree=base*mix(vec3(.70,.74,.66),vec3(.80,.83,.80),forF),grs=base*mix(vec3(1.02,1.02,.98),vec3(1.75,1.55,1.35),forF),soil=base*mix(vec3(1.),vec3(2.1,1.72,1.5),vegF),rk=mix(vec3(.15,.14,.125),base,.45);
  float dryness=smoothstep(.12,.03,gr)*(1.-snowF),sandF=dryness*smoothstep(.16,.3,L);
  tree*=mix(vec3(1.),vec3(1.22,1.08,.8),smoothstep(.42,.75,n2.w))*(1.+(n1.w-.5)*.7);
  soil*=1.+(n2.x-.5)*.35+(n1.y-.5)*.3;grs*=1.+(n3.z-.5)*.3+(n2.x-.5)*.5;grs=mix(grs,grs*vec3(1.3,1.03,.72),smoothstep(.45,.7,n2.y));
- float k=n3.y*.5+n2.x*.5;gAlb=vec3(0);gNrm=vec3(0);gRgh=gAO=gHgt=0.;
+ {float q=smoothstep(8.,150.,fp)*.6;soil=mix(soil,base*mix(1.,1.35,vegF),q);grs=mix(grs,base*mix(1.,1.3,forF),q);}float k=n3.y*.5+n2.x*.5;gAlb=vec3(0);gNrm=vec3(0);gRgh=gAO=gHgt=0.;
  float wS=snow,wR=rock*(1.-wS),rest=max(0.,1.-wS-wR),wF=fr*rest,wG=max(0.,veg-fr)*rest,wD=max(0.,rest-wF-wG);
  vec3 mt=vec3(0);
  // 场景指定的材质
  vec2 ju=mapUV(vUV)*${MAPW}.+(nz(p,8.).xy-.5)*1.3;vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
  vec4 ov=overlay();float oa=ov.a;nw*=1.-oa*.999;
  if(oa<.995){
- addMat(7,wS*nw,mix(base,vec3(.78,.82,.88),.55),p,k,dx,dy,fp);
+ addMat(7,wS*nw,mix(base,vec3(.84,.87,.91),.8),p,k,dx,dy,fp);
  addMat(slope>.3?6:5,wR*nw,rk,p,k,dx,dy,fp);
  addMat(2,wF*nw,tree,p,k,dx,dy,fp);
  addMat(dryness>.5?1:0,wG*nw,grs,p,k,dx,dy,fp);
@@ -115,12 +122,25 @@ void main(){
  float cf=wF*nw*(1.-smoothstep(3.,18.,fp))*smoothstep(.02,.12,fp);if(cf>.01){vec4 c=texture(tCan,p/128.),c2=texture(tCan,p.yx/93.0909+.37);c=mix(c,c2,smoothstep(.4,.6,n3.w));gNrm.xy+=(c.xy*2.-1.)*cf*1.5;float o=.42+.95*c.z;gAlb*=mix(1.,o*(.72+.56*c.w),cf);}
  // 水下和岸边变湿
  float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);gRgh=mix(gRgh,.35,wet*.8);}
+ gRgh=mix(max(gRgh,.45),1.,clamp(wF+wG+wS*.6+.35*wD,0.,1.)*.75*(1.-oa)*(1.-wet));
  // 法线：地块法线 + 材质法线 + 一层坡面细碎起伏
- vec2 mic=-(rl.xy*2.-1.)*(.05+.62*rug)*(1.-.5*wS)*(1.-oa);gAlb*=1.+cav*(.10+.28*rug)*(1.-oa);
+ vec2 mic=-(rl.xy*2.-1.)*(.05+.62*rug)*(1.-.5*wS)*(1.-oa);gNrm.xy*=1.-.45*clamp(wG+wF,0.,1.);
+ float ds=sandF*wD*(1.-rug)*(1.-sw)*(1.-oa);if(ds>.01){vec4 d=dune(p,m,fp);vec2 g=d.xy*2.-1.;mic=mix(mic,-vec2(g.x+g.y,g.x-g.y)*.42,ds);gAlb*=mix(1.,(.86+.26*d.z)*(1.-.10*d.a),ds);}gAlb*=max(.3,1.+cav*(.20+.36*rug)*(1.-oa));
  vec3 nn=normalize(vec3(nl.xy+gNrm.xy*nl.z+mic,nl.z));vec3 N=normalize(T*nn.x+B*nn.y+up*nn.z);
  vec3 col=shade(gAlb,N,up,V,clamp(gRgh,.2,1.),.04,gAO,vR);
- oC=vec4(col,1.);
+ oC=vec4(air(col,vR),1.);
 #ifdef DEBUG
  oC=vec4(DEBUG,1.);
+#endif
+}`;
+
+/** 只写深度：阴影图用 */
+export const GROUND_DEPTH_FS = /* glsl */`precision highp float;in vec3 vR;
+#ifdef CUT
+#include <cut>
+#endif
+void main(){
+#ifdef CUT
+ if(cutAway(vR))discard;
 #endif
 }`;
