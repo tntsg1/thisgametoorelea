@@ -4,10 +4,12 @@ import type { RGB } from '../../city.ts';
 import { folk } from '../../folk.ts';
 import type { Mesh } from '../../mesh.ts';
 import { M } from '../../city.ts';
-import { Occ, Pen, Site, T, bagAt, crate, face, jig, log, oil, walk, type Era } from '../../north/kit.ts';
+import { Occ as Occ0, Pen, Site, T, bagAt, crate, face, jig, log, oil, walk, type Era } from '../../north/kit.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
-export { MC, Occ, Pen, Site, T, jig, mix, mx, noise2, rng, walk, face, type Era, type Mesh, type P, type RGB };
+export { MC, Pen, Site, T, jig, mix, mx, noise2, rng, walk, face, type Era, type Mesh, type P, type RGB };
+/** 占地登记，判断同 north/kit.ts，只是查的时候不产生临时对象：场地里要查几十万次 */
+export class Occ extends Occ0 { override free(s: number, t: number, r: number) { for (const c of this.q) { const x = c[0] - s, y = c[1] - t, R = c[2] + r; if (x * x + y * y < R * R) return false; } return true; } }
 /** 登记一间手工屋子的占地：杂物和草不会长进屋里；本身不画。a、b 是半长半宽 */
 export const hold = (S: Site, s: number, t: number, a: number, b: number, h: number, da = 0) => S.bld(s, t, a, b, h, M.Custom, 'plain', 'plaster', T.conc, { lit: 0 }, da);
 export { people } from '../ruigu/lib.ts';
@@ -129,9 +131,11 @@ export function roped(p: Pen, n: number, seed: number) {
   const m = p.f(), r = rng(seed); folk(m, 0, 0, 0, 0, seed, p.lod > 2, { step: .22, hat: true, pack: true }); let a = [-.25, 1, .1]; for (let i = 0; i < n; i++) { const s = -2.2 - i * 1.5, t = (r() - .5) * .5; folk(m, s, p.h(s, t), t, 0, seed + 7 * i + 3, p.lod > 2, { step: .12, coat: jig(mx(soil, canvas, .3 + r() * .4), .8) }); if (p.lod > 2) { const b = [s + .3, .98, t]; m.mat('plain', 'plaster', T.cut); m.limb([a, [(a[0] + b[0]) / 2, .82, (a[2] + b[2]) / 2], b], [.016, .016, .016], 4); a = [s, .98, t]; } }
 }
 /** 背枪的佣兵、打手（302、304） */
-export const merc = (p: Pen, seed: number, coat?: RGB) => { const m = p.f(); folk(m, 0, 0, 0, -Math.PI / 2, seed, p.lod > 2, { coat: coat ?? [T.olive, mx(graphite, soil, .4), T.khaki][seed % 3], hat: seed % 2 === 0, pack: !coat, step: .16 }); m.mat('plain', 'bark', T.log); m.bar([.14, .85, .26], [.05, 1.12, .27], .04, .09); m.mat('metal', 'rust', T.iron); m.bar([.05, 1.1, .27], [-.2, 1.75, .27], .03); };
+/** 四百米开外的人：腿、身子、头三个盒子。近处的人一个一百八十个三角，远看是一回事 */
+export function speck(p: Pen, seed: number, coat?: RGB) { const m = p.f(), h = .92 + seed % 5 * .035; m.mat('plain', 'plaster', mx(graphite, soil, .3 + seed % 3 * .15), { seed }); m.box(0, 0, 0, .11, .86 * h, .15); m.mat('plain', 'plaster', coat ?? [mx(canvas, soil, .4), mx(graphite, soil, .5), mx(vaultBlue, graphite, .5), mx(olive, soil, .4), mx(rust, soil, .5)][seed % 5], { seed }); m.box(0, .86 * h, 0, .15, 1.48 * h, .22); m.mat('plain', 'plaster', mx(sand, rust, .3, .95)); m.box(.01, 1.5 * h, 0, .1, 1.75 * h, .09, { bottom: true }); }
+export const merc = (p: Pen, seed: number, coat?: RGB) => { if (p.m.far) return speck(p, seed, coat ?? [T.olive, mx(graphite, soil, .4), T.khaki][seed % 3]); const m = p.f(); folk(m, 0, 0, 0, -Math.PI / 2, seed, p.lod > 2, { coat: coat ?? [T.olive, mx(graphite, soil, .4), T.khaki][seed % 3], hat: seed % 2 === 0, pack: !coat, step: .16 }); m.mat('plain', 'bark', T.log); m.bar([.14, .85, .26], [.05, 1.12, .27], .04, .09); m.mat('metal', 'rust', T.iron); m.bar([.05, 1.1, .27], [-.2, 1.75, .27], .03); };
 /** 街上走动的人：两三个一伙，或者单个站着、走着。rag 给出一身的颜色（矿上的人） */
-export function crowd(S: Site, g: [number, number, number, number][], seed: number, rag?: RGB) { const r = rng(seed * 7 + 1); for (const [s, t, n, R] of g) for (let i = 0; i < n; i++) { const w = r() * 6.283, q = Math.sqrt(r()) * R, k = seed * 31 + i * 7 + 1, a = r() * 6.283, st = r() < .5 ? .3 : .06, c = rag && jig(rag, .7 + r() * .5); S.put(s + Math.cos(w) * q, t + Math.sin(w) * q, a, 1, 2, p => folk(p.f(), 0, 0, 0, 0, k, p.lod > 2, { step: st, pack: !rag && k % 4 === 0, hat: !rag && k % 5 === 0, coat: c })); } }
+export function crowd(S: Site, g: [number, number, number, number][], seed: number, rag?: RGB) { const r = rng(seed * 7 + 1); for (const [s, t, n, R] of g) for (let i = 0; i < n; i++) { const w = r() * 6.283, q = Math.sqrt(r()) * R, k = seed * 31 + i * 7 + 1, a = r() * 6.283, st = r() < .5 ? .3 : .06, c = rag && jig(rag, .7 + r() * .5); S.put(s + Math.cos(w) * q, t + Math.sin(w) * q, a, 1, 2, p => p.m.far ? speck(p, k, c) : folk(p.f(), 0, 0, 0, 0, k, p.lod > 2, { step: st, pack: !rag && k % 4 === 0, hat: !rag && k % 5 === 0, coat: c })); } }
 /** 立着的木牌坊、门头用的旗帜长幡 */
 export function banner(p: Pen, h: number, c: RGB, w = .55, L = 2.2) { const m = p.f(); m.mat('plain', 'bark', T.old, { wear: .8 }); m.bar([0, -.3, 0], [0, h, 0], .09); m.bar([-.1, h - .15, 0], [w * 2, h - .15, 0], .05); const N = p.lod > 2 ? 5 : 2; m.mat('plain', 'plaster', c, { wear: .5 }); for (let i = 0; i < N; i++) { const y = (k: number) => h - .2 - L * k / N, z = (k: number) => .14 * Math.sin(k * 1.4) * k / N; for (const f of [-1, 1]) m.quad([[.05, y(i), z(i) + f * .01], [w * 2, y(i), z(i) + f * .01], [w * 2 - .04, y(i + 1), z(i + 1) + f * .01], [.08, y(i + 1), z(i + 1) + f * .01]], [0, 0, f], [[0, i * .4], [1, i * .4], [1, i * .4 + .4], [0, i * .4 + .4]]); } }
 /** 无线电天线：拉线桅杆 */
