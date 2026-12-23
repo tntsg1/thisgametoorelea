@@ -52,7 +52,7 @@ export function card(id: string, c: CardCtx): HTMLElement {
   el.append(bd); return el;
 }
 /** 避难所由避难所模块取景并打开剖面："编号:楼层"，404 号可以只写楼层 */
-const VAULTS: Record<string, string> = { vault101: '101:all', camp101_ug: '101:1', v101_virtual: '101:1' };
+const VAULTS: Record<string, string> = { vault101: '101:all', camp101_ug: '101:1', v101_virtual: '101:1', vault101_virtual: '101:1', vault100: '100:all', vault100_station: '100:1', vault100_floors: '100:4', v117: '117:all' };
 const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id); return m ? m[1] ?? 'all' : VAULTS[id]; };
 /** 飞到地点。大范围俯视，小地方斜着看。 */
 export function flyToPlace(w: World, id: string) {

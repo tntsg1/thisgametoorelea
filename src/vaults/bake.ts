@@ -7,7 +7,7 @@ import type { RGB } from './kit.ts';
 /** 一盏灯。p 是朝下发光的集中程度：0 向四周发光，1 普通灯盘，4 以上是筒灯；ax、az 是灯管方向的半长 */
 export interface Light { x: number; y: number; z: number; c: RGB; i: number; r: number; p: number; ax: number; az: number }
 /** 烘焙范围，y 相对楼层地面。n 是地面图长边的格数，cv 是光照体的格距（米） */
-export interface Region { level: number; x0: number; z0: number; w: number; d: number; y?: number; h: number; n?: number; cv?: number; /** 底光：设备指示灯和远处散光 */ amb?: RGB }
+export interface Region { level: number; x0: number; z0: number; w: number; d: number; y?: number; h: number; n?: number; cv?: number; /** 底光：设备指示灯和远处散光 */ amb?: RGB; /** 光照体竖向的格数，默认按层高定，最多 24 */ vy?: number; /** 竖井里每隔 h 米重复用同一份光照 */ rep?: boolean }
 export interface Baked { map: Uint8Array; mw: number; mh: number; v0: Uint8Array; v1: Uint8Array; vx: number; vy: number; vz: number }
 /** 编码上限：地面图存 √(E/4)，光照体存 √(A/8) */
 export const EMAX = 4, AMAX = 8;
@@ -33,7 +33,7 @@ export function bake(R: Region, lights: Light[], occ: number[], glow: number[]):
     E[o] = r; E[o + 1] = g; E[o + 2] = b; }
 
   // ── 光照体
-  const cv = R.cv ?? Math.max(.42, Math.max(R.w, R.d) / 340), vx = Math.max(2, Math.round(R.w / cv)), vz = Math.max(2, Math.round(R.d / cv)), vy = Math.max(4, Math.min(24, Math.round(H / Math.max(.5, cv)))), cx = R.w / vx, cz = R.d / vz, cy = H / vy, nV = vx * vy * vz, A = new Float32Array(nV * 3), D = new Float32Array(nV * 3), solid = new Uint8Array(nV);
+  const cv = R.cv ?? Math.max(.42, Math.max(R.w, R.d) / 340), vx = Math.max(2, Math.round(R.w / cv)), vz = Math.max(2, Math.round(R.d / cv)), vy = R.vy ?? Math.max(4, Math.min(24, Math.round(H / Math.max(.5, cv)))), cx = R.w / vx, cz = R.d / vz, cy = H / vy, nV = vx * vy * vz, A = new Float32Array(nV * 3), D = new Float32Array(nV * 3), solid = new Uint8Array(nV);
   const at = (x: number, z: number) => { const i = (x - x0) / c | 0, j = (z - z0) / c | 0; return i < 0 || j < 0 || i >= mw || j >= mh ? 0 : O[j * mw + i]; };
   for (let k = 0; k < vz; k++) for (let i = 0; i < vx; i++) { const x = x0 + (i + .5) * cx, z = z0 + (k + .5) * cz, L = grid[Math.min(gh - 1, Math.floor((z - z0) / G)) * gw + Math.min(gw - 1, Math.floor((x - x0) / G))]; if (!L.length) continue; const o = at(x, z);
     for (let j = 0; j < vy; j++) { const yy = Y0 + (j + .5) * cy, q = (k * vy + j) * vx + i; if (o >>> bit(yy) & 1) { solid[q] = 1; continue; } let r = 0, g = 0, b = 0, X = 0, Y = 0, Z = 0;

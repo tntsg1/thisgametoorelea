@@ -66,7 +66,7 @@ void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(-mv.z,1.),p=uP
 uniform vec3 uTint;uniform float uOn;varying float vI;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
-void main(){vec2 q=gl_PointCoord*2.-1.;gl_FragColor=vec4(uTint*vI*uOn*nightF(normalize(eRel+uCam))*exp(-dot(q,q)*1.6)*airT(eRel),1.);}` });
+void main(){if(cutAway(eRel))discard;vec2 q=gl_PointCoord*2.-1.;gl_FragColor=vec4(uTint*vI*uOn*nightF(normalize(eRel+uCam))*exp(-dot(q,q)*1.6)*airT(eRel),1.);}` });
 }
 interface Cloud { mount: Mount; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; base?: Float32Array; from: number; to: number; dir: number[]; ox: number; oy: number; oz: number; f: number }
 export class Fx {

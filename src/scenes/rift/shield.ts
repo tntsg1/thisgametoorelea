@@ -29,7 +29,7 @@ void main(){
  vec3 V=-normalize(eRel);vec3 a=dFdx(eRel),b=dFdy(eRel);vec3 N=normalize(cross(a,b));float fr=pow(1.-abs(dot(N,V)),2.6);
  float sweep=smoothstep(.06,.0,abs(fract(y*1.5-uT*.06)-.5)-.0);
  float day=1.-nightF(normalize(eRel+uCam));float k=line*(.10+.16*pulse)+fr*.42+.012+sweep*.05+near*1.3+smoothstep(.05,.0,y)*.5;
- vec3 c=uTint*k*mix(.012,.62,day);gl_FragColor=vec4(c*airT(eRel),1.);}`;
+ vec3 c=pow(uTint,vec3(1.7))*k*mix(.0021,.62,day); /* 夜里曝光高，亮度按夜空的量级给，否则整片发白 */gl_FragColor=vec4(c*airT(eRel),1.);}`;
 export class Shield {
   open = 0; want = false; private mount?: Mount; private mesh?: THREE.Mesh; private mat?: THREE.ShaderMaterial;
   constructor(private w: World) {}
