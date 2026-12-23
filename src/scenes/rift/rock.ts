@@ -2,7 +2,7 @@
 // 往外添的量恒为正，地形又统一往里退一点，所以地形不会从岩面里戳出来。
 import { G, clamp, gnoise3, mix, rng, smooth } from '../../shared/noise.ts';
 import { skyAtY, type Out, type Rock } from './kit.ts';
-import { A0, ABYSS, GATE, TH, TW, WALL, Y0, YWALL, AB0, AB1, CITY, DEEP, LAY, RIM, YARD, FALLS, abyss, backAt, bedY, endFront, endWall, footA, front1, fromAxis, frontW, frontX, jawY, side1, talus } from './plan.ts';
+import { A0, ABYSS, GATE, TH, TW, WALL, Y0, YWALL, AB0, AB1, CITY, DEEP, LAY, LOW, RIM, YARD, FALLS, abyss, backAt, bedY, endFront, endWall, footA, front1, fromAxis, frontW, frontX, jawY, side1, talus } from './plan.ts';
 
 /** 岩面网格的坐标原点按 1024 米对齐，着色器里的噪声每 1024 米一循环，块与块之间才接得上 */
 export const snap = (v: number) => Math.round(v / 1024) * 1024;
@@ -72,12 +72,16 @@ export function jaw(o: Out, side: number) {
     const k = clamp(v) * 640, a0 = GATE.long - 6, a = k < 424 ? a0 + 40 * k / 424 : a0 + 40 + (k - 424), y = v < 0 ? YARD + v * 10 : k < 424 ? YARD + k * 422 / 424 : jawY(a), z = a * side, f = frontX(z), w = frontW(z), x = mix(f - w + backAt(front1(z), (y - YARD) / (RIM - YARD)) - 2, x1, u), c = crag(x, y, z, d, x) * Math.min(1, v * 12 + .15); P.x = x; P.y = y + (k > 424 ? c * .3 : 0); P.z = (a - c) * side; P.ao = (.6 + .4 * clamp((y - YARD) / 480)) * clamp(.62 + c * .07, .5, 1);
   }, side > 0);
 }
+/** 深渊内壁在 y 处往里凸多少米。镶着楼的一段岩面凿平过，凸起很小；没有楼的地方照旧参差 */
+export function jut(s: number, y: number, side: number, d: number, w = abyss(s, side), bed = bedY(s), q: ArrayLike<number> = fromAxis(s, w * side), city = s <= CITY): number {
+  const h = bed - y, c = Math.min(crag(q[0], y, q[1], d, s), w * .4) * smooth(city ? 8 : 0, city ? 22 : 6, h) + 3.5 * smooth(60, 500, h) * n3(s / 130, y / 210, side * 3), k = smooth(LOW[0] - 160, LOW[0], s) * (1 - smooth(LOW[1], LOW[1] + 160, s)) * (1 - smooth(270, 430, h)); return k ? mix(c, clamp(c * .14, -.6, 1.4), k) : c;
+}
 /** 深渊内壁。y 从谷底到 DEEP，越深格子越疏，反正看不见 */
 export function shaft(o: Out, side: number, s0: number, s1: number) {
   const d = [60, 18, 7, 3.6][o.lod], head = s0 < AB0 + 170, nu = Math.max(3, Math.round((s1 - s0) / d) + (head ? 6 : 0)), nv = Math.max(6, Math.round(420 / d) + (o.lod ? 8 : 4)), city = s1 <= CITY + 1;
   sheet(o, nu, nv, (u, v) => {
     let s = s0 + (s1 - s0) * u; if (head) { const th = clamp(u * 2) * Math.PI / 2; s = u < .5 ? AB0 + .5 + 169.5 * (1 - Math.cos(th)) : mix(AB0 + 170, s1, u * 2 - 1); if (u < 0) s = AB0 + .5; } s = clamp(s, AB0 + .5, AB1 - 1);
-    const bed = bedY(s), h = v <= 0 ? 0 : (bed - DEEP) * (.28 * v + .72 * v * v * v), y = bed - h - (v < 0 ? v * 10 : 0), w = abyss(s, side), q = fromAxis(s, w * side), c = Math.min(crag(q[0], y, q[1], d, s), w * .4) * smooth(city ? 8 : 0, city ? 22 : 6, h) + 3.5 * smooth(60, 500, h) * n3(s / 130, y / 210, side * 3), a = Math.max(.2, w - c), p = fromAxis(s, a * side); P.x = p[0]; P.y = y; P.z = p[1]; P.ao = skyAtY(y, bed, Math.max(30, 2 * w)) * clamp(.62 + c * .07, .5, 1);
+    const bed = bedY(s), h = v <= 0 ? 0 : (bed - DEEP) * (.28 * v + .72 * v * v * v), y = bed - h - (v < 0 ? v * 10 : 0), w = abyss(s, side), q = fromAxis(s, w * side), c = jut(s, y, side, d, w, bed, q, city), a = head && u <= 0 ? 0 : Math.max(.2, w - c) /* 西头两壁合拢，不留缝 */, p = fromAxis(s, a * side); P.x = p[0]; P.y = y; P.z = p[1]; P.ao = skyAtY(y, bed, Math.max(30, 2 * w)) * clamp(.62 + c * .07, .5, 1);
   }, side < 0);
 }
 /** 剖面盒侧面的岩层：x 处一道竖直的断面，z 从 z0 到 z1，从 y0 到地面；face 是露出来的一面朝 x 的哪边 */

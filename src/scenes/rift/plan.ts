@@ -26,6 +26,8 @@ export const CITY = 5200, END = 17400;
 /** 巨门：门洞半宽、坝体半长、坝顶海拔、门洞顶海拔、坝体前后脚 */
 export const GATE = { half: 124, long: 412, top: 486, head: 404, front: -46, back: 58 };
 /** 各锚点，与 data/atlas.json 解析出的位置一致 */
+/** 深渊两壁镶着楼的一段（沿轴线） */
+export const LOW: [number, number] = [1100, 3500];
 export const HALL: [number, number] = [2300, -1215], PAD: [number, number] = [2000, -1735], LOWER: [number, number] = [2000, 0];
 
 // ───────── 谷轴：直线、圆弧、直线 ─────────
@@ -85,6 +87,12 @@ export const wild = (s: number) => smooth(CITY + 60, CITY + 700, s);
 export function abyss(s: number, side: number): number {
   if (s <= AB0 || s >= AB1) return 0; const e = ABYSS * Math.sqrt(clamp(1 - Math.pow(1 - clamp((s - AB0) / 170), 2))) * (1 - smooth(9000, AB1, s)), w = wild(s); return w ? e * (1 + w * (.16 + .34 * nz(s / 520, 0, side > 0 ? 21 : 22) + .16 * nz(s / 140, 0, side > 0 ? 23 : 24))) : e;
 }
+/** 镜头在深渊里最低停在这个海拔：再往下只有黑的，原文也说看不到底 */
+const HOVER = -60;
+/** 网格铺的地面：谷底街面、阶地、坡顶；岩壁上没有 */
+export function deck(x: number, z: number): number | undefined {
+  toAxis(x, z); const { s, d } = AX, a = Math.abs(d), side = d < 0 ? -1 : 1; if (s < 90 || s > END - 400) return; if (a < abyss(s, side)) return HOVER; if (s >= CITY) return a < footA(s, side) ? bedY(s) : undefined; return a < WALL ? tiers(a) : undefined;
+}
 /** 天然段的谷底和岩壁脚、坡顶位置 */
 export const bedY = (s: number) => s < 9500 ? Y0 : Y0 + (RIM - Y0) * smooth(9500, END, s);
 export const footA = (s: number, side: number) => { const k = 1 - .75 * smooth(10500, END, s); return (300 - buttress(s, side > 0 ? 31 : 41) * .8) * k; };
@@ -128,4 +136,4 @@ export function height(x: number, z: number, base: number, e = 0): number {
   if (s > -260 && s < END && a < 1400) h = Math.min(h, valley(s, a - e * (1 - endWall(s)), side, top)); return h;
 }
 /** 深渊的地形高度：网格盖住内壁，地形只管掉到底 */
-export const pit = (x: number, z: number, e = 0): boolean => { toAxis(x, z); const w = abyss(AX.s, AX.d < 0 ? -1 : 1); return w > 0 && Math.abs(AX.d) < w + e; };
+export const pit = (x: number, z: number, e = 0): boolean => { toAxis(x, z); /* 西头也要让出一格，不然地形的斜面会挡在岩壁前面 */ const w = abyss(AX.s < AB0 + 170 ? Math.min(AB0 + 170, AX.s + e) : AX.s, AX.d < 0 ? -1 : 1); return w > 0 && Math.abs(AX.d) < w + e; };

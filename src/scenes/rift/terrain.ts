@@ -1,13 +1,13 @@
 // 大裂谷对地面的改动。主线程和 Worker 都会执行，必须是纯函数。
 import { Surf, type TerrainPatch } from '../../../contracts/world.ts';
-import { mix, smooth } from '../../shared/noise.ts';
+import { clamp, mix, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import { canyon } from './canyon.ts';
 import * as P from './plan.ts';
 
 // ───────── 支谷、岩柱、门前台地、深渊 ─────────
 const core: TerrainPatch = {
-  id: 'rift:core', siteKey: P.SITE, order: 6, bounds: P.BOUNDS,
+  id: 'rift:core', siteKey: P.SITE, order: 6, bounds: P.BOUNDS, deck: P.deck,
   apply(x, z, _c, g) {
     const q = g as GroundX & { detail?: number }, dt = q.detail ?? 4, e = Math.min(160, 4 + dt * 2.4), base = g.h, wet = g.water > g.h, h = P.height(x, z, base, e); P.toAxis(x, z); const a = Math.abs(P.AX.d), s = P.AX.s; let H = h;
     // 河心西移：原来的河道填成台地，新河道接上两端
@@ -25,7 +25,9 @@ const core: TerrainPatch = {
     const cut = s < P.CITY ? smooth(-420, -40, s) * (1 - smooth(930, 1400, a)) : smooth(3, 45, P.RIM - H) * (1 - smooth(900, 1500, a)); g.veg *= mix(mix(1, .35, 1 - smooth(1500, 3200, Math.max(a, s < 0 ? Math.abs(z) : 0))), .04, cut);
     // 崖脚的碎石坡
     if (x < 0 && s < 200) { const d = P.frontX(z) - P.frontW(z) - x; if (d > -30 && d < 130 && Math.abs(z) > 620 && Math.abs(z) < 2700) { const t = P.talus(Math.abs(z), Math.max(0, d), z < 0 ? -3 : 3); if (t > .6) { g.surf = Surf.Rubble; g.surfW = .75 * smooth(.6, 4, t); g.veg *= .3; return; } } }
-    if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 900 && x > -1000) { g.surf = Surf.Gravel; g.surfW = .55 * (1 - smooth(420, 880, a)) * smooth(-1000, -600, x); } else if (cut > .02) { g.surf = Surf.Rock; g.surfW = .5 * cut; }
+    // 门两侧的岩柱：顶上和朝里的坡都是岩层，不是街面
+    if (s > -120 && s < 112 && a > P.GATE.long - 10 && a < 1000) { const lo = smooth(4, 40, P.RIM - H); g.surf = Surf.Strata; g.surfW = mix(.28, 1, lo); q.wet = .5 + .22 * clamp((P.RIM - H) / 480); g.veg *= mix(.8, .1, lo); q.ridge = 0; }
+    else if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 900 && x > -1000) { g.surf = Surf.Gravel; g.surfW = .55 * (1 - smooth(420, 880, a)) * smooth(-1000, -600, x); } else if (cut > .02) { g.surf = Surf.Rock; g.surfW = .5 * cut; }
   },
 };
 import { craterPatch } from './crater.ts';
