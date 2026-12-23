@@ -1,7 +1,7 @@
 // 四新区泡在水里的年头里，楼墙边长的和漂来的东西：水面以上一圈潮痕、贴着墙的浮萍、荷叶、挺出水面的草、木板和油桶。
 // 618 章退水以后全部没有，换成 wet.ts 的水线和淤泥。哪里多哪里少是推测的：迎风的西墙和墙角积得最多。
 import { noise2, rng } from '../../../../shared/noise.ts';
-import { town } from '../../town.ts';
+import { reach } from '../../site.ts';
 import type { Mesh } from '../../mesh.ts';
 import { HUE, MC, mx, type Era, type P, type RGB } from './lib.ts';
 import { LV, SIXIN } from './plan.ts';
@@ -22,7 +22,7 @@ export function floats(e: Era, ch: number) {
   const xs = SIXIN.map(p => p[0]), zs = SIXIN.map(p => p[1]);
   for (let i = Math.floor(Math.min(...xs) / TILE); i <= Math.max(...xs) / TILE; i++) for (let j = Math.floor(Math.min(...zs) / TILE); j <= Math.max(...zs) / TILE; j++) { const x = (i + .5) * TILE, z = (j + .5) * TILE; if (!inside(SIXIN, x, z)) continue;
     e.items.push({ x, z, r: TILE * .75, min: 2, build(m, _y, lod) {
-      const T = town('xizhou'), B = { x0: i * TILE, z0: j * TILE, x1: (i + 1) * TILE, z1: (j + 1) * TILE }, Y = LV.flood, r = rng(i * 991 + j * 37 + 5);
+      const T = reach.town!('xizhou'), B = { x0: i * TILE, z0: j * TILE, x1: (i + 1) * TILE, z1: (j + 1) * TILE }, Y = LV.flood, r = rng(i * 991 + j * 37 + 5);
       const all = [...T.cellsIn(B)].flatMap(c => [...T.scan(c, B, true)]).concat(T.s.places.filter(p => p.b.x1 > B.x0 && p.b.x0 < B.x1 && p.b.z1 > B.z0 && p.b.z0 < B.z1).flatMap(p => [...p.era(ch).recs.in(B)]));
       for (const b of all) { if (b.from !== undefined && ch < b.from || b.to !== undefined && ch >= b.to || b.m === M.Rubble || b.x < B.x0 || b.x >= B.x1 || b.z < B.z0 || b.z >= B.z1) continue; const y0 = groundY(b.x, b.z), top = y0 + b.h * b.keep - Y; if (Y - y0 < .8 || top < .3 || b.fallen) continue;
         m.frame(b.x, Y, b.z, b.ux, b.uz); const q = rng(b.seed * 7 + 11), side: [number, number, number, number, number][] = [[-b.a, -b.b, 1, 0, b.a * 2], [b.a, -b.b, 0, 1, b.b * 2], [b.a, b.b, -1, 0, b.a * 2], [-b.a, b.b, 0, -1, b.b * 2]];

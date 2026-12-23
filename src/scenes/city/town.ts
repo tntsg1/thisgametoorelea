@@ -6,7 +6,7 @@ import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block,
 import { form } from './mega.ts';
 import { areaOf, bbox, centroid, hitBox, inset, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Net, Recs, blank, keepBld } from './recs.ts';
-import { RoadCls, Z, cutBy, isBuilt, type Line, type SiteDef } from './site.ts';
+import { reach, RoadCls, Z, cutBy, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
 
 /** 大街区。清泉市有两千多格一直留着，坐标全排在一个数组里（写成对象要 8 MB），用到时再还原 */
@@ -133,6 +133,7 @@ export function town(id: string): Town {
   if (last?.def.id === id && ++calls & 63) return last; let t = TOWNS.get(id); if (!t) { const d = SITES.find(q => q.id === id); if (!d) throw new Error('没有登记的场地 ' + id); TOWNS.set(id, t = new Town(d)); }
   const now = performance.now(); if (last) last.used = now; t.used = now; last = t; for (const [k, o] of TOWNS) if (now - o.used > IDLE) TOWNS.delete(k); return t;
 }
+reach.town = town;
 /** 场地对地形的改动：region 内按 Site.ground，边缘按 Site.weight 接回底图 */
 export const region = (d: SiteDef): TerrainPatch => { const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; return { id: d.id === 'qingquan' ? 'scenes:region' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 0, apply(x, z, _ch, g) {
   const s = town(d.id).s, w = s.weight(x, z); if (w <= 0) return; s.ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }

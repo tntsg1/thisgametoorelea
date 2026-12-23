@@ -90,3 +90,5 @@ export function within(list: [string, P[]][]) {
 const ext = (p: P[], d = 220): P[] => { const a = p[0], b = p[1], y = p[p.length - 1], x = p[p.length - 2], u = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, v = Math.hypot(y[0] - x[0], y[1] - x[1]) || 1; return [[a[0] + (a[0] - b[0]) / u * d, a[1] + (a[1] - b[1]) / u * d], ...p, [y[0] + (y[0] - x[0]) / v * d, y[1] + (y[1] - x[1]) / v * d]]; };
 /** 用一条干道把每一片切开：环线切成内外，其余两头略微延长再切 */
 export const cutBy = (ps: Poly[], l: Line): Poly[] => { if (l.closed) return ps.flatMap(q => splitLoop(q, l.pts, l.hw)); const e = l.raw ? l.pts : ext(l.pts, l.cls === RoadCls.New || l.cls === RoadCls.Lane ? 20 : 220); return ps.flatMap(q => split(q, e, l.hw)); };
+/** 构件在生成网格时要查附近的楼，从这里拿场地。town.ts 载入时填好；场地文件直接引用 town.ts 会成环 */
+export const reach: { town?: (id: string) => import('./town.ts').Town } = {};
