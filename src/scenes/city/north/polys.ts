@@ -99,8 +99,8 @@ const podao = site('podao', rect(PODAO, PA, -150, 270, -34, 46), (x, z) => { con
 /** 65 号街钟楼：长菱高架和 65 号街路口的东北角，正门朝南对着街 */
 export const BELL_O: P = [1674, 5888];
 const bell = site('zhonglou', rect(BELL_O, 0, -58, 58, -46, 44), () => .04);
-/** 新联合加油站：旧县道北侧 */
-export const GAS_O: P = [4880, -16100], GAS_A = -.32;
+/** 新联合加油站：旧县道北侧，离长久农庄十公里（207） */
+export const GAS_O: P = [7643, -16477], GAS_A = .14;
 const gas = site('jiayouzhan', rect(GAS_O, GAS_A, -52, 52, -36, 50), (x, z) => { const s = Math.cos(GAS_A) * (x - GAS_O[0]) + Math.sin(GAS_A) * (z - GAS_O[1]), t = -Math.sin(GAS_A) * (x - GAS_O[0]) + Math.cos(GAS_A) * (z - GAS_O[1]); return .6 * smooth(-4, 10, Math.max(Math.abs(s) - 40, -26 - t, t - 24)); });
 /** 新屋社区大学：长久农庄正北约两公里半的旧城区 */
 export const XINWU_O: P = [0, -12700];

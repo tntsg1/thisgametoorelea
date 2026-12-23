@@ -16,7 +16,7 @@ function open(): Site {
     ground(x, z, g) {
       const k = smooth(.92, 1.5, inner(x, z)); g.water = -Infinity; g.h = mix(dem(x, z) + wn(x, z, 340, 8) * .5, flat(x, z), k);
       // 营地周围的树早被砍光了，往外才慢慢有林子
-      g.veg = clamp((.16 + .62 * smooth(-.1, .5, wn(x, z, 300, 15)) + .14 * wn(x, z, 70, 16)) * smooth(1, 2.6, inner(x, z)) + .05); g.surf = k < .5 ? Surf.DryGrass : Surf.Auto; g.surfW = .75 * (1 - k);
+      g.veg = clamp((.16 + .62 * smooth(-.1, .5, wn(x, z, 300, 15)) + .14 * wn(x, z, 70, 16)) * smooth(1, 2.6, inner(x, z)) + .05); /* 墙外直接是平原自己的颜色，只有贴着墙的一圈踩成了土 */ const t = 1 - smooth(.98, 1.16 + .08 * wn(x, z, 60, 18), inner(x, z)); g.surf = t > 0 ? Surf.Dirt : Surf.Auto; g.surfW = .7 * t;
     },
     region: [[-2500, -2500], [2500, -2500], [2500, 2500], [-2500, 2500]],
     lines: [road('old', [[-2700, 1010], [-1300, 640], [-300, 512], [620, 640], [1500, 760], [2700, 610]], 5.5, RoadCls.Hwy, { ruin: .75 }), road('spur', [[-62, 330], [-84, 410], [-140, 545]], 4, RoadCls.Dirt, { raw: true }), road('north', [[-1500, -2700], [-900, -1100], [-620, -200], [-560, 380], [-700, 560]], 3.4, RoadCls.Dirt, { raw: true })],

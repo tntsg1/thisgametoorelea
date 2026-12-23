@@ -23,7 +23,7 @@ export const weight = (x: number, z: number) => isLab(x, z) ? labWeight(x, z) : 
 const inLot = (x: number, z: number): number => { let k = 0; for (const q of LOTS) { const c = Math.cos(q.r), s = Math.sin(q.r), dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > q.a + q.b + 40 || Math.abs(dz) > q.a + q.b + 40) continue; k = Math.max(k, 1 - smooth(-4, 20, q.id === 'ring' ? Math.sqrt(dx * dx + dz * dz) - q.a : Math.max(Math.abs(dx * c + dz * s) - q.a, Math.abs(dz * c - dx * s) - q.b))); } return k; };
 export function ground(x: number, z: number, g: Ground): void {
   g.water = -Infinity;
-  if (isLab(x, z)) { const n = noise2(x / 42, z / 42, 47) + .5 * noise2(x / 11, z / 11, 48); g.h = labAt(x, z); g.veg = clamp(.55 + .5 * n, .05, 1) * smooth(.12, .5, labIn(x, z)); g.surf = n > .35 ? Surf.Grass : n > -.3 ? Surf.DryGrass : Surf.Dirt; g.surfW = .35; return; }
+  if (isLab(x, z)) { const n = noise2(x / 42, z / 42, 47) + .5 * noise2(x / 11, z / 11, 48); g.h = labAt(x, z); g.veg = clamp(.55 + .5 * n, .05, 1) * smooth(.12, .5, labIn(x, z)); const w = smooth(-.05, -.75, n); g.surf = w > 0 ? Surf.Dirt : Surf.Auto; g.surfW = .5 * w; /* 只在稀疏处露出土来，权重连着变，地上才没有一块块的硬边 */ return; }
   const k = tipAt(x, z), b = bareAt(x, z), n = wn(x, z, 190, 49), f = noise2(x / 34, z / 34, 50) + .5 * noise2(x / 9, z / 9, 51); let h = base(x, z);
   // 城里：踩实的土，混着碎砖和煤渣；城外：越远草越多
   g.veg = clamp(1 - b * 1.05 + .3 * n * (1 - b)); g.surfW = smooth(.08, .6, b) * clamp(.86 + .1 * f); g.surf = n + .5 * f > .5 ? Surf.Gravel : n + .5 * f < -.62 ? Surf.Mud : Surf.Dirt;
