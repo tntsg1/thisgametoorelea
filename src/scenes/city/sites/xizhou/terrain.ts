@@ -115,7 +115,9 @@ export function ground(x: number, z: number, ch: number, g: Ground): void {
   g.h = h;
   // 场地清出来的空地
   for (const q of CLEAR) if (ch >= q.from && ch < q.to && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) { const d = sdPoly(q.p, x, z); if (d < q.e) { g.veg = Math.min(g.veg, mix(q.v, 1, smooth(0, q.e, d))); } }
-  if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z), dawnO(x, z) - dawnR(ch) - 60 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k)); if (g.surfW < .5 && ch < T.big) { g.surf = S.Dirt; g.surfW = .8 * (1 - k); } } }
+  if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z) - 20, dawnO(x, z, 190) - dawnR(ch) - 150 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k));
+    // 露土的只有街坊周围和被车碾过的地方，外圈砍掉树以后是草和树桩
+    if (g.surfW < .5 && ch < T.big) { const e = Math.max(d, dawnO(x, z, 60) - dawnR(ch) + 70 * wn(x, z, 150, 107) + 30 * wn(x, z, 46, 108)), w = .62 * (1 - smooth(-90, 50, e)) * (.7 + .5 * wn(x, z, 70, 109)); if (w > .05) { g.surf = S.Dirt; g.surfW = Math.min(.7, w); } } } }
   // 街区里长多少草木
   if (g.surfW < .5 && x > -6700 && x < 9600 && z > -3500 && z < 3900) g.veg = Math.min(g.veg, .25 + .75 * wildness(x, z));
 }
