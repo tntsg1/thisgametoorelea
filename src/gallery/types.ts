@@ -18,4 +18,5 @@ export interface Exhibit {
   /** 舱内主灯，最多 8 盏 */ lights?: Lamp[];
   /** 每帧调用：按镜头看到的范围决定画哪几段、要不要载入舱室细节。px 是目标处每米几个像素，look 是镜头对准的点 */ near?(f: THREE.Frustum, cut: number, px: number, look: THREE.Vector3): void;
   /** 初始视角：水平角、俯角（度），镜头距离相对默认值的倍数 */ view?: [yaw: number, pitch: number, zoom?: number];
+  /** 取景只算到这个高度（米）：再高的是天线，不值得为它把整件缩小 */ top?: number;
 }
