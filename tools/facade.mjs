@@ -5,10 +5,11 @@ import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 const arg = (n, d) => { const a = process.argv.find(x => x === '--' + n || x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) || true : d; }, soft = !!arg('soft'), base = arg('base', 'HEAD'), OUT = resolve('dist', 'facade-' + process.pid); mkdirSync(OUT, { recursive: true });
-const lib = async (dir, name) => { const o = join(OUT, name + '.mjs'); await build({ stdin: { contents: `export { FRAG, FRAG_PARS } from './src/scenes/city/glsl.ts'; export { LAYERS, STYN, STY, SI, styleTable } from './src/scenes/city/styles.ts';`, resolveDir: dir, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', target: 'es2023', outfile: o }); return import(o); };
-const old = join(OUT, 'old'); mkdirSync(old); execFileSync('sh', ['-c', `git archive ${base} src/scenes/city src/shared contracts tsconfig.json | tar -x -C ${old}`]);
+const lib = async (dir, name) => { const o = join(OUT, name + '.mjs'); await build({ stdin: { contents: `export { FRAG, FRAG_PARS } from './src/scenes/city/glsl.ts'; export { LAYERS, STYN, STY, SI, styleTable } from './src/scenes/city/styles.ts';`, resolveDir: dir, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', target: 'es2023', outfile: o }); return import(pathToFileURL(o).href); };
+const old = join(OUT, 'old'); mkdirSync(old); execFileSync('sh', ['-c', `git archive ${base} src/scenes/city src/shared contracts tsconfig.json | tar -x -C dist/facade-${process.pid}/old`]);
 const A = await lib(old, 'a'), B = await lib(resolve('.'), 'b');
 // 远近（米每像素）、老化参数 [磨损, 绿化, 熏黑, 灯光, 菌毯]、白天程度
 const PX = [.004, .02, .05, .15, .5, 1.6, 6], SETS = [[[.5, 0, 0, .5, 0], 1], [[.9, .5, .6, .5, 0], 1], [[.4, .2, 0, .8, .6], 1], [[.3, 0, 0, .9, 0], 0]], T = 40;
