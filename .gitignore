@@ -1,0 +1,17 @@
+private/
+*.html
+*.zip
+*.txt
+*.log
+*.jpg
+*.png
+*.part
+node_modules/
+dist/
+__pycache__/
+.env*
+data.json
+novel*.json
+base.js
+check.js
+raw.js
