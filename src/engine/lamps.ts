@@ -9,7 +9,7 @@ import type { Street } from '../scenes/city/city.ts';
 export const SINCE: Record<string, number> = { jushi: 1, shuguang: 164, park: 16, factory: 193, beite: 1, niuma: 87, brown: 1, airport: 286, yuanxi: 240 };
 /** 路灯：强度（辐亮度 × 平方米）、照亮的半径（米）、灯头离地高度（米） */
 export const LAMP = { I: 5, R: 13, H: 6.5 };
-export interface Lamps { id: string; /** 清泉市坐标系里的中心 */ x: number; y: number; z: number; r: number; /** 每盏五个数：相对中心的 x、y、z，强度，半径。路灯强度取负数，和窗光区分 */ data: Float32Array }
+export interface Lamps { id: string; /** 清泉市坐标系里的中心 */ x: number; y: number; z: number; r: number; /** 每盏五个数：相对中心的 x、y、z，强度，半径。路灯强度取负数，和窗光区分 */ data: Float32Array; /** 每盏路灯六个数：灯下地面的 x、y、z，强度，地面向东、向南的坡度 */ pool: Float32Array }
 
 /** 一条路上的灯头位置。和 roads.ts 的 furniture 同一算法：每 36 米一盏，左右交替；哪些路有灯由 lamped 决定 */
 export function heads(s: Street): [number, number][] {
@@ -20,10 +20,10 @@ export function heads(s: Street): [number, number][] {
 }
 export function lampsAt(ch: number): Lamps[] {
   return places.filter(p => ch >= (SINCE[p.id] ?? Infinity)).map(p => {
-    const e = p.era(ch), x = (p.b.x0 + p.b.x1) / 2, z = (p.b.z0 + p.b.z1) / 2, y = groundY(x, z), a: number[] = [], on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); let r = 0;
+    const e = p.era(ch), x = (p.b.x0 + p.b.x1) / 2, z = (p.b.z0 + p.b.z1) / 2, y = groundY(x, z), a: number[] = [], g: number[] = [], on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); let r = 0;
     const add = (px: number, py: number, pz: number, I: number, R: number) => { a.push(px - x, py - y, pz - z, I, R); r = Math.max(r, Math.hypot(px - x, pz - z)); };
-    for (const s of e.streets) if (on(s)) for (const [px, pz] of heads(s)) add(px, groundY(px, pz) + LAMP.H, pz, -LAMP.I * (.7 + .6 * (Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1)) /* 灯有新有旧，亮度差三成 */, LAMP.R);
+    for (const s of e.streets) if (on(s)) for (const [px, pz] of heads(s)) { const h = groundY(px, pz), I = LAMP.I * (.7 + .6 * (Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1)); /* 灯有新有旧，亮度差三成 */ add(px, h + LAMP.H, pz, -I, LAMP.R); g.push(px - x, h - y, pz - z, I, (groundY(px + 12, pz) - groundY(px - 12, pz)) / 24, (groundY(px, pz + 12) - groundY(px, pz - 12)) / 24); }
     for (const b of e.blds) if (on(b) && !b.pre && !b.fallen && b.lit > .08) { const H = b.h * b.keep, I = Math.min(b.lit * (b.a + b.b) * H * .005, 5) * (.4 + 1.2 * ((b.seed >>> 3) % 97 / 97)); /* 太弱的看不见，不列 */ if (I > .08) add(b.x, (b.y ?? groundY(b.x, b.z)) + Math.min(4, H * .5), b.z, I, Math.min(60, Math.hypot(b.a, b.b)) + 5); }
-    return { id: p.id, x, y, z, r: r + 60, data: new Float32Array(a) };
+    return { id: p.id, x, y, z, r: r + 60, data: new Float32Array(a), pool: new Float32Array(g) };
   }).filter(q => q.data.length);
 }

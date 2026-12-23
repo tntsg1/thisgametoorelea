@@ -22,3 +22,7 @@ test('路灯约 36 米一盏、左右交替；土路和荒废的路没有', () =
 test('前哨基地和曙光城的主路有路灯', () => {
   for (const [id, x, z, R, least] of [['park', 0, 300, 330, 6], ['shuguang', 60, -9800, 500, 20]] as [string, number, number, number, number][]) { const q = lampsAt(630).find(q => q.id === id)!; let n = 0; for (let i = 0; i < q.data.length; i += 5) if (q.data[i + 3] < 0 && Math.abs(q.x + q.data[i] - x) < 60 && Math.abs(q.z + q.data[i + 2] - z) < R) n++; assert.ok(n >= least, id + ' ' + n); }
 });
+test('每盏路灯都有一片地面光斑，位置和强度与远处的光点一致', () => {
+  for (const q of lampsAt(630)) { const on: number[] = []; for (let i = 0; i < q.data.length; i += 5) if (q.data[i + 3] < 0) on.push(i); assert.equal(q.pool.length, on.length * 6, q.id);
+    on.forEach((i, k) => { const [x, y, z, I, sx, sz] = q.pool.subarray(k * 6, k * 6 + 6); assert.ok(x === q.data[i] && z === q.data[i + 2] && I === -q.data[i + 3]); assert.ok(Math.abs(q.data[i + 1] - y - 6.5) < .01); assert.ok(Math.abs(sx) < .5 && Math.abs(sz) < .5, `${q.id} 坡度 ${sx} ${sz}`); }); }
+});
