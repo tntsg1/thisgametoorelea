@@ -125,4 +125,4 @@ function open(): Site {
       place('street', rect(-3600, -4300, 4100, 4300), [1061, 1066], (ch, e) => streetLife(e, [-3600, -4300, 4100, 4300], (x, z) => ch >= 1061 && inside(SOUTH, x, z) ? 0 : 1 - smooth(.42, .8, out(x, z))))], place: where,
   };
 }
-export const bugela: SiteDef = { id: 'bugela', siteKey: 'bugela:', bounds: [-9900, -9700, 9900, 9700], top: 230, changesAt: [1061, 1066], open }; void inside;
+export const bugela: SiteDef = { id: 'bugela', siteKey: 'bugela:', bounds: [-9900, -9700, 9900, 9700], top: 230, changesAt: [1061, 1066], ownLights: true, open }; void inside;
