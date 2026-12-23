@@ -55,7 +55,8 @@ vec4 T0,T1,T2,T3,T4;
 /** 中等尺度的明暗。取一次贴图，只在用到的地方调用；写成 if，免得显卡把两边都算一遍 */
 float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));return .5;}
 #define ST(i) texelFetch(uSty,ivec2(i,S),0)
-#define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42)
+// 标线剩下的部分。路面不会熏黑，soot 这一路在路面上改记“标线磨掉了多少”
+#define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42-soot*.36)*(1.-.35*soot)
 // 发光面白天要看得见，夜里不能刺眼：强度随日光收放
 #define NG mix(.10,1.,uDay)
 #define LGRASS ${LY.grass}
@@ -191,7 +192,7 @@ export const FRAG = /* glsl */`
   if(vines<=0.)vines=1.;
   if(green>.02&&K!=6){float hgt=wall>.3?exp(-max(vM.y,0.)/(9.+green*46.)):.8;float th=1.02-green*.42-hgt*.30*green*1.6;float f=fb(mg*vec2(.16,.09)+seed*2.1),nr=1.-smoothstep(.03,.12,px),g=0.;if(f+.23+nr*.18>th){f+=.22*(vn(mg*1.3)-.5);if(nr>0.)f+=nr*(.20*(vn(mg*7.)-.5)+.16*(vn(mg*23.)-.5));g=smoothstep(th,th+mix(.10,.045,nr),f+.12)*vines;}if(g>.002){float n1=.5,n2=.5,n3=.5;if(px<.7){float k=smoothstep(.3,.7,px);n1=mix(vn(mg*2.7),.5,k);n2=mix(vn(mg*8.),.5,k);if(nr>0.)n3=vn(mg*vec2(61.,23.));}vec3 gc=mix(OLIVE*.62,mix(OLIVE,STRAW,.35),n1)*(.55+.9*n2)*mix(1.,.45+1.1*n3,nr);col=mix(col,gc,g*.95);cEm*=1.-g;cRough=mix(cRough,.8,g);if(px<.4)cN=normalize(mix(cN,N+(Tg*(vn(mg*5.)-.5)+Bg*(vn(mg*5.+40.)-.5))*.9,g*(1.-smoothstep(.05,.4,px))));}if(wall<.3){float k=smoothstep(.45,.75,g1+green*.35-.1)*green*.8;if(k>0.)col=mix(col,vec3(.075,.095,.035)*(.6+.8*md(mg*.43+seed*1.7,px)),k);}}
   if(green>.02&&K==6){float g=smoothstep(.66-green*.4,.80-green*.34,fb(vO.xz*.19+seed));col=mix(col,vec3(.060,.082,.030)*(.6+.8*vn(vO.xz*3.)),g*.9);cRough=mix(cRough,.92,g);}
-  if(soot>.01)col*=1.-.7*soot*smoothstep(.35,.75,fb(mg*.06+seed*5.));
+  if(soot>.01&&K!=5)col*=1.-.7*soot*smoothstep(.35,.75,fb(mg*.06+seed*5.));
  }
  // ── 菌毯：肉膜从楼脚往上包，边缘成舌状；膜上有隆起的脉络。它不发光（style.md），靠暗酒红、深褐和湿润反光辨认
  if(K==10)hive=1.;else if(wall>.3)hive=clamp(hive*1.55-max(vM.y,0.)/(120.+620.*hive)*.62,0.,1.);
