@@ -3,14 +3,15 @@
 // 普通街坊由城市引擎生成，这里只写规划；专用构件在 src/scenes/bugela/。
 import { Surf } from '../../../../../contracts/world.ts';
 import { clamp, mix, rng, smooth } from '../../../../shared/noise.ts';
-import { M, PAL, add, fit, jit, lots, pick, type Ctx, type RGB } from '../../city.ts';
+import { M, PAL, add, fit, jit, lots, pick, type Bld, type Ctx, type RGB } from '../../city.ts';
 import { CONC, YARD, bx, fill, lampRow, place, street, stuff, type Era, type Item } from '../../kit.ts';
 import { C as MC, mx } from '../../pal.ts';
 import { areaOf, inside, type P } from '../../poly.ts';
 import { RoadCls, Z, road, within, wn, type Site, type SiteDef } from '../../site.ts';
 import type { Layer, StyName } from '../../styles.ts';
+import { streetLife } from '../../../bugela/streetlife.ts';
 import { EGG, egg, huoshi, pipeRack, plant } from '../../../bugela/landmarks.ts';
-import { GLOW, WORDS, blade } from '../../../bugela/signs.ts';
+import { GLOW, WORDS, blade, icon, lin3, row, type Neon } from '../../../bugela/signs.ts';
 import { bridge, tower } from '../../../bugela/tower.ts';
 import { dem } from './dem.ts';
 
@@ -38,22 +39,33 @@ function steel(_ch: number, e: Era) {
   for (const row of at) for (let j = 0; j + 1 < row.length; j++) { if (r() < .28) continue; const p = row[j], q = row[j + 1]; for (let k = 0; k < (r() < .3 ? 2 : 1); k++) e.items.push(bridge(p.x + (r() - .5) * 20, p.z + p.b * .5, q.x + (r() - .5) * 20, q.z - q.b * .5, 22 + r() * Math.min(p.h, q.h) * .55, 2.2 + r() * 1.6, r() * 1e5)); }
   // 楼脚之间塞满旧楼：到处加盖，留出高楼的位置
   const cols = [[-988, -744], [-728, -480], [-464, -216], [-200, 226], [294, 720], [736, 984], [1000, 1248], [1264, 1508]]; for (const [k, [x0, x1]] of cols.entries()) for (let i = 0; i < 6; i++) { const z0 = CROSS(i) + 8, z1 = Math.min(-392, z0 + 408 - 16); if (z1 - z0 < 60) continue; fill(e, { p: rect(x0, z0, x1, z1), e: [0, 0, 0, 0] }, 'dense', { t: 5200, hw: 2.6, seed: 700 + k * 10 + i, cls: RoadCls.Lane, lit: .8, dens: .8, h: (x, _z, q) => (Math.abs(x - 260) < 95 ? 20 : 9) + q() * q() * (Math.abs(x - 260) < 95 ? 52 : 30), keepOut: (x, z) => Math.hypot(x - HQ[0], z - HQ[1]) < 100 || at.some(w => w.some(t => Math.abs(t.x - x) < t.a * 1.3 + 15 && Math.abs(t.z - z) < t.b * 1.3 + 13)) }); }
+  signage(e, 88, b => Math.abs(b.x - 260) < 62 ? .75 : Math.abs(b.x - 260) < 120 ? .2 : .07);
   // 管廊沿行间街走，路灯和街边灯箱
   for (const x of [-726, 738, 1266]) e.items.push(...pipeRack(x, -2600, x, -420, 9, x)); lampRow(e.items, [[238, -2120], [238, -390]], 42); lampRow(e.items, [[282, -390], [282, -2120]], 42);
   for (let i = 0; i < 20; i++) { const d = r() < .5 ? -1 : 1, z = -2080 + r() * 1660; e.items.push(sign(260 + d * (27 + r() * 3), z, 2.2 + r() * 1.8, i)); }
 }
 /** 街边独立的灯箱柱 */
-const sign = (x: number, z: number, w: number, k: number): Item => ({ x, z, r: 9, min: 1, build(m, y, lod) { m.frame(x, y, z); m.mat('plain', 'rust', mx(MC.graphite, MC.alloy, .3), { wear: .6 }); m.box(0, -.5, 0, .28, 6, .28); blade(m, 0, 6, 0, WORDS[(k * 7 + 3) % WORDS.length], w, GLOW[(k * 5) % 4 === 3 && k % 3 ? 1 : (k * 5) % 4], .8, k * 13 & 255, lod); } });
+const sign = (x: number, z: number, w: number, k: number): Neon => ({ glow: [x, 6 + WORDS[(k * 7 + 3) % WORDS.length].length * w * .67, z, WORDS[(k * 7 + 3) % WORDS.length].length * w * w * .42, ...lin3(GLOW[k * 5 % GLOW.length])], x, z, r: 9, min: 1, build(m, y, lod) { m.frame(x, y, z); m.mat('plain', 'rust', mx(MC.graphite, MC.alloy, .3), { wear: .6 }); m.box(0, -.5, 0, .28, 6, .28); blade(m, 0, 6, 0, WORDS[(k * 7 + 3) % WORDS.length], w, GLOW[k * 5 % GLOW.length], .8, k * 13 & 255, lod); } });
+/** 给一栋旧楼的某一面挂招牌：伸出来的竖招牌、贴墙的横招牌、店招图标。f 是面的编号，0、2 是长边 */
+function hang(b: Bld, f: number, seed: number): Neon {
+  const s = f < 2 ? 1 : -1, long = !(f & 1), nx = (long ? -b.uz : b.ux) * s, nz = (long ? b.ux : b.uz) * s, D = long ? b.b : b.a, L = long ? b.a : b.b, r = rng(seed), t = r(), x = b.x + nx * D, z = b.z + nz * D, w = Math.min(2.4, 1 + b.h * .04 + r() * .6), word = pick(r, WORDS), col = pick(r, GLOW), n = word.length, H = n * w * 1.35, Y = 3.6 + r() * Math.max(.5, b.h - H - 5), u = r() - .5, k = t < .5 && b.h > H + 5 ? 0 : t < .78 ? 1 : 2, wr = Math.min(w * .8, L * 1.7 / (n * 1.05)), Yi = Math.min(b.h - 2.5, 5.5 + r() * 6), wi = 2.4 + r() * 2, kind = Math.floor(r() * 3);
+  return { glow: [x + nx, k === 0 ? Y + H / 2 : k === 1 ? 4.2 : Yi, z + nz, k === 0 ? n * w * w * .42 : k === 1 ? n * wr * wr * .42 : wi * wi * .9, ...lin3(col)], x, z, r: 8, min: 1, build(m, y, lod) {
+    if (k === 0) { m.frame(x, y, z, nx, nz); blade(m, 1.1 + w * .7, Y, u * 1.6 * (L - 1), word, w, col, .75, seed & 255, lod); } else { m.frame(x, y, z, nz, -nx); if (k === 1) row(m, 0, 3.5, .5, word, wr, col, .75, seed & 255, lod); else icon(m, kind, u * L, Yi, .5, wi, col, .8, seed & 255, lod); }
+  } };
+}
+/** 临街的楼挂招牌：near 返回到最近街道的距离，越近挂得越多 */
+function signage(e: Era, seed: number, much: (b: Bld) => number) { const r = rng(seed); for (const b of e.blds) if (b.lit > 0) { const t = r(); b.lit = t < .15 ? .03 : b.lit * (.12 + .75 * t * t); } // 每栋楼亮灯的多少差得很远
+  for (const b of [...e.blds]) { const k = b.h > 6 && b.lit > 0 && b.keep > .95 ? much(b) : 0; for (let f = 0; f < 4; f++) if (r() < k) e.items.push(hang(b, f, Math.floor(r() * 1e6))); } }
 
 /** 南区。1061 起：楼打穿、烧黑、灯灭；1066 起：清出空地，搭起框架和塔吊（章号按“内战后重建”估的，推测） */
 function south(ch: number, e: Era) {
   const r = rng(77); e.areas.push({ p: SOUTH, c: mx(CONC, MC.soil, ch >= 1061 ? .5 : .2) }); for (const x of [120, 760, 1380]) e.streets.push(street([[x, 1960], [x, 3640]], 7)); for (const z of [2380, 2800, 3220]) e.streets.push(street([[-550, z], [1950, z]], 7));
   const xs = [-560, 120, 760, 1380, 1960], zs = [1950, 2380, 2800, 3220, 3650]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) fill(e, { p: rect(xs[i] + 9, zs[j] + 9, xs[i + 1] - 9, zs[j + 1] - 9), e: [0, 0, 0, 0] }, 'dense', { t: 9000, hw: 3, seed: 900 + i * 7 + j, cls: RoadCls.Lane, lit: .75, dens: .9, h: (_x, _z, q) => 12 + q() * q() * 46 });
   const T: [number, number, number][] = []; for (let i = 0; i < 9; i++) T.push([-300 + (i % 3) * 860 + r() * 200, 2150 + Math.floor(i / 3) * 520 + r() * 160, 70 + r() * 70]); e.blds = e.blds.filter(b => !T.some(t => Math.abs(b.x - t[0]) < 46 && Math.abs(b.z - t[1]) < 42));
-  if (ch < 1061) { T.forEach((t, i) => e.items.push(tower(t[0], t[1], 26, 24, t[2], 5000 + i))); return; }
+  if (ch < 1061) { signage(e, 89, () => .05); T.forEach((t, i) => e.items.push(tower(t[0], t[1], 26, 24, t[2], 5000 + i))); return; }
   // 炮火从南往北推进，越往南越惨
   const hurt = (x: number, z: number) => clamp(.35 + (z - 2300) / 1500 + .5 * wn(x, z, 320, 4)); T.forEach((t, i) => { if (hurt(t[0], t[1]) < .55) e.items.push(tower(t[0], t[1], 26, 24, t[2], 5000 + i, 1, 0, 0)); else e.blds.push(bx(t[0], t[1], 24, 21, t[2], 'megaB', 'concrete_worn', mx(MC.graphite, MC.concrete, .4), { m: M.Tower, keep: .3 + r() * .4, wear: 1, soot: .9, lit: 0 })); });
-  const keep = []; for (const b of e.blds) { const k = hurt(b.x, b.z), t = r(); if (t < k * .75) { if (ch >= 1066 && r() < .72) { if (b.a > 7 && r() < .4) keep.push({ ...b, m: M.Frame, sty: 'frame' as StyName, mat: 'concrete' as Layer, h: 3.2 * Math.max(2, Math.round(b.h / 3.2 * (.4 + r() * .9))), tint: jit(r, MC.concrete), wear: .15, soot: 0, lit: 0 }); else if (r() < .4) keep.push({ ...b, sty: 'panel' as StyName, mat: 'concrete_panel' as Layer, tint: jit(r, mx(MC.concrete, MC.ceramic, .5)), wear: .1, soot: 0, lit: .8 }); continue; } keep.push(t < k * .3 ? { ...b, m: M.Rubble, sty: 'plain' as StyName, mat: 'rubble' as Layer, roof: 'rubble' as Layer, h: 3 + r() * 5, tint: mx(MC.concrete, MC.graphite, .3), lit: 0 } : { ...b, keep: .2 + r() * .6, wear: 1, soot: .5 + r() * .5, lit: 0 }); } else keep.push({ ...b, soot: Math.min(1, b.soot + k * .5), lit: r() < k ? 0 : b.lit }); } e.blds = keep;
+  const keep = []; for (const b of e.blds) { const k = hurt(b.x, b.z), t = r(); if (t < k * .75) { if (ch >= 1066 && r() < .72) { if (b.a > 7 && r() < .4) keep.push({ ...b, m: M.Frame, sty: 'frame' as StyName, mat: 'concrete' as Layer, h: 3.2 * Math.max(2, Math.round(b.h / 3.2 * (.4 + r() * .9))), tint: jit(r, MC.concrete), wear: .15, soot: 0, lit: 0 }); else if (r() < .4) keep.push({ ...b, sty: 'panel' as StyName, mat: 'concrete_panel' as Layer, tint: jit(r, mx(MC.concrete, MC.ceramic, .5)), wear: .1, soot: 0, lit: .8 }); continue; } keep.push(t < k * .3 ? { ...b, m: M.Rubble, sty: 'plain' as StyName, mat: 'rubble' as Layer, roof: 'rubble' as Layer, h: 3 + r() * 5, tint: mx(MC.concrete, MC.graphite, .3), lit: 0 } : { ...b, keep: .2 + r() * .6, wear: 1, soot: .5 + r() * .5, lit: 0 }); } else keep.push({ ...b, soot: Math.min(1, b.soot + k * .5), lit: r() < k ? 0 : b.lit }); } e.blds = keep; signage(e, 90, b => b.sty === 'panel' ? .1 : .03);
   if (ch >= 1066) for (let i = 0; i < 9; i++) e.items.push(crane(-300 + (i % 3) * 820 + r() * 260, 2500 + Math.floor(i / 3) * 430 + r() * 120, 46 + r() * 26, r() * 6.28));
 }
 const crane = (x: number, z: number, h: number, ang: number): Item => ({ x, z, r: 48, min: 0, build(m, y, lod) { m.frame(x, y, z, Math.cos(ang), Math.sin(ang)); m.mat('plain', 'rust', mx(MC.hazard, MC.concrete, .25), { wear: .5 }); if (lod < 1) { m.box(0, 0, 0, .9, h, .9); m.box(14, h, 0, 28, h + 1.4, .7); return; } for (const [a, b] of [[-.9, -.9], [.9, -.9], [.9, .9], [-.9, .9]]) m.bar([a, 0, b], [a, h, b], .2); for (let k = 0, n = Math.round(h / 3); k < n; k++) { const s = k & 1 ? 1 : -1; m.bar([-.9 * s, k * 3, .9], [.9 * s, k * 3 + 3, .9], .12); m.bar([-.9 * s, k * 3, -.9], [.9 * s, k * 3 + 3, -.9], .12); } for (const e of [-.7, .7]) m.bar([-14, h, e], [44, h, e], .22); m.bar([-14, h + 2.4, 0], [40, h + 1.6, 0], .22); for (let k = 0; k < 19; k++) m.bar([-14 + k * 3, h, k & 1 ? .7 : -.7], [-12.5 + k * 3, h + 2.2, 0], .1); m.box(-12, h - 2.4, 0, 2, h, 1); m.box(1.8, h - 2.4, 0, 1, h - .2, 1); m.bar([28, h, 0], [28, h * .4, 0], .06); } });
@@ -73,7 +85,8 @@ function park(ch: number, e: Era) {
 /** 普通城区的楼：两三块来历不同的体量紧贴着拼成一栋，高低差得很远 */
 const LOOKS: [StyName, Layer, RGB[]][] = [['megaB', 'concrete', PAL.dark], ['grid', 'concrete', PAL.off], ['ribbon', 'concrete', PAL.off], ['office', 'concrete_worn', PAL.off], ['curtain', 'concrete', PAL.glass], ['curtainG', 'concrete', PAL.glass], ['flatOld', 'concrete_worn', PAL.old], ['slumflat', 'plaster', PAL.old], ['plant', 'concrete_worn', PAL.dark]];
 function patchwork(c: Ctx, top: number) {
-  const { r } = c; for (const q of lots(c.bl.lot, 1250 + r() * 2300, 3 + r() * 3, r)) { const f = fit(q, 32, 25, .97); if (!f || f.b < 6) continue; const n = f.a > 13 ? 2 + Math.floor(r() * 2) : 1, h0 = r() < .22 ? top * (.55 + .45 * r()) : top * (.12 + .3 * r()); let s = -f.a; for (let i = 0; i < n; i++) { const w = i === n - 1 ? (f.a - s) / 2 : (f.a - s) / (n - i) * (.55 + r() * .5) / 1, u = s + w, b = f.b * (.68 + r() * .32), H = Math.max(9, h0 * (i ? .35 + r() * .9 : 1)), h = Math.min(w, b) < 15 ? Math.min(H, 60 + Math.min(w, b) * 5.5) : H, [sty, mat, pal] = pick(r, LOOKS); if (w < 3) break; add(c, { x: f.x + f.ux * u, z: f.z + f.uz * u, ux: f.ux, uz: f.uz, a: w - .05, b }, h, h > 70 && Math.min(w, b) > 8 ? M.Tower : M.Box, sty, { mat, tint: jit(r, pick(r, pal), .06), keep: 1, lean: 0, fallen: false, wear: .35 + r() * .4, green: .03, soot: r() * .35, lit: .45 + r() * .5 }); s += w * 2; } }
+  const { r } = c; for (const q of lots(c.bl.lot, 1250 + r() * 2300, 3 + r() * 3, r)) { const f = fit(q, 32, 25, .97); if (!f || f.b < 6) continue; const n = f.a > 13 ? 2 + Math.floor(r() * 2) : 1, h0 = r() < .22 ? top * (.55 + .45 * r()) : top * (.12 + .3 * r()); let s = -f.a; for (let i = 0; i < n; i++) { const w = i === n - 1 ? (f.a - s) / 2 : (f.a - s) / (n - i) * (.55 + r() * .5) / 1, u = s + w, b = f.b * (.68 + r() * .32), H = Math.max(9, h0 * (i ? .35 + r() * .9 : 1)), h = Math.min(w, b) < 15 ? Math.min(H, 60 + Math.min(w, b) * 5.5) : H, [sty, mat, pal] = pick(r, LOOKS); if (w < 3) break; add(c, { x: f.x + f.ux * u, z: f.z + f.uz * u, ux: f.ux, uz: f.uz, a: w - .05, b }, h, h > 70 && Math.min(w, b) > 8 ? M.Tower : M.Box, sty, { mat, tint: jit(r, pick(r, pal), .06), keep: 1, lean: 0, fallen: false, wear: .35 + r() * .4, green: .03, soot: r() * .35, lit: r() < .15 ? .03 : .1 + .55 * r() * r() }); s += w * 2; }
+    if (r() < .3) { const d = r() < .5 ? 1 : -1, u = f.a * (r() - .5) * 1.6; c.out.push({ ...c.out[c.out.length - 1], x: f.x + f.ux * u - f.uz * d * (f.b + .5), z: f.z + f.uz * u + f.ux * d * (f.b + .5), ux: f.ux, uz: f.uz, a: .8 + r() * 1.6, b: .22, h: 5 + r() * 12, m: M.Box, sty: 'glow', mat: 'concrete', roof: 'concrete', tint: pick(r, GLOW), rtint: MC.graphite, keep: 1, green: 0, lit: .16, seed: Math.floor(r() * 255) }); } }
 }
 
 function open(): Site {
@@ -89,13 +102,15 @@ function open(): Site {
       road('skyway', [[-8500, 900], [-4600, 560], [-2000, 150], [300, 60], [1700, 300], [2720, 420], [3980, 420], [5000, 440], [9000, 300]], 15, RoadCls.Exp, { ruin: .05 }), road('mid', [[-8550, 2000], [-4600, 2130], [-3000, 2130], [-2300, 2130], [-1400, 2020], [-560, 1950], [700, 1950], [1960, 1950], [3000, 2060], [9050, 2700]], 10, RoadCls.Art, { ...T, end: [6163, 2395] }), road('low', [[-8550, 3000], [-4600, 2800], [-3000, 2770], [-2300, 2770], [-1400, 3250], [-560, 3650], [700, 3650], [1960, 3650], [3000, 3760], [9050, 4300]], 10, RoadCls.Art, T),
       road('parkW', [[-3000, 2130], [-3000, 2770]], 7, RoadCls.St, T), road('worksE', [[3980, -1000], [3980, 420]], 7, RoadCls.St, T), road('ringA', [[260, -3560], [2300, -3350], [4350, -1700], [4500, 900], [3500, 3600], [900, 4450], [-1700, 4200], [-3800, 3100], [-3950, 400], [-3350, -1900], [-1500, -3400]], 17, RoadCls.Exp, { closed: true, ruin: .04 }),
       road('north', [[260, -2720], [230, -4200], [-150, -6200], [-300, -8100]], 14, RoadCls.Art, { ruin: .1 }), road('south', [[260, -380], [280, 300], [420, 1150], [700, 1950]], 20, RoadCls.Art, { ruin: .05 }), road('southOut', [[700, 3650], [760, 5200], [900, 8400]], 12, RoadCls.Art, { ruin: .12, end: [768, 5393] })],
-    zone(x, z) { if (where(x, z)) return Z.Place; const e = out(x, z); return e > 1.14 ? Z.Wild : e > .93 ? Z.Village : x > 2500 && z < 2100 && z > -2600 && e > .42 ? Z.Industry : e < .56 ? Z.Urban : Z.OldRes; },
+    zone(x, z) { if (where(x, z)) return Z.Place; const e = out(x, z), rag = e + .17 * wn(x, z, 520, 21) + .09 * wn(x, z, 190, 22); /* 城缘一片片往荒地里伸，有缺口 */ return rag > 1.05 ? Z.Wild : e > .93 ? Z.Village : x > 2500 && z < 2100 && z > -2600 && e > .42 ? Z.Industry : e < .56 ? Z.Urban : Z.OldRes; },
     dense: (x, z) => 1 - smooth(.94, 1.13, out(x, z)), wild: (x, z) => clamp(.04 + (out(x, z) - .8) * .5), ruin: () => 0, sizes: { [Z.Urban]: [90000, 15000], [Z.OldRes]: [70000, 9500], [Z.Village]: [60000, 7000] },
     build(c) {
       const [x, z] = c.bl.c, e = out(x, z), r = c.r; if (areaOf(c.bl.lot) < 90) return false; if (c.bl.z === Z.Urban) { patchwork(c, 58 + 130 * (1 - smooth(.18, .56, e)) + r() * 30); return true; }
-      if (c.bl.z === Z.OldRes) { if (r() < .16) { patchwork(c, 62); return true; } stuff(Object.assign(c, { kept: true, lit: .7 }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * (1.35 - e) }); return true; } if (c.bl.z === Z.Village) { stuff(Object.assign(c, { kept: true, lit: .55 }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .5 * smooth(.98, 1.14, e), h: () => 5.4 }); return true; } return false;
+      if (c.bl.z === Z.OldRes) { if (r() < .16) { patchwork(c, 62); return true; } stuff(Object.assign(c, { kept: true, lit: .15 + .4 * r() }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * (1.35 - e) }); return true; } if (c.bl.z === Z.Village) { stuff(Object.assign(c, { kept: true, lit: .1 + .35 * r() }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .5 * smooth(.98, 1.14, e), h: () => 5.4 }); return true; } return false;
     },
-    places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south)], place: where,
+    places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south),
+      // 街面陈设：不占地，只登记构件。南区打仗和重建期间没有摊子
+      place('street', rect(-3600, -4300, 4100, 4300), [1061, 1066], (ch, e) => streetLife(e, [-3600, -4300, 4100, 4300], (x, z) => ch >= 1061 && inside(SOUTH, x, z) ? 0 : 1 - smooth(.42, .8, out(x, z))))], place: where,
   };
 }
 export const bugela: SiteDef = { id: 'bugela', siteKey: 'bugela:', bounds: [-9900, -9700, 9900, 9700], top: 230, changesAt: [1061, 1066], open }; void inside;

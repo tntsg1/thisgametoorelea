@@ -43,7 +43,7 @@ mat3 rot(float a){float c=cos(a),s=sin(a);vec3 S=-uN;return mat3(uE*c+S*s,uA,S*c
 const LEAF = /* glsl */`
 /** 叶片受光：正面柔和过渡，背光时透出黄绿色 */
 vec3 leaf(vec3 alb,vec3 N,vec3 rel,float ao,float low,float tr){vec3 up=normalize(rel+uCam),V=-normalize(rel);Sky s=skyAt(rel,up);bool mk=uKeyMoon>.5;vec3 L=mk?uMoon:uSun,E=mk?s.moon:s.sun;float kl=dot(N,L),vis=E.g>0.?shadow(rel,L,1.,jitN())*low:0.;
- float w=max(0.,(kl+.30)/1.30),b=(.34+.9*pow(max(0.,dot(-V,L)),5.))*sat(.6-kl*.6);vec3 a=alb/PI;return a*(E*vis*w*w*(1.3-.3*w)+(skyDif(normalize(N+up*.5),up,s,alb)+E*max(0.,dot(up,L))*alb*.6)*ao*aoS(rel))+a*vec3(1.02,1.10,.72)*mix(vec3(lum(E)),E,.6)*vis*b*tr;}
+ float w=max(0.,(kl+.30)/1.30),b=(.34+.9*pow(max(0.,dot(-V,L)),5.))*sat(.6-kl*.6);vec3 a=alb/PI;return a*(E*vis*w*w*(1.3-.3*w)+(skyDif(normalize(N+up*.5),up,s,alb)+E*max(0.,dot(up,L))*alb*.6+lampE(rel,normalize(N+up*.4),up)*.8)*ao*aoS(rel))+a*vec3(1.02,1.10,.72)*mix(vec3(lum(E)),E,.6)*vis*b*tr;}
 float cut(float a,vec2 px,float lod){a*=1.+max(0.,lod)*.22;a=(a-.42)/max(fwidth(a),1e-3)+.5;return a;}
 `;
 /** 近处的树：每棵一个实例 */

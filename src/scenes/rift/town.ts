@@ -2,6 +2,7 @@
 // 依据（447、950、954 章，转述）：岩壁上密密麻麻叠着方方正正的混凝土房子，有人住但很旧；谷底还有一片建筑；整座城萧条。具体样式是推测。
 // 远近几级都从同一批地块生成，所以换级时楼不会跳。
 import { clamp, mix, noise2, smooth } from '../../shared/noise.ts';
+import { folk } from '../city/folk.ts';
 import type { Layer, StyName } from '../city/styles.ts';
 import { COL, Pen, blend, pick, seeded, type C3, type Out, type Rnd } from './kit.ts';
 import { A0, ABYSS, CITY, TH, TN, TW, WALL, Y0, YWALL, abyss, scar, tierA, tierY } from './plan.ts';
@@ -65,12 +66,7 @@ function roofs(p: Pen, L: Lot, s0: number, s1: number, t0: number, t1: number, y
   }
 }
 /** 路上的人：迈着步子，旧外套、裤子、露出的脸，有的背包。只在很近时画，给出尺度 */
-export function person(p: Pen, s: number, y: number, t: number, r: Rnd) {
-  const m = p.m, h = 1.58 + r() * .24, a = r() * 6.283, cs = Math.cos(a), sn = Math.sin(a), at = (f: number, d: number, u: number) => [s + cs * f - sn * d, y + u * h, t + sn * f + cs * d], coat = blend(pick(r, [COL.canvas, COL.soil, COL.graphite, COL.olive, COL.rust, COL.concrete]), COL.concrete, r() * .4, .9), leg = blend(COL.graphite, COL.soil, r() * .6), w = .1 + r() * .14;
-  p.mat('plain', 'plaster', leg, { wear: .4 }); for (const d of [-1, 1]) m.limb([at(d * w, d * .09, 0), at(d * w * .35 + .03, d * .09, .26), at(0, d * .08, .5)], [.065, .07, .09], 5, true);
-  p.mat('plain', 'plaster', coat, { wear: .4, seed: r() * 255 }); m.limb([at(0, 0, .44), at(0, 0, .6), at(.02, 0, .76), at(.02, 0, .84)], [.17, .165, .19, .08], 7, true); for (const d of [-1, 1]) m.limb([at(.02, d * .2, .8), at(-d * w * .5, d * .25, .62), at(-d * w * .5 + .1, d * .22, .48)], [.06, .055, .045], 5, true);
-  p.mat('plain', 'plaster', blend(COL.canvas, COL.rust, .28, .82), { wear: .1 }); m.limb([at(.03, 0, .85), at(.04, 0, .92), at(.03, 0, .985)], [.07, .095, .05], 6, true); if (r() < .7) { p.mat('plain', 'plaster', blend(COL.graphite, COL.soil, r() * .5), { wear: .2 }); m.limb([at(.0, 0, .915), at(.01, 0, .97), at(.01, 0, 1)], [.1, .1, .04], 6, true); } if (r() < .35) { p.mat('plain', 'corrugated', blend(COL.olive, COL.canvas, r()), { wear: .6 }); m.limb([at(-.24, 0, .52), at(-.25, 0, .78)], [.15, .13], 6, true); }
-}
+export function person(p: Pen, s: number, y: number, t: number, r: Rnd) { const a = r() * 6.283; folk(p.m, s, y, t, a, Math.floor(r() * 1e5), p.lod > 2); }
 
 // ───────── 阶地 ─────────
 export interface Range { c0: number; c1: number }
@@ -104,7 +100,7 @@ function street(p: Pen, s0: number, s1: number, e: number, a: number, day: boole
     const t = tierA(k) + TW - 2.6, s = s0 + CELL * .5, n = 4, H = TH / n; const ls = lots(side, k, c), free = !ls.some(q => q.s0 < s + 7 && q.s1 > s - 7 && q.h > 12); if (free) { p.mat('plain', 'concrete_worn', COL.concrete, { wear: .8 }); for (let i = 0; i < n; i++) { const f = i % 2 ? -1 : 1, A = [s - 5 * f, i * H, t + (i % 2) * 1.5], B = [s + 5 * f, (i + 1) * H, t + (i % 2) * 1.5]; p.stair(A, B, 1.3); m.box(s + 6 * f, (i + 1) * H - .25, t + .75, 1.1, (i + 1) * H, 1.5, { bottom: true }); p.mat('plain', 'rust', COL.graphite); p.railTo([A[0], A[1], A[2] - .6], [B[0], B[1], B[2] - .6], 2); p.mat('plain', 'concrete_worn', COL.concrete, { wear: .8 }); } } }
   for (let i = 0; i < 3; i++) { const s = s0 + 2 + r() * (CELL - 4), q = r(), t = e + 1.5 + r() * 1.2; if (q < .28) stall(p, s, t + .6, r); else if (q < .6) { for (let j = 0; j < 3; j++) { p.mat('plain', r() < .6 ? 'concrete_worn' : 'rust', pick(r, [COL.canvas, COL.alloy, COL.rust, COL.olive]), { wear: .8, seed: r() * 255 }); const w = .35 + r() * .35; m.box(s + j * .95 * (r() - .3), 0, t + (r() - .5), w, .5 + r() * .8, w * .8); } } else if (q < .8) { p.mat('metal', 'rust', blend(COL.rust, COL.vaultBlue, r() * .6), { wear: .8 }); for (let j = 0; j < 3; j++) m.tube(s + j * .68, 0, t + (j % 2) * .3, .29, .88, .29, 9); } }
   p.mat('plain', 'rust', COL.graphite); if (r() < .7) { const s = s0 + r() * CELL; p.cable([s, 5.6, e + .6], [s + (r() - .5) * 14, 7 + r() * 6, tierA(k) + 11], .8, .025); } if (r() < .6) p.cable([s0 + CELL * .25, 5.4, e + .6], [s0 + CELL * .75, 5.4, e + .6], .7, .025, 8);
-  const n = Math.floor(r() * 4); for (let i = 0; i < n; i++) person(p, s0 + r() * CELL, 0, e + 2 + r() * 5, r);
+  if (r() < .34) person(p, s0 + r() * CELL, 0, e + 2 + r() * 5, r);
 }
 export function stall(p: Pen, s: number, t: number, r: Rnd) { const m = p.m, w = 1.2 + r(), c = blend(pick(r, [COL.canvas, COL.rust, COL.olive, COL.sand]), COL.concrete, .2); p.mat('plain', 'bark', COL.soil, { wear: .7 }); m.box(s, .75, t, w, .85, .5, { bottom: true }); for (const i of [-1, 1]) { m.bar([s + w * i, 0, t - .5], [s + w * i, 2.3, t - .5], .07); m.bar([s + w * i, 0, t + .6], [s + w * i, 2.0, t + .6], .07); } p.mat('plain', 'plaster', c, { wear: .7, seed: r() * 255 }); const A = [[s - w - .2, 2.0, t + .9], [s + w + .2, 2.0, t + .9], [s + w + .2, 2.4, t - .8], [s - w - .2, 2.4, t - .8]], uv = [[0, 0], [2, 0], [2, 2], [0, 2]]; m.quad(A, [0, .97, .22], uv); m.quad(A, [0, -.97, -.22], uv, .6); for (let i = 0; i < 4; i++) { p.mat('plain', 'dirt', pick(r, [COL.rust, COL.canvas, COL.olive, COL.straw, COL.ceramic]), { wear: .5 }); m.box(s - w + .3 + i * w * .5, .85, t, .16, .98 + r() * .2, .2); } }
 
@@ -130,7 +126,7 @@ export function ground(o: Out, side: number, c0: number, c1: number) {
     for (let i = 0; i < 2; i++) { lampPost(p, s0 + CELL * (.2 + .5 * i), 225, true, r); lampPost(p, s0 + CELL * (.45 + .5 * i), 246, true, r, -1); }
     // 沿主街架空的管廊：四根管子，每 20 米一个门架
     p.mat('plain', 'rust', blend(COL.graphite, COL.alloy, .3), { wear: .8 }); for (let i = 0; i < 2; i++) { const s = s0 + CELL * (.25 + i * .5); m.bar([s, 0, 247.5], [s, 9.4, 247.5], .35); m.bar([s, 0, 242.5], [s, 9.4, 242.5], .35); m.bar([s, 9.2, 241.6], [s, 9.2, 248.4], .4); } for (const [t, q, c2] of [[243, .42, COL.alloy], [244.5, .55, COL.rust], [246.2, .34, COL.concrete], [247.3, .3, COL.vaultBlue]] as [number, number, C3][]) { p.mat('metal', 'rust', blend(c2, COL.concrete, .3, .85), { wear: .8, seed: t * 3 }); p.pipe([s0, 9.5 + q, t], [s1, 9.5 + q, t], q, lod > 2 ? 9 : 6); }
-    if (lod > 2) { for (let i = 0; i < 6; i++) { const s = s0 + r() * CELL, t = 227 + r() * 14, q = r(); if (q < .3) stall(p, s, r() < .5 ? 226 : 239, r); else if (q < .45) truck(p, s, t, r); else if (q < .7) { p.mat('metal', 'corrugated', blend(pick(r, [COL.rust, COL.vaultBlue, COL.olive, COL.alloy]), COL.concrete, .3), { wear: .8, seed: r() * 255 }); m.box(s, 0, 227, 3, 2.6, 1.25); } } const n = 3 + Math.floor(r() * 7); for (let i = 0; i < n; i++) person(p, s0 + r() * CELL, 0, 224 + r() * 22, r); for (let i = 0; i < 2; i++) person(p, s0 + r() * CELL, 0, e0 + 3 + r() * 12, r); }
+    if (lod > 2) { for (let i = 0; i < 6; i++) { const s = s0 + r() * CELL, t = 227 + r() * 14, q = r(); if (q < .3) stall(p, s, r() < .5 ? 226 : 239, r); else if (q < .45) truck(p, s, t, r); else if (q < .7) { p.mat('metal', 'corrugated', blend(pick(r, [COL.rust, COL.vaultBlue, COL.olive, COL.alloy]), COL.concrete, .3), { wear: .8, seed: r() * 255 }); m.box(s, 0, 227, 3, 2.6, 1.25); } } const n = 1 + Math.floor(r() * 4); for (let i = 0; i < n; i++) person(p, s0 + r() * CELL, 0, 224 + r() * 22, r); for (let i = 0; i < 2; i++) person(p, s0 + r() * CELL, 0, e0 + 3 + r() * 12, r); }
   }
 }
 export function truck(p: Pen, s: number, t: number, r: Rnd) { const m = p.m, c = blend(pick(r, [COL.olive, COL.canvas, COL.graphite, COL.rust]), COL.soil, .3); p.mat('plain', 'rust', COL.graphite, { wear: .8 }); m.box(s, .5, t, 3.4, .95, 1.05, { bottom: true }); for (const i of [-2.4, -1.2, 2.3]) for (const j of [-1, 1]) m.limb([[s + i, .5, t + j * .75], [s + i, .5, t + j * 1.1]], [.5, .5], 9, true); p.mat('metal', 'corrugated', c, { wear: .8, seed: r() * 255 }); m.box(s - 1, .95, t, 2.3, 2.7, 1.15); p.mat('shop', 'corrugated', blend(c, COL.concrete, .2), { wear: .6, lit: 0 }); m.box(s + 2.3, .95, t, .85, 2.4, 1.05); }

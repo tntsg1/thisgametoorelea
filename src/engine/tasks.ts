@@ -4,7 +4,7 @@ import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
 import { decodeHeights, mipChain, prominence, Terrain, waterTop, type GroundX, type HeightGrid } from '../shared/terrain.ts';
 import { Rivers, type RiverData } from '../shared/water.ts';
 import { overlays, patches } from '../scenes/ground.ts';
-import { lampsAt } from './lamps.ts';
+import { lampsAll } from './lamps.ts';
 import { faceDir, GUT, MAP, MAPW, MESH, OVL } from './cube.ts';
 
 let terrain: Terrain | undefined, rivers: Rivers | undefined;
@@ -53,7 +53,7 @@ export const tasks: Tasks = {
   async 'earth:province'(b: ArrayBuffer) { const g = await decodeHeights(b), pv = mipChain(g), tp = mipChain(prominence(g)); return [{ pv, tp }, [...pv, ...tp].map(g => g.data.buffer as ArrayBuffer)]; },
   /** 每个 Worker 启动时装一次河道 */
   /** 有人住的聚落夜里的灯 */
-  'earth:lamps'(ch: number) { const r = lampsAt(ch); return [r, r.map(q => q.data.buffer as ArrayBuffer)]; },
+  'earth:lamps'(ch: number) { const r = lampsAll(ch); return [r, r.map(q => q.data.buffer as ArrayBuffer)]; },
   'earth:rivers'(q: RiverData) { rivers = new Rivers(q); if (terrain) terrain.rivers = rivers; return [rivers.count]; },
   'earth:tile'(q: TileReq) {
     const t = T(q), size = 2 / 2 ** q.level, u0 = -1 + q.x * size, v0 = -1 + q.y * size, st = size / MAP, step = st * R, cd = faceDir(q.face, u0 + size / 2, v0 + size / 2), sel = t.near(cd, size * .75);

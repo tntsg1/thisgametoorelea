@@ -1,7 +1,7 @@
 // 钢铁之心号的内部。右半边切掉后看到的是 x≤0 的一侧，剖面就是中轴面。甲板按 3.3 米一层排在同一套网格上，舱室和设备按真人尺寸。
 // 原文写过的：护卫舰核心里的聚变反应堆、护盾、反重力装置（375、432）；护盾核心是发乳白光的夸克胶子浆体长柱（432）；弹药库的弹种、数量、机械臂和轨道、拱门（406）；炮舱在炮管正下方，升降梯送弹（403、594、608）；
 // 舰桥的落地窗、扶手、控制台（375、376、406），会议室在舰桥楼上、长桌和银白色全息机（399）；机库在飞行甲板下（439）；百夫长以上单间、麦克伦的房间、禁闭室（406、589）；逃生舱（404）。其余位置和设备是按五百名船员推测的。
-import { ROOM, always, bulk, bunk, bx, cell, chair, desk, gauge, ladder, lamp, lit, pump, racks, rail, rod, shell, stair, tank, valve, wallOf, type Cell } from './decks.ts';
+import { ROOM, always, bulk, bunk, bx, cell, chair, desk, gauge, ladder, lamp, lit, plate, pump, racks, rail, rod, shell, stair, tank, valve, wall, wallOf, type Cell } from './decks.ts';
 import { B, TAU, rect, type P2, type V3 } from './geo.ts';
 import type { Lamp } from '../types.ts';
 
@@ -42,9 +42,6 @@ export const CELLS: Cell[] = [
 
 // ───────── 设备 ─────────
 type Kit = [z: number, y: number, fn: (b: B, f: boolean) => void];
-/** 甲板和横舱壁：钢板、保温层、顶板各一层，断面上能分出来 */
-const plate = (b: B, z0: number, z1: number, y: number, d: number, m = 'ideck') => { const z = (z0 + z1) / 2, w = z1 - z0; b.m(m).box([-d / 2 + .15, y - .06, z], [d + .3, .12, w], 0); b.m('insul').box([-d / 2 + .1, y - .19, z], [d + .2, .13, w - .1], 0); };
-const wall = (b: B, z: number, y0: number, y1: number, d: number, t = .1) => { b.m('iframe').box([-d / 2 + .1, (y0 + y1) / 2, z], [d + .2, y1 - y0, t], 0); };
 /** 托卡马克的 D 形截面，s 是离等离子体边界的距离 */
 const R0 = 4.5, D = (s: number, n = 36): P2[] => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, a = 1.45 + s; return [R0 + a * Math.cos(t + .42 * Math.sin(t)) - .12 * s, (1.45 * 1.72 + s) * Math.sin(t)] as P2; });
 const RZ = -77, RY = -1.7;

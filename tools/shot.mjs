@@ -1,6 +1,6 @@
 // 逐个机位截图。机位写成 JSON 数组：[{"n":"名字","ll":[经度,纬度],"xz":[x,z],"dist":米,"tilt":度,"heading":度,"hour":时,"ch":章,"weather":"clear","js":"额外脚本","click":[x,y]}]
 //   node tools/shot.mjs --url=http://localhost:5180/ --file=views.json [--size=2000x712] [--name=前缀]
-// xz 是清泉市坐标系（'qingquan:'，末尾有冒号）里的米。没有显卡的机器（云端）加 --soft，用处理器渲染，浏览器取环境变量 CHROME_PATH 或 --chrome=路径：
+// xz 是清泉市坐标系（'qingquan:'，末尾有冒号）里的米，别的城市加 "site":"bugela:"。没有显卡的机器（云端）加 --soft，用处理器渲染，浏览器取环境变量 CHROME_PATH 或 --chrome=路径：
 //   node tools/shot.mjs --file=views.json --soft [--size=1000x356] [--quality=low] [--wait=180000] [--frames=12]
 // 软件渲染时，等数据的阶段把画面临时缩小、每八帧才画一次、立刻清空上传队列，后台线程多开两个，到齐后恢复原画质再画几帧，成图不受影响。先跑一次 python tools/bake.py 会快很多。--weather 固定天气（自动天气每天不同，前后对比要固定）。
 // --args="…" 完全自定浏览器参数；--wait 每个机位最多等多少毫秒；--frames 数据到齐后至少再画几帧（软件渲染一帧要几秒，按时间等不够）；--off=scenes,atlas 关掉部分模块。
@@ -21,9 +21,9 @@ try {
   const t0 = Date.now(); await p.goto(url); await p.waitForFunction(() => window.glLost || window.world && !document.getElementById('boot'), null, { timeout: slow }); await p.evaluate(([quality, weather]) => { document.querySelector('.offer')?.remove(); window.world?.set({ ...(quality && { quality }), ...(weather && { weather }) }); }, [quality, weather]); console.log('启动', ((Date.now() - t0) / 1000).toFixed(1) + ' 秒' + await mem());
   for (const v of V) {
     const t = Date.now(), r = await p.evaluate(async ([v, wait, frames, soft]) => {
-      const w = window.world, o = {}, frame = () => new Promise(r => requestAnimationFrame(r)); if (v.hour !== undefined) o.hour = v.hour; if (v.ch !== undefined) o.chapter = v.ch; if (v.weather) o.weather = v.weather; if (Object.keys(o).length) w.set(o);
-      const q = v.ll ? { lon: v.ll[0], lat: v.ll[1] } : v.xz ? { siteKey: 'qingquan:', x: v.xz[0], z: v.xz[1], y: v.y } : undefined; if (q) await w.flyTo({ ...q, distance: v.dist, tilt: v.tilt ?? 0, heading: v.heading ?? 0, seconds: .01 }); if (v.js) await (0, eval)(`(async()=>{${v.js}})()`);
-      const g = soft && window.dbg, scale = g?.post.scale; if (g) { g.post.scale = .12; g.weather.first = true; if (!g.skip) { const R = g.renderer, draw = R.renderBufferDirect; g.skip = { on: false }; R.renderBufferDirect = (...a) => { if (!(g.skip.on && g.gate.on && g.gate.frame % 8)) draw(...a); }; } g.skip.on = true; }
+      const w = window.world, o = {}, frame = () => new Promise(r => requestAnimationFrame(r)); if (v.hour !== undefined) o.hour = v.hour; if (v.ch !== undefined) w.setChapter(v.ch); if (v.weather) o.weather = v.weather; if (Object.keys(o).length) w.set(o);
+      const q = v.ll ? { lon: v.ll[0], lat: v.ll[1] } : v.xz ? { siteKey: v.site ?? 'qingquan:', x: v.xz[0], z: v.xz[1], y: v.y } : undefined; if (q) await w.flyTo({ ...q, distance: v.dist, tilt: v.tilt ?? 0, heading: v.heading ?? 0, seconds: .01 }); if (v.js) await (0, eval)(`(async()=>{${v.js}})()`);
+      const g = soft ? window.dbg : undefined, scale = g?.post.scale; if (g) { g.post.scale = .12; g.weather.first = true; if (!g.skip) { const R = g.renderer, draw = R.renderBufferDirect; g.skip = { on: false }; R.renderBufferDirect = (...a) => { if (!(g.skip.on && g.gate.on && g.gate.frame % 8)) draw(...a); }; } g.skip.on = true; }
       const s = performance.now(); let calm = 0; while (performance.now() - s < (v.wait ?? wait) && calm < 6 && !window.glLost) { if (g) for (const e = performance.now() + 250; performance.now() < e;) { await frame(); g.pool.flush(100); } else { await new Promise(r => setTimeout(r, 250)); if (frames) await frame(); } const z = w.stats(); calm = !z.pending && !z.inflight ? calm + 1 : 0; }
       const late = calm < 6; if (g) { g.skip.on = false; g.post.scale = scale; g.post.cut(); g.clouds.cut(); g.shadows.invalidate(); /* 地块刚换细时阴影图还是旧地形的，会留下大片黑影 */ g.times.length = 0; } await new Promise(r => setTimeout(r, 1200)); for (let i = 0; i < frames && !window.glLost; i++) await frame(); return { late, lost: window.glLost };
     }, [v, wait, frames, soft]);

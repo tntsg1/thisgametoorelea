@@ -31,6 +31,7 @@ export class Recs {
   /** 从头到尾逐栋，one 同上 */
   *each(one: Bld): Generator<Bld> { for (let q = 0; q < this.n; q++) yield this.read(q, one); }
   all(): Bld[] { return Array.from({ length: this.n }, (_, q) => this.at(q)); }
+  /** 抄一份大小正好的 */ copy(): Recs { const q = new Recs([]); q.f = this.f.slice(0, this.n * F); q.u = this.u.slice(0, this.n * U); q.n = this.n; return q; }
   get bytes() { return this.f.byteLength + this.u.byteLength; }
   /** 不再用了，见 mem.ts */ free() { discard(this.f, this.u); }
 }

@@ -13,6 +13,10 @@ out vec2 vUV,vP;out vec4 vW;out vec3 vR;out float vM,vH;flat out ivec3 vL;flat o
 out float vD;
 #endif
 vec4 at(ivec2 p,float l){return texelFetch(tPos,ivec3(p,int(l)),0);}
+#ifdef SHADOW
+/** 粗网格的一条边比中间那个点高出多少 */
+float gap(ivec2 d,float h){ivec2 p=ivec2(g.xy);return (h+at(clamp(p+d*2,ivec2(0),ivec2(${MESH})),iA.w).w)*.5-at(clamp(p+d,ivec2(0),ivec2(${MESH})),iA.w).w;}
+#endif
 void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xyz;float h=p.w,q=floor(iC.w/8.);vec2 qd=vec2(mod(q,2.),floor(q/2.));vM=0.;
  float wl=0.;
 #ifdef WATER
@@ -29,7 +33,12 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
 #ifdef WATER
  r+=up*wl;vD=wl;
 #endif
- r-=up*g.z*iE.w;vUV=uv;vP=(uv+qd)*.5;vR=r;vH=h;vL=ivec3(int(iA.w),int(iB.w),int(mod(iC.w,8.)));vF=iF;vG=iG;
+ float sk=g.z;
+#ifdef SHADOW
+ // 远级阴影的网格隔一个点取一次（g.z 加了 2），会从小洼地顶上跨过去，把洼地当成背阴处。顶点按跨空的高度降下来
+ if(sk>1.5){sk-=2.;r-=up*max(0.,max(max(max(gap(ivec2(1,0),p.w),gap(ivec2(-1,0),p.w)),max(gap(ivec2(0,1),p.w),gap(ivec2(0,-1),p.w))),max(gap(ivec2(1,-1),p.w),gap(ivec2(-1,1),p.w))))*(1.-vM);}
+#endif
+ r-=up*sk*iE.w;vUV=uv;vP=(uv+qd)*.5;vR=r;vH=h;vL=ivec3(int(iA.w),int(iB.w),int(mod(iC.w,8.)));vF=iF;vG=iG;
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
  gl_Position=projectionMatrix*viewMatrix*vec4(r,1.);}`;
 
