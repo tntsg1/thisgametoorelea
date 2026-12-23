@@ -41,12 +41,12 @@ class Lattice { private d: Float32Array; private w: number; private h: number;
   constructor(private x0: number, private z0: number, x1: number, z1: number, private s: number, private f: (x: number, z: number) => number) { this.w = Math.ceil((x1 - x0) / s) + 4; this.h = Math.ceil((z1 - z0) / s) + 4; this.d = new Float32Array(this.w * this.h).fill(NaN); }
   private n(i: number, j: number) { i = i < 0 ? 0 : i >= this.w ? this.w - 1 : i; j = j < 0 ? 0 : j >= this.h ? this.h - 1 : j; const k = j * this.w + i; let v = this.d[k]; if (v !== v) { this.d[k] = this.f(this.x0 + i * this.s, this.z0 + j * this.s); v = this.d[k]; } return v; }
   at(x: number, z: number) { const u = (x - this.x0) / this.s, v = (z - this.z0) / this.s, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, wa = [(1 - a) ** 3 / 6, (3 * a ** 3 - 6 * a * a + 4) / 6, (-3 * a ** 3 + 3 * a * a + 3 * a + 1) / 6, a ** 3 / 6], wb = [(1 - b) ** 3 / 6, (3 * b ** 3 - 6 * b * b + 4) / 6, (-3 * b ** 3 + 3 * b * b + 3 * b + 1) / 6, b ** 3 / 6]; let s = 0; for (let q = 0; q < 4; q++) { let r = 0; for (let p = 0; p < 4; p++) r += wa[p] * this.n(i - 1 + p, j - 1 + q); s += r * wb[q]; } return s; } }
-const smoothBase = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 300, tps), regD = new Field(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 220, (x, z) => sdPoly(REGION, x, z));
+const smoothBase = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 300, tps), regD = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 220, (x, z) => sdPoly(REGION, x, z)); // 要用平滑插值：过渡带两边能差九百米，双线性的格线会变成笔直的棱
 /** 0 = 真实山地，1 = 设计地形。过渡带宽窄不一：走廊两侧窄，盆地四周宽 */
-const plainW = (x: number, z: number): number => { const d = regD.at(x, z); if (d < -580) return 1; if (d > 7600) return 0; const w = mix(6200, 2500, smooth(9500, 13500, z) * (1 - .35 * smooth(24500, 28000, z))) * (z < -11000 ? .62 : 1) * (1 + .28 * wn(x, z, 5200, 71)); return 1 - smooth(-300, w, d + 260 * wn(x, z, 1500, 72)); };
+const plainW = (x: number, z: number): number => { const d = regD.at(x, z); if (d < -580) return 1; if (d > 7600) return 0; const w = mix(6200, 2500, smooth(9500, 13500, z) * (1 - .35 * smooth(24500, 28000, z))) * mix(1, .62, smooth(-9600, -12400, z)) * (1 + .28 * wn(x, z, 5200, 71)); return 1 - smooth(-300, w, d + 260 * wn(x, z, 1500, 72)); };
 const rim = (v: number, a: number, b: number) => smooth(a, a + 900, v) * smooth(b, b - 900, v);
 /** 引擎用的权重：过渡带切出山脊和沟谷，不然四周是一圈光滑的碗壁 */
-export const regionW = (x: number, z: number): number => { let w = plainW(x, z); if (w <= 0 || w >= 1) return w; const e = 4 * w * (1 - w), r = (s: number, k: number) => 1 - Math.abs(wn(x, z, s, k)) * 2.1; w = clamp(w + e * (.17 * r(2600, 86) + .12 * noise2(x / 900, z / 900, 87) + .06 * noise2(x / 380, z / 380, 88) - .06)); return w * rim(x, BOUNDS[0], BOUNDS[2]) * rim(z, BOUNDS[1], BOUNDS[3]); };
+export const regionW = (x: number, z: number): number => { let w = plainW(x, z); if (w <= 0 || w >= 1) return w; const e = 4 * w * (1 - w), r = (s: number, k: number) => 1 - Math.sqrt(wn(x, z, s, k) ** 2 + .006) * 2.1 /* 脊顶磨圆，否则是一条刀刃 */; w = clamp(w + e * (.17 * r(2600, 86) + .12 * noise2(x / 900, z / 900, 87) + .06 * noise2(x / 380, z / 380, 88) - .06)); return w * rim(x, BOUNDS[0], BOUNDS[2]) * rim(z, BOUNDS[1], BOUNDS[3]); };
 const canal = pathOf(CANAL, 420), nriver = pathOf(NEWRIVER, 420), creek = pathOf(CREEK, 320), dike = pathOf(DIKE, 700);
 /** 沿线高程：从起点到终点单调下降 */
 const fall = (p: P[], f: (t: number, x: number, z: number) => number) => p.map(([x, z], i) => f(i / (p.length - 1), x, z));
@@ -69,7 +69,7 @@ const KNOLL: { a: P; b: P; h: number; r: number }[] = [{ a: damAt(-70, 0), b: da
 export function base(x: number, z: number): number {
   const k = rough.at(x, z), sm = smoothBase.at(x, z), up = smooth(560, 760, sm); let h = sm + hill(x + 170 * wn(x, z, 620, 91), z + 170 * wn(x, z, 620, 92)) * (1 + .3 * noise2(x / 170, z / 170, 93));
   if (sm > 524) { const q = wn(x, z, 1700, 94) + .3 * wn(x, z, 640, 95) - .3; if (q > 0) h += k * smooth(524, 542, sm) * q * q * mix(150, 210, up); } // 零散的小山丘
-  if (x < -9600 && z > -9000 && z < 9500) { const q = smooth(-9600, -11200, x); h += q * (wn(x, z, 2300, 101) * 8 + wn(x, z, 820, 102) * 4.5 + wn(x, z, 300, 103) * 1.6); } // 湖岸的湾和岬
+  if (x < -9600 && z > -9000 && z < 9500) { const q = smooth(-9600, -11200, x) * smooth(-9000, -7600, z) * smooth(9500, 8100, z); h += q * (wn(x, z, 2300, 101) * 8 + wn(x, z, 820, 102) * 4.5 + wn(x, z, 300, 103) * 1.6); } // 湖岸的湾和岬
   if (x < -7400 && x > -10600 && z < -2700 && z > -5700) for (const q of KNOLL) { const d = segD(x, z, q.a, q.b) + 40 * wn(x, z, 260, 104); if (d < q.r * 3) h += Math.max(0, q.h + 5 * wn(x, z, 300, 105) - h) * Math.exp(-((Math.max(0, d) / q.r) ** 2)); }
   if (x < -4800 && x > -5850 && z > 380 && z < 1240) h -= 4.4 * (1 - smooth(.66, 1.2, Math.hypot((x + 5330) / 350, (z - 790) / 270))); // 别墅区低洼，只有南边入口露在水面上（334）
   // 松林峪：东西向的坡谷夹在两道高地之间，北边、南边各有一个豁口走公路和铁路（310–327）
