@@ -18,4 +18,4 @@
 
 旧 validate.cjs、east.cjs 和 scan.cjs 使用 Playwright、已安装的 Chromium 与旧页面私有接口。脚本接收 HTML 路径，CHROME_BIN 可指定浏览器。scan 仅针对旧 11 发行文件。tools/capture.cjs 只接受已核验的 12 版和一个新输出路径。旧 blackMask 只测遮罩，lost 只测 DOM，均不代表实际 GPU 画面连续。新验收要保存画面样本和真实帧时间。
 
-在原 Windows 工作区执行重测、自动浏览器和资产生成时，遵守上级 AGENTS.md，使用上级目录的 tools/run_limited.py 和 G:/CODE/resource_limits.json。只开一个受控重任务，使用隐藏窗口，遇到拒绝或停止要报告。不要公开私包、截图中的原著或机器日志。
+在原 Windows 工作区执行重测、自动浏览器和资产生成时，遵守上级 AGENTS.md，使用上级目录的 tools/run_limited.py 和 resource_limits.json。只开一个受控重任务，使用隐藏窗口，遇到拒绝或停止要报告。不要公开私包、截图中的原著或机器日志。
