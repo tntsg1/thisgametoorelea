@@ -1,0 +1,12 @@
+// 骨架：剖开时露在里面。长骨、脊柱、肋骨、头骨都按给定的骨点生成，材质名 wbone（不受剖切）。
+import { B, add, curve, frame, lerp, mul, norm, sub, type V3 } from './geo.ts';
+/** 长骨：两端膨大，中段细 */
+export const long = (b: B, a: V3, c: V3, r: number) => { const L = Math.hypot(...sub(c, a)); b.m('wbone').lathe([[0, -r * .5], [r * .9, -r * .35], [r * 1.25, r * .4], [r * .95, r * 1.3], [r * .56, L * .24], [r * .5, L * .5], [r * .58, L * .76], [r * 1.0, L - r * 1.3], [r * 1.3, L - r * .3], [r * .9, L + r * .4], [0, L + r * .5]], { at: a, dir: sub(c, a), r: r * .3, seg: 18 }); };
+/** 一串骨节：椎骨或指骨。P 是控制点，n 是节数；spine 大于 0 时背侧带棘突 */
+export const chain = (b: B, P: V3[], n: number, r: (t: number) => number, spine = 0, up: V3 = [0, 1, 0]) => { const Q = curve(P, n); b.m('wbone'); for (let i = 0; i < n; i++) { const a = Q[i], c = Q[i + 1], k = r(i / n), d = norm(sub(c, a)); b.cyl(lerp(a, c, .06), lerp(a, c, .9), k, k * .92, k * .25, 14); if (spine) { const [, v] = frame(d, up); b.hull([add(lerp(a, c, .2), v, k * .6), add(lerp(a, c, .85), v, k * .6), add(lerp(a, c, .0), v, k * (1 + spine)), add(lerp(a, c, .5), v, k * (1 + spine)), ...[-1, 1].map(s => add(add(lerp(a, c, .5), v, k * .6), frame(d, up)[0], s * k * .28))], k * .08); } } return Q; };
+/** 肋骨：从脊柱点出发绕到胸前。w、h 是半宽和深 */
+export const ribs = (b: B, n: number, at: (t: number) => { s: V3; f: V3; w: number }, r: number) => { b.m('wbone'); for (let i = 0; i < n; i++) { const { s, f, w } = at(n > 1 ? i / (n - 1) : 0), m = lerp(s, f, .42), g = lerp(s, f, .85); for (const k of [-1, 1]) b.tube([s, [s[0] + k * w * .72, s[1] + (m[1] - s[1]) * .12, s[2] + (m[2] - s[2]) * .12], [m[0] + k * w, m[1], m[2]], [g[0] + k * w * .62, g[1], g[2]], [f[0] + k * w * .12, f[1], f[2]]], t => r * (1.1 - t * .35), { seg: 7, n: 18 }); } };
+/** 肢体朝向的局部坐标：t 沿骨头 0–1，u 外侧，v 前侧 */
+export const limb = (a: V3, c: V3, front: V3) => { const d = norm(sub(c, a)), v = norm(sub(front, mul(d, front[0] * d[0] + front[1] * d[1] + front[2] * d[2]))), u: V3 = [v[1] * d[2] - v[2] * d[1], v[2] * d[0] - v[0] * d[2], v[0] * d[1] - v[1] * d[0]]; return (t: number, x = 0, y = 0): V3 => add(add(lerp(a, c, t), u, x), v, y); };
+/** 以 o 为原点，z 朝 d 的局部坐标 */
+export const local = (o: V3, d: V3, up: V3 = [0, 1, 0]) => { const w = norm(d), [u, v] = frame(w, up), D = (x: number, y: number, z: number): V3 => [u[0] * x + v[0] * y + w[0] * z, u[1] * x + v[1] * y + w[1] * z, u[2] * x + v[2] * y + w[2] * z]; return { P: (x: number, y: number, z: number): V3 => add(o, D(x, y, z)), D, u, v, w }; };
