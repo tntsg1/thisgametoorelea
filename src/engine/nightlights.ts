@@ -75,7 +75,7 @@ export class NightLights {
   private clear() { for (const { m, g, near } of this.list) { m.dispose(); g.dispose(); near.geometry.dispose(); this.near.remove(near); } this.list.length = this.count = 0; }
   /** 主画面画完、叠云之前调用：近处的灯照亮周围。rt 带深度贴图；base 是最高档的尺寸，动态分辨率换档时不重新分配。附近没有灯时什么也不做 */
   light(r: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, base: { width: number; height: number }, cam: THREE.PerspectiveCamera, gate: { on: boolean }) {
-    let any = false; for (const { m, o, near, r: R } of this.list) { const e = o.matrixWorld.elements; if (near.visible = m.visible && Math.hypot(e[12], e[13], e[14]) < R + 1400) { near.matrixWorld.copy(o.matrixWorld); any = true; } }
+    let any = false; for (const { m, o, near, r: R } of this.list) { const e = o.matrixWorld.elements; if (near.visible = m.visible && o.visible /* 没显示的场地矩阵不更新 */ && Math.hypot(e[12], e[13], e[14]) < R + 1400) { near.matrixWorld.copy(o.matrixWorld); any = true; } }
     if (!any) { if (this.src && this.w.night <= .01) { this.src.dispose(); this.src = null; } return; }
     this.src ??= target(4, 4, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const { src, out, near } = this, w = rt.width, h = rt.height; if (src.width !== base.width || src.height !== base.height) src.setSize(base.width, base.height); src.viewport.set(0, 0, w, h); const A = this.albedo.u, P = cam.projectionMatrix.elements; A.tC.value = rt.texture; A.tD.value = rt.depthTexture; A.uCamM.value.copy(cam.matrixWorld); A.uJ.value.set(1 / P[0], 1 / P[5], P[8], P[9]); this.albedo.run(r, src);
     // 只带颜色的帧缓冲，指向主画面的颜色贴图。这样叠加时可以读主画面的深度
