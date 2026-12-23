@@ -29,7 +29,7 @@ export function ground(x: number, z: number, g: Ground): void {
   g.veg = clamp(1 - b * 1.05 + .3 * n * (1 - b)); g.surfW = smooth(.08, .6, b) * clamp(.86 + .1 * f); g.surf = n + .5 * f > .5 ? Surf.Gravel : n + .5 * f < -.62 ? Surf.Mud : Surf.Dirt;
   if (x < -1350 && z < -1000 && wallAt(x, z) < -30 && ward(x, z) === 'garden') { g.veg = .22; g.surf = Surf.Dirt; g.surfW = .7; }
   if (k) { h += k.q.h; const u = smooth(0, 5, k.q.h), v = .5 * noise2(x / 24, z / 24, 52) + .6 * f; g.veg = 0; g.surf = k.q.cut === 2 ? Surf.Dirt : v > .3 ? Surf.Dirt : v > -.25 ? Surf.Rubble : Surf.Mud; g.surfW = mix(g.surfW, .92, u); }
-  else { const u = tipNear(x, z); if (u > 0) { const w = smooth(-.2, .3, u - .5 + .5 * f); g.veg *= 1 - w; if (w > .05) { g.surf = f > .3 ? Surf.Dirt : f > -.2 ? Surf.Rubble : Surf.Mud; g.surfW = mix(g.surfW, .88, w); } } }
+  else { const u = tipNear(x, z); if (u > 0) { const w = smooth(-.2, .3, u - .3 + .4 * f); g.veg *= 1 - w; if (w > .05) { g.surf = f > .3 ? Surf.Dirt : f > -.2 ? Surf.Rubble : Surf.Mud; g.surfW = mix(g.surfW, .88, w); } } }
   const l = inLot(x, z); if (l > 0) { g.veg *= 1 - l; g.surf = f > .4 ? Surf.Gravel : Surf.Dirt; g.surfW = mix(g.surfW, .85, l); }
   g.h = h;
 }

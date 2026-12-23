@@ -115,7 +115,7 @@ export class Town {
   private blockBlds(bl: Block): Bld[] {
     const s = this.s; if (bl.use === Use.Built || bl.use === Use.Rubble) {
       const r = rng(bl.seed ^ 0x5bd1), hv = s.hive(bl.c[0], bl.c[1]), ruin = s.ruin(bl.c[0], bl.c[1], bl.wild), x: Ctx = { s, r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : bl.z === Z.Village && s.dense(bl.c[0], bl.c[1]) <= 0 ? Math.max(ruin, .85) : ruin, hive: hv };
-      if (bl.use === Use.Rubble && r() < .55) { rubble(x); return x.out; }
+      if (bl.use === Use.Rubble && s.debris !== false && r() < .55) { rubble(x); return x.out; }
       raise(x); return x.out;
     } if (bl.use === Use.Wood) { // 被森林吞没的街坊：只剩零星残楼
       const r = rng(bl.seed ^ 0x77), x: Ctx = { s, r, bl, out: [], ruin: 1.3, hive: 0 }; urbanBlock({ ...x, bl: { ...bl, wild: 1 } }); return x.out.filter(() => r() < .16);
