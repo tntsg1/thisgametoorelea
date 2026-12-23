@@ -247,5 +247,13 @@
 "lima_city":{"in":"ma_zhou"},
 "heimang":{"in":"ma_zhou"},
 "baiyue_lifetree":{"from":"shutiao","e":0,"n":100},
-"ding1_weilante":{"in":"ding1"}
+"ding1_weilante":{"in":"ding1"},
+"jushi_labor":{"in":"jushi_trade"},
+"shuguang_hospital":{"in":"shuguang"},
+"alliance_bank":{"in":"shuguang"},
+"didiwei":{"in":"tire"},
+"xinwu_college":{"from":"changjiu","e":0,"n":2.5},
+"xifan_church":{"in":"xifan_portdist"},
+"petra_bearbank":{"in":"petra"},
+"ding1_feilibank":{"in":"ding1"}
 }
