@@ -5,7 +5,7 @@ import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block, type Ctx, type Full, type Link, type Street } from './city.ts';
 import { form } from './mega.ts';
 import { areaOf, bbox, centroid, hitBox, inset, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
-import { Net, Recs } from './recs.ts';
+import { Net, Recs, blank, keepBld } from './recs.ts';
 import { RoadCls, Z, cutBy, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
 
@@ -63,15 +63,15 @@ export class Town {
 
   // ───────── 第三级：街坊 ─────────
   /** 一格的街坊和街道。hold 为假时算完不留 */
-  net(c: Cell, hold = true): { blocks: Iterable<Block>; streets: Iterable<Street> } { if (!hold && !c.net) return this.makeNet(c); if (!c.net) { const q = this.makeNet(c); c.net = new Net(q.blocks, q.streets); } hot(this.nets, NET_MAX, c, o => { o.net = undefined; }); return { blocks: c.net.blocks(), streets: c.net.streets() }; }
+  net(c: Cell, hold = true): { blocks: Iterable<Block>; streets(v?: Box, m?: number): Iterable<Street> } { if (!hold && !c.net) { const q = this.makeNet(c); return { blocks: q.blocks, streets: (v, m = 0) => v ? q.streets.filter(s => hitBox(bbox(s.p), v, s.hw + m)) : q.streets }; } if (!c.net) { const q = this.makeNet(c); c.net = new Net(q.blocks, q.streets); } hot(this.nets, NET_MAX, c, o => { o.net?.free(); o.net = undefined; }); const n = c.net; return { blocks: n.blocks(), streets: (v, m) => n.streets(v, m) }; }
   /** 还原街坊、街道。给了范围就只还原碰得到的街坊 */
   blocks(c: Cell, v?: Box): Block[] { this.net(c); return [...c.net!.blocks(v)]; }
-  streets(c: Cell): Street[] { this.net(c); return [...c.net!.streets()]; }
-  private makeNet(c: Cell): { blocks: Block[]; streets: Street[] } {
+  streets(c: Cell, v?: Box, m = 0): Street[] { this.net(c); return [...c.net!.streets(v, m)]; }
+  private makeNet(c: Cell, roads = true): { blocks: Block[]; streets: Street[] } {
     const s = this.s, rnd = rng(c.i * 7919 + 17), cuts: Cut[] = [], out: Block[] = [], streets: Street[] = [];
     const tz = (q: P) => s.zone(q[0], q[1]), parts = subdivide(c.poly, q => s.sizes?.[tz(q)]?.[1] ?? T_BLOCK[tz(q)] ?? (s.belt(q[0], q[1]) < 6 ? 6e4 : 9e5), A => { const z = c.z; return z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts);
     const skip = (x: number, z: number) => !!s.place(x, z, 2) || s.lake(x, z) < 10 || s.river(x, z) < 16 || s.creek(x, z) < 1 || s.keepOut(x, z, 240);
-    for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); const dn = z === Z.Field || z === Z.Village ? 1 : s.dense((m[0] + n[0]) / 2, (m[1] + n[1]) / 2); if (z === Z.Wild || dn < .12 + .3 * hash(m[0], m[1])) continue; for (const p of clip(k.p, skip)) streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village || dn < .5 ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + streets.length, ruin: .5 }); }
+    if (roads) for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); const dn = z === Z.Field || z === Z.Village ? 1 : s.dense((m[0] + n[0]) / 2, (m[1] + n[1]) / 2); if (z === Z.Wild || dn < .12 + .3 * hash(m[0], m[1])) continue; for (const p of clip(k.p, skip)) streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village || dn < .5 ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + streets.length, ruin: .5 }); }
     for (const q of parts) {
       const seed = (c.i * 1013 + out.length * 37) | 0, r = rng(seed), ct = centroid(q.p); let z = tz(ct); const belt = s.belt(ct[0], ct[1]);
       if (z === Z.Place || z === Z.Crater || s.lake(ct[0], ct[1]) < 0 || s.river(ct[0], ct[1]) < 0) continue;
@@ -87,13 +87,13 @@ export class Town {
 
   // ───────── 第四级：建筑 ─────────
   /** 某个大街区内的建筑记录 */
-  records(c: Cell): Recs { c.recs ??= new Recs(this.makeBlds(c)); hot(this.recs, REC_MAX, c, o => { o.recs = o.links = undefined; }); return c.recs; }
+  records(c: Cell): Recs { c.recs ??= new Recs(this.makeBlds(c)); hot(this.recs, REC_MAX, c, o => { o.recs?.free(); o.recs = o.links = undefined; }); return c.recs; }
   /** 逐栋取大街区里楼心落在范围内的楼。hold 为假时算完就丢，给一次扫过几百格的远景用；one 见 Recs.in */
   *scan(c: Cell, b: Box, hold: boolean, one?: Bld): Generator<Bld> { if (hold || c.recs) yield* this.records(c).in(b, one); else for (const q of this.makeBlds(c)) if (q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1) yield q; }
   /** 某个大街区内的全部建筑。每次都是新的对象，改了不影响记录 */
   buildings(c: Cell): Bld[] { return this.records(c).all(); }
   private makeBlds(c: Cell): Bld[] {
-    const s = this.s, out: Bld[] = []; for (const bl of c.net ? c.net.blocks() : this.makeNet(c).blocks) if (bl.use === Use.Built || bl.use === Use.Rubble) {
+    const s = this.s, out: Bld[] = []; for (const bl of c.net ? c.net.blocks() : this.makeNet(c, false).blocks) if (bl.use === Use.Built || bl.use === Use.Rubble) {
       const r = rng(bl.seed ^ 0x5bd1), hv = s.hive(bl.c[0], bl.c[1]), ruin = s.ruin(bl.c[0], bl.c[1], bl.wild), x: Ctx = { s, r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : ruin, hive: hv };
       if (bl.use === Use.Rubble && r() < .55) { rubble(x); out.push(...x.out); continue; }
       raise(x); out.push(...x.out);
@@ -107,7 +107,7 @@ export class Town {
   }
   /** 巨楼之间的连廊：大街区内两两配对，不穿过第三栋楼；四分之一左右断开滑落，菌毯深处的换成肉索 */
   links(c: Cell): Link[] {
-    if (c.links) return c.links; const B = this.buildings(c).filter(b => b.m === M.Mega && !b.fallen && b.lean < .02 && b.h * b.keep > 200 || b.m === M.Tower && b.h * b.keep > 260 && !b.fallen && b.lean < .02), out: Link[] = [], r = rng(c.i * 547 + 29), deg = new Map<Bld, number>(), pr: [number, Bld, Bld][] = [];
+    if (c.links) return c.links; const B: Bld[] = []; for (const b of this.records(c).each(blank())) if (!b.fallen && b.lean < .02 && (b.m === M.Mega && b.h * b.keep > 200 || b.m === M.Tower && b.h * b.keep > 260)) B.push(keepBld(b)); const out: Link[] = [], r = rng(c.i * 547 + 29), deg = new Map<Bld, number>(), pr: [number, Bld, Bld][] = [];
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const d = Math.hypot(B[i].x - B[j].x, B[i].z - B[j].z); if (d < 260) pr.push([d, B[i], B[j]]); } pr.sort((p, q) => p[0] - q[0]);
     for (const [d, a, b] of pr) {
       const hv = Math.min(a.hive, b.hive), t = r(), k = r(), e = r(), g = r(); if ((deg.get(a) ?? 0) > 1 || (deg.get(b) ?? 0) > 1 || t > (hv > .3 ? .62 : .3)) continue; const dx = (b.x - a.x) / d, dz = (b.z - a.z) / d, top = Math.min(a.h * a.keep, b.h * b.keep) * .86, ya = Math.round(top * (.3 + .62 * k) / 4.6) * 4.6, torn = hv <= .3 && e < .27, ea = exit(a, ya, dx, dz); if (!ea) continue;

@@ -1,6 +1,7 @@
 // 城市后台线程的内存测量，只用 Node，不用浏览器：起三个线程，像真实页面那样派活，依次生成 42 公里、10 公里、3 公里、街道四个视角要的楼群区块和地面贴图。
 //   node tools/citymem.mjs [--ch=630] [--views=42公里,街道] [--threads=3] [--no-tiles] [--save=a.json] [--same=a.json] [--slow]
 // 每个视角报：各线程生成过程中的峰值（含还没回收的垃圾）、回收后仍被占住的部分，都拆成“堆”和“数组”。
+// --stage 改测打开图鉴前后：真的跑一遍 stream.ts 的加载和收缩（不开浏览器，网格只建对象），报城市几何占多少、收缩后还剩几块、回到地图后几帧内有没有空白。
 // --save 记下每个区块产物和每张地面贴图画法的校验值，--same 拿来比对：改内存以后必须全部相同，画面内容才没有减少。
 // 与浏览器的差别：画布是空壳（浏览器里画布和 Path2D 的内存不在脚本堆里）；没有高程和河道数据（引擎的，每块随请求附带）。
 import { build } from 'esbuild';
@@ -10,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 const arg = (n, d) => { const a = process.argv.find(x => x === '--' + n || x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) || true : d; }, MB = v => (v / 1e6).toFixed(0).padStart(4), OUT = isMainThread ? resolve('dist', 'citymem-' + process.pid) : workerData.out;
 
-if (isMainThread) await main(); else await work();
+if (!isMainThread) await work(); else if (arg('stage')) await stage(); else await main();
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
@@ -53,6 +54,17 @@ async function main() {
   on = undefined; await watch; console.log('\n全程峰值  ' + show(all)); await Promise.all(W.map(t => t.w.terminate())); rmSync(OUT, { recursive: true, force: true });
   if (arg('save')) writeFileSync(arg('save'), JSON.stringify(sums));
   if (arg('same')) { const A = JSON.parse(readFileSync(arg('same'), 'utf8')), K = Object.keys(sums), bad = K.filter(k => A[k] !== sums[k]); console.log(`与 ${arg('same')} 比对：${K.length} 块，${bad.length} 块不同${bad.length ? '：\n  ' + bad.slice(0, 12).map(k => `${k}  ${A[k]} → ${sums[k]}`).join('\n  ') : ''}`); if (bad.length) process.exitCode = 1; }
+}
+
+/** 打开图鉴前后各占多少。数字是要交给显卡的字节数，与浏览器里 stats().city.mb 同一口径 */
+async function stage() {
+  mkdirSync(OUT, { recursive: true }); await build({ stdin: { contents: `export { fake, settle } from './tests/scenes/fake.ts'; export { CityStream } from './src/scenes/city/stream.ts';`, resolveDir: resolve('.'), loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', target: 'es2023', loader: { '.glsl': 'text' }, outfile: join(OUT, 'stage.mjs') });
+  const L = await import(pathToFileURL(join(OUT, 'stage.mjs')).href), V = { '42公里': [0, 0, 42000, 62, 20], '10公里': [4000, 9000, 10000, 62, 20], '3公里': [-2500, 12500, 3600, 74, 160], '街道': [-2500, 9000, 160, 80, 170] }, only = arg('views');
+  for (const [name, v] of Object.entries(V)) {
+    if (only && !String(only).split(',').includes(name)) continue; const f = L.fake(), s = new L.CityStream(f.world), t0 = performance.now(), at = () => { const q = s.stats(); return `${String(q.mb).padStart(4)} MB（没在画的 ${q.spare}），${q.chunks} 块，在画 ${q.shown}`; }; f.look('qingquan', ...v); await L.settle(f, s);
+    console.log(`\n${name}（加载 ${((performance.now() - t0) / 1000).toFixed(0)} 秒）\n  地图上        ${at()}`); s.trim(1); console.log(`  刚打开图鉴    ${at()}`); s.trim(2); console.log(`  停留 20 秒后  ${at()}`); const g = f.gen.length, k = await L.settle(f, s); console.log(`  回到地图补齐  ${at()}，重做 ${f.gen.length - g} 块、${k} 帧`); s.dispose();
+  }
+  rmSync(OUT, { recursive: true, force: true });
 }
 
 /** 浏览器才有的画布，用空壳代替：只让规划代码照常跑一遍。要比对时，把画了什么（坐标、颜色、先后）折进 INK */
