@@ -43,6 +43,8 @@ import { yunting } from './yunting.ts';
 import { northfleet } from './northfleet.ts';
 import { southships } from './southships.ts';
 import { attacksub } from './attacksub.ts';
+import { airfleet } from './airships.ts';
+import { rescue } from './rescue.ts';
 import { hammer } from './hammer.ts';
 import { tianting } from './tianting.ts';
 import { kv1 } from './kv1.ts';
@@ -127,4 +129,6 @@ export const MODELS: Record<string, Model> = {
   ...northfleet,
   ...southships,
   ...attacksub,
+  ...airfleet,
+  ...rescue,
 };
