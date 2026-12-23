@@ -4,7 +4,7 @@ import { M } from '../../city.ts';
 import { bx } from '../../kit.ts';
 import { offsetLine, rectIn } from '../../poly.ts';
 import { person } from './folk.ts';
-import { COOL, HUE, K, MC, Pen, Site, WARM, jig, lampBox, mx, type Era, type Mesh, type P, type RGB } from './lib.ts';
+import { COOL, HUE, K, MC, Pen, Site, WARM, jig, lampBox, mx, type Era, type Item, type Mesh, type P, type RGB } from './lib.ts';
 
 const SIGN: RGB[] = [mx(MC.rust, MC.hazard, .2), mx(MC.vaultBlue, MC.graphite, .25), mx(MC.olive, MC.graphite, .2), mx(MC.hazard, MC.straw, .4), mx(MC.ceramic, MC.canvas, .2), mx(MC.rust, MC.graphite, .35), mx(MC.vaultBlue, MC.ceramic, .35)], INK: RGB[] = [mx(MC.ceramic, MC.straw, .1), mx(MC.straw, MC.hazard, .3, 1.1)];
 const CLOTH: RGB[] = [mx(MC.rust, MC.ceramic, .3), mx(MC.vaultBlue, MC.ceramic, .3), mx(MC.olive, MC.canvas, .35), mx(MC.canvas, MC.ceramic, .4)], WALL: RGB[] = [mx(MC.concrete, MC.ceramic, .35), mx(MC.rust, MC.ceramic, .5), mx(MC.concrete, MC.sand, .4), mx(MC.ceramic, MC.vaultBlue, .15)];
@@ -41,10 +41,20 @@ const cutEnds = (p: P[], a: number, b: number): P[] => { const len = (q: P[]) =>
 const PAVE2: RGB = mx(MC.concrete, MC.sand, .22, .9);
 /** 人行道：路边一条浅色砖面，外沿是高出路面的路缘石。路口处断开 */
 export function sidewalk(e: Era, p: P[], hw: number, h0 = 0, h1 = 0, /** 这一点压在别的路上：那里不放路缘石 */ road: (x: number, z: number) => boolean = () => false) {
-  const q = cutEnds(p, h0 + 2, h1 + 2); if (q.length < 2) return; for (const s of [-1, 1]) { const a = offsetLine(q, s * (hw + .1)), b = offsetLine(q, s * (hw + 2.6)); e.areas.push({ p: [...a, ...b.slice().reverse()], c: PAVE2, a: .95 }); }
-  const pts: [P, P][] = []; for (let i = 0; i < q.length - 1; i++) { const a = q[i], b = q[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 5)); for (let k = 0; k < n; k++) pts.push([[mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)], [mix(a[0], b[0], (k + 1) / n), mix(a[1], b[1], (k + 1) / n)]]); }
-  const open = pts.map(([a, b]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) / l * hw, nz = (b[0] - a[0]) / l * hw; return (road(x + nx, z + nz) ? 1 : 0) | (road(x - nx, z - nz) ? 2 : 0); });
-  for (let i = 0; i < pts.length; i += 12) { const g = pts.slice(i, i + 12), c = g[g.length >> 1][0]; e.items.push({ x: c[0], z: c[1], r: 38 + hw, min: 2, build(m, _y, lod, gy) { m.frame(0, 0, 0); m.mat('plain', 'concrete', mx(MC.concrete, MC.alloy, .3, .98), { seed: i, wear: .6 }); g.forEach(([a, b], j) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; for (const s of [-1, 1]) { if (open[i + j] & (s > 0 ? 1 : 2)) continue; const u = s * (hw + .14), A = [a[0] + nx * u, gy(a[0] + nx * u, a[1] + nz * u) + .1, a[1] + nz * u], B = [b[0] + nx * u, gy(b[0] + nx * u, b[1] + nz * u) + .1, b[1] + nz * u]; m.bar(A, B, lod > 2 ? .24 : .3, .3); } }); } }); }
+  const q = cutEnds(p, h0 + 2, h1 + 2); if (q.length < 2) return;
+  // 每 5 米一段。整条街的点存在一个数组里，各段路缘石共用，不为每一段留一堆小数组
+  const v: number[] = [], turn: boolean[] = []; q.forEach((b, i) => { if (i) { const a = q[i - 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); for (let k = 0; k < n; k++) { v.push(mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)); turn.push(!k); } } }); v.push(...q[q.length - 1]); const n = turn.length, at = Float32Array.from(v), open = new Uint8Array(n);
+  /** 第 i 段中点往一侧偏 d 米的地方压在别的路上 */ const hit = (i: number, d: number) => { const x = v[i * 2 + 2] - v[i * 2], z = v[i * 2 + 3] - v[i * 2 + 1], l = Math.hypot(x, z) || 1; return road((v[i * 2] + v[i * 2 + 2]) / 2 - z / l * d, (v[i * 2 + 1] + v[i * 2 + 3]) / 2 + x / l * d); };
+  for (let i = 0; i < n; i++) open[i] = (hit(i, hw) ? 1 : 0) | (hit(i, -hw) ? 2 : 0);
+  // 铺面：压到别的路上的几段不铺，斜着接到大路上的街就不会把人行道伸进车道
+  for (const s of [-1, 1]) { let run: P[] = []; const end = (i: number) => { if (run.length) { run.push([v[i * 2], v[i * 2 + 1]]); const a = offsetLine(run, s * (hw + .1)), b = offsetLine(run, s * (hw + 2.6)); e.areas.push({ p: [...a, ...b.reverse()], c: PAVE2, a: .95 }); } run = []; }; for (let i = 0; i < n; i++) if (hit(i, s * (hw + 2.4))) end(i); else if (!run.length || turn[i]) run.push([v[i * 2], v[i * 2 + 1]]); end(n); }
+  for (let i = 0; i < n; i += 12) { const c = Math.min(n, i + 6); e.items.push(new Kerb(v[c * 2], v[c * 2 + 1], 38 + hw, hw, at, open, i)); }
+}
+/** 一段路缘石，最长 60 米。同一条街的共用点和路口标记 */
+class Kerb implements Item {
+  min = 2;
+  constructor(readonly x: number, readonly z: number, readonly r: number, readonly hw: number, readonly v: Float32Array, readonly open: Uint8Array, readonly i: number) {}
+  build(m: Mesh, _y: number, lod: number, gy: (x: number, z: number) => number) { const { v, open, hw } = this; m.frame(0, 0, 0); m.mat('plain', 'concrete', mx(MC.concrete, MC.alloy, .3, .98), { seed: this.i, wear: .6 }); for (let i = this.i, e = Math.min(open.length, i + 12); i < e; i++) { const a = v[i * 2], b = v[i * 2 + 1], c = v[i * 2 + 2], d = v[i * 2 + 3], l = Math.hypot(c - a, d - b) || 1, nx = -(d - b) / l, nz = (c - a) / l; for (const s of [-1, 1]) { if (open[i] & (s > 0 ? 1 : 2)) continue; const u = s * (hw + .14); m.bar([a + nx * u, gy(a + nx * u, b + nz * u) + .1, b + nz * u], [c + nx * u, gy(c + nx * u, d + nz * u) + .1, d + nz * u], lod > 2 ? .24 : .3, .3); } } }
 }
 /** 公交站：候车棚、长椅、发光的线路牌、站杆 */
 export function stop(e: Era, p: P, a: number, seed: number) {

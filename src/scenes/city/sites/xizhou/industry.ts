@@ -1,20 +1,20 @@
 // 黎明城工业区（416–986）。417 章前后新工业区边上有火电站，聚变堆点火以后火电站停机；456 章有坦克生产线；618 章六车道公路连着工业区和物流中心，
 // 单个厂房占地几十到上百亩；973 章核电站的发电室里旧反应堆摆在厂房中央；986 章南边产业园区造出来的东西用卡车直送铸造井。
 // 地块怎么分、每块造什么、火电站和聚变堆的外形是推测的。
-import { rng, mix } from '../../../../shared/noise.ts';
+import { mix, noise2, rng } from '../../../../shared/noise.ts';
 import { M, fit, type Bld } from '../../city.ts';
 import { lampRow, place, type Place } from '../../kit.ts';
-import { areaOf, inset, inside, split, subdivide, type Cut, type Poly } from '../../poly.ts';
+import { areaOf, inset, inside, sdPoly, split, subdivide, type Cut, type Poly } from '../../poly.ts';
 import { RoadCls } from '../../site.ts';
 import { board, booth, boom, trees, wheel } from '../../north/kit.ts';
 import { INDUSTRY, INDUSTRY2, POWER, RAILS, T as CH } from './plan.ts';
 import { switchyard } from './dam.ts';
-import { SIX, train } from './dawn.ts';
+import { SIX, reach, train } from './dawn.ts';
 import { person } from './folk.ts';
 import { tidy, AMBER, COOL, HUE, K, MC, Site, WARM, container, convoy, crane, floodMast, jig, lampBox, lattice, mesh, mx, powerLine, rail, stacks, truck, type Era, type Mesh, type P, type Pen, type RGB, Marks } from './lib.ts';
 
 const CONC: RGB = mx(MC.concrete, MC.alloy, .2, .98), TARM: RGB = mx(MC.asphalt, MC.concrete, .25), DUST: RGB = mx(MC.sand, MC.asphalt, .35, .72), COAL: RGB = mx(MC.graphite, MC.soil, .15, .62);
-const SKIN: RGB[] = [mx(MC.alloy, MC.ceramic, .35), mx(MC.ceramic, MC.concrete, .3), mx(MC.alloy, MC.vaultBlue, .3), mx(MC.concrete, MC.alloy, .5), mx(MC.canvas, MC.ceramic, .4)], ROOFS: RGB[] = [mx(MC.alloy, MC.graphite, .2), mx(MC.vaultBlue, MC.alloy, .45), mx(MC.concrete, MC.alloy, .5), mx(MC.rust, MC.alloy, .5)];
+const SKIN: RGB[] = [mx(MC.alloy, MC.ceramic, .35), mx(MC.ceramic, MC.concrete, .3), mx(MC.alloy, MC.vaultBlue, .3), mx(MC.concrete, MC.alloy, .5), mx(MC.canvas, MC.ceramic, .4)], ROOFS: RGB[] = [mx(MC.alloy, MC.graphite, .35, .85), mx(MC.vaultBlue, MC.alloy, .4, .8), mx(MC.concrete, MC.alloy, .5, .78), mx(MC.rust, MC.alloy, .45, .8), mx(MC.graphite, MC.alloy, .35), mx(MC.vaultBlue, MC.graphite, .35, .95)];
 
 // ───────── 构件 ─────────
 /** 双曲线冷却塔：外壁、内壁、底部斜撑和进风口、顶部检修环 */
@@ -49,7 +49,7 @@ function factory(S: Site, s: number, t: number, a: number, b: number, h: number,
   for (let i = 0; i < n; i++) if ((i * 7 + o.seed) % 5 < 2) S.put(s - a + (i + .5) * a * 2 / n, t + d * (b + 7.6), -d * Math.PI / 2, 5, 2, p => truck(p, { c: [HUE.union, K.olive, HUE.white, K.khaki][(i + o.seed) % 4], load: i % 2 ? 'canvas' : 'crates', seed: i }));
 }
 interface Parcel { S: Site; a: number; b: number; p: P[]; ord: number; seed: number }
-const parcels = (e: Era, poly: P[], lines: [P[], number][], size: number, seed: number, from: P) => { const cuts: Cut[] = []; let q: Poly[] = [{ p: poly, e: poly.map(() => 0) }]; for (const [l, hw] of lines) q = q.flatMap(a => split(a, l, hw)); const r = rng(seed); q = q.flatMap(a => subdivide(a, () => size, () => 9, r, cuts)); return { cuts, lots: q.map((a, i): Parcel | undefined => { const p = inset(a, 4)?.p; if (!p || areaOf(p) < 6000) return; const f = fit(p, 240, 150, .97); if (!f || f.b < 26) return; return { S: new Site(e, [f.x, f.z], Math.atan2(f.uz, f.ux)), a: f.a, b: f.b, p, ord: Math.hypot(f.x - from[0], f.z - from[1]), seed: seed + i }; }).filter((a): a is Parcel => !!a).sort((a, b) => a.ord - b.ord) }; };
+const parcels = (e: Era, poly: P[], lines: [P[], number][], size: number, seed: number, from: P) => { const cuts: Cut[] = []; let q: Poly[] = [{ p: poly, e: poly.map(() => 0) }]; for (const [l, hw] of lines) q = q.flatMap(a => split(a, l, hw)); const r = rng(seed); /* 地块从四公顷到十五公顷不等 */ q = q.flatMap(a => subdivide(a, c => size * (.62 + 1.25 * Math.max(0, Math.min(1, .5 + 1.2 * noise2(c[0] / 520, c[1] / 520, seed))) ** 1.5), () => 9, r, cuts)); return { cuts, lots: q.map((a, i): Parcel | undefined => { const p = inset(a, 4)?.p; if (!p || areaOf(p) < 6000) return; const f = fit(p, 240, 150, .97); if (!f || f.b < 26) return; return { S: new Site(e, [f.x, f.z], Math.atan2(f.uz, f.ux)), a: f.a, b: f.b, p, ord: Math.hypot(f.x - from[0], f.z - from[1]), seed: seed + i }; }).filter((a): a is Parcel => !!a).sort((a, b) => a.ord - b.ord) }; };
 
 /** 厂区共有的：地坪、围墙、门卫、停车、灯 */
 function yard(e: Era, q: Parcel, S: Site) { e.areas.push({ p: q.p, c: mx(CONC, MC.olive, .25), a: 1 }); const { a, b } = q, r = rng(q.seed * 3); S.area([[-a, -b], [a, -b], [a, b], [-a, b]], CONC, 1); { /* 厂内环路、边线、场地分缝都用贴地的面拼，边才是直的 */ const K2 = new Marks(true), J: RGB = mx(CONC, MC.graphite, .3), W: RGB = mx(HUE.white, TARM, .25), E: RGB = mx(CONC, MC.ceramic, .4, 1.05); K2.add(TARM, -a, -b + 25.5, a, -b + 32.5, -a, b - 7, a, b, -a, -b + 32.5, -a + 7, b - 7, a - 7, -b + 32.5, a, b - 7); K2.add(W, -a + 7.3, -b + 32.2, a - 7.3, -b + 32.35, -a + 7.3, b - 6.85, a - 7.3, b - 6.7, -a + 6.7, -b + 33, -a + 6.85, b - 7.3, a - 6.85, -b + 33, a - 6.7, b - 7.3); K2.add(E, -a, -b - .15, a, -b + .15, -a, b - .15, a, b + .15, -a - .15, -b, -a + .15, b, a - .15, -b, a + .15, b); for (let x = -a + 12; x < a - 7; x += 6) K2.add(J, x - .02, -b + 33, x + .02, b - 7.4); for (let y = -b + 38; y < b - 7; y += 6) K2.add(J, -a + 7.4, y - .02, a - 7.4, y + .02); K2.put(S, J); } for (let i = 0; i < 10; i++) S.spot((r() * 2 - 1) * a * .9, -b + 10 + r() * 34, 3 + r() * 7, mx(MC.asphalt, MC.graphite, .3), .25 + r() * .2, .4, i + q.seed); S.area([[a * .74, -b + 2], [a - 2, -b + 2], [a - 2, -b + 22], [a * .74, -b + 22]], mx(MC.olive, MC.straw, .2, .9), .9);
@@ -106,11 +106,14 @@ function power(e: Era, ch: number) {
   trees(S, Array.from({ length: 16 }, (_, i): [number, number, number] => [-440 + i * 55, -318, 6 + i % 3]), 5);
 }
 const SPUR = RAILS.find(r => r.id === 'spur')!.pts, L_POWER: P[] = [[3420, 9700], [3410, 8300], [5600, 8330]];
+/** 六车道公路穿过整个厂区，到东边围墙为止。要完整穿过去，切地块时才切得开 */
+const SIXE: P[] = [...SIX, [5000, 7430], [5420, 7390]];
+const segD = (a: P, b: P, x: number, z: number) => { const s = b[0] - a[0], t = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t || 1))); return Math.hypot(x - a[0] - s * k, z - a[1] - t * k); };
 export const industry: Place = place('xz:industry', INDUSTRY, [CH.airbase, 417, CH.boom, 540, CH.big, 800, 973], (ch, e) => {
-  if (ch < CH.airbase) return; power(e, ch); const G = parcels(e, INDUSTRY, [[SIX, 20], [SPUR, 11], [L_POWER, 10]], 98000, 456, [2300, 7700]); const L = G.lots.filter(q => !inside([[3430, 8340], [5600, 8370], [5600, 9800], [3430, 9800]], q.S.o[0], q.S.o[1])), n = ch < CH.boom ? 3 : ch < 540 ? 6 : ch < CH.big ? 9 : L.length;
-  const near = (c: Cut) => L.slice(0, n).some(q => Math.hypot(q.S.o[0] - (c.p[0][0] + c.p[c.p.length - 1][0]) / 2, q.S.o[1] - (c.p[0][1] + c.p[c.p.length - 1][1]) / 2) < 330); for (const c of G.cuts) if (near(c)) { e.streets.push({ p: c.p, hw: 6.5, h0: c.h0, h1: c.h1, cls: RoadCls.New, seed: 7, ruin: 0 }); lampRow(e.items, c.p, 40); }
+  if (ch < CH.airbase) return; power(e, ch); const G = parcels(e, INDUSTRY, [[SIXE, 20], [SPUR, 11], [L_POWER, 10], [[[3399, 7600], [3400, 7690], [3408, 8318]], 9]], 98000, 456, [2300, 7700]), /** 规划边线里还空着的地，边上多，外沿就不是一条直线（推测） */ spare = (x: number, z: number) => sdPoly(INDUSTRY, x, z) > -90 - 330 * Math.max(0, noise2(x / 430, z / 430, 457)) && noise2(x / 300, z / 300, 458) > -.22 && ![SIXE, SPUR].some(l => l.some((b, i) => i && segD(l[i - 1], b, x, z) < 230)); const L = G.lots.filter(q => !spare(q.S.o[0], q.S.o[1]) && !inside([[3430, 8340], [5600, 8370], [5600, 9800], [3430, 9800]], q.S.o[0], q.S.o[1])), n = ch < CH.boom ? 3 : ch < 540 ? 6 : ch < CH.big ? 9 : L.length;
+  for (const c of reach(G.cuts, L.slice(0, n).map(q => ({ p: q.p, c: q.S.o, A: areaOf(q.p) })))) { e.streets.push({ p: c.p, hw: 6.5, h0: c.h0, h1: c.h1, cls: RoadCls.New, seed: 7, ruin: 0 }); lampRow(e.items, c.p, 40); }
   L.slice(0, n).forEach((q, i) => { const S = q.S, spur = SPUR.some(p => Math.hypot(p[0] - S.o[0], p[1] - S.o[1]) < 190); if (i === n - 1 || i === n - 3 && ch < 800) return building(e, q, S); plant(e, q, i === 1 ? 1 : spur && i % 2 ? 3 : i % 5 === 2 ? 2 : i % 5 === 4 ? 4 : 0, S); });
-  if (ch >= CH.boom) train(e, SPUR, 900, 14, 3, { lights: true }); lampRow(e.items, L_POWER.slice(1).map(p => [p[0], p[1] - 9] as P), 40); convoy(e, [[2300, 7690], [2900, 7770], [3700, 7630], [4500, 7490]], 70, 6.6, 99, { lights: true }); if (ch >= CH.big) e.streets.push({ p: SIX.filter(p => p[0] > 2200), hw: 13.5, cls: RoadCls.Art, seed: 3, ruin: 0 });
+  if (ch >= CH.boom) train(e, SPUR, 900, 14, 3, { lights: true }); lampRow(e.items, L_POWER.slice(1).map(p => [p[0], p[1] - 9] as P), 40); convoy(e, [[2300, 7690], [2900, 7770], [3700, 7630], [4500, 7490]], 70, 6.6, 99, { lights: true }); if (ch >= CH.big) e.streets.push({ p: SIXE.filter(p => p[0] > 2200), hw: 13.5, cls: RoadCls.Art, seed: 3, ruin: 0 });
   e.streets.push({ p: [[3400, 7690], [3408, 8318], [3950, 8325], [4900, 8330]], hw: 6, cls: RoadCls.New, seed: 9, ruin: 0 });
   powerLine(e, [[4270, 8700], [5450, 8000], [5700, 5900], [7600, 4600], [9900, 2800], [10250, -900], [9500, -3900], [7000, -6500], [4950, -7750]], 36, 380); powerLine(e, [[3800, 8960], [3150, 9350], [1900, 8950], [1150, 8450]], 30, 300);
   tidy(e, .06);

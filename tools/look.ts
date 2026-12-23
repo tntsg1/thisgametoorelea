@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import type { Ground } from '../contracts/world.ts';
 import { CUBE, expand } from '../src/scenes/city/boxes.ts';
-import { SIZE, chunk } from '../src/scenes/city/chunk.ts';
+import { NEAR, SIZE, chunk } from '../src/scenes/city/chunk.ts';
 import { unpack, type Geo } from '../src/scenes/city/mesh.ts';
 import { hitBox, inside, type Box, type P } from '../src/scenes/city/poly.ts';
 import { RoadCls, Z as Zone } from '../src/scenes/city/site.ts';
@@ -41,8 +41,8 @@ const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, ink = (x: numbe
 const gy = (x: number, z: number) => s.weight(x, z) > 0 ? (s.ground(x, z, g), Math.max(g.h, g.water)) : s.plain(x, z);
 for (const [a, G] of [[R * .5, Math.max(1.5, D / 160)], [R * 2.2, Math.max(6, D / 45)]]) { const n = Math.ceil(a / G), row = (j: number) => Array.from({ length: n * 2 + 1 }, (_, i) => { const x = X + (i - n) * G, z = Z + (j - n) * G; return [x, gy(x, z), z]; }); let A = row(0); for (let j = 1; j <= n * 2; j++) { const B = row(j); for (let i = 0; i < n * 2; i++) { const [p, q, r, t] = [A[i], A[i + 1], B[i + 1], B[i]], k = proj(p[0], p[1], p[2]); if (k[2] < 1 || k[0] < -200 || k[0] > W + 200 || k[1] < -200 || k[1] > Q + 400) continue; const c = ink(p[0] + G / 2, p[2] + G / 2), nx = p[1] - q[1], nz = p[1] - t[1], l = Math.hypot(nx, G, nz), e = lit([nx / l, G / l, nz / l]) * 1.02, v = [q, r, t].map(o => proj(o[0], o[1], o[2])); tri(k, v[0], v[1], c[0] * e, c[1] * e, c[2] * e); tri(k, v[1], v[2], c[0] * e, c[1] * e, c[2] * e); } A = B; } }
 // 楼：与真实画面同样的规则，近处细、远处粗；给了 --lv 就只用这一级
-const NEAR = [14000, 6800, 3100, 1250, 850, 250]; let N = 0, B = 0, C = 0; const draw = (lv: number, i: number, j: number) => { const S = SIZE[lv], x0 = i * S, z0 = j * S; if (x0 > X + R || x0 + S < X - R || z0 > Z + R || z0 + S < Z - R) return;
-  const d = Math.hypot(Math.max(x0 - E[0], E[0] - x0 - S, 0), Math.max(0, E[1] - gy(x0 + S / 2, z0 + S / 2) - 60), Math.max(z0 - E[2], E[2] - z0 - S, 0)); if (only >= 0 ? lv < only : lv < 6 && d < NEAR[lv]) { for (let k = 0; k < 4; k++) draw(lv + 1, i * 2 + k % 2, j * 2 + (k >> 1)); return; }
+let N = 0, B = 0, C = 0; const draw = (lv: number, i: number, j: number) => { const S = SIZE[lv], x0 = i * S, z0 = j * S; if (x0 > X + R || x0 + S < X - R || z0 > Z + R || z0 + S < Z - R) return;
+  const d = Math.hypot(Math.max(x0 - E[0], E[0] - x0 - S, 0), Math.max(0, E[1] - gy(x0 + S / 2, z0 + S / 2) - 60), Math.max(z0 - E[2], E[2] - z0 - S, 0)); if (only >= 0 ? lv < only : lv < NEAR.length && d < NEAR[lv]) { for (let k = 0; k < 4; k++) draw(lv + 1, i * 2 + k % 2, j * 2 + (k >> 1)); return; }
   const r = chunk({ site: id, lv, i, j, ch }), cx = x0 + S / 2, cz = z0 + S / 2; C++; if (r.geo) { geo(r.geo, cx, r.y, cz); N += r.geo.idx.length / 3; } if (r.leaf) { geo(r.leaf, cx, r.y, cz); N += r.leaf.idx.length / 3; }
   if (r.box) { const X = expand(r.box), M = X.mat; B += M.length / 16; for (let o = 0; o < M.length; o += 16) { const b = o / 4, v = Array.from({ length: 20 }, (_, k) => { const [x, y, z] = [CUBE.pos[k * 3], CUBE.pos[k * 3 + 1], CUBE.pos[k * 3 + 2]]; return proj(M[o] * x + M[o + 8] * z + M[o + 12] + cx, M[o + 5] * y + M[o + 13] + r.y, M[o + 2] * x + M[o + 10] * z + M[o + 14] + cz); }); for (let k = 0; k < 30; k += 3) { const a = CUBE.idx[k], n = [CUBE.nor[a * 3], CUBE.nor[a * 3 + 1], CUBE.nor[a * 3 + 2]], l = Math.hypot(M[o], M[o + 2]), m = Math.hypot(M[o + 8], M[o + 10]), q = lit([n[0] * M[o] / l + n[2] * M[o + 8] / m, n[1], n[0] * M[o + 2] / l + n[2] * M[o + 10] / m]), c = n[1] ? X.d : X.b; tri(v[a], v[CUBE.idx[k + 1]], v[CUBE.idx[k + 2]], c[b] * q, c[b + 1] * q, c[b + 2] * q); } } } };
 const [bx0, bz0, bx1, bz1] = T.def.bounds; for (let i = Math.floor(bx0 / SIZE[0]); i * SIZE[0] < bx1; i++) for (let j = Math.floor(bz0 / SIZE[0]); j * SIZE[0] < bz1; j++) draw(0, i, j);

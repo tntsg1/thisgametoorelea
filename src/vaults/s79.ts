@@ -13,7 +13,7 @@ export const segs = (i: number, j: number) => (i + j) & 1 ? SHORT : TALL;
 export const WILD: [number, number] = [-1e9, 395], OURS: [number, number] = [396, 1e9];
 /** 入口层的地面和装备库、底层机房的地面 */
 export const YG = +(Y0 + 22 * MH).toFixed(2), YB = Y0 - 16, YL = Y0 + 10 * MH, YR = +(Y0 + MH).toFixed(2);
-const LIT: [number, number][] = [[-1e9, 390], [396, 630]], SKY: Level['sky'] = { y: -92, r: RW, ri: 1e4, c: [1.62, 1.56, 1.42] }, LAMPS: Level['lamps'] = [[-1e9, .34], [396, .62]], CITY = { roof: Y0 + TALL * MH, drop: (TALL - SHORT) * MH, pitch: PITCH, half: HALF, rc: RC, top: +(Y0 + CORE * MH).toFixed(2), fh: FH };
+const LIT: [number, number][] = [[-1e9, 390], [396, 630]], SKY: Level['sky'] = { y: -92, r: RW, ri: 1e4, c: [1.5, 1.44, 1.31] }, LAMPS: Level['lamps'] = [[-1e9, .34], [396, .62]], CITY = { roof: Y0 + TALL * MH, drop: (TALL - SHORT) * MH, pitch: PITCH, half: HALF, rc: RC, top: +(Y0 + CORE * MH).toFixed(2), fh: FH };
 export const LEVELS: Level[] = [
   { k: 1, y: YG, h: 12.3, r: 100, tag: '入口', name: '隧道、齿轮门与落地窗', open: 385, on: [1, 1], dado: [.4, .47, .5, 1.3], lit: LIT, say: '第 385 章从图书馆下来' },
   { k: 2, y: Y0, h: 360, r: 198, tag: '都市', name: '地下都市', open: 385, on: [1, 1], sky: SKY, lamps: LAMPS, lit: LIT, city: CITY, say: '第 396 章起由联盟管理' },
@@ -40,22 +40,22 @@ const ABOUT: Record<number, string> = {
 };
 const box = (x: number, z: number, x0: number, z0: number, x1: number, z1: number) => x > x0 && z > z0 && x < x1 && z < z1;
 export const S79: Spec = {
-  id: '79', anchor: 'v79', title: '79 号避难所', sub: '地下都市', entry: [382, 0], levels: LEVELS, step: [1e4, 12, 12, 12, 12, 12], up: { 1: 1e4, 2: 12 }, big: 2.6, see: { 1: [2], 2: [1, 3], 3: [2], 4: [2] }, under: { 2: [1, 3, 4] },
+  id: '79', anchor: 'v79', title: '79 号避难所', sub: '地下都市', entry: [382, 0], levels: LEVELS, step: [1e4, 12, 12, 12, 12, 12], up: { 1: 1e4, 2: 12 }, big: 2.6, see: { 1: [2], 2: [1, 3, 4], 3: [2], 4: [2] }, under: { 2: [1, 3, 4] },
   regions: [
     { level: 1, x0: 194, z0: -27, w: 80, d: 54, h: 12.3, amb: [.03, .032, .034] }, { level: 1, x0: 274, z0: -7, w: 115, d: 14, h: 9, amb: [.018, .019, .02] },
     { level: 2, x0: -200, z0: -200, w: 400, d: 400, h: MH, n: 1200, cv: 2.5, amb: [.004, .004, .005] }, { level: 2, x0: -200, z0: -200, w: 400, d: 400, y: MH, h: 290, n: 400, cv: 4, vy: 72, amb: [.004, .004, .005] },
-    { level: 3, x0: 87, z0: -17, w: 34, d: 34, h: 12.2, amb: [.03, .028, .024] }, { level: 3, x0: 87, z0: 17, w: 34, d: 18, h: 12.2, amb: [.03, .032, .034] }, { level: 3, x0: 87, z0: 35, w: 34, d: 34, h: 12.2, amb: [.03, .029, .027] },
+    { level: 3, x0: 87, z0: -17, w: 34, d: 34, h: 12.2, n: 250, amb: [.03, .028, .024] }, { level: 3, x0: 87, z0: 17, w: 34, d: 18, h: 12.2, n: 220, amb: [.03, .032, .034] }, { level: 3, x0: 87, z0: 35, w: 34, d: 34, h: 12.2, n: 250, amb: [.03, .029, .027] },
     { level: 4, x0: -46, z0: -46, w: 92, d: 92, h: 12.2, amb: [.026, .03, .033] }, { level: 5, x0: -44, z0: -44, w: 88, d: 88, h: 13.4, amb: [.02, .021, .022] },
-    { level: 6, x0: -121, z0: -17, w: 34, d: 34, h: 13.4, amb: [.018, .021, .026] }, { level: 6, x0: -121, z0: 17, w: 34, d: 52, h: 13.4, amb: [.02, .022, .024] },
+    { level: 6, x0: -121, z0: -17, w: 34, d: 34, h: 13.4, n: 280, amb: [.018, .021, .026] }, { level: 6, x0: -121, z0: 17, w: 34, d: 52, h: 13.4, n: 400, amb: [.02, .022, .024] },
   ],
   open: [], hidden: ['ceil', 'ceilS'], tall: ['dome', 'skinW', 'skinN'], apron: ['apron'], core: [],
   within(k, x, y, z) {
     const r = Math.hypot(x, z); switch (k) { case 1: return x > RW && x < 388 && (x < 213 ? Math.abs(z) < 25 : x < 274 ? Math.abs(z) < 11 : Math.abs(z) < 5.4);
       case 2: return r < RW && !(r < RC && y > MH && y < 2 * MH) && !(y > 10 * MH && y < 11 * MH && box(x, z, 89, -15, 119, 67)); case 3: return box(x, z, 89, -15, 119, 15) || box(x, z, 101, 14, 107, 38) || box(x, z, 89, 37, 119, 67); case 4: return r < RC - .5; case 5: return r < 42; default: return box(x, z, -119, -15, -89, 15) || box(x, z, -108, 14, -100, 38) || box(x, z, -119, 37, -89, 67); }
   },
-  view(k) { const l = LEVELS[k - 1]; switch (k) { case 0: return { x: 62, y: -262, z: 0, d: 900, tilt: 58, heading: 24 }; case 1: return { x: 292, y: l.y, z: 2, d: 196, tilt: 48, heading: 0 }; case 2: return { x: 0, y: -285, z: 0, d: 820, tilt: 57, heading: 30 }; case 3: return { x: 104, y: l.y + 3, z: 26, d: 92, tilt: 44, heading: 90 }; case 4: return { x: 0, y: l.y, z: 3, d: 104, tilt: 48, heading: 0 }; case 5: return { x: 0, y: l.y, z: 3, d: 102, tilt: 46, heading: 0 }; default: return { x: -104, y: l.y + 2, z: 26, d: 96, tilt: 46, heading: 90 }; } },
-  hole(k) { const b = (k ? LEVELS[k - 1].y : YB) - 2.1; switch (k) { case 0: return [-212, -212, 398, 212, b]; case 1: return [190, -34, 398, 34, b]; case 2: return [-212, -212, 212, 212, b]; case 3: return [80, -24, 128, 76, b]; case 6: return [-128, -24, -80, 76, b]; default: return [-54, -54, 54, 54, b]; } },
-  reach: 330, dig: { h: 214, east: 402, extra: 334, deep: 456, bed: YB - 2.1 }, bench: [[216, -430, 760, 430, YG - .5 - (YB - 2.1)]],
+  view(k) { const l = LEVELS[k - 1]; switch (k) { case 0: return { x: 88, y: -262, z: 0, d: 640, tilt: 54, heading: 20 }; case 1: return { x: 262, y: l.y, z: 2, d: 124, tilt: 47, heading: 34 }; case 2: return { x: 0, y: -276, z: 0, d: 590, tilt: 55, heading: 30 }; case 3: return { x: 104, y: l.y + 3, z: 26, d: 80, tilt: 44, heading: 90 }; case 4: return { x: 0, y: l.y, z: 3, d: 93, tilt: 47, heading: 0 }; case 5: return { x: 0, y: l.y, z: 3, d: 91, tilt: 46, heading: 0 }; default: return { x: -104, y: l.y + 2, z: 26, d: 82, tilt: 46, heading: 90 }; } },
+  hole(k) { const b = (k ? LEVELS[k - 1].y : YB) - 2.1; switch (k) { case 0: return [-224, -224, 410, 224, b]; case 1: return [182, -42, 402, 42, b]; case 2: return [-224, -224, 224, 224, b]; case 3: return [68, -37, 140, 89, b]; case 6: return [-143, -39, -65, 91, b]; default: return [-68, -68, 68, 68, b]; } },
+  reach: 330, dig: { h: 226, east: 414, extra: 334, deep: 456, bed: YB - 2.1 }, bench: [[216, -430, 760, 430, YG - .5 - (YB - 2.1)]],
   label: { 1: [300, 0], 2: [-150, -90], 3: [104, 20], 6: [-104, 30] }, solids: [{ lv: 0, y0: YB, y1: Y0 + YS + 30, c: [0, 0, RW + 2] }, { lv: 1, y0: YG, y1: YG + 9, b: [196, -12, 388, 12] }],
   rooms: ROOMS, about: ABOUT, note: '隧道、落地窗、大厦、天桥、穹顶、研究区、装备库和黑箱按第 384–397 章；深度、直径、楼距和各层的具体布置是推测。',
 };

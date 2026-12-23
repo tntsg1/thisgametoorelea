@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../contracts/world.ts';
+import { M, type Bld } from '../../src/scenes/city/city.ts';
 import { Areas, type Area } from '../../src/scenes/city/kit.ts';
 import { Recs } from '../../src/scenes/city/recs.ts';
 import { LOD, SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { CENTER, REGION_BOUNDS } from '../../src/scenes/city/plan.ts';
+import { form, mega } from '../../src/scenes/city/mega.ts';
+import { Mesh } from '../../src/scenes/city/mesh.ts';
 import { places } from '../../src/scenes/city/places.ts';
+import { deckHeads } from '../../src/scenes/city/roads.ts';
 import { hiveAt } from '../../src/scenes/city/sites/qingquan/height.ts';
 import { creekD, groundInfo, groundY, lakeD, riverD } from '../../src/scenes/city/terrain.ts';
 import { patches, town, type Cell } from '../../src/scenes/city/town.ts';
 import type { Box } from '../../src/scenes/city/poly.ts';
+import { rng } from '../../src/shared/noise.ts';
 
 const T = town('qingquan'), blocks = (c: Cell) => T.blocks(c), buildings = (c: Cell) => T.buildings(c), cellsIn = (b: Box) => T.cellsIn(b), scan = (c: Cell, b: Box, hold: boolean) => T.scan(c, b, hold);
 const box = (x: number, z: number, s: number) => ({ x0: x - s, z0: z - s, x1: x + s, z1: z + s });
@@ -43,7 +48,7 @@ test('街区互不重叠、面积为正', () => {
 });
 test('菌毯只在市中心一带，坑底没有', () => { assert.equal(hiveAt(0, 3000), 0); assert.equal(hiveAt(-9120, 9920), 0); assert.ok(hiveAt(CENTER[0] - 1800, CENTER[1] - 900) > 0); });
 test('区块三角形不超预算', () => {
-  const cap = [20e3, 160e3, 90e3, 90e3, 60e3, 60e3, 60e3]; for (const [n, x, z] of spots) for (const lv of [2, 4, 5, 6]) { const S = SIZE[lv], r = chunk({ lv, i: Math.floor(x / S), j: Math.floor(z / S), ch: 630 }), t = ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3; assert.ok(t <= cap[lv], `${n} 第 ${lv} 级（细节 ${LOD[lv]}）${t}`); if (r.geo) assert.ok(r.geo.pos.every(Number.isFinite)); }
+  const cap = [20e3, 160e3, 90e3, 90e3, 60e3, 60e3, 60e3, 60e3], busy: typeof spots = [['巨石城集市', -8064, 9088], ['曙光城中心', 1400, -10275], ['曙光城南', -1152, -9088]]; for (const [n, x, z] of [...spots, ...busy]) for (const lv of busy.some(q => q[0] === n) ? [6, 7] : [2, 4, 5, 6, 7]) { const S = SIZE[lv], r = chunk({ lv, i: Math.floor(x / S), j: Math.floor(z / S), ch: 630 }), t = ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3; assert.ok(t <= cap[lv], `${n} 第 ${lv} 级（细节 ${LOD[lv]}）${t}`); if (r.geo) assert.ok(r.geo.pos.every(Number.isFinite)); }
 });
 test('巨石大厦在第 544 章倒塌，区块会重新生成', () => {
   const S = SIZE[5], q = { lv: 5, i: Math.floor(-9120 / S), j: Math.floor(9920 / S) }, a = chunk({ ...q, ch: 543 }), b = chunk({ ...q, ch: 545 }); assert.ok(a.at.includes(544)); assert.ok(a.top > b.top + 100, `${a.top} → ${b.top}`);
@@ -59,4 +64,13 @@ test('地面色块压成一条数组以后，次序、形状、颜色不变，�
   const A = new Areas(), src: Area[] = Array.from({ length: 300 }, (_, i) => ({ p: Array.from({ length: 3 + i % 9 }, (_, j) => [i * 10 + j, i - j * j] as [number, number]), c: [i / 300, .5, .25], a: i % 7 ? i % 5 / 5 : undefined, ...(i % 50 ? {} : { rows: { u: [1, 0] as [number, number], s: 2, c: [0, 0, 0] as [number, number, number], o: [i, i] as [number, number] } }) }));
   for (const a of src) A.push(a); A.trim(); assert.equal(A.n, src.length); A.all().forEach((a, i) => { assert.deepEqual(a.p, src[i].p); assert.deepEqual(a.c, src[i].c); assert.equal(a.a, src[i].a ?? 1); assert.deepEqual(a.rows, src[i].rows); });
   assert.deepEqual([...A.near({ x0: 1000, z0: -1e6, x1: 1010, z1: 1e6 })].map(a => a.c[0] * 300 | 0), src.filter(a => Math.max(...a.p.map(q => q[0])) >= 1000 && a.p[0][0] <= 1010).map(a => a.c[0] * 300 | 0)); A.free(); assert.equal(A.all().length, 0);
+});
+test('窄而高的楼各级细节都能生成，每一段的平面都有效', () => {
+  const r = rng(5); for (let i = 0; i < 700; i++) {
+    const b = { x: 0, z: 0, ux: 1, uz: 0, a: 5 + r() * 14, b: 5 + r() * 14, h: 150 + r() * 500, m: i % 2 ? M.Tower : M.Mega, sty: 'mega', mat: 'concrete', tint: [.5, .5, .5], roof: 'concrete', rtint: [.4, .4, .4], seed: r() * 1e9 | 0, wear: .5, green: .2, soot: 0, lit: .3, hive: 0, keep: i % 3 ? 1 : .6, pre: true } as unknown as Bld;
+    for (const q of form(b).segs) assert.ok(q.y1 > q.y0 && q.p[2] > 0 && q.p[3] > 0 && [...q.p, ...q.q].every(Number.isFinite), `种子 ${b.seed}`); for (const lod of [0, 1, 2, 3]) { const m = new Mesh(0, 0, 0); m.frame(0, 0, 0); mega(m, b, lod, rng(3), .7, () => {}); m.free(); }
+  }
+});
+test('高架快速路：只有还在供电维护的城市有灯，灯都在桥面以上', () => {
+  assert.equal(deckHeads(T).length, 0, '清泉市的高架早就断电'); const B = town('bugela'), q = deckHeads(B); assert.ok(q.length > 100, `布格拉 ${q.length}`); for (const [x, z, y] of q) assert.ok(y - B.y(x, z) > 9, `${x} ${z} ${y - B.y(x, z)}`);
 });
