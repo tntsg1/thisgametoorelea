@@ -10,7 +10,7 @@ export interface Fake { world: World; mounts: Set<{ o: THREE.Object3D; m: Mount 
 export function fake(): Fake {
   const queue: Fake['queue'] = [], gen: ChunkReq[] = [], mounts: Fake['mounts'] = new Set(), cam = { pos: [0, 0, 2e7] as V3, forward: [0, 0, -1] as V3, up: [0, 1, 0] as V3, fovY: .7, viewW: 1600, viewH: 900, alt: 0, agl: 0, moving: false }, gl = { domElement: { addEventListener() {}, removeEventListener() {} }, getRenderTarget: () => null, setRenderTarget() {}, compileAsync: () => Promise.resolve() }, never = () => new Promise<never>(() => {});
   const world = { renderer: gl, scene: new THREE.Scene(), camera: cam, chapter: 630, sun: [0, 0, 1] as V3, night: 0, time: 0, site, assets: { json: never, bytes: never }, baked: never,
-    groundAt: (key: string, x: number, z: number) => town(SITES.find(s => s.siteKey === key)!.id).y(x, z), prime() {},
+    groundAt: (key: string, x: number, z: number) => town(SITES.find(s => s.siteKey === key)!.id).y(x, z), prime() {}, send: async (_l: unknown, q?: AbortSignal) => !q?.aborted,
     jobs: { upload: (f: () => void) => f(), run: (_: string, q: ChunkReq, o?: { signal?: AbortSignal }) => new Promise((ok, no) => { queue.push(() => { if (o?.signal?.aborted) no(Object.assign(new Error('停'), { name: 'AbortError' })); else { gen.push(q); ok(chunk(q)); } }); }) },
     mount(o: THREE.Object3D) { const m = { object: o, visible: true, move() {}, dispose() { mounts.delete(e); } } as unknown as Mount, e = { o, m }; mounts.add(e); return m; } } as unknown as World;
   const look: Fake['look'] = (id, x, z, dist, tilt, heading = 0) => {

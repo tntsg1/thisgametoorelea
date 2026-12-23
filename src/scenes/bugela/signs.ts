@@ -1,4 +1,5 @@
 // 招牌：虚构的词，用笔画拼出来的灯管字。只有招牌本身发光，颜色取自共享色表（冷白、暖黄、警示红）和布格拉的点缀色。
+import { CUSTOM } from '../city/mass.ts';
 import type { Mesh } from '../city/mesh.ts';
 import { enc, hexRGB, mx, C as MC } from '../city/pal.ts';
 import type { RGB } from '../city/city.ts';
@@ -6,7 +7,7 @@ import type { Item } from '../city/kit.ts';
 import { EMIT, LOOK, MAT, lin } from '../../shared/style.ts';
 
 /** 会发彩色光的构件：每盏 [x, 离地高, z, 发光面积×亮度, 红, 绿, 蓝]（颜色是线性值） */
-export type Neon = Item & { glow: number[] };
+export type Neon = Item & { glow: number[]; /** 照亮的楼层面：[x, 离地高, z, 半径] 一组 */ floor?: number[] };
 /** 建筑色是编码过的 sRGB，光要用线性值 */
 export const lin3 = (c: readonly number[]): [number, number, number] => [c[0] ** 2.2, c[1] ** 2.2, c[2] ** 2.2];
 /** 笔画字：每个字母在 4×6 的格子里，一串数字两两一组是一个点（列行），空格分开的是另一笔 */
@@ -31,6 +32,8 @@ function letter(m: Mesh, c: string, s: number, y: number, t: number, w: number, 
   const g = G[c]; if (!g) return; const k = w * .7 / 4, r = Math.max(.05, w * .045); m.mat('glow', 'concrete', col, { lit, green: 0, seed }); for (const d of side ? [1] : [1, -1]) for (const q of g.split(' ')) { const p = [...q].map(Number); m.bar([s + (p[0] - 2) * k * d, y + p[1] * k, t + d * .36], [s + (p[2] - 2) * k * d, y + p[3] * k, t + d * .36], r * 2); }
 }
 
+/** 沿街楼上的竖招牌：近处是灯箱加一个个字母 */
+CUSTOM.neon = (m, b, y0, lod) => { const word = WORDS[b.seed % WORDS.length], w = Math.min(b.a * 1.7, (b.h - .5) / (word.length * 1.35 + .5)), H = word.length * w * 1.35 + w * .5; m.frame(b.x, y0, b.z, b.ux, b.uz); blade(m, 0, 3.6 + (b.h - H) * .5, 0, word, w, b.tint, b.lit * 2.2, b.seed, lod); };
 /** 店招图标，边长 w，中心在 (s, y, t)，朝 +t：0 义肢，1 药片胶囊，2 梦境头罩（549 章提到的三种店，图案是虚构的） */
 export function icon(m: Mesh, kind: number, s: number, y: number, t: number, w: number, col: RGB, lit: number, seed: number, lod: number) {
   m.mat('metal', 'concrete', mx(MC.graphite, MC.alloy, .1), { seed, wear: .5 }); m.box(s, y - w * .6, t - .2, w * .6, y + w * .6, .16, { bottom: true }); m.mat('glow', 'concrete', col, { lit, green: 0, seed }); if (lod < 2) { m.box(s, y - w * .3, t, w * .3, y + w * .3, .04); return; }
