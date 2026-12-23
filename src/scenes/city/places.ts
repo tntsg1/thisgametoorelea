@@ -3,7 +3,10 @@
 import { LOOK, SIGNAL } from '../../shared/style.ts';
 import { beite } from './home/beite.ts';
 import { dawn } from './home/dawn.ts';
+import { gonglu } from './home/gonglu.ts';
 import { outpost } from './home/outpost.ts';
+import { steel } from './home/steel.ts';
+import { yuanxi } from './home/yuanxi.ts';
 import { C as MC, hexRGB, mx as blend } from './pal.ts';
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, PAL, clip, jit, pick, type RGB } from './city.ts';
@@ -11,7 +14,7 @@ import { farm } from './farm.ts';
 import { bunker, bx, ell, fill, lampRow, place, street, wallLine, CONC, DIRT, GRASS, PAINT, PLOT, TILE, TIN, YARD, type Item, type Kind, type Opt, type Place } from './kit.ts';
 import type { Mesh } from './mesh.ts';
 import { north } from './north/index.ts';
-import { AIRPORT, BEITE, BROWN, FACTORY, JUSHI_AREA, JUSHI_WALL, NIUMA, PARK, RoadCls, SHUGUANG, YUANXI } from './plan.ts';
+import { AIRPORT, BEITE, BROWN, FACTORY, GONGLU, JUSHI_AREA, JUSHI_WALL, NIUMA, PARK, RoadCls, SHUGUANG, YUANXI } from './plan.ts';
 import { areaOf, centroid, curve, distLine, inset, inside, offsetLine, sdPoly, split, splitLoop, type P, type Poly } from './poly.ts';
 import type { Layer, StyName } from './styles.ts';
 import { creekD } from './terrain.ts';
@@ -115,17 +118,14 @@ const shuguang = place('shuguang', SHUGUANG, [164, 286, 401, 525, 550, 618, 913]
 // ───────── 菱湖湿地公园与前哨基地 ─────────
 const park = place('park', PARK, [16, 47, 57, 83, 221, 237, 286, 401], outpost);
 // ───────── 轮胎厂与 81 号钢铁厂（第 193 章迁入）─────────
-const factory = place('factory', FACTORY, [193], (ch, e) => {
-  const { items, blds, areas, streets } = e, on = ch >= 193, q = on ? { wear: .5, green: .03, soot: .5 } : { wear: .9, green: .45, soot: .2, lit: 0 }; areas.push({ p: FACTORY, c: on ? blend(MC.asphalt, MC.sand, .3, 1.05) : YARD, a: on ? 1 : .8 }); streets.push(street(curve([[380, -4000], [340, -4350], [330, -4800], [300, -5250]], 30), 5, on ? RoadCls.New : RoadCls.Lane), street([[-100, -4560], [130, -4560], [330, -4560], [560, -4560]], 4.5, on ? RoadCls.New : RoadCls.Lane)); const s = (x: number, z: number, a: number, b: number, h: number, k = 0) => blds.push(bx(x, z, a, b, h, 'shed', 'corrugated', [blend(MC.alloy, MC.concrete, .45, .91), blend(MC.soil, MC.alloy, .3), blend(MC.straw, MC.vaultBlue, .45, .99)][k] as RGB, { m: M.Shed, roof: 'corrugated', rtint: [blend(MC.soil, MC.alloy, .45, 1.05), blend(MC.rust, MC.graphite, .4, 1.18), blend(MC.alloy, MC.graphite, .45, .95)][k] as RGB, keep: on ? 1 : .75, ...q }, .03));
-  s(120, -4800, 88, 34, 15); s(120, -4710, 88, 30, 13, 1); s(110, -4330, 74, 28, 12, 2); s(110, -4210, 60, 24, 11); s(450, -4780, 60, 26, 12, 1); s(450, -4300, 66, 30, 13, 2); s(440, -4180, 50, 18, 9); blds.push(bx(250, -5130, 34, 8, 16, 'office', 'concrete_worn', blend(MC.canvas, MC.alloy, .4, 1.08), { m: M.Slab, ...q }), bx(-60, -4960, 9, 9, 14, 'plain', 'rust', blend(MC.canvas, MC.alloy, .4, 1.08), { m: M.Tank, ...q }), bx(-60, -4930, 9, 9, 14, 'plain', 'rust', blend(MC.sand, MC.concrete, .2, .9), { m: M.Tank, ...q })); for (const [x, z, h] of [[215, -4640, 48], [232, -4640, 44], [30, -4640, 38]]) blds.push(bx(x, z, 2.7, 2.7, h, 'plain', 'brick', blend(MC.rust, MC.vaultBlue, .05, 1.22), { m: M.Chimney, tag: on ? 'smoke' : undefined, ...q }));
-  if (on) for (const [x, z] of [[180, -4640], [80, -4640]]) items.push({ x, z, r: 22, min: 1, build(m, y, lod) { m.frame(x, y, z); m.mat('plain', 'rust', blend(MC.asphalt, MC.rust, .45, 1.16), { wear: 1, soot: .5 }); m.tube(0, 0, 0, 5.4, 9, 6, lod > 1 ? 16 : 8); m.tube(0, 9, 0, 6, 24, 3.6, lod > 1 ? 16 : 8); m.tube(0, 24, 0, 3.6, 30, 2.2, lod > 1 ? 12 : 6); m.bar([18, 0, 0], [1, 31, 0], 2.4, .8); for (const k of [-7, 7]) for (const t of [-7, 7]) m.bar([k, 0, t], [k, 22, t], .5); for (const yy of [7, 14, 21]) { m.box(0, yy, 0, 8, yy + .3, 8, { bottom: true }); } m.bar([-3, 30, 0], [-12, 12, 0], 1.6); m.tube(-15, 0, 0, 3.4, 17, 3.4, 12); } });
-});
+const factory = place('factory', FACTORY, [52, 101, 193, 300], steel);
 const beite1 = place('beite', BEITE, [124, 221], beite);
 const niuma = place('niuma', NIUMA, [87], (ch, e) => { if (ch < 87) return; e.areas.push({ p: NIUMA, c: blend(MC.rust, MC.canvas, .4, .93) }); for (let i = 0; i < 7; i++) { const j = Math.floor(i / 4) * 50, x = -575 + (i % 4) * 33 - j * .69, z = -835 + (i % 4) * 32 + j * .72; e.items.push({ x, z, r: 9, min: 2, build(m, y) { m.frame(x, y, z); m.mat('plain', 'brick', blend(MC.rust, MC.ceramic, .1, .97), { seed: i, wear: .9, soot: .6 }); m.tube(0, -1, 0, 6, 3.4, 5.2, 14, false); m.tube(0, 3.4, 0, 5.2, 5.6, 1.1, 14, true); m.tube(3.6, 0, 3.6, .8, 9, .6, 8); } }); } fill(e, { p: [[-545, -715], [-470, -668], [-415, -620], [-415, -580], [-525, -672]], e: [1, 1, 1, 1, 1] }, 'house', { t: 0, hw: 2, seed: 87 }); e.blds.push(bx(-445, -705, 16, 7, 5, 'shed', 'corrugated', blend(MC.soil, MC.concrete, .35, 1.06), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.rust, MC.alloy, .2, 1.02) })); });
 /** 布朗农庄：第 288 章归新联盟，第 526 章起有拖拉机 */
 const brown = place('brown', BROWN, [288, 526], farm);
 const airport = place('airport', AIRPORT, [286, 456], (ch, e) => { if (ch < 286) return; const a: P = [2850, -13780], b: P = [5250, -12150], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, at = (s: number, t: number): P => [a[0] + ux * s - uz * t, a[1] + uz * s + ux * t], rc = (s0: number, t0: number, s1: number, t1: number, c: RGB) => e.areas.push({ p: [at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)], c }); rc(0, -24, L, 24, blend(MC.concrete, MC.graphite, .2, 1.06)); rc(200, 90, L - 300, 112, blend(MC.concrete, MC.graphite, .2, 1.06)); for (const s of [200, 1100, L - 322]) rc(s, 24, s + 22, 90, blend(MC.concrete, MC.graphite, .2, 1.06)); rc(700, 112, 1700, 250, CONC); for (let s = 30; s < L - 30; s += 60) rc(s, -.6, s + 32, .6, blend(MC.ceramic, MC.sand, .3, 1.12)); for (let k = -18; k < 20; k += 4) for (const s of [10, L - 45]) rc(s, k, s + 35, k + 2, blend(MC.ceramic, MC.sand, .3, 1.12));
   const g = Math.atan2(uz, ux); for (let i = 0; i < 5; i++) { const p = at(760 + i * 115, 285); e.blds.push(bx(p[0], p[1], 46, 28, 17, 'shed', 'corrugated', blend(MC.alloy, MC.graphite, 0, .91), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.alloy, MC.canvas, .25, 1.02) }, g)); } const t = at(1420, 285); e.blds.push(bx(t[0], t[1], 50, 12, 9.6, 'office', 'concrete', blend(MC.ceramic, MC.sand, .4), {}, g)); const w = at(1500, 262); e.items.push({ x: w[0], z: w[1], r: 8, min: 1, build(m, y) { m.frame(w[0], y, w[1]); m.mat('panelwall', 'concrete', blend(MC.ceramic, MC.sand, .4, 1.02)); m.tube(0, -1, 0, 3, 26, 2.6, 10); m.mat('curtain', 'concrete', blend(MC.alloy, MC.graphite, 0, .91), { lit: .9 }); m.tube(0, 26, 0, 4.4, 30, 5.4, 10); m.mat('plain', 'concrete', blend(MC.concrete, MC.alloy, .15, 1.1)); m.tube(0, 30, 0, 5.8, 30.7, 5.8, 10); } }); });
-const yuanxi = place('yuanxi', YUANXI, [240], (ch, e) => { e.areas.push({ p: YUANXI, c: blend(MC.canvas, MC.graphite, .3, .92), a: .8 }); fill(e, { p: YUANXI, e: YUANXI.map(() => 4) }, 'house', { t: 12000, hw: 4, seed: 217, cls: ch >= 240 ? RoadCls.Lane : RoadCls.Dirt, dens: .55 }); for (const b of e.blds) if (b.seed % 5 < 2) Object.assign(b, { wear: .95, green: .4, lit: .1 }); });
-export const places: Place[] = [jushi, shuguang, park, factory, beite1, niuma, brown, airport, yuanxi, ...north.map(q => place(...q))];
+const yuanxi1 = place('yuanxi', YUANXI, [217, 240, 260, 300], yuanxi);
+const gonglu1 = place('gonglu', GONGLU, [201, 213, 1053], gonglu);
+export const places: Place[] = [jushi, shuguang, park, factory, beite1, niuma, brown, airport, yuanxi1, gonglu1, ...north.map(q => place(...q))];
 export { offsetLine };

@@ -1,7 +1,7 @@
 // 各聚落共用的大件：城门、门廊、广场铺地、喷泉、花坛、灯笼串、高炉、砖窑、战壕、风车。尺寸是推测，依据写在各场地文件开头。
 import { mix, noise2, rng } from '../../../shared/noise.ts';
 import type { RGB } from '../city.ts';
-import { boom, booth, face, flag, glow, jig, log, pile, Pen, T, wheel, type Site } from '../north/kit.ts';
+import { boom, booth, face, flag, glow, jig, log, pile, Pen, T, wheel, type Site, walk } from '../north/kit.ts';
 import { C as MC, mx as blend } from '../pal.ts';
 import type { P } from '../poly.ts';
 
@@ -59,4 +59,8 @@ export function cheval(p: Pen, L = 4, seed = 1) { const m = p.f(), r = rng(seed)
 export function canopy(p: Pen, a: number, b: number, h = 3.4, c: RGB = T.tin, seed = 1) { const m = p.f(), n = Math.max(1, Math.round(a / 2)); m.mat('plain', 'bark', T.old, { seed, wear: .8 }); for (let i = 0; i <= n; i++) { const s = -a + i * 2 * a / n; for (const e of [-1, 1]) m.bar([s, p.h(s, e * b) - .4, e * b], [s, h + (e > 0 ? .7 : 0), e * b], .16); if (p.lod > 1) m.bar([s, h, -b], [s, h + .7, b], .12); } m.mat('plain', 'corrugated', c, { seed, wear: .9 }); const q = [[-a - .5, h + .02, -b - .6], [a + .5, h + .02, -b - .6], [a + .5, h + .8, b + .5], [-a - .5, h + .8, b + .5]]; face(m, q, [0, 1, 0]); face(m, q.map(v => [v[0], v[1] - .04, v[2]]), [0, -1, 0]); }
 /** 小风车：木架上的提水风车，三片到八片铁叶 */
 export function windmill(p: Pen, H = 9, seed = 1) { const m = p.f(); m.mat('plain', 'bark', T.old, { seed, wear: .8 }); for (const x of [-1, 1]) for (const z of [-1, 1]) m.bar([x * 1.1, -.4, z * 1.1], [x * .2, H, z * .2], .11); for (const y of [.33, .62]) { const k = 1.1 - .9 * y; for (const e of [-1, 1]) { m.bar([-k, H * y, e * k], [k, H * y, e * k], .07); m.bar([e * k, H * y, -k], [e * k, H * y, k], .07); } } m.mat('metal', 'rust', T.steel, { wear: .6 }); m.box(0, H, 0, .25, H + .4, .5); const n = p.lod > 2 ? 10 : 6; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + seed, c = Math.cos(a), s = Math.sin(a), q = (r: number, o: number) => [c * r - s * o, H + .2 + s * r + c * o, -.62]; const f = [q(.3, -.06), q(1.5, -.24), q(1.5, .24), q(.3, .06)]; face(m, f, [0, 0, -1]); face(m, f.map(v => [v[0], v[1], v[2] + .02]), [0, 0, 1]); } m.box(0, H + .1, 1.1, .02, H + .55, .5); }
+/** 沿路排房子：每条路两侧各 rows 排，step 是间距，make 决定放什么；返回 false 表示这一处不放。查重按外接圆 */
+export function frontage(lines: { l: P[]; hw: number }[], o: { step: number; rows?: number; depth?: number; seed: number; jitter?: number; off: (x: number, z: number) => boolean; make: (x: number, z: number, a: number, r: () => number, row: number, i: number) => number | false }) {
+  const r = rng(o.seed), got: number[][] = []; for (const { l, hw } of lines) for (let row = 0; row < (o.rows ?? 1); row++) walk(l, o.step, (x, z, a, i) => { for (const s of [-1, 1]) { const d = (hw + 7 + r() * 1.4 + row * (o.depth ?? 16)) * s, u = x - Math.sin(a) * d + Math.cos(a) * (r() - .5) * 3, v = z + Math.cos(a) * d + Math.sin(a) * (r() - .5) * 3; if (o.off(u, v) || got.some(q => Math.hypot(q[0] - u, q[1] - v) < q[2] + o.step * .36)) continue; const R = o.make(u, v, a + (s > 0 ? 0 : Math.PI) + (r() - .5) * (o.jitter ?? .08), r, row, i); if (R) got.push([u, v, R]); } });
+}
 export { pile, wheel };

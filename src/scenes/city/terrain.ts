@@ -1,7 +1,7 @@
 // 样板区地形：把任何底图改成平原、湖泊、河道和核弹坑，边缘平滑接回周围。Worker 建地块、主线程查高度、区块生成器摆建筑都用这里的 ground()。
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
-import { Path, bbox, inside, sdPoly } from './poly.ts';
+import { Path, bbox, distLine, inside, sdPoly } from './poly.ts';
 import { northAt, northIn } from './north/polys.ts';
 import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
 
@@ -58,6 +58,7 @@ export function ground(x: number, z: number, g: Ground): void {
     else if (farmed(x, z) || zn === Z.Place && inside(BROWN, x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else if (zn === Z.Field) g.veg *= .72; else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ } else if (zn === Z.Village) g.veg *= .6;
     else if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { g.surf = S.Grass; g.surfW = .8; g.veg = 0; } else if (zn === Z.Place) g.veg = .12;
     else g.veg = Math.min(1, .1 + Math.max(0, wildness(x, z) - .3) * 1.3 + .8 * (1 - dense(x, z)));
+    if (!ns && Math.abs(x - 9480) < 500 && Math.abs(z + 10940) < 200) g.veg = mix(g.veg, .92 * smooth(38, 74, distLine(HIGHWAY, x, z) + 9 * noise2(x / 31, z / 31, 63)), smooth(0, 60, Math.min(500 - Math.abs(x - 9480), 200 - Math.abs(z + 10940)))); // 公路镇：路和房子占着的一条没有树，坡上是松柏林（208）
     const f = flood(x, z); if (f > 0) { h -= f * 1.7; if (f > .25) g.water = base - .75; }
   }
   const lk = lakeD(x, z);
@@ -68,6 +69,7 @@ export function ground(x: number, z: number, g: Ground): void {
   const cr = creek.near(x, z); if (cr) { const w = CREEK_W(z), d = cr.d - w + noise2(x / 21, z / 21, 23) * 1.8; if (d < 30) { if (d < 0) { h = cr.v - Math.min(1.1, .1 - d * .16); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else h = Math.min(h, mix(cr.v - .02, h, smooth(-.5, 14, d))); if (d < 3) g.water = cr.v; } }
   g.h = h;
 }
+const HIGHWAY: [number, number][] = [[9940, -10999], [9000, -10888]];
 /** 公园里的树：前哨基地和周围的砍伐区空出来（242：砍掉三分之一以上）。南门外的街、西门外的田、东门外两座村子、北门集市都没有树；树的疏密不随章节变，早期也是空地 */
 const CLEAR = [[-100, 56, 100, 252], [-222, -116, -64, 104], [90, -92, 176, 0], [94, 22, 180, 110], [-36, -236, 36, -56]], THIN = [[60, -305, 605, -80], [80, 56, 566, 335], [-196, 256, -20, 625]];
 const away = (q: number[], x: number, z: number) => Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - z, 0, z - q[3]));
