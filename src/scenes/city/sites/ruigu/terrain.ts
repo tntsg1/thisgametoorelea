@@ -3,17 +3,23 @@ import { Surf, type Ground } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { city } from './dem.ts';
-import { creekAt, outAt, riverAt, side, wildAt } from './plan.ts';
+import { LIFT, TURN, creekAt, outAt, riverAt, side, wildAt } from './plan.ts';
 
 /** 不含河道的地面 */
 export function base(x: number, z: number): number { return city(x, z) + noise2(x / 74, z / 74, 41) * .35 + noise2(x / 23, z / 23, 42) * .08; }
+/** 大房子脚下找平的一块：和盖楼时平场地一样，只比原来的坡高低一两米，四边各自接回原地面。s、t 是场地坐标，flat、run 按西北东南给 */
+export interface Pad { o: [number, number]; r: number; b: [number, number, number, number]; flat: number[]; run: number[]; y: number }
+export const PADS: Pad[] = [{ o: LIFT, r: TURN, b: [-3.5, -38, 127.5, 98], flat: [4, 3, 3, 3.2], run: [15, 14, 16, 6], y: 503.4 }, { o: [1500, -800], r: .06, b: [-66, -64, 66, 36], flat: [2, 3, 8, 6], run: [26, 20, 24, 40], y: 470.2 }];
+const level = (x: number, z: number, h: number): number => {
+  for (const p of PADS) { const dx = x - p.o[0], dz = z - p.o[1]; if (Math.abs(dx) + Math.abs(dz) > 420) continue; const c = Math.cos(p.r), q = Math.sin(p.r), s = dx * c + dz * q, t = dz * c - dx * q; let u = 0; [p.b[0] - s, p.b[1] - t, s - p.b[2], t - p.b[3]].forEach((o, i) => { u = Math.max(u, (o - p.flat[i]) / p.run[i]); }); if (u < 1) h = mix(p.y, h, smooth(0, 1, u)); } return h;
+};
 export const riverD = (x: number, z: number) => riverAt(x, z)?.d ?? 1e4, creekD = (x: number, z: number) => creekAt(x, z)?.d ?? 1e4;
 /** 桥面按它走：不低于洪水位 */
-export function plain(x: number, z: number): number { const h = base(x, z), r = riverAt(x, z); return r && r.d < 60 ? Math.max(h, r.lv + 5.2 * (1 - smooth(10, 60, r.d)) + (h - r.lv) * smooth(10, 60, r.d)) : h; }
+export function plain(x: number, z: number): number { const h = level(x, z, base(x, z)), r = riverAt(x, z); return r && r.d < 60 ? Math.max(h, r.lv + 5.2 * (1 - smooth(10, 60, r.d)) + (h - r.lv) * smooth(10, 60, r.d)) : h; }
 /** 城里有砌石护岸的一段（推测）：0 是土岸，1 是石坡 */
 export const wall = (x: number, z: number) => smooth(120, -200, outAt(x, z)) * smooth(-.28, -.1, wn(x, z, 640, 43));
 export function ground(x: number, z: number, g: Ground): void {
-  const o = outAt(x, z); let h = base(x, z); const n = wn(x, z, 260, 44), w = wildAt(x, z); g.water = -Infinity;
+  const o = outAt(x, z); let h = level(x, z, base(x, z)); const n = wn(x, z, 260, 44), w = wildAt(x, z); g.water = -Infinity;
   // 城外：林子、荒草、旧田；城里露出来的地都是长了草的院子和空地
   g.veg = o < -40 ? .12 + .3 * w * smooth(-.1, .5, n) : clamp(.25 + .75 * smooth(-.25, .35, wn(x, z, 900, 45) + (z < 0 ? .3 : side(x, z) > 0 ? .1 : -.28)) * smooth(-40, 260, o)); g.surf = o < -40 ? n > .1 ? Surf.Grass : Surf.DryGrass : g.veg > .55 ? Surf.Auto : Surf.Grass; g.surfW = o < -40 ? .8 : g.veg > .55 ? 0 : .5;
   const r = riverAt(x, z), c = creekAt(x, z);
