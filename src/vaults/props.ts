@@ -67,8 +67,8 @@ export const column = (k: K, x: number, z: number, h = 5, r = .4) => { k.m(M.Con
 /** 菌丝团：大小圆丘 */
 export function blob(k: K, x: number, y: number, z: number, rx: number, ry: number, rz: number, c: RGB, e = 0) { k.m(M.Dirt, c, e); const big = rx > 3; k.dome(x, y, z, rx, ry, rz, rx < 1 ? 8 : big ? 26 : 14, rx < 1 ? 3 : big ? 10 : 6); }
 /** 齿轮状合金巨门：立在 x-y 平面，底边贴地，厚约四十厘米，沿地面齿条向一侧滚开（第 5、183、192 章）。open 0 关 1 开 */
-export function gearDoor(k: K, x: number, z: number, rot: number, r: number, open: number) {
-  k.put(x, 0, z, rot, () => {
+export function gearDoor(k: K, x: number, z: number, rot: number, r: number, open: number, y = 0) {
+  k.put(x, y, z, rot, () => {
     const cx = open * r * 2.1, N = 16, prof: number[][] = []; for (let i = 0; i < N; i++) { const p = (q: number, rr: number) => { const a = (i + q) / N * TAU; prof.push([Math.cos(a) * rr, Math.sin(a) * rr]); }; p(.0, r * .9); p(.2, r * .9); p(.27, r); p(.5, r); p(.57, r * .9); p(.78, r * .9); }
     k.pose([cx, r, 0], [0, 0, open * -2.1], () => {
       k.m(M.Metal, [.5, .51, .52]); k.extrude(prof, -.16, .16, { b: .025 }); const face = (e: number) => k.pose([0, 0, 0], [e > 0 ? PI / 2 : -PI / 2, 0, 0], () => { k.m(M.Metal, [.56, .57, .57]); k.lathe([[r * .82, .16], [r * .82, .2], [r * .79, .22], [r * .6, .22], [r * .58, .19], [r * .34, .19], [r * .32, .27], [r * .22, .3], [r * .2, .25], [.001, .25]], 48, { foot: false }); k.m(M.Metal, SAFETY.map(v => v * .8) as RGB); k.lathe([[r * .575, .188], [r * .575, .2], [r * .535, .2], [r * .535, .188]], 48, { foot: false }); for (let i = 0; i < 8; i++) k.pose([0, 0, 0], [0, i / 8 * TAU, 0], () => { k.m(M.Metal, STEEL); k.box(r * .57, .2, 0, r * .4, .07, r * .075, { bottom: true, b: .015 }); k.m(M.Metal, DARK); k.cyl(r * .7, .22, r * .16, .05, .05, { n: 8 }); k.cyl(r * .7, .22, -r * .16, .05, .05, { n: 8 }); }); }); face(1); face(-1);
