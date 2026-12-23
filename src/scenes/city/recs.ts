@@ -6,7 +6,7 @@ import type { RoadCls, Z } from './plan.ts';
 import { hitBox, type Box, type P } from './poly.ts';
 import { LAYERS, LY, SI, type Layer, type StyName } from './styles.ts';
 
-const NAMES = Object.keys(SI) as StyName[], TAGS = ['', 'jushi', 'alliance', 'hotel', 'smoke', 'tower'], F = 22, U = 8, NONE = 65535;
+const NAMES = Object.keys(SI) as StyName[], TAGS = ['', 'jushi', 'alliance', 'hotel', 'smoke', 'tower', 'slum'], F = 22, U = 8, NONE = 65535;
 export const blank = (): Bld => ({ x: 0, z: 0, ux: 1, uz: 0, a: 0, b: 0, h: 0, m: 0 as M, sty: 'plain', mat: 'concrete', tint: [0, 0, 0], roof: 'concrete', rtint: [0, 0, 0], seed: 0, keep: 1, lean: 0, dir: 0, fallen: false, wear: 0, green: 0, soot: 0, lit: 0, hive: 0, y: undefined, from: undefined, to: undefined, pre: false, tag: undefined }), keepBld = (q: Bld): Bld => ({ ...q, tint: [...q.tint], rtint: [...q.rtint] });
 export class Recs {
   n = 0; private f: Float64Array; private u: Uint16Array;

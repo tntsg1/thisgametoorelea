@@ -31,9 +31,9 @@ function roofMat(m: Mesh, b: Bld) { m.mat(b.lit > .2 || b.green < .3 ? 'roof' : 
 
 /** far：九公里以外的最远一级，只画分段和一件楼顶 */
 /** 场地自带的构件画法，按 Bld.tag 登记：布格拉的霓虹招牌在近处要画出字来 */
-export const CUSTOM: Record<string, (m: Mesh, b: Bld, y0: number, lod: number) => void> = {};
+export const CUSTOM: Record<string, (m: Mesh, b: Bld, y0: number, lod: number, /** 没取整的细节级别：2.5 是 150 米外的 256 米块 */ fine?: number) => void> = {};
 export function build(m: Mesh, b: Bld, y0: number, lod: number, far = false) {
-  const own = b.tag && lod > 1 && !far ? CUSTOM[b.tag] : undefined; if (own) return own(m, b, y0, Math.ceil(lod));
+  const own = b.tag && lod > 1 && !far ? CUSTOM[b.tag] : undefined; if (own) return own(m, b, y0, Math.ceil(lod), lod);
   const r = rng(b.seed * 131 + 5); m.frame(b.x, y0, b.z, b.ux, b.uz, b.lean, b.dir); const AO = clamp(.84 - b.h / 1500, .46, .84); m.aoLo = AO; // 楼越高街谷越暗
   if (b.fallen) return fallen(m, b, y0, lod, r);
   switch (b.m) {
@@ -56,6 +56,7 @@ export function build(m: Mesh, b: Bld, y0: number, lod: number, far = false) {
 
 /** 上部坍塌：平面分格，每格按断裂面取层数，内侧断口露出楼板和梁柱 */
 function broken(m: Mesh, b: Bld, q: Tier, top: number, lod: number, r: () => number, base: number) {
+  const near = lod > 2.6; // 150 米以内。再远的块，手指粗的钢筋和半米的碎块不到一个像素，不画
   const S = STY[b.sty], fh = S.fh, cs = lod === 0 ? 1e9 : lod === 1 ? 17 : b.h > 250 ? (lod > 2 ? 12 : 15) : 7.5, nx = clamp(Math.round(q.a * 2 / cs), lod ? 2 : 1, lod > 1 ? 7 : 4), nz = clamp(Math.round(q.b * 2 / cs), lod ? 2 : 1, lod > 1 ? 7 : 4), dx = q.a * 2 / nx, dz = q.b * 2 / nz, cd = Math.cos(b.dir), sd = Math.sin(b.dir), slope = Math.min(b.h * .22, (q.a + q.b) * (1.1 + (b.seed % 7) * .22));
   const H = (i: number, j: number) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return base; const s = -1 + (i + .5) * 2 / nx, t = -1 + (j + .5) * 2 / nz, e = (s * cd + t * sd) * .5, n = noise2(s * 1.7 + b.seed, t * 1.7, 3) * .5 + (lod ? noise2(s * 4 + b.seed, t * 4, 4) * .3 : 0), y = top + slope * (e + n - .12); return clamp(Math.round(clamp(y, base + fh, q.y1) / fh) * fh, base + .5, q.y1); };
   const sec: StyName = b.h > 380 ? 'sectionBig' : 'section', U = Math.max(1, Math.round(q.a * 2 / S.bay)) * S.bay, V = Math.max(1, Math.round(q.b * 2 / S.bay)) * S.bay, ao = (y: number) => mix(m.aoLo, 1, clamp(y / b.h));
@@ -70,8 +71,8 @@ function broken(m: Mesh, b: Bld, q: Tier, top: number, lod: number, r: () => num
     if (lod >= 2 && !full && i * j % 2 === b.seed % 2 && (lod > 2 || (i + j) % 3 === 0)) debris(m, b, s0, t0, s1, t1, h, lod, r);
     if (lod > 0 && !full && b.h > 90 && (i === 0 || i === nx - 1) && (j === 0 || j === nz - 1)) shards(m, b, (s0 + s1) / 2, (t0 + t1) / 2, dx / 2, dz / 2, h, i * 7 + j, lod);
     if (lod >= 2) for (const [di, dj, x, z, ux, uz, l] of [[0, -1, (s0 + s1) / 2, t0, 1, 0, dx], [1, 0, s1, (t0 + t1) / 2, 0, 1, dz], [0, 1, (s0 + s1) / 2, t1, 1, 0, dx], [-1, 0, s0, (t0 + t1) / 2, 0, 1, dz]]) { // 断开的楼板悬在缺口外，层层长短不一，边上挂着钢筋和管线
-      const o = H(i + di, j + dj); if (i + di < 0 || j + dj < 0 || i + di >= nx || j + dj >= nz || o >= h - fh) continue; const n = Math.min(lod > 2 ? 10 : b.h > 250 ? 3 : 5, Math.floor((h - o) / fh)); for (let k = 0; k < n; k++) { const y = h - k * fh, e = r(), w = l * (.2 + .3 * r()), d = .6 + e * e * (b.h > 250 ? 6.5 : 3.6), off = (r() - .5) * (l - w * 2), px = x + ux * off + di * d / 2, pz = z + uz * off + dj * d / 2; m.mat('plain', 'concrete_worn', blend(b.tint, MC.concrete, .6, .9), { seed: b.seed + k, wear: 1, soot: b.soot, green: b.green * .5 }); m.frameBox(px, y - .55, pz, ux || 0, uz || 0, w, .5, d / 2, true);
-        if (lod > 2 && k < 6) { m.mat('plain', 'rust', MC.rust, { wear: 1 }); for (let c = 0; c < 3; c++) { const q = (r() - .5) * 2 * w, a = x + ux * (off + q) + di * d, g = z + uz * (off + q) + dj * d, v = .5 + r() * 1.6; m.bar([a, y - .3, g], [a + di * v + (r() - .5), y - .3 - v * r() * 1.3, g + dj * v + (r() - .5)], .05); } }
+      const o = H(i + di, j + dj); if (i + di < 0 || j + dj < 0 || i + di >= nx || j + dj >= nz || o >= h - fh) continue; const n = Math.min(near ? 10 : lod > 2 ? 7 : b.h > 250 ? 3 : 5, Math.floor((h - o) / fh)); for (let k = 0; k < n; k++) { const y = h - k * fh, e = r(), w = l * (.2 + .3 * r()), d = .6 + e * e * (b.h > 250 ? 6.5 : 3.6), off = (r() - .5) * (l - w * 2), px = x + ux * off + di * d / 2, pz = z + uz * off + dj * d / 2; m.mat('plain', 'concrete_worn', blend(b.tint, MC.concrete, .6, .9), { seed: b.seed + k, wear: 1, soot: b.soot, green: b.green * .5 }); m.frameBox(px, y - .55, pz, ux || 0, uz || 0, w, .5, d / 2, true);
+        if (near && k < 6) { m.mat('plain', 'rust', MC.rust, { wear: 1 }); for (let c = 0; c < 3; c++) { const q = (r() - .5) * 2 * w, a = x + ux * (off + q) + di * d, g = z + uz * (off + q) + dj * d, v = .5 + r() * 1.6; m.bar([a, y - .3, g], [a + di * v + (r() - .5), y - .3 - v * r() * 1.3, g + dj * v + (r() - .5)], .05); } }
         if (k % 4 === 1 && e > .4) { m.mat('metal', 'rust', blend(MC.graphite, MC.rust, .5), { wear: 1 }); const q = (r() - .5) * l * .8, a = x + ux * q, g = z + uz * q; m.limb([[a - di, y - 1.2, g - dj], [a + di * (d * .7), y - 1.4, g + dj * (d * .7)], [a + di * (d + 1.4), y - 3 - 4 * r(), g + dj * (d + 1.4)]], [.16, .15, .14], 5); } } }
   }
 }
@@ -83,16 +84,16 @@ function plate(m: Mesh, c: number[], U: number[], V: number[], h: number) {
 }
 /** 残墙：一段墙从高到低断成几级，断口上挑着钢筋 */
 function stub(m: Mesh, b: Bld, s: number, y: number, t: number, dx: number, dz: number, L: number, h: number, lod: number, r: () => number, inner: boolean) {
-  const n = lod > 2 ? 3 : 2, w = L / n; if (inner) m.mat('plain', 'plaster', blend(blend(MC.ceramic, MC.canvas, .4 * r() + .2), MC.concrete, .35, .86), { seed: b.seed + 1, wear: 1, green: b.green * .4, soot: b.soot }); else m.mat('plain', b.mat, dk(b.tint, .92), { seed: b.seed, wear: 1, green: b.green * .6, soot: b.soot });
+  const near = lod > 2.6, n = near ? 3 : 2, w = L / n; if (inner) m.mat('plain', 'plaster', blend(blend(MC.ceramic, MC.canvas, .4 * r() + .2), MC.concrete, .35, .86), { seed: b.seed + 1, wear: 1, green: b.green * .4, soot: b.soot }); else m.mat('plain', b.mat, dk(b.tint, .92), { seed: b.seed, wear: 1, green: b.green * .6, soot: b.soot });
   for (let i = 0; i < n; i++) { const q = h * Math.max(.12, 1 - i / n * (.75 + .3 * r()) - .15 * r()), u = (i + .5) * w; m.frameBox(s + dx * u, y - .1, t + dz * u, dx, dz, w / 2, q + .1, inner ? .09 : .16); }
-  if (lod > 2) { m.mat('plain', 'rust', MC.rust, { wear: 1 }); for (let i = 0; i < 2; i++) { const u = r() * L * .6, q = h * (1 - u / L); m.bar([s + dx * u, y + q - .3, t + dz * u], [s + dx * u + (r() - .5) * .7, y + q + .5 + r() * .8, t + dz * u + (r() - .5) * .7], .025); } }
+  if (near) { m.mat('plain', 'rust', MC.rust, { wear: 1 }); for (let i = 0; i < 2; i++) { const u = r() * L * .6, q = h * (1 - u / L); m.bar([s + dx * u, y + q - .3, t + dz * u], [s + dx * u + (r() - .5) * .7, y + q + .5 + r() * .8, t + dz * u + (r() - .5) * .7], .025); } }
 }
 /** 断口上的残墙、塌下来的楼板、碎块、露出的钢筋 */
 function debris(m: Mesh, b: Bld, s0: number, t0: number, s1: number, t1: number, y: number, lod: number, r: () => number) {
   const w = s1 - s0, d = t1 - t0, fh = Math.min(3.4, STY[b.sty].fh) - .3; for (let k = 0; k < (lod > 2 ? 2 : 1); k++) { const along = r() < .5, edge = k === 0, L = (along ? w : d) * (.4 + .45 * r()), f = r() < .5 ? 1 : -1, e = edge ? (r() < .5 ? .02 : .98) : .25 + .5 * r(), s = along ? (f > 0 ? s0 : s1) : mix(s0, s1, e), t = along ? mix(t0, t1, e) : (f > 0 ? t0 : t1); stub(m, b, s, y, t, along ? f : 0, along ? 0 : f, L, fh * (.5 + .5 * r()), lod, r, !edge); }
   m.mat('plain', 'concrete_worn', blend(b.tint, MC.concrete, .6, .86), { seed: b.seed + 5, wear: 1, green: b.green * .4, soot: b.soot, hive: b.hive });
   for (let k = 0; k < (lod > 2 ? 3 : 1); k++) { const a = r() * 6.283, A = Math.min(w * .3, 1 + r() * 1.7), c = Math.min(d * .3, .7 + r() * 1.2), tl = .12 + r() * .5, C = Math.cos(a), S = Math.sin(a); plate(m, [mix(s0 + A, s1 - A, r()), y + A * Math.sin(tl) + .1, mix(t0 + A, t1 - A, r())], [C * A * Math.cos(tl), A * Math.sin(tl), S * A * Math.cos(tl)], [-S * c, 0, C * c], .18); }
-  if (lod > 2) { m.mat('plain', 'rubble', dk(b.tint, .85), { seed: b.seed, wear: 1, soot: b.soot }); for (let k = 0; k < 7; k++) { const s = mix(s0 + .5, s1 - .5, r()), t = mix(t0 + .5, t1 - .5, r()), L = .15 + r() * r() * .7; m.bar([s, y + L * .3, t], [s + (r() - .5) * L * 2, y + L * (.3 + r() * .5), t + (r() - .5) * L * 2], L * .5, L * .32); }
+  if (lod > 2.6) { m.mat('plain', 'rubble', dk(b.tint, .85), { seed: b.seed, wear: 1, soot: b.soot }); for (let k = 0; k < 7; k++) { const s = mix(s0 + .5, s1 - .5, r()), t = mix(t0 + .5, t1 - .5, r()), L = .15 + r() * r() * .7; m.bar([s, y + L * .3, t], [s + (r() - .5) * L * 2, y + L * (.3 + r() * .5), t + (r() - .5) * L * 2], L * .5, L * .32); }
     m.mat('plain', 'rust', MC.rust, { wear: 1 }); for (let k = 0; k < 4; k++) { const s = mix(s0, s1, r()), t = r() < .5 ? t0 : t1, a = (r() - .5) * 1.1; m.bar([s, y - .1, t], [s + a, y + .6 + r() * 1.3, t + (r() - .5) * 1.2], .025); } }
 }
 /** 瓦砾堆 */
@@ -174,7 +175,7 @@ function roofKit(m: Mesh, b: Bld, q: Tier, y: number, lod: number, r: () => numb
   if (b.m === M.Frame || q.a * q.b < 26) return; const big = q.a * q.b > 420, a = q.a - 2, c = q.b - 1.6; if (a < 2 || c < 1.6) return;
   m.mat('plain', b.mat, dk(b.tint, .93), { seed: b.seed, wear: b.wear, green: b.green * .4, soot: b.soot, hive: b.hive * .7 }); const units = b.m === M.Slab ? Math.max(1, Math.round(q.a / 14)) : 1;
   for (let i = 0; i < units; i++) { const s = q.s + (units === 1 ? (r() - .5) * a * .6 : (i - (units - 1) / 2) * q.a * 2 / units), w = big ? 4 + r() * 4 : 1.9, d = big ? 3.5 + r() * 3 : Math.min(2.4, c), h = big ? 4 + r() * 5 : 2.8; m.box(s, y, q.t + (big ? (r() - .5) * c * .5 : c * .3), w, y + h, d); }
-  const n = Math.min(lod > 2 ? 14 : 5, Math.round(q.a * q.b / (big ? 130 : 45))); for (let i = 0; i < n; i++) { const s = q.s + (r() - .5) * 2 * a, t = q.t + (r() - .5) * 2 * c, k = r();
+  const n = Math.min(lod > 2 ? 14 : m.far && !big ? 3 : 5, Math.round(q.a * q.b / (big ? 130 : 45))); for (let i = 0; i < n; i++) { const s = q.s + (r() - .5) * 2 * a, t = q.t + (r() - .5) * 2 * c, k = r();
     if (k < .3) { m.mat('plain', 'rust', blend(MC.alloy, MC.concrete, .3), { seed: i, wear: .85 }); m.tube(s, y + .5, t, big ? 1.8 : .85, y + (big ? 4 : 2.2), big ? 1.8 : .85, lod > 2 ? 12 : m.far ? 5 : 7); }
     else if (k < .75) { m.mat('plain', 'corrugated', blend(MC.alloy, MC.ceramic, .3), { seed: i, wear: .7 }); const w = big ? 1.4 + r() * 1.6 : .7 + r() * .5; m.box(s, y, t, w, y + (big ? 2 : 1.1), w * .7); }
     else if (lod > 2) { m.mat('plain', 'rust', blend(MC.rust, MC.alloy, .4, .85), { wear: 1 }); m.bar([s, y + .35, t], [s + (r() - .5) * a, y + .35, t], .22); m.bar([s, y, t], [s, y + 3 + r() * 4, t], .07); } }

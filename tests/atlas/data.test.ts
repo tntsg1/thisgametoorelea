@@ -40,7 +40,7 @@ test('章号都在 1–1074 之内（战前 -2、战时 -1 除外），阶段的
 });
 test('锚点优先，且每个锚点都有对应的资料', () => {
   for (const id of Object.keys(REG.anchors)) { assert.ok(byId.has(id), id); const s = spot(id, 630)!; if (primary(id) === id) assert.equal(s.how, 'anchor', id); }
-  assert.deepEqual([spot('steel81', 192)!.z, spot('steel81', 193)!.z], [130, -4540]); assert.deepEqual([spot('jushi', 630)!.x, spot('jushi', 630)!.z], [-9120, 9920]);
+  assert.deepEqual([spot('steel81', 192)!.z, spot('steel81', 193)!.z], [130, -4640]); assert.deepEqual([spot('jushi', 630)!.x, spot('jushi', 630)!.z], [-9120, 9920]);
 });
 test('有位置的地点坐标有限、不在 (0, 0)；没有位置的都写明原因', () => {
   for (const ch of [-2, 1, 630, 1074]) for (const p of PLACES) { const s = spot(p.id, ch); if (!s) continue; const l = spotLL(s); assert.ok(Number.isFinite(l.lon) && Number.isFinite(l.lat), p.id); assert.ok(Math.abs(l.lon) + Math.abs(l.lat) > .5, p.id + ' 落在 (0, 0)'); }

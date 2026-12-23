@@ -1,6 +1,7 @@
 // 霜矛部落。括号里的数字是章号。
 // 原文写到的：第 188 章南逃到清泉市，定居在基地东门外，和铁斧部落隔一条小道，西边是菱湖，族长插矛为图腾（204）；铁斧家家是砖房，霜矛多是砖木混搭（283）；
 // 砖厂北边约一千亩荒地租给霜矛办牧场（283）；牧场养双头牛，一头五六百公斤（361）；村子后来在曙光城南（427）；婆罗行省的大角牛一头三千斤，成批运来（432、433）；第 1027 章改名霜矛镇。
+// 村子中间的空场在 square.ts。
 // 推测的：牧场的分栏、牛舍、青贮塔、挤奶间的摆法，村里街巷和各户的位置，镇上的公所、学校、货场。
 import { rng } from '../../../shared/noise.ts';
 import { M, type RGB } from '../city.ts';
@@ -11,6 +12,7 @@ import { RoadCls } from '../plan.ts';
 import { inside, sdPoly, type P } from '../poly.ts';
 import { Occ, Site, T, board, booth, bricks, bushes, cabin, container, crate, digger, face, fence, fire, flag, hides, jig, lampPost, laundry, log, oil, poles, tent, trees, truck, walk, well, wheel, woodpile, type Era, type Pen } from './kit.ts';
 import { TRIBE_O, TRIBE0_O } from './polys.ts';
+import { square } from './square.ts';
 
 const HAIR = [mx(MC.rust, MC.soil, .45), mx(MC.soil, MC.graphite, .55), mx(MC.canvas, MC.ceramic, .4), mx(MC.straw, MC.rust, .45), mx(MC.graphite, MC.soil, .2)];
 /** 牛。two：双头牛；big：大角牛。pose 0 站着，1 低头吃草，2 卧着 */
@@ -85,7 +87,7 @@ export function tribe(ch: number, e: Era) {
   // ───── 村子（427）→ 镇（1027）─────
   if (vil) {
     const ns: P[] = [[250, -44], [243, -108], [238, -172], [236, -262]], ea: P[] = [[330, -26], [340, -106], [342, -180], [330, -256]], cr: P[] = [[154, -128], [196, -134], [241, -138], [292, -134], [341, -140]], cr2: P[] = [[160, -218], [237, -224], [336, -220]], we: P[] = [[160, -54], [154, -128], [160, -218]], so: P[] = [[310, -32], [322, 14], [400, 48]]; for (const q of [ns, ea, cr, cr2, we, so]) road(q, town ? 4 : 2.6);
-    S.area([[212, -84], [290, -84], [292, -28], [206, -30]], town ? mx(MC.concrete, MC.ceramic, .25) : mx(T.dirt, MC.sand, .3), .95); occ.add(270, -64, 20); occ.add(226, -64, 14); occ.line([[208, -32], [262, -34]], 4); S.put(262, -66, .3, 9, 0, spear); for (let i = 0; i < 80; i++) { const s = 110 + r() * 300, t = -300 + r() * 330; S.spot(s, t, 4 + r() * 9, r() < .55 ? jig(T.grass, .9 + r() * .15) : mx(T.dirt, MC.sand, .15), .5, .45, i + 400); }
+    S.area([[212, -84], [290, -84], [292, -28], [206, -30]], town ? mx(MC.concrete, MC.ceramic, .25) : mx(T.dirt, MC.sand, .3), .95); occ.add(270, -64, 20); occ.add(226, -64, 14); occ.line([[208, -32], [262, -34]], 4); S.put(262, -66, .3, 9, 0, spear); square(S, occ, ch); for (let i = 0; i < 80; i++) { const s = 110 + r() * 300, t = -300 + r() * 330; S.spot(s, t, 4 + r() * 9, r() < .55 ? jig(T.grass, .9 + r() * .15) : mx(T.dirt, MC.sand, .15), .5, .45, i + 400); }
     const B = (s: number, t: number, a: number, b: number, fl: number, w: number, o: { sty?: 'shop' | 'house' | 'office'; tint?: RGB } = {}) => { if (!occ.bar(s, t, w, a + .6, b + .6, -1)) return; S.bld(s, t, a, b, fl * 3.3, fl > 1 && o.sty !== 'house' ? M.Box : M.House, o.sty ?? 'house', 'brick', o.tint ?? mx(MC.rust, MC.concrete, .22 + r() * .2), { roof: o.sty === 'house' || fl === 1 ? 'roof_tile' : 'concrete', rtint: mx(MC.rust, MC.graphite, .25 + r() * .2), wear: .35, green: .05, soot: .04, keep: 1, lit: .7 }, w); };
     B(192, -84, 12, 6, town ? 3 : 2, -.06, { sty: 'office', tint: mx(MC.ceramic, MC.rust, .25) }); B(296, -84, 11, 5.5, 2, .1, { sty: 'shop' }); B(286, 8, 13, 6, town ? 3 : 1, .4, { sty: 'shop' }); if (town) { B(196, -182, 17, 6.5, 3, .02, { sty: 'office', tint: mx(MC.straw, MC.ceramic, .5) }); B(420, -60, 20, 9, 1, 1.35, { sty: 'house' }); S.area([[172, -172], [222, -172], [222, -148], [172, -146]], mx(MC.rust, MC.concrete, .4), .85); for (let i = 0; i < 5; i++) S.put(446 + (i % 3) * 7, -110 - Math.floor(i / 3) * 14, .1 + (i % 2) * 3.1, 7, 1, p => container(p, { c: [T.blue, T.rust, T.olive][i % 3], seed: i })); }
     S.put(192, -73, 3.1, 4, 2, p => flag(p, 9, T.blue, T.white)); S.put(232, -52, .2, 3, 2, well); for (let i = 0; i < 9; i++) S.put(214 + i * 5.2, -34 - (i % 2) * 2, r() * .3 - .1, 3, 2, p => { const m = p.f(); for (const a of [-1.1, 1.1]) for (const b of [-.8, .8]) m.bar([a, 0, b], [a, 2.2, b], .07); m.mat('plain', 'plaster', [T.blue, T.khaki, T.olive, mx(MC.rust, MC.canvas, .3)][i % 4], { seed: i, wear: .6 }); for (const f of [1, -1]) face(m, [[-1.4, 2.45 + f * .02, 1.1], [1.4, 2.45 + f * .02, 1.1], [1.4, 2 + f * .02, -1.3], [-1.4, 2 + f * .02, -1.3]], [0, f, -f * .2]); m.mat('plain', 'bark', T.plank); m.box(0, .6, -.5, 1.1, .72, .45, { bottom: true }); for (let k = 0; k < 4; k++) crate(m, -.8 + k * .5, -.5, .2, .24, .28, k % 2 ? T.cut : T.old, .72, i + k); });
