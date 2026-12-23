@@ -3,15 +3,15 @@ import { rng } from '../shared/noise.ts';
 import type { Light, Region } from './bake.ts';
 
 /** 贴图层，顺序与 view.ts 里载入的贴图一致 */
-export const enum M { Panel, Concrete, Worn, Tile, Plaster, Metal, Rust, Rock, Dirt, Asphalt, Wood, Plain, Leaf, Gravel, Sign, Floor, Fabric }
+export const enum M { Panel, Concrete, Worn, Tile, Plaster, Metal, Rust, Rock, Dirt, Asphalt, Wood, Plain, Leaf, Gravel, Sign, Floor, Fabric, /** 菌体：湿滑、有脉络，颜色由顶点色定，见 view.ts */ Flesh }
 export type RGB = [number, number, number];
 /** 细节级别：0 结构，1 家具设备，2 管线小件 */
 export type Lod = 0 | 1 | 2;
 export interface Chunk { key: string; lod: Lod; /** 只在这些章号之间存在 */ when?: [number, number]; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; /** 遮蔽、是否朝向岩体、动画种类、动画相位 */ ext: Uint8Array; idx: Uint32Array; /** 索引的前 base 个是主体，后面是只在近处画的倒角 */ base: number; centre: [number, number, number]; radius: number; /** 用哪一份光照 */ region: number; /** 重复摆放的设备：每件一个 4×4 矩阵（列主序）；几何以设备自己为原点 */ inst?: Float32Array; /** 单件的半径，远处按它决定画不画 */ size: number }
 interface Buf { p: number[]; n: number[]; u: number[]; c: number[]; f: number[]; i: number[]; j: number[]; when?: [number, number]; lod: Lod; key: string }
 interface Proto { bufs: Map<string, Buf>; occ: number[]; lights: Light[]; glow: number[]; tally: [string, number][] }
-/** 动画种类：1 状态灯慢闪，2 数据灯乱闪，3 缓慢起伏的辉光，4 传送带，5 炉火，6 滚动的屏幕，7 扫描线，8 流动的液体，9 竖井里各层各间的灯（亮不亮由 Level.lamps 定），10 虫壳的虹彩，11 电弧焊，12 地下城市的窗（窗后画出一间屋子），13 标本罐里发光的培养液，只画朝里的一面 */
-export type Anim = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+/** 动画种类：1 状态灯慢闪，2 数据灯乱闪，3 缓慢起伏的辉光，4 传送带，5 炉火，6 滚动的屏幕，7 扫描线，8 流动的液体，9 竖井里各层各间的灯（亮不亮由 Level.lamps 定），10 虫壳的虹彩，11 电弧焊，12 地下城市的窗（窗后画出一间屋子），13 标本罐里发光的培养液，只画朝里的一面，14 触须蠕动（贴图纵坐标是离根部的米数，根部不动），15 菌壁一起一伏。14、15 移动的是顶点，菌体枯死后停下 */
+export type Anim = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 const cl = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v;
 /** 半径小于这个数的设备（人、椅子、台灯）在七层全貌里不画 */
 export const SMALL = 1.1;
@@ -148,12 +148,12 @@ export class Kit {
   text(t: string, x: number, y: number, z: number, size: number, tint: RGB, rot = 0) {
     const adv = (c: string) => (c.charCodeAt(0) > 255 ? 1.02 : .6) * size, W = [...t].reduce((a, c) => a + adv(c), 0), s = [this.mat, this.tint, this.emi] as const; this.m(M.Sign, tint); this.put(x, y, z, rot, () => { let q = -W / 2; for (const c of t) { const k = GLYPHS.indexOf(c), w = adv(c); if (k < 0 && c !== ' ') MISSING.add(c); if (k >= 0) { const h = size / .74, cx = q + w / 2, u = k % 16 / 16, v = Math.floor(k / 16) / 32, f = this.b.p.length / 3; for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) this.v(cx + a * h, b * h, 0, 0, 0, 1, u + (a + .5) / 16, v + (.5 - b) / 32); this.b.i.push(f, f + 1, f + 2, f, f + 2, f + 3); } q += w; } }); [this.mat, this.tint, this.emi] = s;
   }
-  /** 点阵曲面：P[j][i]，i 方向可闭合。法线由相邻点算出，夹角超过 crease 度的地方断开成硬边 */
-  grid(P: number[][][], o: { close?: boolean; crease?: number; flip?: boolean; near?: boolean } = {}) {
+  /** 点阵曲面：P[j][i]，i 方向可闭合。法线由相邻点算出，夹角超过 crease 度的地方断开成硬边。dye 逐点给颜色和遮蔽 [r, g, b, 遮蔽] */
+  grid(P: number[][][], o: { close?: boolean; crease?: number; flip?: boolean; near?: boolean; dye?: (j: number, i: number) => number[] } = {}) {
     const m = P.length - 1, n = P[0].length - (o.close ? 0 : 1), N = P[0].length, cc = Math.cos((o.crease ?? 38) * Math.PI / 180), F: number[][][] = [], g = o.flip ? -1 : 1; let ul = 0;
     for (let j = 0; j < m; j++) { F.push([]); for (let i = 0; i < n; i++) { const a = P[j][i], b = P[j][(i + 1) % N], c = P[j + 1][(i + 1) % N], d = P[j + 1][i], u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], x = (u[1] * v[2] - u[2] * v[1]) * g, y = (u[2] * v[0] - u[0] * v[2]) * g, z = (u[0] * v[1] - u[1] * v[0]) * g, l = Math.hypot(x, y, z); F[j].push(l > 1e-12 ? [x / l, y / l, z / l] : [0, 0, 0]); } }
     const U = P[0].map((p, i) => i ? ul += Math.hypot(p[0] - P[0][i - 1][0], p[1] - P[0][i - 1][1], p[2] - P[0][i - 1][2]) || .02 : 0); U.push(ul + .05); const V = [0]; for (let j = 1; j <= m; j++) V.push(V[j - 1] + Math.hypot(P[j][0][0] - P[j - 1][0][0], P[j][0][1] - P[j - 1][0][1], P[j][0][2] - P[j - 1][0][2]));
-    const memo = new Map<number, number>(), J = o.near ? this.b.j : this.b.i, vert = (j: number, i: number, fj: number, fi: number) => { const f = F[fj][fi]; let mask = 0, x = 0, y = 0, z = 0, bit = 1; for (const dj of [-1, 0]) for (const di of [-1, 0]) { let q = i + di; if (o.close) q = (q + n) % n; const h = F[j + dj]?.[q]; if (h && h[0] * f[0] + h[1] * f[1] + h[2] * f[2] > cc) { mask |= bit; x += h[0]; y += h[1]; z += h[2]; } bit *= 2; } const key = (j * (n + 1) + i) * 16 + mask; let k = memo.get(key); if (k === undefined) { const p = P[j][i % N], l = Math.hypot(x, y, z) || 1; memo.set(key, k = this.v(p[0], p[1], p[2], x / l, y / l, z / l, U[i], V[j])); } return k; };
+    const memo = new Map<number, number>(), J = o.near ? this.b.j : this.b.i, vert = (j: number, i: number, fj: number, fi: number) => { const f = F[fj][fi]; let mask = 0, x = 0, y = 0, z = 0, bit = 1; for (const dj of [-1, 0]) for (const di of [-1, 0]) { let q = i + di; if (o.close) q = (q + n) % n; const h = F[j + dj]?.[q]; if (h && h[0] * f[0] + h[1] * f[1] + h[2] * f[2] > cc) { mask |= bit; x += h[0]; y += h[1]; z += h[2]; } bit *= 2; } const key = (j * (n + 1) + i) * 16 + mask; let k = memo.get(key); if (k === undefined) { const p = P[j][i % N], l = Math.hypot(x, y, z) || 1; let ao = 1; if (o.dye) { const d = o.dye(j, i % N); this.tint = [d[0], d[1], d[2]]; ao = d[3] ?? 1; } memo.set(key, k = this.v(p[0], p[1], p[2], x / l, y / l, z / l, U[i], V[j], ao)); } return k; };
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { if (!F[j][i][0] && !F[j][i][1] && !F[j][i][2]) continue; const a = vert(j, i, j, i), b = vert(j, i + 1, j, i), c = vert(j + 1, i + 1, j, i), d = vert(j + 1, i, j, i); g > 0 ? J.push(a, b, c, a, c, d) : J.push(a, c, b, a, d, c); }
   }
   /** 旋转体：轮廓 [半径, 高度] 从下往上，绕 y 轴 */
@@ -169,11 +169,11 @@ export class Kit {
     for (let i = 0; i < n; i++) { const p = poly[i], q = poly[(i + 1) % n], e = E[i], A = E[(i + n - 1) % n], B = E[(i + 1) % n], sm = (o2: number[]) => { if (e[0] * o2[0] + e[1] * o2[1] < cc) return e; const x = e[0] + o2[0], y = e[1] + o2[1], l = Math.hypot(x, y); return [x / l, y / l]; }, na = sm(A), nb = sm(B), a = this.v(p[0], p[1], z0 + b, na[0], na[1], 0, u, z0), c = this.v(q[0], q[1], z0 + b, nb[0], nb[1], 0, u + e[2], z0), d = this.v(q[0], q[1], z1 - b, nb[0], nb[1], 0, u + e[2], z1), f = this.v(p[0], p[1], z1 - b, na[0], na[1], 0, u, z1); u += e[2]; this.b.i.push(a, c, d, a, d, f); if (b > .001 && top.length) { const j = (i + 1) % n; this.b.j.push(f, d, top[j], f, top[j], top[i], a, bot[i], bot[j], a, bot[j], c); } }
   }
   /** 沿曲线扫掠的圆管。r 可以随进度变化；smooth 是每段再细分的数目 */
-  sweep(pts: number[][], r: number | ((t: number) => number), n = 8, o: { smooth?: number; cap?: boolean; flat?: number } = {}) {
+  sweep(pts: number[][], r: number | ((t: number) => number), n = 8, o: { smooth?: number; cap?: boolean; flat?: number; dye?: (j: number, i: number) => number[] } = {}) {
     const q = o.smooth ?? 0, L: number[][] = []; for (let k = 0; k + 1 < pts.length; k++) { const a = pts[Math.max(0, k - 1)], b = pts[k], c = pts[k + 1], d = pts[Math.min(pts.length - 1, k + 2)]; for (let i = 0; i <= q; i++) { const t = i / (q + 1), t2 = t * t, t3 = t2 * t; L.push([0, 1, 2].map(e => .5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t2 + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t3))); } } L.push(pts.at(-1)!);
     const nz = (v: number[]) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, X = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], R = typeof r === 'number' ? () => r : r; let e: number[] | undefined; const P: number[][][] = [];
     for (let k = 0; k < L.length; k++) { const a = L[Math.max(0, k - 1)], b = L[Math.min(L.length - 1, k + 1)], t = nz([b[0] - a[0], b[1] - a[1], b[2] - a[2]]); if (!e) e = nz(X(Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0], t)); else { const d = e[0] * t[0] + e[1] * t[1] + e[2] * t[2]; e = nz([e[0] - d * t[0], e[1] - d * t[1], e[2] - d * t[2]]); } const f = X(t, e), w = R(k / (L.length - 1)), ring = (s: number) => Array.from({ length: n }, (_, i) => { const A = i / n * Math.PI * 2, c = Math.cos(A) * s, d = Math.sin(A) * s * (o.flat ?? 1); return [0, 1, 2].map(j => L[k][j] + e![j] * c + f[j] * d); }); if (o.cap && !k) P.push(ring(1e-5)); P.push(ring(w)); if (o.cap && k === L.length - 1) P.push(ring(1e-5)); }
-    this.grid(P, { close: true, crease: 50 });
+    this.grid(P, { close: true, crease: 50, dye: o.dye });
   }
   /** 收尾：返回各区块。regions 用来决定每个区块取哪一份光照；tall 是竖井，重复的设备按 42 米一段、每段按方位分块 */
   finish(regions: Region[], tall = false): Chunk[] {

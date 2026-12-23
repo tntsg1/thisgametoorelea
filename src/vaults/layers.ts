@@ -1,12 +1,12 @@
 // 避难所材质的纹理数组（在 Worker 里合成）。实拍贴图直接缩放使用；素材库里没有金属墙板和地砖，
 // 这几层只取实拍混凝土的细微起伏，板缝由着色器按尺寸画，远近都清楚。
 import { GLYPHS, M } from './kit.ts';
-export const LAYER_SIZE = 512, LAYERS = 17, SIGN = 2048, /** 字库贴图：16 列 32 行，最多 512 个字 */ SIGN_H = 4096;
+export const LAYER_SIZE = 512, LAYERS = 18, SIGN = 2048, /** 字库贴图：16 列 32 行，最多 512 个字 */ SIGN_H = 4096;
 /** 每层贴图的来源和一个周期的米数；fine 的层只保留细微起伏 */
 export const SRC: { m: M; tex?: string; metres: number; fine?: number; rough?: number }[] = [
   { m: M.Panel, tex: 'plaster', metres: 2.2, fine: .22, rough: 118 }, { m: M.Concrete, tex: 'concrete_panel', metres: 3 }, { m: M.Worn, tex: 'concrete_worn', metres: 3 }, { m: M.Tile, tex: 'concrete', metres: 1.8, fine: .3, rough: 62 }, { m: M.Plaster, tex: 'plaster', metres: 2 }, { m: M.Metal, tex: 'concrete_worn', metres: 1.6, fine: .3, rough: 88 }, { m: M.Rust, tex: 'rust', metres: 1.6 },
   { m: M.Rock, tex: 'cliff', metres: 23 }, { m: M.Dirt, tex: 'dirt', metres: 5 }, { m: M.Asphalt, tex: 'asphalt', metres: 2.6 }, { m: M.Wood, tex: 'bark', metres: 1.4, fine: .5, rough: 120 }, { m: M.Plain, tex: 'plaster', metres: 1.1, fine: .12, rough: 104 }, { m: M.Leaf, tex: 'forest', metres: .9, fine: .28, rough: 150 }, { m: M.Gravel, tex: 'gravel', metres: 2.4 },
-  { m: M.Sign, metres: 1 }, { m: M.Floor, tex: 'concrete', metres: 4, fine: .55, rough: 74 }, { m: M.Fabric, tex: 'mud', metres: .5, fine: .3, rough: 225 },
+  { m: M.Sign, metres: 1 }, { m: M.Floor, tex: 'concrete', metres: 4, fine: .55, rough: 74 }, { m: M.Fabric, tex: 'mud', metres: .5, fine: .3, rough: 225 }, { m: M.Flesh, tex: 'mud', metres: 1.7, rough: 84 },
 ];
 export const FILES = [...new Set(SRC.flatMap(s => s.tex ? ['c', 'n', 'o'].map(k => `${s.tex}_${k}`) : []))];
 /** colour：sRGB 颜色，均值归一到浅灰，色相由顶点色决定。detail：法线 xy、粗糙度、遮蔽。sign：印刷字的覆盖率 */
