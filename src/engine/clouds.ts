@@ -5,7 +5,7 @@ import { D2R, R, site, type V3 } from '../shared/geo.ts';
 import { cross, dot, norm, scale } from '../shared/vec.ts';
 import { Pass, target } from './gl.ts';
 import { CSU, EU, LU } from './lighting.ts';
-import { COMMON, U } from './shared.ts';
+import { COMMON, SHELL_H, U } from './shared.ts';
 import type { Sky as Weather } from './weather.ts';
 
 const NEAR = .15, B0 = 1500, T0 = 4700, SM = 512, SPAN = 96e3, /** 三维噪声每边的格数 */ N3 = 128, /** 照亮云底的城镇最多几处 */ TOWNS = 6; // 主云层上下界（海拔，米）；云影图边长和覆盖范围
@@ -62,7 +62,7 @@ const SHELL_FS = COMMON + /* glsl */`in vec3 d;out vec4 oC;
 #include <lighting>
 ${CLOUD}
 uniform vec3 uFwd;
-void main(){vec3 r=normalize(d);float al=length(uCam)-RE,H=RE+mix(3000.,9000.,smoothstep(5e4,3e5,al));vec3 o=uCam;float b=dot(o,r),c=(length(o)-H)*(length(o)+H),D=b*b-c;if(D<0.)discard;D=sqrt(D);float t=c>0.?-b-D:-b+D;if(t<=0.)discard;
+void main(){vec3 r=normalize(d);float al=length(uCam)-RE,H=RE+mix(${SHELL_H[0]}.,${SHELL_H[1]}.,smoothstep(5e4,3e5,al));vec3 o=uCam;float b=dot(o,r),c=(length(o)-H)*(length(o)+H),D=b*b-c;if(D<0.)discard;D=sqrt(D);float t=c>0.?-b-D:-b+D;if(t<=0.)discard;
  float w=uVol>.5?smoothstep(40e3,64e3,t):1.;if(w<=0.)discard;gl_FragDepth=${NEAR}/max(1e-3,t*dot(r,uFwd));
  vec3 rel=r*t,p=o+rel,up=normalize(p);float fp=t*uPix/max(.12,abs(dot(r,up)))*.7,ty,ty2;/* 几百公里高：小于两三个像素的起伏先滤掉，否则边缘是锯齿状的碎纸；厚薄另外加一层起伏，大片云里面才不是死白 */ float nr=1.-smoothstep(2500.,7000.,fp);fp*=1.+1.2*nr;float m=macro(p,fp,ty);Sky S=skyAt0(rel,up);float ls=smoothstep(-.10,.22,S.mu)*mix(.715,1.,.38*max(S.mu,0.)),lm=smoothstep(-.10,.22,S.mm)*.8;bool mo=S.sun.g*ls<S.moon.g*lm;vec3 K=mo?uMoon:uSun;float mu=mo?S.mm:S.mu;vec3 kt=K-up*mu;float kl=max(1e-3,length(kt));kt/=kl;
  // 朝太阳方向再取一次：前面更厚就暗，更薄就亮，云因此有体积；背面投到地上的影子用反方向的取样
