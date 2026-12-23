@@ -94,7 +94,8 @@ void main(){
  vec4 rl=relief(p,m,fp);float rug=smoothstep(.01,.22,slope),cav=(rl.w-.5)*2.;
  float pat=(n1.x-.5)*1.1+(n2.y-.5)*1.+(n3.x-.5)*.6-ridge*.2-(slope-.1)*.7+(n0.y-.5)*.7-cav*.12;
  float vb=texture(tB,vec3(mapUV(vUV),vL.x)).z;
- float veg=mix(smoothstep(-.3,.3,vegF*1.35-.6+pat),vegF,far)*vb,fr=mix(smoothstep(-.17,.17,forF*1.25-.66+pat*1.15+(n2.z-.5)*.45+(n3.w-.5)*.4),forF*.8,far)*veg;
+ // 像素变大时过渡带同步加宽，否则林缘会变成一格一格的锯齿
+ float ww=smoothstep(10.,140.,fp)*.26;float veg=mix(smoothstep(-.3-ww,.3+ww,vegF*1.35-.6+pat),vegF,far)*vb,fr=mix(smoothstep(-.17-ww,.17+ww,forF*1.25-.66+pat*1.15+(n2.z-.5)*.45+(n3.w-.5)*.4),forF*.8,far)*veg;
  float rock=smoothstep(.14,.36,slope+(n3.y-.5)*.14+ridge*.05+cav*.03)*(1.-.45*fr),alt=abs(l.p.y)*57.2958,line=5950.-2600.*smoothstep(31.,48.,alt)-1500.*smoothstep(48.,70.,alt)-1700.*smoothstep(70.,82.,alt),hi=smoothstep(-250.,650.,h-line+(n2.x-.5)*700.+(n1.y-.5)*500.-rock*900.);snowF=max(snowF,hi);float snow=mix(smoothstep(.35,.65,snowF+(n2.x-.5)*.5+(n1.y-.5)*.3-rock*.45),snowF,far);
  // 各类地表的颜色都以底图颜色为基准：林地偏暗、空地偏亮偏黄，按覆盖比例混合后平均值等于底图
  base=mix(base,vec3(L)*vec3(1.06,1.,.90),.12+.16*vegF)+.003;

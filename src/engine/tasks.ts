@@ -1,12 +1,13 @@
 // 引擎的 Worker 任务：解高程、建地块、批量取地面高度、合成材质贴图。Worker 自己不存高程，每个请求附带裁剪好的一小块。
 import type { Tasks } from '../../contracts/world.ts';
 import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
-import { decodeHeights, mipChain, Terrain, type GroundX, type HeightGrid } from '../shared/terrain.ts';
+import { decodeHeights, mipChain, Terrain, waterTop, type GroundX, type HeightGrid } from '../shared/terrain.ts';
+import { Rivers, type RiverData } from '../shared/water.ts';
 import { overlays, patches } from '../scenes/ground.ts';
 import { faceDir, GUT, MAP, MAPW, MESH, OVL } from './cube.ts';
 
-let terrain: Terrain | undefined;
-const T = (q: { lo?: HeightGrid; hi?: HeightGrid }) => { terrain ??= new Terrain(undefined, undefined, patches); terrain.lo = q.lo; terrain.hi = q.hi; return terrain; };
+let terrain: Terrain | undefined, rivers: Rivers | undefined;
+const T = (q: { lo?: HeightGrid; hi?: HeightGrid }) => { if (!terrain) { terrain = new Terrain(undefined, undefined, patches); terrain.rivers = rivers; } terrain.lo = q.lo; terrain.hi = q.hi; return terrain; };
 export interface TileReq { face: number; level: number; x: number; y: number; chapter: number; lo?: HeightGrid; hi?: HeightGrid }
 export interface TileRes { /** 地块中心（世界坐标） */ center: V3; /** 相对中心的位置 xyz + 海拔 */ pos: Float32Array; /** 半浮点：法线 u/v 分量、沟脊、水深（负为高出水面） */ a: Uint16Array; /** 材质号、材质权重、植被、起伏 */ b: Uint8Array; minH: number; maxH: number; /** 最高水面海拔，没有水时为 -1e9 */ maxW: number; water: boolean; /** 预乘透明度的道路贴图及其缩小级 */ ov?: Uint8Array[] }
 export interface GridReq { key: string; x0: number; z0: number; dx: number; dz: number; nx: number; nz: number; chapter: number; detail: number; lo?: HeightGrid; hi?: HeightGrid }
@@ -45,13 +46,15 @@ const N = MAPW + 0, H = new Float64Array(N * N), P = new Float64Array(N * N * 3)
 export const tasks: Tasks = {
   /** 解压高程并做好分级缩小，结果整个转交主线程 */
   async 'earth:decode'(b: ArrayBuffer) { const m = mipChain(await decodeHeights(b)); return [m, m.map(g => g.data.buffer as ArrayBuffer)]; },
+  /** 每个 Worker 启动时装一次河道 */
+  'earth:rivers'(q: RiverData) { rivers = new Rivers(q); if (terrain) terrain.rivers = rivers; return [rivers.count]; },
   'earth:tile'(q: TileReq) {
     const t = T(q), size = 2 / 2 ** q.level, u0 = -1 + q.x * size, v0 = -1 + q.y * size, st = size / MAP, step = st * R, cd = faceDir(q.face, u0 + size / 2, v0 + size / 2), sel = t.near(cd, size * .75);
     const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, d: V3 = [0, 0, 0], a = new Uint16Array(N * N * 4), b = new Uint8Array(N * N * 4), det = step * 1.4;
     const c = t.sample(cd, q.chapter, sel, g, det).h, center: V3 = [cd[0] * (R + c), cd[1] * (R + c), cd[2] * (R + c)]; let minH = 1e9, maxH = -1e9, maxW = -1e9, water = false, dry = false;
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
       faceDir(q.face, u0 + (i - 1) * st, v0 + (j - 1) * st, d); g.ridge = g.relief = 0; t.sample(d, q.chapter, sel, g, det); const h = g.h; H[k] = h; P[k * 3] = d[0]; P[k * 3 + 1] = d[1]; P[k * 3 + 2] = d[2];
-      WAT[k] = g.water > -1e8 ? g.water : h < 0 ? 0 : -1e9; if (WAT[k] > h) { water = true; if (WAT[k] > maxW) maxW = WAT[k]; } else dry = true; if (h < minH) minH = h; if (h > maxH) maxH = h;
+      WAT[k] = waterTop(g); if (WAT[k] > h) { water = true; if (WAT[k] > maxW) maxW = WAT[k]; } else dry = true; if (h < minH) minH = h; if (h > maxH) maxH = h;
       a[k * 4 + 2] = half(g.ridge!); b[k * 4] = g.surf; b[k * 4 + 1] = Math.max(0, Math.min(1, g.surfW)) * 255; b[k * 4 + 2] = Math.max(0, Math.min(1, g.veg)) * 255; b[k * 4 + 3] = Math.min(255, Math.sqrt(g.relief!) * 10);
     }
     // 水面向岸里延伸两格，岸线才能由水面和地面的交线决定，而不是锯齿状的格子边

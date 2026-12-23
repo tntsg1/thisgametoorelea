@@ -7,7 +7,7 @@ float gn(vec2 p,float n,float s){vec2 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.
 float fbm(vec2 v,float n,float s,int o){float a=.5,t=0.;for(int i=0;i<o;i++){t+=a*gn(v*n,n,s+float(i));n*=2.;a*=.55;}return t;}
 float wor(vec2 v,float n,float s){vec2 p=v*n,i=floor(p);float d=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=i+vec2(x,y),c=o+h2(mod(o,n)+s);d=min(d,distance(c,p));}return d;}
 out vec4 o;`;
-const make = (r: THREE.WebGLRenderer, size: number, fs: string) => { const t = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 }); const p = new Pass(H + fs, {}); p.run(r, t); p.mat.dispose(); return t.texture; };
+const make = (r: THREE.WebGLRenderer, size: number, fs: string) => { const t = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 }); const p = new Pass(H + fs, {}); p.run(r, t); p.dispose(); return t.texture; };
 /** R、G：两组互不相关的分形噪声；B：带细节的胞格；A：高频分形。均值 0.5。 */
 export const noiseTex = (r: THREE.WebGLRenderer) => make(r, 512, 'void main(){float w=wor(v+.012*vec2(fbm(v,16.,3.,3),fbm(v,16.,9.,3)),12.,5.);o=vec4(.5+fbm(v,4.,1.,7)*.95,.5+fbm(v,4.,21.,7)*.95,clamp(w*.95,0.,1.),.5+fbm(v,24.,41.,5)*.95);}');
 /** 树冠俯视图，周期约 128 米：RG 法线，B 高度（越低越暗），A 每棵树的明暗差别 */

@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { llToDir, R } from '../../src/shared/geo.ts';
+import { decodeHeights, Terrain, waterTop, type GroundX } from '../../src/shared/terrain.ts';
+import { buildRivers, DRY, LOWLAND, Rivers, RV, type RiverSrc } from '../../src/shared/water.ts';
+
+const read = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return decodeHeights(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
+const t = new Terrain(...await Promise.all([read('height_lo'), read('height_hi')]), []), src: RiverSrc[] = JSON.parse(readFileSync('world/rivers.json', 'utf8')), q = buildRivers(src, (a, b) => t.raw(a, b)); t.rivers = new Rivers(q);
+const G = (): GroundX => ({ h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }), at = (lon: number, lat: number, d = 4) => { const g = G(); t.sample(llToDir(lon, lat), 700, [], g, d); return g; };
+
+test('低于海平面的盆地是陆地，里海和死海按自己的水面算', () => {
+  for (const [w, e, s, n, z] of LOWLAND) { let wet = 0, low = 0; for (let i = 0; i < 900; i++) { const g = at(w + (e - w) * (.02 + .96 * ((i * .618034) % 1)), s + (n - s) * (.02 + .96 * ((i * .754877) % 1))); if (g.h < Math.max(0, z)) low++; const lv = waterTop(g); if (lv > -1e8 && g.water < -1e8) { wet++; assert.ok(LOWLAND.some(b => b[4] === lv), `${lv}`); assert.ok(g.h < lv); if (z === DRY) assert.fail(`${w},${s} 不该有水`); } } assert.ok(low > 0, `${w},${s} 应有低于水面的地方`); if (z !== DRY) assert.ok(wet > 0, `${w},${s} 应有水面`); }
+});
+test('登记的方框没有碰到开阔海洋：框边不会把海切成陆地', () => {
+  // 从大洋出发，沿负高程走不到任何一个方框内部
+  const g = t.lo!, neg = (x: number, y: number) => g.data[y * g.w + x] < 0, seen = new Uint8Array(g.w * g.h), st = [Math.floor(g.h / 2) * g.w + Math.floor(g.w * .1)]; seen[st[0]] = 1;
+  while (st.length) { const k = st.pop()!, x = k % g.w, y = (k - x) / g.w; for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = (a + g.w) % g.w, o = b * g.w + c; if (b >= 0 && b < g.h && !seen[o] && neg(c, b)) { seen[o] = 1; st.push(o); } } }
+  const kx = g.w / (g.lon1 - g.lon0), ky = g.h / (g.lat1 - g.lat0);
+  for (const [w, e, s, n, , name] of LOWLAND) { let c = 0; for (let y = Math.ceil((g.lat1 - n) * ky); y < (g.lat1 - s) * ky; y++) for (let x = Math.ceil((w - g.lon0) * kx); x < (e - g.lon0) * kx; x++) if (seen[y * g.w + x]) c++; assert.equal(c, 0, name); }
+});
+test('河道水位顺流基本不升，河道处处有水', () => {
+  // 河道和海岸线一样被扭曲过，所以在垂直于河道的一条线上找水面
+  let hit = 0, tot = 0; const miss: string[] = []; for (let r = 0; r < src.length; r++) for (let i = q.off[r]; i + 1 < q.off[r + 1]; i += 9) { const o = i * 5, a = [0, 1, 2].map(k => q.p[o + k] / R), e = [0, 1, 2].map(k => q.p[o + 5 + k] - q.p[o + k]), l = Math.hypot(...e) || 1, n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l), g = G(); tot++; let ok = false;
+    for (let k = 0; k <= 70 && !ok; k++) for (const s of [k, -k]) { const v = a.map((c, j) => c + n[j] * s * 22 / R), m = Math.hypot(...v); t.sample(v.map(c => c / m), 700, [], g); if (waterTop(g) > g.h) { ok = true; break; } } if (ok) hit++; else miss.push(`${src[r].id}:${i - q.off[r]}`); }
+  assert.ok(hit / tot > .97, `有水的比例 ${hit / tot} ${miss.slice(0, 12)}`);
+  for (let r = 0; r < src.length; r++) { const a = q.p[q.off[r] * 5 + 3], b = q.p[(q.off[r + 1] - 1) * 5 + 3]; assert.ok(b <= a + 1, src[r].id); }
+});
+test('河边地面连续，走 1 米高差不超过 3 米', () => {
+  for (let r = 0; r < src.length; r += 2) { const i = (q.off[r] + q.off[r + 1] >> 1) * 5, a = [q.p[i] / R, q.p[i + 1] / R, q.p[i + 2] / R], e = [q.p[i + 5] - q.p[i], q.p[i + 6] - q.p[i + 1], q.p[i + 7] - q.p[i + 2]], l = Math.hypot(...e), n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l); let p = NaN, m = 0, near = 1e9;
+    for (let k = -2400; k < 2400; k++) { const g = G(); t.sample([a[0] + n[0] * k / R, a[1] + n[1] * k / R, a[2] + n[2] * k / R], 700, [], g); near = Math.min(near, RV.d); if (!Number.isNaN(p)) m = Math.max(m, Math.abs(g.h - p)); p = g.h; } assert.ok(m < 3, `${src[r].id} ${m}`); assert.ok(near < 0, src[r].id); }
+});

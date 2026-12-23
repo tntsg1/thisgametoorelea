@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export interface ArrSpec { internal: number; format: number; type: number; w: number; h?: number; layers: number; levels?: number; filter: 'nearest' | 'linear' | 'trilinear'; repeat?: boolean; aniso?: number; bytes: number; /** 压缩格式：每个 4×4 块的字节数，此时 format、type 不用 */ block?: number }
 export class TexArray {
-  readonly tex: THREE.ExternalTexture; readonly bytes: number; private t: WebGLTexture;
+  readonly tex: THREE.ExternalTexture; readonly bytes: number; readonly t: WebGLTexture;
   constructor(private r: THREE.WebGLRenderer, readonly s: ArrSpec) {
     const gl = r.getContext() as WebGL2RenderingContext, A = gl.TEXTURE_2D_ARRAY, L = s.levels ?? 1; this.t = gl.createTexture()!; r.state.bindTexture(A, this.t as any);
     gl.texStorage3D(A, L, s.internal, s.w, s.h ?? s.w, s.layers); const f = s.filter === 'nearest' ? gl.NEAREST : gl.LINEAR, w = s.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
@@ -14,6 +14,12 @@ export class TexArray {
   putAll(layer: number, data: Uint8Array) { const { s, r } = this, gl = r.getContext() as WebGL2RenderingContext, st = r.state as any; st.bindTexture(gl.TEXTURE_2D_ARRAY, this.t); st.pixelStorei(gl.UNPACK_ALIGNMENT, 1); st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); for (let i = 0, o = 0; i < (s.levels ?? 1); i++) { const w = Math.max(1, s.w >> i), n = Math.ceil(w / 4) ** 2 * s.block!; gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, w, w, 1, s.internal, data.subarray(o, o + n)); o += n; } }
   put(layer: number, data: ArrayBufferView, level = 0) { const { s, r } = this, gl = r.getContext() as WebGL2RenderingContext, st = r.state as any, w = Math.max(1, s.w >> level), h = Math.max(1, (s.h ?? s.w) >> level); st.bindTexture(gl.TEXTURE_2D_ARRAY, this.t); st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); st.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); st.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, s.format, s.type, data as any); }
   mips() { const gl = this.r.getContext() as WebGL2RenderingContext; this.r.state.bindTexture(gl.TEXTURE_2D_ARRAY, this.t as any); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
+  /** 换成层数更多的数组，旧内容在显卡上逐层复制过去，返回新数组并释放旧的 */
+  grown(layers: number): TexArray {
+    const { r, s } = this, gl = r.getContext() as WebGL2RenderingContext, n = new TexArray(r, { ...s, layers }), fb = gl.createFramebuffer(), old = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, n.t as any);
+    for (let l = 0; l < (s.levels ?? 1); l++) for (let i = 0; i < Math.min(s.layers, layers); i++) { gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.t, l, i); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, i, 0, 0, Math.max(1, s.w >> l), Math.max(1, (s.h ?? s.w) >> l)); }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, old); gl.deleteFramebuffer(fb); this.dispose(); return n;
+  }
   dispose() { (this.r.getContext() as WebGL2RenderingContext).deleteTexture(this.t); this.tex.dispose(); }
 }
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
@@ -27,6 +33,8 @@ export class Pass {
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: 'precision highp float;precision highp sampler2DArray;precision highp sampler3D;in vec2 v;\n' + fs, uniforms: u, depthTest: false, depthWrite: false, defines: defines as any, ...opt });
     const m = new THREE.Mesh(tri, this.mat); m.frustumCulled = false; this.scene.add(m); Pass.all.push(this);
   }
+  /** 只用一次的通道用完后释放，也不再参加预编译 */
+  dispose() { this.mat.dispose(); const i = Pass.all.indexOf(this); if (i >= 0) Pass.all.splice(i, 1); }
   run(r: THREE.WebGLRenderer, to: THREE.WebGLRenderTarget | null, layer = 0, level = 0) { r.setRenderTarget(to, layer, level); r.render(this.scene, cam); }
 }
 /** 建一个 2D 渲染目标，默认半浮点、线性、不带深度 */
