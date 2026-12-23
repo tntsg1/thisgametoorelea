@@ -59,7 +59,7 @@ function goods(p: Pen, L: number, seed: number) {
 }
 /** 木桩篱笆：从 a 到 b，隔 gap 处留门 */
 function fenceTo(p: Pen, a: number[], b: number[], h: number, seed: number, gap?: number) {
-  const m = p.f(), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / (p.lod > 2 ? 2.4 : 4))), at = (k: number) => [mix(a[0], b[0], k), mix(a[1], b[1], k)], open = (i: number) => gap !== undefined && Math.abs((i + .5) / n - gap) < .5 / n + .001, g = Array.from({ length: n + 1 }, (_, i) => { const q = at(i / n); return p.h(q[0], q[1]); }), kind = seed % 3, N = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L];
+  const m = p.f(), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / (p.lod > 2 ? 2.4 : p.m.far ? 12 : 4))), at = (k: number) => [mix(a[0], b[0], k), mix(a[1], b[1], k)], open = (i: number) => gap !== undefined && Math.abs((i + .5) / n - gap) < .5 / n + .001, g = Array.from({ length: n + 1 }, (_, i) => { const q = at(i / n); return p.h(q[0], q[1]); }), kind = seed % 3, N = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L];
   m.mat('plain', 'bark', kind ? T.old : T.plank, { seed, wear: .8 }); for (let i = 0; i <= n; i++) { const q = at(i / n); if (p.lod > 2) rod(m, [q[0], g[i] - .3, q[1]], [q[0], g[i] + h + .08, q[1]], .08); if (i < n && !open(i)) { const e = at((i + 1) / n); if (kind === 2 && p.lod > 2) { const k = 5; for (let j = 0; j < k; j++) { const f = at((i + (j + .5) / k) / n), y = mix(g[i], g[i + 1], (j + .5) / k); slat(m, [f[0], y, f[1]], [f[0], y + h - (j * 7 % 3) * .04, f[1]], .2, true, N); } } for (const y of p.lod > 2 ? [.35, .85] : [.7]) slat(m, [q[0], g[i] + h * y, q[1]], [e[0], g[i + 1] + h * y, e[1]], p.lod > 2 ? .055 : .09, false, N); } }
 }
 /** 菜畦：一垄一垄的土和菜。step 是株距；大片田里取一米以上，每株也只画一层 */
