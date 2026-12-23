@@ -7,8 +7,8 @@ import { clamp, noise2, rng, smooth } from '../../../shared/noise.ts';
 import { M, PAL, clip, jit, pick, type Bld, type RGB, type Street } from '../city.ts';
 import { CONC, GRASS, PAINT, TILE, bunker, bx, ell, fill, street, wallLine, type Era } from '../kit.ts';
 import { alliance } from './alliance.ts';
-import { civic, civicAll, inn } from './dawn_civic.ts';
-import { built, gapTo, lively, quarters, streetsOf } from './dawn_plan.ts';
+import { EMB, civic, civicAll, inn } from './dawn_civic.ts';
+import { built, gapTo, lively, mend, parkAt, quarters, streetsOf } from './dawn_plan.ts';
 import { bench, bikes, cart, cistern, goods, life, stall } from '../life.ts';
 import { bollard, fountain, gate, joints, pave, planter, portico, spill, stone, white, yardFloor } from './kit.ts';
 import { bushes, barrow, board, booth, container, crate, flag, glow, jig, lampPost, pile, Pen, rebar, Site, T, tent, trees, truck, walk } from '../north/kit.ts';
@@ -19,20 +19,30 @@ import { RoadCls } from '../site.ts';
 
 const NS: P[] = curve([[60, -8150], [60, -9200], [20, -9800], [60, -10600], [300, -11500], [470, -12200]], 40), EW: P[] = curve([[-1700, -9690], [-1240, -9700], [-700, -9800], [20, -9800], [900, -9760], [1900, -9900], [3000, -10150], [3700, -10190], [4450, -10162]], 40);
 /** 战前的两条公路，穿过城区的这一段 */
-const HWY: P[][] = [curve([[2075, -8760], [2200, -9200], [2096, -9560], [1950, -9900], [2100, -10900], [2260, -11500], [2120, -12110]], 40), curve([[4450, -10162], [3700, -10190], [3000, -10120], [2380, -10050], [1955, -9930]], 40)];
-export const roads: { p: P[]; hw: number; from?: number }[] = [
+const HWY: P[][] = [curve([[2075, -8760], [2200, -9200], [2096, -9560], [1950, -9900], [2100, -10900], [2262, -11500], [2240, -11780], [2206, -12001], [2173, -12129]], 40), curve([[4450, -10162], [3700, -10190], [3000, -10120], [2380, -10050], [1955, -9930]], 40)];
+const EASTWAY: P[] = curve([[3900, -9280], [3955, -9537], [4005, -9730], [4035, -9908], [4060, -10174]], 40);
+export const roads: { p: P[]; hw: number; from?: number; to?: number; /** 没铺面的土路 */ dirt?: boolean; /** 出了城，没有路灯 */ dark?: boolean }[] = [
   { hw: 9, p: NS }, { hw: 9, p: EW },
   { hw: 7, p: curve([[-1700, -10556], [-1350, -10510], [-500, -10580], [60, -10600], [1000, -10700], [2100, -10906], [2330, -10906], [2700, -11020], [3500, -11300]], 40) }, { hw: 7, p: curve([[1000, -8330], [980, -9000], [900, -9760], [1000, -10700], [1200, -12060]], 40) }, { hw: 8, p: HWY[0] },
-  { hw: 6, p: curve([[-486, -8090], [-560, -8420], [-620, -9100], [-700, -9800], [-500, -10580], [-450, -11330]], 40) }, { hw: 6, p: curve([[-1500, -9241], [-1200, -9080], [-620, -9000], [60, -9000], [980, -9000], [2250, -9100], [3100, -9120], [3900, -9280]], 40) },
-  { hw: 12, from: 415, p: curve([[2110, -10919], [1200, -10996], [-600, -11150], [-960, -11187]], 40) }, { hw: 5, from: 411, p: curve([[3240, -8790], [3180, -8960], [3100, -9130]], 30) } ];
+  { hw: 6, p: curve([[-486, -8090], [-560, -8420], [-620, -9100], [-700, -9800], [-500, -10580], [-455, -11150]], 40) }, { hw: 6, p: curve([[-1500, -9241], [-1200, -9080], [-620, -9000], [60, -9000], [980, -9000], [2250, -9100], [3100, -9120], [3900, -9280]], 40) },
+  { hw: 12, from: 415, p: curve([[2110, -10919], [1200, -10996], [-600, -11150], [-960, -11187]], 40) }, { hw: 5, from: 411, p: curve([[3240, -8790], [3180, -8960], [3100, -9130]], 30) },
+  // 城东的竖街：先是土路，公寓盖过来以后铺成街，使馆区三条横街都通到这里；东北那条把工业区南边的横路接到东边国道（推测）
+  { hw: 3, dirt: true, to: 523, p: EASTWAY }, { hw: 6, from: 523, p: EASTWAY }, { hw: 5, p: curve([[3500, -11300], [3590, -11020], [3640, -10600], [3700, -10190]], 40) },
+  // 城边的土路：把出城的几条路头连起来，接上外面的乡道和国道，不留断头（推测）
+  { hw: 3, dirt: true, p: curve([[-1700, -10556], [-1668, -10370], [-1583, -10155], [-1640, -9910], [-1700, -9690], [-1640, -9450], [-1500, -9241], [-1290, -8990], [-1112, -8772]], 30) }, { hw: 3, dirt: true, p: curve([[-486, -8090], [-470, -7980], [-488, -7863]], 30) }, { hw: 5, dark: true, p: curve([[1000, -8330], [1160, -8190], [1420, -8070], [1721, -7936]], 30) }, { hw: 3, dirt: true, p: curve([[470, -12200], [660, -12275], [873, -12306], [1060, -12200], [1200, -12060]], 30) } ];
 const on = (l: P[], i: 0 | 1, v: number) => { const j = 1 - i; for (let k = 0; k < l.length - 1; k++) { const a = l[k], b = l[k + 1]; if ((a[i] - v) * (b[i] - v) <= 0 && a[i] !== b[i]) return a[j] + (b[j] - a[j]) * (v - a[i]) / (b[i] - a[i]); } return l[0][j]; }, nx = (z: number) => on(NS, 1, z), ez = (x: number) => on(EW, 0, x);
 const near2 = (l: P[], x: number, z: number, d: number) => { for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < d) return true; } return false; };
-/** 使馆区的路（397 起）：使馆街和南北两条横街从斜着的大路接进来，一直通到城东；东西两头各一条竖街。 */
-const DIAG = HWY[0], west = (z: number): P => [on(DIAG, 1, z), z];
+/** 使馆区的路（397 起）：使馆街和南北两条横街从斜着的大路接进来，一直通到城东；东西两头各一条竖街。楼是按这些路切出街区以后再盖的 */
+const DIAG = roads[4].p, west = (z: number): P => [on(DIAG, 1, z), z];
 export const QUARTER: { p: P[]; hw: number }[] = [
   { hw: 7, p: curve([west(-9566), [2196, -9572], [2500, -9572], [2806, -9572], [3100, -9606], [3700, -9690], [4300, -9770]], 40) },
   { hw: 6, p: curve([west(-9688), [2196, -9699], [2500, -9699], [2806, -9699], [3100, -9742], [3700, -9850], [4300, -9960]], 40) }, { hw: 6, p: curve([west(-9436), [2196, -9447], [2500, -9447], [2806, -9447], [3100, -9468], [3700, -9518], [4300, -9566]], 40) },
   { hw: 4, p: [[2196, -9699], [2196, -9447]] }, { hw: 4, p: [[2806, -9699], [2806, -9447]] } ];
+const long = (p: P[], k = 30): P[] => { const a = p[0], b = p[1], y = p[p.length - 1], x = p[p.length - 2]; return [[a[0] * (k + 1) - b[0] * k, a[1] * (k + 1) - b[1] * k], ...p.slice(1, -1), [y[0] * (k + 1) - x[0] * k, y[1] * (k + 1) - x[1] * k]]; }; // 端点正好落在大路上，留着它交点会算漏
+/** 按使馆区的路切街坊，中间那块留给使馆街自己排 */
+function quarter(ps: Poly[]): Poly[] {
+  const c: P = [(EMB[0] + EMB[2]) / 2, -9572], mid = (q: Poly) => inside(q.p, c[0], c[1]), [M, N, S0, W, E] = QUARTER; return ps.flatMap(q => !mid(q) ? [q] : split(q, long(N.p), N.hw).flatMap(t => split(t, long(S0.p), S0.hw)).flatMap(t => !mid(t) ? [t] : split(t, long(W.p, .1), W.hw).flatMap(u => split(u, long(E.p, .1), E.hw)).flatMap(u => mid(u) ? [] : split(u, long(M.p), M.hw))));
+}
 /** 老围墙 */
 export const CORE: P[] = [[-240, -9540], [240, -9540], [260, -10090], [-240, -10110]];
 const HALL: P = [-62, -9676], FEAST: P = [-66, -9846], SAVE: P = [112, -9738], SQ: P = [150, -8530], TOWER: P = [150, -8650], TRADE: P = [330, -10380], ARCH: P = [440, -9330];
@@ -62,16 +72,16 @@ export function dawn(ch: number, e: Era) {
   for (const [[x, z], a] of gates) S.put(x, z, a, G + 4, 1, p => gate(p, G, city, ch));
   const C: P = [60, -9850], near = (x: number, z: number) => city ? built(ch, x, z) : Math.hypot((x - C[0]) * (x > C[0] ? .72 : 1.25), z - C[1]) + 330 * noise2(x / 500, z / 500, 33) < 420;
   areas.push({ p: CORE, c: blend(CONC, MC.asphalt, .2) });
-  const live: { p: P[]; hw: number }[] = [...roads.filter(l => ch >= (l.from ?? 0) && (city || l.hw > 8)), ...(ch >= 397 ? QUARTER.flatMap(l => clip(l.p, (x, z) => x > 2900 && !near(x, z), 20).slice(0, 1).map(p => ({ ...l, p }))) : [])]; for (const l of live) streets.push(street(city ? l.p : l.p.filter(q => near(q[0], q[1])), city ? l.hw : 5, RoadCls.New, { lamps: true }));
-  const ways = gapTo(live, bbox(SHUGUANG)), pt: [P, number][] = [[TOWER, 66], [SQ, 84], [TRADE, 78], [ARCH, 95]], lots = civic(ch), busyLot = (x: number, z: number, g: number) => lots.some(q => inR(x, z, q, g)) || pt.some(([q, r]) => Math.hypot(x - q[0], z - q[1]) < r + g), off = (x: number, z: number) => sdPoly(CORE, x, z) < 10 || busyLot(x, z, 0) || ways(x, z) < 7;
+  const emb = ch >= 397, live: typeof roads = [...roads.filter(l => ch >= (l.from ?? 0) && ch < (l.to ?? 1e9) && (city || l.hw > 8)), ...(emb ? QUARTER.map(l => { let k = l.p.length; while (k > 2 && l.p[k - 1][0] > 2900 && !near(...l.p[k - 1])) k--; return { ...l, p: l.p.slice(0, k) }; }) /* 通到城东最后一排房子为止 */ : [])]; for (const l of live) streets.push(street(city ? l.p : l.p.filter(q => near(q[0], q[1])), city ? l.hw : 5, l.dirt ? RoadCls.Dirt : RoadCls.New, { lamps: !l.dirt && !l.dark })); const main = new Set(streets.slice(-live.length).filter((_, i) => !QUARTER.some(q => q.p[0] === live[i].p[0])));
+  const ways = gapTo(live, bbox(SHUGUANG)), pt: [P, number][] = [[TOWER, 74], [SQ, 84], [TRADE, 78], [[TRADE[0] + 76, TRADE[1] + 2], 44], [ARCH, 95]], lots = civic(ch), busyLot = (x: number, z: number, g: number) => lots.some(q => inR(x, z, q, g)) || pt.some(([q, r]) => Math.hypot(x - q[0], z - q[1]) < r + g), off = (x: number, z: number) => sdPoly(CORE, x, z) < 10 || busyLot(x, z, 0) || ways(x, z) < 7;
   /** 小街不穿过老城和单独布置的地块 */
   const carve = (s0: number, mask: (x: number, z: number) => boolean) => { e.streets = [...e.streets.slice(0, s0), ...e.streets.slice(s0).flatMap(t => clip(t.p, mask, 4).filter(p => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) > 12).map(p => ({ ...t, p })))]; };
   if (city) {
-    quarters(ch, e, S, { off, lot: busyLot, core: CORE, roads: live, all: [...roads, ...QUARTER], poly: SHUGUANG }, (p, bs, st, no) => open(S, e, p, bs, st, no));
+    quarters(ch, e, S, { off, lot: busyLot, core: CORE, roads: live, all: roads, cut: emb ? quarter : undefined, poly: SHUGUANG }, (p, bs, st, no) => open(S, e, p, bs, st, no));
     core(ch, e, S, carve); square(ch, S, e); triumph(ch, S, e); trade(ch, S, e);
   } else farm(ch, e, S);
   if (city) civicAll(ch, S, e);
-  alliance(ch, e, S, TOWER, SQ);
+  alliance(ch, e, S, TOWER, SQ); e.pack(); if (city) mend(e, main, (x, z) => sdPoly(CORE, x, z) < 8 || busyLot(x, z, 5) || parkAt(ch, x, z, 4));
   if (city) e.yard = [blend(MC.soil, MC.concrete, .35, .9), blend(MC.concrete, MC.sand, .4, .82), blend(MC.soil, MC.olive, .3, .9), blend(MC.rust, MC.concrete, .65, .75), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.sand, MC.soil, .5, .85)];
   const own = city ? LOTS : [[-240, -10110, 260, -9540]]; life(e, { seed: 1640 + ch, cars: ch >= 401 ? .7 : .35, trees: 1.2, yards: 1, walls: .55, infill: .75, keep: (x, z) => own.some(q => inR(x, z, q)) || city && busyLot(x, z, 0) || gates.some(([q]) => Math.hypot(x - q[0], z - q[1]) < G + 12), busy: (x, z) => { if (city) return lively(ch, x, z); if (!near(x, z)) return 0; const c = Math.hypot(x - 40, z + 9800), n = Math.hypot((x - 60) * 1.6, z + 10400), t = Math.hypot(x - 2560, z + 9560); return clamp(.26 + .8 * (1 - smooth(120, 900, Math.min(c, n))) + .4 * (1 - smooth(100, 500, t))); } });
 }
