@@ -3,12 +3,12 @@
 import type { Ground, Surf, TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { Field, inside, sdPoly, type P } from '../../poly.ts';
-import { AIRBASE, CANAL, CLEAR, CREEK, DAM, DAWN2, DIKE, INDUSTRY, INDUSTRY2, LV, NEWRIVER, OLD, POND, PORT, PORTFILL, QINGSHI, RUNWAY, SITE, SNAKE, T, UNIV, dawnO, dawnR, WELL, XIONGYA, blob, digDepth, hill, inSixin, pathOf, pitCut, wildness, wn } from './plan.ts';
+import { AIRBASE, CANAL, CLEAR, CREEK, DAM, DAWN2, DIKE, INDUSTRY, INDUSTRY2, LOTS, LV, NEWRIVER, OLD, POND, PORT, PORTFILL, QINGSHI, RUNWAY, SITE, SNAKE, T, TS, TSSQ, UNIV, tsD, dawnO, dawnR, WELL, XIONGYA, blob, digDepth, hill, inSixin, pathOf, pitCut, wildness, wn } from './plan.ts';
 import { TR, trib } from './river.ts';
 
 const S = { Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
 /** 改造范围：里面完全用设计地形，向外 3–7 公里过渡到真实山地 */
-export const REGION: P[] = [[-20600, -7600], [-17500, -9600], [-15500, -12700], [-9000, -12300], [-2000, -12100], [5000, -11900], [12000, -11800], [16800, -12100], [17600, -9200], [17000, -5700], [13000, -4400], [11300, -1500], [11200, 2500], [9300, 5500], [7000, 9300], [4600, 11200], [3400, 13000], [4300, 14300], [2300, 16000], [1500, 18200], [1700, 20600], [2700, 22400], [2800, 25200], [1000, 27600], [-1200, 27600], [-2900, 25200], [-2900, 22400], [-1800, 20600], [-1700, 18200], [-2700, 16000], [-4200, 14500], [-3600, 12800], [-4700, 10200], [-8000, 8200], [-13000, 8600], [-18500, 7600], [-22200, 4000], [-22600, -3000]];
+export const REGION: P[] = [[-20600, -7600], [-17500, -9600], [-15500, -12700], [-9000, -12300], [-2000, -12100], [5000, -11900], [12000, -11800], [16800, -12100], [18900, -11300], [19950, -9300], [19900, -6400], [19150, -3600], [19000, -700], [17700, 500], [16300, 300], [16000, -1800], [15600, -3700], [13000, -4400], [11300, -1500], [11200, 2500], [9300, 5500], [7000, 9300], [4600, 11200], [3400, 13000], [4300, 14300], [2300, 16000], [1500, 18200], [1700, 20600], [2700, 22400], [2800, 25200], [1000, 27600], [-1200, 27600], [-2900, 25200], [-2900, 22400], [-1800, 20600], [-1700, 18200], [-2700, 16000], [-4200, 14500], [-3600, 12800], [-4700, 10200], [-8000, 8200], [-13000, 8600], [-18500, 7600], [-22200, 4000], [-22600, -3000]];
 export const BOUNDS: [number, number, number, number] = [-31000, -19500, 25000, 36000];
 
 /** 湖水能到的范围：边线都落在高处，实际岸线由水位和地面相交得到 */
@@ -43,7 +43,7 @@ class Lattice { private d: Float32Array; private w: number; private h: number;
   at(x: number, z: number) { const u = (x - this.x0) / this.s, v = (z - this.z0) / this.s, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, wa = [(1 - a) ** 3 / 6, (3 * a ** 3 - 6 * a * a + 4) / 6, (-3 * a ** 3 + 3 * a * a + 3 * a + 1) / 6, a ** 3 / 6], wb = [(1 - b) ** 3 / 6, (3 * b ** 3 - 6 * b * b + 4) / 6, (-3 * b ** 3 + 3 * b * b + 3 * b + 1) / 6, b ** 3 / 6]; let s = 0; for (let q = 0; q < 4; q++) { let r = 0; for (let p = 0; p < 4; p++) r += wa[p] * this.n(i - 1 + p, j - 1 + q); s += r * wb[q]; } return s; } }
 const smoothBase = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 300, tps), regD = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 220, (x, z) => sdPoly(REGION, x, z)); // 要用平滑插值：过渡带两边能差九百米，双线性的格线会变成笔直的棱
 /** 0 = 真实山地，1 = 设计地形。过渡带宽窄不一：走廊两侧窄，盆地四周宽 */
-const plainW = (x: number, z: number): number => { const d = regD.at(x, z); if (d < -580) return 1; if (d > 7600) return 0; const w = mix(6200, 2500, smooth(9500, 13500, z) * (1 - .35 * smooth(24500, 28000, z))) * mix(1, .62, smooth(-9600, -12400, z)) * (1 + .28 * wn(x, z, 5200, 71)); return 1 - smooth(-300, w, d + 260 * wn(x, z, 1500, 72)); };
+const plainW = (x: number, z: number): number => { const d = regD.at(x, z); if (d < -580) return 1; if (d > 7600) return 0; const w = mix(6200, 2500, smooth(9500, 13500, z) * (1 - .35 * smooth(24500, 28000, z))) * mix(1, .62, smooth(-9600, -12400, z)) * (1 + .28 * wn(x, z, 5200, 71)) * mix(1, .72, smooth(15000, 19500, x)) /* 东边离范围的边近，收窄一点 */; return 1 - smooth(-300, w, d + 260 * wn(x, z, 1500, 72)); };
 const rim = (v: number, a: number, b: number) => smooth(a, a + 900, v) * smooth(b, b - 900, v);
 /** 引擎用的权重：过渡带切出山脊和沟谷，不然四周是一圈光滑的碗壁 */
 export const regionW = (x: number, z: number): number => { let w = plainW(x, z); if (w <= 0 || w >= 1) return w; const e = 4 * w * (1 - w), r = (s: number, k: number) => 1 - Math.sqrt(wn(x, z, s, k) ** 2 + .006) * 2.1 /* 脊顶磨圆，否则是一条刀刃 */; w = clamp(w + e * (.17 * r(2600, 86) + .12 * noise2(x / 900, z / 900, 87) + .06 * noise2(x / 380, z / 380, 88) - .06)); return w * rim(x, BOUNDS[0], BOUNDS[2]) * rim(z, BOUNDS[1], BOUNDS[3]); };
@@ -62,12 +62,21 @@ export const DAM_L = damU.l, damAt = (s: number, t: number): P => [DAM.a[0] + da
 /** 坝下的消力池、尾水渠（坝轴坐标，t 朝下游为正），开关站场坪 */
 const POOL: P[] = [[632, 18], [1044, 18], [1044, 104], [960, 150], [830, 225], [715, 225], [636, 150]], YARD: P[] = ([[1112, 34], [1262, 34], [1262, 182], [1112, 182]] as P[]).map(q => damAt(q[0], -q[1]));
 /** 平整过的场地：多边形、标高、放坡宽度、起始章 */
-const PADS: { p: P[]; h: number; e: number; from: number }[] = [{ p: AIRBASE, h: 478.6, e: 90, from: 0 }, { p: YARD, h: 499.4, e: 60, from: 0 }, { p: blob(SNAKE[0], SNAKE[1], 236, 194, 343), h: 489.5, e: 120, from: 0 }];
+const PADS: { p: P[]; h: number; e: number; from: number }[] = [{ p: AIRBASE, h: 478.6, e: 90, from: 0 }, { p: YARD, h: 499.4, e: 60, from: 0 }, { p: blob(SNAKE[0], SNAKE[1], 236, 194, 343), h: 489.5, e: 120, from: 0 }, /* 车站广场和北坡厂区：战前平整过的台地 */ { p: TSSQ, h: 489.4, e: 42, from: 0 }, { p: LOTS.find(l => l.id === 'beipo')!.p, h: 678.8, e: 75, from: 0 }];
 /** 这里要不要压平小起伏：城镇和营地 0，野地 1 */
-const rough = new Field(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 120, (x, z) => { let k = 1; for (const [p, e] of [[DAWN2, 700], [INDUSTRY, 500], [INDUSTRY2, 350], [AIRBASE, 500], [QINGSHI, 450]] as [P[], number][]) k = Math.min(k, mix(p === QINGSHI ? .4 : p === DAWN2 ? .22 : .06, 1, smooth(-60, e, sdPoly(p, x, z)))); const c = sdPoly(OLD, x, z); k = Math.min(k, mix(.7, 1, smooth(-100, 900, c))); k = Math.min(k, .14 + .86 * smooth(-150, 900, basinD.at(x, z))); return Math.max(k, .05); });
+const rough = new Field(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 120, (x, z) => { let k = 1; for (const [p, e] of [[DAWN2, 700], [INDUSTRY, 500], [INDUSTRY2, 350], [AIRBASE, 500], [QINGSHI, 450], [TS, 420]] as [P[], number][]) k = Math.min(k, mix(p === QINGSHI || p === TS ? .4 : p === DAWN2 ? .22 : .06, 1, smooth(-60, e, sdPoly(p, x, z)))); const c = sdPoly(OLD, x, z); k = Math.min(k, mix(.7, 1, smooth(-100, 900, c))); k = Math.min(k, .14 + .86 * smooth(-150, 900, basinD.at(x, z))); return Math.max(k, .05); });
 const segD = (x: number, z: number, a: P, b: P) => { const s = b[0] - a[0], t = b[1] - a[1], k = clamp(((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t)); return Math.hypot(x - a[0] - s * k, z - a[1] - t * k); };
 /** 坝肩的山梁：两头接到高地，湖水绕不过去（推测） */
 const KNOLL: { a: P; b: P; h: number; r: number }[] = [{ a: damAt(-70, 0), b: damAt(-230, -30), h: 529, r: 170 }, { a: damAt(DAM_L + 90, 0), b: [-9950, -5060], h: 534, r: 210 }];
+/** 松林峪两道山梁：梁顶起伏，坡上一条条冲沟把山坡切成山嘴。SQ 记下这一点靠不靠梁顶、在不在沟里，铺地面和长草木用 */
+const SQ = { crest: 0, gully: 0 };
+function songlin(x: number, z: number): number {
+  const w = wn(x, z, 900, 96) * 90 + noise2(x / 330, 3, 99) * 46, f = 1 - smooth(3300, 5100, Math.abs(x - 200)); let h = 0; SQ.crest = SQ.gully = 0; if (f <= 0) return 0;
+  const gap = (c: number, s: number, k: number) => 1 - Math.exp(-(((x - c) / s) ** 2)) * k, n = z < 14000, g = n ? gap(1840, 300, .9) * gap(-2420, 260, .95) : gap(-1080, 290, .92), u = z + w - (n ? 12960 : 15040), a = Math.abs(u), S = n ? 300 : 325, r = Math.exp(-((u / S) ** 2)), top = .86 + .42 * wn(x, z, 700, n ? 97 : 98) + .3 * noise2(x / 250, n ? 1 : 2, 100);
+  // 冲沟：从梁顶下面起头，越往下越深，到坡脚散开；大沟之间还有小沟
+  const bend = 150 * noise2(z / 330, x / 900, 103) + 46 * noise2(z / 120, x / 260, 110), q = Math.abs(noise2((x + bend) / 205, u > 0 ? 4 : 7, n ? 104 : 105) + .22 * noise2((x + bend) / 90, z / 300, 111)), q2 = Math.abs(noise2((x + bend * .7 + 24 * noise2(z / 80, 1, 106)) / 74, z / 380, 107)), A = smooth(10, 250, a) * (1 - smooth(440, 780, a)), G = 1 - smooth(0, .34, q), G2 = 1 - smooth(0, .26, q2);
+  h = f * g * ((n ? 88 : 98) * r * top + A * (16 - 46 * G * G * (3 - 2 * G) * .85 - 9 * G2 * (1 - G * .7) + 3 * noise2(x / 74, z / 74, 112))); SQ.crest = f * g * smooth(.72, .97, r); SQ.gully = f * g * A * Math.max(smooth(.62, 1, G), smooth(.6, 1, G2) * .6); return h - f * 14 * Math.exp(-(((z + w - 14020) / 260) ** 2));
+}
 /** 不随章节变化的地面，不含河道、土堤和铸造井 */
 export function base(x: number, z: number): number {
   const k = rough.at(x, z), sm = smoothBase.at(x, z), up = smooth(560, 760, sm); let h = sm + hill(x + 170 * wn(x, z, 620, 91), z + 170 * wn(x, z, 620, 92)) * (1 + .3 * noise2(x / 170, z / 170, 93));
@@ -76,7 +85,7 @@ export function base(x: number, z: number): number {
   if (x < -7400 && x > -10600 && z < -2700 && z > -5700) for (const q of KNOLL) { const d = segD(x, z, q.a, q.b) + 40 * wn(x, z, 260, 104); if (d < q.r * 3) h += Math.max(0, q.h + 5 * wn(x, z, 300, 105) - h) * Math.exp(-((Math.max(0, d) / q.r) ** 2)); }
   if (x < -4800 && x > -5850 && z > 380 && z < 1240) h -= 4.4 * (1 - smooth(.6, 1.24, Math.hypot((x + 5330) / 350, (z - 790) / 270) + .24 * noise2(x / 120, z / 120, 91) + .1 * noise2(x / 42, z / 42, 92))); // 别墅区低洼，只有南边入口露在水面上（334）
   // 松林峪：东西向的坡谷夹在两道高地之间，北边、南边各有一个豁口走公路和铁路（310–327）
-  if (z > 11900 && z < 16400 && Math.abs(x) < 5200) { const w = wn(x, z, 900, 96) * 90, gn = 1 - Math.exp(-(((x - 1840) / 300) ** 2)) * .9, gw = 1 - Math.exp(-(((x + 2420) / 260) ** 2)) * .95, gs = 1 - Math.exp(-(((x + 1080) / 290) ** 2)) * .92, r = (c: number, s: number) => Math.exp(-(((z + w - c) / s) ** 2)); const f = 1 - smooth(3300, 5100, Math.abs(x - 200)); h += f * 62 * r(12960, 330) * gn * gw * (.8 + .5 * wn(x, z, 700, 97)) + f * 74 * r(15040, 360) * gs * (.8 + .5 * wn(x, z, 800, 98)) - f * 14 * r(14020, 260); }
+  if (z > 11900 && z < 16400 && Math.abs(x) < 5200) h += songlin(x, z);
   h += k * (noise2(x / 1900, z / 1900, 73) * (17 + 30 * up) + noise2(x / 640, z / 640, 74) * (8 + 14 * up)) + (.35 + .65 * k) * (noise2(x / 210, z / 210, 75) * (1.3 + 5 * up * k) + noise2(x / 70, z / 70, 76) * (.35 + 1.4 * up * k)); return h;
 }
 /** 小河的水面比谷底低一米多，只降不升 */
@@ -118,14 +127,17 @@ export function ground(x: number, z: number, ch: number, g: Ground): void {
   // 天水支流：和引擎画的河接在一起
   if (z < -6200 && trib(x, z)) { const d = TR.d + 26 * wn(x, z, 420, 83), lv = TR.lv; if (d < 1500) { if (d < 0) { h = lv - .4 - Math.min(9, -d / 13); g.surf = S.Mud; g.surfW = 1; g.veg = 0; g.water = lv; } else { const port = 1 - smooth(200, 680, Math.abs(x - PORT[0])); h = TR.north ? Math.min(Math.max(h, lv + .5), mix(lv + .6, h, smooth(0, 520 + 200 * wn(x, z, 900, 84), d))) : Math.min(h, mix(lv + .7, h, smooth(8 * port, mix(150 + 90 * wn(x, z, 700, 85), 40, port), d))); h = Math.max(h, lv + Math.min(.6, d * .05)); if (d < 3) g.water = lv; if (d < 40) { g.surf = d < 22 ? S.Gravel : S.Grass; g.surfW = 1 - smooth(20, 40, d); g.veg *= smooth(8, 50, d); } } } }
   if (ch >= T.boom && Math.abs(x - PORT[0]) < 280 && z > PORT[1] - 60 && z < PORT[1] + 290) { const d = sdPoly(PORTFILL, x, z), D = 62 + 26 * noise2(x / 70, z / 70, 355); if (d < D) { const k = smooth(0, D, Math.max(0, z < PORT[1] + 24 ? d * 16 : d)); if (k < 1) { h = mix(463.6, h, k); if (d < 1.5) { g.water = -Infinity; const o = Math.max(Math.abs(x - PORT[0]) - 134, z - PORT[1] - 112) + 7 * noise2(x / 18, z / 18, 356); g.surf = S.Gravel; g.surfW = 1 - smooth(-4, 9, o); /* 碎石只铺在围网里，外面是土坡 */ } else if (h > g.water && g.water > -1e8 && h > g.water + .3) g.water = -Infinity; } } } // 河港填岸
-  if (z > 200 && z < 4600 && x > -2600 && x < 6400 || z > 23150 && z < 23260 && x > 170 && x < 330) { const d = pitCut(x, z); if (d > 0) { h -= d; g.veg = 0; } } // 地下车库坡道、地铁口、学校的地下避难设施
+  if (z > 200 && z < 4600 && x > -2600 && x < 6400 || z > 23150 && z < 23260 && x > 170 && x < 330 || x > 17480 && x < 17740 && z > -1700 && z < -1480) { const d = pitCut(x, z); if (d > 0) { h -= d; g.veg = 0; } } // 地下车库坡道、地铁口、学校的地下避难设施
   g.h = h;
+  // 松林峪：梁顶是草和矮灌木，沟里露着石头，松林长在坡下（311）
+  if (z > 11900 && z < 16400 && Math.abs(x) < 5200) { songlin(x, z); const c = SQ.crest * (.75 + .5 * noise2(x / 60, z / 60, 108)), k = SQ.gully * (.7 + .8 * noise2(x / 34, z / 34, 109)); if (c > .08) { g.veg = Math.min(g.veg, 1 - .8 * Math.min(1, c)); if (g.surfW < .5) { g.surf = S.DryGrass; g.surfW = Math.min(.8, c); } } if (k > .42 && g.surfW < .6 && h > g.water + 1) { g.surf = S.Rock; g.surfW = Math.min(.85, (k - .42) * 2.4); g.veg = Math.min(g.veg, .75); } }
   // 场地清出来的空地
   for (const q of CLEAR) if (ch >= q.from && ch < q.to && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) { const d = sdPoly(q.p, x, z); if (d < q.e) { g.veg = Math.min(g.veg, mix(q.v, 1, smooth(0, q.e, d))); } }
   if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z) - 20, dawnO(x, z, 190) - dawnR(ch) - 150 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k));
     // 露土的只有街坊周围和被车碾过的地方，外圈砍掉树以后是草和树桩
     if (g.surfW < .5 && ch < T.big) { const e = Math.max(d, dawnO(x, z, 60) - dawnR(ch) + 70 * wn(x, z, 150, 107) + 30 * wn(x, z, 46, 108)), w = .62 * (1 - smooth(-90, 50, e)) * (.7 + .5 * wn(x, z, 70, 109)); if (w > .05) { g.surf = S.Dirt; g.surfW = Math.min(.7, w); } } } }
   // 街区里长多少草木
+  if (g.surfW < .5 && x > 14500 && z < -3300 && z > -10000 && tsD(x, z) < 250) g.veg = Math.min(g.veg, .25 + .75 * wildness(x, z));
   if (g.surfW < .5 && x > -6700 && x < 9600 && z > -3500 && z < 3900) g.veg = Math.min(g.veg, .25 + .75 * wildness(x, z));
 }
 export function groundY(x: number, z: number, ch = 630): number { ground(x, z, ch, tmp); return tmp.h; }
