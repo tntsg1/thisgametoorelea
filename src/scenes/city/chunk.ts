@@ -1,5 +1,5 @@
 // 分块生成（Worker）。七级边长，每级分成 2×2；细节分五档：-1 只用实例方块、0 远景（巨楼用网格，矮楼用方块）、1 中景、2 近景、3 街道。每级都从同一份建筑记录出发。
-import type { Tasks } from '../../../contracts/world.ts';
+import type { LampSet, Tasks } from '../../../contracts/world.ts';
 import { M, type Bld } from './city.ts';
 import { BoxSet, boxy, type Boxes } from './boxes.ts';
 import { Mesh, buffers, type Geo, type Shell } from './mesh.ts';
@@ -10,11 +10,12 @@ import { bbox, hitBox, type Box } from './poly.ts';
 import { sweep } from './mem.ts';
 import { Recs, blank } from './recs.ts';
 import { town } from './town.ts';
+import { lightSet } from './lights.ts';
 
 export const SIZE = [16384, 8192, 4096, 2048, 1024, 512, 256], LOD = [-1, 0, 0, 1, 1, 2, 3];
 export interface ChunkReq { /** 场地 id，不写是清泉市 */ site?: string; lv: number; i: number; j: number; ch: number }
 /** 投影用的外轮廓：细节 1 单独生成；细节 0 借用主网格里楼的那一段（cast 为索引数）；细节 2、3 直接用主网格 */
-export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; sh?: Shell; box?: Boxes; /** 方块的 [高度, 实例数]，矩阵交给显卡后还要用 */ cutBox?: [number, number][]; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 细节 0：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; /** 最远一级：矮楼夜里的窗光，x、y、z、强度 */ lamps?: Float32Array; n: number; ms: number }
+export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; sh?: Shell; box?: Boxes; /** 方块的 [高度, 实例数]，矩阵交给显卡后还要用 */ cutBox?: [number, number][]; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 细节 0：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; /** 最远一级：矮楼夜里的窗光，x、y、z、强度 */ lamps?: Float32Array; /** 会照亮周围的灯，见 lights.ts */ lights?: LampSet; n: number; ms: number }
 
 /** 楼脚标高：取四角和中心的最低处，墙体再向下埋 2.5 米 */
 type Y = (x: number, z: number) => number;
@@ -46,17 +47,17 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
   if (box8) for (let k = 0; k < box8.mat.length; k += 16) { const M4 = box8.mat, x = M4[k + 12], z = M4[k + 14], y = M4[k + 13] + M4[k + 5]; if (y > top) top = y; r = Math.max(r, x * x + z * z + Math.max(y * y, M4[k + 13] ** 2)); }
   r = Math.sqrt(r); const oc: number[] = []; if (lv > 0) for (const q of bs) { const k = q.m === M.Mega || q.m === M.Tower && q.h > 150 ? kindOf(q) : -1, H = q.h * (q.keep < 1 ? q.keep * .6 : 1); if (q.fallen || q.lean > .01 || H < 24 || q.m === M.Frame || q.m === M.Custom || q.m === M.Rubble || q.m === M.Chimney || k === 1 || k === 2 || k === 4 || k === 5) continue; oc.push(q.x, q.z, Math.min(q.a, q.b) * (k < 0 ? .94 : .6), footY(q) + H * (k < 0 ? .96 : .72)); }
   // 一个网格交出成品就归还它的工作页，再做下一个
-  const ni = m.ni, geo = ni ? m.done() : undefined; m.free(); const leaf = lf?.ni ? lf.done() : undefined; lf?.free(); const out = sh?.ni ? sh.outline() : undefined; sh?.free(); tall.free();
-  return { y: cy, geo, leaf, sh: out, box: box8, cast: cast ?? ni, r: r + 1, top, at: [...at], cut, occ: oc.length ? new Float32Array(oc) : undefined, lamps: la.length ? new Float32Array(la) : undefined, n: lv < 0 ? count : lv ? bs.length : tall.n, ms: performance.now() - t0 };
+  const ni = m.ni, geo = ni ? m.done() : undefined, lights = lv > 0 ? lightSet(m.lamps, bs, footY, cx, cy, cz, lv === 1 ? [...cs.flatMap(c => T.streets(c, b)), ...T.mainRoads(b), ...eras.flatMap(e => e.streets)].filter(s => live(s as never) && hitBox(bbox(s.p), b, s.hw)) : [], here, groundY) : undefined; m.free(); const leaf = lf?.ni ? lf.done() : undefined; lf?.free(); const out = sh?.ni ? sh.outline() : undefined; sh?.free(); tall.free();
+  return { y: cy, geo, leaf, sh: out, box: box8, cast: cast ?? ni, r: r + 1, top, at: [...at], cut, occ: oc.length ? new Float32Array(oc) : undefined, lamps: la.length ? new Float32Array(la) : undefined, lights, n: lv < 0 ? count : lv ? bs.length : tall.n, ms: performance.now() - t0 };
 }
 
 export const cityTasks: Tasks = {
-  'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : []), ...(r.sh ? buffers(r.sh) : []), ...(r.box ? buffers(r.box) : []), ...(r.occ ? [r.occ.buffer as ArrayBuffer] : []), ...(r.lamps ? [r.lamps.buffer as ArrayBuffer] : [])]]; },
+  'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : []), ...(r.sh ? buffers(r.sh) : []), ...(r.box ? buffers(r.box) : []), ...(r.occ ? [r.occ.buffer as ArrayBuffer] : []), ...(r.lamps ? [r.lamps.buffer as ArrayBuffer] : []), ...(r.lights ? [r.lights.p.buffer, r.lights.c.buffer, r.lights.o.buffer] as ArrayBuffer[] : [])]]; },
   /** 解码并缩放一张贴图；叶片拼成枝叶簇 */
   async 'scenes:tex'({ buf, cut, size }: { buf: ArrayBuffer; cut: string; size: number }) {
     const im = await createImageBitmap(new Blob([buf])), cv = new OffscreenCanvas(size, size), g = cv.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; if (!cut) g.drawImage(im, 0, 0, size, size);
     else if (cut === 'foliage') { let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 46; k++) { const c = Math.floor(r() * 9), w = im.width / 9.6; g.save(); g.translate(size * (.5 + (r() - .5) * .55), size); g.rotate((r() - .5) * .95); const h = size * (.5 + r() * .5); g.drawImage(im, im.width * .025 + c * w * 1.03, 0, w, im.height * .92, -size * .035, -h, size * .07, h); g.restore(); } }
-    else { let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647, cols = 3, rows = cut === 'leaf_a' ? 3 : 2, cw = im.width / cols, chh = im.height / rows; for (let k = 0; k < 120; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * size * .40, w = size * (.13 + r() * .06); g.save(); g.translate(size / 2 + Math.cos(a) * q, size / 2 + Math.sin(a) * q); g.rotate(a + 1.57 + (r() - .5) * 1.6); g.filter = `brightness(${(.62 + .5 * k / 120).toFixed(2)})`; g.drawImage(im, Math.floor(r() * cols) * cw, Math.floor(r() * rows) * chh, cw, chh, -w / 2, -w / 2, w, w * chh / cw); g.restore(); } }
+    else { let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647, cols = 3, rows = cut === 'leaf_a' ? 3 : 2, cw = im.width / cols, chh = im.height / rows; /* 先定十来根小枝的位置，叶子围着小枝长，边缘才有疏密 */ const tw = Array.from({ length: 15 }, () => { const a = r() * 6.283, q = Math.sqrt(r()) * size * .33; return [Math.cos(a) * q, Math.sin(a) * q]; }), N = 270; for (let k = 0; k < N; k++) { const t = tw[k % 15], b = r() * 6.283, e = Math.sqrt(r()) * size * .125, X = t[0] + Math.cos(b) * e, Y = t[1] + Math.sin(b) * e, a = Math.atan2(Y, X), w = size * (.082 + r() * .042); g.save(); g.translate(size / 2 + X, size / 2 + Y); g.rotate(a + 1.57 + (r() - .5) * 1.6); g.filter = `brightness(${(.62 + .5 * k / N).toFixed(2)})`; g.drawImage(im, Math.floor(r() * cols) * cw, Math.floor(r() * rows) * chh, cw, chh, -w / 2, -w / 2, w, w * chh / cw); g.restore(); } }
     const px = new Uint8Array(g.getImageData(0, 0, size, size).data.buffer); let avg: number[] | undefined;
     if (cut) { const s = [0, 0, 0]; let n = 0; for (let k = 0; k < px.length; k += 4) if (px[k + 3] > 128) { n++; for (let c = 0; c < 3; c++) s[c] += px[k + c]; } for (let c = 0; c < 3; c++) s[c] /= n; for (let k = 0; k < px.length; k += 4) if (px[k + 3] < 40) for (let c = 0; c < 3; c++) px[k + c] = s[c]; avg = s.map(v => (v / 255) ** 2.2); }
     im.close(); return [{ px, avg }, [px.buffer as ArrayBuffer]];
