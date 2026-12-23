@@ -3,6 +3,8 @@
 // @ts-expect-error 这个文件没有类型说明
 import earcut from 'three/src/extras/lib/earcut.js';
 import { clamp, noise3, rng } from '../../shared/noise.ts';
+import type { Shape } from './sdf.ts';
+import { thin } from './thin.ts';
 
 export type V3 = [number, number, number];
 /** 轮廓点；第三个数是棱边标记，由 path() 生成 */ export type P2 = [x: number, y: number, e?: number];
@@ -98,14 +100,16 @@ class Buf {
   t(a: number, b: number, c: number) { if (this.ni + 3 > this.i.length) { const q = new Uint32Array(this.i.length * 2); q.set(this.i); this.i = q; } this.i[this.ni++] = a; this.i[this.ni++] = b; this.i[this.ni++] = c; }
 }
 /** 送回主线程的一块：node 是可动部件名，mat 是材质名 */
-export interface Chunk { node: string; mat: string; pos: Float32Array; nor: Int16Array; col: Uint16Array; aux: Uint8Array; idx: Uint32Array }
+export interface Chunk { node: string; /** 与这块完全相同的其他可动部件，和它一次画完 */ also?: string[]; mat: string; pos: Float32Array; nor: Int16Array; col: Uint16Array; aux: Uint8Array; idx: Uint32Array }
 export interface Built { chunks: Chunk[]; pivots: Record<string, V3>; tris: number; /** 喷字贴到表面后的位置和朝向 */ marks?: { at: V3; n: V3 }[] }
 type Plane = 'x' | 'y' | 'z';
 export type Surf = (u: number, v: number) => V3;
 
 export class B {
   private bufs = new Map<string, Buf>(); private b!: Buf; private T: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; private N: number[] = this.T; private fl = false; private node = ''; private mt = 'body'; readonly pivots: Record<string, V3> = {};
-  /** 线性颜色乘数、第二色比例、积灰、棱边露底的倍数 */ col: V3 = [1, 1, 1]; second = 0; dirt = 0; edge = 1; /** 圆柱、圆角的缺省分段 */ seg = 40; rnd: () => number;
+  /** 线性颜色乘数、第二色比例、积灰、棱边露底的倍数 */ col: V3 = [1, 1, 1]; second = 0; dirt = 0; edge = 1; /** 圆柱、圆角的缺省分段 */ seg = 40; /** 看得见的最小尺寸（米）。大于 0 时，比它小的倒角不做，圆的分段按弦高误差取，小螺栓简化；大型舰船和载具用它控制面数 */ tol = 0; /** 毛发疏密；小于 1 时每根只用一片三角 */ fuzz = 1; rnd: () => number;
+  /** 半径 r 的圆需要几段；want 是上限 */ segs(r: number, want: number) { return this.tol > 0 ? Math.min(want, Math.max(6, Math.ceil(Math.PI / Math.acos(Math.max(.3, 1 - this.tol * .5 / Math.max(r, 1e-9)))))) : want; }
+  /** 去掉轮廓上偏离直线不到 tol 的点 */ private slim(p: P2[], closed = true): P2[] { if (this.tol <= 0 || p.length < 5) return p; const e = this.tol * .5, keep = new Uint8Array(p.length), go = (a: number, z: number) => { if (z - a < 2) return; const A = p[a], Z = p[z % p.length], dx = Z[0] - A[0], dy = Z[1] - A[1], l = Math.hypot(dx, dy) || 1e-12; let m = 0, q = -1; for (let i = a + 1; i < z; i++) { const d = l < 1e-9 ? Math.hypot(p[i][0] - A[0], p[i][1] - A[1]) : Math.abs((p[i][0] - A[0]) * dy - (p[i][1] - A[1]) * dx) / l; if (d > m) { m = d; q = i; } } if (m > e) { keep[q] = 1; go(a, q); go(q, z); } }; keep[0] = 1; if (closed) { let q = 0, m = -1; for (let i = 1; i < p.length; i++) { const d = Math.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]); if (d > m) { m = d; q = i; } } keep[q] = 1; go(0, q); go(q, p.length); } else { keep[p.length - 1] = 1; go(0, p.length - 1); } const o = p.filter((_, i) => keep[i]); return o.length >= (closed ? 3 : 2) ? o : p; }
   constructor(seed: string | number = 1) { this.rnd = rng(seed); this.sel(); }
   private sel() { const k = this.node + '|' + this.mt; let b = this.bufs.get(k); if (!b) this.bufs.set(k, b = new Buf()); this.b = b; }
   /** 换材质；shade 是明暗倍数或线性颜色 */
@@ -140,6 +144,7 @@ export class B {
   // ───────── 实体 ─────────
   /** 任意多面体加圆角棱。面从外面看逆时针；凹面会自动三角化 */
   solid(faces: V3[][], bevel = 0, wear = bevel * 2.2) {
+    if (bevel < this.tol) bevel = 0;
     let R = 0; const V: V3[] = []; for (const f of faces) for (const p of f) R = Math.max(R, dist(p, faces[0][0])); const eps = R * 2e-5 + 1e-8, id = (p: V3) => { for (let i = 0; i < V.length; i++) if (Math.abs(V[i][0] - p[0]) < eps && Math.abs(V[i][1] - p[1]) < eps && Math.abs(V[i][2] - p[2]) < eps) return i; V.push(p); return V.length - 1; };
     const F = faces.map(f => f.map(id).filter((v, i, a) => v !== a[(i + 1) % a.length])).filter(f => f.length > 2), nn = F.map(f => nrm(f.map(i => V[i]))), E = new Map<number, [number, number]>(); F.forEach((f, fi) => f.forEach((v, k) => E.set(v * 65536 + f[(k + 1) % f.length], [fi, k])));
     const cap = (r: number[], n: V3) => { const pts = r.map(i => this.lp(i)); let bad = false; for (let i = 0; i < pts.length && !bad; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], c = pts[(i + 2) % pts.length]; if (dot(cross(sub(b, a), sub(c, b)), n) < -1e-12) bad = true; } if (!bad) { for (let i = 1; i < r.length - 1; i++) this.tri(r[0], r[i], r[i + 1]); return; } const [u, v] = frame(n); for (const t of ears([pts.map(p => [dot(u, p), dot(v, p)])])) this.tri(r[t[0]], r[t[1]], r[t[2]]); };
@@ -160,7 +165,8 @@ export class B {
   /** 轮廓拉伸。plane 是拉伸方向：z 时轮廓为 (x, y)；x 时轮廓为 (z, y)；y 时轮廓为 (x, z)。b 是两端倒角半径 */
   prism(out: P2[], z0: number, z1: number, o: { b?: number; holes?: P2[][]; plane?: Plane; wear?: number } = {}) {
     if (o.plane && o.plane !== 'z') { this.mx(o.plane === 'x' ? [0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0] : [1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0], () => this.prism(out, z0, z1, { ...o, plane: 'z' })); return this; } if (z1 < z0) [z0, z1] = [z1, z0];
-    const b = Math.min(o.b ?? 0, (z1 - z0) * .45), w = o.wear ?? b * 2, C = [out, ...(o.holes ?? [])].map((c, i) => (area(c) > 0) === (i === 0) ? c : [...c].reverse()), caps: [number[], P2[]][][] = [[], []];
+    if (this.tol > 0) { out = this.slim(out); if (o.holes) o = { ...o, holes: o.holes.map(h => this.slim(h)) }; }
+    const b = (o.b ?? 0) < this.tol ? 0 : Math.min(o.b ?? 0, (z1 - z0) * .45), w = o.wear ?? b * 2, C = [out, ...(o.holes ?? [])].map((c, i) => (area(c) > 0) === (i === 0) ? c : [...c].reverse()), caps: [number[], P2[]][][] = [[], []];
     for (const c of C) {
       const n = c.length, sn = c.map((p, i) => { const q = c[(i + 1) % n], x = q[0] - p[0], y = q[1] - p[1], l = Math.hypot(x, y) || 1; return [y / l, -x / l] as P2; }), rows: [d: number, z: number, t: number, e: number][] = b > 0 ? [[b, z0, -1, .55], [b * .293, z0 + b * .293, -.5, 1], [0, z0 + b, 0, .55], ...(z1 - z0 > (b + w) * 2.2 ? [[0, z0 + b + w, 0, 0], [0, z1 - b - w, 0, 0]] as [number, number, number, number][] : []), [0, z1 - b, 0, .55], [b * .293, z1 - b * .293, .5, 1], [b, z1, 1, .55]] : [[0, z0, 0, 0], [0, z1, 0, 0]], R = rows.map(r => r[0] ? inset(c, r[0]) : c);
       // 每个轮廓点：相邻两段夹角小就共用法线，否则各用各的
@@ -174,7 +180,7 @@ export class B {
   /** 旋转体：轮廓 [半径, 高度, 圆角?]，绕 dir 旋转，底在 at。首尾半径为 0 就封口；loop 为真时轮廓闭合（空心环） */
   lathe(p: (readonly number[])[], o: { at?: V3; dir?: V3; r?: number; seg?: number; loop?: boolean; arc?: [number, number]; wear?: number } = {}) {
     this.aim(o.at ?? [0, 0, 0], o.dir ?? [0, 1, 0], () => {
-      let q = path(p, o.r ?? 0, !!o.loop, o.wear); const cl2 = o.loop ? q : [...q, [0, q[q.length - 1][1]] as P2, [0, q[0][1]] as P2]; if (area(cl2) < 0) q = q.reverse(); const m = q.length, k = o.loop ? m : m - 1, sg = o.seg ?? this.seg, [a0, a1] = o.arc ?? [0, TAU], sn = Array.from({ length: k }, (_, i) => { const a = q[i], b = q[(i + 1) % m], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [y / l, -x / l]; });
+      let q = this.slim(path(p, o.r ?? 0, !!o.loop, o.wear), !!o.loop); const cl2 = o.loop ? q : [...q, [0, q[q.length - 1][1]] as P2, [0, q[0][1]] as P2]; if (area(cl2) < 0) q = q.reverse(); const m = q.length, k = o.loop ? m : m - 1, [a0, a1] = o.arc ?? [0, TAU], sg = Math.max(2, Math.ceil(this.segs(Math.max(...q.map(v => v[0])), o.seg ?? this.seg) * Math.min(1, this.tol > 0 ? Math.abs(a1 - a0) / TAU : 1))), sn = Array.from({ length: k }, (_, i) => { const a = q[i], b = q[(i + 1) % m], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [y / l, -x / l]; });
       for (let i = 0; i < k; i++) { const a = q[i], b = q[(i + 1) % m], s = sn[i], pv = i ? sn[i - 1] : o.loop ? sn[k - 1] : s, nx = i < k - 1 ? sn[i + 1] : o.loop ? sn[0] : s, mixN = (u: number[], v: number[]) => { if (u[0] * v[0] + u[1] * v[1] < .8) return v; const x = u[0] + v[0], y = u[1] + v[1], l = Math.hypot(x, y); return [x / l, y / l]; }, na = mixN(pv, s), nb = mixN(nx, s); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9) continue; let p0 = -1, p1 = -1; for (let j = 0; j <= sg; j++) { const t = a0 + (a1 - a0) * j / sg, c = Math.cos(t), d = Math.sin(t), q0 = this.vert([a[0] * c, a[0] * d, a[1]], [na[0] * c, na[0] * d, na[1]], a[2]), q1 = this.vert([b[0] * c, b[0] * d, b[1]], [nb[0] * c, nb[0] * d, nb[1]], b[2]); if (j) { if (a[0] > 1e-9) this.tri(p0, q0, q1); if (b[0] > 1e-9) this.tri(p0, q1, p1); } p0 = q0; p1 = q1; } }
     });
     return this;
@@ -188,19 +194,22 @@ export class B {
   ball(c: V3, r: number | V3, seg = 28) { const k: V3 = typeof r === 'number' ? [r, r, r] : r; this.at(c, 0, () => { const p: number[][] = []; for (let i = 0; i <= seg / 2; i++) { const a = -Math.PI / 2 + Math.PI * i / (seg / 2); p.push([i === 0 || i === seg / 2 ? 0 : Math.cos(a), Math.sin(a)]); } this.lathe(p, { seg }); }, k); return this; }
   /** 沿曲线的管子。r 可随 t 变化；sec 给出自定义截面（单位圆比例）；smooth 时把点当控制点 */
   tube(pts: V3[], r: number | ((t: number) => number), o: { seg?: number; n?: number; smooth?: boolean; closed?: boolean; sec?: P2[]; up?: V3; round?: boolean; dirt?: number } = {}) {
-    const P = o.smooth === false ? pts : curve(pts, o.n ?? Math.max(8, (pts.length - 1) * 8), o.closed), n = P.length, sec = o.sec ?? circle(1, o.seg ?? 12), m = sec.length, rf = typeof r === 'number' ? () => r : r; let u: V3 | undefined; const rows: number[][] = [];
+    const P = this.lean(o.smooth === false ? pts : curve(pts, o.n ?? Math.max(8, (pts.length - 1) * 8), o.closed), !!o.closed || typeof r !== 'number'), n = P.length, sec = o.sec ?? circle(1, this.tol > 0 ? Math.min(o.seg ?? 12, Math.max(4, this.segs(typeof r === 'number' ? r : Math.max(r(0), r(.5), r(1)), o.seg ?? 12))) : o.seg ?? 12), m = sec.length, rf = typeof r === 'number' ? () => r : r; let u: V3 | undefined; const rows: number[][] = [];
     const put = (c: V3, k: number, d: V3, tilt: number, U: V3, W: V3) => { const rr = k; rows.push([...sec, sec[0]].map((s, i) => { const nx = o.sec ? secN(sec, i % m) : s as number[]; return this.vert(add(add(c, U, s[0] * rr), W, s[1] * rr), norm(add(mul(add(mul(U, nx[0]), W, nx[1]), Math.sqrt(1 - tilt * tilt)), d, tilt)), s[2] ?? 0, undefined, o.dirt ?? this.dirt); })); };
     for (let i = 0; i < n; i++) { const d = norm(sub(P[o.closed ? (i + 1) % n : Math.min(n - 1, i + 1)], P[o.closed ? (i + n - 1) % n : Math.max(0, i - 1)])); if (!u) u = frame(d, o.up)[0]; else { u = sub(u, mul(d, dot(u, d))); u = norm(u); } if (o.up) u = frame(d, o.up)[0]; const w = cross(d, u), t = i / (n - 1), k = rf(t); if (i === 0 && !o.closed) { if (o.round !== false && k > 1e-6) { put(add(P[0], d, -k * .7), k * .02, d, -.99, u, w); put(add(P[0], d, -k * .5), k * .7, d, -.7, u, w); } else put(P[0], 1e-6, d, -.999, u, w); } put(P[i], k, d, 0, u, w); if (i === n - 1 && !o.closed) { if (o.round !== false && k > 1e-6) { put(add(P[i], d, k * .5), k * .7, d, .7, u, w); put(add(P[i], d, k * .7), k * .02, d, .99, u, w); } else put(P[i], 1e-6, d, .999, u, w); } }
     if (o.closed) rows.push(rows[0]); for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < m; j++) this.quad(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]); return this;
   }
+  /** 管子中心线：去掉直线段上多余的点 */
+  private lean(P: V3[], keep: boolean): V3[] { if (this.tol <= 0 || keep || P.length < 4) return P; const o = [P[0]]; let a = 0; for (let i = 2; i < P.length; i++) { const d = norm(sub(P[i], P[a])); let bad = false; for (let k = a + 1; k < i && !bad; k++) { const q = sub(P[k], P[a]); if (len(sub(q, mul(d, dot(q, d)))) > this.tol * .6) bad = true; } if (bad) { o.push(P[i - 1]); a = i - 1; } } o.push(P[P.length - 1]); return o; }
   /** 六角螺栓头，立在 p、朝 n */
-  bolt(p: V3, n: V3, r: number, h = r * .7) { this.aim(p, n, () => { this.lathe([[0, 0], [r * 1.35, 0], [r * 1.35, h * .22, r * .1], [0, h * .22]], { dir: [0, 0, 1], seg: 14 }); this.prism(ngon(6, r), h * .2, h, { b: r * .16, wear: r * .1 }); }); return this; }
+  bolt(p: V3, n: V3, r: number, h = r * .7) { if (r < this.tol * .7) return this; if (r < this.tol * 6) { this.aim(p, n, () => { this.prism(ngon(6, r * 1.1), -h * .1, h); }); return this; } this.aim(p, n, () => { this.lathe([[0, 0], [r * 1.35, 0], [r * 1.35, h * .22, r * .1], [0, h * .22]], { dir: [0, 0, 1], seg: 14 }); this.prism(ngon(6, r), h * .2, h, { b: r * .16, wear: r * .1 }); }); return this; }
   /** 一排螺栓 */
   bolts(a: V3, b: V3, k: number, n: V3, r: number) { for (let i = 0; i < k; i++) this.bolt(lerp(a, b, k > 1 ? i / (k - 1) : .5), n, r); return this; }
 
   // ───────── 曲面 ─────────
   /** 网格面片：P 是 [行][列]，closed 表示列首尾相接。夹角大于 crease 度的地方保持硬边 */
   grid(P: V3[][], o: { closed?: boolean; crease?: number; flip?: boolean; e?: (i: number, j: number) => number; c?: (p: V3, n: V3) => V3 } = {}) {
+    if (this.tol > 0 && !o.c) { const r = sparse(P, this.tol * .5, false), P1 = r.map(i => P[i]), T = P[0].map((_, j) => P1.map(q => q[j])), c = sparse(o.closed ? [...T, T[0]] : T, this.tol * .5, !!o.closed), cc = o.closed ? c.slice(0, -1) : c; if (cc.length >= (o.closed ? 3 : 2) && (r.length < P.length || cc.length < P[0].length)) { const e = o.e; P = P1.map(q => cc.map(j => q[j])); if (e) o = { ...o, e: (i, j) => e(r[i], cc[j]) }; } }
     const R = P.length, C = P[0].length, k = o.closed ? C : C - 1, cs = Math.cos((o.crease ?? 38) * D2R), fn: V3[][] = []; for (let i = 0; i < R - 1; i++) { fn.push([]); for (let j = 0; j < k; j++) { const a = P[i][j], b = P[i][(j + 1) % C], c = P[i + 1][(j + 1) % C], d = P[i + 1][j]; let n = cross(sub(c, a), sub(d, b)); if (o.flip) n = mul(n, -1); fn[i].push(n); } }
     const N = (i: number, j: number, f: V3): V3 => { const q = norm(f); let s: V3 = [0, 0, 0]; for (const a of [i - 1, i]) for (const b of [j - 1, j]) { if (a < 0 || a >= R - 1) continue; const bb = o.closed ? (b + k) % k : b; if (bb < 0 || bb >= k) continue; const g = fn[a][bb]; if (dot(norm(g), q) >= cs) s = add(s, g); } return norm(s); };
     for (let i = 0; i < R - 1; i++) for (let j = 0; j < k; j++) { const f = fn[i][j]; if (len(f) < 1e-14) continue; const id = ([[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]] as const).map(([a, b]) => { const p = P[a][b % C], n = N(a, b, f); return this.vert(p, n, o.e?.(a, b % C) ?? 0, o.c?.(p, n)); }); if (o.flip) this.quad(id[3], id[2], id[1], id[0]); else this.quad(id[0], id[1], id[2], id[3]); } return this;
@@ -214,8 +223,9 @@ export class B {
   }
   /** 曲面上的一块板：参数范围 [u0,u1]×[v0,v1]，厚 t，圆角棱 b，四周缩进 gap/2（米），整体抬高 lift。side 为 -1 时曲面法线反向 */
   tile(S: Surf, r: readonly [number, number, number, number], o: { t: number; b?: number; gap?: number; lift?: number; nu?: number; nv?: number; side?: 1 | -1 }) {
-    const [ua, ub, va, vb] = r, um = (ua + ub) / 2, vm = (va + vb) / 2, h = 1e-3, mu = dist(S(um + h, vm), S(um - h, vm)) / (2 * h) || 1, mv = dist(S(um, vm + h), S(um, vm - h)) / (2 * h) || 1, b = o.b ?? o.t * .3, g = (o.gap ?? 0) / 2, sd = o.side ?? 1, lu = (ub - ua) * mu, lv = (vb - va) * mv; if (lu < g * 2 + b * 3 || lv < g * 2 + b * 3) return this; const nu = o.nu ?? clamp(Math.ceil(lu / .06), 1, 24), nv = o.nv ?? clamp(Math.ceil((vb - va) * 56), 2, 40);
-    const nor = (u: number, v: number): V3 => { const e = 1e-3; return mul(norm(cross(sub(S(u, v + e), S(u, v - e)), sub(S(u + e, v), S(u - e, v)))), sd); }, U: [number, number, number][] = [], Vv: typeof U = [], ax = (a: number, z: number, m: number, k: number, out: typeof U) => { const s = (z - a) * m; for (const [d, y, e] of [[g, b, .55], [g + b * .3, b * .3, 1], [g + b, 0, .55], [g + b * 3, 0, 0]]) if (d < s / 2) out.push([a + d / m, y, e]); const q0 = out[out.length - 1][0], q1 = z - (q0 - a); for (let i = 1; i < k; i++) out.push([q0 + (q1 - q0) * i / k, 0, 0]); for (let i = out.length - k; i >= 0; i--) out.push([z - (out[i][0] - a), out[i][1], out[i][2]]); }; ax(ua, ub, mu, nu, U); ax(va, vb, mv, nv, Vv);
+    const [ua, ub, va, vb] = r, um = (ua + ub) / 2, vm = (va + vb) / 2, h = 1e-3, mu = dist(S(um + h, vm), S(um - h, vm)) / (2 * h) || 1, mv = dist(S(um, vm + h), S(um, vm - h)) / (2 * h) || 1, b = o.b ?? o.t * .3, g = (o.gap ?? 0) / 2, sd = o.side ?? 1, lu = (ub - ua) * mu, lv = (vb - va) * mv; if (lu < g * 2 + b * 3 || lv < g * 2 + b * 3) return this; const flat = this.tol > 0 && b < this.tol, bow = (f: (t: number) => V3) => { const p = f(0), q = f(1); return Math.max(...[.2, .5, .8].map(t => len(sub(f(t), lerp(p, q, t))) / (4 * t * (1 - t)))); }, need = (k: number, w: number) => Math.min(w, Math.max(1, Math.ceil(Math.sqrt(k / (this.tol * .5))))); let nu = o.nu ?? clamp(Math.ceil(lu / .06), 1, 24), nv = o.nv ?? clamp(Math.ceil((vb - va) * 56), 2, 40);
+    if (this.tol > 0) { nu = need(Math.max(...[va, vm, vb].map(v => bow(t => S(ua + (ub - ua) * t, v)))), nu); nv = need(Math.max(...[ua, um, ub].map(u => bow(t => S(u, va + (vb - va) * t)))), nv); }
+    const nor = (u: number, v: number): V3 => { const e = 1e-3; return mul(norm(cross(sub(S(u, v + e), S(u, v - e)), sub(S(u + e, v), S(u - e, v)))), sd); }, U: [number, number, number][] = [], Vv: typeof U = [], ax = (a: number, z: number, m: number, k: number, out: typeof U) => { const s = (z - a) * m; for (const [d, y, e] of flat ? [[g, 0, 0]] : [[g, b, .55], [g + b * .3, b * .3, 1], [g + b, 0, .55], [g + b * 3, 0, 0]]) if (d < s / 2) out.push([a + d / m, y, e]); const q0 = out[out.length - 1][0], q1 = z - (q0 - a); for (let i = 1; i < k; i++) out.push([q0 + (q1 - q0) * i / k, 0, 0]); for (let i = out.length - k; i >= 0; i--) out.push([z - (out[i][0] - a), out[i][1], out[i][2]]); }; ax(ua, ub, mu, nu, U); ax(va, vb, mv, nv, Vv);
     const rows = U.map(([u, y, e], i) => Vv.map(([v, x, f], j) => { const n = nor(u, v), p = add(S(u, v), n, (o.lift ?? 0) - Math.max(y, x)), du = norm(sub(S(u + 1e-3, v), S(u - 1e-3, v))), dv = norm(sub(S(u, v + 1e-3), S(u, v - 1e-3))), ku = y / b * (i < U.length / 2 ? -1 : 1), kv = x / b * (j < Vv.length / 2 ? -1 : 1), q = norm(add(add(n, du, ku * 1.4), dv, kv * 1.4)); return this.vert(p, q, Math.max(e, f)); })), M = rows.length - 1, K = rows[0].length - 1, f = (a: number, c: number, d: number, e: number) => sd > 0 ? this.quad(a, c, d, e) : this.quad(e, d, c, a); for (let i = 0; i < M; i++) for (let j = 0; j < K; j++) f(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]);
     // 侧壁和背面
     const bk = U.map(([u]) => Vv.map(([v]) => add(S(u, v), nor(u, v), (o.lift ?? 0) - o.t))), edge = (pts: [number, number][]) => { for (let q = 0; q < pts.length - 1; q++) { const [a, c] = [pts[q], pts[q + 1]].map(([i, j]) => ({ t: add(S(U[i][0], Vv[j][0]), nor(U[i][0], Vv[j][0]), (o.lift ?? 0) - b), d: bk[i][j] })); const n = mul(norm(cross(sub(c.t, a.t), sub(a.d, a.t))), -sd), v = [this.vert(a.t, n, .4), this.vert(c.t, n, .4), this.vert(c.d, n), this.vert(a.d, n)]; f(v[3], v[2], v[1], v[0]); } }; const I = Array.from({ length: M + 1 }, (_, i) => i), J = Array.from({ length: K + 1 }, (_, i) => i);
@@ -224,13 +234,27 @@ export class B {
   /** 用分割线把曲面铺成一块块板 */
   skin(S: Surf, us: number[], vs: number[], o: Parameters<B['tile']>[2] & { skip?: (i: number, j: number) => boolean; tint?: number }) { const c = this.col; for (let i = 0; i < us.length - 1; i++) for (let j = 0; j < vs.length - 1; j++) { if (o.skip?.(i, j)) continue; if (o.tint) this.col = mul(c, 1 + (this.rnd() - .5) * o.tint); this.tile(S, [us[i], us[i + 1], vs[j], vs[j + 1]], o); } this.col = c; return this; }
 
-  /** 直接写入一块算好的网格（生物用） */
-  raw(q: { pos: ArrayLike<number>; nor: ArrayLike<number>; col?: ArrayLike<number>; dirt?: ArrayLike<number>; alt?: ArrayLike<number>; idx: ArrayLike<number> }) { const n = q.pos.length / 3, o = this.b.nv; for (let i = 0; i < n; i++) this.vert([q.pos[i * 3], q.pos[i * 3 + 1], q.pos[i * 3 + 2]], [q.nor[i * 3], q.nor[i * 3 + 1], q.nor[i * 3 + 2]], 0, q.col ? [q.col[i * 3], q.col[i * 3 + 1], q.col[i * 3 + 2]] : undefined, q.dirt?.[i], q.alt?.[i]); for (let i = 0; i < q.idx.length; i += 3) this.tri(o + q.idx[i], o + q.idx[i + 1], o + q.idx[i + 2]); return this; }
+  /** 等着减面的大块网格，连同当时的坐标和材质一起记下 */ private soft: { g: Shape; w: number; s: [number[], number[], boolean, string, string, V3, number, number] }[] = [];
+  /** 之后写入的网格的重要程度：减面时按它分配面数，脸和手可以给大一些 */ keep = 1;
+  /** 直接写入一块算好的网格（生物用）。大块的先记下，收尾时一起减面；whole 为真时原样写入 */
+  raw(q: Shape, whole = false) { if (whole || q.idx.length < 6000) return this.put(q); this.soft.push({ g: q, w: this.keep, s: [this.T, this.N, this.fl, this.node, this.mt, this.col, this.second, this.dirt] }); return this; }
+  private put(q: Shape) { const n = q.pos.length / 3, o = this.b.nv; for (let i = 0; i < n; i++) this.vert([q.pos[i * 3], q.pos[i * 3 + 1], q.pos[i * 3 + 2]], [q.nor[i * 3], q.nor[i * 3 + 1], q.nor[i * 3 + 2]], 0, [q.col[i * 3], q.col[i * 3 + 1], q.col[i * 3 + 2]], q.dirt[i], q.alt[i]); for (let i = 0; i < q.idx.length; i += 3) this.tri(o + q.idx[i], o + q.idx[i + 1], o + q.idx[i + 2]); return this; }
+  /** 当前三角形总数，含还没减面的 */
+  get tris() { let n = 0; this.bufs.forEach(b => { n += b.ni / 3; }); return this.soft.reduce((s, q) => s + q.g.idx.length / 3, n); }
+  /** 把记下的大块网格减到总数不超过 limit，再写进缓冲 */
+  private settle(limit: number) {
+    let hard = 0; this.bufs.forEach(b => { hard += b.ni / 3; }); const L = this.soft; this.soft = []; const room = Math.max(limit - hard, L.length * 800); let left = room, W = L.reduce((s, q) => s + q.g.idx.length / 3 * q.w, 0); const cap = new Map<typeof L[number], number>(), open = [...L];
+    // 先满足本来就不多的，剩下的按比例分
+    for (let again = true; again;) { again = false; for (const q of [...open]) { const n = q.g.idx.length / 3; if (n <= left * n * q.w / W) { cap.set(q, n); left -= n; W -= n * q.w; open.splice(open.indexOf(q), 1); again = true; } } } for (const q of open) cap.set(q, left * (q.g.idx.length / 3 * q.w) / W);
+    for (const q of L) { const [T, N, fl, node, mt, col, second, dirt] = q.s; this.T = T; this.N = N; this.fl = fl; this.node = node; this.mt = mt; this.col = col; this.second = second; this.dirt = dirt; this.sel(); this.put(thin(q.g, Math.floor(cap.get(q)!))); }
+  }
 
-  out(): Built {
-    let tris = 0; const chunks: Chunk[] = []; this.bufs.forEach((b, k) => { if (!b.ni) return; tris += b.ni / 3; const n = b.nv, [node, mat] = k.split('|'), nor = new Int16Array(n * 4), col = new Uint16Array(n * 4), aux = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { nor[i * 4 + j] = Math.round(b.n[i * 3 + j] * 32767); col[i * 4 + j] = Math.round(clamp(b.c[i * 3 + j] / 2) * 65535); } col[i * 4 + 3] = 65535; for (let j = 0; j < 4; j++) aux[i * 4 + j] = Math.round(clamp(b.a[i * 4 + j]) * 255); } chunks.push({ node, mat, pos: b.p.slice(0, n * 3), nor, col, aux, idx: b.i.slice(0, b.ni) }); }); return { chunks, pivots: this.pivots, tris };
+  out(limit = 244000): Built {
+    if (this.soft.length) this.settle(limit); let tris = 0; const chunks: Chunk[] = []; this.bufs.forEach((b, k) => { if (!b.ni) return; tris += b.ni / 3; const n = b.nv, [node, mat] = k.split('|'), nor = new Int16Array(n * 4), col = new Uint16Array(n * 4), aux = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { nor[i * 4 + j] = Math.round(b.n[i * 3 + j] * 32767); col[i * 4 + j] = Math.round(clamp(b.c[i * 3 + j] / 2) * 65535); } col[i * 4 + 3] = 65535; for (let j = 0; j < 4; j++) aux[i * 4 + j] = Math.round(clamp(b.a[i * 4 + j]) * 255); } chunks.push({ node, mat, pos: b.p.slice(0, n * 3), nor, col, aux, idx: b.i.slice(0, b.ni) }); }); return { chunks, pivots: this.pivots, tris };
   }
 }
+/** 网格里哪些行要留：去掉后偏差不到 e 的行都省掉。首尾总是保留；round 时至少留四行 */
+const sparse = (P: V3[][], e: number, round: boolean): number[] => { const n = P.length, o = [0]; let a = 0; const L = round ? Math.max(1, Math.floor((n - 1) / 4)) : n; for (let i = 2; i < n; i++) { let bad = i - a > L; for (let k = a + 1; k < i && !bad; k++) for (let j = 0; j < P[0].length; j++) { const A = P[a][j], Z = P[i][j], d = sub(Z, A), l = dot(d, d), q = sub(P[k][j], A), t = l > 1e-18 ? clamp(dot(q, d) / l) : 0; if (len(sub(q, mul(d, t))) > e) { bad = true; break; } } if (bad) { o.push(i - 1); a = i - 1; } } o.push(n - 1); return o; };
 const secN = (s: P2[], i: number) => { const n = s.length, a = s[(i + n - 1) % n], b = s[(i + 1) % n], x = b[1] - a[1], y = a[0] - b[0], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
 /** 放样绕向：1 表示 v 增大方向与 u 增大方向的叉积朝外 */
 const spinSign = (P: V3[][]) => { const i = P.length >> 1, a = P[Math.max(0, i - 1)], r = P[i], n = r.length, c = mul(r.reduce((s, p) => add(s, p), [0, 0, 0] as V3), 1 / n); let s = 0; for (let j = 0; j < n; j++) s += dot(cross(sub(r[(j + 1) % n], r[j]), sub(r[j], a[j])), sub(r[j], c)); return s >= 0 ? 1 : -1; };
