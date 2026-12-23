@@ -34,7 +34,7 @@ const sorted = (S: Site, list: [number, number, number, number][], seed: number)
 /** 每座山自己的底色：风化的外坡、坑里新翻的料 */
 const HUE_OF: Record<Look, [RGB, RGB]> = { black: [mx(mx(graphite, soil, .5), sand, .22), mx(graphite, soil, .3, 1.1)], pale: [mx(mx(MC.concrete, sand, .5), soil, .3, .92), mx(MC.concrete, soil, .35, .85)], copper: [mx(mx(MC.olive, soil, .5), sand, .3, .95), mx(mx(MC.olive, MC.vaultBlue, .25), soil, .55, .9)], rust: [mx(mx(rust, soil, .6), sand, .3, .85), mx(rust, soil, .55, .75)], old: [mx(mx(soil, MC.olive, .35), sand, .35, .95), mx(soil, sand, .3, .85)] };
 /** 给山铺底色：整座山一层，坡上顺着往下冲的沟，坑和台阶更深，运料路压得发白 */
-function dress(G: Site, m: Mine) {
+export function dress(G: Site, m: Mine) {
   const r = rng(m.seed * 31), [c, d] = HUE_OF[m.look], edge = (w: number, lv: number) => { let R = Math.max(m.a, m.b) * 1.3; while (R > 40 && hill(m, Math.cos(w) * R, Math.sin(w) * R) < lv) R -= 6; return R; }, ring = (lv: number, n: number) => Array.from({ length: n }, (_, i) => { const w = i / n * 6.28318, R = edge(w, lv); return [Math.cos(w) * R, Math.sin(w) * R] as P; });
   G.area(ring(.6, 72), c, .5); G.area(ring(m.H * .35, 60), jig(c, .92), .3); G.area(ring(m.H * .86, 50), jig(c, 1.1), .28);
   for (let i = 0; i < 90; i++) { const w = r() * 6.28318, R1 = edge(w, 1.5), f = .35 + r() * .5, R0 = R1 * (1 - (1 - f) * .5), b = 2 + r() * r() * 9, k = r() * .1 - .05, n = 5, L: P[] = [], Q: P[] = []; for (let j = 0; j <= n; j++) { const u = j / n, R = mix(R0, R1 + 12 * r(), u), a = w + k * u, e = b * (.25 + u) * (.7 + r() * .6) / R; L.push([Math.cos(a - e) * R, Math.sin(a - e) * R]); Q.unshift([Math.cos(a + e) * R, Math.sin(a + e) * R]); } G.area([...L, ...Q], i % 3 ? jig(d, .7 + r() * .4) : jig(c, 1.25), .2 + r() * .22); }

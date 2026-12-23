@@ -4,7 +4,7 @@
 import { clamp, noise2, smooth } from '../../../../shared/noise.ts';
 import { Field, sdPoly, type P } from '../../poly.ts';
 import { RoadCls, Z, road, wn, type Line } from '../../site.ts';
-import type { Mine } from '../honghe/mound.ts';
+import { hill, type Mine } from '../honghe/mound.ts';
 
 export const SITE = 'll:110.4478,32.5';
 /** 清剿研究所（390）、议员提议改名和报纸出现（549）、与联盟建交（659）、派兵参加联军（730–733） */
@@ -22,11 +22,15 @@ export const wallAt = (x: number, z: number) => x < BOX[0] || z < BOX[1] || x > 
 
 // ───────── 城外的垃圾山 ─────────
 /** 战前几座县市共用的填埋场（推测）。没有开挖坑，拾荒者在坡面上翻找 */
-const tip = (id: string, name: string, x: number, z: number, a: number, b: number, r: number, H: number, seed: number, look: Mine['look'], track: [number, number, number][]): Mine => ({ id, name, x, z, a, b, r, H, seed, look, pits: [], tracks: [{ p: track, hw: 4.4 }] });
+const tip = (id: string, name: string, x: number, z: number, a: number, b: number, r: number, H: number, seed: number, look: Mine['look'], line: P[]): Mine => {
+  const m: Mine = { id, name, x, z, a, b, r, H, seed, look, pits: [], tracks: [] }, q: P[] = []; for (let i = 0; i + 1 < line.length; i++) { const u = line[i], v = line[i + 1], n = Math.ceil(Math.hypot(v[0] - u[0], v[1] - u[1]) / 24); for (let k = 0; k < n; k++) q.push([u[0] + (v[0] - u[0]) * k / n, u[1] + (v[1] - u[1]) * k / n]); } q.push(line[line.length - 1]);
+  // 路面跟着坡走，前后各取三点抹平：推土机推出来的，不挖深沟
+  const h = q.map(p => hill(m, p[0], p[1])), y = h.map((_, i) => { let t = 0, w = 0; for (let k = -3; k <= 3; k++) { const e = h[Math.max(0, Math.min(h.length - 1, i + k))], g = 4 - Math.abs(k); t += e * g; w += g; } return t / w; }); y[0] = 0; m.tracks.push({ p: q.map((p, i) => [p[0], p[1], y[i]]), hw: 4.4 }); return m;
+};
 export const TIPS: Mine[] = [
-  tip('dongshan', '东垃圾山', 4270, -1040, 640, 450, .3, 66, 31, 'rust', [[-120, 480, 0], [-150, 360, 8], [60, 270, 22], [260, 180, 36], [190, 20, 48], [-40, -20, 58], [-210, 30, 62]]),
-  tip('dongnan', '东南垃圾山', 4180, 1420, 430, 330, -.5, 44, 37, 'pale', [[-460, -60, 0], [-330, -30, 8], [-190, 110, 20], [30, 130, 32], [120, 0, 40]]),
-  tip('beishan', '北垃圾山', 2700, -4540, 560, 330, -.42, 50, 41, 'black', [[-600, 60, 0], [-430, 90, 9], [-220, 170, 20], [40, 110, 34], [150, -20, 44]]),
+  tip('dongshan', '东垃圾山', 4270, -1040, 640, 450, .3, 66, 31, 'rust', [[-120, 480], [-190, 410], [-20, 392], [150, 372], [330, 296], [330, 210], [180, 60], [-40, -20], [-210, 30]]),
+  tip('dongnan', '东南垃圾山', 4180, 1420, 430, 330, -.5, 44, 37, 'pale', [[-460, -60], [-390, 40], [-345, 170], [-220, 262], [-60, 258], [60, 200], [60, 70], [120, 0]]),
+  tip('beishan', '北垃圾山', 2700, -4540, 560, 330, -.42, 50, 41, 'black', [[-600, 60], [-480, 60], [-430, 110], [-330, 200], [-160, 270], [10, 236], [90, 120], [150, -20]]),
 ];
 
 // ───────── 地形权重 ─────────
