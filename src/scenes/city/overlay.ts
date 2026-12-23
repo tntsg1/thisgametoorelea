@@ -37,7 +37,7 @@ const turf = (T: Town, b: Block) => Math.max(b.wild, T.s.turf?.(b.c[0], b.c[1]) 
 /** 街坊的整体颜色：屋顶、路面、草木按比例混合。远处只看得到它 */
 function tone(T: Town, b: Block): RGB {
   const r = rng(b.seed ^ 0x3c), t = r(), v = .9 + .2 * r(); let c: RGB = b.z === Z.Industry ? mix3(blend(alloy, concrete, .4, .85), blend(rust, alloy, .6, .75), t) : b.z === Z.Core || b.z === Z.Mega || b.z === Z.Mega4 ? mix3(blend(alloy, asphalt, .55), blend(concrete, asphalt, .35), t) : b.z === Z.Blast ? blend(concrete, soil, .4, .8) : mix3(YARD, blend(concrete, asphalt, .3), .3 + .3 * t);
-  if (b.use === Use.Rubble) c = RUB; else if (b.use === Use.Plaza) c = PAVE; c = mix3(c, mix3(GREEN, DRY, .25 + .3 * t), clamp(b.use === Use.Park ? .85 : turf(T, b) * .95 - .1 + .7 * rim(T, b.c))); if (T.s.turf && b.use < Use.Field) c = mix3(c, LEAVES[1], clamp(.1 + b.wild * .4)); /* 树冠已经小得画不出来，合进底色 */ const h = T.s.hive(b.c[0], b.c[1]); if (h > 0) c = mix3(c, HIVE, h * .75); return [c[0] * v, c[1] * v, c[2] * v];
+  if (b.use === Use.Rubble) c = RUB; else if (b.use === Use.Plaza) c = PAVE; c = mix3(c, mix3(GREEN, DRY, .25 + .3 * t), clamp(b.use === Use.Park ? .85 : turf(T, b) * .95 - .1 + .7 * rim(T, b.c))); if (T.s.turf && b.use < Use.Field) c = mix3(c, LEAVES[1], clamp(.2 + b.wild * .55)); /* 树冠已经小得画不出来，合进底色 */ const h = T.s.hive(b.c[0], b.c[1]); if (h > 0) c = mix3(c, HIVE, h * .75); return [c[0] * v, c[1] * v, c[2] * v];
 }
 const zoneTone = (z: Z, w: number): RGB => // 与街坊颜色同源
   mix3(z === Z.Industry ? blend(alloy, asphalt, .4) : z === Z.Blast ? blend(concrete, soil, .4, .8) : z <= Z.Mega4 ? blend(alloy, asphalt, .5) : blend(concrete, asphalt, .35), GREEN, clamp(w * .95 - .12));
@@ -54,15 +54,15 @@ function field(T: Town, g: Ctx, B: Batch, b: Block, px: number, ch: number) {
   g.restore();
 }
 /** 城外的荒村：宅地边界早就模糊了，草、灌丛、露土和塌掉的院墙基混在一起，还看得出几块旧菜地 */
-function hamlet(B: Batch, b: Block, px: number) {
-  const r = rng(b.seed ^ 0x1b), w = b.b.x1 - b.b.x0, h = b.b.z1 - b.b.z0; for (const [g, a] of px > .05 ? [[4, .1], [-4, .14], [-11, .2]] : [[-3, .34]]) B.poly(soft(b.curb, g, 9, 22, .35), mix3(DRY, EARTH, .42), a); if (px < .05) return;
+function hamlet(B: Batch, b: Block, px: number, k0 = 1) {
+  const r = rng(b.seed ^ 0x1b), w = b.b.x1 - b.b.x0, h = b.b.z1 - b.b.z0; for (const [g, a] of px > .05 ? [[4, .1], [-4, .14], [-11, .2]] : [[-3, .34]]) B.poly(soft(b.curb, g, 9, 22, .35), mix3(DRY, EARTH, .42), a * k0); if (px < .05) return;
   const n = Math.min(160, Math.round(w * h / 300)); for (let i = 0; i < n; i++) { const x = b.b.x0 + w * r(), z = b.b.z0 + h * r(), t = r(), k = r() * 6.3, s = 1.6 + r() * r() * 9, e = .5 + r() * .5; if (!inside(b.curb, x, z) || s * px < .5) continue; const q: P[] = [];
     if (t < .1) { const u = 5 + r() * 7, v = 3.5 + r() * 5, C = Math.cos(k), S = Math.sin(k); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) q.push([x + C * i * u - S * j * v, z + S * i * u + C * j * v]); B.poly(q, mix3(EARTH, GREEN, .35 + .3 * r()), .4); continue; }
     for (let j = 0; j < 11; j++) { const a = j * .5712, d = s * (.7 + .3 * Math.sin(a * 3 + k) + .16 * Math.sin(a * 5 + t * 40)), u = Math.cos(a) * d, o = Math.sin(a) * d * e; q.push([x + Math.cos(k) * u - Math.sin(k) * o, z + Math.sin(k) * u + Math.cos(k) * o]); } B.poly(q, t < .5 ? mix3(GREEN, MC.olive, r() * .5) : t < .78 ? mix3(DRY, MC.straw, r() * .3) : t < .92 ? EARTH : RUB, .34 + .2 * r()); }
 }
 function ground(T: Town, g: Ctx, B: Batch, b: Block, px: number, ch: number) {
   if (b.z === Z.Field || b.use === Use.Field) return field(T, g, B, b, px, ch); if (b.use === Use.Wild) return; if (b.use === Use.Wood) { const r = rng(b.seed ^ 0x3c); B.poly(soft(b.curb, 9, 9, 34, .25), mix3(mix3(GREEN, DRY, .2 + .3 * r()), EARTH, .18), px > .07 ? .56 : .7); return; } // 林子长过了旧街道，边是乱的
-  if (b.z === Z.Village && T.s.dense(b.c[0], b.c[1]) <= 0) return hamlet(B, b, px);
+  if (b.z === Z.Village && T.s.dense(b.c[0], b.c[1]) <= (T.s.turf ? .6 : 0)) return hamlet(B, b, px, T.s.turf ? .45 : 1);
   if (b.z === Z.Village) { if (px > .05) B.poly(b.curb, mix3(DRY, blend(MC.canvas, MC.alloy, 0, .72), .4), .55); else B.poly(b.curb, mix3(DRY, GREEN, .5), .6); return; }
   if (1 - rim(T, b.c) < THIN) return hamlet(B, b, px); // 城缘最外面几排：铺面早被草盖住，只剩房前屋后
   if (px < .045) { const e = rim(T, b.c); B.poly(e > .12 ? soft(b.curb, -4 * e, 5 + 16 * e, 40, .6 * e) : b.curb, tone(T, b), 1 - e ** .85 * .97); return; }

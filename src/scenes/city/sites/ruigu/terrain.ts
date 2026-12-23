@@ -21,7 +21,7 @@ export function plain(x: number, z: number): number { const h = level(x, z, base
 export const wall = (x: number, z: number) => smooth(120, -200, outAt(x, z)) * smooth(-.28, -.1, wn(x, z, 640, 43));
 /** 手工场地里的草木由场地自己摆，地形上不再撒树；边上 25 米过渡 */
 const RIM = LOTS.map(q => ({ ...q, c: Math.cos(q.r), s: Math.sin(q.r), R: Math.hypot(q.a, q.b) + 26 }));
-const inLot = (x: number, z: number): number => { let k = 0; for (const q of RIM) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > q.R || Math.abs(dz) > q.R) continue; k = Math.max(k, 1 - smooth(-3, 25, Math.max(Math.abs(dx * q.c + dz * q.s) - q.a, Math.abs(dz * q.c - dx * q.s) - q.b))); } return k; };
+const inLot = (x: number, z: number): number => { let k = 0; for (const q of RIM) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > q.R || Math.abs(dz) > q.R) continue; const u = Math.abs(dx * q.c + dz * q.s) / q.a, v = Math.abs(dz * q.c - dx * q.s) / q.b, m = Math.min(q.a, q.b), wild = q.id === 'town417' ? 34 : q.id === 'kating' ? 9 : 0; /* 林子里的空地不是方的：四角收圆，边推拉几十米 */ k = Math.max(k, 1 - smooth(-3, 25, wild ? ((u ** 5 + v ** 5) ** .2 - 1) * m + wild * (wn(x, z, 120, 58) + .15) : (Math.max((u - 1) * q.a, (v - 1) * q.b)))); } return k; };
 /** 荒了两百年的旧田：一块一块还分得出来，田埂上的树篱长成了大树，有的田里重新长起林子，有的还是荒草，有的露着土 */
 function fields(x: number, z: number, f: number, g: Ground): void {
   const a = .3 + .5 * Math.round(2 * wn(x, z, 2400, 49)), c = Math.cos(a), s = Math.sin(a), X = x * c + z * s + 34 * wn(x, z, 260, 50) + 9 * wn(x, z, 70, 55), Y = z * c - x * s + 30 * wn(x, z, 240, 51) + 7 * wn(x, z, 64, 56);
@@ -33,8 +33,8 @@ const hash2 = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311
 export function ground(x: number, z: number, g: Ground): void {
   const o = outAt(x, z); let h = level(x, z, base(x, z)); const n = wn(x, z, 260, 44), w = wildAt(x, z); g.water = -Infinity;
   // 城里露出来的地是长了草的院子和空地；越往城缘树越多，城外一两百米就是林子
-  if (o < -40) { const e = smooth(-430, -60, o + 90 * n); g.veg = .12 + .3 * w * smooth(-.1, .5, n) + .62 * e * smooth(-.45, .15, wn(x, z, 130, 48)); g.surf = n > .22 ? Surf.Grass : Surf.DryGrass; g.surfW = mix(.8, .2, e); }
-  else { g.veg = clamp(.5 + .55 * smooth(-60, 110, o + 70 * n + 90 * wn(x, z, 900, 45))); g.surf = Surf.Auto; g.surfW = 0; const f = smooth(.12, .34, wn(x, z, 620, 46)) * (1 - smooth(700, 1500, o)); if (f > 0) fields(x, z, f, g); }
+  if (o < -40) { const e = smooth(-480, -170, o + 80 * n); g.veg = Math.max(.12 + .3 * w * smooth(-.1, .5, n), e * (.5 + .5 * smooth(-.4, .1, wn(x, z, 130, 48)))); g.surf = n > .22 ? Surf.Grass : Surf.DryGrass; g.surfW = mix(.8, .1, e); }
+  else { g.veg = clamp(.72 + .4 * smooth(-60, 60, o + 60 * n + 60 * wn(x, z, 900, 45))); g.surf = Surf.Auto; g.surfW = 0; const f = smooth(.12, .34, wn(x, z, 620, 46)) * smooth(40, 200, o) * (1 - smooth(700, 1500, o)); if (f > 0) fields(x, z, f, g); }
   const l = inLot(x, z); if (l > 0) g.veg = mix(g.veg, .14, l);
   const r = riverAt(x, z), c = creekAt(x, z);
   if (r && r.d < 130) h = shore(h, r.d, r.lv, 9 + 30 * (1 - wall(x, z)), Math.min(4, .5 - r.d / 6), g, wall(x, z));
