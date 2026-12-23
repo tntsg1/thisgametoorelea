@@ -91,7 +91,7 @@ export class Field {
     return g;
   }
   /** 分辨率不同的几块一起提：fine 里每项是 [下角, 上角, 格距]，其余部分用 h */
-  parts(b: B, h: number, fine: [V3, V3, number][], o: { ao?: number; paint?: (s: Spot) => V3 | void } = {}) { b.raw(this.mesh(h, { ...o, ao: o.ao ?? h * 6, skip: fine.map(([a, c]) => [a.map(v => v + h * .8) as V3, c.map(v => v - h * .8) as V3]) })); for (const [a, c, k] of fine) b.raw(this.mesh(k, { ...o, ao: o.ao ?? h * 6, lo: a, hi: c })); }
+  parts(b: B, h: number, fine: [V3, V3, number][], o: { ao?: number; paint?: (s: Spot) => V3 | void; /** 粗细两块重叠几格 */ over?: number } = {}) { const w = h * (o.over ?? .8); b.raw(this.mesh(h, { ...o, ao: o.ao ?? h * 6, skip: fine.map(([a, c]) => [a.map(v => v + w) as V3, c.map(v => v - w) as V3]) })); for (const [a, c, k] of fine) b.raw(this.mesh(k, { ...o, ao: o.ao ?? h * 6, lo: a, hi: c })); }
 }
 
 /** 细胞噪声：返回 [最近距离, 次近减最近]，鳞片用 */
