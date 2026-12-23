@@ -59,6 +59,8 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
 }
 
 export const cityTasks: Tasks = {
+  /** 先把一处场地的布局排好留着，镜头到了就能直接用。i 是第几处，返回一共几处；i 小于 0 只切路网 */
+  'scenes:plan'({ site, i, ch }: { site: string; i: number; ch: number }) { sweep(); const T = town(site), P = T.s.places; if (i < 0) { T.cells(); return [P.map(p => [p.id, p.b.x0, p.b.z0, p.b.x1, p.b.z1]), []]; } P[i]?.era(ch); return [0, []]; },
   'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : []), ...(r.sh ? buffers(r.sh) : []), ...(r.box ? buffers(r.box) : []), ...(r.occ ? [r.occ.buffer as ArrayBuffer] : []), ...(r.lamps ? [r.lamps.buffer as ArrayBuffer] : []), ...(r.lights ? [r.lights.p.buffer, r.lights.c.buffer, r.lights.o.buffer] as ArrayBuffer[] : [])]]; },
   /** 解码并缩放一张贴图；叶片拼成枝叶簇 */
   async 'scenes:tex'({ buf, cut, size }: { buf: ArrayBuffer; cut: string; size: number }) {

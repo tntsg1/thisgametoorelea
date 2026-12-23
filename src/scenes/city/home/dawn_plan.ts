@@ -144,7 +144,7 @@ function between(S: Site, free: Free, poly: P[], ways: P[][], seed: number) {
 export interface Plan { off: (x: number, z: number) => boolean; /** 单独布置的地块（往里缩 g） */ lot: (x: number, z: number, g: number) => boolean; core: P[]; /** 已经修好的大路，和以后才修、但是先把地方留出来的 */ roads: { p: P[]; hw: number }[]; all: { p: P[]; hw: number }[]; poly: P[] }
 /** 到一组路边的距离。先在粗格子上存一遍，离得远的直接用格子上的值（偏小一点，不会误判成离得远） */
 export function gapTo(ways: { p: P[]; hw: number }[], b: { x0: number; z0: number; x1: number; z1: number }): (x: number, z: number) => number {
-  const G = 40, W = Math.ceil((b.x1 - b.x0) / G) + 1, H = Math.ceil((b.z1 - b.z0) / G) + 1, F = new Float32Array(W * H), exact = (x: number, z: number) => { let d = 1e9; for (const w of ways) d = Math.min(d, distLine(w.p, x, z) - w.hw); return d; };
+  const G = 40, W = Math.ceil((b.x1 - b.x0) / G) + 1, H = Math.ceil((b.z1 - b.z0) / G) + 1, F = new Float32Array(W * H), bs = ways.map(w => bbox(w.p)), exact = (x: number, z: number) => { let d = 1e9; for (let k = 0; k < ways.length; k++) { const w = ways[k], q = bs[k], ex = Math.max(q.x0 - x, x - q.x1, 0), ez = Math.max(q.z0 - z, z - q.z1, 0), m = d + w.hw; /* 整条路的外框都比已知的远，不用逐段量 */ if (m <= 0 || ex * ex + ez * ez >= m * m) continue; d = Math.min(d, distLine(w.p, x, z) - w.hw); } return d; };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) F[j * W + i] = exact(b.x0 + i * G, b.z0 + j * G); return (x, z) => { const i = Math.round((x - b.x0) / G), j = Math.round((z - b.z0) / G); if (i < 0 || j < 0 || i >= W || j >= H) return exact(x, z); const d = F[j * W + i] - G * .72; return d > 24 ? d : exact(x, z); };
 }
 /** 里面再切成一条条窄街坊，排老城或者城中的房子。up 是平均层数 */

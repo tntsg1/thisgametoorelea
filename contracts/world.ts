@@ -54,10 +54,10 @@ export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boole
 
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
-  run<T = unknown>(task: string, payload: unknown, o?: { /** 越大越先做。给函数时，每次挑任务都重新问一遍：用户点开了才急的任务用它。低于 0 是预备用的，等别的都做完再做 */ priority?: number | (() => number); signal?: AbortSignal; transfer?: Transferable[] }): Promise<T>;
+  run<T = unknown>(task: string, payload: unknown, o?: { /** 越大越先做。给函数时，每次挑任务都重新问一遍：用户点开了才急的任务用它。低于 0 是预备用的，等别的都做完再做 */ priority?: number | (() => number); signal?: AbortSignal; transfer?: Transferable[]; /** 只交给第几个 Worker */ only?: number }): Promise<T>;
   /** 把建几何体、传显存这类工作排进分帧队列，每帧有毫秒预算，避免卡顿。 */
   upload(fn: () => void, priority?: number): void;
-  readonly pending: number;
+  readonly pending: number; /** Worker 个数 */ readonly size?: number;
 }
 export interface Assets {
   /** 取 assets/ 下的文件；开发时走 HTTP，离线包里从内联块解码。 */
