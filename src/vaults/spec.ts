@@ -12,13 +12,24 @@ export interface Frame { x: number; y: number; z: number; d: number; tilt: numbe
 /** 投影用的简单外壳：圆柱 [x, z, 半径] 或长方体 [x0, z0, x1, z1]，lv 是它属于哪一层（0 表示只在全貌里出现） */
 export interface Solid { lv: number; y0: number; y1: number; c?: [number, number, number]; b?: [number, number, number, number] }
 export interface Spec {
-  id: string; /** 坐标表里的编号 */ anchor: string; title: string; /** 副标题，如“地下七层” */ sub: string;
+  id: string; /** 坐标表里的编号 */ anchor: string; /** 坐标表里的锚点会随章节挪动时，固定按这一章取：避难所本身不动 */ when?: number; title: string; /** 副标题，如“地下七层” */ sub: string;
   /** 入口相对避难所中心的位置，避难所中心 = 入口 − entry */ entry: [number, number];
   levels: Level[]; regions: Region[]; /** 全貌里各层保留到朝镜头方向多少米；不给就不剖 */ step: number[]; /** 楼板以上（吊顶和层间管廊）按多少米剖，默认跟上一层一样 */ up?: Record<number, number>;
   /** 不参与阶梯剖切、但在全貌里揭掉顶板的分区 */ open: string[]; /** 只在走进去时才画的分区 */ hidden: string[]; /** 只在全貌或室内才画、单层时不画的分区 */ tall: string[]; /** 只在单层显示的分区 */ apron: string[]; /** 从不剖切的分区 */ core: string[];
   /** 镜头在不在第 k 层的室内 */ within(k: number, x: number, y: number, z: number): boolean;
   view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number];
   /** 全貌坑底留着没挖的岩台：[x0, z0, x1, z1, 高出坑底多少米]，伸出去的翼和隧道坐在上面 */ bench?: Bench[]; /** 坑底中央这个半径内不起岩台 */ clear?: number;
-  /** 开挖面的尺寸，默认够深一百三十米 */ dig?: Dig; /** 比 404 号大几倍：加载、测光和关闭剖面的距离按它放宽 */ big?: number; /** 走进某一层时还要画出哪几层 */ see?: Record<number, number[]>;
+  /** 开挖面的尺寸，默认够深一百三十米 */ dig?: Dig; /** 比 404 号大几倍：加载、测光和关闭剖面的距离按它放宽 */ big?: number; /** 走进某一层时还要画出哪几层 */ see?: Record<number, number[]>; /** 单独看某一层时，下面哪几层也一起画（通高的大厅、楼板开口） */ under?: Record<number, number[]>;
   /** 坑壁朝镜头放宽的上限，默认 165 米 */ reach?: number; solids: Solid[]; /** 全貌里楼层标签放在哪里 [x, z]，不给就放在剖切边上；不在中心的楼层要给 */ label?: Record<number, [number, number]>; rooms: Record<number, Room[]>; about: Record<number, string>; note: string;
+}
+
+const RAD = Math.PI / 180;
+/** 从这个机位看过去，视线会不会被土挡住：镜头在挖开的范围里，或者在地面以上、视线从坑口穿过去。挖开的范围和 view.ts 的 cut() 一致；at 是要看的点，不给就是画面中心 */
+export function clear(s: Spec, k: number, v: ReturnType<Spec['view']>, at: { x: number; z: number } = v): boolean {
+  const H = s.hole(k), E = Math.min(s.reach ?? 165, -H[4] * 1.25), h = v.d * Math.sin(v.tilt * RAD), x = v.x - Math.sin(v.heading * RAD) * h, z = v.z + Math.cos(v.heading * RAD) * h, y = v.y + v.d * Math.cos(v.tilt * RAD), o = k ? s.view(k) : { x: 0, z: 0 }, q = Math.hypot(x - o.x, z - o.z), dx = (x - o.x) / q, dz = (z - o.z) / q;
+  const B = [H[0] - (-dx > .36 ? E : 0), H[1] - (-dz > .36 ? E : 0), H[2] + (dx > .36 ? E : 0), H[3] + (dz > .36 ? E : 0)], inside = (a: number, b: number, m: number) => a > B[0] + m && b > B[1] + m && a < B[2] - m && b < B[3] - m; if (y < 4) return inside(x, z, 6); const t = -v.y / (y - v.y); return inside(at.x + (x - at.x) * t, at.z + (z - at.z) * t, 4);
+}
+/** 某一层的取景。side：左侧面板盖住的宽度占画面高度的几分之几；取景往左让开一半，避难所落在没被盖住的那一块正中。让多了会看到坑外的土，就少让一点 */
+export function aimed(s: Spec, k: number, side: number, fovY: number): ReturnType<Spec['view']> {
+  const v = s.view(k), a = v.heading * RAD; for (const f of [1, .8, .6, .4, .2]) { const q = f * side * Math.tan(fovY / 2) * v.d, w = { ...v, x: v.x - Math.cos(a) * q, z: v.z - Math.sin(a) * q }; if (clear(s, k, w) && clear(s, k, w, v)) return w; } return v;
 }

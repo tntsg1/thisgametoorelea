@@ -21,7 +21,7 @@ const pack = (tex: Part['tex'], r: Raw, rim = false): Part => ({ tex, rim, pos: 
 /** side：0 西（朝东）、1 北（朝南）、2 东、3 南。几何以坑沿平面为 0，朝坑内为正；沿墙坐标 u 是固定的世界位置，坑壁平移时地层不会跟着滑动 */
 export function rockWall(side: number, dig = REACH): Part[] {
   const REACH = dig, DU = dig.deep > 200 ? 2.7 : 1.8, BENCH = BENCHES.filter(b => b < dig.deep - 30 || b < 91), ROWS = rowsOf(dig.deep, BENCH);
-  const alongZ = side % 2 === 0, sgn = side < 2 ? 1 : -1, u0 = -REACH.h - REACH.extra - 6, u1 = (alongZ ? REACH.h : REACH.east) + REACH.extra + 6, nu = Math.round((u1 - u0) / DU), sd = side * 41.7 + 3;
+  const alongZ = side % 2 === 0, sgn = side < 2 ? 1 : -1, u0 = -REACH.h - REACH.extra - 6, u1 = (alongZ ? Math.max(REACH.h, REACH.south ?? 0) : REACH.east) + REACH.extra + 6, nu = Math.round((u1 - u0) / DU), sd = side * 41.7 + 3;
   const fault = [-61, -40, 33, 72][side], thr = [3.4, -2.6, 4.2, -3.1][side]; // 每面一条小断层，两侧地层错开几米
   const strat = (u: number, d: number) => d + u * .035 + (noise2(u / 70, d / 90, sd) - .5) * 9 + (noise2(u / 13, d / 21, sd + 1) - .5) * 1.4 + (u > fault + d * .3 ? thr : 0);
   const face = (u: number, d: number) => { // 朝坑内突出多少米
@@ -62,7 +62,7 @@ function ledge([a, , , , H]: Bench, dig: Dig): Part {
 export function rockFloor(all: boolean, benches: Bench[] = [], clear = 0, dig = REACH): Part[] {
   const bench = benches.filter(b => b[4] <= 200);
   const REACH = dig, BED = dig.bed;
-  const S = dig.extra > 200 ? 3.8 : 2.8, X = REACH.extra + 4, x0 = -REACH.h - X, x1 = REACH.east + X, z1 = REACH.h + X, nx = Math.round((x1 - x0) / S), nz = Math.round(z1 * 2 / S), W = nx + 1, r = parts(), r2 = rng(5), step = 7;
+  const S = dig.extra > 200 ? 3.8 : 2.8, X = REACH.extra + 4, x0 = -REACH.h - X, x1 = REACH.east + X, z1 = REACH.h + X, nx = Math.round((x1 - x0) / S), nz = Math.round((z1 + Math.max(REACH.h, REACH.south ?? 0) + X) / S), W = nx + 1, r = parts(), r2 = rng(5), step = 7;
   const hgt = (x: number, z: number) => {
     const q = noise2(x / 21, z / 21, 61), b = noise2(Math.floor(x / 5 + q * 2) * 3.1, Math.floor(z / 6 + q) * 4.3, 62), rough = (q - .5) * .5 + (b - .5) * .95 + (noise2(Math.floor(x / 2.7 + b * 3) * 2.3, Math.floor(z / 3.3 + q * 4) * 3.9, 63) - .5) * .5, out = Math.max(-REACH.h + 2 - x, x - REACH.east + 2, -z - REACH.h + 2, z - (REACH.south ?? REACH.h) + 2) + (noise2(x / 34, z / 34, 66) - .5) * 9; let y = 0;
     if (out > 0) { const t = out * .62 / step, f = Math.floor(t); y = Math.min(BED * -1 - 12, (f + smooth(.62, .96, t - f)) * step); }
