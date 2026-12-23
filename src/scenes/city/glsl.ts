@@ -42,7 +42,7 @@ float fb(vec2 p){return textureLod(uFb,p*.015625,0.).r;} // 三层噪声预先�
 float pul(float x,float a,float b,float w){float d=b-a;vec2 X=vec2(x-w*.5,x+w*.5),F=floor(X)*d+clamp(fract(X)-a,0.,d);return(F.y-F.x)/w;}
 float ln(float x,float c,float hw,float w){return clamp((hw+w*.5-abs(x-c))/w,0.,1.)*min(1.,2.*hw/w);}
 // 天空与对面楼群的反射，单位与场景辐亮度一致
-vec3 sky(vec3 R){float k=dot(R,vUp);vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.03+.75*uDay);vec3 a=normalize(R-vUp*k+1e-5);float az=a.x*3.+a.z*2.;float h=.05+.34*h2(vec2(floor(az*9.),3.))*step(.25,h2(vec2(floor(az*9.),8.)));return mix(vec3(.10,.105,.11)*(.05+uDay),s,smoothstep(h-.01,h+.015,k));}
+vec3 sky(vec3 R){float k=dot(R,vUp);vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*uDay*uDay*uDay);/* 夜里和引擎的星光、月光天空同一量级，否则没人住的楼窗户比墙亮，像开着灯 */vec3 a=normalize(R-vUp*k+1e-5);float az=a.x*3.+a.z*2.;float h=.05+.34*h2(vec2(floor(az*9.),3.))*step(.25,h2(vec2(floor(az*9.),8.)));return mix(vec3(.10,.105,.11)*(.004+uDay*uDay*uDay),s,smoothstep(h-.01,h+.015,k));}
 vec4 T0,T1,T2,T3,T4;
 /** 中等尺度的明暗。取一次贴图，只在用到的地方调用；写成 if，免得显卡把两边都算一遍 */
 float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));return .5;}
