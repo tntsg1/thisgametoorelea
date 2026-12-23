@@ -16,14 +16,14 @@ const wood = (s: number, t: number, a: number, b: number, k = .75) => k * smooth
 /** 废弃游乐园：中洲航天生态实验基地以北约十公里（201） */
 export const FUN_O: P = [5200, -25200];
 const fun = out('youleyuan', FUN_O, 0, box(-230, 230, -200, 220), (s, t) => Math.max(wood(s, t - 6, 205, 178), t > 128 && Math.abs(s) < 95 || Math.hypot(s, t - 78) < 26 || Math.abs(s) < 7 && t > -40 ? .04 : .16 + .55 * smooth(.02, .5, n2(s, t, 31, 202))), (s, t) => -1.5 * smooth(1.05, .82, Math.hypot(s / 38, (t + 22) / 24) + .1 * n2(s, t, 17, 203)));
-/** 石碑镇：离布朗农庄三十多公里（199），放在公路镇往东的省际公路南边。北面伸出去的一条是进镇的路 */
-export const STELE_O: P = [26400, -17900], STELE_A = -.103;
+/** 石碑镇：离布朗农庄三十多公里（199），抢掠者从中部往南来，所以放在正北通西洲的公路东边。−t 一侧伸出去的一条是进镇的路 */
+export const STELE_O: P = [-3454, -28369], STELE_A = -1.65;
 const stele = out('shibei', STELE_O, STELE_A, [[-26, -352], [26, -352], [26, -186], [206, -186], [206, 186], [-206, 186], [-206, -186], [-26, -186]], (s, t) => t < -150 ? (Math.abs(s) < 6 ? 0 : .55) : Math.max(wood(s, t, 176, 160, .7), .05 + .22 * smooth(.1, .5, n2(s, t, 29, 204))));
 /** 晨风社区：北郊的幸存者聚居地（199、201），放在绕城高速边一处旧小区里 */
 export const DAWNWIND_O: P = [12250, -8750], DAWNWIND_A = .34;
 const wind = out('chenfeng', DAWNWIND_O, DAWNWIND_A, box(-132, 132, -112, 118), (s, t) => Math.max(wood(s, t, 118, 100, .8), .04 + .16 * smooth(.2, .6, n2(s, t, 23, 205))));
 /** 红火车驿站：跑红河镇和清泉市这条线的行商歇脚的地方（199），放在省际公路南边 */
-export const TRAIN_O: P = [16910, -16482], TRAIN_A = -.344;
+export const TRAIN_O: P = [14222, -15331], TRAIN_A = -.469;
 const train = out('honghuoche', TRAIN_O, TRAIN_A, box(-168, 168, -72, 112), (s, t) => t < -46 ? .1 : Math.max(wood(s, t - 10, 150, 84, .7), .03 + .14 * smooth(.2, .6, n2(s, t, 21, 206))));
 /** 歌剧院废镇：商队下了省际公路往东南走，望得见的一座旧镇（257） */
 export const OPERA_O: P = [21600, -5200], OPERA_A = -.42;
