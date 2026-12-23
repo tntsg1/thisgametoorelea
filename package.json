@@ -1,0 +1,24 @@
+{
+  "name": "thisgametoorelea",
+  "private": true,
+  "version": "13.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node build/build.mjs --serve",
+    "build": "node build/build.mjs",
+    "offline": "node build/build.mjs --offline",
+    "offline:private": "node build/build.mjs --offline --private",
+    "types": "tsc --noEmit",
+    "check": "tsc --noEmit && node tools/check.mjs && node tools/test.mjs"
+  },
+  "dependencies": {
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.185.4",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}

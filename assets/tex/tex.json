@@ -1,0 +1,239 @@
+{
+ "grass": {
+  "src": "Grass004",
+  "metres": 2.2,
+  "avg": [
+   0.1269,
+   0.1625,
+   0.0306
+  ]
+ },
+ "grass_dry": {
+  "src": "Grass008",
+  "metres": 2.2,
+  "avg": [
+   0.1311,
+   0.2373,
+   0.0211
+  ]
+ },
+ "forest": {
+  "src": "Ground037",
+  "metres": 2.5,
+  "avg": [
+   0.3365,
+   0.3116,
+   0.1104
+  ]
+ },
+ "litter": {
+  "src": "Ground106",
+  "metres": 2.2,
+  "avg": [
+   0.1944,
+   0.1288,
+   0.0654
+  ]
+ },
+ "dirt": {
+  "src": "Ground054",
+  "metres": 2.4,
+  "avg": [
+   0.3399,
+   0.2639,
+   0.1575
+  ]
+ },
+ "sand": {
+  "src": "Ground080",
+  "metres": 2.6,
+  "avg": [
+   0.4703,
+   0.3499,
+   0.1666
+  ]
+ },
+ "mud": {
+  "src": "Ground109",
+  "metres": 2.4,
+  "avg": [
+   0.2166,
+   0.1634,
+   0.0917
+  ]
+ },
+ "rubble": {
+  "src": "Ground111",
+  "metres": 3.0,
+  "avg": [
+   0.3043,
+   0.2007,
+   0.1305
+  ]
+ },
+ "gravel": {
+  "src": "Ground081",
+  "metres": 2.0,
+  "avg": [
+   0.3122,
+   0.2583,
+   0.1283
+  ]
+ },
+ "rock": {
+  "src": "Rock030",
+  "metres": 4.0,
+  "avg": [
+   0.082,
+   0.0762,
+   0.0628
+  ]
+ },
+ "cliff": {
+  "src": "Rock051",
+  "metres": 6.0,
+  "avg": [
+   0.1914,
+   0.181,
+   0.1366
+  ]
+ },
+ "rock_mossy": {
+  "src": "Rock058",
+  "metres": 4.0,
+  "avg": [
+   0.0781,
+   0.0903,
+   0.1048
+  ]
+ },
+ "snow": {
+  "src": "Snow010A",
+  "metres": 3.0,
+  "avg": [
+   0.7431,
+   0.8634,
+   0.9754
+  ]
+ },
+ "asphalt": {
+  "src": "Asphalt031",
+  "metres": 3.0,
+  "avg": [
+   0.1979,
+   0.1978,
+   0.1977
+  ]
+ },
+ "road_worn": {
+  "src": "Road012A",
+  "metres": 4.0,
+  "avg": [
+   0.0499,
+   0.0492,
+   0.045
+  ]
+ },
+ "concrete": {
+  "src": "Concrete034",
+  "metres": 3.0,
+  "avg": [
+   0.4905,
+   0.4905,
+   0.4905
+  ]
+ },
+ "concrete_worn": {
+  "src": "Concrete048",
+  "metres": 3.0,
+  "avg": [
+   0.3699,
+   0.3212,
+   0.2483
+  ]
+ },
+ "concrete_panel": {
+  "src": "Concrete042A",
+  "metres": 3.0,
+  "avg": [
+   0.1199,
+   0.1093,
+   0.0997
+  ]
+ },
+ "brick": {
+  "src": "Bricks105",
+  "metres": 1.6,
+  "avg": [
+   0.4963,
+   0.3056,
+   0.1503
+  ]
+ },
+ "rust": {
+  "src": "Metal053C",
+  "metres": 1.6,
+  "avg": [
+   0.3888,
+   0.2745,
+   0.2163
+  ]
+ },
+ "corrugated": {
+  "src": "CorrugatedSteel007B",
+  "metres": 2.4,
+  "avg": [
+   0.1672,
+   0.2503,
+   0.2813
+  ]
+ },
+ "roof_tile": {
+  "src": "RoofingTiles013A",
+  "metres": 2.0,
+  "avg": [
+   0.0274,
+   0.0262,
+   0.0324
+  ]
+ },
+ "paving": {
+  "src": "PavingStones138",
+  "metres": 2.0,
+  "avg": [
+   0.3347,
+   0.3017,
+   0.1859
+  ]
+ },
+ "bark": {
+  "src": "Bark012",
+  "metres": 1.0,
+  "avg": [
+   0.2683,
+   0.2055,
+   0.0884
+  ]
+ },
+ "plaster": {
+  "src": "PaintedPlaster017",
+  "metres": 2.4,
+  "avg": [
+   0.5239,
+   0.5284,
+   0.5046
+  ]
+ },
+ "leaf_a": {
+  "src": "LeafSet024",
+  "cutout": true
+ },
+ "leaf_b": {
+  "src": "LeafSet014",
+  "cutout": true
+ },
+ "foliage": {
+  "src": "Foliage001",
+  "cutout": true
+ }
+}

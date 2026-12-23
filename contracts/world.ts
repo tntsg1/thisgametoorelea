@@ -1,0 +1,120 @@
+/**
+ * 引擎 ↔ 场景 ↔ 资料 的共享接口。改动由集成方合入 main；需要改时在提交说明里写清理由和影响。
+ *
+ * 核心原则：全程只有一个镜头、一个世界。没有“进入场景”这回事，任何模块都不得自建相机、渲染器或整屏遮罩。
+ * 远看是什么、近看就是什么：地表贴图、远景体块、近景模型必须由同一份布局数据生成，位置、朝向、轮廓不跳动。
+ */
+import type * as THREE from 'three';
+import type { SiteFrame, V3 } from '../src/shared/geo.ts';
+
+// ───────── 地表（在 Worker 和主线程里都会执行，必须是纯函数：不碰 DOM、不碰 Three.js、不用 Math.random）─────────
+
+/** 地表材质。地形着色、植被撒布、近景杂物都按它走。 */
+export const enum Surf { Auto = 0, Grass, DryGrass, Forest, Farmland, Dirt, Mud, Sand, Gravel, Rock, Snow, Ice, Asphalt, Concrete, Paving, Rubble, Seabed }
+
+/** 某一点的地面状态。patch 直接改写这些字段。 */
+export interface Ground {
+  /** 海拔（米） */ h: number;
+  /** 水面海拔（米），没有水面时为 -Infinity。海平面以下的海洋由引擎处理，这里只管湖、河、港池、淹没区。 */ water: number;
+  /** 0–1 植被密度倍率 */ veg: number;
+  /** 主材质；surfW 为它压过自然地表的权重 0–1 */ surf: Surf; surfW: number;
+}
+export interface TerrainPatch {
+  id: string; siteKey: string;
+  /** 局部坐标范围 [minX, minZ, maxX, maxZ]（米）。范围外不会调用 apply。边缘过渡由 apply 自己做平滑。 */
+  bounds: [number, number, number, number];
+  /** 数字小的先执行。区域地貌 0，河湖 10，城市地基 20，单体地基 30。 */ order: number;
+  /** 会随时代变化的 patch 列出变化的章号，引擎只重建受影响的地块。 */ changesAt?: number[];
+  apply(x: number, z: number, chapter: number, g: Ground): void;
+}
+
+/** 把道路、屋顶、农田、铁路画进地块贴图，让城市从太空到近处一直都在。ctx 已变换到局部坐标（1 单位 = 1 米，x 向东，y 轴即局部 z 向南）。 */
+export interface GroundOverlay {
+  id: string; siteKey: string; bounds: [number, number, number, number]; order: number; changesAt?: number[];
+  /** pxPerM：当前地块每米多少像素。远处（<0.02）只画街区色块和主路，近处再画细节，单块耗时控制在 8 毫秒内。 */
+  draw(ctx: OffscreenCanvasRenderingContext2D, view: { minX: number; minZ: number; maxX: number; maxZ: number; pxPerM: number; chapter: number }): void;
+}
+
+// ───────── 主线程世界 ─────────
+
+export interface CameraState {
+  /** 世界坐标（米，双精度） */ pos: V3; forward: V3; up: V3;
+  fovY: number; viewW: number; viewH: number;
+  /** 海拔与离地高度（米） */ alt: number; agl: number;
+  /** 镜头是否在动，用来推迟非紧急上传 */ moving: boolean;
+}
+export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; dispose(): void }
+export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; castShadow?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
+
+export interface Jobs {
+  /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
+  run<T = unknown>(task: string, payload: unknown, o?: { priority?: number; signal?: AbortSignal; transfer?: Transferable[] }): Promise<T>;
+  /** 把建几何体、传显存这类工作排进分帧队列，每帧有毫秒预算，避免卡顿。 */
+  upload(fn: () => void, priority?: number): void;
+  readonly pending: number;
+}
+export interface Assets {
+  /** 取 assets/ 下的文件；开发时走 HTTP，离线包里从内联块解码。 */
+  bytes(name: string): Promise<ArrayBuffer>;
+  json<T>(name: string): Promise<T | undefined>;
+  image(name: string): Promise<ImageBitmap>;
+  has(name: string): boolean | Promise<boolean>;
+}
+export interface TexSet { map: THREE.Texture; normalMap: THREE.Texture; /** R=AO G=粗糙度 B=金属度 */ ormMap: THREE.Texture; /** 贴图一个周期对应的米数 */ metres: number }
+
+/** 剖面：引擎在地面和建筑上挖开一个局部坐标的盒子，露出地下结构。 */
+export interface Cut { siteKey: string; box: [number, number, number, number, number, number]; }
+
+export interface Picked { id?: string; siteKey?: string; local?: V3; world: V3; object?: THREE.Object3D }
+
+export type Events = {
+  chapter: number; select: string | undefined; hover: string | undefined; ready: void;
+  /** 打开图鉴、阅读器等界面 */ open: { panel: string; arg?: string };
+  quality: Quality; cut: Cut | undefined;
+};
+export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+
+export interface World {
+  readonly camera: CameraState;
+  readonly chapter: number;
+  readonly time: number;
+  readonly quality: Quality;
+  /** 太阳方向（世界坐标，指向太阳）*/ readonly sun: V3;
+  readonly scene: THREE.Scene;
+  readonly renderer: THREE.WebGLRenderer;
+  site(key: string): SiteFrame;
+  /** 地面海拔（含全部 patch），同步，可在主线程随时调用。 */
+  groundAt(siteKey: string, x: number, z: number): number;
+  /**
+   * 把物体挂到世界里。物体以 (x, y, z) 为原点，朝向为该处的东/上/南；引擎每帧按相机位置更新矩阵，不会抖动。
+   * 一个 Mount 建议是 128–512 米见方的合并区块，不要一栋楼一个。总数控制在 3000 以内。
+   */
+  mount(o: THREE.Object3D, siteKey: string, x: number, y: number, z: number, opt: MountOptions): Mount;
+  readonly jobs: Jobs; readonly assets: Assets;
+  /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影和天光。 */
+  tex(name: string): TexSet;
+  setCut(c: Cut | undefined): void;
+  setChapter(ch: number): void;
+  /** 飞过去；distance 不给时按目标大小自动取。飞行可被用户随时打断。 */
+  flyTo(t: { siteKey: string; x: number; z: number; y?: number; distance?: number; heading?: number; tilt?: number } | { lon: number; lat: number; distance: number; heading?: number; tilt?: number }): Promise<void>;
+  /** 世界坐标 → 屏幕像素；被地球挡住或在背后时 visible 为 false。 */
+  project(w: V3): { x: number; y: number; depth: number; visible: boolean };
+  pick(px: number, py: number): Picked | undefined;
+  on<K extends keyof Events>(k: K, fn: (v: Events[K]) => void): () => void;
+  emit<K extends keyof Events>(k: K, v: Events[K]): void;
+}
+
+/** 各子对话交付的模块。main.ts 只认这个接口。 */
+export interface WorldModule {
+  id: string;
+  init(w: World): void | Promise<void>;
+  /** 每帧调用。自身耗时应在 1 毫秒内，重活放 jobs。 */
+  update?(w: World, dt: number): void;
+  setChapter?(ch: number): void;
+  stats?(): Record<string, number | string>;
+  dispose?(): void;
+}
+
+/** Worker 任务表：src/<模块>/tasks.ts 导出 tasks。返回 [结果, 可转移对象]。 */
+export type TaskFn = (payload: any) => [unknown, Transferable[]?] | Promise<[unknown, Transferable[]?]>;
+export type Tasks = Record<string, TaskFn>;

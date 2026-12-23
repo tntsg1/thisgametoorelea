@@ -1,0 +1,20 @@
+# 素材
+
+运行时文件在 `assets/`，由 `tools/assets.py` 从 `assets_src/raw/`（不进仓库）生成。全部可以公开使用。
+
+| 文件 | 内容 | 来源 |
+|---|---|---|
+| `earth/height_lo.bin` | 全球高程，4 角分（约 7.4 公里） | NOAA ETOPO 2022，公有领域 |
+| `earth/height_hi.bin` | 东经 66–136°、南纬 2° 到北纬 54°，1 角分（约 1.85 公里） | 同上 |
+| `earth/color_lo.webp` | 全球地表颜色 8192×4096 | NASA Blue Marble Next Generation 2004-07，公有领域 |
+| `earth/color_hi.webp` | 同高程高清区，4200×3360 | 同上 |
+| `tex/<名>_c / _n / _o / _h.webp` | 颜色、法线（OpenGL 方向）、ORM（R=遮蔽 G=粗糙 B=金属）、高度 | ambientCG，CC0 |
+| `tex/tex.json` | 每套材质的来源、周期米数、线性平均色 | |
+
+高程文件是自定义的 HGT1 格式，用 `src/shared/terrain.ts` 的 `decodeHeights` 解开。
+
+材质名：`grass` `grass_dry` `forest` `litter` `dirt` `sand` `mud` `rubble` `gravel` `rock` `cliff` `rock_mossy` `snow` `asphalt` `road_worn` `concrete` `concrete_worn` `concrete_panel` `brick` `rust` `corrugated` `roof_tile` `paving` `bark` `plaster`。带透明通道的：`leaf_a` `leaf_b` `foliage`。
+
+用法：`world.tex('concrete')` 返回 `{ map, normalMap, ormMap, metres }`。`avg` 用来让远处的纯色和近处的贴图亮度一致。
+
+要新增下载，先列出文件名、来源、大小，经用户同意后再下。

@@ -15,3 +15,9 @@ novel*.json
 base.js
 check.js
 raw.js
+assets_src/
+.claude/settings.local.json
+.claude/worktrees/
+bench/
+shots/
+!src/app/index.html
