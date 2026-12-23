@@ -14,9 +14,9 @@ const CSS = `#ui:has(.vault:not([hidden])){--l:392px}#ui.has-side:has(.vault:not
 export class Panel {
   readonly el: HTMLElement; private btns = new Map<Mode, HTMLButtonElement>(); private text = h('div', { class: 'tx', 'aria-live': 'polite' }); private tags: { e: HTMLElement; at: () => [number, number, number]; w: number }[] = []; private key = ''; private world!: World;
   private s!: Shelter; private list = h('div', { class: 'lv', role: 'group', 'aria-label': '楼层' });
-  constructor(private pick: (m: Mode) => void) { this.el = h('section', { class: 'pane vault', 'aria-label': '避难所楼层', hidden: true }, this.list, this.text); void icon; }
+  constructor(private pick: (m: Mode) => void) { this.el = h('section', { class: 'pane vault', 'aria-label': '地下剖面', hidden: true }, this.list, this.text); void icon; }
   /** 换成另一个避难所的楼层表 */
-  use(s: Shelter) { this.s = s; this.btns.clear(); this.key = ''; const add = (m: Mode, t: string, title: string) => { const b = h('button', { type: 'button', title, onclick: () => this.pick(m) }, t); this.btns.set(m, b); return b; }; this.list.replaceChildren(add('off', '地面', '关闭剖面，回到地面'), add('all', '全貌', s.spec.sub + '的剖面，可以绕着看'), ...s.spec.levels.map(l => add(l.k, l.tag, l.name))); this.el.setAttribute('aria-label', s.spec.title + '楼层'); }
+  use(s: Shelter) { this.s = s; this.btns.clear(); this.key = ''; const add = (m: Mode, t: string, title: string) => { const b = h('button', { type: 'button', title, onclick: () => this.pick(m) }, t); this.btns.set(m, b); return b; }; this.list.replaceChildren(add('off', '地面', '关闭剖面，回到地面'), add('all', '全貌', s.spec.sub + '的剖面，可以绕着看'), ...s.spec.levels.map(l => add(l.k, l.tag, l.name))); const n = s.spec.noun ?? '楼层'; this.list.setAttribute('aria-label', n); this.el.setAttribute('aria-label', s.spec.title + n); }
   attach(w: World) { this.world = w; document.head.append(h('style', null, CSS)); document.getElementById('ui')!.append(this.el); }
   /** 面板盖住左边多宽，占画面高度的几分之几。窄屏不让 */
   cover() { return innerWidth > 900 ? 392 / innerHeight : 0; }
@@ -27,7 +27,7 @@ export class Panel {
   private fill(cur: Mode) {
     const { s, world: w } = this, ch = w.chapter, { levels: LEVELS, rooms: ROOMS, about: ABOUT, title, sub, note } = s.spec; for (const [m, b] of this.btns) { b.classList.toggle('on', m === cur); b.setAttribute('aria-pressed', String(m === cur)); if (typeof m === 'number') b.hidden = !alive(LEVELS[m - 1], ch); if (typeof m === 'number') b.classList.toggle('shut', ch < LEVELS[m - 1].open); } for (const t of this.tags) t.e.remove(); this.tags = [];
     const L = typeof cur === 'number' ? LEVELS[cur - 1] : undefined; if (L) { const shut = ch < L.open; this.text.replaceChildren(h('b', null, L.name), h('small', null, `地下 ${-L.y} 米（推测）· ${L.say ? L.say : shut ? `这一章还没有开放，第 ${L.open} 章开放` : `第 ${L.open} 章起可以进入`}`), h('p', null, ABOUT[L.k])); }
-    else this.text.replaceChildren(h('b', null, title), h('small', null, `${sub} · ${chapterName(ch)}`), h('p', null, cur === 'all' ? '拖动可以绕着看，剖面始终朝向镜头。选择楼层可以从上往下看这一层。' : '选择“全貌”或楼层查看地下。'), h('p', null, note));
+    else this.text.replaceChildren(h('b', null, title), h('small', null, `${sub} · ${chapterName(ch)}`), h('p', null, cur === 'all' ? '拖动可以绕着看，剖面始终朝向镜头。' + (s.spec.noun ? `选择${s.spec.noun}可以单独看这一段。` : '选择楼层可以从上往下看这一层。') : `选择“全貌”或${s.spec.noun ?? '楼层'}查看地下。`), h('p', null, note));
     const ui = this.el.parentElement!, tag = (e: HTMLElement, at: () => [number, number, number]) => { ui.insertBefore(e, this.el); this.tags.push({ e, at, w: 0 }); };
     if (L) for (const [n, x, z, a, b] of ROOMS[L.k] ?? []) { if (ch < (a ?? -9) || ch > (b ?? 1e9)) continue; tag(h('span', { class: 'vtag' }, n), () => [x, L.y + 2.6, z]); } else if (cur === 'all') for (const l of LEVELS) if (alive(l, ch)) tag(h('button', { class: 'vtag', type: 'button', onclick: () => this.pick(l.k) }, l.name), () => s.edge(l.k));
   }
