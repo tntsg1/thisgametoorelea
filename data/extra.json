@@ -1,0 +1,47 @@
+[
+{"id":"jushi_labor","name":"人才市场（巨石城）","aliases":["巨石城人才市场"],"kind":"district","parent":"jushi_trade","region":"r03","first_ch":253,"last_ch":360,"in":[253,254,257,261,295,343,360],"facts":[
+ {"type":"function","text":"巨石城最大的劳动力集市，自由人和奴隶都能在这里雇到或买到。","ch":253,"basis":"原文"},
+ {"type":"appearance","text":"地方很大，更像难民营；待雇的人大多瘦弱、面带菜色。","ch":253,"basis":"原文"},
+ {"type":"history","text":"联盟在巨石城设办事处后，可以委托办事处招聘，用银币结算工资。","ch":257,"basis":"原文"},
+ {"type":"location","text":"原文没写在哪条街，按集市放在贸易站一带。","ch":253,"basis":"推演"}]},
+{"id":"shuguang_hospital","name":"曙光城第一医院","aliases":["联盟第一医院","曙光第一医院"],"kind":"building","parent":"shuguang","region":"r02","first_ch":368,"last_ch":1064,"in":[368,372,389,415,520,643,703,710,1064],"facts":[
+ {"type":"function","text":"联盟的综合医院，玩家来这里换装仿生学义体，门口常排长队。","ch":368,"basis":"原文"},
+ {"type":"function","text":"接收伤员，病房宽敞；企业远行队的伤员也在这里休养。","ch":389,"basis":"原文"},
+ {"type":"history","text":"曾在404号避难所帮助下，为用不起义体的伤者探索替代方案。","ch":372,"basis":"原文"},
+ {"type":"location","text":"原文没写在城里的哪个位置。","ch":368,"basis":"推演"}]},
+{"id":"alliance_bank","name":"联盟银行","aliases":["新联盟银行","404号银行","404号避难所官方银行"],"kind":"building","parent":"shuguang","region":"r02","first_ch":210,"last_ch":904,"in":[210,211,333,417,419,530,534,535,544,547,549,627,650,721,730,753,764,777,830,904],"facts":[
+ {"type":"function","text":"最初叫404号银行，负责发行第二代银币。","ch":210,"basis":"原文"},
+ {"type":"history","text":"向全服征集银币图案，采纳了一名玩家的设计。","ch":211,"basis":"原文"},
+ {"type":"function","text":"一度把银币兑筹码的比率锁定在2比1。","ch":333,"basis":"原文"},
+ {"type":"function","text":"小鱼当过一段时间行长，日常工作是银币出纳。","ch":530,"basis":"原文"},
+ {"type":"function","text":"风控很严，缺少本钱的创业者很难借到大额贷款。","ch":904,"basis":"原文"},
+ {"type":"location","text":"原文没写总部在哪里，按联盟首都放在曙光城。","ch":333,"basis":"推演"}]},
+{"id":"didiwei","name":"迪迪威食品加工厂","aliases":["迪迪威","迪迪威商行"],"kind":"facility","parent":"tire","region":"r02","first_ch":274,"last_ch":533,"in":[274,275,281,282,287,296,333,350,353,533],"facts":[
+ {"type":"function","text":"生产营养膏和有机化肥，也向化肥厂供应硫磺和磷灰。","ch":275,"basis":"原文"},
+ {"type":"location","text":"在北郊新工业区的最南边。","ch":275,"basis":"原文"},
+ {"type":"scale","text":"厂房约有一座足球场大；原有两座库房，塌了一座，用剩下的一座。","ch":275,"basis":"原文"},
+ {"type":"function","text":"水电和原材料都向避难所购买，产品出售前另缴20%的税。","ch":275,"basis":"原文"},
+ {"type":"location","text":"新工业区以废弃轮胎厂为中心，工厂的准确位置原文没写。","ch":275,"basis":"推演"}]},
+{"id":"xinwu_college","name":"新屋社区大学（遗址）","aliases":["新屋社区大学"],"kind":"building","region":"r02","first_ch":175,"last_ch":179,"in":[175,176,177,178,179],"geo":"layout","layout":{"x_km":0,"y_km":2.5,"relative_to":"changjiu"},"facts":[
+ {"type":"location","text":"在长久农庄北边的旧城区里。","ch":175,"basis":"原文"},
+ {"type":"scale","text":"校区不大，战前是一座社区大学。","ch":175,"basis":"原文"},
+ {"type":"interior","text":"校内有一座遗弃的军营，留着幸存者住过的痕迹。","ch":175,"basis":"原文"},
+ {"type":"appearance","text":"校内出现过学院的标志。","ch":176,"basis":"原文"},
+ {"type":"history","text":"全息录像带在这里找到；原理博士当年也在这里苏醒。","ch":179,"basis":"原文"},
+ {"type":"location","text":"离长久农庄多远原文没写，图上放在正北约2.5公里。","ch":175,"basis":"推演"}]},
+{"id":"xifan_church","name":"银月教堂（西帆港）","aliases":["银月教派教堂","银月女神教堂"],"kind":"building","parent":"xifan_portdist","region":"r07","first_ch":761,"last_ch":849,"in":[761,821,831,832,833,834,843,844,849],"facts":[
+ {"type":"location","text":"在西帆港的港口区。","ch":761,"basis":"原文"},
+ {"type":"interior","text":"有阁楼、小隔间和杂物间；杂物间不到15平方米，摆着四张床。","ch":831,"basis":"原文"},
+ {"type":"function","text":"梅尔吉奥牧师主持，他在阁楼里筹办了《银月福音报》。","ch":761,"basis":"原文"},
+ {"type":"function","text":"为受伤的月族人包扎伤口。","ch":821,"basis":"原文"},
+ {"type":"history","text":"港口区被380毫米重炮炸毁后，附近没有旅馆，调查的人寄宿在教堂里。","ch":831,"basis":"原文"},
+ {"type":"history","text":"遭到袭击后，幸存者混在运尸车队里出了城。","ch":833,"basis":"原文"}]},
+{"id":"petra_bearbank","name":"白熊骑士团银行（佩特拉要塞）","aliases":["白熊骑士团银行"],"kind":"building","parent":"petra","region":"r05","first_ch":437,"last_ch":809,"in":[437,661,761,807,808,809],"facts":[
+ {"type":"appearance","text":"由租来的一间仓库挂牌改成。","ch":437,"basis":"原文"},
+ {"type":"function","text":"行长是一只会说话的大白熊；最初用金驼币收购难民手里的金狮币。","ch":437,"basis":"原文"},
+ {"type":"function","text":"后来为跑商的玩家兑换金骆驼、银币和第纳尔。","ch":661,"basis":"原文"},
+ {"type":"history","text":"打算把业务扩展到婆罗行省。","ch":761,"basis":"原文"}]},
+{"id":"ding1_feilibank","name":"菲力银行（一号定居点）","aliases":["菲力银行"],"kind":"building","parent":"ding1","region":"r06","first_ch":908,"last_ch":960,"in":[908,960],"facts":[
+ {"type":"history","text":"第一家在一号定居点注册的投资银行，由菲力创办。","ch":908,"basis":"原文"},
+ {"type":"function","text":"以第纳尔作抵押发放贷款，资金大多投进当地的房地产工程。","ch":908,"basis":"原文"}]}
+]
