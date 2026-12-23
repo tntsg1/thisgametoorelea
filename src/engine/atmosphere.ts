@@ -108,8 +108,8 @@ export class Atmosphere {
   update(pos: V3, ipv: THREE.Matrix4) {
     const r = this.r, L = len(pos), u = norm(pos), [e, n] = eastNorth(u), alt = (L - R) / 1e3; AU.uCU.value.set(...u); AU.uCE.value.set(...e); AU.uCN.value.set(...n); AU.uCR.value = Math.max(6371.002, L / 1e3); this.ipv.value.copy(ipv);
     const q = Math.min(1, Math.max(0, Math.log(Math.max(.2, alt) / .3) / Math.log(40))); AU.uClear.value = 1 - .84 * q * q * (3 - 2 * q); AU.uSpace.value = Math.min(1, Math.max(0, (alt - 45) / 30)); AU.uAPm.value = Math.min(1600, Math.max(60, Math.sqrt(Math.max(0, L * L - R * R)) / 1e3 + 340));
-    const k = [AU.uHazeS, AU.uHazeE, AU.uMieS, AU.uMieE].map(x => x.value.toArray().map(v => v.toPrecision(3))).join() + AU.uHazeH.value.toPrecision(3); const fresh = k !== this.key; if (fresh) { this.key = k; this.pTr.run(r, this.tr); this.pMs.run(r, this.ms); this.pIrr.run(r, this.irr); }
-    if (AU.uSpace.value < 1) { this.pSky.run(r, this.sky); this.pAp.run(r, this.ap); } if (fresh || AU.uSpace.value < 1) this.pPack.run(r, this.pack);
+    const k = [AU.uHazeS, AU.uHazeE, AU.uMieS, AU.uMieE].map(x => x.value.toArray().map(v => v.toPrecision(3))).join() + AU.uHazeH.value.toPrecision(3); const fresh = k !== this.key; /* 首次也把天空和空气透视各画一遍：驱动第一次真正绘制时还会再编译，留到下降途中会卡一下 */ if (fresh) { this.key = k; this.pTr.run(r, this.tr); this.pMs.run(r, this.ms); this.pIrr.run(r, this.irr); }
+    if (AU.uSpace.value < 1 || fresh) { this.pSky.run(r, this.sky); this.pAp.run(r, this.ap); } if (fresh || AU.uSpace.value < 1) this.pPack.run(r, this.pack);
   }
   /** 太阳在地平线上的余弦（镜头所在处） */
   static sunMu(pos: V3) { return dot(norm(pos), U.uSun.value.toArray()); }
