@@ -1,0 +1,56 @@
+// 立面与表面样式表。Worker 用 fh/bay 对齐窗格，着色器从同一张表（纹理）取其余参数，因此远近两级的窗户在同一位置。
+export const LAYERS = ['concrete', 'concrete_worn', 'concrete_panel', 'brick', 'plaster', 'corrugated', 'rust', 'roof_tile', 'asphalt', 'road_worn', 'paving', 'rubble', 'gravel', 'dirt', 'rock_mossy', 'bark', 'foliage', 'leaf_a', 'leaf_b', 'mud', 'grass', 'litter'] as const;
+export type Layer = typeof LAYERS[number];
+export const LY = Object.fromEntries(LAYERS.map((n, i) => [n, i])) as Record<Layer, number>;
+
+export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown }
+export interface Sty {
+  k: K; /** 层高、开间（米） */ fh: number; bay: number; /** 底层高度，0 表示没有底商 */ gf: number;
+  /** 窗宽、窗高占比，窗中心在层高中的位置，窗洞进深（米） */ ww: number; wh: number; wy: number; rec: number;
+  /** 窗框颜色与竖梃数 */ frame: [number, number, number]; mull: number;
+  /** 玻璃颜色与反射强度 */ glass: [number, number, number]; refl: number;
+  /** 破窗、亮灯、窗帘概率；band：每隔几层一条磁轨带或设备层 */ brk: number; lit: number; cur: number; band: number;
+}
+const D: Sty = { k: K.Plain, fh: 3, bay: 3.3, gf: 0, ww: .5, wh: .5, wy: .52, rec: .22, frame: [.5, .5, .48], mull: 1, glass: [.03, .04, .045], refl: .8, brk: .3, lit: .4, cur: .3, band: 0 };
+const s = (o: Partial<Sty>): Sty => ({ ...D, ...o });
+export const STY = {
+  plain: s({}),
+  // 住宅
+  flat: s({ k: K.Window, fh: 3, bay: 3.4, ww: .56, wh: .5, rec: .2, cur: .5, brk: .4 }),
+  flatOld: s({ k: K.Window, fh: 2.9, bay: 3.0, ww: .46, wh: .47, rec: .16, frame: [.33, .38, .34], mull: 2, cur: .45, brk: .5 }),
+  flatBay: s({ k: K.Window, fh: 3.1, bay: 4.2, ww: .72, wh: .62, wy: .5, rec: .3, frame: [.2, .2, .2], mull: 2, brk: .4 }),
+  // 办公
+  office: s({ k: K.Window, fh: 3.9, bay: 3.6, gf: 5.2, ww: .74, wh: .56, rec: .4, frame: [.22, .22, .23], mull: 1, brk: .35, lit: .5, cur: .15 }),
+  ribbon: s({ k: K.Window, fh: 3.8, bay: 4.5, gf: 5.5, ww: 1.0, wh: .5, wy: .55, rec: .32, frame: [.25, .26, .27], mull: 2, brk: .35, cur: .2 }),
+  grid: s({ k: K.Window, fh: 4.2, bay: 4.2, gf: 6, ww: .8, wh: .78, wy: .5, rec: .85, frame: [.18, .18, .19], mull: 1, brk: .4 }),
+  curtain: s({ k: K.Curtain, fh: 4, bay: 1.8, gf: 6, ww: .95, wh: .72, wy: .56, rec: .08, frame: [.36, .37, .38], mull: 0, glass: [.035, .055, .07], refl: 1, brk: .22, band: 15 }),
+  curtainG: s({ k: K.Curtain, fh: 4.1, bay: 2.1, gf: 7, ww: .96, wh: .76, wy: .55, rec: .08, frame: [.2, .22, .22], mull: 0, glass: [.03, .06, .055], refl: 1, brk: .22, band: 18 }),
+  // 六百米以上的巨楼：竖向结构肋，隔若干层一道磁轨交通层（85）
+  mega: s({ k: K.Mega, fh: 4.6, bay: 4.6, gf: 14, ww: .82, wh: .64, wy: .54, rec: .7, frame: [.2, .2, .21], mull: 1, glass: [.03, .045, .055], refl: .95, brk: .3, band: 13 }),
+  megaB: s({ k: K.Mega, fh: 4.8, bay: 3.2, gf: 16, ww: .66, wh: .74, wy: .52, rec: .9, frame: [.3, .3, .29], mull: 0, brk: .32, band: 16 }),
+  podium: s({ k: K.Window, fh: 5.6, bay: 8.4, gf: 7.5, ww: .84, wh: .6, rec: .6, frame: [.2, .2, .2], mull: 3, brk: .5, cur: .05 }),
+  // 阳台列（栏板 + 深凹口）、楼梯间、招牌
+  balc: s({ k: K.Window, fh: 3, bay: 3.2, ww: .94, wh: .56, wy: .67, rec: 1.1, frame: [.4, .4, .38], mull: 3, brk: .55, cur: .3 }), stair: s({ k: K.Window, fh: 3, bay: 3, ww: .4, wh: .34, wy: .7, rec: .14, brk: .6, cur: 0 }), sign: s({ k: K.Sign, lit: .5 }),
+  // 巨壁：混凝土浇筑分格与对拉孔（band = 1 时画分格）
+  bigwall: s({ k: K.Plain, fh: 3, bay: 6, band: 1 }), panelwall: s({ k: K.Plain, fh: 3, bay: 3, band: 1 }),
+  // 商业与低层
+  shop: s({ k: K.Window, fh: 3.4, bay: 3.9, gf: 4, ww: .6, wh: .5, rec: .22, frame: [.35, .33, .3], mull: 2, brk: .5 }),
+  house: s({ k: K.Window, fh: 3, bay: 3.2, ww: .38, wh: .45, wy: .55, rec: .14, frame: [.42, .3, .2], mull: 1, brk: .02, lit: .75, cur: .5 }),
+  hotel: s({ k: K.Window, fh: 3.4, bay: 3.8, gf: 6, ww: .62, wh: .66, rec: .3, frame: [.25, .2, .12], mull: 1, brk: .01, lit: .7, cur: .5 }),
+  panel: s({ k: K.Window, fh: 2.8, bay: 3.2, ww: .48, wh: .5, rec: .18, frame: [.62, .62, .6], mull: 1, brk: .01, lit: .6, cur: .5 }),
+  slumflat: s({ k: K.Window, fh: 2.6, bay: 2.7, ww: .42, wh: .44, rec: .12, frame: [.3, .25, .2], mull: 1, brk: .12, lit: .6, cur: .55 }),
+  shack: s({ k: K.Window, fh: 2.6, bay: 3.1, ww: .3, wh: .34, wy: .56, rec: .08, frame: [.3, .24, .18], mull: 0, brk: .1, lit: .5, cur: .6 }), castle: s({ k: K.Window, fh: 3.4, bay: 4.4, ww: .26, wh: .5, wy: .55, rec: .35, frame: [.4, .36, .3], mull: 1, brk: .6, lit: .3, cur: .1 }),
+  plant: s({ k: K.Window, fh: 5.5, bay: 6, ww: .7, wh: .34, wy: .7, rec: .15, frame: [.25, .26, .25], mull: 4, brk: .5, lit: .5, cur: 0 }),
+  // 结构
+  frame: s({ k: K.Section, fh: 3.2, bay: 6.6, rec: 6 }), section: s({ k: K.Section, fh: 3.9, bay: 7.2, rec: 5 }), sectionBig: s({ k: K.Section, fh: 4.7, bay: 9.2, rec: 8 }),
+  shed: s({ k: K.Shed, fh: 9, bay: 6 }), roof: s({ k: K.Roof, bay: 12, fh: 12 }), roofGarden: s({ k: K.Roof, bay: 10, fh: 10, band: 1 }),
+  leaf: s({ k: K.Leaf }), crown: s({ k: K.Crown }), lamp: s({ k: K.Lamp, lit: 1 }), hive: s({ k: K.Hive }),
+  // 道路：fh = 车道宽，bay = 单向车道数，gf = 样式（0 干道、1 小路无标线、2 高架、3 铁路、4 人行横道、5 路口、6 土路）
+  road1: s({ k: K.Road, fh: 3.4, bay: 1, gf: 1 }), road2: s({ k: K.Road, fh: 3.4, bay: 1, gf: 0 }), road4: s({ k: K.Road, fh: 3.5, bay: 2, gf: 0 }), road6: s({ k: K.Road, fh: 3.6, bay: 3, gf: 0 }),
+  road8: s({ k: K.Road, fh: 3.6, bay: 4, gf: 0 }), deck12: s({ k: K.Road, fh: 3.6, bay: 6, gf: 2 }), rail: s({ k: K.Road, fh: 1.5, bay: 1, gf: 3 }), zebra: s({ k: K.Road, fh: 3.5, bay: 2, gf: 4 }), junction: s({ k: K.Road, fh: 3.5, bay: 2, gf: 5 }), dirtroad: s({ k: K.Road, fh: 3, bay: 1, gf: 6 }), newroad: s({ k: K.Road, fh: 3.6, bay: 1, gf: 7 }),
+} satisfies Record<string, Sty>;
+export type StyName = keyof typeof STY;
+export const STYN = Object.keys(STY) as StyName[];
+export const SI = Object.fromEntries(STYN.map((n, i) => [n, i])) as Record<StyName, number>;
+/** 打包成 RGBA32F 纹理：每个样式 5 个像素 */
+export function styleTable(): Float32Array { const a = new Float32Array(STYN.length * 20); STYN.forEach((n, i) => { const q = STY[n]; a.set([q.k, q.fh, q.bay, q.gf, q.ww, q.wh, q.wy, q.rec, ...q.frame, q.mull, ...q.glass, q.refl, q.brk, q.lit, q.cur, q.band], i * 20); }); return a; }
