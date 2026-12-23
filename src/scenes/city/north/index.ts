@@ -6,6 +6,7 @@ import type { Era } from './kit.ts';
 import { lab } from './lab.ts';
 import { NORTH } from './polys.ts';
 import { st76 } from './st76.ts';
+import { tribe, tribe0 } from './tribe.ts';
 import { yard } from './yard.ts';
 
 const at = (id: string): P[] => NORTH.find(s => s.id === id)!.p;
@@ -15,4 +16,6 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['jie76', at('jie76'), [137, 141, 180, 251, 286], st76],
   ['dianchichang', at('dianchichang'), [209, 228], battery],
   ['zhongzhou', at('zhongzhou'), [196, 203, 228], lab],
+  ['shuangmao0', at('shuangmao0'), [188, 204, 242, 361, 427], tribe0],
+  ['shuangmao', at('shuangmao'), [283, 361, 427, 432, 1027], tribe],
 ];
