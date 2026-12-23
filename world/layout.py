@@ -70,5 +70,9 @@ if __name__ == '__main__':
         i, dx, dy = near.get(k, (v['origin'], 0, 0)); q = (round(POS[i][0] + dx, 4), round(POS[i][1] + dy, 4))
         if dist(q, tuple(v['lonLat'])) > 6: ov[k] = q
     json.dump(dict(sites=ov, places={p[0]: [p[2], p[3]] for p in P if p[0] not in reg['anchors']}), open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sites.json'), 'w', encoding='utf8'), indent=1); print('平移的坐标系', len(ov), list(ov))
-    out = dict(version=1, status='final', terrain='real', isles=ISLES, rivers=RIVERS, provinces=PROVINCES, checks=rows, places=[dict(id=p[0], name=p[1], lon=p[2], lat=p[3], rank=p[4]) for p in P])
-    json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'layout.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    # 省界展开：borders.json 里是沿山脊、河道寻路后的共用边
+    edges = {}; bp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'borders.json')
+    for e in json.load(open(bp)) if os.path.exists(bp) else []: e = [tuple(p) for p in e]; edges[e[0], e[-1]] = e; edges[e[-1], e[0]] = e[::-1]
+    wide = {n: [q for a, b in zip(v, v[1:] + v[:1]) for q in edges.get((a, b), [a, b])[:-1]] for n, v in PROVINCES.items()}
+    out = dict(version=1, status='final', terrain='real', isles=ISLES, rivers=RIVERS, provinces=wide, checks=rows, places=[dict(id=p[0], name=p[1], lon=p[2], lat=p[3], rank=p[4]) for p in P])
+    json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'layout.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))

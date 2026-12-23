@@ -1,5 +1,5 @@
 """在真实地球上做少量自然的改动，写回 assets/earth，并把河流沿真实谷底重新寻路写成 rivers.json。
-用法：python world/edit.py height|color|rivers  （height 先跑，后两个互不依赖）
+用法：python world/edit.py height|color|rivers|borders  （height 先跑，borders 要在 rivers 之后，最后再跑一次 layout.py）
 原则：要么让局部地面平缓下沉，海岸沿真实等高线后退；要么把真实海岸带连同港湾、岛屿、河口一起向海里推，海岸仍是真实形状。原始数据在 assets_src/earth_base。
 """
 import sys, os, json, zlib, struct, heapq, math
@@ -140,4 +140,33 @@ def rivers():
         else: p = f(pts)
         out.append(dict(id=n, width=width, inBook=sure, pts=p)); print(n, len(p), end='; ')
     json.dump(out, open(os.path.join(W_, 'rivers.json'), 'w'), separators=(',', ':'))
-{'height': height, 'color': color, 'rivers': rivers}[sys.argv[1]]()
+def borders():
+    """省界：相邻两省共用的每条边沿真实山脊或河道寻路，写成 borders.json，由 layout.py 展开成行省多边形。"""
+    sys.path.insert(0, W_); import layout as L
+    lo, _ = load(os.path.join(OUT, 'height_lo.bin')); k = 15; big = Win(-180, 180, -90, 90, k); riv = Image.new('L', (big.w, big.h)); g = ImageDraw.Draw(riv)
+    for r in json.load(open(os.path.join(W_, 'rivers.json'))): g.line([big.px(p) for p in r['pts']], fill=255, width=2)
+    riv = np.asarray(riv) > 0; done = {}
+    for poly in L.PROVINCES.values():
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            key = tuple(sorted((a, b)))
+            if key in done: continue
+            (xa, ya), (xb, yb) = key; ln = math.hypot((xa - xb) * math.cos(math.radians((ya + yb) / 2)), ya - yb); pad = .7 + .2 * max(abs(xa - xb), abs(ya - yb)); w = Win(math.floor(min(xa, xb) - pad), math.ceil(max(xa, xb) + pad), max(-88, math.floor(min(ya, yb) - pad)), min(88, math.ceil(max(ya, yb) + pad)), k); h = lo[w.of(dict(lat1=90, lon0=-180))].astype(np.float32)
+            if h.shape != (w.h, w.w) or (h > 0).mean() < .12: done[key] = [key[0], key[1]]; continue
+            t = h - gblur(h, 7); s = np.sqrt(gblur(t * t, 9)); C = np.clip(np.exp(-t / (45 + .8 * s)), .22, 3.2) * np.clip(1 + w.noise(int(abs(xa * 31 + yb * 17)) % 997, 1.1, 3) * .9, .4, 2); C = np.where(riv[w.of(dict(lat1=90, lon0=-180))], .26, np.where(h > 0, C, .9)); C = (C * (1 + (w.dist([key[0], key[1]])[0] / (.4 + .13 * ln)) ** 2)).tolist()  # 离原定直线越远越贵，保住行省面积
+            c0 = lambda p: (min(w.h - 1, max(0, int((w.lat1 - p[1]) * k))), min(w.w - 1, max(0, int((p[0] - w.lon0) * k)))); S, E = c0(key[0]), c0(key[1]); best = {S: 0}; frm = {}; q = [(0, S)]
+            while q:
+                c, u = heapq.heappop(q)
+                if u == E: break
+                if c > best[u]: continue
+                for dy, dx, l in ((0,1,1),(1,0,1),(0,-1,1),(-1,0,1),(1,1,1.414),(1,-1,1.414),(-1,1,1.414),(-1,-1,1.414)):
+                    v = (u[0] + dy, u[1] + dx)
+                    if 0 <= v[0] < w.h and 0 <= v[1] < w.w:
+                        n = c + l * C[v[0]][v[1]]
+                        if n < best.get(v, 1e18): best[v] = n; frm[v] = u; heapq.heappush(q, (n, v))
+            r = [E]
+            while r[-1] != S: r.append(frm[r[-1]])
+            p = np.array([key[0]] + [(w.lon0 + (x + .5) / k, w.lat1 - (y + .5) / k) for y, x in r[::-1][1:-1]] + [key[1]])
+            for _ in range(3): o = p.copy(); o[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4; p = o
+            done[key] = [key[0]] + [(round(float(x), 3), round(float(y), 3)) for x, y in p[2:-1:2]] + [key[1]]
+    json.dump([v for v in done.values()], open(os.path.join(W_, 'borders.json'), 'w'), separators=(',', ':')); print('省界', len(done), '段', sum(len(v) for v in done.values()), '点')
+{'height': height, 'color': color, 'rivers': rivers, 'borders': borders}[sys.argv[1]]()
