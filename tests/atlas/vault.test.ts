@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FILES, LAYERS, SRC } from '../../src/vaults/layers.ts';
 import { BED, rockFloor, rockWall } from '../../src/vaults/rock.ts';
-import { SMALL } from '../../src/vaults/kit.ts';
+import { MISSING, SMALL } from '../../src/vaults/kit.ts';
 import { build, plan } from '../../src/vaults/v404.ts';
 import { LEVELS, S404 } from '../../src/vaults/s404.ts';
 const { about: ABOUT, rooms: ROOMS } = S404;
@@ -19,6 +19,7 @@ test('404 越往下面积越大，几何体有效且不超预算', () => {
   // 一个区块画一次。整个画面不许超过 600 次绘制、400 万三角，避难所自己留到 480 次、250 万；显存连光照图在内另有 2.5GB 总账，几何先卡在 260MB
   assert.ok(tri < 2.5e6, `全貌三角面 ${tri}`); assert.ok(n <= 480, `全貌绘制次数 ${n}`); assert.ok(bytes < 260 * 1048576, `几何显存 ${(bytes / 1048576).toFixed(0)}MB`);
 });
+test('字牌用到的字都在字库里', () => { for (const l of LEVELS) plan(l.k); assert.deepEqual([...MISSING], []); });
 test('每层都有说明和房间标注，标注落在楼层范围内', () => { for (const l of LEVELS) { assert.ok(ABOUT[l.k]); assert.ok(ROOMS[l.k].length >= 5); if (l.k !== 1 && l.k !== 3) for (const [n, x, z] of ROOMS[l.k]) assert.ok(Math.hypot(x, z) < l.r + 20, n); } });
 test('材质引用的贴图都在素材目录里', () => { assert.equal(SRC.length, LAYERS); for (const f of FILES) assert.ok(existsSync(`assets/tex/${f}.webp`), f); });
 test('开挖面：岩壁只朝坑内突出，坑底不高过楼板，索引有效', () => {

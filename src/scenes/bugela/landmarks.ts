@@ -5,7 +5,7 @@ import { jit, pick } from '../city/city.ts';
 import type { Item } from '../city/kit.ts';
 import type { Mesh } from '../city/mesh.ts';
 import { C as MC, mx, PAL } from '../city/pal.ts';
-import { GLOW, row } from './signs.ts';
+import { BEACON, GLOW, row } from './signs.ts';
 import { steel } from './tower.ts';
 
 const T = Math.PI * 2;
@@ -19,10 +19,10 @@ export function huoshi(x: number, z: number): Item {
     m.mat('curtain', 'concrete', mid, { seed: 11, wear: .15, lit: .9 }); m.box(0, 42, 0, 24, H - 14, 22, { top: false }); const slab = [[-29, 0, 5, 27, .93], [29, -2, 5, 25, .8], [3, -26, 21, 4.5, .87], [-4, 26, 19, 4.5, .7]]; for (const [s, t, a, b, k] of slab) { m.mat('armor', 'concrete', dark, { seed: s & 255, wear: .3 }); m.box(s, 30, t, a, H * k, b); }
     // 顶层办公室：四面挑出，整面落地窗；上面是停机坪
     m.mat('metal', 'concrete', mid, { seed: 7, wear: .3 }); m.box(0, H - 17, 0, 35, H - 13, 33, { bottom: true }); m.mat('curtainG', 'concrete', mx(MC.alloy, MC.ceramic, .2, .9), { seed: 9, wear: .05, lit: 1 }); m.box(0, H - 13, 0, 34, H - 3, 32, { top: false }); m.mat('metal', 'concrete', dark, { seed: 7, wear: .3 }); m.box(0, H - 3, 0, 36, H, 34, { bottom: true }); m.tube(0, H, 0, 17, H + 3, 19, far ? 12 : 28); m.mat('roof', 'concrete', mx(MC.graphite, MC.concrete, .3), { wear: .4 });
-    steel(m, r, .3); m.box(27, H, 24, .8, H + 46, .8); m.mat('glow', 'concrete', GLOW[3], { lit: .9, green: 1, seed: 1 }); m.box(27, H + 46, 24, .6, H + 47.2, .6); if (far) return;
+    steel(m, r, .3); m.box(27, H, 24, .8, H + 46, .8); m.mat('glow', 'concrete', BEACON, { lit: .9, green: 1, seed: 1 }); m.box(27, H + 46, 24, .6, H + 47.2, .6); if (far) return;
     // 斜撑框架包着转角
     steel(m, r, .3); const n = 9; for (let i = 0; i < n; i++) { const a = 42 + (H - 62) * i / n, b = 42 + (H - 62) * (i + 1) / n; for (const [s, t] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const X = s * 25.5, Z = t * 23.5; m.bar([X, a, Z], [X, b, Z], 1.5); m.bar([X, a, Z], [X * (i & 1 ? .2 : .2), b, Z], .7); m.bar([X, a, Z], [X, b, Z * .2], .7); } m.box(0, b - .6, 0, 25.8, b + .6, 23.8, { bottom: true }); }
-    row(m, 0, 47, 28, 'HUOSHI', 7.5, GLOW[1], .9, 5, lod); row(m, 0, H * .72 + 4, 27.5, 'HUOSHI', 6, GLOW[1], .9, 6, lod); if (lod < 2) return;
+    row(m, 0, 47, 28, 'HUOSHI', 7.5, GLOW[4], .9, 5, lod); row(m, 0, H * .72 + 4, 27.5, 'HUOSHI', 6, GLOW[0], .9, 6, lod); if (lod < 2) return;
     // 近景：落地窗的竖梃、停机坪栏杆、裙房绿化和旗杆
     m.mat('metal', 'concrete', mx(MC.ceramic, MC.alloy, .5), { wear: .1 }); for (let i = -8; i <= 8; i++) for (const d of [-1, 1]) { m.box(i * 4, H - 13, d * 32.1, .12, H - 3, .2); if (Math.abs(i) < 8) m.box(d * 34.1, H - 13, i * 4, .2, H - 3, .12); } for (let i = 0; i < 28; i++) { const a = i / 28 * T, b = (i + 1) / 28 * T; m.bar([Math.cos(a) * 19, H + 4.1, Math.sin(a) * 19], [Math.cos(b) * 19, H + 4.1, Math.sin(b) * 19], .08); m.bar([Math.cos(a) * 19, H + 3, Math.sin(a) * 19], [Math.cos(a) * 19, H + 4.1, Math.sin(a) * 19], .08); }
   } };

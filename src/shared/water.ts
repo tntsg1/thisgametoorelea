@@ -18,43 +18,76 @@ export const LOWLAND: readonly (readonly [number, number, number, number, number
 export function seaLevel(lon: number, lat: number): number { for (const b of LOWLAND) if (lon > b[0] && lon < b[1] && lat > b[2] && lat < b[3]) return b[4]; return 0; }
 
 export interface RiverSrc { id: string; width: number; pts: [number, number][]; /** 逐点指定水位（米），null 处照地形算。底图分辨率不够、峡谷被填平的河段用 */ lv?: (number | null)[]; /** 从头到尾一样宽：从别的河分出来的汊流 */ even?: boolean }
-/** 平滑后的河道：每点 x、y、z（米，地球半径上）、水位、半宽；off 是每条河的起点序号 */
-export interface RiverData { p: Float64Array; off: Int32Array }
-const HALF = [0, 90, 170, 320, 560], CELL = 10, PAD = .034; // 半宽（米）按 1–4 级；格子 0.1°；登记时外扩约 3.8 公里
+/** 省级精细河网（world/province.ts 写的 STR1）：box 为 [西, 东, 南, 北]；len 是每条河的点数；ll 是经纬度，lv 水位，hw 半宽 */
+export interface Streams { box: [number, number, number, number]; len: number[]; main: { id: string; line: number }[]; lon: Float32Array; lat: Float32Array; lv: Float32Array; hw: Float32Array }
+export async function decodeStreams(buf: ArrayBuffer): Promise<Streams> {
+  const n = new DataView(buf).getUint32(4, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), N: number = m.n, b = new Uint8Array(await new Response(new Blob([new Uint8Array(buf, 8 + n)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  const col = (k: number, a: number, s: number) => { const o = new Float32Array(N); for (let i = 0, v = 0; i < N; i++) { const j = k * N + i; v = v + (b[j] | b[j + N * 4] << 8) & 0xffff; o[i] = a + v * s; } return o; }, [w, e, so, no] = m.box;
+  return { box: m.box, len: m.len, main: m.main, lon: col(0, w, (e - w) / 65535), lat: col(1, so, (no - so) / 65535), lv: col(2, -100, .1), hw: col(3, 0, .1) };
+}
+/** 平滑后的河道，每点 ST 个数：x、y、z（米，地球半径上）、水位、半宽、沿河距离、河漫滩宽；off 是每条河的起点序号。fine 之后的河来自精细河网，用细格子登记（CSR） */
+export interface RiverData { p: Float32Array; off: Int32Array; fine: number; grid?: { lon0: number; lat0: number; w: number; h: number; start: Int32Array; list: Int32Array } }
+/** RiverData.p 每点的个数 */ export const ST = 7;
+/** 半宽（米）：t 是沿河的位置 0–1。天水另定：西洲附近主河道至少 1.5 公里宽，比支流宽（405、415） */
+export const halfOf = (r: { id: string; width: number; even?: boolean }, t: number): number => r.id === 'tianshui' ? 780 + 320 * Math.min(1, t * 1.6) : HALF[Math.max(1, Math.min(4, r.width))] * (r.even ? 1 : .28 + .72 * Math.min(1, t * 2.2));
+const HALF = [0, 90, 170, 320, 560], CELL = 10, PAD = .034, FC = 40; // 半宽（米）按 1–4 级；格子 0.1°；登记时外扩约 3.8 公里；精细河网每度 40 格
 const dirOf = (lon: number, lat: number, o: Float64Array, i: number) => { const a = lon * D2R, b = lat * D2R, c = Math.cos(b); o[i] = Math.sin(a) * c * R; o[i + 1] = Math.sin(b) * R; o[i + 2] = Math.cos(a) * c * R; };
+/** 精细河道影响两岸的最远距离（离水边，米） */
+/** 漫滩外缘到山坡完全不受河影响的距离 */ export const bankW = (hw: number) => 560 + hw * 1.5;
+const reach = (hw: number, wf: number) => wf + bankW(hw);
 
-/** 平滑折线、算水位。水位顺流不升；河道穿过山脊时最多下切 260 米，不会挖出两公里深的裂缝 */
-export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) => number): RiverData {
-  const out: number[] = [], off = [0], v = new Float64Array(3);
+/** 平滑折线、算水位。水位顺流不升；河道穿过山脊时最多下切 260 米，不会挖出两公里深的裂缝。精细河网覆盖的范围用它自己的干支流 */
+export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) => number, st?: Streams): RiverData {
+  const out: number[] = [], off = [0], v = new Float64Array(3), u = new Float64Array(3), end = () => { const a = off.at(-1)!, b = out.length / ST; if (b - a > 1) off.push(b); else out.length = a * ST; };
+  const inside = (x: number, y: number) => !!st && x > st.box[0] + .13 && x < st.box[1] - .13 && y > st.box[2] + .13 && y < st.box[3] - .13;
   for (const r of src) {
     let q = r.pts.map(p => [p[0], p[1]]); for (let k = 0; k < 3; k++) q = q.map((p, i) => i && i < q.length - 1 ? [p[0] * .5 + (q[i - 1][0] + q[i + 1][0]) * .25, p[1] * .5 + (q[i - 1][1] + q[i + 1][1]) * .25] : p);
     const lv: number[] = []; let run = 1e9;
     for (const [i, p] of q.entries()) { const k = 1 / Math.max(.2, Math.cos(p[1] * D2R)), v = r.lv?.[i]; if (v != null) { lv.push(v); run = Math.min(run, v); continue; } let m = height(p[0], p[1]); for (let a = 0; a < 6; a++) m = Math.min(m, height(p[0] + Math.sin(a) * .013 * k, p[1] + Math.cos(a) * .013)); run = Math.min(run, m); lv.push(Math.max(run, m - 260)); }
     for (let k = 0; k < 4; k++) for (let i = 1, a = lv[0]; i < lv.length - 1; i++) { const b = lv[i]; lv[i] = b * .5 + (a + lv[i + 1]) * .25; a = b; }
-    const n = q.length, W = HALF[Math.max(1, Math.min(4, r.width))];
-    for (let i = 0; i < n; i++) { const p = q[i], sea = seaLevel(p[0], p[1]), t = i / (n - 1); dirOf(p[0], p[1], v, 0); out.push(v[0], v[1], v[2], Math.max(sea <= DRY ? -1e4 : sea + .05, lv[i] - 1.5), W * (r.even ? 1 : .28 + .72 * Math.min(1, t * 2.2))); }
-    off.push(out.length / 5);
+    const n = q.length; let s = 0;
+    for (let i = 0; i < n; i++) { const p = q[i], sea = seaLevel(p[0], p[1]), t = i / (n - 1); dirOf(p[0], p[1], v, 0); if (i) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); if (inside(p[0], p[1])) { end(); continue; } out.push(v[0], v[1], v[2], Math.max(sea <= DRY ? -1e4 : sea + .05, lv[i] - 1.5), halfOf(r, t), s, 0); }
+    end();
   }
-  return { p: new Float64Array(out), off: new Int32Array(off) };
+  const fine = off.length - 1; if (!st) return { p: new Float32Array(out), off: new Int32Array(off), fine };
+  const N = st.lon.length, p = new Float32Array(out.length + N * ST), O = new Int32Array(off.length + st.len.length), base = out.length / ST, main = new Set(st.main.map(m => m.line)); p.set(out); O.set(off);
+  for (let l = 0, i = 0; l < st.len.length; l++) { let s = 0; for (let k = 0; k < st.len[l]; k++, i++) { dirOf(st.lon[i], st.lat[i], v, 0); if (k) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); p.set([v[0], v[1], v[2], st.lv[i], st.hw[i], s, main.has(l) ? 420 : Math.min(1500, Math.max(24, st.hw[i] * 3.2))], (base + i) * ST); } O[off.length + l] = base + i; }
+  // 登记到细格子：先数个数，再填
+  const [x0, x1, y0, y1] = st.box, w = Math.ceil((x1 - x0) * FC), h = Math.ceil((y1 - y0) * FC), start = new Int32Array(w * h + 1); let list = new Int32Array(0);
+  for (let pass = 0; pass < 2; pass++) { const at = pass ? start.slice() : start;
+    for (let l = 0, i = 0; l < st.len.length; i++, l++) for (let k = 0; k + 1 < st.len[l]; k++, i++) { const q = (base + i) * ST, pad = (reach(Math.max(p[q + 4], p[q + 4 + ST]), Math.max(p[q + 6], p[q + 6 + ST])) + Math.max(p[q + 4], p[q + 4 + ST])) / (D2R * R), c = pad / Math.cos(st.lat[i] * D2R);
+      const a0 = Math.max(0, Math.floor((Math.min(st.lon[i], st.lon[i + 1]) - c - x0) * FC)), a1 = Math.min(w - 1, Math.floor((Math.max(st.lon[i], st.lon[i + 1]) + c - x0) * FC)), b0 = Math.max(0, Math.floor((Math.min(st.lat[i], st.lat[i + 1]) - pad - y0) * FC)), b1 = Math.min(h - 1, Math.floor((Math.max(st.lat[i], st.lat[i + 1]) + pad - y0) * FC));
+      for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const g = b * w + a; if (pass) list[at[g]++] = base + i; else start[g + 1]++; } }
+    if (!pass) { for (let g = 0; g < w * h; g++) start[g + 1] += start[g]; list = new Int32Array(start[w * h]); } }
+  return { p, off: O, fine, grid: { lon0: x0, lat0: y0, w, h, start, list } };
 }
 
-/** 查询结果：d 为到河岸的距离（负数在水里），lv 水位，hw 半宽 */
-export const RV = { d: 1e9, lv: 0, hw: 0 };
+/** 查询结果：d 为到河岸的距离（负数在水里），lv 水位，hw 半宽，wf 河漫滩宽（0 表示粗河道），s 沿河距离，l 横向位置（米，河心为 0，左岸为正） */
+export const RV = { d: 1e9, lv: 0, hw: 0, wf: 0, s: 0, l: 0 };
+/** 第二近的另一条河，汇流处用来把两边的河岸接顺；没有时 d 为 1e9 */ export const RV2 = { ...RV };
 export class Rivers {
-  private cells = new Map<number, number[]>(); readonly count: number;
+  private cells = new Map<number, number[]>(); private rid: Int32Array; readonly count: number;
   constructor(private q: RiverData) {
-    const { p, off } = q; let n = 0;
-    for (let r = 0; r + 1 < off.length; r++) for (let i = off[r]; i + 1 < off[r + 1]; i++, n++) {
+    const { p, off } = q; let n = 0; this.rid = new Int32Array(p.length / ST); for (let r = 0; r + 1 < off.length; r++) this.rid.fill(r, off[r], off[r + 1]);
+    for (let r = 0; r < q.fine; r++) for (let i = off[r]; i + 1 < off[r + 1]; i++, n++) {
       const a = Rivers.ll(p, i), b = Rivers.ll(p, i + 1); let dx = b[0] - a[0]; if (dx > 180) dx -= 360; else if (dx < -180) dx += 360; const k = PAD / Math.max(.1, Math.cos(Math.max(Math.abs(a[1]), Math.abs(b[1])) * D2R)), x0 = Math.min(a[0], a[0] + dx) - k, x1 = Math.max(a[0], a[0] + dx) + k, y0 = Math.min(a[1], b[1]) - PAD, y1 = Math.max(a[1], b[1]) + PAD;
       for (let y = Math.floor((y0 + 90) * CELL); y <= (y1 + 90) * CELL; y++) for (let x = Math.floor((x0 + 180) * CELL); x <= (x1 + 180) * CELL; x++) { const key = y * 3600 + ((x % 3600) + 3600) % 3600, c = this.cells.get(key); if (c) c.push(i); else this.cells.set(key, [i]); }
     }
     this.count = n;
   }
-  private static ll(p: Float64Array, i: number): [number, number] { const x = p[i * 5], y = p[i * 5 + 1], z = p[i * 5 + 2]; return [Math.atan2(x, z) / D2R, Math.asin(Math.max(-1, Math.min(1, y / R))) / D2R]; }
+  private static ll(p: Float32Array, i: number): [number, number] { const x = p[i * ST], y = p[i * ST + 1], z = p[i * ST + 2]; return [Math.atan2(x, z) / D2R, Math.asin(Math.max(-1, Math.min(1, y / R))) / D2R]; }
   /** 离 (x,y,z) 最近的河段。lon/lat 用来找格子。附近没有河时返回 false */
   near(lon: number, lat: number, x: number, y: number, z: number): boolean {
-    const c = this.cells.get(Math.floor((lat + 90) * CELL) * 3600 + (Math.floor((lon + 180) * CELL) % 3600 + 3600) % 3600); if (!c) return false; const p = this.q.p; let m = 1e18, lv = 0, hw = 0;
-    for (const i of c) { const o = i * 5, ax = p[o], ay = p[o + 1], az = p[o + 2], ex = p[o + 5] - ax, ey = p[o + 6] - ay, ez = p[o + 7] - az, dx = x - ax, dy = y - ay, dz = z - az, l = ex * ex + ey * ey + ez * ez, t = l > 0 ? Math.max(0, Math.min(1, (dx * ex + dy * ey + dz * ez) / l)) : 0, fx = dx - ex * t, fy = dy - ey * t, fz = dz - ez * t, d = fx * fx + fy * fy + fz * fz; if (d < m) { m = d; lv = p[o + 3] + (p[o + 8] - p[o + 3]) * t; hw = p[o + 4] + (p[o + 9] - p[o + 4]) * t; } }
-    RV.d = Math.sqrt(m) - hw; RV.lv = lv; RV.hw = hw; return RV.d < 2600;
+    const g = this.q.grid; if (g) { const a = Math.floor((lon - g.lon0) * FC), b = Math.floor((lat - g.lat0) * FC); if (a >= 0 && b >= 0 && a < g.w && b < g.h) { const c = b * g.w + a, e = g.start[c + 1]; if (e > g.start[c]) { this.find(g.list, g.start[c], e, x, y, z); if (RV.d < reach(RV.hw, RV.wf)) return true; } } }
+    const c = this.cells.get(Math.floor((lat + 90) * CELL) * 3600 + (Math.floor((lon + 180) * CELL) % 3600 + 3600) % 3600); if (!c) return false; this.find(c, 0, c.length, x, y, z); return RV.d < 2600;
+  }
+  private find(c: ArrayLike<number>, from: number, to: number, x: number, y: number, z: number): void {
+    const p = this.q.p, id = this.rid; let m = 1e9, bi = -1, bt = 0, br = -1, m2 = 1e9, bi2 = -1, bt2 = 0;
+    for (let k = from; k < to; k++) { const o = c[k] * ST, ax = p[o], ay = p[o + 1], az = p[o + 2], ex = p[o + ST] - ax, ey = p[o + ST + 1] - ay, ez = p[o + ST + 2] - az, dx = x - ax, dy = y - ay, dz = z - az, l = ex * ex + ey * ey + ez * ez, t = l > 0 ? Math.max(0, Math.min(1, (dx * ex + dy * ey + dz * ez) / l)) : 0, fx = dx - ex * t, fy = dy - ey * t, fz = dz - ez * t, d = Math.sqrt(fx * fx + fy * fy + fz * fz) - (p[o + 4] + (p[o + ST + 4] - p[o + 4]) * t); if (d < m) { const r = id[c[k]]; if (r !== br) { m2 = m; bi2 = bi; bt2 = bt; br = r; } m = d; bi = o; bt = t; } else if (d < m2 && id[c[k]] !== br) { m2 = d; bi2 = o; bt2 = t; } }
+    this.put(RV, m, bi, bt, x, y, z); this.put(RV2, m2, bi2, bt2, x, y, z);
+  }
+  private put(V: typeof RV, m: number, bi: number, t: number, x: number, y: number, z: number): void {
+    const p = this.q.p;    if (bi < 0) { V.d = 1e9; return; } const o = bi, e = o + ST, ex = p[e] - p[o], ey = p[e + 1] - p[o + 1], ez = p[e + 2] - p[o + 2], dx = x - p[o], dy = y - p[o + 1], dz = z - p[o + 2];
+    V.d = m; V.lv = p[o + 3] + (p[e + 3] - p[o + 3]) * t; V.hw = p[o + 4] + (p[e + 4] - p[o + 4]) * t; V.s = p[o + 5] + (p[e + 5] - p[o + 5]) * t; V.wf = p[o + 6] + (p[e + 6] - p[o + 6]) * t; V.l = (x * (ey * dz - ez * dy) + y * (ez * dx - ex * dz) + z * (ex * dy - ey * dx)) < 0 ? -(m + V.hw) : m + V.hw;
   }
 }

@@ -1,5 +1,5 @@
 // 城市后台线程的内存测量，只用 Node，不用浏览器：起三个线程，像真实页面那样派活，依次生成 42 公里、10 公里、3 公里、街道四个视角要的楼群区块和地面贴图。
-//   node tools/citymem.mjs [--ch=630] [--views=42公里,街道] [--threads=3] [--no-tiles] [--save=a.json] [--same=a.json] [--slow]
+//   node tools/citymem.mjs [--at=x,z,距离,朝向（把街道视角挪到别处）] [--ch=630] [--views=42公里,街道] [--threads=3] [--no-tiles] [--save=a.json] [--same=a.json] [--slow]
 // 每个视角报：各线程生成过程中的峰值（含还没回收的垃圾）、回收后仍被占住的部分，都拆成“堆”和“数组”。
 // --stage 改测打开图鉴前后：真的跑一遍 stream.ts 的加载和收缩（不开浏览器，网格只建对象），报城市几何占多少、收缩后还剩几块、回到地图后几帧内有没有空白。
 // --save 记下每个区块产物和每张地面贴图画法的校验值，--same 拿来比对：改内存以后必须全部相同，画面内容才没有减少。
@@ -18,7 +18,7 @@ async function main() {
   await build({ stdin: { contents: `export { tasks } from './src/engine/tasks.ts'; export { cityTasks, SIZE, LOD, chunk } from './src/scenes/city/chunk.ts'; export { town } from './src/scenes/city/town.ts'; export { SITES } from './src/scenes/city/sites/index.ts'; export { site, R } from './src/shared/geo.ts'; export { FACES } from './src/engine/cube.ts'; export { overlays } from './src/scenes/ground.ts';`, resolveDir: resolve('.'), loader: 'ts' }, outfile: join(OUT, 'lib.mjs'), bundle: true, platform: 'node', format: 'esm', target: 'node22', loader: { '.glsl': 'text' }, external: ['node:*'], logLevel: 'error' });
   stubs(); const L = await import(pathToFileURL(join(OUT, 'lib.mjs')).href + '?' + Date.now()), ch = +arg('ch', 630), SID = arg('site', 'qingquan'), DEF = L.SITES.find(d => d.id === SID); if (!DEF) throw new Error('没有登记的场地 ' + SID); const groundY = (x, z) => L.town(SID).y(x, z), f = L.site(DEF.siteKey), src = readFileSync('src/scenes/city/stream.ts', 'utf8'), NEAR = JSON.parse(/NEAR = (\[[^\]]+\])/.exec(src)[1]), HOLD = JSON.parse(/HOLD = (\[[^\]]+\])/.exec(src)[1]), LAST = L.SIZE.length - 1;
   // 机位：镜头对准的地面点、距离、倾角（0 为正下方）、朝向（0 为北，顺时针）
-  const [CX, CZ] = L.town(SID).s.center, VIEWS = SID !== 'qingquan' ? { '42公里': [CX, CZ, 42000, 62, 20], '10公里': [CX, CZ, 10000, 62, 20], '3公里': [CX, CZ, 3600, 74, 160], '街道': [CX, CZ, 160, 80, 170] } : { '42公里': [0, 0, 42000, 62, 20], '10公里': [4000, 9000, 10000, 62, 20], '3公里': [-2500, 12500, 3600, 74, 160], '街道': [-2500, 9000, 160, 80, 170] }, only = arg('views'), D = Math.PI / 180;
+  const [CX, CZ] = L.town(SID).s.center, VIEWS = SID !== 'qingquan' ? { '42公里': [CX, CZ, 42000, 62, 20], '10公里': [CX, CZ, 10000, 62, 20], '3公里': [CX, CZ, 3600, 74, 160], '街道': [CX, CZ, 160, 80, 170] } : { '42公里': [0, 0, 42000, 62, 20], '10公里': [4000, 9000, 10000, 62, 20], '3公里': [-2500, 12500, 3600, 74, 160], '街道': [-2500, 9000, 160, 80, 170] }, at = arg('at')?.split(',').map(Number), only = arg('views'), D = Math.PI / 180; if (at) VIEWS['街道'] = [at[0], at[1], at[2] ?? 160, 70, at[3] ?? 170];
   const Y0 = SID === 'qingquan' ? 640 : groundY(CX, CZ); const camera = ([x, z, d, t, h]) => { const F = [Math.sin(h * D) * Math.sin(t * D), -Math.cos(t * D), -Math.cos(h * D) * Math.sin(t * D)]; return { p: [x - F[0] * d, groundY(x, z) - F[1] * d, z - F[2] * d], F }; };
   /** 与 stream.ts 的 plan() 同一套规则：该显示的那一级，加上没到齐时占位的两级；按画面里占的大小排先后 */
   const chunks = ({ p, F }) => {
@@ -51,7 +51,7 @@ async function main() {
     console.log('  峰值    ' + show(W.map(t => t.peak)) + '  当时在算 ' + W.map(t => t.on ? `${t.on.task.slice(-5)} ${t.on.q.lv ?? t.on.q.level}` : '').join('、')); if (arg('slow')) console.log('  逐块回收后的最大值 ' + show(W.map(t => t.live)) + ' ' + W.map(t => t.at).join(' ')); console.log('  回收后  ' + show(rest.map(r => r.mem)));
     all = W.map((t, i) => t.peak[0] + t.peak[1] > (all[i]?.[0] ?? 0) + (all[i]?.[1] ?? 0) ? t.peak : all[i]);
   }
-  on = undefined; await watch; console.log('\n全程峰值  ' + show(all)); await Promise.all(W.map(t => t.w.terminate())); rmSync(OUT, { recursive: true, force: true });
+  on = undefined; await watch; if (arg('alloc')) console.log('\n第一个线程分配最多的函数（MB，含已回收）\n' + (await call(W[0], { task: 'alloc' })).top.join('\n')); console.log('\n全程峰值  ' + show(all)); await Promise.all(W.map(t => t.w.terminate())); rmSync(OUT, { recursive: true, force: true });
   if (arg('save')) writeFileSync(arg('save'), JSON.stringify(sums));
   if (arg('same')) { const A = JSON.parse(readFileSync(arg('same'), 'utf8')), K = Object.keys(sums), bad = K.filter(k => A[k] !== sums[k]); console.log(`与 ${arg('same')} 比对：${K.length} 块，${bad.length} 块不同${bad.length ? '：\n  ' + bad.slice(0, 12).map(k => `${k}  ${A[k]} → ${sums[k]}`).join('\n  ') : ''}`); if (bad.length) process.exitCode = 1; }
 }
@@ -78,9 +78,12 @@ function stubs(ink = false) {
 async function work() {
   const { setFlagsFromString } = await import('node:v8'), { runInNewContext } = await import('node:vm'); setFlagsFromString('--expose-gc'); const gc = runInNewContext('gc'); stubs(workerData.hash); const L = await import(pathToFileURL(join(OUT, 'lib.mjs')).href), T = { ...L.tasks, ...L.cityTasks };
   const mem = () => { gc(); gc(); const m = process.memoryUsage(); return [m.heapUsed, m.arrayBuffers]; }, fnv = bs => { let h = 2166136261; for (const b of bs) { const u = new Uint8Array(b), w = new Uint32Array(b.byteLength % 4 ? u.slice(0, b.byteLength & ~3).buffer : b); for (let i = 0; i < w.length; i++) h = Math.imul(h ^ w[i], 16777619); h = Math.imul(h ^ b.byteLength, 16777619); } return (h >>> 0).toString(36); };
+  // --alloc：按函数统计分配了多少（含已经回收的），线程收工时打印前 25 名
+  let prof; const alloc = process.argv.some(a => a === '--alloc'); if (alloc) { const { Session } = await import('node:inspector/promises'); prof = new Session(); prof.connect(); }
   parentPort.on('message', async m => {
     try {
-      if (m.task === 'init') return parentPort.postMessage({}); if (m.task === 'gc') return parentPort.postMessage({ mem: mem() });
+      if (m.task === 'init') { await prof?.post('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); return parentPort.postMessage({}); }
+      if (m.task === 'alloc') { const { profile } = await prof.post('HeapProfiler.stopSampling'), M = new Map(), line = f => `${f.functionName || '匿名'}:${f.lineNumber + 1}`, visit = (n, up) => { const k = line(n.callFrame) + ' ← ' + up; M.set(k, (M.get(k) ?? 0) + n.selfSize); for (const c of n.children) visit(c, line(n.callFrame)); }; visit(profile.head, ''); return parentPort.postMessage({ top: [...M].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${MB(v)}  ${k}`) }); } if (m.task === 'gc') return parentPort.postMessage({ mem: mem() });
       INK = 2166136261; const t0 = performance.now(), [r, tr = []] = await T[m.task](m.q), ms = performance.now() - t0, z = { ms, bytes: tr.reduce((s, b) => s + b.byteLength, 0), tris: ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3, boxes: (r.box?.mat.length ?? 0) / 16, sum: !workerData.hash ? undefined : m.task === 'scenes:chunk' ? fnv(tr) + '/' + r.n + '/' + [...r.at].sort((a, b) => a - b).join(',') : fnv(tr) + '/' + (INK >>> 0).toString(36) };
       parentPort.postMessage(z.sum !== undefined || workerData.slow ? { ...z, live: workerData.slow ? mem() : undefined } : z, tr);
     } catch (e) { parentPort.postMessage({ error: m.task + ' ' + JSON.stringify(m.q) + ' ' + (e.stack ?? e) }); }

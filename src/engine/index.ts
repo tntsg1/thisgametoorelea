@@ -7,7 +7,7 @@ import { anchorAt, D2R, R, dirToLL, llToDir, site, type V3 } from '../shared/geo
 import { dot, norm } from '../shared/vec.ts';
 import { Controls, Rig, type View } from './camera.ts';
 import { Terrain, waterTop, type GroundX, type HeightGrid } from '../shared/terrain.ts';
-import { buildRivers, Rivers, type RiverSrc } from '../shared/water.ts';
+import { buildRivers, decodeStreams, Rivers, type RiverSrc } from '../shared/water.ts';
 import riverSrc from '../../world/rivers.json';
 import { patches } from '../scenes/ground.ts';
 import { assets } from './assets.ts';
@@ -30,15 +30,18 @@ import { WeatherState } from './weather.ts';
 import { Veg } from './veg.ts';
 import { Prepass, probes } from './prepass.ts';
 import { NightLights } from './nightlights.ts';
+import { LampMap } from './lampmap.ts';
 import { Scaler } from './scaler.ts';
 import { PER_FRAME, Uploader, bytesOf } from './uploader.ts';
 
 export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModule[]): Promise<World> {
   const ctx = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext, vram = new Vram(ctx); // 画布只接收最后的合成，不需要自己的深度
   const renderer = new THREE.WebGLRenderer({ canvas, context: ctx, antialias: false, reversedDepthBuffer: true, stencil: false, depth: false });
+  // Three.js 按像素着色器的上限（16 张）发警告；地面的顶点着色器另用两张，合计要按两者相加的上限算
+  (renderer.capabilities as { maxTextures: number }).maxTextures = ctx.getParameter(ctx.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
   // 只用来触发上传的空物体：画 0 个三角形
   const primer = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: 'void main(){gl_Position=vec4(2.,2.,2.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(0.);}', depthTest: false, depthWrite: false })), primeScene = new THREE.Scene(); primer.frustumCulled = false; primer.matrixAutoUpdate = primeScene.matrixAutoUpdate = false; primeScene.add(primer);
-  const gate = Pass.gate = new Gate(renderer); let shLate = false;
+  const lampMap = new LampMap(), gate = Pass.gate = new Gate(renderer); let shLate = false;
   { const q = sorts((renderer.state.buffers.depth as any).getReversed?.() ?? false); renderer.setOpaqueSort(q.opaque as any); renderer.setTransparentSort(q.transparent as any); } renderer.info.autoReset = false; renderer.debug.checkShaderErrors = location.hostname === 'localhost' && !location.search.includes('bench'); renderer.shadowMap.enabled = false;
   const scene = new THREE.Scene(), overlay = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 1e13); cam.matrixAutoUpdate = false;
   const sun: V3 = [0, 0, 1], moon: V3 = [0, 0, -1], atm = new Atmosphere(renderer), post = new Post(renderer), shadows = new Shadows(renderer), gpu = new GpuTimer(renderer); fallback.set(shadows.matCut, shadows.mat);
@@ -50,9 +53,10 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const pool = new JobPool(Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 8) - 3)));
   const dec = async (n: string) => { const b = await assets.bytes(n); return pool.run<HeightGrid[]>('earth:decode', b, { transfer: [b] }); };
   const [lo, hi] = await Promise.all([dec('assets/earth/height_lo.bin'), dec('assets/earth/height_hi.bin')]);
+  /* 河谷行省的精细高程和河网 */ const [fine, streams] = await Promise.all([assets.bytes('assets/earth/province.bin').then(b => pool.run<{ pv: HeightGrid[]; tp: HeightGrid[] }>('earth:province', b, { transfer: [b] })), assets.bytes('assets/earth/streams.bin').then(decodeStreams)]);
   const terrain = new Terrain(lo[0], hi[0], patches), ground = new Ground(renderer, pool, terrain, lo, hi); scene.add(ground.group);
   const clouds = new Clouds(renderer, d => terrain.sample(d, 700, terrain.near(d, 0), { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, 4).h), weather = new WeatherState(), veg = new Veg(renderer, ground), prepass = new Prepass(), scaler = new Scaler(), uploader = new Uploader(prepass.mat); scene.add(clouds.shell, veg.group);
-  { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b)); terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); }
+  { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b), streams); terrain.pv = fine.pv[0]; terrain.tp = fine.tp[0]; ground.pv = fine.pv; ground.tp = fine.tp; terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); }
   await ground.load(assets); await veg.load(assets);
 
   let chapter = 700, time = 0, frame = 0, hour = 12, night = 0; /** 室内测光 */ const room = { lit: 0, enclosed: false };
@@ -84,7 +88,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const shScene = new THREE.Scene(); shScene.overrideMaterial = shadows.mat; shScene.matrixWorldAutoUpdate = false; scene.matrixWorldAutoUpdate = false;
   const drawShadow = (L: V3) => (c: THREE.OrthographicCamera, i: number, r: number, C: V3) => {
     c.layers.set(2); const p = camera.pos, tx = r * 2 / shadows.size; for (const m of mounts) { const x = m.w[0] - p[0] - C[0], y = m.w[1] - p[1] - C[1], z = m.w[2] - p[2] - C[2], t = x * L[0] + y * L[1] + z * L[2]; const v = m.vis && m.cast && m.r > tx * 1.5 && t > -r * 1.5 - m.r && x * x + y * y + z * z - t * t < (r * 1.42 + m.r) ** 2; m.o.visible = v; if (v) place(m); }
-    const tm = veg.shadowMesh(i, r); shScene.children = tm ? [ground.shadowMesh(i, r, C, L, c.far * .5), tm, root] : [ground.shadowMesh(i, r, C, L, c.far * .5), root]; renderer.render(shScene, c);
+    shScene.children = [ground.shadowMesh(i, r, C, L, c.far * .5), ...veg.shadowMeshes(i, r), root]; renderer.render(shScene, c);
   };
   const texCache = new Map<string, TexSet>(); const texInfo = (await assets.json<Record<string, { metres: number }>>('assets/tex/tex.json')) ?? {};
   const ray = new THREE.Raycaster();
@@ -99,6 +103,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     tex(name) { let t = texCache.get(name); if (t) return t; const L = (s: string, srgb: boolean) => { const x = new THREE.Texture(); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; assets.image(`assets/tex/${name}_${s}.webp`).then(b => pool.upload(() => { x.image = b; x.needsUpdate = true; }), e => console.error(e)); return x; };
       t = { map: L('c', true), normalMap: L('n', false), ormMap: L('o', false), metres: texInfo[name]?.metres ?? 2 }; texCache.set(name, t); return t; },
     prime(...gs) { for (const g of gs) { if (!g) continue; uploader.fresh += bytesOf(g); const { start, count } = g.drawRange; g.setDrawRange(0, 0); primer.geometry = g; const rt = renderer.getRenderTarget(), ac = renderer.autoClear, on = gate.on; gate.on = false; renderer.autoClear = false; renderer.setRenderTarget(null); renderer.render(primeScene, cam); renderer.setRenderTarget(rt); renderer.autoClear = ac; gate.on = on; g.setDrawRange(start, count); } },
+    lights: (q, key, x, y, z) => lampMap.add(q, key, x, y, z),
     baked: (files, o) => baked(renderer, assets, pool, files, o),
     setInterior(lit: number, enclosed = false) { room.lit = Math.min(1, Math.max(0, lit)); room.enclosed = enclosed; },
     setCut(c: Cut | undefined) {
@@ -115,7 +120,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   };
 
   const lamps = new NightLights(world);
-  const applySettings = () => { const q = settings.quality, P = settings.photo; post.scale = P ? 1 : { low: .6, medium: .7, high: .8, ultra: 1 }[q]; ground.K = P ? 2.6 : { low: 1.6, medium: 1.9, high: 2.1, ultra: 2.4 }[q]; ground.ovMax = { low: 64, medium: 112, high: 160, ultra: 192 }[q]; shadows.enabled = q !== 'low' || P; scaler.on = !P; scaler.reset(); post.aoOn = q !== 'low' || P; post.lookT = settings.look === 'cinematic' ? 1 : 0; clouds.scale = P ? .5 : { low: .34, medium: .34, high: .36, ultra: .45 }[q]; clouds.steps = P ? 64 : { low: 20, medium: 28, high: 34, ultra: 48 }[q]; clouds.beam = P ? 24 : { low: 6, medium: 8, high: 10, ultra: 16 }[q]; veg.range = P ? 1900 : { low: 600, medium: 1000, high: 1500, ultra: 1900 }[q]; veg.grass = P ? 60 : { low: 0, medium: 32, high: 48, ultra: 60 }[q]; }; applySettings();
+  const applySettings = () => { const q = settings.quality, P = settings.photo; post.scale = P ? 1 : { low: .6, medium: .7, high: .8, ultra: 1 }[q]; ground.K = P ? 2.6 : { low: 1.6, medium: 1.9, high: 2.1, ultra: 2.4 }[q]; ground.ovMax = { low: 64, medium: 112, high: 160, ultra: 192 }[q]; shadows.enabled = q !== 'low' || P; scaler.on = !P; scaler.reset(); post.aoOn = q !== 'low' || P; post.lookT = settings.look === 'cinematic' ? 1 : 0; clouds.scale = P ? .5 : { low: .34, medium: .34, high: .36, ultra: .45 }[q]; clouds.steps = P ? 64 : { low: 20, medium: 28, high: 34, ultra: 48 }[q]; clouds.beam = P ? 24 : { low: 6, medium: 8, high: 10, ultra: 16 }[q]; veg.range = P ? 1900 : { low: 600, medium: 1000, high: 1500, ultra: 1900 }[q]; veg.clumps = P ? 6500 : { low: 0, medium: 3800, high: 5000, ultra: 6500 }[q]; veg.grass = P ? 60 : { low: 0, medium: 32, high: 48, ultra: 60 }[q]; }; applySettings();
   const resize = () => { const w = canvas.clientWidth || innerWidth || 1280, h = canvas.clientHeight || innerHeight || 720, d = Math.min(1.5, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d); if (camera.viewW !== w || camera.viewH !== h || post.w !== W) { camera.viewW = w; camera.viewH = h; renderer.setPixelRatio(d); renderer.setSize(w, h, false); rig.w = w; rig.h = h; cam.aspect = w / h; } post.size(W, H); };
   const pv = new THREE.Matrix4(), ipv = new THREE.Matrix4(); let last = performance.now(), cpu = 0, /** 上一帧主线程耗时 */ busy = 0; const times: number[] = [];
   /** 太阳、月亮、主光和夜晚程度 */
@@ -125,14 +130,14 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     const mt = meter(s, AU.uSpace.value, room.lit, room.enclosed); post.cap.value = mt.cap; post.ref.set(mt.ref, mt.weight); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
   };
   /** 看图鉴时把地图占的显存让出来，见 WorldModule.trim */
-  let resting: ReturnType<typeof setTimeout> | undefined; const trim = (l: 0 | 1 | 2) => { for (const m of modules) try { m.trim?.(l); } catch (e) { console.error(m.id, e); } ground.trim(l); if (l) shadows.free(); if (l > 1) post.free(); };
+  let resting: ReturnType<typeof setTimeout> | undefined; const trim = (l: 0 | 1 | 2) => { for (const m of modules) try { m.trim?.(l); } catch (e) { console.error(m.id, e); } ground.trim(l); if (l) { shadows.free(); lampMap.trim(); } if (l > 1) post.free(); };
   let stage: Stage | undefined; gpu.onFrame = (m, l) => { let t = 0; for (const k in m) t += m[k]; const a = m.gpu_main ?? 0; if (t > .2 && t < 250) scaler.sample(a, t - a, l); };
   const tick = (now: number) => {
     const t0 = performance.now(), dt = Math.min(.1, (now - last) / 1000); times.push(now - last); if (times.length > 900) times.shift(); last = now; time += dt; frame++; gate.frame = frame; resize(); if (stage) { for (const m of modules) if (m.id === 'ui' || m.id === 'gallery' || m.id === 'audio') try { m.update?.(world, dt); } catch (e) { console.error(m.id, e); } pool.flush(4); renderer.info.reset(); gate.on = true; try { stage.render(renderer, dt, canvas.width, canvas.height); } finally { gate.on = false; } return; } camera.moving = ctl.step(dt, now); if (scaler.step(now, dt * 1000, busy, camera.moving, gpu.timed)) gpu.until = Math.max(gpu.until, performance.now() + 60); post.use(scaler.level); gpu.level = post.level; placeCamera(); U.uCam.value.set(...camera.pos); pit.update(camera.pos); U.uTime.value = time % 3600; U.uPix.value = 2 * Math.tan(camera.fovY / 2) / (camera.viewH * renderer.getPixelRatio());
     cam.updateProjectionMatrix(); pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); ipv.copy(pv).invert(); const key = light(); lamps.update(clouds.towns); ground.update(camera, pv, chapter, time);
     for (const m of modules) try { m.update?.(world, dt); } catch (e) { console.error(m.id, e); } uploader.fresh = 0; pool.flush(camera.moving ? 3 : 6, () => uploader.fresh > PER_FRAME); ground.sync(); retag(); if (vram.total < 2.2e9) uploader.run(renderer); renderer.info.reset(); post.begin(cam, camera.pos);
     gpu.begin('lut'); { const u = norm(camera.pos); weather.update(dt, settings.weather, hour, Math.asin(u[1]) / D2R); const w = weather.sky, n = 1 - Math.min(1, Math.max(0, (camera.alt - 4e4) / 1.6e5)), z = Math.round(w.haze * n * 400) / 400; AU.uHazeS.value.set(z * .94 * w.tint[0], z * .94 * w.tint[1], z * .94 * w.tint[2]); AU.uHazeE.value.setScalar(z + 1e-9); clouds.update(camera.pos, camera.forward, camera.alt, camera.agl, key, w, time); } atm.update(camera.pos, ipv); gpu.next('veg'); veg.update(camera.pos, camera.agl, pv, key.L, time); gpu.next('shadow'); if (cutAt && performance.now() - cutAt > 120) { cutAt = 0; shadows.invalidate(); } if (shLate && !gate.waiting) { shLate = false; shadows.invalidate(); } const sk = gate.skipped; EU.uPass.value = 1; gate.on = true; shadows.update(camera.pos, camera.forward, camera.agl, key.L, key.on, ground.version, drawShadow(key.L)); gate.on = false; EU.uPass.value = 0; if (gate.skipped > sk) shLate = true; /* 有物体的投影还没画上，编译好后重画一次 */ gpu.next('main');
-    updateMounts(); for (const o of scene.children) if (o !== root) { if (!o.matrixAutoUpdate) o.matrixWorldNeedsUpdate = true; o.updateMatrixWorld(); } renderer.setRenderTarget(post.rt); renderer.setClearColor(0, 0); for (const m of mounts) if (m.show) prepass.add(m.o, cam, !!pit.cut, gate); gate.on = true; renderer.autoClear = !prepass.render(renderer, cam, !!pit.cut); main.pre = renderer.info.render.triangles; renderer.render(scene, cam); gate.on = false; renderer.autoClear = true; main.calls = renderer.info.render.calls; main.tris = renderer.info.render.triangles;
+    lampMap.update(renderer, camera.pos, camera.agl, night); updateMounts(); for (const o of scene.children) if (o !== root) { if (!o.matrixAutoUpdate) o.matrixWorldNeedsUpdate = true; o.updateMatrixWorld(); } renderer.setRenderTarget(post.rt); renderer.setClearColor(0, 0); for (const m of mounts) if (m.show) prepass.add(m.o, cam, !!pit.cut, gate); gate.on = true; renderer.autoClear = !prepass.render(renderer, cam, !!pit.cut); main.pre = renderer.info.render.triangles; renderer.render(scene, cam); gate.on = false; renderer.autoClear = true; main.calls = renderer.info.render.calls; main.tris = renderer.info.render.triangles;
     gpu.next('cloud'); clouds.render(post.rt, post.base, cam, camera.pos, pv); gpu.next('post'); post.end(cam, camera.pos, pv, dt, camera.moving); if (overlay.children.length) { OVER.tDepth.value = post.rt.depthTexture; OVER.uPx.value.set(1 / post.w, 1 / post.hh); renderer.autoClear = false; renderer.setRenderTarget(null); gate.on = true; renderer.render(overlay, cam); gate.on = false; renderer.autoClear = true; } gpu.end(); look(); busy = performance.now() - t0; cpu += (busy - cpu) * .05;
   };
   // 指针下的真实表面（含楼顶）：每帧异步读一个深度，缩放和拖动以它为准；读数过期就退回地形求交
@@ -143,10 +148,10 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   ctl.hit = (x, y) => seen?.p && performance.now() - seen.t < 250 && Math.hypot(seen.x - x, seen.y - y) < 14 ? seen.p : rig.cast(rig.ray(x, y));
   const main = { calls: 0, tris: 0, /** 到深度预绘为止的三角形数 */ pre: 0 }, stats = () => { gpu.until = performance.now() + 4000; const s = [...times].sort((a, b) => a - b), q = (k: number) => s[Math.min(s.length - 1, s.length * k | 0)] ?? 0, r = renderer.info.render; return { fps: 1000 / Math.max(.1, q(.5)), p50: q(.5), p95: q(.95), p99: q(.99), max: s[s.length - 1] ?? 0, calls: r.calls, tris: r.triangles, mainCalls: main.calls, mainTris: main.tris, cpuMs: cpu, gpuMs: gpu.total, ...gpu.ms, scale: post.rt.width / post.w, pending: pool.pending, ...ground.stat, /** 全部显存（含场景、标注），见 vram.ts */ bytes: vram.total, peakBytes: vram.peak, groundBytes: ground.stat.bytes, programs: renderer.info.programs?.length ?? 0 }; };
   // 着色器先编译好再开始画，避免第一次用到时卡住；剖面版本在空闲时补编译
-  resize(); placeCamera(); renderer.setRenderTarget(post.rt); const dep = new THREE.Scene(); dep.add(...probes(shadows.mat), ground.shadowProbe(), ground.topProbe(), veg.shadowProbe(), ...prepass.probe());
+  resize(); placeCamera(); renderer.setRenderTarget(post.rt); const dep = new THREE.Scene(); dep.add(lampMap.probe(), ...probes(shadows.mat), ground.shadowProbe(), ground.topProbe(), veg.shadowProbe(), ...prepass.probe());
   await Promise.all([renderer.compileAsync(scene, cam), Pass.warm(renderer), renderer.compileAsync(dep, cam)]); setTimeout(() => { renderer.setRenderTarget(post.rt); void renderer.compileAsync(ground.cutProbe(), cam); }, 6000);
   renderer.setAnimationLoop(tick);
-  (window as any).dbg = { gate, vram, world, rig, ctl, terrain, pool, ground, mounts, lamps, renderer, U, AU, EU, post, shadows, clouds, weather, veg, prepass, scaler, uploader, gpu, times, tick: () => tick(performance.now()), ll: () => dirToLL(rig.view().dir), stats, set: (o: Partial<View>) => { ctl.stop(); rig.set({ ...rig.view(), ...o }); rig.collide(); placeCamera(); post.cut(); },
+  (window as any).dbg = { gate, vram, world, rig, ctl, terrain, pool, ground, mounts, lamps, lampMap, renderer, U, AU, EU, post, shadows, clouds, weather, veg, prepass, scaler, uploader, gpu, times, tick: () => tick(performance.now()), ll: () => dirToLL(rig.view().dir), stats, set: (o: Partial<View>) => { ctl.stop(); rig.set({ ...rig.view(), ...o }); rig.collide(); placeCamera(); post.cut(); },
     shot: async (name: string) => { tick(performance.now()); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d')!.drawImage(canvas, 0, 0); await fetch('/shot?name=' + name, { method: 'POST', body: c.toDataURL('image/jpeg', .88) }); return [c.width, c.height]; } };
   return world;
 }

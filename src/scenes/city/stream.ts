@@ -1,7 +1,7 @@
 // 分块流式加载。四叉树从粗到细，子块全部就绪才替换父块；替换用互补的抖动淡入淡出，轮廓一致，看不出切换。
 // 直接加载该显示的那一级，不必等祖先逐级到齐；占位只用两级（整片的方块、2 公里的中景）。
 import * as THREE from 'three';
-import type { Mount, World } from '../../../contracts/world.ts';
+import type { LightGroup, Mount, World } from '../../../contracts/world.ts';
 import type { V3 } from '../../shared/geo.ts';
 import { CUBE, type Boxes } from './boxes.ts';
 import { LOD, SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
@@ -34,7 +34,7 @@ interface Field {
 }
 interface Node {
   t: Field; lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; ac?: AbortController; ch: number; stale?: boolean; empty?: boolean;
-  mesh?: THREE.Mesh; leaf?: THREE.Mesh; box?: THREE.InstancedMesh; /** 只画进阴影 */ shade?: THREE.Mesh; boxShade?: THREE.InstancedMesh; lamps?: THREE.Points; mount?: Mount;
+  mesh?: THREE.Mesh; leaf?: THREE.Mesh; box?: THREE.InstancedMesh; /** 只画进阴影 */ shade?: THREE.Mesh; boxShade?: THREE.InstancedMesh; lamps?: THREE.Points; /** 照亮周围的灯 */ lights?: LightGroup; mount?: Mount;
   /** 显存和脚本里的总字节；还没上传的部分 */ bytes: number; held: number;
   /** 淡入程度、要不要显示、是不是被别的级替换掉 */ f: number; on: boolean; out: boolean; /** 离镜头的距离 */ d: number; /** 该换成子块了；子块能不能盖满 */ sub: boolean; full: boolean; /** 最近一次走到、最近一次需要 */ seen: number; used: number;
 }
@@ -81,13 +81,14 @@ export class CityStream {
       const m = n.box = inst(this.mat.get(1, 'box')); m.receiveShadow = true; m.userData.noShadow = true; count(m, () => m.count * 10); g.add(m); n.boxShade = shadow(inst(CAST));
     }
     if (r.lamps) { const e = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(r.lamps, 4); e.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); e.setAttribute('aI', new THREE.InterleavedBufferAttribute(b, 1, 3)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), S); const m = n.lamps = new THREE.Points(e, this.lampMat); m.renderOrder = 10; m.castShadow = false; m.userData.noShadow = true; m.visible = false; g.add(m); }
+    if (r.lights) n.lights = this.w.lights(r.lights, n.t.def.siteKey, (n.i + .5) * S, r.y, (n.j + .5) * S);
     n.mount = this.w.mount(g, n.t.def.siteKey, (n.i + .5) * S, r.y, (n.j + .5) * S, { radius: r.r, castShadow: true, minPx: 2 }); n.mount.visible = false;
     n.held = size(r.geo) + size(r.leaf) + size(r.sh) + size(r.box); n.bytes = n.held + (r.lamps?.byteLength ?? 0); this.bytes += n.bytes;
     this.w.prime(n.mesh?.geometry, n.leaf?.geometry, n.shade?.geometry, n.box?.geometry, n.lamps?.geometry);
-    if (r.box) n.res!.cutBox = r.box.cut; r.geo = r.leaf = r.sh = r.lamps = r.box = undefined;
+    if (r.box) n.res!.cutBox = r.box.cut; r.geo = r.leaf = r.sh = r.lamps = r.lights = r.box = undefined;
   }
   private drop(n: Node) {
-    n.mount?.dispose(); for (const m of [n.shade, n.mesh, n.leaf, n.lamps, n.box]) m?.geometry.dispose(); n.box?.dispose(); n.boxShade?.dispose(); n.mount = n.mesh = n.leaf = n.shade = n.lamps = n.box = n.boxShade = undefined;
+    n.lights?.dispose(); n.lights = undefined; n.mount?.dispose(); for (const m of [n.shade, n.mesh, n.leaf, n.lamps, n.box]) m?.geometry.dispose(); n.box?.dispose(); n.boxShade?.dispose(); n.mount = n.mesh = n.leaf = n.shade = n.lamps = n.box = n.boxShade = undefined;
     n.res = undefined; n.f = 0; n.on = false; this.bytes -= n.bytes; n.bytes = n.held = 0; this.all.delete(n);
   }
 
@@ -125,7 +126,7 @@ export class CityStream {
     const f = w.site(t.def.siteKey), U = f.dir(t.hp[0], t.hp[2]), F = c.forward;
     const s = w.sun, day = Math.max(0, Math.min(1, ((U[0] * s[0] + U[1] * s[1] + U[2] * s[2]) + .12) / .34)), V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]]; this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.mat.update(day, this.sv, w.time);
     const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0; this.lt.fill(0); if (this.drawn) this.shown = this.drawn; this.gov.step(this.drawn); this.drawn = 0; this.lampMat.uniforms.uPx.value = 1 / k; this.lampMat.uniforms.uOn.value = w.night;
-    for (const n of this.all) { if (n.on ? n.f < 1 : n.f > 0) n.f = this.mat.ready || !n.on ? Math.max(0, Math.min(1, n.f + dt / FADE * (n.on ? 1 : -1))) : n.f; if (!n.mount) continue; const vis = n.f > 0 && this.mat.ready; n.mount.visible = vis; if (vis) this.pose(n, k); }
+    for (const n of this.all) { if (n.on ? n.f < 1 : n.f > 0) n.f = this.mat.ready || !n.on ? Math.max(0, Math.min(1, n.f + dt / FADE * (n.on ? 1 : -1))) : n.f; if (!n.mount) continue; const vis = n.f > 0 && this.mat.ready; n.mount.visible = vis; if (n.lights) n.lights.on = vis && n.on; if (vis) this.pose(n, k); }
     if (this.frame % 60 === 0) for (const t of this.fields) for (const r of t.roots) this.prune(r);
     if (this.frame % 20 === 0) { let spare = 0; const idle: Node[] = []; for (const n of this.all) if (n.f <= 0 && !n.on) { spare += n.bytes; if (n.used < this.frame - 30 && n.lv) idle.push(n); } if (spare > SPARE) for (const n of idle.sort((a, b) => a.used - b.used)) { spare -= n.bytes; this.drop(n); if (spare < SPARE * .9) break; } }
     if (this.want.length) { if (this.flight < FLIGHT) for (const [n, r] of this.want.map(n => [n, this.rank(n)] as const).sort((a, b) => b[1] - a[1])) { if (this.flight >= FLIGHT) break; this.start(n, r); } this.want.length = 0; }

@@ -20,15 +20,19 @@ export function railT(m: Mesh, t0: number, t1: number, y: number, s: number, lod
 /** 灯头：朝下的小灯箱，夜里亮 */
 export const lampBox = (m: Mesh, s: number, y: number, t: number, a = .3, b = .14, lit = 1, c: RGB = WARM) => { m.mat(lit ? 'lamp' : 'plain', 'concrete', lit ? c : HUE.dark, { lit }); m.box(s, y, t, a, y + .1, b, { bottom: true }); };
 /** 高杆灯：作业区照明，四到六个灯头朝下 */
+/** 有人住的新楼：外墙磨损压低。窗户破不破由着色器按磨损度算，不压低的话新楼会有破玻璃 */
+export const tidy = (e: Era, w = .1) => { for (const b of e.blds) if (b.keep >= 1 && !b.pre) b.wear = Math.min(b.wear, w + (b.seed & 7) * .002); };
+/** 给刚登记的构件加一盏照地的灯 */
+export const lit = (S: Site, s: number, t: number, h: number, I: number) => { const q = S.w(s, t), i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(q[0], q[1], h, I, h * 2); };
 export function floodMast(S: Site, s: number, t: number, h = 20, on = true, c: RGB = WARM) {
-  S.put(s, t, 0, h * .3, 0, p => { const m = p.f(); m.mat('metal', 'concrete', HUE.zinc, { wear: .4 }); if (p.lod > 0) { m.tube(0, -.4, 0, .34, h, .14, p.lod > 2 ? 8 : 5, false); m.box(0, -.4, 0, .5, .35, .5); m.box(0, h - .25, 0, 1.5, h, .1, { bottom: true }); m.box(0, h - .25, 0, .1, h, 1.5, { bottom: true }); } const k = p.lod > 1 ? .34 : 1.1; m.mat(on ? 'lamp' : 'plain', 'concrete', on ? c : HUE.dark, { lit: 1 }); if (p.lod > 1) for (const [a, b] of [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]]) m.box(a, h - .5, b, k, h - .25, k * .7, { bottom: true }); else m.box(0, h - .7, 0, k, h, k, { bottom: true }); });
+  S.put(s, t, 0, h * .3, 0, p => { const m = p.f(); m.mat('metal', 'concrete', HUE.zinc, { wear: .4 }); if (p.lod > 0) { m.tube(0, -.4, 0, .34, h, .14, p.lod > 2 ? 8 : 5, false); m.box(0, -.4, 0, .5, .35, .5); m.box(0, h - .25, 0, 1.5, h, .1, { bottom: true }); m.box(0, h - .25, 0, .1, h, 1.5, { bottom: true }); } const k = p.lod > 1 ? .34 : 1.1; m.mat(on ? 'lamp' : 'plain', 'concrete', on ? c : HUE.dark, { lit: 1 }); if (p.lod > 1) for (const [a, b] of [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]]) m.box(a, h - .5, b, k, h - .25, k * .7, { bottom: true }); else m.box(0, h - .7, 0, k, h, k, { bottom: true }); }); if (on) lit(S, s, t, h, h * h * .16);
 }
 /** 输电线：格构铁塔加三相双回下垂的导线。塔和它到下一座的导线是一个构件 */
 export function powerLine(e: Era, pts: P[], h = 32, step = 330) {
   const at: P[] = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step)); for (let k = 0; k < n; k++) at.push([mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)]); } at.push(pts[pts.length - 1]);
   const arms: [number, number][] = [[.66, 5.2], [.79, 6.4], [.92, 4.6]];
   at.forEach((p, i) => { const q = at[i + 1], o = at[i - 1] ?? p, w = q ?? p, dx = w[0] - o[0], dz = w[1] - o[1], l = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx); void l;
-    e.items.push({ x: p[0], z: p[1], r: h, min: 1, build(m, y, lod, gy) { m.frame(p[0], y, p[1], Math.cos(a), Math.sin(a)); m.mat('metal', 'concrete', HUE.zinc, { wear: .55, seed: i }); const th = lod > 1 ? .15 : .32;
+    e.items.push({ x: (p[0] + w[0]) / 2, z: (p[1] + w[1]) / 2, r: Math.hypot(w[0] - p[0], w[1] - p[1]) / 2 + h * .35, min: 1, build(m, _y, lod, gy) { const y = gy(p[0], p[1]); m.frame(p[0], y, p[1], Math.cos(a), Math.sin(a)); m.mat('metal', 'concrete', HUE.zinc, { wear: .55, seed: i }); const th = lod > 1 ? .15 : .32;
       lattice(m, lod, [0, 0, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], h * .62, 3, 7, th, .85); lattice(m, lod, [0, h * .62, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], h * .38, .85, 7, th * .8, .3); if (lod > 1) { m.mat('plain', 'concrete_worn', HUE.concOld); for (const u of [-3, 3]) for (const v of [-3, 3]) m.box(u, -.8, v, .55, .35, .55); m.mat('metal', 'concrete', HUE.zinc, { wear: .55 }); }
       for (const [k, b] of arms) for (const s of [-1, 1]) { const Y = h * k; m.bar([-.5, Y, s * .4], [0, Y + .1, s * b], th * .7); m.bar([.5, Y, s * .4], [0, Y + .1, s * b], th * .7); m.bar([0, Y + 1.5, s * .3], [0, Y + .1, s * b], th * .7); }
       if (lod > 1) { m.mat('plain', 'concrete', mx(MC.rust, MC.glass, .4)); for (const [k, b] of arms) for (const s of [-1, 1]) m.tube(0, h * k - 1.9, s * b, .13, h * k, .13, 6); }

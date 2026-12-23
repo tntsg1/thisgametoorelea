@@ -50,6 +50,7 @@ float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));r
 #define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42)
 // 发光面白天要看得见，夜里不能刺眼：强度随日光收放
 #define NG mix(.10,1.,uDay)
+#define LAMP_POOL 450.
 `;
 /** 替换 color_fragment：算出反照率、法线、粗糙度、遮蔽、自发光。
  * 贴图能不取就不取：样式表按种类取；先定窗户盖住多少，整个像素都是玻璃时不算墙面；噪声的权重为零时不查。
@@ -139,12 +140,13 @@ export const FRAG = /* glsl */`
   else if(st==3.){float sl=pul(v/.62,.0,.42,wv/.62)*step(au,1.3);if(sl>0.)col=mix(col,vec3(.105,.085,.07)*(.7+.6*md(mg*.43+seed*1.7,px)),sl);}
   else if(st==4.){float z=pul(u/1.,.0,.5,wu)*step(au,hw+3.);if(z>0.)col=mix(col,wh,z*KEEP*.85);}
   else if(st!=5.&&st!=1.){
-   float m=0.,y=0.;float kk=floor(au/lw+.5);m=ln(au,kk*lw,.075,wu)*step(.5,kk)*step(kk,n-.5)*pul(v/10.,.0,.4,wv/10.);m=max(m,ln(au,hw-.12,.075,wu));if(st==7.){y=ln(u,0.,.07,wu)*pul(v/9.,.0,.45,wv/9.);float jt=ln(mod(v,5.),2.5,.015,wv);col*=1.-.4*jt;}else if(n>1.5)y=max(ln(au,.16,.06,wu),0.);else y=ln(u,0.,.065,wu)*pul(v/8.,.0,.5,wv/8.);
+   float m=0.,y=0.;float kk=floor(au/lw+.5);m=ln(au,kk*lw,.075,wu)*step(.5,kk)*step(kk,n-.5)*pul(v/10.,.0,.4,wv/10.);m=max(m,ln(au,hw-.12,.075,wu));if(st==7.){y=ln(u,0.,.07,wu)*pul(v/9.,.0,.45,wv/9.);float jt=ln(mod(v,5.),2.5,.015,wv);col*=1.-.4*jt;col*=.86+.28*h1(vec3(floor((v+2.5)/5.),floor(u/3.6),seed));}else if(n>1.5)y=max(ln(au,.16,.06,wu),0.);else y=ln(u,0.,.065,wu)*pul(v/8.,.0,.5,wv/8.);
    if(m+y>0.){float keep=KEEP;col=mix(col,wh,m*keep);col=mix(col,ye,y*keep);}}
   // 龟裂与修补
   float cr=abs(vn(vM*.55+vn(vM*1.9)*1.6+seed)-.5);float ck=(1.-smoothstep(.0,.02+px*.35,cr))*wear*(1.-smoothstep(.1,.5,px));col*=1.-.62*ck;if(wear>0.)col=mix(col,col*.7,smoothstep(.70,.72,vn(floor(vM*vec2(.35,.13)+seed)*.77+.5))*wear*.6);
   float nq=1.-smoothstep(.03,.12,px),tg=.80-green*.34;float lo=tg-mix(.06,.02,nq),gs=0.,gb=fb(vM*.21+seed*.3)+(1.-smoothstep(0.,.07,cr))*.18+smoothstep(hw*.55,hw*1.1,au)*.22;if(gb+nq*.27>lo){if(nq>0.)gb+=nq*(.22*(vn(vM*5.3)-.5)+.20*(vn(vM*17.)-.5)+.12*(vn(vM*47.)-.5));gs=smoothstep(lo,tg+mix(.06,.03,nq),gb);}
   if(gs>.002&&green>=.05){vec3 gc=mix(vec3(.055,.082,.026),STRAW*.34,vn(vM*1.7)*.55)*(.6+.9*vn(vM*6.));if(nq>0.)gc*=mix(1.,.4+1.2*vn(vM*vec2(53.,21.)),nq);col=mix(col,gc,gs*.92);}cRough=mix(.86,.95,gs);
+  if(lit>.5&&uDay<.6){float d0=mod(v+36.,72.)-36.,d1=mod(v,72.)-36.,lu=soot*32.;float a0=d0*d0+(u+lu)*(u+lu)+42.,a1=d1*d1+(u-lu)*(u-lu)+42.;cEm+=col*vec3(1.,.74,.42)*NG*(1./(a0*sqrt(a0))+1./(a1*sqrt(a1)))*LAMP_POOL;} // 路灯隔 36 米一盏、两边交错，灯高 6.5 米
  }
  else if(K==6){ // 屋面：卷材接缝、积水痕、碎石
   float sm=max(ln(mod(vM.x,1.05),.5,.02,px),0.)*(1.-smoothstep(.1,.4,px));T4=ST(4);float g2=md(mg*.43+seed*1.7,px);col*=1.-.25*sm;float pd=smoothstep(.56,.70,fb(vO.xz*.11+seed));col*=1.-.38*pd;cRough=mix(cRough,.35,pd*.5);col=mix(col,col*vec3(1.05,.98,.9),g2*.5);if(T4.w>.5){float gg=smoothstep(.25,.45,g1+g2*.4);col=mix(col,vec3(.06,.09,.028)*(.6+.9*vn(vM*3.)),gg);}
