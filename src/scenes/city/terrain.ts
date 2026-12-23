@@ -68,8 +68,10 @@ export function ground(x: number, z: number, g: Ground): void {
   const cr = creek.near(x, z); if (cr) { const w = CREEK_W(z), d = cr.d - w + noise2(x / 21, z / 21, 23) * 1.8; if (d < 30) { if (d < 0) { h = cr.v - Math.min(1.1, .1 - d * .16); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else h = Math.min(h, mix(cr.v - .02, h, smooth(-.5, 14, d))); if (d < 3) g.water = cr.v; } }
   g.h = h;
 }
-/** 公园里的树：前哨基地和周围的砍伐区空出来（242：砍掉三分之一以上） */
-function parkVeg(x: number, z: number) { const d = Math.hypot(x + 5, z + 15); return smooth(85, 210, d) * (Math.abs(x) < 26 && z > 60 ? .1 : 1); }
+/** 公园里的树：前哨基地和周围的砍伐区空出来（242：砍掉三分之一以上）。南门外的街、西门外的田、东门外两座村子、北门集市都没有树；树的疏密不随章节变，早期也是空地 */
+const CLEAR = [[-100, 56, 100, 252], [-222, -116, -64, 104], [90, -92, 176, 0], [94, 22, 180, 110], [-36, -236, 36, -56]], THIN = [[60, -305, 605, -80], [80, 56, 566, 335], [-196, 256, -20, 625]];
+const away = (q: number[], x: number, z: number) => Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - z, 0, z - q[3]));
+function parkVeg(x: number, z: number) { const n = 7 * noise2(x / 23, z / 23, 61); let v = smooth(85, 210, Math.hypot(x + 5, z + 15)) * (Math.abs(x) < 26 && z > 60 ? .1 : 1); for (const q of CLEAR) v *= smooth(4, 26, away(q, x, z) + n); for (const q of THIN) v *= .42 + .58 * smooth(0, 30, away(q, x, z) + n); return v; }
 
 const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
 /** 区块生成器用：区域内的地面海拔，与 world.groundAt 相同 */
