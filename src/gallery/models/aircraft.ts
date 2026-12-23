@@ -9,9 +9,11 @@ import { MECH } from './mech.ts';
 import type { Mark, Model } from './skin.ts';
 import { gear } from './tanks.ts';
 
+/** 航空煤油：比柴油浅的草黄色 */
+export const FUEL: Model['mats'][string] = ['plastic', { color: '#b9974e', rough: .1, chip: 0, dust: 0, cap: '#d8b465' }];
 export const FLY: Model['mats'] = { ...(VEH as unknown as Model['mats']), liner: ['paint', { color: '#8b918f', rough: .6, chip: .05, dust: .05 }], cu: ['copper', { color: '#a06846', rough: .34 }], rib: ['steel', { color: '#7f8a78', rough: .5, chip: .1, dust: .05, metal: .4 }], tip: ['paint', { color: '#c9a53c', chip: .3 }], canopy: ['glass', { opacity: .42, color: '#6f8894' }], frame: ['paint', { color: '#2b3032', rough: .5, chip: .4 }], plasma: ['lamp', { color: '#8fc4ff', glow: 1.6 }], wdark: ['steel', { color: '#434b50', rough: .5, chip: .1, whole: true, dust: .05 }], wtank: ['alloy', { color: '#a9b0b3', rough: .34, whole: true, dust: .05 }], wseat: ['cloth', { color: '#39403c', whole: true, dust: .05 }], screen: ['lamp', { color: '#6fa8c8', glow: .5 }], floor: ['steel', { color: '#5a6062', rough: .55, whole: true, dust: .1 }] };
-const air = (c: string, o = {}): Model['mats'][string] => ['paint', { color: c, rough: .46, wear: .35, chip: .4, bare: '#a9aeb0', dust: .28, alt: LOOK.union.main, ...o }];
-const badge = (at: V3, n: V3, h: number, color = '#d9dcd8'): Mark => ({ text: '', at, n, h, ratio: 1, color, worn: .4, draw: gear }), code = (text: string, at: V3, n: V3, h: number, up?: V3): Mark => ({ text, at, n, h, color: '#d9dcd8', worn: .4, up });
+export const air = (c: string, o = {}): Model['mats'][string] => ['paint', { color: c, rough: .46, wear: .35, chip: .4, bare: '#a9aeb0', dust: .28, alt: LOOK.union.main, ...o }];
+export const badge = (at: V3, n: V3, h: number, color = '#d9dcd8'): Mark => ({ text: '', at, n, h, ratio: 1, color, worn: .4, draw: gear }), code = (text: string, at: V3, n: V3, h: number, up?: V3): Mark => ({ text, at, n, h, color: '#d9dcd8', worn: .4, up });
 /** P-1“蝰蛇”。第 548 章：等离子体引擎；第 559 章：引擎在腹部，外形像蜻蜓；第 573 章：侧面开舱门；第 607 章：载十到十五人 */
 const viper: Model = {
   tol: .0025, view: [42, 10, 1], cut: [-1, 0, 0, 0], lights: IN.LAMPSP1, glow: { lo: [-1.5, .62, -7.7], hi: [.10, 3.35, 6.3], h: [.09, .09, .09], reach: 1.5, level: 4.2 }, inner: { tol: .003, make: IN.viper }, mats: { ...FLY, ...MECH, paint: air('#59625f') },
