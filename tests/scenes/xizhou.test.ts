@@ -4,6 +4,9 @@ import { Mesh } from '../../src/scenes/city/mesh.ts';
 import { DAM, LV, SIXIN, T, WELL, dawnR } from '../../src/scenes/city/sites/xizhou/plan.ts';
 import { lampsAll } from '../../src/engine/lamps.ts';
 import { places } from '../../src/scenes/city/sites/xizhou/places.ts';
+import { Net } from '../../src/scenes/city/recs.ts';
+import { RoadCls } from '../../src/scenes/city/site.ts';
+import { street } from '../../src/scenes/city/kit.ts';
 import { groundInfo, groundY, patches } from '../../src/scenes/city/sites/xizhou/terrain.ts';
 
 test('西洲：四新区竣工前泡在湖里，竣工后露出来（331、618）', () => {
@@ -31,4 +34,11 @@ test('西洲夜里有灯：建城前黎明城全黑，618 章街灯成片；每�
 test('西洲：四新区淹水时墙边有浮萍、水草和漂来的杂物，都贴着水面；618 章退水后没有', () => {
   const p = places.find(q => q.id === 'xz:yashi')!, tile = (ch: number) => p.era(ch).items.filter(q => q.r === 90 && q.min === 2 && Math.hypot(q.x + 4040, q.z + 740) < 130); assert.equal(tile(618).length, 0); const it = tile(335); assert.ok(it.length > 0);
   let n = 0; for (const q of it) { const m = new Mesh(q.x, q.z, LV.flood); q.build(m, 0, 3, (x, z) => groundY(x, z, 335)); const g = m.done()!; n += g.pos.length / 4; for (let i = 1; i < g.pos.length; i += 4) { const y = g.pos[i] / 32767 * g.sy; assert.ok(y > -.8 && y < 1.6, '离水面 ' + y.toFixed(2)); } } assert.ok(n > 5000, '顶点 ' + n);
+});
+test('便道的标记进出紧凑存储不丢，也不和路灯标记混在一起', () => {
+  const p: [number, number][] = [[0, 0], [10, 0]], q = [...new Net([], [street(p, 3, RoadCls.Dirt, { flat: true }), street(p, 3, RoadCls.Lane, { lamps: true }), street(p, 3, RoadCls.Dirt)]).streets()];
+  assert.deepEqual(q.map(s => [!!s.flat, !!s.lamps]), [[true, false], [false, true], [false, false]]);
+});
+test('西洲：竣工的铸造井，井口里的地面全部挖到底，不留凸出来的土', () => {
+  for (let i = 0; i < 72; i++) for (const r of [0, .5, .9, 1]) { const w = i / 72 * 6.283185, h = groundY(WELL.x + Math.cos(w) * WELL.r * r, WELL.z + Math.sin(w) * WELL.r * r, T.well); assert.ok(h < 507.5 - WELL.depth + 1, `${i} ${r} ${h}`); }
 });
