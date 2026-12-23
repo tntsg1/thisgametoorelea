@@ -16,7 +16,7 @@ import { SITES } from './sites/index.ts';
 /** 每级换到下一级的距离（米） */
 const NEAR = [14000, 6800, 3100, 1250, 850, 250], FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
 /** 没在画的区块最多留这么多字节，超出时先扔掉最久没用的 */
-const SPARE = 120e6;
+const SPARE = 260e6;
 /** 打开图鉴时几何最多留多少：刚打开、停留超过 20 秒。平时最多约 480 MB（在画的 360 加 SPARE），先缩到三分之一 */
 const KEEP = [0, 160e6, 40e6];
 /** 一个场地看不见多少秒以后，把它的区块全部丢掉 */
@@ -145,7 +145,7 @@ export class CityStream {
   private pose(n: Node, k: number) {
     const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? n.t.hz.below(n.i * S, n.j * S, S) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y, px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
     const upto = (cut: [number, number][], h: number) => { let e = 0; for (const [q, i] of cut) { if (q < h) return i; e = i; } return e; };
-    if (n.mesh) { n.mesh.material = this.mat.get(v, far ? 'far' : 'solid'); let e = 1; if (n.res!.cut) { e = upto(n.res!.cut, Math.max((n.lv === 1 ? 5.5 : 2) * px, Y)); n.mesh.geometry.setDrawRange(0, e); } const p = n.res!.part; if (p) { const tiny = .25 * (n.d / k) ** 2; let i: number = PART.length; while (i && PART[i - 1] < tiny) i--; (n.mesh.userData.part as Part).end = p[i]; n.mesh.geometry.setDrawRange(0, p[i]); } /* 占不到四分之一个像素的三角形整档不画 */ n.mesh.visible = e > 0 && !hid; }
+    if (n.mesh) { n.mesh.material = this.mat.get(v, far ? 'far' : 'solid'); let e = 1; if (n.res!.cut) { e = upto(n.res!.cut, Math.max((n.lv === 1 ? 5.5 : 2) * px, Y)); n.mesh.geometry.setDrawRange(0, e); } const p = n.res!.part; if (p) { const tiny = (n.d / k) ** 2; let i: number = PART.length; while (i && PART[i - 1] < tiny) i--; (n.mesh.userData.part as Part).end = p[i]; n.mesh.geometry.setDrawRange(0, p[i]); } /* 占不到一个像素的三角形整档不画，它们只会带来闪烁 */ n.mesh.visible = e > 0 && !hid; }
     // 方块矮于半个像素就不画；影子只给高过一个像素的
     if (n.box) { const m = n.box, c = n.res!.cutBox!; CityMaterial.fade(n.boxMat!, v); m.count = upto(c, Math.max(.5 * px, Y)); m.visible = m.count > 0 && !hid; const s = n.boxShade!; s.count = upto(c, px); s.visible = cast && s.count > 0; }
     if (n.leaf) { n.leaf.material = this.mat.get(v, 'leaf'); n.leaf.visible = !hid; } if (n.shade) n.shade.visible = cast; if (n.lamps) n.lamps.visible = n.on && this.w.night > .02;

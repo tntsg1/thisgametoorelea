@@ -9,7 +9,7 @@ import type { RGB } from './city.ts';
 export interface Shell { pos: Int16Array; /** 坐标的水平、竖直半径 */ sx: number; sy: number; idx: Uint32Array | Uint16Array }
 export interface Geo extends Shell { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array; /** 按三角形大小排过序时，各档累计的索引数，档见 PART */ part?: number[] }
 /** 三角形分档的面积界限（平方米） */
-export const PART = [.3, .1, .03] as const;
+export const PART = [.3, .1, .03, .01] as const;
 const b8 = (v: number) => v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
 /** 工作数组按页使用：一页 8192 个顶点或三角形，用完放回来给下一块。整块连续的大数组翻倍时要同时占着新旧两份，每种用途又各留一份最大的 */
 const BIT = 13, PG = 1 << BIT, MASK = PG - 1; interface Att { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array }

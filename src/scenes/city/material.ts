@@ -51,7 +51,7 @@ export class CityMaterial {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cMetal;').replace('#include <normal_fragment_maps>', 'normal=cN;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=cEm;')
         // 玻璃上的太阳高光会超出半精度范围变成无穷大，泛光再把它扩散成黑斑，所以输出前限幅
         .replace('#include <opaque_fragment>', 'for(int i=0;i<3;i++){float v=outgoingLight[i];uint q=floatBitsToUint(v);if(q==0x7f800000u)outgoingLight[i]=120.;else if((q&0x7f800000u)==0x7f800000u||v<0.)outgoingLight[i]=diffuseColor[i]*.1;}outgoingLight=min(outgoingLight,vec3(120.));\n#include <opaque_fragment>').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;'); };
-    if (fade === undefined && !leaf) m.userData.solid = true; // 不镂空、顶点不改动，可以参加引擎的深度预绘
+    if (!leaf && !box) { if (fade === undefined) m.userData.solid = true; else m.userData.fade = fade; } // 顶点不改动，可以参加引擎的深度预绘
     m.customProgramCacheKey = () => 'city' + (leaf ? 'L' : '') + (far ? 'D' : '') + (box ? 'B' : '') + cutKey(m); return { m, tex, fade: f };
   }
   /** fade：1 完整；0–1 淡入；负数为与之互补的淡出 */

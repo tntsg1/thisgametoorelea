@@ -29,12 +29,12 @@ export class Scaler {
     if (moving) this.stopT = now; const live = now - this.stopT < 300;
     // 没有显卡计时：只能按帧间隔逐档试，停下后清零
     if (!timed) { if (!live) this.blind = 0; else if (this.slow >= 8) { this.blind = Math.min(LEVELS.length - 1, this.blind + 1); this.slow = 0; } this.want = this.blind; }
-    // 降档以后两秒没掉帧就试着升一档。一秒半没掉帧就记住这个耗时是可以的；掉帧就退回来，等画面明显变轻或者过半分钟再试
+    // 降档以后四秒没掉帧就试着升一档。一秒半没掉帧就记住这个耗时是可以的；掉帧就退回来，等画面明显变轻或者过一分钟再试。试探本身会掉几帧，所以不能勤
     if (timed && live) {
       if (this.slow >= 3) this.lim = Math.max(DOWN, Math.min(this.lim, this.cost(this.level) * .95));
       if (this.trial && this.slow >= 3) { this.fail = this.cost(this.want); this.failAt = now; this.want = Math.min(LEVELS.length - 1, this.want + 1); this.trial = 0; this.since = now; this.slow = 0; }
       else if (this.trial) { if (now - this.trial > 1500) { this.trial = 0; this.lim = Math.max(this.lim, this.cost(this.want) * 1.03); } }
-      else if (this.want > 0 && !this.slow && now - this.since > 2000 && (this.cost(this.want - 1) < this.fail * .85 || now - this.failAt > 30000)) { this.want--; this.since = this.trial = now; }
+      else if (this.want > 0 && !this.slow && now - this.since > 4000 && (this.cost(this.want - 1) < this.fail * .8 || now - this.failAt > 60000)) { this.want--; this.since = this.trial = now; }
     }
     this.level = live ? this.want : 0; if (!timed) return false;
     if (now > this.probe && (this.slow >= 5 || this.want > 0 || live)) this.probe = now + (this.n < 3 || this.slow >= 5 ? 250 : 700); return this.probe - now > 0 && (this.n < 3 || this.slow >= 5 || this.probe - now > 550);
