@@ -27,7 +27,14 @@ const battery = site('dianchichang', [[12700, -14210], [13060, -14290], [13330, 
 export const LAB_O: P = [5100, -15300];
 const lab = site('zhongzhou', [[4870, -15490], [5270, -15500], [5330, -15410], [5325, -15190], [5240, -15120], [5130, -14960], [5010, -14700], [4985, -14440], [4540, -14430], [4535, -14790], [4760, -14900], [4900, -15100], [4860, -15230]], (x, z) => { const s = x - LAB_O[0], t = z - LAB_O[1], inC = Math.max(Math.abs(s) - 196, Math.abs(t + 8) - 150), inT = Math.max(Math.abs(s + 350) - 200, Math.abs(t - 688) - 158); return Math.max(.16, smooth(2, 14, Math.min(inC, inT + 14))) * (.75 + .25 * noise2(x / 45, z / 45, 84)); });
 
-export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab];
+/** 霜矛部落早期的村子：基地东门外 */
+export const TRIBE0_O: P = [268, 5];
+const tribe0 = site('shuangmao0', [[200, -78], [338, -78], [338, 86], [200, 86]], () => .05);
+/** 霜矛牧场和后来的村镇：曙光城南，砖厂北边 */
+export const TRIBE_O: P = [-350, -1450];
+const tribe = site('shuangmao', [[-790, -1180], [-560, -1070], [-330, -930], [-60, -1000], [90, -1150], [185, -1650], [190, -1900], [-300, -1960], [-760, -1900], [-880, -1560]], (x, z) => .04 + .14 * smooth(.2, .7, noise2(x / 50, z / 50, 85)));
+
+export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);
