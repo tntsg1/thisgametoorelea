@@ -150,7 +150,7 @@ export function blaze(p: Pen, R: number, H: number, seed: number) {
   const m = p.f(), r = rng(seed * 53 + 9), n = p.lod > 2 ? 11 : p.lod > 1 ? 7 : 4, k = p.lod > 2 ? 6 : 4;
   const F = Array.from({ length: n }, (_, i) => { const w = i * 2.4 + seed, d = R * Math.sqrt((i + .3) / n), x = Math.cos(w) * d, z = Math.sin(w) * d, h = H * (1.05 - d / R * .55) * (.6 + r() * .6), b = R * (.26 + r() * .16), lx = .3 + r() * .25, lz = (r() - .5) * .4, y = p.h(x, z);
     return { P: [0, .16, .36, .6, .82, 1].map((u, j) => [x + lx * h * u * u + (j % 2 ? 1 : -1) * b * .22 * u, y - .05 + h * u, z + lz * h * u * u + (j % 3 - 1) * b * .2]), Q: [.8, 1, .86, .5, .22, .02].map(q => q * b) }; });
-  ([[[1, .4, .06], .8, 0, 2], [[1, .2, .02], .5, 1, 4], [[.8, .08, .01], .3, 3, 6]] as [RGB, number, number, number][]).forEach(([c, lit, a, b]) => { m.mat('glow', 'concrete', c, { lit }); for (const f of F) m.limb(f.P.slice(a, b), f.Q.slice(a, b), k); });
+  ([[[1, .66, .08], .7, 0, 2], [[1, .4, .01], .42, 1, 4], [[.9, .2, 0], .24, 3, 6]] as [RGB, number, number, number][]).forEach(([c, lit, a, b]) => { m.mat('glow', 'concrete', c, { lit }); for (const f of F) m.limb(f.P.slice(a, b), f.Q.slice(a, b), k); });
 }
 
 /** f 里新加的构件都按小件算细节：250 米以外画简化样子，150–250 米用中景样子。min 可以顺手调高，太细的东西远处就不画 */
