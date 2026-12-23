@@ -3,7 +3,7 @@ import type { Jobs } from '../../contracts/world.ts';
 import workerText from 'virtual:worker';
 interface Item { /** 只能交给前几个 Worker */ few: boolean; id: number; task: string; payload: unknown; pri: number; signal?: AbortSignal; transfer: Transferable[]; ok: (v: any) => void; no: (e: unknown) => void }
 /** 城市规划（十几万条建筑记录）在每个用到它的 Worker 里各占约 130 MB，所以只让前几个 Worker 碰它 */
-const FEW = 3, HEAVY = /^(scenes|vault):/;
+const FEW = 3, HEAVY = /^(scenes|vault):|^earth:lamps$/;
 /** 前几个 Worker 里有几个优先做楼房和楼层，不让地块占满：否则地面早就铺好了，楼迟迟不出来 */
 const BUILD = 2;
 const rank = (q: Item, w: number) => q.pri + (w < BUILD && HEAVY.test(q.task) ? 1000 : 0);

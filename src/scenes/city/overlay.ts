@@ -4,6 +4,7 @@ import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
 import { M, Use, type Bld, type Block, type RGB, type Street } from './city.ts';
 import type { Area, Place } from './kit.ts';
+import { sweep } from './mem.ts';
 import { C as MC, mx as blend } from './pal.ts';
 import { Batch, DRY, GREEN, HIVE, PAVE, RUB, css, line, strokes, type Pic, type View } from './paper.ts';
 import { hitBox, offsetLine, type Box, type P } from './poly.ts';
@@ -83,12 +84,12 @@ function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter)
 /** 每个场地一层贴图，只在镜头附近的地块上画 */
 export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingquan' ? 'scenes:city' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 20, changesAt: d.changesAt,
   draw(g: Ctx, v: View) {
-    const T = town(d.id), s = T.s, px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, B = new Batch(), cs = T.cellsIn(vb); s.under?.(g, v);
+    sweep(); const T = town(d.id), s = T.s, px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, B = new Batch(), cs = T.cellsIn(vb); s.under?.(g, v);
     if (px < .0075) { for (const c of cs) { if (isBuilt(c.z)) { const e = rim(T, c.c); B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - e ** 1.3); } else if (c.z === Z.Field) { const k = s.farm(c.c[0], c.c[1], v.chapter); if (k === 'crop') B.poly(c.poly.p, CROP[c.i % 4], .8); else if (k === 'idle') B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } } B.flush(g); s.water?.(g, v); roads(g, T.mainRoads(vb), v); for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v); return; }
     const hold = cs.length <= 60, st: Street[] = []; // 大地块要扫过几百格，逐格画、画完就丢
     // 街坊之间露出来的就是街道，先铺一层路面色；野地留空，交给引擎的地表
     if (px >= .02) { for (const c of cs) if (isBuilt(c.z)) { const e = rim(T, c.c); B.poly(c.poly.p, mix3(ROAD[RoadCls.St], GREEN, .2 + .5 * e), .9 * (1 - e)); } B.flush(g); }
-    for (const c of cs) { const q = T.net(c, hold); for (const b of q.blocks) if (hitBox(b.b, vb)) ground(T, g, B, b, px, v.chapter); if (px > .02) st.push(...q.streets); } B.flush(g); s.water?.(g, v); roads(g, [...st, ...T.mainRoads(vb)], v);
+    for (const c of cs) { const q = T.net(c, hold); for (const b of q.blocks) if (hitBox(b.b, vb)) ground(T, g, B, b, px, v.chapter); if (px > .02) for (const e of q.streets(vb, 3 + 1 / px)) st.push(e); } B.flush(g); s.water?.(g, v); roads(g, [...st, ...T.mainRoads(vb)], v);
     if (px > .07) { for (const c of cs) for (const b of T.blocks(c, vb)) if (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park) patches2(B, b, v); B.flush(g); } s.over?.(g, v);
     if (px >= .03) roofs(g, B, cs.map(c => T.records(c)), v);
     for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v);

@@ -8,9 +8,9 @@ import { CSU, EU, LU } from './lighting.ts';
 import { COMMON, U } from './shared.ts';
 import type { Sky as Weather } from './weather.ts';
 
-const NEAR = .15, B0 = 1500, T0 = 4700, SM = 512, SPAN = 96e3; // 主云层上下界（海拔，米）；云影图边长和覆盖范围
-/** 有低云和薄雾的地方：城市坐标系、云底和云顶（相对城市地面）、半径。城市地面高度启动时查询 */
-export const LOWCLOUD = { siteKey: 'qingquan:', x: 0, z: 14000, base: 250, top: 620, radius: 42e3 };
+const NEAR = .15, B0 = 1500, T0 = 4700, SM = 512, SPAN = 96e3, /** 三维噪声每边的格数 */ N3 = 128, /** 照亮云底的城镇最多几处 */ TOWNS = 6; // 主云层上下界（海拔，米）；云影图边长和覆盖范围
+/** 有低云和薄雾的地方：城市坐标系、云底和云顶（相对城市地面）、半径。低云只围着市中心的巨楼，到北郊的城镇已经散尽。城市地面高度启动时查询 */
+export const LOWCLOUD = { siteKey: 'qingquan:', x: 0, z: 18000, base: 250, top: 620, radius: 25e3 };
 
 const v3 = () => ({ value: new THREE.Vector3() }), v4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) });
 export const CU: Record<string, THREE.IUniform> = {
@@ -20,20 +20,22 @@ const CLOUD = /* glsl */`
 uniform sampler2D tCov;uniform highp sampler3D tC3;uniform vec4 uCW,uLow,uFog;uniform vec3 uCL,uCWind,uLowC,uFogC;uniform float uVol;
 const float CB=${B0}.,CT=${T0}.;
 vec2 covUV(vec3 d){return vec2(atan(d.x,d.z)/(2.*PI)+.5,asin(clamp(d.y,-1.,1.))/PI+.5);}
-float c3(vec3 p,float s,float fp){return textureLod(tC3,p/s,log2(max(1e-3,fp*64./s))).r;}
+float c3(vec3 p,float s,float fp){return textureLod(tC3,p/s,log2(max(1e-3,fp*${N3}./s))).r;}
 /** 大尺度覆盖 0–1。fp 为像素对应的米数 */
 float macro(vec3 p,float fp,out float ty){
  vec3 d=normalize(p),q=(d-uCL)*RE;vec4 c=textureLod(tCov,covUV(d),log2(max(1.,fp/19500.)));float cv=mix(c.r,uCW.x,uCW.y*exp(-dot(q,q)/6.4e10));ty=mix(c.g,max(c.g,uCW.w),uCW.y);
  vec3 w=p-uCWind;float n=c3(w,410e3,fp)*.36+c3(w+7e4,103e3,fp)*.29+c3(w,26e3,fp)*.22+c3(w-9e3,8.6e3,fp)*.13;float far=smoothstep(300.,4000.,fp);return smoothstep(mix(.50,.40,far),mix(.80,.92,far),cv+(n-.5)*mix(2.3,.45,far));}
 /** 主云层密度（0–1）。h 海拔，m 覆盖，fine 是否加细部侵蚀 */
 float cumu(vec3 p,float h,float m,float ty,float fp,bool fine){
- if(m<=.001)return 0.;float hn=(h-CB)/(mix(1500.,3200.,ty)*(.45+.55*m));if(hn<=0.||hn>=1.)return 0.;vec3 w=p-uCWind;float pr=smoothstep(0.,.09,hn)*(1.-smoothstep(.38,1.,hn)),k=m*pr,b=min(1.,c3(w,4700.,fp)*1.32),x=sat((b-(1.-k))/max(k,.02));
- if(fine&&x>0.){float e=textureLod(tC3,w/760.,log2(max(1e-3,fp*64./760.))).g;x=sat((x-e*.42*(1.-x*.5))/(1.-.42*.6));}return x*(.55+.45*hn);}
+ if(m<=.001)return 0.;float hn=(h-CB)/(mix(1500.,3200.,ty)*(.45+.55*m));if(hn<=0.||hn>=1.)return 0.;vec3 w=p-uCWind;float pr=smoothstep(0.,.09,hn)*(1.-smoothstep(.38,1.,hn)),k=m*pr,b=min(1.,c3(w,4700.,fp)*1.32),x=sat((b-(1.-k))/max(k,.20));/* 分母有下限：薄处慢慢变淡，不会被放大成硬边 */
+ if(fine&&x>0.){float e=textureLod(tC3,w/760.,log2(max(1e-3,fp*${N3}./760.))).g;x=sat((x-e*.42*(1.-x*.5))/(1.-.42*.6));}return x*(.55+.45*hn);}
 /** 城市低云密度 */
 float stra(vec3 p,float h,float fp,bool fine){
  float hn=(h-uLow.x)/(uLow.y-uLow.x);if(hn<=0.||hn>=1.)return 0.;vec3 q=p-uLowC*length(p),w=p-uCWind*.45;hn-=max(0.,c3(w+5e3,2600.,fp)-.35)*.55;if(hn<=0.)return 0.;float rd=1.-smoothstep(.45,1.,length(q)/uLow.z);if(rd<=0.)return 0.;
  float n=c3(w,14e3,fp)*.5+c3(w+3e3,4100.,fp)*.5,m=smoothstep(.42,.80,uLow.w+(n-.5)*1.9)*rd,x=sat(m*smoothstep(0.,.22,hn)*(1.-smoothstep(.30,1.,hn))*1.25);
- if(fine&&x>0.){float e=textureLod(tC3,w/430.,log2(max(1e-3,fp*64./430.))).g;x=sat((x-e*.45*(1.-x*.6))/.7);}return x;}
+ if(fine&&x>0.){float e=textureLod(tC3,w/430.,log2(max(1e-3,fp*${N3}./430.))).g;x=sat((x-e*.45*(1.-x*.6))/.7);}return x;}
+/** 入夜后云的亮度：按真实比例，月光下的云比城镇的灯暗得多；自动曝光会把整个夜景提亮，这里先压下来 */
+float nightK(float mu){return mix(.26,1.,smoothstep(-.18,-.02,mu));}
 float hg(float c,float g){return (1.-g*g)/(4.*PI*pow(max(1e-3,1.+g*g-2.*g*c),1.5));}
 `;
 const COV_FS = /* glsl */`out vec4 o;uniform vec4 V[16];
@@ -53,7 +55,7 @@ uvec3 pc(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.
 vec3 H(vec3 p,float n){return vec3(pc(uvec3(ivec3(mod(p,n)))+uvec3(uint(n)*7u,3u,11u)))/4294967295.;}
 float pn(vec3 p,float n){p*=n;vec3 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.);float r=0.;for(int k=0;k<8;k++){vec3 c=vec3(k&1,k>>1&1,k>>2&1),g=normalize(H(i+c,n)-.5);vec3 w=mix(1.-u,u,c);r+=w.x*w.y*w.z*dot(g,f-c);}return r;}
 float wo(vec3 p,float n){p*=n;vec3 i=floor(p);float d=9.;for(int z=-1;z<2;z++)for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 c=i+vec3(x,y,z);d=min(d,distance(c+H(c,n),p));}return d;}
-void main(){vec3 p=vec3(v,uZ);float f=0.,a=.62;for(float n=4.;n<40.;n*=2.){f+=a*pn(p,n);a*=.5;}float w=1.-(wo(p,5.)*.6+wo(p,10.)*.28+wo(p,20.)*.14),e=wo(p,4.)*.55+wo(p,8.)*.3+wo(p,16.)*.2;o=vec4(clamp(.5+f*.75+(w-.42)*.55,0.,1.),clamp(e,0.,1.),0.,1.);}`;
+void main(){vec3 p=vec3(v,uZ);float f=0.,a=.62;for(float n=4.;n<20.;n*=2.){f+=a*pn(p,n);a*=.5;}/* 最细一层每格至少跨 8 个像素。再细就成了逐格的随机数，放大后是一块块方形台阶 */float w=1.-(wo(p,5.)*.6+wo(p,10.)*.28+wo(p,20.)*.14),e=wo(p,4.)*.55+wo(p,8.)*.3+wo(p,16.)*.2;o=vec4(clamp(.5+f*.75+(w-.42)*.55,0.,1.),clamp(e,0.,1.),0.,1.);}`;
 
 /** 球壳云图：太空和远处 */
 const SHELL_FS = COMMON + /* glsl */`in vec3 d;out vec4 oC;
@@ -66,7 +68,7 @@ void main(){vec3 r=normalize(d);float al=length(uCam)-RE,H=RE+mix(3000.,9000.,sm
  // 朝太阳方向再取一次：前面更厚就暗，更薄就亮，云因此有体积；背面投到地上的影子用反方向的取样
  float hs=3200.*(.4+.6*ty),ofs=max(hs*min(kl/max(mu,.10),7.),fp*1.5);float m2=macro(p+kt*ofs*.55,fp,ty2),gsh=mu>0.?macro(p+kt*min(ofs+6000.*min(kl/max(mu,.1),4.),6e4),fp,ty2):0.;
  float th=m*(.25+.75*m),self=mix(.42,1.,exp(-max(0.,m2-m*.30)*1.9*(1.-.35*max(mu,0.))));
- vec3 c0=((S.sun*ls+S.moon*lm)*self*.86+S.sky*(.62+.25*th))*(.80/PI)*(.60+.50*th);
+ vec3 c0=((S.sun*ls+S.moon*lm)*self*.86+S.sky*(.62+.25*th))*(.80/PI)*(.60+.50*th)*nightK(S.mu);
  float a=(1.-exp(-th*3.6))*w,sh=(1.-exp(-gsh*2.6))*.55*w*smoothstep(0.,.12,S.mu)*(1.-a);oC=vec4(air(c0,rel)*a,1.-(1.-a)*(1.-sh));}`;
 
 /** 云影图：镜头周围 96 公里，值为主光透过率 */
@@ -79,7 +81,7 @@ void main(){vec3 g=uO+uE*(v.x-.5)*${SPAN}.+uN*(v.y-.5)*${SPAN}.,up=normalize(g);
 const MARCH_FS = COMMON + /* glsl */`layout(location=0)out vec4 oC;layout(location=1)out vec4 oD;
 #include <lighting>
 ${CLOUD}
-uniform highp sampler2D tD;uniform vec2 uTan;uniform mat4 uCamM;uniform float uSteps,uBeam;
+uniform highp sampler2D tD;uniform vec2 uTan,uJ;uniform mat4 uCamM;uniform float uSteps,uBeam;uniform vec4 uTown[${TOWNS}];
 vec2 sh2(vec3 o,vec3 d,float r){float b=dot(o,d),c=(length(o)-r)*(length(o)+r),D=b*b-c;if(D<0.)return vec2(1e12,-1e12);D=sqrt(D);return vec2(-b-D,-b+D);}
 /** 视线穿过两个同心球之间的第一段 */
 vec2 slab(vec3 o,vec3 d,float r0,float r1){float r=length(o);vec2 a=sh2(o,d,r0),b=sh2(o,d,r1);if(b.y<=0.)return vec2(1.,-1.);if(r<r0)return vec2(max(0.,a.y),b.y);bool in0=a.x>0.&&a.y>a.x;return vec2(max(0.,b.x),in0?a.x:b.y);}
@@ -92,12 +94,12 @@ void run(int id,vec3 ro,vec3 rd,float t0,float t1,float jit,vec3 K,vec3 E,vec3 a
    float hn=id==0?sat((h-CB)/2600.):sat((h-uLow.x)/(uLow.y-uLow.x)),wt=1.-smoothstep(62e3,88e3,t);
    vec3 J=E*(exp(-tau)*p0+.55*exp(-tau*.36)*p1+.42*exp(-tau*.10)*p2)*1.55+am*(.42+.58*hn);float e=exp(-sg*st*wt);L+=T*J*(1.-e);tm+=T*(1.-e)*t;tw+=T*(1.-e);T*=e;t+=st;}else t+=st;}
 }
-void main(){vec2 n=v*2.-1.;vec3 vd=vec3(n*uTan,-1.),rd=normalize(mat3(uCamM)*vd);float ln=length(vd),z=textureLod(tD,v,0.).r,ts=z>0.?${NEAR}/z*ln:1e9,jit=jitN();vec3 ro=uCam;float al=length(ro)-RE;vec3 up=ro/length(ro);
+void main(){vec2 n=(v+uJ)*2.-1.;vec3 vd=vec3(n*uTan,-1.),rd=normalize(mat3(uCamM)*vd);float ln=length(vd),z=textureLod(tD,v,0.).r,ts=z>0.?${NEAR}/z*ln:1e9,jit=jitN();vec3 ro=uCam;float al=length(ro)-RE;vec3 up=ro/length(ro);
  vec2 A=slab(ro,rd,RE+CB,RE+CT),W=vec2(1.,-1.);if(uLow.w>0.)W=slab(ro,rd,RE+uLow.x,RE+uLow.y);A.y=min(A.y,min(ts,9e4));W.y=min(W.y,min(ts,7e4));
  Sky S=skyAt0(rd*min(max(A.x,W.x),4e4),normalize(ro+rd*min(max(0.,A.x),4e4)));bool mo=S.sun.g*smoothstep(-.12,.02,S.mu)<S.moon.g*max(S.mm,0.);vec3 K=mo?uMoon:uSun,E=mo?S.moon:S.sun,am=S.sky*(mix(.52,.36,smoothstep(0.,.3,S.mu))/PI);am=mix(am,vec3(lum(S.sky)*.22+lum(S.sun)*max(0.,S.mu)*.035),uCOv);float cs=dot(rd,K);
- E=mix(vec3(lum(E)),E,mix(.58,1.,smoothstep(.0,.30,mo?1.:S.mu)));vec3 E1=E*mix(1.,.16,uCOv);
+ float nk=nightK(S.mu);E=mix(vec3(lum(E)),E,mix(.58,1.,smoothstep(.0,.30,mo?1.:S.mu)))*nk;am*=nk;vec3 E1=E*mix(1.,.16,uCOv);
  if(al>uLow.y){run(0,ro,rd,A.x,A.y,jit,K,E,am,cs);run(1,ro,rd,W.x,W.y,jit,K,E1,am,cs);}else{run(1,ro,rd,W.x,W.y,jit,K,E1,am,cs);run(0,ro,rd,A.x,A.y,jit,K,E,am,cs);}
- float td=tw>1e-3?tm/tw:min(ts,6e4);if(T<.999){vec3 Ta,La=airTo(rd*td,v,jit,Ta);L=L*Ta+La*(1.-T);}
+ float td=tw>1e-3?tm/tw:min(ts,6e4);if(T<.999){vec3 Ta,La=airTo(rd*td,v,jit,Ta);/* 城镇的灯从下面照亮云底，隔着云透上来一点 */ if(uTown[0].w>0.&&nk<1.){vec3 q=ro+rd*td;float g=0.;for(int i=0;i<${TOWNS};i++){vec3 e=(q-uTown[i].xyz)*3.3e-4;g+=uTown[i].w*exp(-dot(e,e));}L+=vec3(1.,.62,.30)*g*(1.-T)*(.35+T);}L=L*Ta+La*(1.-T);}
  // 城市薄雾：沿视线取样主光阴影，楼间因此有光束
  if(uFog.x>0.&&uCutOn<.5){float te=min(min(ts,td>0.&&T<.3?td:ts),16e3);vec3 q=ro-uLowC*length(ro);if(length(q)<uLow.z+16e3&&te>1.){vec3 F=vec3(0);float f=1.,pt=0.;float ph=mix(hg(cs,.62),hg(cs,-.1),.5);int M=int(uBeam);
    for(int i=0;i<M;i++){float a=(float(i)+jit)/float(M),t=te*a*a,nt=te*(float(i+1)/float(M))*(float(i+1)/float(M)),s=nt-pt;pt=nt;vec3 p=ro+rd*t;float h=length(p)-RE,k=uFog.x*exp(-max(0.,h-uFog.y)/uFog.z)*(1.-smoothstep(.6,1.,length(p-uLowC*length(p))/uLow.z))*(.55+.9*c3(p-uCWind*.4,2300.,40.));
@@ -114,24 +116,27 @@ const MIX_FS = COMMON + /* glsl */`out vec4 oC;
 #include <lighting>
 uniform highp sampler2D tD;uniform sampler2D tL,tE;uniform vec2 uLo,uTan,uRain;uniform mat4 uCamM;
 void main(){vec2 n=v*2.-1.;float ln=length(vec3(n*uTan,1.)),z=textureLod(tD,v,0.).r,ts=log2(z>0.?max(1.,${NEAR}/z*ln):1e9);vec2 q=v/uLo-.5,i=floor(q),f=q-i;vec4 s=vec4(0);float w=1e-5;
- for(int k=0;k<4;k++){vec2 o=vec2(k&1,k>>1),u=(i+o+.5)*uLo;vec2 b=mix(1.-f,f,o);float g=b.x*b.y/(.02+min(4.,abs(textureLod(tE,u,0.).y-ts)))+1e-5;s+=textureLod(tL,u,0.)*g;w+=g;}s/=w;
+ for(int k=0;k<4;k++){vec2 o=vec2(k&1,k>>1),u=(i+o+.5)*uLo;vec2 b=mix(1.-f,f,o),e=textureLod(tE,u,0.).xy;/* 只有挡在云前面的物体才要分开取样；云后面的地面和楼群远近不一，不该影响云的边缘 */ float c=e.x+.3,g=b.x*b.y/(.02+min(4.,abs(min(e.y,c)-min(ts,c))))+1e-5;s+=textureLod(tL,u,0.)*g;w+=g;}s/=w;
  if(uRain.x+uRain.y>0.){vec3 up=normalize(uCam);Sky S=skyAt(vec3(0),up);float r=0.;vec3 rd=mat3(uCamM)*normalize(vec3(n*uTan,-1.));float el=dot(rd,up);vec2 a=vec2(n.x*uTan.x,n.y*uTan.y);
   for(int k=0;k<3;k++){float sc=k==0?26.:k==1?48.:84.;bool sn=uRain.y>uRain.x;vec2 p=a*sc*(sn?.8:1.);p.x+=p.y*.10+uCam.x*0.;p.y=p.y*(sn?1.:.10)+uTime*(sn?2.4:3.1)*(1.+.3*float(k));p.x+=sn?sin(uTime*.7+p.y*.6+float(k)*2.)*.35:0.;vec2 c=floor(p),e=p-c;vec2 h=h22(c+float(k)*17.),h2=h22(c*1.7+31.+float(k)*5.);if(h.x>(sn?.45:.55)){vec2 o=e-vec2(.15+.7*h.y,sn?.15+.7*h2.x:.5);r+=sn?smoothstep(.03+.07*h2.y,.0,length(o))*(.4+.6*h2.y):smoothstep(.035,.0,abs(o.x))*smoothstep(.5,.1,abs(o.y))*.55;}}
   s.rgb+=(S.sky*.3183*1.3+S.sun*.02)*min(1.,r)*max(uRain.x*.35,uRain.y*1.1);}
  oC=vec4(s.rgb,s.a);}`;
 
+/** 低差异序列：每帧在低分辨率像素里换个位置取样，累积几帧就补出细节 */
+const hal = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 export class Clouds {
   readonly shell: THREE.Mesh; private cur: THREE.WebGLRenderTarget; private h: THREE.WebGLRenderTarget[]; private sh = target(SM, SM, { type: THREE.UnsignedByteType, format: THREE.RedFormat }); private out = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); private fb?: WebGLFramebuffer; private last?: WebGLTexture;
   private p: Record<string, Pass>; private n = 0; private reset = 2; private prev = { pos: [0, 0, 0] as V3, pv: new THREE.Matrix4() }; private tmp = new THREE.Matrix4(); private low: { dir: V3; h: number }; private wind: V3 = [0, 0, 0]; scale = .36; steps = 34; beam = 10; on = true;
+  /** 亮着灯的城镇：世界坐标和照到云上的亮度 */ readonly towns = Array.from({ length: TOWNS }, () => new THREE.Vector4());
   constructor(private r: THREE.WebGLRenderer, height: (d: V3) => number) {
     // 覆盖图：气旋位置固定，靠风整体平移
     let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, V = Array.from({ length: 16 }, (_, i) => { const lat = (i & 1 ? -1 : 1) * (i < 5 ? 12 + rnd() * 9 : 36 + rnd() * 24) * D2R, lon = (i * 137.5 + rnd() * 30) * D2R; return new THREE.Vector4(Math.sin(lon) * Math.cos(lat), Math.sin(lat), Math.cos(lon) * Math.cos(lat), (i & 1 ? -1 : 1) * (i < 5 ? .035 + .02 * rnd() : .08 + .07 * rnd())); });
     const cov = target(2048, 1024, { type: THREE.UnsignedByteType, format: THREE.RGFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping }), a = new Pass(COV_FS, { V: { value: V } }); a.run(r, cov); a.dispose(); CU.tCov.value = cov.texture;
-    const c3 = new THREE.WebGL3DRenderTarget(64, 64, 64, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); for (const k of ['wrapS', 'wrapT', 'wrapR'] as const) (c3.texture as any)[k] = THREE.RepeatWrapping; c3.texture.generateMipmaps = false;
-    const b = new Pass(C3_FS, { uZ: { value: 0 } }); for (let i = 0; i < 64; i++) { if (i === 63) c3.texture.generateMipmaps = true; b.u.uZ.value = (i + .5) / 64; b.run(r, c3, i); } r.setRenderTarget(null); b.dispose(); CU.tC3.value = c3.texture;
+    const c3 = new THREE.WebGL3DRenderTarget(N3, N3, N3, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); for (const k of ['wrapS', 'wrapT', 'wrapR'] as const) (c3.texture as any)[k] = THREE.RepeatWrapping; c3.texture.generateMipmaps = false;
+    const b = new Pass(C3_FS, { uZ: { value: 0 } }); for (let i = 0; i < N3; i++) { if (i === N3 - 1) c3.texture.generateMipmaps = true; b.u.uZ.value = (i + .5) / N3; b.run(r, c3, i); } r.setRenderTarget(null); b.dispose(); CU.tC3.value = c3.texture;
     const mk = () => { const t = new THREE.WebGLRenderTarget(4, 4, { count: 2, depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.textures[1].format = THREE.RGFormat; return t; }; this.cur = mk(); this.h = [mk(), mk()];
     const uT = { value: new THREE.Vector2() }, uM = { value: new THREE.Matrix4() }, uP = { value: new THREE.Matrix4() }, tD = { value: null as THREE.Texture | null }, t = () => ({ value: null as THREE.Texture | null });
-    this.p = { march: new Pass(MARCH_FS, { ...LU, ...CU, tD, uTan: uT, uCamM: uM, uSteps: { value: 34 }, uBeam: { value: 10 } }), acc: new Pass(ACC_FS, { tL: t(), tE: t(), hL: t(), hE: t(), uPx: { value: new THREE.Vector2() }, uTan: uT, uCamM: uM, uPrev: uP, uReset: { value: 1 } }),
+    this.p = { march: new Pass(MARCH_FS, { ...LU, ...CU, tD, uTan: uT, uCamM: uM, uSteps: { value: 34 }, uBeam: { value: 10 }, uJ: { value: new THREE.Vector2() }, uTown: { value: this.towns } }), acc: new Pass(ACC_FS, { tL: t(), tE: t(), hL: t(), hE: t(), uPx: { value: new THREE.Vector2() }, uTan: uT, uCamM: uM, uPrev: uP, uReset: { value: 1 } }),
       mix: new Pass(MIX_FS, { ...LU, tD, tL: t(), tE: t(), uLo: { value: new THREE.Vector2() }, uTan: uT, uCamM: uM, uRain: CU.uRain }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }),
       sh: new Pass(SHADOW_FS, { ...U, ...CU, uE: v3(), uN: v3(), uK: v3(), uO: v3(), uG: { value: 0 } }) };
     CSU.tCSh.value = this.sh.texture; const f = site(LOWCLOUD.siteKey), d = f.dir(LOWCLOUD.x, LOWCLOUD.z); this.low = { dir: d, h: height(f.dir(0, 0)) }; CU.uLowC.value.set(...d);
@@ -149,7 +154,7 @@ export class Clouds {
   /** 主画面之后：步进、累积、叠加。rt 带深度贴图；缓存按 base 的尺寸分配，动态分辨率换档时历史不丢 */
   render(rt: THREE.WebGLRenderTarget, base: { width: number; height: number }, cam: THREE.PerspectiveCamera, pos: V3, pv: THREE.Matrix4) {
     this.n++; if (!CU.uVol.value) { this.reset = 2; return; } const { r, p } = this, w = Math.max(8, Math.round(base.width * this.scale)), h = Math.max(8, Math.round(base.height * this.scale)); if (this.cur.width !== w || this.cur.height !== h) { this.cur.setSize(w, h); for (const x of this.h) x.setSize(w, h); this.reset = 2; }
-    const m = p.march.u, ty = Math.tan(cam.fov * Math.PI / 360), i = this.n & 1; m.uTan.value.set(ty * cam.aspect, ty); m.uCamM.value.copy(cam.matrixWorld); m.tD.value = rt.depthTexture; m.uSteps.value = this.steps; m.uBeam.value = this.beam; const vp = (EU.uVp.value as THREE.Vector2).clone(); EU.uVp.value.set(1 / w, 1 / h); p.march.run(r, this.cur); EU.uVp.value.copy(vp);
+    const m = p.march.u, ty = Math.tan(cam.fov * Math.PI / 360), i = this.n & 1; m.uTan.value.set(ty * cam.aspect, ty); m.uCamM.value.copy(cam.matrixWorld); m.tD.value = rt.depthTexture; m.uSteps.value = this.steps; m.uBeam.value = this.beam; m.uJ.value.set((hal(this.n % 16 + 1, 2) - .5) / w, (hal(this.n % 16 + 1, 3) - .5) / h); const vp = (EU.uVp.value as THREE.Vector2).clone(); EU.uVp.value.set(1 / w, 1 / h); p.march.run(r, this.cur); EU.uVp.value.copy(vp);
     const a = p.acc.u, d: V3 = [pos[0] - this.prev.pos[0], pos[1] - this.prev.pos[1], pos[2] - this.prev.pos[2]]; a.uPrev.value.copy(this.prev.pv).multiply(this.tmp.makeTranslation(d[0], d[1], d[2])); a.tL.value = this.cur.textures[0]; a.tE.value = this.cur.textures[1]; a.hL.value = this.h[1 - i].textures[0]; a.hE.value = this.h[1 - i].textures[1]; a.uPx.value.set(1 / w, 1 / h); a.uReset.value = this.reset ? 1 : 0; p.acc.run(r, this.h[i]); if (this.reset) this.reset--; this.prev.pos = [...pos]; this.prev.pv.copy(pv);
     const x = p.mix.u; x.tL.value = this.h[i].textures[0]; x.tE.value = this.h[i].textures[1]; x.uLo.value.set(1 / w, 1 / h); this.bind(rt); r.autoClear = false; p.mix.run(r, this.out); r.autoClear = true;
   }
