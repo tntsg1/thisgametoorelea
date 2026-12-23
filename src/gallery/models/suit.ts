@@ -27,10 +27,10 @@ export const stance = (o: Stance = {}): Pose => {
 };
 
 /** 内衬：贴身的软垫服，顶上是头套。剖开时整件露出来，说明人站在哪里。n 是保留的面数 */
-export const liner = (b: B, J: Pose, o: { h?: number; n?: number; hood?: boolean; m?: number; fat?: number } = {}) => {
+export const liner = (b: B, J: Pose, o: { h?: number; n?: number; hood?: boolean; m?: number; fat?: number; /** 空甲：只做这么厚的一层衬，里面是空的 */ wall?: number } = {}) => {
   const f = new Field(), s = J.s, B0 = { m: o.m ?? .92, k: .03, foot: false, hand: .82 }; f.tag = 'torso'; torso(f, J, B0); J.arms.forEach((a, i) => { f.tag = 'arm' + i; arm(f, a, i ? -1 : 1, s, B0); }); J.legs.forEach((l, i) => { f.tag = 'leg' + i; { const R = leg(f, l, i ? -1 : 1, s, B0); f.t([R.h(0, .062, -.028), R.h(0, .040, .05), R.h(0, .028, .125), R.h(0, .024, .165)], [.033 * s, .029 * s, .026 * s, .019 * s], .03 * s, { flat: .8, up: [0, 1, 0] }).e(R.h(0, .030, -.045), [.030 * s, .030 * s, .034 * s], .02 * s); } });
   if (o.hood !== false) { f.tag = 'head'; const H = local(J.hd, J.face); f.e(H.P(0, .030 * s, -.012 * s), [.082 * s, .098 * s, .102 * s], .03 * s, H.w, H.v).e(H.P(0, -.04 * s, .03 * s), [.060 * s, .070 * s, .066 * s], .04 * s, H.w, H.v); }
-  const g = new Field(), t = (o.fat ?? .007) * s; g.p = f.p.map(q => ({ ...q, k: q.k * 2 })); g.amp = t * 1.7; g.skin = (_x, y, z) => t + t * .40 * Math.max(0, Math.cos(y / s * 125 + z * 6)) ** .5; const m = g.mesh((o.h ?? .0105) * s, { ao: .04 * s }); b.m('su').raw(thin(m, o.n ?? 24000), true); return f;
+  const g = new Field(), t = (o.fat ?? .007) * s; g.p = f.p.map(q => ({ ...q, k: q.k * 2 })); g.amp = t * 1.7; g.skin = (_x, y, z) => t + t * .40 * Math.max(0, Math.cos(y / s * 125 + z * 6)) ** .5; const m = g.mesh((o.h ?? .0105) * s, { ao: .04 * s }); b.m('su').raw(thin(m, o.n ?? 24000), true); if (o.wall) { const w = o.wall * s; g.skin = (x, y, z) => t - w - .0016 * s * Math.max(0, Math.sin(x / s * 150 + z / s * 90) * Math.sin(y / s * 150 - z / s * 90)); const q = thin(g.mesh((o.h ?? .0105) * s, { ao: .04 * s }), (o.n ?? 24000) * .5), I = q.idx; for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; q.nor = q.nor.map((v: number) => -v); b.m('quilt').raw(q, true); } return f;
 };
 
 // ───────── 骨架 ─────────
