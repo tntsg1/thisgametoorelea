@@ -16,7 +16,7 @@ export type Relation = [a: string, rel: string, b: string, value: string, ch: nu
 interface Db { regions: [string, string][]; places: Place[]; relations: Relation[]; resolved: Resolved[]; terms: [string, number, string][]; coverage: number[][] }
 interface Meta {
   eras: { ch: number; name: string; year: string; desc: string }[]; factions: Record<string, { name: string; color: string; desc: string }>; own: Record<string, [number, string][]>;
-  provinces: string[]; inProvince: Record<string, string>; areas: Record<string, [span: number, angle: number, kind: string]>; born: Record<string, number>; offEarth: string[]; same: Record<string, string>;
+  provinces: string[]; inProvince: Record<string, string>; areas: Record<string, [span: number, angle: number, kind: string, lon?: number, lat?: number]>; born: Record<string, number>; offEarth: string[]; same: Record<string, string>;
 }
 export const DB = raw as unknown as Db, META = metaRaw as unknown as Meta, GALLERY = galleryRaw as unknown as GalleryItem[];
 export const PLACES = DB.places, byId = new Map(PLACES.map(p => [p.id, p]));

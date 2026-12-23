@@ -24,7 +24,7 @@ const mod: WorldModule & { canvas: HTMLCanvasElement; atlas: typeof atlas } = {
     const p = await w.assets.json<Parameters<typeof attach>[0]>('private/data.json'); atlas.private = attach(p); if (atlas.private) w.emit('open', { panel: 'private' });
   },
   setChapter(ch) { atlas.labels.rebuild(world, ch); },
-  update(w, dt) { atlas.areas.update(w, dt); atlas.borders.update(w, dt); atlas.labels.update(w, dt); },
+  update(w, dt) { atlas.areas.update(w, dt); atlas.borders.update(w, dt); atlas.labels.grid = atlas.borders.grid; atlas.labels.update(w, dt); },
   stats() { const m = atlas.labels.ms; return { 标注候选: atlas.labels.items.length, 标注显示: atlas.labels.drawn, 标注p50: pct(m, .5), 标注p99: pct(m, .99), 边界点: atlas.borders.info.points, 边界生成毫秒: atlas.borders.info.ms }; },
 };
 export default mod;
