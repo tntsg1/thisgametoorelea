@@ -7,12 +7,13 @@ import { clamp, rng } from '../../../shared/noise.ts';
 import { M, type RGB } from '../city.ts';
 import { CONC, TILE, YARD, bunker, bx, ell, street, wallLine, type Era } from '../kit.ts';
 import { bikes, cart, cistern, goods, life } from '../life.ts';
-import { T, bricks, bushes, container, crater, digger, digits, drum, face, fence, fire, flag, glow, jig, junk, lampPost, lattice, logGate, oil, palisade, pile, poles, rebar, rubble, ruin, sandbags, Site, tent, tower, trees, truck, walk, woodpile, type Pen } from '../north/kit.ts';
+import { T, bricks, bushes, container, crate, crater, digger, digits, drum, face, fence, fire, flag, glow, jig, junk, lampPost, lattice, logGate, oil, palisade, pile, poles, rebar, rubble, ruin, sandbags, Site, tent, tower, trees, truck, walk, woodpile, type Pen } from '../north/kit.ts';
 import { plaque } from '../north/sign.ts';
 import { C as MC, mx as blend } from '../pal.ts';
 import { FACTORY } from '../plan.ts';
 import { curve, distLine, inset, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
+import { GARAGE, STORE, STORE_A, garageDepth } from './cut_g.ts';
 import { brick, canopy, gate, spill, stone, worn, yardFloor } from './kit.ts';
 import { inPlant, plants } from './plants.ts';
 
@@ -26,16 +27,26 @@ export function steel(ch: number, e: Era) {
   areas.push({ p: FACTORY, c: on ? blend(MC.asphalt, MC.sand, .3, .95) : YARD, a: on ? 1 : .85 }); if (on) { const G = blend(MC.asphalt, MC.sand, .3, .95), D = [blend(MC.soil, MC.sand, .3, .85), COAL, blend(MC.olive, MC.straw, .4, .8), blend(MC.rust, MC.soil, .5, .85)]; yardFloor(S, { x0: -110, z0: -4370, x1: 300, z1: -4160 }, G, D, 83, .5, .8); yardFloor(S, { x0: -110, z0: -4850, x1: 310, z1: -4680 }, G, D, 84, .5, .8); yardFloor(S, { x0: 372, z0: -4560, x1: 540, z1: -4060 }, G, D, 85, .5, .8); yardFloor(S, { x0: 200, z0: -5120, x1: 300, z1: -4900 }, G, D, 86, .5, .8); } streets.push(street(MAIN, on ? 7 : 5, on ? RoadCls.New : RoadCls.Lane, { lamps: on || ch >= 96 }), street(CROSS, 5, on ? RoadCls.New : RoadCls.Lane, { lamps: on }));
   for (const [i, [x, z, a, b, h, k]] of HALLS.entries()) blds.push(bx(x, z, a, b, h, 'shed', i % 3 === 1 ? 'brick' : 'corrugated', i % 3 === 1 ? blend(MC.rust, MC.concrete, .35, .95) : [blend(MC.alloy, MC.concrete, .45, .91), blend(MC.soil, MC.alloy, .3), blend(MC.straw, MC.vaultBlue, .45, .99)][k], { m: M.Shed, roof: 'corrugated', rtint: [blend(MC.soil, MC.alloy, .45, 1.05), blend(MC.rust, MC.graphite, .4, 1.18), blend(MC.alloy, MC.graphite, .45, .95)][k], keep: on ? 1 : .7 + (i % 3) * .1, seed: 31 + i * 2, ...q }));
   const wall = [...W, W[0]], G: P = [380, GZ], bits: P[][] = [[]]; walk(wall, 6, (x, z) => { if (Math.hypot(x - G[0], z - G[1]) < 13 || Math.hypot(x - 341, z + 5272) < 10) { if (bits[bits.length - 1].length) bits.push([]); } else bits[bits.length - 1].push([x, z]); }); if (bits.length > 2 && bits[0].length) bits[bits.length - 1].push(...bits.shift()!); bits.filter(b => b.length > 1).forEach((b, i) => { wallLine(items, b, 3, .4, { wire: on, min: 1, tint: on ? undefined : jig(blend(MC.concrete, MC.soil, .3), .9 - (i % 2) * .08) }); });
-  store(e); plants(ch, S, e); if (on) plant(ch, S, e, W); else camp(ch, S, held);
+  store(e, ch); plants(ch, S, e); if (on) plant(ch, S, e, W); else camp(ch, S, held);
   for (const [i, [x, z]] of ([[-60, -4960], [-60, -4930]] as P[]).entries()) blds.push(bx(x, z, 9, 9, 14, 'plain', 'rust', [blend(MC.canvas, MC.alloy, .4, 1.02), blend(MC.sand, MC.concrete, .2, .9)][i], { m: M.Tank, ...q, lit: 0 }));
   blds.push(bx(250, -5110, 30, 8, on ? 12.8 : 16, 'office', 'plaster', blend(MC.canvas, MC.concrete, .4), { m: M.Slab, ...q, keep: on ? 1 : .8 }));
   if (on) life(e, { seed: 81, cars: .25, trees: .12, yards: 0, keep: (x, z) => HALLS.some(h => Math.abs(x - h[0]) < h[2] + 16 && Math.abs(z - h[1]) < h[3] + 16) || z > -4690 && z < -4350 || x < 0 || inPlant(x, z, ch, 6) || Math.hypot(x - G[0], z - G[1]) < 30, busy: () => .35 });
 }
 /** 南边的百货大楼：四层沿街大楼，招牌还在，一角塌了。门面朝西南，正对厂区外的旧街 */
-function store(e: Era) {
-  const S = new Site(e, [62, -4076], Math.PI * 1.25); e.areas.push({ p: ([[-46, -26], [46, -26], [46, 18], [-46, 18]] as P[]).map(q => S.w(q[0], q[1])), c: blend(MC.concrete, MC.olive, .3, .85), a: .8 });
+function store(e: Era, ch: number) {
+  const S = new Site(e, STORE, STORE_A); e.areas.push({ p: ([[-46, -26], [46, -26], [46, 18], [-46, 18]] as P[]).map(q => S.w(q[0], q[1])), c: blend(MC.concrete, MC.olive, .3, .85), a: .8 });
   ruin(S, 0, 0, 34, 13, 4, 'shop', 119, 0, { keep: .84, dir: 2.6, wear: 1, green: .35, lit: 0, h: 19 }); rubble(S, 40, 2, 7, 6, 2.2, 5); S.put(0, -13, 0, 26, 1, p => { const m = p.f(); m.mat('plain', 'concrete_worn', T.conc, { wear: 1, green: .2 }); m.box(0, 4, -1.6, 33, 4.35, 1.7, { bottom: true }); if (p.lod > 1) for (let i = 0; i < 12; i++) m.box(-30 + i * 5.45, -.4, -2.9, .28, 4, .28); m.mat('plain', 'rust', T.iron, { wear: 1 }); for (const y of [13.2, 16]) m.bar([-20, y, -.5], [20, y, -.5], .14); for (let i = 0; i < 4; i++) { if (i === 2) continue; const s = 13.5 - i * 9; m.mat('plain', 'plaster', T.red, { seed: i, wear: 1 }); m.box(s, 13.3, -.7, 2, 15.9, .14, { bottom: true }); m.mat('plain', 'plaster', T.white, { seed: i, wear: 1 }); for (const [a, y, w, h] of [[0, 15.3, 1.4, .3], [0, 14.4, 1.1, .26], [0, 13.6, 1.5, .26], [(i % 2) - .5, 13.6, .2, 2]]) m.box(s + a, y, -.88, w, y + h, .03, { bottom: true }); } });
-  bushes(S, 0, -20, 24, 50, 7, .6, 1); trees(S, [[-38, -20, 9], [30, -23, 8], [44, -8, 10]], 6); crater(S, 12, -21, 2.6, 8, .1); S.put(-18, -20, .4, 6, 1, p => truck(p, { c: jig(T.rust, .6), load: 'none', seed: 3 }));
+  S.put(GARAGE.s, 0, 0, 38, 0, p => garage(p, ch)); bushes(S, 4, -20, 21, 50, 7, .6, 1); trees(S, [[-40, -20, 9], [30, -23, 8], [44, -8, 10]], 6); crater(S, 12, -21, 2.6, 8, .1); S.put(-14, -21, .4, 6, 1, p => truck(p, { c: jig(T.rust, .6), load: 'none', seed: 3 }));
+}
+/** 下地库的坡道：两道挡墙、坡面防滑槽、卡在半截的卷帘门、限高杆；第 114 章起坡口有玩家垒的掩体 */
+function garage(p: Pen, ch: number) {
+  const m = p.f(), { t0, t1, t2, b, d } = GARAGE, w = b + .35, y = (t: number) => -garageDepth(t), st = { seed: 120, wear: .9, green: .15 }; m.mat('plain', 'concrete_worn', T.conc, st);
+  face(m, [[-b, y(t0) + .03, t0 - .6], [b, y(t0) + .03, t0 - .6], [b, y(t1) + .03, t1], [-b, y(t1) + .03, t1]], [0, 1, -.18]); face(m, [[-b, -d + .03, t1], [b, -d + .03, t1], [b, -d + .03, t2 + .5], [-b, -d + .03, t2 + .5]], [0, 1, 0]);
+  for (const e of [-1, 1]) { m.mat('plain', 'concrete_worn', jig(T.conc, .9), st); face(m, [[e * b, .5, t0 + 1.6], [e * b, .5, t2], [e * b, -d - .1, t2], [e * b, -d - .1, t1], [e * b, -.2, t0 + 1.6]], [-e, 0, 0]); m.box(e * (b + 1.15), -.5, (t0 + t1) / 2, .85, .06, (t1 - t0) / 2 + 1); m.box(e * (b + .18), -.2, (t0 + t1) / 2 + .8, .18, .72, (t1 - t0) / 2 - .8); if (p.lod > 1) { m.mat('metal', 'rust', blend(MC.hazard, MC.rust, .4), { wear: 1 }); m.bar([e * (b + .18), 1.15, t0 + 1.6], [e * (b + .18), 1.15, t1], .06); for (let t = t0 + 1.6; t < t1; t += 2.4) m.bar([e * (b + .18), .7, t], [e * (b + .18), 1.15, t], .06); } }
+  if (p.lod > 2) { m.mat('plain', 'concrete_worn', jig(T.conc, .78), st); for (let t = t0 + .6; t < t1; t += .55) m.box(0, y(t) + .02, t, b - .25, y(t) + .06, .08); }
+  m.mat('plain', 'concrete_worn', jig(T.conc, .85), st); m.box(0, -.42, (t1 + t2) / 2 + .7, w, .06, (t2 - t1) / 2, { bottom: true }); m.mat('plain', 'concrete', T.dark); face(m, [[-b, -d, t2], [b, -d, t2], [b, 0, t2], [-b, 0, t2]], [0, 0, -1]); m.mat('plain', 'corrugated', T.rust, { wear: 1, seed: 7 }); face(m, [[-b, -1.5, t1 + 1.5], [b, -1.05, t1 + 1.5], [b, -.35, t1 + 1.5], [-b, -.35, t1 + 1.5]], [0, 0, -1]); // 卷帘门歪着卡住
+  m.mat('metal', 'rust', T.steel, { wear: .8 }); for (const e of [-1, 1]) m.bar([e * (b + .5), 0, t0 + .8], [e * (b + .5), 2.6, t0 + .8], .12); m.mat('plain', 'plaster', blend(MC.hazard, MC.canvas, .1), { wear: .9 }); m.bar([-b - .5, 2.5, t0 + .8], [b + .5, 2.2, t0 + .8], .16); plaque(p.at(0, t1 + 1.2, Math.PI, true), '地下停车场', .16, .62, { c: blend(MC.vaultBlue, MC.graphite, .25), ink: T.white, seed: 120, wear: .9 });
+  junk(p.at(1.4, t1 - 4), 1.1, 6); if (ch < 114) return; sandbags(p.at(0, t0 - 4.4, 0), [[-3.6, 1.6], [-3, 0], [-.9, -.3]], 6, 114); sandbags(p.at(0, t0 - 4.4, 0), [[1.4, -.2], [3.2, 0], [3.8, 1.6]], 6, 115); if (p.lod > 1) for (let i = 0; i < 4; i++) crate(p.f(), 4.6 + (i % 2) * .9, t0 - 1.4 + (i >> 1) * .8, .4, .36, .3, T.olive, 0, i);
 }
 /** 69–192 掠夺者营地，101 起 404 占领 */
 function camp(ch: number, S: Site, held: boolean) {

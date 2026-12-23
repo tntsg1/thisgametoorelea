@@ -125,7 +125,7 @@ const shuguang = place('shuguang', SHUGUANG, [164, 286, 290, 300, 368, 397, 401,
 // ───────── 菱湖湿地公园与前哨基地 ─────────
 const park = place('park', PARK, [16, 47, 57, 83, 117, 170, 208, 215, 221, 237, 262, 283, 286, 401, 427, 524, 1037], outpost);
 // ───────── 轮胎厂与 81 号钢铁厂（第 193 章迁入）─────────
-const factory = place('factory', FACTORY, [52, 101, 193, 200, 215, 230, 251, 263, 272, 275, 287, 297, 300, 302], steel);
+const factory = place('factory', FACTORY, [52, 101, 114, 193, 200, 215, 230, 249, 251, 263, 272, 274, 275, 277, 287, 297, 300, 302, 317], steel);
 const beite1 = place('beite', BEITE, [124, 129, 221], beite);
 /** 菱湖沿岸：芦苇、栈道、鸟粪石；236 劳改营，260 水渠，415 村子，551 养殖场 */
 const rim: Place = { ...place('baoxin', RIM, [], baoxin), poly: [] }; // 坑沿一圈，远看不画底色

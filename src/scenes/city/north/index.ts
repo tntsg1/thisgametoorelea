@@ -9,6 +9,7 @@ import { lab } from './lab.ts';
 import { co2 } from './co2.ts';
 import { lab7 } from './lab7.ts';
 import { mall } from './mall.ts';
+import { lot } from './lot.ts';
 import { niuma } from './niuma.ts';
 import { podao } from '../home/podao.ts';
 import { NORTH } from './polys.ts';
@@ -26,6 +27,7 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['beiqu', at('beiqu'), [48], apts],
   ['xiezilou', at('xiezilou'), [160], co2],
   ['yan7', at('yan7'), [1037], lab7],
+  ['tingche', at('tingche'), [87], lot],
   ['feigongdi', at('feigongdi'), [32, 213], yard],
   ['jie76', at('jie76'), [137, 141, 180, 251, 286], st76],
   ['dianchichang', at('dianchichang'), [209, 228], battery],

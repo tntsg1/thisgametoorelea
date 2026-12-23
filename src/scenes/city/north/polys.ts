@@ -22,6 +22,11 @@ const apts = site('beiqu', [[196, -1275], [526, -1275], [544, -1000], [594, -600
 
 /** 第七研究所：菱湖东南岸和公园之间，正面朝东南。第 1037 章以前是湖边的林子 */
 export const LAB7_O: P = [-332, 522];
+/** 湿地公园的停车场和旁边的下水道口：疗养院东南面（12） */
+export const LOT_O: P = [84, 402], PIPE: P = [152, 446], PIPE_A = 2.5;
+const pc = Math.cos(PIPE_A), ps = Math.sin(PIPE_A), lot = site('tingche', [[4, 334], [150, 334], [200, 380], [204, 506], [120, 526], [2, 500]], (x, z) => { const s = x - LOT_O[0], t = z - LOT_O[1], u = (x - PIPE[0]) * pc + (z - PIPE[1]) * ps, v = Math.abs(-(x - PIPE[0]) * ps + (z - PIPE[1]) * pc); return s < 48 && s > -57 && t > -48 && t < 42 || Math.abs(t) < 9 && s < 0 || v < 9 && u > -12 && u < 52 ? 0 : .5; },
+  // 管口前面挖出来的沟，管子上面堆的土
+  (x, z) => { const u = (x - PIPE[0]) * pc + (z - PIPE[1]) * ps, v = Math.abs(-(x - PIPE[0]) * ps + (z - PIPE[1]) * pc); return u > .6 ? -3.2 * (1 - smooth(16, 50, u)) * (1 - smooth(2.2, 6.6 + u * .05, v)) : u > -26 ? 1.25 * smooth(-26, -14, u) * (1 - smooth(4, 10, v)) : 0; });
 const lab7 = site('yan7', [[-316, 392], [-218, 486], [-216, 596], [-280, 640], [-344, 662], [-452, 548], [-420, 490]], () => .16);
 
 /** 五环线高架南沿的写字楼，第二十层是二氧化碳捕集器（160、163） */
@@ -92,7 +97,7 @@ const gas = site('jiayouzhan', rect(GAS_O, GAS_A, -52, 52, -36, 50), (x, z) => {
 export const XINWU_O: P = [0, -12700];
 const college = site('xinwu', rect(XINWU_O, .06, -126, 126, -78, 132), (x, z) => .2 + .5 * smooth(70, 120, Math.max(Math.abs(x - XINWU_O[0]), Math.abs(z - XINWU_O[1]))));
 
-export const NORTH: NorthSite[] = [apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college];
+export const NORTH: NorthSite[] = [apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, lot];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);
