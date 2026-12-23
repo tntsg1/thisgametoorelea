@@ -10,7 +10,7 @@ import type { Sky as Weather } from './weather.ts';
 
 const NEAR = .15, B0 = 1500, T0 = 4700, SM = 512, SPAN = 96e3, /** 三维噪声每边的格数 */ N3 = 128, /** 照亮云底的城镇最多几处 */ TOWNS = 6; // 主云层上下界（海拔，米）；云影图边长和覆盖范围
 /** 有低云和薄雾的地方：城市坐标系、云底和云顶（相对城市地面）、半径。低云只围着市中心的巨楼，到北郊的城镇已经散尽。城市地面高度启动时查询 */
-export const LOWCLOUD = { siteKey: 'qingquan:', x: 0, z: 18000, base: 250, top: 620, radius: 25e3 };
+export const LOWCLOUD = { siteKey: 'qingquan:', x: 0, z: 18000, base: 250, top: 620, radius: 17e3 };
 
 const v3 = () => ({ value: new THREE.Vector3() }), v4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) });
 export const CU: Record<string, THREE.IUniform> = {
