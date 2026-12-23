@@ -53,7 +53,12 @@ vec4 llTex(sampler2D lo,sampler2D hi,LL l){float w=hiW(l.p);vec4 c=vec4(0);const
  if(w>0.){vec2 s=1./(uHiB.zw-uHiB.xy);vec4 d=textureGrad(hi,vec2((l.p.x-uHiB.x)*s.x,(uHiB.w-l.p.y)*s.y),l.dx*s*vec2(1,-1),l.dy*s*vec2(1,-1));c=mix(c,d,w);}return c;}
 `;
 export const GROUND_FS = COMMON + TILE_FS + BASE_FS + /* glsl */`
-uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel,tDune;uniform vec4 uAvg[${NM}];uniform float uMatOn;out vec4 oC;
+uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel,tDune;uniform vec4 uAvg[${NM}];uniform float uMatOn;uniform vec2 uVeg;
+#ifdef VEGMAP
+layout(location=0)out vec4 oC;layout(location=1)out vec4 oT;layout(location=2)out vec4 oG;uniform vec4 uVU;
+#else
+out vec4 oC;
+#endif
 #include <lighting>
 const int SL[17]=int[17](-1,0,1,2,3,3,9,4,8,5,7,7,11,12,13,10,4);
 // 固定在地面上的细碎起伏，周期取 2 的幂，随像素大小在相邻两级之间混合
@@ -108,6 +113,10 @@ void main(){
  // 场景指定的材质
  vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9;vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
  vec4 ov=overlay();float oa=ov.a;nw*=1.-oa*.999;
+#ifdef VEGMAP
+ // 植被图：高度、林地和草地的覆盖、颜色。水里、路上、屋顶上为 0
+ float land=smoothstep(-.05,-.35,dep);int sg=sf>0?SL[min(sf,16)]:-1;oC=vec4(dot(vR,uVU.xyz)+uVU.w,0.,0.,1.);oT=vec4(sqrt(clamp(tree,0.,1.)),clamp((wF*nw+(sg==2?sw*(1.-oa):0.))*land,0.,1.));oG=vec4(sqrt(clamp(grs,0.,1.)),clamp(((wG+wF*.35)*nw+(sg==0||sg==1?sw*(1.-oa):0.))*land,0.,1.));return;
+#endif
  if(oa<.995){
  addMat(7,wS*nw,mix(base,vec3(.84,.87,.91),.8),p,k,dx,dy,fp);
  addMat(slope>.3?6:5,wR*nw,rk,p,k,dx,dy,fp);
@@ -120,7 +129,7 @@ void main(){
  if(oa>.004){vec3 oc=ov.rgb/oa;float ol=lum(oc),og=oc.g-.5*(oc.r+oc.b),ob=(oc.r-oc.b)/(ol+.01);int id=og>.012?0:ob>.45?3:ol<.09?11:12;addMat(id,oa*.999,oc,p,k,dx,dy,fp);}
  float tw=max(.001,wS*nw+wR*nw+wF*nw+wG*nw+wD*nw+sw*(1.-oa*.999)+oa*.999);gAlb/=tw;gNrm/=tw;gRgh/=tw;gAO/=tw;
  // 树冠：远看是一颗颗圆顶，补上底图没有的中尺度质感
- float cf=wF*nw*(1.-smoothstep(3.,18.,fp))*smoothstep(.02,.12,fp);if(cf>.01){vec4 c=texture(tCan,p/128.),c2=texture(tCan,p.yx/93.0909+.37);c=mix(c,c2,smoothstep(.4,.6,n3.w));gNrm.xy+=(c.xy*2.-1.)*cf*1.5;float o=.42+.95*c.z;gAlb*=mix(1.,o*(.72+.56*c.w),cf);}
+ float cf=wF*nw*(1.-smoothstep(3.,18.,fp))*smoothstep(.02,.12,fp)*(uVeg.x>0.?mix(1.,smoothstep(.7,1.,dist/uVeg.x),uVeg.y):1.);if(cf>.01){vec4 c=texture(tCan,p/128.),c2=texture(tCan,p.yx/93.0909+.37);c=mix(c,c2,smoothstep(.4,.6,n3.w));gNrm.xy+=(c.xy*2.-1.)*cf*1.5;float o=.42+.95*c.z;gAlb*=mix(1.,o*(.72+.56*c.w),cf);}
  // 水下和岸边变湿
  float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);gRgh=mix(gRgh,.35,wet*.8);}
  gRgh=mix(max(gRgh,.45),1.,clamp(wF+wG+wS*.6+.35*wD,0.,1.)*.75*(1.-oa)*(1.-wet));
