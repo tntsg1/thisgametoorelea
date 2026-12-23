@@ -5,7 +5,7 @@ export const LAYER_SIZE = 512, LAYERS = 17, SIGN = 2048;
 /** 每层贴图的来源和一个周期的米数；fine 的层只保留细微起伏 */
 export const SRC: { m: M; tex?: string; metres: number; fine?: number; rough?: number }[] = [
   { m: M.Panel, tex: 'plaster', metres: 2.2, fine: .22, rough: 118 }, { m: M.Concrete, tex: 'concrete_panel', metres: 3 }, { m: M.Worn, tex: 'concrete_worn', metres: 3 }, { m: M.Tile, tex: 'concrete', metres: 1.8, fine: .3, rough: 62 }, { m: M.Plaster, tex: 'plaster', metres: 2 }, { m: M.Metal, tex: 'concrete_worn', metres: 1.6, fine: .3, rough: 88 }, { m: M.Rust, tex: 'rust', metres: 1.6 },
-  { m: M.Rock, tex: 'cliff', metres: 23 }, { m: M.Dirt, tex: 'dirt', metres: 5 }, { m: M.Asphalt, tex: 'asphalt', metres: 2.6 }, { m: M.Wood, tex: 'bark', metres: 1.4, fine: .5, rough: 120 }, { m: M.Plain, tex: 'plaster', metres: 1.1, fine: .12, rough: 104 }, { m: M.Leaf, tex: 'forest', metres: .9 }, { m: M.Gravel, tex: 'gravel', metres: 2.4 },
+  { m: M.Rock, tex: 'cliff', metres: 23 }, { m: M.Dirt, tex: 'dirt', metres: 5 }, { m: M.Asphalt, tex: 'asphalt', metres: 2.6 }, { m: M.Wood, tex: 'bark', metres: 1.4, fine: .5, rough: 120 }, { m: M.Plain, tex: 'plaster', metres: 1.1, fine: .12, rough: 104 }, { m: M.Leaf, tex: 'forest', metres: .9, fine: .28, rough: 150 }, { m: M.Gravel, tex: 'gravel', metres: 2.4 },
   { m: M.Sign, metres: 1 }, { m: M.Floor, tex: 'concrete', metres: 4, fine: .55, rough: 74 }, { m: M.Fabric, tex: 'mud', metres: .5, fine: .3, rough: 225 },
 ];
 export const FILES = [...new Set(SRC.flatMap(s => s.tex ? ['c', 'n', 'o'].map(k => `${s.tex}_${k}`) : []))];
@@ -15,7 +15,7 @@ export async function layers(files: Record<string, ArrayBuffer>) {
   const read = async (n: string) => { let d = cache.get(n); if (d) return d; const b = await createImageBitmap(new Blob([files[n]]), { resizeWidth: S, resizeHeight: S, resizeQuality: 'high' }), c = new OffscreenCanvas(S, S), g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(b, 0, 0); b.close(); cache.set(n, d = g.getImageData(0, 0, S, S).data); return d; };
   for (const { m, tex, fine, rough } of SRC) {
     const o = m * N * 4; if (!tex) { for (let i = 0; i < N; i++) { colour.fill(255, o + i * 4, o + i * 4 + 4); detail[o + i * 4] = detail[o + i * 4 + 1] = 128; detail[o + i * 4 + 2] = 150; detail[o + i * 4 + 3] = 255; } continue; }
-    const [c, n, r] = await Promise.all(['c', 'n', 'o'].map(k => read(`${tex}_${k}`))); let a = 0, b = 0, d = 0; for (let i = 0; i < N * 4; i += 64) { a += c[i]; b += c[i + 1]; d += c[i + 2]; } const q = N / 16, avg = [a / q, b / q, d / q], mean = (avg[0] + avg[1] + avg[2]) / 3, natural = m === M.Rock || m === M.Dirt || m === M.Rust || m === M.Gravel || m === M.Asphalt || m === M.Leaf, gain = Math.min(1.7, 150 / Math.max(30, mean));
+    const [c, n, r] = await Promise.all(['c', 'n', 'o'].map(k => read(`${tex}_${k}`))); let a = 0, b = 0, d = 0; for (let i = 0; i < N * 4; i += 64) { a += c[i]; b += c[i + 1]; d += c[i + 2]; } const q = N / 16, avg = [a / q, b / q, d / q], mean = (avg[0] + avg[1] + avg[2]) / 3, natural = m === M.Rock || m === M.Dirt || m === M.Rust || m === M.Gravel || m === M.Asphalt, gain = Math.min(1.7, 150 / Math.max(30, mean));
     for (let i = 0; i < N; i++) {
       // 木纹：把树皮的起伏沿 x 拉长八倍，得到顺直的纹理
       const x = i % S, y = i / S | 0, p = (m === M.Wood ? y * S + (x >> 3) : i) * 4, k = fine ?? 1, g = (c[p] + c[p + 1] + c[p + 2]) / 3 - mean, fade = m === M.Wood ? 1 - (x / S) ** 6 : 1; // 平移接缝处淡出
