@@ -38,7 +38,7 @@ export class Shadows {
       const S = this.size, x = i % 3 * S, y = (i / 3 | 0) * S; this.rt.viewport.set(x, y, S, S); this.rt.scissor.set(x, y, S, S); r.setRenderTarget(this.rt); r.clear(false, true, false); draw(k, i, R, C); this.drawn++;
       const rev = (k as any).reversedDepth === true; c.m.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); this.tmp.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, rev ? 1 : .5, rev ? 0 : .5, 0, 0, 0, 1); c.m.premultiply(this.tmp);
     }
-    for (let i = 0; i < CASC; i++) { const c = this.c[i], d = sub(pos, c.origin); SU.uShM.value[i].copy(c.m).multiply(this.tmp.makeTranslation(d[0], d[1], d[2])); SU.uShR.value[i].set(c.r * (1 - .0) - len(d) * .5, c.r * 2.24 / this.size, 1.7, 0); }
+    for (let i = 0; i < CASC; i++) { const c = this.c[i], d = sub(pos, c.origin); SU.uShM.value[i].copy(c.m).multiply(this.tmp.makeTranslation(d[0], d[1], d[2])); SU.uShR.value[i].set(c.r * (1 - .0) - len(d) * .5, c.r * 2.24 / this.size, 1.25, 0); }
     SU.tShadow.value = this.depth; void fwd;
   }
   invalidate() { for (const c of this.c) c.ready = false; }

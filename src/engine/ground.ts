@@ -5,7 +5,7 @@ import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
 import { cropGrid, Terrain, type HeightGrid } from '../shared/terrain.ts';
 import { overlays, patches } from '../scenes/ground.ts';
 import { faceDir, MAP, MAPW, MESH, OVL, P1, P2, warpU } from './cube.ts';
-import { canopyTex, noiseTex, reliefTex } from './gentex.ts';
+import { canopyTex, duneTex, noiseTex, reliefTex } from './gentex.ts';
 import { Pass, TexArray } from './gl.ts';
 import { GROUND_DEPTH_FS, GROUND_FS, GROUND_VS, MATS, TILE_FS } from './ground.glsl.ts';
 import type { JobPool } from './jobs.ts';
@@ -39,7 +39,7 @@ export class Ground {
     for (let j = 0, k = 0; j < W - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i; idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + W; idx[k++] = a + 1; idx[k++] = a + W + 1; idx[k++] = a + W; }
     const ga = new THREE.BufferAttribute(g, 3), ia = new THREE.BufferAttribute(idx, 1), build = (inst: Float32Array) => { const q = new THREE.InstancedBufferGeometry(), b = new THREE.InstancedInterleavedBuffer(inst, STRIDE, 1); b.setUsage(THREE.DynamicDrawUsage); q.setIndex(ia); q.setAttribute('g', ga); 'ABCDEFG'.split('').forEach((n, i) => q.setAttribute('i' + n, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); q.instanceCount = 0; return [q, b] as const; };
     this.inst = new Float32Array(layers * STRIDE); this.winst = new Float32Array(layers * STRIDE); [this.geo, this.ibuf] = build(this.inst); [this.wgeo, this.wbuf] = build(this.winst);
-    const h = this.hi?.[0]; const u: Record<string, THREE.IUniform> = this.uniforms = { ...LU, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tHLo: { value: null }, tHHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uHS: { value: 32767 } };
+    const h = this.hi?.[0]; const u: Record<string, THREE.IUniform> = this.uniforms = { ...LU, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tDune: { value: duneTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tHLo: { value: null }, tHHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uHS: { value: 32767 } };
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, uniforms: u }); this.mesh = new THREE.Mesh(this.geo, this.mat);
     const wm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: WATER_FS, uniforms: u, defines: { WATER: 1 }, transparent: true, depthWrite: true }); this.water = new THREE.Mesh(this.wgeo, wm); this.water.renderOrder = 5;
     const dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_DEPTH_FS, uniforms: u, colorWrite: false, side: THREE.DoubleSide }); dm.allowOverride = false; this.sh = Array.from({ length: CASC }, () => { const a = new Float32Array(SHN * STRIDE), [g, b] = build(a), m = new THREE.Mesh(g, dm); m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(2); return { a, b, g, m }; });
@@ -153,6 +153,6 @@ void main(){if(cutAway(vR))discard;vec4 a=tileA();float d=a.w;if(d<0.)discard;ve
  vec3 T=normalize(FU[vL.z]-up*dot(FU[vL.z],up)),B=cross(up,T),N=normalize(up+T*n.x+B*n.y);float nv=max(.02,dot(N,V)),F=.02+.98*pow(1.-nv,5.);F=mix(F,.02+.5*pow(1.-nv,5.),far);
  Sky s=skyAt(vR,up);float ns=max(0.,s.mu),sh=uKeyMoon<.5&&ns>0.?keySh(vR,ns):1.;vec3 E=s.sun*ns*sh+s.moon*max(0.,s.mm)+s.sky;
  // 水体反照率：深水只剩蓝绿光，浅水能看到水底散射
- vec3 wc=mix(vec3(.030,.075,.070),vec3(.0045,.018,.034),1.-exp(-d*.10));float rg=mix(.10,.32,far);
+ vec3 wc=mix(vec3(.030,.075,.070),vec3(.0024,.0085,.024),1.-exp(-d*.09));float rg=mix(.10,.32,far);
  vec3 c=wc*E*(1.-F)+skySpec(reflect(-V,N),up,s,.1)*F+(s.sun*ns*specG(N,V,uSun,ns,rg*rg,.02)*sh+(s.moon.g>0.?s.moon*max(0.,s.mm)*specG(N,V,uMoon,max(0.,s.mm),rg*rg,.02):vec3(0)));
  float al=mix(1.-exp(-d*.55),1.,F)*smoothstep(0.,.12,d);oC=vec4(air(c,vR),al);}`;

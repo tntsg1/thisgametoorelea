@@ -19,9 +19,9 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
 float jitN(){return fract(ign(gl_FragCoord.xy)+uFrame*.61803399);}
 struct Sky{vec3 sun,moon,sky;float r,mu,mm;};
 /** 某处的阳光、月光（垂直受光面）和水平面天光 */
-Sky skyAt(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.66);return s;}
+Sky skyAt(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.66)*1.4;return s;}
 /** 朝向 N 的面收到的天光，下半球换成地面反光 */
-vec3 skyDif(vec3 N,vec3 up,Sky s){vec3 gb=(s.sun*max(0.,s.mu)+s.moon*max(0.,s.mm)+s.sky)*vec3(.15,.14,.12);return mix(gb,s.sky,dot(N,up)*.5+.5);}
+vec3 skyDif(vec3 N,vec3 up,Sky s,vec3 near){vec3 gb=(s.sun*max(0.,s.mu)+s.moon*max(0.,s.mm)+s.sky)*mix(vec3(.15,.14,.12),near,.7);return mix(gb,s.sky,dot(N,up)*.5+.5);}
 vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));return mix(skyRad(R),d,max(uSpace,smoothstep(.15,.6,rgh)));}
 /** 屏幕空间遮蔽，取自上一帧并按镜头位移对齐 */
 float aoS(vec3 rel){if(uAoOn<.5)return 1.;vec4 c=uAoM*vec4(rel,1.);if(c.w<=0.)return 1.;vec2 u=c.xy/c.w*.5+.5;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return 1.;vec2 a=textureLod(tAO,u,0.).rg;return mix(1.,a.x,1.-smoothstep(.03,.12,abs(a.y-log2(c.w))));}
@@ -33,7 +33,7 @@ float keySh(vec3 rel,float nl){return nl<=0.?0.:shadow(rel,geoN(rel),nl,jitN());
 /** 不透明表面的完整受光。alb 反照率，N 法线，up 当地天顶，V 指向镜头 */
 vec3 shade(vec3 alb,vec3 N,vec3 up,vec3 V,float rgh,float f0,float ao,vec3 rel){
  Sky s=skyAt(rel,up);float ns=max(0.,dot(N,uSun)),a=rgh*rgh;ao*=aoS(rel);vec3 E=s.sun*ns;if(uKeyMoon<.5&&E.g>0.)E*=keySh(rel,ns);
- vec3 c=alb/PI*(E+skyDif(N,up,s)*ao)+E*specG(N,V,uSun,ns,a,f0);
+ vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao)+E*specG(N,V,uSun,ns,a,f0);
  if(s.moon.g>0.){float nm=max(0.,dot(N,uMoon));vec3 M=s.moon*nm;if(uKeyMoon>.5)M*=keySh(rel,nm);c+=M*(alb/PI+specG(N,V,uMoon,nm,a,f0));}
  float g1=1.-rgh,fr=f0+(max(g1*g1,f0)-f0)*pow(1.-max(0.,dot(N,V)),5.);return c+skySpec(reflect(-V,N),up,s,rgh)*fr*ao*(1.-.6*rgh);}
 /** 空气透视：远处叠上散射光。每个不透明片元最后调用一次 */
@@ -47,7 +47,7 @@ float nightF(vec3 up){return 1.-smoothstep(-.09,.05,dot(up,uSun));}
 export const LU: Record<string, THREE.IUniform> = { ...U, ...AUM, ...SU, ...EU };
 
 // ── 让 Three.js 自带的材质自动接入同一套光照。函数名加前缀，避免和场景里自己注入的函数重名
-const names = [...new Set([...(COMMON + BODY).matchAll(/(?:^|[;}\n])\s*(?:vec[234]|float|bool|void|Sky)\s+(\w+)\s*\(/g)].map(m => m[1])), 'Sky', 'RG', 'RT'].filter(n => n !== 'main'), rx = new RegExp(`\\b(${names.join('|')})\\b(?!\\s*=[^=])`, 'g');
+const names = [...new Set([...(COMMON + BODY).matchAll(/(?:^|[;}\n])\s*(?:vec[234]|float|bool|void|Sky)\s+(\w+)\s*\(/g)].map(m => m[1])), 'Sky', 'RG', 'RT'].filter(n => n !== 'main'), rx = new RegExp(`\\b(${names.join('|')})\\b`, 'g');
 const INJ = (COMMON + BODY).replace(rx, 'e_$1');
 const LIT = /* glsl */`
 { vec3 eUp=normalize(eRel+uCam),eN=normalize(normal*mat3(viewMatrix)),eV=-normalize(eRel);e_Sky es=e_skyAt(eRel,eUp);float eNs=dot(eN,uSun),eAo=e_aoS(eRel);
@@ -57,7 +57,7 @@ const LIT = /* glsl */`
  directLight.visible=true;directLight.direction=normalize((viewMatrix*vec4(uSun,0.)).xyz);directLight.color=es.sun;if(uKeyMoon<.5&&es.sun.g>0.)directLight.color*=e_keySh(eRel,eNs);
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
  if(es.moon.g>0.){float eNm=dot(eN,uMoon);directLight.direction=normalize((viewMatrix*vec4(uMoon,0.)).xyz);directLight.color=es.moon;if(uKeyMoon>.5)directLight.color*=e_keySh(eRel,eNm);RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
- irradiance+=e_skyDif(eN,eUp,es)*eAo;
+ irradiance+=e_skyDif(eN,eUp,es,vec3(.16,.15,.13))*eAo;
 #if defined(RE_IndirectSpecular)&&defined(STANDARD)
  radiance+=e_skySpec(reflect(-eV,eN),eUp,es,material.roughness)*eAo;
 #endif
