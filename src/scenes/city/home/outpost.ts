@@ -14,7 +14,7 @@ import { C as MC, mx as blend } from '../pal.ts';
 import { curve, distLine, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import { creekD } from '../terrain.ts';
-import { bollard, brick, canopy, cheval, furnace, gate, joints, kiln, lanterns, pave, planter, trench, windmill, worn } from './kit.ts';
+import { bollard, brick, canopy, cheval, commons, furnace, gate, joints, kiln, lanterns, pave, planter, trench, windmill, worn } from './kit.ts';
 
 const HIDE = blend(MC.canvas, MC.soil, .35), E90 = Math.PI / 2, W: P[] = [[-52, -50], [50, -52], [54, 48], [-50, 52]], MAIN: P[] = curve([[0, 56], [0, 150], [0, 250], [-14, 420], [-10, 540], [10, 920]], 20), NORTH: P[] = [[0, -56], [0, -230], [0, -420]], EAST: P[] = curve([[56, 0], [260, 14], [480, -10], [655, 0]], 20), WEST: P[] = curve([[-56, 0], [-150, 20], [-225, 50]], 20);
 /** 221 起南门外的横街 */
@@ -35,6 +35,9 @@ export function outpost(ch: number, e: Era) {
   const put = (p: P[], k: Kind, s: number, o: Partial<Opt> = {}) => fill(e, { p, e: p.map(() => 3) }, k, { t: 5200, hw: 3, seed: s, dens: .8, keepOut: (x, z) => creekD(x, z) < 20 || [MAIN, NORTH, EAST].some(l => near(l, x, z, hw + 7)), ...o });
   if (town) { put([[78, -300], [560, -290], [600, -110], [200, -92], [80, -96]], 'town', 286, { keepOut: (x, z) => creekD(x, z) < 20 || Math.abs(x - 126) < 38 && Math.abs(z + 116) < 24 }); put([[196, 96], [560, 60], [560, 330], [100, 330], [100, 256]], 'town', 287); put([[-190, 262], [-26, 262], [-34, 620], [-150, 600]], 'town', 288); blds.push(bx(126, -116, 26, 11, 9.6, 'hotel', 'brick', blend(MC.rust, MC.canvas, .35, 1.08), { m: M.Box, roof: 'concrete' }, Math.PI)); }
   if (ch >= 401) put([[-222, 118], [-100, 112], [-96, 240], [-205, 238]], 'villa', 418, { t: 2600, hw: 2.2, dens: .9 });
+  // 街后和营地外的空地：建成街以后分成菜地、荒地，留下几处拆掉的老房基（推测）
+  if (now) { const live = streets.slice(), box = blds.slice(), clear = (x: number, z: number, R: number) => creekD(x, z) > 16 + R && !live.some(l => distLine(l.p, x, z) < l.hw + R + 1.5) && !box.some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.a, b.b) + R * .8) && !(x > HEART[0] - 16 - R && x < HEART[2] + 16 + R && z > HEART[1] - 16 - R && z < HEART[3] + 16 + R) && !(x < -54 && x > -230 && z > -116 && z < 108) && Math.hypot(x - 132, z + 46) > 44 + R && Math.hypot(x - 136, z - 66) > 44 + R && !(town && Math.abs(x - 126) < 34 + R && Math.abs(z + 116) < 20 + R);
+    commons(S, { x0: 20, z0: -300, x1: 210, z1: -56 }, { seed: 222, n: 130, crops: .5, ruins: .06, free: clear, dir: () => 0 }); commons(S, { x0: -150, z0: -290, x1: -20, z1: -120 }, { seed: 223, n: 60, crops: .5, ruins: .06, free: clear, dir: () => 0 }); commons(S, { x0: 60, z0: 10, x1: 240, z1: 100 }, { seed: 224, n: 60, crops: .5, ruins: .06, free: clear, dir: () => 0 }); commons(S, { x0: 96, z0: 90, x1: 200, z1: 330 }, { seed: 225, n: 60, crops: .5, ruins: .06, free: clear, dir: () => 1.571 }); }
   if (town) e.yard = [blend(MC.soil, MC.concrete, .3, .9), blend(MC.soil, MC.olive, .35, .9), blend(MC.concrete, MC.sand, .4, .82), blend(MC.sand, MC.soil, .5, .85), blend(MC.rust, MC.concrete, .7, .75)];
   if (ch >= 83) life(e, { seed: 470 + ch, cars: town ? .45 : .15, trees: .45, yards: .9, walls: town ? .5 : .15, infill: town ? .5 : .3, keep: (x, z) => x > HEART[0] - 9 && x < HEART[2] + 9 && z > HEART[1] - 9 && z < HEART[3] + 9 || x < -58 && x > -225 && z > -112 && z < 104 || Math.hypot(x - 132, z + 46) < 42 || Math.hypot(x - 136, z - 66) < 42 || !now && z > 56 && z < 240, busy: (x, z) => Math.abs(x) < 26 && z < -56 && z > -300 ? 1 : clamp(.62 - .3 * smooth(90, 420, Math.hypot(x, z))) });
 }
