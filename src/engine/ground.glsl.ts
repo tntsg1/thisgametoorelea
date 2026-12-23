@@ -85,7 +85,17 @@ out vec4 oC;
 #endif
 #include <lighting>
 vec4 matN(vec3 u,vec2 dx,vec2 dy){vec4 m=textureGrad(tMN,u,dx,dy);if(uMatS>.5)m.zw=textureGrad(tMN,u+vec3(0.,0.,${NM}.),dx,dy).xy;return m;}
-const int SL[17]=int[17](-1,0,1,2,3,3,9,4,8,5,7,7,11,12,13,10,4);
+const int SL[18]=int[18](-1,0,1,2,3,3,9,4,8,5,7,7,11,12,13,10,4,6);
+// 大裂谷的岩层。k：0 河边 … 1 台地 … 2 塬面。每层一个颜色，上下界随噪声起伏；坡面缓的地方盖着上面崖上掉下来的碎石和黄土
+vec3 strata(float k,float hh,float sl,vec4 a,vec4 b,float q){
+ const float U[12]=float[12](.05,.22,.42,.60,.80,1.0,1.06,1.165,1.415,1.70,1.80,1.91);
+ const vec3 C[13]=vec3[13](vec3(.235,.185,.135),vec3(.205,.135,.095),vec3(.265,.180,.115),vec3(.215,.125,.080),vec3(.285,.200,.130),vec3(.270,.205,.135),vec3(.225,.180,.118),vec3(.215,.180,.122),vec3(.310,.172,.108),vec3(.285,.146,.090),vec3(.245,.112,.070),vec3(.430,.345,.235),vec3(.385,.310,.205));
+ float e=k+(a.x-.5)*.026+(b.y-.5)*.012,w=.004+q*.0011;vec3 c=C[0];for(int i=0;i<12;i++)c=mix(c,C[i+1],smoothstep(U[i]-w,U[i]+w,e));
+ // 一层里再分薄层
+ float h2=hh+(a.w-.5)*34.+(b.w-.5)*9.;float s0=textureLod(tN,vec2(h2/610.,.13),clamp(log2(q/610.*512.),0.,9.)).x,s1=textureLod(tN,vec2(h2/173.,.31),clamp(log2(q/173.*512.),0.,9.)).x,s2=textureLod(tN,vec2(h2/37.,.73),clamp(log2(q/37.*512.),0.,9.)).y;
+ float cl=smoothstep(.16,.45,sl);c*=mix(1.,(.46+.42*s0+.42*s1+.30*s2),.35+.65*cl);c=mix(c,c*vec3(1.10,.97,.86),smoothstep(.45,.75,s1)*cl*.7);
+ // 崖面上的水渍和灰壳；缓坡上的碎石土
+ c=mix(c,c*vec3(.56,.54,.56),smoothstep(.56,.80,b.z*.6+a.z*.4)*cl*.75);vec3 d=mix(vec3(.205,.150,.098),vec3(.150,.128,.080),smoothstep(.42,.66,a.z*.6+b.x*.4))*(.74+.52*b.x);/* 台地上的灌丛让远看更深 */c=mix(c,c*.80,1.-cl);return mix(c,d,(1.-cl)*(k>1.93?.2:.62));}
 // 固定在地面上的细碎起伏，周期取 2 的幂，随像素大小在相邻两级之间混合
 vec4 rel1(vec2 p,vec2 m,vec2 dx,vec2 dy,vec4 dm,float e){float P=exp2(e);return P>4096.?textureGrad(tGen,vec3(m/P,0),dm.xy/P,dm.zw/P):textureGrad(tGen,vec3(p/P,0),dx/P,dy/P);}
 vec4 relief(vec2 p,vec2 m,vec2 dx,vec2 dy,vec4 dm,float fp){float e=clamp(log2(fp*700.),1.,21.),i=floor(e),f=e-i;return mix(rel1(p,m,dx,dy,dm,i),rel1(p,m,dx,dy,dm,i+1.),smoothstep(.15,.85,f));}
@@ -169,7 +179,7 @@ void main(){
  float unv=.62,unl=1.;if(wF>.02&&fp<8.){vec4 u=nr(p+71.,64.,lf);float w=.06+smoothstep(.2,3.,fp)*.4;unv=smoothstep(.43-w,.43+w,u.x*.6+u.y*.4+vly*.12);unl=.7+.6*u.w;}
 #ifdef VEGMAP
  // 植被图：高度、林地和草地的覆盖、颜色。水里、路上、屋顶上为 0
- float land=smoothstep(-.05,-.35,dep);int sg=sf>0?SL[min(sf,16)]:-1;oC=vec4(dot(vR,uVU.xyz)+uVU.w,clamp((wR+wD*(1.-sandF)*.5)*nw+(sf==8?sw*(1.-oa):0.),0.,1.)*smoothstep(.7,.2,dep),0.,1.);oT=vec4(sqrt(clamp(tree,0.,1.)),clamp((wF*nw+(sg==2?sw*(1.-oa):0.))*land,0.,1.));oG=vec4(sqrt(clamp(grs,0.,1.)),clamp(((wG*(.7+.3*scr0)+wF*(.24+.42*unv)+wD*(.42*(1.-sandF)+scr0*.45))*nw+(sg==0||sg==1?sw*(1.-oa):0.))*land,0.,1.));return;
+ float land=smoothstep(-.05,-.35,dep);int sg=sf>0?SL[min(sf,17)]:-1;oC=vec4(dot(vR,uVU.xyz)+uVU.w,clamp((wR+wD*(1.-sandF)*.5)*nw+(sf==8||sf==17?sw*(1.-oa):0.),0.,1.)*smoothstep(.7,.2,dep),0.,1.);oT=vec4(sqrt(clamp(tree,0.,1.)),clamp((wF*nw+(sg==2?sw*(1.-oa):0.))*land,0.,1.));oG=vec4(sqrt(clamp(grs,0.,1.)),clamp(((wG*(.7+.3*scr0)+wF*(.24+.42*unv)+wD*(.42*(1.-sandF)+scr0*.45))*nw+(sg==0||sg==1?sw*(1.-oa):sf==17?sw*(1.-oa)*(1.-smoothstep(.12,.30,slope))*(.26+.42*scr0):0.))*land,0.,1.));return;
 #endif
  if(oa<.995){
  addMat(7,wS*nw,mix(base,vec3(.84,.87,.91),.8),pm,k,dxm,dym,fpq);
@@ -179,7 +189,8 @@ void main(){
    if(fl>.02)fc=mix(fc,mix(tree*vec3(.95,1.05,.72),grs*vec3(.95,1.,.80),.35)*unl,unv*mix(.60,.85,smoothstep(.02,.4,fp)));vec3 ft=mix(tree,fc,fl);if(fl>.02&&fp<.8){addMat(14,wF*nw*lt*fl,ft,pm,k,dxm,dym,fpq);addMat(2,wF*nw*(1.-lt*fl),ft,pm,k,dxm,dym,fpq);}else addMat(2,wF*nw,ft,pm,k,dxm,dym,fpq);}
  addMat(dryness>.5?1:0,wG*nw,grs,pm,k,dxm,dym,fpq);
  addMat(sandF>.5?4:3,wD*nw,soil,pm,k,dxm,dym,fpq);
- if(sw>0.){int id=SL[min(sf,16)];if(id>=0){vec3 c=uAvg[id].rgb;c=mix(c,c*(.6+.8*(n2.x*.5+n3.x*.5)),.8);if(id<4||id==9)c=mix(c,base*1.1,.35);addMat(id,sw*(1.-oa*.999),c,pm,k,dxm,dym,fpq);}}
+ if(sw>0.&&sf==17){float k=(1.-tb.w)*4.;vec3 c=strata(k,vH,slope,n2,n3,fp*max(slope,.08)*2.);float cl=smoothstep(.10,.34,slope+(n3.y-.5)*.12);wR+=cl*sw;addMat(slope>.3?6:5,sw*cl*(1.-oa*.999),c,pm,k*3.,dxm,dym,fpq);addMat(n3.w>.5?8:3,sw*(1.-cl)*(1.-oa*.999),c,pm,k*3.,dxm,dym,fpq);}
+ else if(sw>0.){int id=SL[min(sf,16)];if(id>=0){vec3 c=uAvg[id].rgb;c=mix(c,c*(.6+.8*(n2.x*.5+n3.x*.5)),.8);if(id<4||id==9)c=mix(c,base*1.1,.35);addMat(id,sw*(1.-oa*.999),c,pm,k,dxm,dym,fpq);}}
  }
  // 道路、屋顶、农田：颜色来自贴图层，细节按颜色归到沥青、混凝土、泥土或草
  if(oa>.004){vec3 oc=ov.rgb/oa;float ol=lum(oc),og=oc.g-.5*(oc.r+oc.b),ob=(oc.r-oc.b)/(ol+.01);int id=og>.012?0:ob>.45?3:ol<.09?11:12;addMat(id,oa*.999,oc,pm,k,dxm,dym,fpq);}

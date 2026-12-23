@@ -62,7 +62,9 @@ const frames = new Map<string, SiteFrame>();
 /** 取场景坐标系。键见 reference/anchors.json，例如 'qingquan:'。没登记的地点用 'll:经度,纬度' 临时建一个。 */
 export function site(key: string): SiteFrame {
   let f = frames.get(key); if (f) return f;
-  if (key.startsWith('ll:')) { const [lon, lat] = key.slice(3).split(',').map(Number); f = new SiteFrame(key, lon, lat); }
+  if (key.startsWith('turn:')) { // 'turn:场地|x|z|弧度'：以某个场地里的一点为原点、转过一个角度的坐标系，给斜着走的隧道剖面用
+    const [k, x, z, a] = key.slice(5).split('|'), g = site(k), b = g.basis(+x, +z), c = Math.cos(+a) / 1e3, s = Math.sin(+a) / 1e3, { lon, lat } = g.toLL(+x, +z), q = [0, 1, 2]; f = new SiteFrame(key, lon, lat, [...q.map(i => b[i] * c + b[6 + i] * s), 0, ...q.map(i => b[3 + i] / 1e3), 0, ...q.map(i => b[6 + i] * c - b[i] * s), 0]);
+  } else if (key.startsWith('ll:')) { const [lon, lat] = key.slice(3).split(',').map(Number); f = new SiteFrame(key, lon, lat); }
   else {
     const s = REG.sites[key], m = MOVED.sites[key]; if (!s) throw new Error('未登记的场景坐标系 ' + key);
     f = m ? new SiteFrame(key, m[0], m[1]) : new SiteFrame(key, s.lonLat[0], s.lonLat[1], s.localToWorld);

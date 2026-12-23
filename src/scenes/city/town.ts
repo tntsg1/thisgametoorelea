@@ -4,7 +4,7 @@ import type { TerrainPatch, Ground } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block, type Ctx, type Full, type Link, type Street } from './city.ts';
 import { form } from './mega.ts';
-import { areaOf, bbox, centroid, hitBox, inset, inside, sdPoly, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
+import { areaOf, bbox, centroid, distLine, hitBox, inset, inside, sdPoly, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Net, Recs, blank, keepBld } from './recs.ts';
 import { reach, RoadCls, Z, cutBy, drawn, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
@@ -125,6 +125,7 @@ export class Town {
     const s = this.s;
     // 通用厂区会盖出两百米的装置塔和烟囱，小城市用不上：都压到 top 以内，烟囱可以再高一点
     const top = this.def.top; for (const q of out) { const lim = q.m === M.Chimney ? top + 25 : top; if (q.h > lim) { q.h = Math.round(lim * (.55 + .45 * (q.seed % 97 / 97))); if (q.m === M.Tower && q.h < 60) q.m = M.Box; } }
+    for (const l of s.lines) if (l.clear) out = out.filter(q => distLine(l.pts, q.x, q.z) > l.hw + 1 + Math.min(q.a, q.b));
     if (hamlet) return out.filter(q => hash(q.x, q.z) < .62); // 城外的村子不在城区密度里：空了两百年，塌掉三四成
     return out.filter(q => { const k = s.dense(q.x, q.z); if (k >= 1) return true; if (hash(q.x, q.z) > k * 1.15) return false; if (q.h > 14 && q.m !== M.Rubble) q.h = Math.max(4, Math.round(q.h * (.3 + .7 * k) / 3.2)) * 3.2; q.green = clamp(q.green + .3 * (1 - k), 0, .8); return true; });
   }

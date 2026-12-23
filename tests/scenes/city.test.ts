@@ -80,3 +80,7 @@ test('曙光城：没有路从楼底下穿过去', () => {
   for (const s of e.streets) for (let i = 1; i < s.p.length; i++) { const [a, c] = [s.p[i - 1], s.p[i]], m = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 4)); for (let j = 0; j < m; j++) { const x = a[0] + (c[0] - a[0]) * j / m, z = a[1] + (c[1] - a[1]) * j / m; if ((at.get(key(x, z)) ?? []).some(q => { const d = x - q[0], f = z - q[1]; return Math.abs(d * q[2] + f * q[3]) < q[4] - .3 && Math.abs(-d * q[3] + f * q[2]) < q[5] - .3; })) bad++; } }
   assert.ok(n > 12000, `楼 ${n}`); assert.equal(bad, 0, `压路 ${bad} 处`);
 });
+test('曙光城：贯通南北的大路每一章都是连着的', () => {
+  const p = town('qingquan').s.places.find(q => q.id === 'shuguang')!, at = (l: number[][], z: number) => { for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i]; if ((a[1] - z) * (b[1] - z) <= 0 && a[1] !== b[1]) return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); } return NaN; };
+  for (const ch of [300, 402, 550, 640, 913]) { const l = p.era(ch).streets.filter(s => s.hw > 5); for (let z = -8160; z > -10240; z -= 20) assert.ok(l.some(s => { const x = at(s.p, z); return x > -20 && x < 90; }), `第 ${ch} 章 z ${z} 处断了`); }
+});

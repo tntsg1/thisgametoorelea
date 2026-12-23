@@ -6,7 +6,7 @@ import { open, SPECS, type Mode, type Shelter } from './view.ts';
 
 let all: Shelter[] = [], s: Shelter | undefined, panel: Panel, world: World, hold = 0, muted = false, dismissed = false, came = false, spin = 0, away = 0; const ms: number[] = [];
 /** 视线中心落在地面上的位置（相对入口）和距离 */
-function aim(s: Shelter): { off: number; dist: number } { const e = s.eye, f = world.camera.forward, b = s.site.basis(s.cx, s.cz), d = [0, 1, 2].map(i => f[0] * b[i * 3] + f[1] * b[i * 3 + 1] + f[2] * b[i * 3 + 2]); if (e.y <= 0 || d[1] > -.05) return { off: 1e9, dist: 1e9 }; const t = -e.y / d[1]; return { off: Math.hypot(e.x + d[0] * t - s.spec.entry[0], e.z + d[2] * t - s.spec.entry[1]), dist: t }; }
+function aim(s: Shelter): { off: number; dist: number } { const e = s.eye, f = world.camera.forward, b = s.site.basis(s.cx, s.cz), d = [0, 1, 2].map(i => f[0] * b[i * 3] + f[1] * b[i * 3 + 1] + f[2] * b[i * 3 + 2]); if (e.y <= 0 || d[1] > -.05) return { off: 1e9, dist: 1e9 }; const t = -e.y / d[1], q = s.spec.door?.rect, [x, z] = q ? [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2] : s.spec.entry; return { off: Math.hypot(e.x + d[0] * t - x, e.z + d[2] * t - z), dist: t }; }
 /** 换到另一个避难所：先把上一个关掉，坑和测光都是全局的 */
 function turn(n: Shelter) { if (s === n) return; if (s) { s.set('off'); for (let i = 0; i < 40; i++) s.update(.1); } s = n; hold = 0; dismissed = came = false; panel.use(n); }
 export function show(id: string, m: Mode, fly = true) { const n = open(world, id); if (!n.site) return; turn(n); n.set(m); came = false; dismissed = m === 'off'; if (!fly) return; const f = n.frame(m === 'off' ? 0 : panel.cover()), e = n.spec.entry; void world.flyTo(m === 'off' ? { siteKey: f.siteKey, x: n.cx + e[0], z: n.cz + e[1], distance: 420, tilt: 55 } : f); }

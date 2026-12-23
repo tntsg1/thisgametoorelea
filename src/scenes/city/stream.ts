@@ -88,7 +88,7 @@ export class CityStream {
       const m = new THREE.Mesh(e, this.mat.get(1, leaf ? 'leaf' : far ? 'far' : 'solid')); m.onBeforeRender = (_r, _s, _c, G, mat) => { const p = m.userData.part as Part | undefined, main = mat === m.material; if (p) G.setDrawRange(0, main ? p.end : p.big) /* 深度预绘只画大的三角形 */; if (main) this.drawn += Math.min(G.drawRange.count, G.index!.count) / 3; };
       m.receiveShadow = true; m.castShadow = leaf; if (!leaf) m.userData.noShadow = true; fit(m, q); g.add(m); return m;
     };
-    if (p.geo) { const q = r.geo!; n.mesh = add(p.geo, q, false); n.res!.part = q.part; if (q.part) n.mesh.userData.part = { big: q.part[0], end: q.part[PART.length] } satisfies Part; fit(n.shade = shadow(new THREE.Mesh(p.shade ?? p.geo, CAST)), r.sh ?? q); }
+    if (p.geo) { const q = r.geo!; n.mesh = add(p.geo, q, false); n.res!.part = q.part; if (q.part) n.mesh.userData.part = { big: q.part[0], end: q.part[PART.length] } satisfies Part; fit(n.shade = shadow(new THREE.Mesh(p.shade ?? p.geo, CAST)), r.sh ?? q); if (q.part && !p.shade) { const e = q.part; n.shade.onBeforeRender = (_r, _s, c, G) => { const t = (c as THREE.OrthographicCamera).right / 1024, a = t * t * .6; let i: number = PART.length; while (i && PART[i - 1] < a) i--; G.setDrawRange(0, e[i]); }; /* 阴影图一格有多大，就把比它小的三角形整档略过：远处几级能省七八成 */ } }
     if (p.leaf) n.leaf = add(p.leaf, r.leaf!, true);
     if (p.tex) {
       const N = r.box!.n, t = n.boxTex = p.tex; n.boxMat = this.mat.box(t); const m = n.box = new BoxMesh(t, N, ball, n.boxMat.m, k => { this.drawn += k; }); m.receiveShadow = true; m.userData.noShadow = true; g.add(m); n.boxShade = shadow(new BoxMesh(t, N, ball));
