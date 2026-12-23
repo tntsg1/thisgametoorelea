@@ -12,7 +12,7 @@ import { C as MC, mx as blend } from '../pal.ts';
 import { BEITE } from '../plan.ts';
 import { curve, distLine, inset, sdPoly, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
-import { canopy, joints, stone, worn } from './kit.ts';
+import { canopy, commons, joints, stone, worn } from './kit.ts';
 import { shack } from './outpost.ts';
 
 const C: P = [-60, 3010], GATE: P = [-60, 2612], SOUTH: P = [-78, 3326], paint = [blend(MC.vaultBlue, MC.ceramic, .3), blend(MC.rust, MC.ceramic, .2, 1.1), blend(MC.hazard, MC.ceramic, .25), blend(MC.olive, MC.ceramic, .3)];
@@ -42,6 +42,9 @@ export function beite(ch: number, e: Era) {
     if (!brick && big < .72) { S.put(u, v, ang, 4, 1, p => shack(p, i * 7 + q + (s > 0 ? 50 : 0) + row * 91)); continue; }
     blds.push(bx(u, v, A, B, brick ? (two ? 6 : 3.3) : 2.5 + r() * .7, brick ? 'house' : 'shack', wood ? 'bark' : brick ? (q % 2 ? 'brick' : 'plaster') : 'corrugated', wood ? jig(T.plank, .95) : brick ? HOUSE[q] : jig([T.rust, blend(T.blue, T.tin, .55), T.olive, T.tarp, T.tin][q], .9), { m: M.House, roof: brick ? 'roof_tile' : 'corrugated', rtint: brick ? TILE[(q + row) % 5] : jig(T.tin, .8 + r() * .3), lit: brick ? .62 : .35, wear: .75, seed: i * 13 + q + (s > 0 ? 400 : 0) }, ang));
   } });
+  // 房后的草坪早就分掉了：菜地、荒草、晾晒和堆柴的空地，几条抄近路踩出来的小道
+  for (const [i, l] of ([[[-300, 2812], [-215, 2868], [-122, 2990]], [[-160, 2833], [-130, 2900], [-118, 3040]], [[60, 2806], [96, 2880], [70, 3046]], [[170, 2812], [186, 2920], [160, 3040]], [[-270, 2994], [-205, 3080], [-176, 3180]], [[-130, 3046], [-100, 3120], [-140, 3184]], [[120, 3044], [96, 3120], [30, 3186]], [[-250, 3190], [-210, 3250], [-180, 3330]]] as P[][]).entries()) areas.push({ p: band(curve(l, 9), 1.5 + i % 3 * .5), c: blend(MC.soil, MC.sand, .45, .98), a: .62 });
+  commons(S, { x0: -372, z0: 2600, x1: 236, z1: 3380 }, { seed: 221, n: brick ? 230 : 150, crops: brick ? .52 : .28, ruins: 0, dir: (x, z) => distLine(MAINS, x, z) < distLine(SIDE, x, z) ? 1.571 : 0, free: (x, z, R) => !off(x, z) && sdPoly(wallP, x, z) < -7 - R && [MAINS, SIDE, ...LANES].every(l => distLine(l, x, z) > 6 + R * .7) && !blds.some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.a, b.b) + R * .8) && !taken.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + R * .8) });
   for (const [x, z, R] of [[-150, 2905, 34], [-255, 3255, 26], [150, 3110, 28], [-130, 2740, 26], [60, 2740, 22]]) { areas.push({ p: ell(x, z, R, R * .8, 20, .22, x & 7), c: GRASS, a: .8 }); bushes(S, x, z, R * .8, Math.round(R * 4), x & 31, .8, .8); }
   trees(S, Array.from({ length: 54 }, (_, i) => { const r = rng(i * 131 + 9), x = -350 + r() * 560, z = 2650 + r() * 640; return [x, z, 5 + r() * 5] as [number, number, number]; }).filter(([x, z]) => sdPoly(wallP, x, z) < -6 && !off(x, z) && !blds.some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.a, b.b) + 1.6)), 57);
   life(e, { seed: 400 + ch, cars: won ? .2 : .06, trees: 0, yards: brick ? .9 : .5, walls: brick ? .35 : 0, infill: brick ? .35 : .2, keep: (x, z) => Math.hypot(x - C[0], z - C[1]) < 58 || Math.hypot(x - GATE[0], z - GATE[1]) < 20 || Object.values(RIDES).some(r => Math.hypot(x - r[0], z - r[1]) < r[3]) || Math.hypot(x + 10, z - 2660) < 34, busy: (x, z) => sdPoly(BEITE, x, z) > 0 ? 0 : clamp(.75 - .45 * smooth(60, 330, Math.hypot(x - C[0], z - C[1]))) });
