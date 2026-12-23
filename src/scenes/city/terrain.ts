@@ -5,8 +5,8 @@ import { Path, bbox, distLine, inside, sdPoly } from './poly.ts';
 import { northAt, northIn } from './north/polys.ts';
 import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, NORTH_FIELD, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
 
-/** 平原基准海拔，城区约 LEVEL + 105 = 645 米。取城市周围真实山谷高程的下四分位，低处接河谷、高处接山坡，填挖最少 */
-export const LEVEL = 540;
+/** 平原基准海拔，城区约 LEVEL + 105 = 330 米。和 world/corridor.ts 的平原面一致：南部平原带从西端约 520 米缓缓降到东端约 150 米 */
+export const LEVEL = 225;
 const S = { Auto: 0, Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
 
 /** 0 = 完全用底图，1 = 完全用本文件的地形 */
@@ -89,9 +89,9 @@ export function groundInfo(x: number, z: number): Ground { const g: Ground = { h
 export const PIT = { x: -380, z: 18060 };
 /** 平原和城区以外的地形改动；城区本身由 town.ts 按 regionW、ground 接进底图 */
 export const extra: TerrainPatch[] = [
-  // 城外的河：在真实山地里切出河谷，谷坡随噪声陡缓不一
-  { id: 'scenes:river', siteKey: SITE, bounds: [-31000, 18000, 33000, 39000], order: 5, apply(x, z, _ch, g) {
-    const w = regionW(x, z); if (w >= 1) return; const c = river.near(x, z); if (!c) return; const hw = RHW(x, z), d = c.d - hw + wn(x, z, 340, 26) * Math.min(22, hw * .3), lv = LEVEL + c.v; if (d > 700) return;
+  // 场地边缘的河：两边的地形按 regionW 过渡，河道在这里接顺。再往外是引擎的河网，走向相同（world/corridor.ts）
+  { id: 'scenes:river', siteKey: SITE, bounds: [-37000, 14000, 37000, 40000], order: 5, apply(x, z, _ch, g) {
+    const w = regionW(x, z); if (w >= 1 || w <= 0) return; const c = river.near(x, z); if (!c) return; const hw = RHW(x, z), d = c.d - hw + wn(x, z, 340, 26) * Math.min(22, hw * .3), lv = LEVEL + c.v; if (d > 700) return;
     if (d < 0) { g.h = lv - .5 - Math.min(5, -d / 9); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else { const top = lv + .4 + d * (.3 + .22 * wn(x, z, 900, 27)) + d * d * .0006; if (g.h > top) g.h = mix(top, g.h, smooth(260, 700, d)); else if (d < 40) g.h = Math.max(g.h, lv + .3); if (d < 7) { g.surf = S.Gravel; g.surfW = .6; g.veg *= .3; } }
     g.water = d < 6 ? lv : g.water;
   } },

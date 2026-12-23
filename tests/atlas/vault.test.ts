@@ -15,7 +15,7 @@ import { S117 } from '../../src/vaults/s117.ts';
 import * as V79 from '../../src/vaults/v79.ts';
 import { S79, TOWERS, segs } from '../../src/vaults/s79.ts';
 import { spot } from '../../src/atlas/places.ts';
-import { aimed, alive, clear, lits, type Spec } from '../../src/vaults/spec.ts';
+import { aimed, alive, around, clear, sees, lits, type Spec } from '../../src/vaults/spec.ts';
 const { about: ABOUT, rooms: ROOMS } = S404;
 import { existsSync } from 'node:fs';
 test('404 各层设备数量与原文一致', () => {
@@ -59,6 +59,9 @@ test('79 的大厦、黑箱和各层设备数量', () => {
 });
 test('每个避难所每一层的默认镜头都不会被土挡住，让开左侧面板以后也一样', () => {
   for (const s of [S404, S101, S100, S117, S79]) for (const k of [0, ...s.levels.map(l => l.k)]) for (const side of [0, .36, .55]) { const v = aimed(s, k, side, 50 * Math.PI / 180); assert.ok(clear(s, k, v) && clear(s, k, v, s.view(k)), `${s.id} 第 ${k} 层，面板 ${side}`); }
+});
+test('避难所在山坡上时，默认镜头换到没有山挡着的角度', () => {
+  const F = 50 * Math.PI / 180, flat = () => 0; for (const s of [S404, S101, S100, S117, S79]) for (const k of [0, ...s.levels.map(l => l.k)]) { assert.deepEqual(around(s, k, .36, F, flat), aimed(s, k, .36, F), `${s.id} 第 ${k} 层，平地上不改`); for (const [a, b] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]]) { const hill = (x: number, z: number) => Math.min(170, Math.max(-60, x * a + z * b)), v = around(s, k, .36, F, hill); assert.ok(sees(s, k, v, hill), `${s.id} 第 ${k} 层，坡向 ${a},${b}`); } }
 });
 test('坐标表里的锚点随章节挪动时，避难所的位置不跟着动', () => { for (const s of [S404, S101, S100, S117, S79]) { const p = [1, 340, 630, 984, 985, 1046, 1070].map(c => anchorAt(s.anchor, s.when ?? c) ?? spot(s.anchor, s.when ?? c)).filter(a => a); assert.ok(p.length); for (const a of p) assert.deepEqual([a!.site.key, a!.x, a!.z], [p[0]!.site.key, p[0]!.x, p[0]!.z], s.id); } });
 test('字牌用到的字都在字库里', () => { for (const l of S117.levels) for (const [, c] of lits(l)) V117.plan(l.k, c); for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); for (const l of S100.levels) V100.plan(l.k, 0); for (const l of S79.levels) V79.plan(l.k); assert.deepEqual([...MISSING], []); });

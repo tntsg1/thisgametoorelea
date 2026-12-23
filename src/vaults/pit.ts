@@ -14,7 +14,10 @@ export class Pit {
   private ledges: { m: THREE.Mesh; x: number }[] = []; private left = 6; /** 六块都传进显存、地面高度也算好了；在这之前坑壁由引擎代画，不留黑坑 */ get ready() { return !this.left && !!this.land && this.warm; } private warm = false;
   /** 坑周围的地面高度网格，在 Worker 里一次算好。坑沿移动时插值，停下后再取一行精确值 */ private land?: Float32Array;
   /** 章节变化会改动地形，需要重算 */
-  refresh() { const { s, x0, z1, nx, nz } = this.G; void this.w.groundGrid(this.key, this.cx + x0, this.cz - z1, s, s, nx, nz).then(h => { this.land = h; for (const S of this.sides) S.at = S.exact = 1e9; if (this.last) this.rims(); }).catch(e => console.error('坑沿高度计算失败', e)); }
+  refresh() { const { s, x0, z1, nx, nz } = this.G; void this.w.groundGrid(this.key, this.cx + x0, this.cz - z1, s, s, nx, nz).then(h => { this.land = h; this.rev++; for (const S of this.sides) S.at = S.exact = 1e9; if (this.last) this.rims(); }).catch(e => console.error('坑沿高度计算失败', e)); }
+  /** 地面高度算过几次 */ rev = 0;
+  /** 一块范围里最高的地面比入口高多少 */
+  peak(x0: number, z0: number, x1: number, z1: number): number { if (!this.land) return 0; const { s, x0: X, z1: Z, nx, nz } = this.G, c = (v: number, n: number) => Math.min(n - 1, Math.max(0, v)); let m = -1e9; for (let j = c(Math.floor((z0 + Z) / s), nz); j <= c(Math.ceil((z1 + Z) / s), nz); j++) for (let i = c(Math.floor((x0 - X) / s), nx); i <= c(Math.ceil((x1 - X) / s), nx); i++) m = Math.max(m, this.land[j * nx + i]); return m - this.base; }
   private height(x: number, z: number) { const { s: STEP, x0: X0, z1: Z1, nx: NX, nz: NZ } = this.G, a = Math.min(NX - 1.001, Math.max(0, (x - X0) / STEP)), b = Math.min(NZ - 1.001, Math.max(0, (z + Z1) / STEP)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i, h = this.land!; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + NX] * (1 - u) + h[k + NX + 1] * u) * v; }
   /** 越深天光越少，坑壁压暗，让室内的灯光成为主角。颜色全由顶点色决定，贴图只提供明暗和凹凸：取两种尺度的亮度，除以平均值后减弱对比。坑界以外的部分裁掉 */
   private mat(t: Part['tex'], clip = false): THREE.MeshStandardMaterial {

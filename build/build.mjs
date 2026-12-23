@@ -18,7 +18,9 @@ const base = { bundle: true, format: 'iife', target: 'chrome120', charset: 'asci
 
 /** Worker 先单独打包成文本，再以 import workerText from 'virtual:worker' 的方式内联进主程序，file:// 下也能启动。 */
 async function bundle({ minify = false, sourcemap = false } = {}) {
-  const worker = await build({ ...base, entryPoints: [join(ROOT, 'src/app/worker.ts')], write: false, minify, define: { __WORKER__: 'true', __VERSION__: JSON.stringify(VERSION) } });
+  // 图鉴模型的版本：把它们连同用到的文件打包取摘要。本地存着的成品按这个版本认，改了模型自动作废
+  const models = await build({ ...base, entryPoints: [join(ROOT, 'src/gallery/models/tasks.ts')], write: false, minify: true }), MODELS = createHash('sha256').update(models.outputFiles[0].text).digest('hex').slice(0, 16);
+  const worker = await build({ ...base, entryPoints: [join(ROOT, 'src/app/worker.ts')], write: false, minify, define: { __WORKER__: 'true', __VERSION__: JSON.stringify(VERSION), __MODELS__: JSON.stringify(MODELS) } });
   const main = await build({
     ...base, entryPoints: [join(ROOT, 'src/app/main.ts')], write: false, minify, sourcemap: sourcemap ? 'external' : false, outfile: 'bundle.js',
     define: { __WORKER__: 'false', __VERSION__: JSON.stringify(VERSION) },

@@ -5,7 +5,6 @@ import { clamp, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import { C as MC, mx } from '../city/pal.ts';
 import type { RGB } from '../city/city.ts';
-import { hanPatch } from './han.ts';
 import { MED, buried, links, nz, type Link, type Local } from './links.ts';
 import { HALF, apron, gate, huts, part, parts, things } from './plan.ts';
 
@@ -56,7 +55,7 @@ function apply(b: Bed, x: number, z: number, g: GroundX) {
 }
 const beds = links().filter(l => l.kind !== 'power').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i)) })));
 const at = (l: Link) => l.from > 0 ? [l.from] : undefined, grow = (b: Local['box'], m: number): Local['box'] => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
-export const patches: TerrainPatch[] = [hanPatch, ...beds.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH + (b.stops.length ? WIDE : 0)), order: 25, changesAt: at(l), apply(x, z, ch, g) { if (ch >= l.from) apply(b, x, z, g); } }))];
+export const patches: TerrainPatch[] = [...beds.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH + (b.stops.length ? WIDE : 0)), order: 25, changesAt: at(l), apply(x, z, ch, g) { if (ch >= l.from) apply(b, x, z, g); } }))];
 
 // ───────── 贴图 ─────────
 type G = OffscreenCanvasRenderingContext2D; const css = (c: RGB, a = 1) => `rgba(${c.map(v => Math.round(clamp(v) * 255)).join()},${a})`;
