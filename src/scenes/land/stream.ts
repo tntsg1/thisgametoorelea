@@ -64,7 +64,7 @@ export class LandStream {
         const lit = w.night > .01 && Math.hypot(...q.f.toWorld(x, y, z).map((v, i) => v - c[i])) < LIT; if (!lit) { if (b.light) b.light.on = false; return; } if (!b.light) { const set = carLights(kind); if (!set) return; b.light = w.lights(set, q.key, x, y, z); } b.light.move(x, y, z, body.rotation.y); b.light.on = true; }); }
   }
   private partOf(l: Link, i: number): number { const P = parts(l); let a = 0, b = P.length - 1; while (a < b) { const m = a + b + 1 >> 1; if (P[m][0] <= i) a = m; else b = m - 1; } return a; }
-  private park(f: Fleet) { for (const b of f.bus) { b.mount?.dispose(); b.light?.dispose(); } f.bus.length = 0; }
+  private park(f: Fleet) { for (const b of f.bus) { b?.mount?.dispose(); b?.light?.dispose(); } f.bus.length = 0; /* 车厢模型没加载完时数组里有空位 */ }
   private hide() { for (const t of this.all) if (t.mount) t.mount.visible = false; for (const f of this.fleets) this.park(f); }
   setChapter(ch: number) { for (const t of this.all) if (ch < t.l.from && t.lod >= 0) this.drop(t); }
   trim(level: number) { if (level) this.shut(); }

@@ -31,9 +31,9 @@ function roofMat(m: Mesh, b: Bld) { m.mat(b.lit > .2 || b.green < .3 ? 'roof' : 
 
 /** far：九公里以外的最远一级，只画分段和一件楼顶 */
 /** 场地自带的构件画法，按 Bld.tag 登记：布格拉的霓虹招牌在近处要画出字来 */
-export const CUSTOM: Record<string, (m: Mesh, b: Bld, y0: number, lod: number) => void> = {};
+export const CUSTOM: Record<string, (m: Mesh, b: Bld, y0: number, lod: number, /** 没取整的细节级别：2.5 是 150 米外的 256 米块 */ fine?: number) => void> = {};
 export function build(m: Mesh, b: Bld, y0: number, lod: number, far = false) {
-  const own = b.tag && lod > 1 && !far ? CUSTOM[b.tag] : undefined; if (own) return own(m, b, y0, Math.ceil(lod));
+  const own = b.tag && lod > 1 && !far ? CUSTOM[b.tag] : undefined; if (own) return own(m, b, y0, Math.ceil(lod), lod);
   const r = rng(b.seed * 131 + 5); m.frame(b.x, y0, b.z, b.ux, b.uz, b.lean, b.dir); const AO = clamp(.84 - b.h / 1500, .46, .84); m.aoLo = AO; // 楼越高街谷越暗
   if (b.fallen) return fallen(m, b, y0, lod, r);
   switch (b.m) {
@@ -174,7 +174,7 @@ function roofKit(m: Mesh, b: Bld, q: Tier, y: number, lod: number, r: () => numb
   if (b.m === M.Frame || q.a * q.b < 26) return; const big = q.a * q.b > 420, a = q.a - 2, c = q.b - 1.6; if (a < 2 || c < 1.6) return;
   m.mat('plain', b.mat, dk(b.tint, .93), { seed: b.seed, wear: b.wear, green: b.green * .4, soot: b.soot, hive: b.hive * .7 }); const units = b.m === M.Slab ? Math.max(1, Math.round(q.a / 14)) : 1;
   for (let i = 0; i < units; i++) { const s = q.s + (units === 1 ? (r() - .5) * a * .6 : (i - (units - 1) / 2) * q.a * 2 / units), w = big ? 4 + r() * 4 : 1.9, d = big ? 3.5 + r() * 3 : Math.min(2.4, c), h = big ? 4 + r() * 5 : 2.8; m.box(s, y, q.t + (big ? (r() - .5) * c * .5 : c * .3), w, y + h, d); }
-  const n = Math.min(lod > 2 ? 14 : 5, Math.round(q.a * q.b / (big ? 130 : 45))); for (let i = 0; i < n; i++) { const s = q.s + (r() - .5) * 2 * a, t = q.t + (r() - .5) * 2 * c, k = r();
+  const n = Math.min(lod > 2 ? 14 : m.far && !big ? 3 : 5, Math.round(q.a * q.b / (big ? 130 : 45))); for (let i = 0; i < n; i++) { const s = q.s + (r() - .5) * 2 * a, t = q.t + (r() - .5) * 2 * c, k = r();
     if (k < .3) { m.mat('plain', 'rust', blend(MC.alloy, MC.concrete, .3), { seed: i, wear: .85 }); m.tube(s, y + .5, t, big ? 1.8 : .85, y + (big ? 4 : 2.2), big ? 1.8 : .85, lod > 2 ? 12 : m.far ? 5 : 7); }
     else if (k < .75) { m.mat('plain', 'corrugated', blend(MC.alloy, MC.ceramic, .3), { seed: i, wear: .7 }); const w = big ? 1.4 + r() * 1.6 : .7 + r() * .5; m.box(s, y, t, w, y + (big ? 2 : 1.1), w * .7); }
     else if (lod > 2) { m.mat('plain', 'rust', blend(MC.rust, MC.alloy, .4, .85), { wear: 1 }); m.bar([s, y + .35, t], [s + (r() - .5) * a, y + .35, t], .22); m.bar([s, y, t], [s, y + 3 + r() * 4, t], .07); } }

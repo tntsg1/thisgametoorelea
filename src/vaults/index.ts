@@ -25,7 +25,7 @@ const mod: WorldModule & { readonly shelter?: Shelter; readonly shelters: Shelte
     const q = all[spin++ % all.length], dq = q.look(); if (q !== s && dq > 9000) q.unload(); if (s && q !== s && s.mode === 'off' && !s.inside && dq < 2500 && dq < s.look()) turn(q);
     if (s?.site) {
       const near = s.look(), a = near < 2500 ? aim(s) : { off: 1e9, dist: 1e9 };
-      if (s.mode === 'off') { if (a.off > 400 || a.dist > 1200 * s.big) dismissed = false; hold = !dismissed && a.off < 60 && a.dist < 350 ? hold + dt : 0; if (hold > .4) { hold = 0; came = true; s.set('all'); } if (near > 9000) s.unload(); }
+      if (s.mode === 'off') { if (a.off > 400 || a.dist > 1200 * s.big) dismissed = false; const [r, d] = s.spec.auto ?? [60, 350]; hold = !dismissed && a.off < r && a.dist < d ? hold + dt : 0; if (hold > .4) { hold = 0; came = true; s.set('all'); } if (near > 9000) s.unload(); }
       else { if (near < 900 * s.big) came = true; away = came && !s.inside && a.off > 420 * s.big && a.dist < 1e8 ? away + dt : 0; if (came && near > 1500 * s.big || away > .5) { away = 0; s.set('off'); } }
       s.update(dt); const on = s.mode !== 'off' || !!s.inside; panel.update(on || near < 900 * s.big && a.off < 300 * s.big); if (on !== muted) { muted = on; atlas.labels.mute = on ? 1 : 0; }
     }
