@@ -72,7 +72,7 @@ export class Labels {
     // 已经显示的稍微优先，避免来回切换
     for (const i of O) i.checked = i.pri + (i.want > 0 ? 14 : 0) + (i.id === this.selected ? 1e4 : 0) - Math.log10(1 + i.d) * 3; O.sort((a, b) => b.checked - a.checked); let made = 0;
     for (const i of O) {
-      i.want = 0; if (Number.isNaN(i.ground) || i.blocked && i.id !== this.selected || this.hidden(i.id)) continue; if (!i.sp) { if (made++) { this.pend = true; continue; } i.sp = this.sprite(i); }
+      i.want = 0; if (Number.isNaN(i.ground) && i.d < 2e5 || i.blocked && i.id !== this.selected || this.hidden(i.id)) continue; if (!i.sp) { if (made++) { this.pend = true; continue; } i.sp = this.sprite(i); }
       const w = i.sp.tw, h = i.sp.th; let ok = -1;
       for (let s = 0; s < 4 && ok < 0; s++) { const q = (i.slot + s) % 4, x = q === 0 ? i.x + 5 : q === 1 ? i.x - 5 - w : i.x - w / 2, y = q < 2 ? i.y - h / 2 : q === 2 ? i.y - h - 5 : i.y + 5; if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) { if (i.gx < 0 || i.gx > W) break; continue; } let hit = false; for (let r = 0; r < Q.length; r += 4) if (x < Q[r + 2] + 5 && x + w > Q[r] - 5 && y < Q[r + 3] + 1 && y + h > Q[r + 1] - 1) { hit = true; break; } if (!hit) { ok = q; Q.push(Math.min(x, i.x - 5), Math.min(y, i.y - 5), Math.max(x + w, i.x + 5), Math.max(y + h, i.y + 5)); } }
       if (ok < 0) continue; i.slot = ok; const e = i.far, d = i.d; i.want = i.id === this.selected ? 1 : clamp((e - d) / (e * .15), 0, 1) * clamp((d - i.near) / (i.near * .3 + 1), 0, 1);

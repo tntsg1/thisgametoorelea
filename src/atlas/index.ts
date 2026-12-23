@@ -3,7 +3,7 @@ import type { World, WorldModule } from '../../contracts/world.ts';
 import { Areas, Borders } from './borders.ts';
 import { attach, primary } from './data.ts';
 import { Labels } from './labels.ts';
-import { spot } from './places.ts';
+import { spot, useLayout } from './places.ts';
 
 export const atlas = { labels: new Labels(), borders: new Borders(), areas: new Areas(), selected: undefined as string | undefined, private: false };
 const pct = (a: number[], q: number) => { const s = [...a].sort((x, y) => x - y); return s.length ? +s[Math.min(s.length - 1, s.length * q | 0)].toFixed(3) : 0; };
@@ -11,7 +11,7 @@ let world: World;
 const mod: WorldModule & { canvas: HTMLCanvasElement; atlas: typeof atlas } = {
   id: 'atlas', atlas, canvas: atlas.labels.canvas,
   async init(w) {
-    world = w; const ui = document.getElementById('ui')!; ui.prepend(atlas.labels.canvas); atlas.labels.rebuild(w); atlas.labels.hidden = id => atlas.areas.shown(id);
+    world = w; if (/[?&]layout=1/.test(location.search)) useLayout(true); // 预览布局草稿 const ui = document.getElementById('ui')!; ui.prepend(atlas.labels.canvas); atlas.labels.rebuild(w); atlas.labels.hidden = id => atlas.areas.shown(id);
     w.jobs.upload(() => atlas.areas.init(w), -5); atlas.borders.init(w).catch(e => console.error('行省边界生成失败', e));
     w.on('select', id => { atlas.selected = id; atlas.labels.select(id); });
     // 点标注选中，拖动不算

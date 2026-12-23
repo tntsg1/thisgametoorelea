@@ -1,7 +1,7 @@
 // 地点卡：介绍、人口、势力、大事、不同说法、相关地点、相关图鉴、出处章号
 import type { World } from '../../contracts/world.ts';
 import { BASIS, DB, GALLERY, KIND, META, PLACES, byId, chapterName, entries, existsAt, ownerOf, primary, priv, stateAt, type Fact, type Place } from '../atlas/data.ts';
-import { HOW, spot, viewDistance } from '../atlas/places.ts';
+import { HOW, distances, spot, viewDistance } from '../atlas/places.ts';
 import { h, icon } from './dom.ts';
 
 export interface CardCtx { world: World; open(id: string, fly?: boolean): void; read(ch: number, quote?: string): void; gallery(id: string): void; close(): void }
@@ -43,6 +43,7 @@ export function card(id: string, c: CardCtx): HTMLElement {
   const rest = rows.filter(r => !used.has(r) && !['population', 'history'].includes(r.f[0])), groups = new Map<string, Row[]>(); for (const r of rest) (groups.get(r.f[0]) ?? groups.set(r.f[0], []).get(r.f[0])!).push(r);
   for (const [t, l] of groups) bd.append(...sec(TYPE[t] ?? '其他', cut(l.sort((a, b) => a.f[2] - b.f[2]).map(r => () => fact(r)), 3)));
   bd.append(...sec('地图采用的说法', ...says.map(r => h('div', { class: 'fact' }, r.pick, r.k === 'g' ? h('span', { class: 'tag' }, '推测') : '', h('div', { class: 'note' }, r.k === 'c' ? `另一种说法：${r.other}。取舍理由：${r.why}。` : `${r.why}。`)))),
+    ...sec('距离核对', ...distances(p.id, ch).map(d => h('div', { class: 'fact' }, `到${bare(byId.get(d.to)!.name)}：原文 ${d.book[0]}–${d.book[1]} 公里（第 ${d.chapters} 章），地图上 ${Math.round(d.km)} 公里`, d.ok ? '' : h('span', { class: 'tag' }, '真实地球放不下')))),
     ...sec('相关地点', kids.length + rel.size > 0 && (() => { const b = h('div', { class: 'links' }), all = [...kids.map(k => link(k.id, '内部')), ...[...rel].map(([i, n]) => link(i, n))].filter(Boolean) as Node[]; b.append(...all.slice(0, 16)); if (all.length > 16) { const m = h('button', { onclick: () => { m.remove(); b.append(...all.slice(16)); } }, `其余 ${all.length - 16} 处`); b.append(m); } return b; })()),
     ...sec('相关图鉴', gal.length > 0 && h('div', { class: 'links' }, gal.map(g => h('button', { onclick: () => c.gallery(g) }, GALLERY.find(x => x.id === g)!.name)))),
     ...sec('出处', chs.length > 0 && h('p', { class: 'note' }, `共 ${chs.length} 章提到。`), chs.length > 0 && cut([() => h('div', null, chs.slice(0, 24).map(n => chip(n))), ...(chs.length > 24 ? [() => h('div', null, chs.slice(24).map(n => chip(n)))] : [])], 1), at && h('p', { class: 'note' }, '坐标：' + HOW[at.how] + '。')));

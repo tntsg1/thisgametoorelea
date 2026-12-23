@@ -14,7 +14,7 @@ let tick = (_w: World, _dt: number) => { };
 const mod: WorldModule = {
   id: 'ui', update(w, dt) { tick(w, dt); },
   init(w0) {
-    const w = w0 as WorldX, root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); applyLayers(); w.setChapter(store.get('chapter', 630));
+    const w = w0 as WorldX, root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); applyLayers(); w.setChapter(630);
     const look = store.get<string | undefined>('look', undefined), q = store.get<string | undefined>('quality', undefined); if (w.set && (look || q)) w.set({ ...(look ? { look } : {}), ...(q ? { quality: q as never } : {}) });
     const toastEl = h('div', { class: 'toast', role: 'status' }); let toastT = 0; const toast = (s: string) => { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(toastT); toastT = window.setTimeout(() => toastEl.classList.remove('on'), 2600); };
 
@@ -48,7 +48,7 @@ const mod: WorldModule = {
     document.addEventListener('pointerdown', e => { if (!box.contains(e.target as Node)) list.replaceChildren(); });
 
     // ── 时间轴、导航、比例尺
-    const tl = timeline(w); w.on('chapter', c => { store.set('chapter', c); if (cardId) showCard(cardId, true); });
+    const tl = timeline(w); w.on('chapter', () => { if (cardId) showCard(cardId, true); });
     const centre = () => { const C = w.camera, o = C.pos, r = C.forward, b = o[0] * r[0] + o[1] * r[1] + o[2] * r[2], rr = R + Math.max(0, C.alt - C.agl), q = b * b - (o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - rr * rr), d = q > 0 && -b - Math.sqrt(q) > 0 ? -b - Math.sqrt(q) : Math.max(2, C.agl), p = [o[0] + r[0] * d, o[1] + r[1] * d, o[2] + r[2] * d], l = Math.hypot(p[0], p[1], p[2]), u = p.map(v => v / l), up = -(r[0] * u[0] + r[1] * u[1] + r[2] * u[2]), hr = C.up.map((v, i) => v * up + r[i] * Math.sqrt(Math.max(0, 1 - up * up))), e = [u[2], 0, -u[0]], el = Math.hypot(e[0], e[2]) || 1, n = [u[1] * e[2] / el, (u[2] * e[0] - u[0] * e[2]) / el, -u[1] * e[0] / el]; return { ...dirToLL(u), d, tilt: Math.acos(Math.max(-1, Math.min(1, up))) / D2R, heading: Math.atan2((hr[0] * e[0] + hr[2] * e[2]) / el, hr[0] * n[0] + hr[1] * n[1] + hr[2] * n[2]) / D2R }; };
     const move = (k: number, o: { heading?: number; tilt?: number } = {}) => { const c = centre(); w.flyTo({ lon: c.lon, lat: c.lat, distance: Math.max(6, Math.min(4e7, c.d * k)), heading: o.heading ?? c.heading, tilt: o.tilt ?? Math.min(80, c.tilt) }); };
     const north = h('button', { class: 'north', title: '转回正北', 'aria-label': '转回正北', onclick: () => move(1, { heading: 0 }) }, icon('north')), nav = h('div', { class: 'pane nav' }, north, h('button', { title: '放大', 'aria-label': '放大', onclick: () => move(.45) }, icon('plus')), h('button', { title: '缩小', 'aria-label': '缩小', onclick: () => move(2.2) }, icon('minus'))), bar = h('div'), txt = h('span'), scale = h('div', { class: 'scale' }, txt, bar);

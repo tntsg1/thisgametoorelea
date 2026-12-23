@@ -1,11 +1,13 @@
 // 行省范围：按各行省已知地点就近划分，再加噪声让边界自然。原文没有写边界走向，所以全部是推测。
 import type { Tasks } from '../../contracts/world.ts';
-import { D2R, R, llToDir, type V3 } from '../shared/geo.ts';
+import { R, dirToLL, llToDir, type V3 } from '../shared/geo.ts';
 import { noise3 } from '../shared/noise.ts';
 import { decodeHeights, sampleGrid } from '../shared/terrain.ts';
 
-export interface BorderReq { lo: ArrayBuffer; /** 每个种子：方向 xyz、半径（米）、行省、州 */ seeds: Float64Array; box: [number, number, number, number]; step: number; reach: number }
+export interface BorderReq { lo: ArrayBuffer; /** 每个种子：方向 xyz、半径（米）、行省、州 */ seeds: Float64Array; box: [number, number, number, number]; step: number; reach: number; /** 坐标表给出的行省多边形，有就优先 */ polys?: { p: number; pts: [number, number][] }[] }
 export interface BorderRes { w: number; h: number; box: [number, number, number, number]; /** 每格最近的种子，-1 为海或无归属 */ cell: Int16Array; /** 每点 4 个数：xyz + 种类；NaN 分隔折线 */ lines: Float32Array }
+
+const inside = (x: number, y: number, p: [number, number][]) => { let k = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) k = !k; return k; };
 
 export const tasks: Tasks = {
   async 'atlas:borders'(q: BorderReq) {
@@ -13,10 +15,10 @@ export const tasks: Tasks = {
     const cell = new Int16Array(w * h).fill(-1), prov = new Int16Array(w * h).fill(-1), zhou = new Int16Array(w * h).fill(-1), d: V3 = [0, 0, 0];
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const lon = lon0 + (i + .5) * q.step, lat = lat0 + (j + .5) * q.step; if (sampleGrid(g, lon, lat) <= 0) continue;
-      llToDir(lon, lat, d); for (let o = 0, k = 9, a = .028; o < 3; o++, k *= 2.3, a *= .5) { const x = noise3(d[0] * k, d[1] * k, d[2] * k + 3.7), y = noise3(d[0] * k + 11.3, d[1] * k, d[2] * k), z = noise3(d[0] * k, d[1] * k + 7.9, d[2] * k); d[0] += x * a; d[1] += y * a; d[2] += z * a; }
-      const l = Math.hypot(d[0], d[1], d[2]); d[0] /= l; d[1] /= l; d[2] /= l; let best = -1, bd = q.reach;
-      for (let s = 0; s < n; s++) { const e = s * 6, c = d[0] * S[e] + d[1] * S[e + 1] + d[2] * S[e + 2]; if (c < .9) continue; const m = Math.acos(c > 1 ? 1 : c) * R - S[e + 3]; if (m < bd) { bd = m; best = s; } }
-      if (best >= 0) { const k = j * w + i; cell[k] = best; prov[k] = S[best * 6 + 4]; zhou[k] = S[best * 6 + 5]; }
+      llToDir(lon, lat, d); for (let o = 0, k = 9, a = q.polys ? .008 : .028; o < 3; o++, k *= 2.3, a *= .5) { const x = noise3(d[0] * k, d[1] * k, d[2] * k + 3.7), y = noise3(d[0] * k + 11.3, d[1] * k, d[2] * k), z = noise3(d[0] * k, d[1] * k + 7.9, d[2] * k); d[0] += x * a; d[1] += y * a; d[2] += z * a; }
+      const l = Math.hypot(d[0], d[1], d[2]); d[0] /= l; d[1] /= l; d[2] /= l; let best = -1, bd = q.reach, want = -2; if (q.polys) { const c = dirToLL(d); want = -1; for (const y of q.polys) if (inside(c.lon, c.lat, y.pts)) { want = y.p; break; } if (want < 0) continue; bd = 1e9; prov[j * w + i] = want; }
+      for (let s = 0; s < n; s++) { const e = s * 6, c = d[0] * S[e] + d[1] * S[e + 1] + d[2] * S[e + 2]; if (c < .9 && want < -1 || want >= 0 && S[e + 4] !== want) continue; const m = Math.acos(c > 1 ? 1 : c) * R - S[e + 3]; if (m < bd) { bd = m; best = s; } }
+      if (best >= 0) { const k = j * w + i; cell[k] = best; if (!q.polys) prov[k] = S[best * 6 + 4]; zhou[k] = S[best * 6 + 5]; }
     }
     // 沿格子边收集两侧归属不同的线段，再首尾相接成折线
     const W = w + 1, adj = new Map<number, number[]>(), kind = new Map<number, number>();
@@ -45,4 +47,3 @@ export const tasks: Tasks = {
     const lines = new Float32Array(out); return [{ w, h, box: q.box, cell, lines } satisfies BorderRes, [cell.buffer, lines.buffer]];
   },
 };
-export { D2R };
