@@ -48,6 +48,8 @@ export function ward(x: number, z: number): Ward {
 
 // ───────── 街道 ─────────
 const A = RoadCls.Art, S = RoadCls.St, L = RoadCls.Lane, D = RoadCls.Dirt;
+/** 把城墙这一圈往里挪 d 米 */
+export const inner = (d: number): P[] => WALL.map((v, i) => { const n = WALL.length, a = WALL[(i + n - 1) % n], b = WALL[(i + 1) % n], u = [v[0] - a[0], v[1] - a[1]], w = [b[0] - v[0], b[1] - v[1]], l = Math.hypot(u[0], u[1]), m = Math.hypot(w[0], w[1]), x = -(u[1] / l + w[1] / m), z = u[0] / l + w[0] / m, k = 2 * d / (x * x + z * z); return [v[0] + x * k, v[1] + z * k]; });
 const st = (id: string, hw: number, ...p: P[]) => road(id, p, hw, S, { ruin: .13 }), ln = (id: string, ...p: P[]) => road(id, p, 3.4, L, { ruin: .14 });
 /** 四条大路从城门通到内环；外圈一条环路；其余顺着战前的路和人踩出来的巷子走 */
 export const LINES: Line[] = [
@@ -68,14 +70,18 @@ export const LINES: Line[] = [
   ln('l1', [-3400, -1960], [-2500, -1640], [-1960, -2300]), ln('l2', [-1300, -3300], [-760, -3360], [-170, -3300]), ln('l3', [80, -2560], [420, -3120], [600, -4000]), ln('l4', [-3300, 130], [-3150, 520], [-2850, 900]), ln('l5', [90, 1680], [380, 2260], [760, 2960]), ln('l6', [-1960, -2300], [-1500, -1700], [-1480, -900]), ln('l7', [-1240, -2100], [-640, -2220], [80, -2560]),
   ln('l8', [-2200, -1000], [-1960, -420], [-1700, 60]), ln('l9', [-3700, -420], [-2900, -520], [-2330, -520]), ln('l10', [-2380, 500], [-1980, 420], [-1580, 520]), ln('l11', [-3260, 1700], [-2620, 1500], [-2000, 1480]), ln('l12', [-1900, 1800], [-1500, 1420], [-1300, 1260]), ln('l13', [-1980, 2700], [-1560, 2440], [-1160, 2500]), ln('l14', [-1180, 2500], [-760, 2560], [-420, 2500], [140, 2620], [560, 2560], [1420, 2440]), ln('l15', [110, -1720], [420, -2100], [980, -2600]), ln('l16', [-900, -2900], [-1060, -2480], [-1240, -2100]),
   ln('l17', [980, -2600], [1480, -2300], [2010, -1900]), ln('l18', [1060, -3100], [1620, -3260], [2100, -3400]), ln('l19', [-2400, 1620], [-2700, 1240], [-2850, 900]), ln('l20', [-2070, -1640], [-1780, -1420], [-1480, -1340], [-1130, -1300]), ln('l21', [1240, 2050], [1720, 2120], [2160, 2160]), ln('l22', [-1500, 420], [-1300, 60], [-1300, -420], [-1080, -420]), ln('l23', [-420, 1080], [-520, 760], [-480, 420]), ln('l24', [-500, -1660], [-420, -1220], [-60, -980]),
+  // 贴着墙根走一圈的土路，巡逻和运料都走它
+  road('qianggen', inner(17), 3.6, D, { closed: true }),
   // 出城的土路：拾荒者每天走的，通到三座垃圾山脚下
   road('d_dong', [[3179, -500], [3500, -590], [3780, -720], [4020, -690]], 4.6, D), road('d_dongnan', [[3179, -500], [3480, -200], [3620, 420], [3700, 1000], [3790, 1530]], 4, D), road('d_bei', [[-187, -3903], [-120, -4060], [560, -4240], [1500, -4420], [2130, -4300]], 4, D), road('d_nan', [[-500, 3048], [-560, 3400], [-760, 3700], [-820, 3950]], 4, D),
 ];
+/** 画出来的街：到墙根路为止，不穿城墙。四条大路和城外的土路照旧 */
+export const drawn = (): Line[] => LINES.map(l => { if (l.closed || l.id.startsWith('d_') || l.id.endsWith('dalu')) return l; const ok = (p: P) => wallAt(p[0], p[1]) < -17, trim = (q: P[]): P[] => { let i = 0; while (i < q.length - 1 && !ok(q[i])) i++; if (!i) return q; let a = q[i - 1], b = q[i]; for (let k = 0; k < 12; k++) { const m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (ok(m)) b = m; else a = m; } return [b, ...q.slice(i)]; }; return { ...l, pts: trim(trim(l.pts).reverse().slice()).reverse() }; });
 /** 切地用的走线：先南北、东西两条贯通全城，再切两圈环路，最后是各条街。切地的线要整条横穿才起作用，所以两头都延长；通到城墙的那头一直延到范围外 */
 export const slices = (): Line[] => {
   const of = (id: string) => LINES.find(l => l.id === id)!, out = (a: P, b: P, d: number): P => { const k = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + (a[0] - b[0]) / k * d, a[1] + (a[1] - b[1]) / k * d]; }, ends = (p: P[], d: number, e: number): P[] => [out(p[0], p[1], d), ...p, out(p[p.length - 1], p[p.length - 2], e)];
   const main = (id: string, a: string, b: string): Line => ({ ...of(a), id, raw: true, pts: ends([...of(a).pts, [0, 0], ...of(b).pts], 3600, 3600) });
-  return [main('ns', 'beidalu', 'nandalu'), main('we', 'xidalu', 'dongdalu'), of('neihuan'), of('huancheng'), ...LINES.slice(6).filter(l => !l.id.startsWith('d_')).map(l => { const p = l.pts, far = (q: P) => wallAt(q[0], q[1]) > -330 ? 1900 : 150; return { ...l, raw: true, pts: ends(p, far(p[0]), far(p[p.length - 1])) }; })];
+  return [main('ns', 'beidalu', 'nandalu'), main('we', 'xidalu', 'dongdalu'), of('qianggen'), of('neihuan'), of('huancheng'), ...LINES.slice(6).filter(l => !l.id.startsWith('d_') && l.id !== 'qianggen').map(l => { const p = l.pts, far = (q: P) => wallAt(q[0], q[1]) > -330 ? 1900 : 150; return { ...l, raw: true, pts: ends(p, far(p[0]), far(p[p.length - 1])) }; })];
 };
 
 // ───────── 手工场地 ─────────
@@ -87,11 +93,12 @@ export const LOTS: Lot[] = [
   lot('mint', '票号', -640, 260, 74, 62, .3), lot('beer', '啤酒馆和印报铺', 210, -1560, 84, 66, -.06), lot('buy', '收购站', -330, -3130, 116, 100, .36), lot('camp', '兵营', -3120, 480, 178, 128, .08),
   lot('smelt', '冶炼厂', 2330, -760, 200, 236, .02), lot('press', '拆解压块厂', 2370, 330, 206, 250, .03), lot('sort', '分拣场', 1800, -1500, 170, 190, -.05),
 ];
+for (const g of GATES) { const o = 34; LOTS.push(lot('g_' + g.id, g.name, g.x + Math.cos(g.a) * o, g.z + Math.sin(g.a) * o, 128, 112, g.a + Math.PI / 2)); }
 export const lotOf = (id: string) => LOTS.find(q => q.id === id)!;
 
 // ───────── 引擎要的几项 ─────────
 export function zoneAt(x: number, z: number, place?: string): Z { if (place) return Z.Place; switch (ward(x, z)) { case 'core': case 'west': case 'maze': case 'stack': return Z.OldRes; case 'works': return Z.Industry; case 'garden': return Z.Field; default: return Z.Wild; } }
-export const denseAt = (x: number, z: number) => wallAt(x, z) < -14 ? 1 : 0;
+export const denseAt = (x: number, z: number) => wallAt(x, z) < -17 ? 1 : 0;
 /** 踩得多秃：城里没有野草，城外脚印越少草越多 */
 export const bareAt = (x: number, z: number) => 1 - smooth(-60, 620, wallAt(x, z) + 160 * wn(x, z, 420, 27) - 320 * tipNear(x, z)) * .92;
 export const tipNear = (x: number, z: number) => { let k = 0; for (const m of TIPS) k = Math.max(k, 1 - smooth(.9, 1.7, Math.hypot(x - m.x, z - m.z) / Math.max(m.a, m.b))); return k; };
