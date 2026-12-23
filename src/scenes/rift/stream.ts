@@ -7,6 +7,7 @@ import type { Geo } from '../city/mesh.ts';
 import { CliffMaterial } from './cliff.ts';
 import type { Rock } from './kit.ts';
 import { lampPoints } from './lamps.ts';
+import { Vale } from './vale.ts';
 import { SITE } from './plan.ts';
 import { snap } from './rock.ts';
 import { gap, roots, type Made, type Node, type Shade } from './tree.ts';
@@ -35,7 +36,7 @@ export function assemble(m: Made, solidMat: THREE.Material, stoneMat: THREE.Mate
 }
 export class RiftStream {
   calls = 0; tris = 0; failed = 0; /** 细节倍率：面数超预算时收近切换距离。整屏预算 400 万三角，里面还有地形、天空和三级阴影，而且不透明的面在深度预绘里还要再画一遍，所以自己只用一百五十万 */ q = .8; genMs: number[] = []; readonly eye: [number, number, number] = [0, 1e9, 0];
-  city?: CityMaterial; pts?: THREE.ShaderMaterial; cliff?: CliffMaterial; private tree: Live[] = []; private all = new Set<Live>(); private want: Live[] = []; private flight = 0; private frame = 0; private bytes = 0; private idle = 0; private sv = new THREE.Vector3(); private drawn = 0;
+  readonly vale = new Vale(); city?: CityMaterial; pts?: THREE.ShaderMaterial; cliff?: CliffMaterial; private tree: Live[] = []; private all = new Set<Live>(); private want: Live[] = []; private flight = 0; private frame = 0; private bytes = 0; private idle = 0; private sv = new THREE.Vector3(); private drawn = 0;
   private restore = () => { for (const t of [...this.all]) this.drop(t); this.city?.again(); };
   constructor(private w: World) { w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); }
   get open() { return this.tree.length > 0; }
@@ -66,8 +67,8 @@ export class RiftStream {
   update(dt: number) {
     const w = this.w, c = w.camera, f = w.site(SITE), p = f.toLocal(c.pos); this.frame++; const far = Number.isNaN(p[0]) ? Infinity : Math.hypot(p[0] - 2600, p[1], p[2]); this.eye[0] = p[0]; this.eye[1] = p[1]; this.eye[2] = p[2];
     if (far > SEE) { if (!this.tree.length) return; this.idle += dt; for (const t of this.all) if (t.mount) { t.mount.visible = false; t.f = 0; t.on = false; if (t.lights) t.lights.on = false; } if (this.idle > REST) this.shut(); return; }
-    this.idle = 0; if (!this.tree.length) { this.city = new CityMaterial(w); this.cliff = new CliffMaterial(w); this.pts = lampPoints(); this.tree = roots().map(live); }
-    const B = f.basis(p[0], p[2]); this.city!.near(far); this.cliff!.near(B); const ready = this.city!.ready && this.cliff!.ready; for (const t of this.tree) { this.plan(t); this.apply(t); }
+    this.idle = 0; if (!this.tree.length) { this.city = new CityMaterial(w, this.vale); this.cliff = new CliffMaterial(w, undefined, this.vale); this.pts = lampPoints(); this.tree = roots().map(live); }
+    const B = f.basis(p[0], p[2]); this.vale.update(p, B, w.sun); this.city!.near(far); this.cliff!.near(B); const ready = this.city!.ready && this.cliff!.ready; for (const t of this.tree) { this.plan(t); this.apply(t); }
     const s = w.sun, F = c.forward, V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]], day = Math.max(0, Math.min(1, ((B[3] * s[0] + B[4] * s[1] + B[5] * s[2]) + .12) / .34)); this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.city!.update(day, this.sv, w.time);
     this.pts!.uniforms.uPx.value = Math.tan(c.fovY / 2) / (c.viewH / 2); this.calls = 0; this.tris = 0;
     for (const t of this.all) {

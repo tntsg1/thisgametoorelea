@@ -10,6 +10,8 @@ import { G, clamp, gnoise3, mix, noise2, rng, smooth } from '../../shared/noise.
 export const SITE = 'daliegu:';
 /** 门前台地、谷底城区、坡顶的海拔 */
 export const YARD = 214, Y0 = 220, RIM = 780;
+/** 半山腰的海拔：以下的路灯昼夜常亮，偏离正午就没有直射的太阳 */
+export const MID = 520;
 /** 阶地：从谷底两侧 A0 起，每级高 TH、宽 TW，共 TN 级；再往上是幕墙，立在 WALL 处 */
 export const A0 = 330, TH = 26, TW = 31, TN = 18, WALL = 930, YWALL = Y0 + TH * TN;
 /** 第 k 级阶地（1…TN）的路面海拔和靠谷底一侧的边 */

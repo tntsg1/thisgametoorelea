@@ -5,7 +5,7 @@ import { clamp, mix, noise2, smooth } from '../../shared/noise.ts';
 import { folk } from '../city/folk.ts';
 import type { Layer, StyName } from '../city/styles.ts';
 import { COL, Pen, blend, pick, seeded, type C3, type Out, type Rnd } from './kit.ts';
-import { A0, ABYSS, CITY, TH, TN, TW, WALL, Y0, YWALL, abyss, scar, tierA, tierY } from './plan.ts';
+import { A0, ABYSS, CITY, MID, TH, TN, TW, WALL, Y0, YWALL, abyss, scar, tierA, tierY } from './plan.ts';
 
 export const NC = 128, CELL = CITY / NC;
 /** 斜坡缆车的位置（里程），这里不盖楼 */
@@ -73,7 +73,7 @@ export interface Range { c0: number; c1: number }
 /** 一侧若干级、若干格 */
 export function tiers(o: Out, side: number, c0: number, c1: number, k0: number, k1: number) {
   const p = new Pen(o), m = p.m, lod = o.lod;
-  for (let k = k0; k <= k1; k++) { const a = tierA(k), y = tierY(k), top = k === TN, back = top ? WALL - 8 : a + TW, day = y < 520;
+  for (let k = k0; k <= k1; k++) { const a = tierA(k), y = tierY(k), top = k === TN, back = top ? WALL - 8 : a + TW, day = y < MID;
     for (let c = c0; c < c1; c++) {
       const x0 = c * CELL, x1 = x0 + CELL, s0 = side > 0 ? x0 : -x1, s1 = side > 0 ? x1 : -x0, r = seeded('阶地', side, k, c), mid = (x0 + x1) / 2, sc = scar(side, mid, k); if (x0 < 95) continue; p.at(0, y, 0, side, 0);
       const Y = (v: number) => v - y; void Y; if (sc > .6) continue;
