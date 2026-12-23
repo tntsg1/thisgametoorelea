@@ -16,7 +16,7 @@ uniform vec3 uTint;uniform float uK;varying float vI,vD;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
 void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),on=mix(nightF(normalize(eRel+uCam)),1.,vD);if(r>1.||on<=0.${cut ? '||cutAway(eRel)' : ''})discard;gl_FragColor=vec4(uTint*vI*on*uK*(exp(-r*9.)+.10*(1.-r)*(1.-r))*airT(eRel),1.);}` });
-/** 光斑：贴在地面上的一片暖光，按灯高算衰减 */
+/** 光斑：贴在地面上的一片暖光，按灯高算衰减。只给挖开的能源储备用：那是地下，灯昼夜都亮，引擎的灯光照明只在夜里、只管地面。别处的灯都交给引擎 */
 export const lampPools = (cut = true) => new THREE.ShaderMaterial({ uniforms: { ...LU, uTint: tint(), uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   vertexShader: /* glsl */`
 #include <common>

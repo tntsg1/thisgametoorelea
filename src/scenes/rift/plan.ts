@@ -111,7 +111,7 @@ export const front1 = (z: number) => profile(Math.abs(z), z < 0 ? -3 : 3, frontW
 /** 黄河在门前往西让出一片台地：河心、半宽、水位 */
 const RVR: [number, number, number][] = [[-3600, -700, 260], [-2500, -740, 290], [-1500, -930, 175], [-500, -1010, 135], [800, -1000, 135], [2000, -830, 190], [3000, -560, 270], [3700, -490, 262]];
 export const riverAt = (z: number): [number, number] => { let i = 1; while (i < RVR.length - 1 && RVR[i][0] < z) i++; const a = RVR[i - 1], b = RVR[i], t = smooth(a[0], b[0], z); return [mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
-export const riverLv = (z: number) => 190.05 - z * .00155;
+export const riverLv = (z: number) => 189.9 - z * .00129;
 /** 河谷改动的范围和权重 */
 export const yardW = (x: number, z: number) => smooth(-3500, -2900, z) * (1 - smooth(2900, 3500, z)) * smooth(-2700, -1700, x);
 
