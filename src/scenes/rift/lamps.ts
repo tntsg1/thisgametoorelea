@@ -6,7 +6,7 @@ import { EMIT } from '../../shared/style.ts';
 
 const tint = () => ({ value: new THREE.Vector3(...EMIT.life.map(v => v ** 1.35)) });
 /** 光点。aI 正数昼夜常亮，负数只在夜里亮；绝对值是发光面积乘亮度，按像素覆盖的面积折算，远近亮度一致 */
-export const lampPoints = () => new THREE.ShaderMaterial({ uniforms: { ...LU, uPx: { value: 1e-3 }, uTint: tint(), uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+export const lampPoints = (cut = true) => new THREE.ShaderMaterial({ uniforms: { ...LU, uPx: { value: 1e-3 }, uTint: tint(), uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: /* glsl */`
 #include <common>
 attribute float aI;uniform float uPx;varying float vI,vD;varying highp vec3 eRel;
@@ -15,9 +15,9 @@ void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(-mv.z,1.),p=uP
 uniform vec3 uTint;uniform float uK;varying float vI,vD;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
-void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),on=mix(nightF(normalize(eRel+uCam)),1.,vD);if(r>1.||on<=0.)discard;gl_FragColor=vec4(uTint*vI*on*uK*(exp(-r*9.)+.10*(1.-r)*(1.-r))*airT(eRel),1.);}` });
+void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),on=mix(nightF(normalize(eRel+uCam)),1.,vD);if(r>1.||on<=0.${cut ? '||cutAway(eRel)' : ''})discard;gl_FragColor=vec4(uTint*vI*on*uK*(exp(-r*9.)+.10*(1.-r)*(1.-r))*airT(eRel),1.);}` });
 /** 光斑：贴在地面上的一片暖光，按灯高算衰减 */
-export const lampPools = () => new THREE.ShaderMaterial({ uniforms: { ...LU, uTint: tint(), uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+export const lampPools = (cut = true) => new THREE.ShaderMaterial({ uniforms: { ...LU, uTint: tint(), uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   vertexShader: /* glsl */`
 #include <common>
 attribute vec4 aP;attribute float aD;varying vec2 vQ;varying float vD;varying highp vec3 eRel;
@@ -26,4 +26,4 @@ void main(){vQ=position.xz;vD=aD;vec4 mv=modelViewMatrix*vec4(aP.xyz+vec3(positi
 uniform vec3 uTint;uniform float uK;varying vec2 vQ;varying float vD;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
-void main(){float r=dot(vQ,vQ);float on=mix(nightF(normalize(eRel+uCam)),1.,step(0.,vD));if(r>1.||on<=0.)discard;float k=pow(1.+r*5.,-1.5)*(1.-r)*(1.-r);gl_FragColor=vec4(uTint*k*on*uK*.16*airT(eRel),1.);}` });
+void main(){float r=dot(vQ,vQ);float on=mix(nightF(normalize(eRel+uCam)),1.,step(0.,vD));if(r>1.||on<=0.${cut ? '||cutAway(eRel)' : ''})discard;float k=pow(1.+r*9.,-1.5)*(1.-r)*(1.-r);gl_FragColor=vec4(uTint*k*on*uK*.062*airT(eRel),1.);}` });

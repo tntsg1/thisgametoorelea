@@ -61,6 +61,10 @@ export function shaft(o: Out, side: number, s0: number, s1: number) {
     const bed = bedY(s), h = v <= 0 ? 0 : (bed - DEEP) * (.28 * v + .72 * v * v * v), y = bed - h - (v < 0 ? v * 10 : 0), w = abyss(s, side), q = fromAxis(s, w * side), c = Math.min(crag(q[0], y, q[1], d), w * .4) * smooth(city ? 8 : 0, city ? 22 : 6, h) + 3.5 * smooth(60, 500, h) * n3(s / 130, y / 210, side * 3), a = Math.max(.2, w - c), p = fromAxis(s, a * side); P.x = p[0]; P.y = y; P.z = p[1]; P.ao = skyAtY(y, bed, Math.max(30, 2 * w)) * clamp(.62 + c * .07, .5, 1);
   }, side < 0);
 }
+/** 剖面盒侧面的岩层：x 处一道竖直的断面，z 从 z0 到 z1，从 y0 到地面；face 是露出来的一面朝 x 的哪边 */
+export function section(o: Out, x: number, z0: number, z1: number, y0: number, top: (z: number) => number, face: number) { sheet(o, Math.round(Math.abs(z1 - z0) / 4), 60, (u, v) => { const z = mix(z0, z1, clamp(u)), t = top(z), y = mix(y0, t, clamp(v)); P.x = x - face * (2.2 + 1.6 * n3(z / 34, y / 13, x / 100) + .7 * n3(z / 7, y / 4, 3)) * (v >= 1 ? .1 : 1); P.y = y; P.z = z; P.ao = .8; }, face > 0); }
+/** 深渊的底：一片黑，盖住掉到底的地形 */
+export function bottom(o: Out, s0: number, s1: number) { const d = [120, 60, 30, 20][o.lod]; sheet(o, Math.max(2, Math.round((s1 - s0) / d)), 6, (u, v) => { const s = mix(s0, s1, u), q = fromAxis(s, (v - .5) * 2.6 * ABYSS * 1.5); P.x = q[0]; P.y = DEEP + 260 + 30 * n3(s / 90, v * 3, 2); P.z = q[1]; P.ao = 0; }, true); }
 /** 滑坡：一片阶地连同房子滑下去，露出岩面和碎石 */
 export function slide(o: Out, side: number, x0: number, x1: number, a0: number, a1: number, h: (x: number, a: number) => number) {
   const d = STEP[o.lod] * .8, nu = Math.max(4, Math.round((x1 - x0) / d)), nv = Math.max(4, Math.round((a1 - a0) * 1.3 / d)); sheet(o, nu, nv, (u, v) => { const x = mix(x0, x1, u), a = mix(a0, a1, v), z = a * side, y = h(x, a), r = 3.4 * n3(x / 21, y / 21, z / 21) + (d < 12 ? 1.8 * Math.abs(n3(x / 7, y / 7, z / 7)) + 1.1 * n3(x / 3.1, y / 3.1, z / 3.1) : 0); P.x = x; P.y = y + r; P.z = z; P.ao = .8 + .04 * r; }, side > 0);
