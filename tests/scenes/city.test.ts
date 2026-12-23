@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../contracts/world.ts';
-import { blocks, buildings, cellsIn, hiveAt } from '../../src/scenes/city/city.ts';
+import { blocks, buildings, cellsIn, hiveAt, scan } from '../../src/scenes/city/city.ts';
+import { Recs } from '../../src/scenes/city/recs.ts';
 import { LOD, SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { CENTER, REGION_BOUNDS } from '../../src/scenes/city/plan.ts';
 import { places } from '../../src/scenes/city/places.ts';
@@ -44,3 +45,8 @@ test('巨石大厦在第 544 章倒塌，区块会重新生成', () => {
   const S = SIZE[5], q = { lv: 5, i: Math.floor(-9120 / S), j: Math.floor(9920 / S) }, a = chunk({ ...q, ch: 543 }), b = chunk({ ...q, ch: 545 }); assert.ok(a.at.includes(544)); assert.ok(a.top > b.top + 100, `${a.top} → ${b.top}`);
 });
 void groundInfo;
+test('紧凑记录还原后与原对象一致；同一格每次算出来都相同', () => {
+  const bs = places.flatMap(p => p.era(630).blds).concat(near.slice(0, 20).flatMap(c => buildings(c))), R = new Recs(bs); assert.ok(bs.length > 3000);
+  bs.forEach((b, i) => assert.deepEqual(R.at(i), { ...b, fallen: !!b.fallen, pre: !!b.pre })); assert.ok(R.bytes / R.n < 200);
+  const c = near[0], a = buildings(c), q = [...scan(c, c.b, false)].map(b => b.x); assert.deepEqual(q, a.map(b => b.x)); assert.throws(() => new Recs([{ ...bs[0], seed: 70000 }]));
+});

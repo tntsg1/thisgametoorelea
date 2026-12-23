@@ -22,7 +22,7 @@ async function main() {
   /** 与 stream.ts 的 plan() 同一套规则：该显示的那一级，加上没到齐时占位的两级；按画面里占的大小排先后 */
   const chunks = ({ p, F }) => {
     const out = [], S0 = L.SIZE[0], [x0, z0, x1, z1] = L.REGION_BOUNDS, visit = (lv, i, j) => {
-      const S = L.SIZE[lv], X = i * S, Z = j * S, dx = Math.max(X - p[0], p[0] - X - S, 0), dz = Math.max(Z - p[2], p[2] - Z - S, 0), dy = Math.max(0, p[1] - 200), d = Math.hypot(dx, dy, dz), sub = lv < LAST && d < NEAR[lv];
+      const S = L.SIZE[lv], X = i * S, Z = j * S, dx = Math.max(X - p[0], p[0] - X - S, 0), dz = Math.max(Z - p[2], p[2] - Z - S, 0), dy = Math.max(0, p[1] - L.groundY(X + S / 2, Z + S / 2) - 60), d = Math.hypot(dx, dy, dz), sub = lv < LAST && d < NEAR[lv];
       const back = (X + S / 2 - p[0]) * F[0] + (Z + S / 2 - p[2]) * F[2] - p[1] * F[1] < -S * .75; if (!sub || HOLD.includes(lv)) out.push({ task: 'scenes:chunk', q: { lv, i, j, ch }, pri: 1000 + 44 + 6 * Math.log2(S / (d + S * .25)) - (back ? 14 : 0) }); if (sub) for (let k = 0; k < 4; k++) visit(lv + 1, i * 2 + k % 2, j * 2 + (k >> 1)); };
     for (let i = Math.floor(x0 / S0); i * S0 < x1; i++) for (let j = Math.floor(z0 / S0); j * S0 < z1; j++) visit(0, i, j); return out;
   };

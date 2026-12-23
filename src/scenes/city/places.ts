@@ -8,6 +8,7 @@ import { farm } from './farm.ts';
 import type { Mesh } from './mesh.ts';
 import { AIRPORT, BEITE, BROWN, FACTORY, JUSHI_AREA, JUSHI_WALL, NIUMA, PARK, RoadCls, SHUGUANG, YUANXI, Z } from './plan.ts';
 import { areaOf, bbox, centroid, curve, distLine, inset, inside, offsetLine, sdPoly, split, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
+import { Recs } from './recs.ts';
 import type { Layer, StyName } from './styles.ts';
 import { creekD } from './terrain.ts';
 
@@ -15,11 +16,13 @@ export interface Area { p: P[]; c: RGB; a?: number; /** 田垄：方向、垄距
 /** 专门构件。r 为水平半径，min/max 为出现的 LOD 范围（0 远 … 3 近） */
 export interface Item { x: number; z: number; r: number; min: number; max?: number; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void }
 interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[] }
-export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Era; blds(ch: number): Bld[] }
+/** 建好以后的场地。楼只留紧凑记录，blds 每次现解 */
+export interface Built extends Readonly<Era> { recs: Recs }
+export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Built; blds(ch: number): Bld[] }
 
 const DIRT: RGB = blend(MC.sand, MC.asphalt, .3, .69), YARD: RGB = blend(MC.graphite, MC.sand, .5, 1.11), CONC: RGB = blend(MC.concrete, MC.alloy, 0, 1.01), GRASS: RGB = blend(MC.olive, MC.straw, .15, .98), PLOT: RGB = blend(MC.asphalt, MC.soil, .5, .95);
 function place(id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void): Place {
-  const memo = new Map<number, Era>(), era = (ch: number) => { const k = changesAt.filter(c => ch >= c).length; let e = memo.get(k); if (!e) { memo.set(k, e = { blds: [], streets: [], areas: [], items: [] }); make(k ? changesAt[k - 1] : 0, e); } return e; }; const b = bbox(poly); return { id, b, changesAt, era, blds: ch => era(ch).blds };
+  const memo = new Map<number, Built>(), era = (ch: number) => { const k = changesAt.filter(c => ch >= c).length; let e = memo.get(k); if (!e) { const q: Era = { blds: [], streets: [], areas: [], items: [] }; make(k ? changesAt[k - 1] : 0, q); const recs = new Recs(q.blds); memo.set(k, e = { recs, get blds() { return recs.all(); }, streets: q.streets, areas: q.areas, items: q.items }); } return e; }; const b = bbox(poly); return { id, b, changesAt, era, blds: ch => era(ch).blds };
 }
 type Kind = 'dense' | 'panel' | 'shack' | 'ind' | 'town' | 'house' | 'villa' | 'core' | 'plant' | 'open';
 interface Opt { t: number; hw: number; seed: number; cls?: RoadCls; lit?: number; h?: (x: number, z: number, r: () => number) => number; dens?: number; walk?: number; keepOut?: (x: number, z: number) => boolean; rot?: boolean }

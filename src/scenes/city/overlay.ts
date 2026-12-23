@@ -2,11 +2,12 @@
 // 远处按颜色分批填充，同色街坊合成一条路径，一个地块几十次填充就够。
 import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
-import { M, Use, blocks, buildings, cellsIn, hiveAt, mainRoads, type Bld, type Block, type RGB, type Street } from './city.ts';
+import { M, Use, blocks, cellsIn, hiveAt, mainRoads, records, streets, type Bld, type Block, type RGB, type Street } from './city.ts';
 import { places, type Area, type Place } from './places.ts';
 import { C as MC, mx as blend } from './pal.ts';
 import { CENTER, CREEK, CREEK_W, LAKE, REGION_BOUNDS, RIVER, RIVER_V, RoadCls, SITE, Z, dense, farmed } from './plan.ts';
 import { bbox, hitBox, offsetLine, type Box, type P } from './poly.ts';
+import type { Recs } from './recs.ts';
 
 type Ctx = OffscreenCanvasRenderingContext2D;
 interface View { minX: number; minZ: number; maxX: number; maxZ: number; pxPerM: number; chapter: number }
@@ -57,8 +58,8 @@ function patches2(B: Batch, b: Block, v: View) {
   for (let i = 0; i < n; i++) { const x = mix(b.b.x0, b.b.x1, r()), z = mix(b.b.z0, b.b.z1, r()), s = 1.5 + r() * r() * (b.use === Use.Built ? 11 : 26), t = r(), k = r() * 6.3; if (x < v.minX - 12 || x > v.maxX + 12 || z < v.minZ - 12 || z > v.maxZ + 12) continue; const c = t < b.wild * .9 ? mix3(GREEN, DRY, r() * .8) : t < .8 ? mix3(RUB, PAVE, r()) : blend(MC.asphalt, MC.sand, .2, 1.06) as RGB, q: P[] = []; for (let j = 0; j < 7; j++) { const a = k + j * .898, d = s * (.6 + .5 * r()); q.push([x + Math.cos(a) * d, z + Math.sin(a) * d]); } B.poly(q, c, .67); }
 }
 const upTo = (b: Bld, ch: number) => (b.from === undefined || ch >= b.from) && (b.to === undefined || ch < b.to);
-function roofs(g: Ctx, B: Batch, bs: Bld[], v: View) {
-  const px = v.pxPerM; const vis = bs.filter(b => { const R = b.a + b.b + 6; return upTo(b, v.chapter) && b.x > v.minX - R && b.x < v.maxX + R && b.z > v.minZ - R && b.z < v.maxZ + R && (px > .12 || b.a * b.b * 4 * px * px > 1.1); });
+function roofs(g: Ctx, B: Batch, rs: Recs[], v: View) {
+  const px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, vis: Bld[] = []; for (const r of rs) for (const b of r.near(vb, 6)) if (upTo(b, v.chapter) && (px > .12 || b.a * b.b * 4 * px * px > 1.1)) vis.push(b);
   // 楼脚的遮蔽：近处渐变两圈，远处一圈
   if (px > .08) { for (const [e, a] of px > .5 ? [[5, .16], [2.2, .22]] : [[3.5, .3]]) { for (const b of vis) if (b.m !== M.Rubble && b.m !== M.Custom && !b.fallen) B.rect(b.x, b.z, b.ux, b.uz, b.a + e, b.b + e, blend(MC.graphite, MC.canvas, .45, .35), a); B.flush(g); } }
   for (const b of vis) { if (b.m === M.Custom || b.fallen) continue; const w = clamp(b.green * 1.1 - .35), k = b.keep < .3 || b.m === M.Rubble ? mix3(RUB, GREEN, b.green * .6) : mix3(b.rtint, GREEN, w * .7), c = b.hive > .05 ? mix3(k, HIVE, b.hive * .7) : k; B.rect(b.x, b.z, b.ux, b.uz, b.a, b.b, c); }
@@ -101,18 +102,18 @@ function rows(g: Ctx, { p, rows: q }: Area, v: View) {
   const S = s * k; g.beginPath(); for (let t = (Math.ceil(t0 / S - .5) + .5) * S; t < t1; t += S) { g.moveTo(o[0] + u[0] * s0 - u[1] * t, o[1] + u[1] * s0 + u[0] * t); g.lineTo(o[0] + u[0] * s1 - u[1] * t, o[1] + u[1] * s1 + u[0] * t); } g.lineWidth = S * .42; g.strokeStyle = css(c, k > 1 ? .5 / k ** .5 : .72); g.stroke();
 }
 /** 手工场地：地面色块 → 道路 → 屋顶 */
-function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter); for (const a of e.areas) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } roads(g, e.streets, v); if (v.pxPerM >= .015) roofs(g, B, e.blds, v); }
+function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter); for (const a of e.areas) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } roads(g, e.streets, v); if (v.pxPerM >= .015) roofs(g, B, [e.recs], v); }
 
 const CH = [200, 213, 242, 286, 415, 640, 660];
 export const overlays: GroundOverlay[] = [{ id: 'scenes:city', siteKey: SITE, bounds: REGION_BOUNDS, order: 20, changesAt: [...new Set([...CH, ...places.flatMap(p => p.changesAt)])].sort((a, b) => a - b),
   draw(g, v) {
     const px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, B = new Batch(), cs = cellsIn(vb); crater(g, v);
     if (px < .0075) { for (const c of cs) { if (c.z >= Z.Blast && c.z <= Z.Unfinished) { const e = rim(c.c); B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - e ** 1.3); } else if (c.z === Z.Field) farmed(c.c[0], c.c[1]) ? B.poly(c.poly.p, CROP[c.i % 4], .8) : B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } B.flush(g); water(g, v); roads(g, mainRoads(vb), v); for (const p of places) if (hitBox(p.b, vb)) scene(g, B, p, v); return; }
-    const bl = cs.flatMap(c => blocks(c)).filter(b => hitBox(b.b, vb)); const st: Street[] = px > .02 ? cs.flatMap(c => c.streets ?? []) : [];
+    const bl = cs.flatMap(c => blocks(c)).filter(b => hitBox(b.b, vb)); const st: Street[] = px > .02 ? cs.flatMap(c => streets(c)) : [];
     // 街坊之间露出来的就是街道，先铺一层路面色；野地留空，交给引擎的地表
     if (px >= .02) { for (const c of cs) if (c.z >= Z.Blast && c.z <= Z.Unfinished) { const e = rim(c.c); B.poly(c.poly.p, mix3(ROAD[RoadCls.St], GREEN, .2 + .5 * e), .9 * (1 - e)); } B.flush(g); }
     for (const b of bl) ground(g, B, b, px, v.chapter); B.flush(g); water(g, v); roads(g, [...st, ...mainRoads(vb)], v);
     if (px > .07) { for (const b of bl) if (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park) patches2(B, b, v); B.flush(g); } carpet(g, v);
-    if (px >= .03) roofs(g, B, cs.flatMap(c => buildings(c)), v);
+    if (px >= .03) roofs(g, B, cs.map(c => records(c)), v);
     for (const p of places) if (hitBox(p.b, vb)) scene(g, B, p, v);
   } }];

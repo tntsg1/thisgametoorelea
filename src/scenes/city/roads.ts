@@ -15,24 +15,32 @@ const inBox = (b: Box, x: number, z: number) => x >= b.x0 && x < b.x1 && z >= b.
 /** 路面标高：过河处取两岸平原的高度，形成桥 */
 export function roadY(x: number, z: number): number { const g = groundY(x, z); if (riverD(x, z) < 70 || creekD(x, z) < 18 || lakeD(x, z) < 6) return Math.max(g, plain(x, z) - .1); return g; }
 
-/** 按弧长重新取点 */
-export function resample(p: P[], step: number): { p: P; s: number; t: P }[] {
-  const out: { p: P; s: number; t: P }[] = []; let L = 0; const cum = [0]; for (let i = 1; i < p.length; i++) cum.push(L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const n = Math.max(1, Math.round(L / step)); let k = 0;
-  for (let i = 0; i <= n; i++) { const s = L * i / n; while (k < p.length - 2 && cum[k + 1] < s) k++; const u = (s - cum[k]) / (cum[k + 1] - cum[k] || 1), a = p[k], b = p[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; out.push({ p: [mix(a[0], b[0], u), mix(a[1], b[1], u)], s, t: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }); }
-  for (let i = 1; i < out.length - 1; i++) { const a = out[i - 1].p, b = out[i + 1].p, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; out[i].t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } return out;
+/** 按弧长重新取点。给了范围 b 时，离范围超过 pad 米的点用同一个占位点 OFF 代替：干道有几十公里，一个区块只用得到其中一小段。首末两点总是真的 */
+interface Knot { p: P; s: number; t: P }
+const OFF: Knot = { p: [1e9, 1e9], s: 1e18, t: [1, 0] };
+export function resample(p: P[], step: number, b?: Box, pad = 60): Knot[] {
+  const cum = [0]; let L = 0; for (let i = 1; i < p.length; i++) cum.push(L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const n = Math.max(1, Math.round(L / step)), out: Knot[] = new Array(n + 1); let k = 0;
+  const x0 = b ? b.x0 - pad : -Infinity, x1 = b ? b.x1 + pad : Infinity, z0 = b ? b.z0 - pad : -Infinity, z1 = b ? b.z1 + pad : Infinity; let bx = 0, bz = 0;
+  const go = (i: number) => { const s = L * i / n; while (k < p.length - 2 && cum[k + 1] < s) k++; const u = (s - cum[k]) / (cum[k + 1] - cum[k] || 1); bx = mix(p[k][0], p[k + 1][0], u); bz = mix(p[k][1], p[k + 1][1], u); }, dir = (a: P, b: P): P => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  go(0); out[0] = { p: [bx, bz], s: 0, t: dir(p[0], p[1]) }; let px = bx, pz = bz; for (let i = 1; i <= n; i++) { // 每一步先走到下一点，再回头写这一点：方向取前后两点的连线
+    if (i === 1) { go(1); } const cx = bx, cz = bz, kk = k; if (i === n) { out[n] = { p: [cx, cz], s: L * i / n, t: dir(p[kk], p[kk + 1]) }; break; }
+    go(i + 1); if (cx < x0 || cx > x1 || cz < z0 || cz > z1) out[i] = OFF; else { const l = Math.hypot(bx - px, bz - pz) || 1; out[i] = { p: [cx, cz], s: L * i / n, t: [(bx - px) / l, (bz - pz) / l] }; } px = cx; pz = cz;
+  } return out;
 }
 // ───────── 高架 ─────────
 interface Span { a: P; b: P; ta: P; tb: P; ya: number; yb: number; ga: number; gb: number; hw: number; s: number; st: number; seed: number; ea: boolean; eb: boolean; wild: number; hive: number }
-let SPANS: Span[] | undefined; const sg = new Map<number, Span[]>(), GS = 512;
+/** 一跨 16 个双精度加 2 个整数，用到再还原；全城一万多跨，写成对象要近 6 MB */
+let SF: Float64Array | undefined, SU: Uint16Array; const sg = new Map<number, number[]>(), GS = 512;
+const span = (k: number): Span => { const f = SF!, i = k * 16, t = SU[k * 2 + 1]; return { a: [f[i], f[i + 1]], b: [f[i + 2], f[i + 3]], ta: [f[i + 4], f[i + 5]], tb: [f[i + 6], f[i + 7]], ya: f[i + 8], yb: f[i + 9], ga: f[i + 10], gb: f[i + 11], hw: f[i + 12], s: f[i + 13], wild: f[i + 14], hive: f[i + 15], seed: SU[k * 2], st: t & 3, ea: (t & 4) > 0, eb: (t & 8) > 0 }; };
 /** 桥面半宽：十二车道 24 米，其余按走廊宽度折算 */
 export const deckHW = (hw: number) => hw >= 46 ? 24 : hw >= 38 ? 20 : 15;
-function spans(): Span[] {
-  if (SPANS) return SPANS; SPANS = [];
+function spans(): void {
+  if (SF) return; const F: number[] = [], U: number[] = [];
   for (const st of mainRoads({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 })) { if (st.cls !== RoadCls.Exp) continue; const q = resample(st.p, 40), ring = st.id!.startsWith('ring'), H = ring ? 11.5 : 18.5, R = st.ruin ?? .4, n = q.length - 1, g = q.map(e => Math.max(groundY(e.p[0], e.p[1]), plain(e.p[0], e.p[1]) - 3)), w = g.map((_, i) => { let s = 0, c = 0; for (let k = -4; k <= 4; k++) { const j = i + k; if (j >= 0 && j <= n) { s += g[j]; c++; } } return s / c; });
     const seed = st.seed * 7919 + Math.round(st.p[0][0]), ext = (i: number) => { const u = noise2(i * .17, seed % 977, 5) + .55 * noise2(i * .63, seed % 877, 6); return u < 1.25 * R - .72 ? hash3(i, seed, 3) < .42 ? 2 : 1 : hash3(i, seed, 4) < R * .05 ? 1 : 0; }; // 0 完好 1 一端塌落 2 只剩桥墩
     const rise = (i: number) => H * smooth(0, 7, Math.min(i, n - i) + (st.p[0][0] === st.p[st.p.length - 1][0] ? 9 : 0)); // 两端接地面
-    for (let i = 0; i < n; i++) { const A = q[i], B = q[i + 1], s: Span = { a: A.p, b: B.p, ta: A.t, tb: B.t, ga: groundY(...A.p), gb: groundY(...B.p), ya: w[i] + rise(i), yb: w[i + 1] + rise(i + 1), hw: deckHW(st.hw), s: A.s, st: ext(i), seed: hash3(i, seed, 1) * 65535 | 0, ea: ext(i - 1) > 0, eb: ext(i + 1) > 0, wild: wildness(...A.p), hive: hiveAt(...A.p) }; SPANS.push(s); const k = Math.floor((s.a[0] + s.b[0]) / 2 / GS) * 4096 + Math.floor((s.a[1] + s.b[1]) / 2 / GS); let L = sg.get(k); if (!L) sg.set(k, L = []); L.push(s); } }
-  return SPANS;
+    for (let i = 0; i < n; i++) { const A = q[i], B = q[i + 1]; const k = Math.floor((A.p[0] + B.p[0]) / 2 / GS) * 4096 + Math.floor((A.p[1] + B.p[1]) / 2 / GS); let L = sg.get(k); if (!L) sg.set(k, L = []); L.push(U.length / 2); F.push(...A.p, ...B.p, ...A.t, ...B.t, w[i] + rise(i), w[i + 1] + rise(i + 1), groundY(...A.p), groundY(...B.p), deckHW(st.hw), A.s, wildness(...A.p), hiveAt(...A.p)); U.push(hash3(i, seed, 1) * 65535 | 0, ext(i) | (ext(i - 1) > 0 ? 4 : 0) | (ext(i + 1) > 0 ? 8 : 0)); } }
+  SF = new Float64Array(F); SU = new Uint16Array(U);
 }
 function deck(m: Mesh, s: Span, lod: number) {
   const { a, b, ta, tb, hw } = s, r = rng(s.seed), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, na: P = [-ta[1], ta[0]], nb: P = [-tb[1], tb[0]], T: RGB = blend(MC.concrete, MC.alloy, 0, .91), th = 2.3, md = (sty: StyName, layer: 'concrete_worn' | 'road_worn' | 'asphalt' | 'rust', c: RGB, k = 0) => m.mat(sty, layer, c, { seed: s.seed + k, wear: .85, green: s.wild * .55, hive: s.hive });
@@ -56,7 +64,7 @@ const SW: Record<number, { sty: StyName; mat: 'asphalt' | 'road_worn' | 'concret
 export const roadSty = (s: Street): StyName => s.cls === RoadCls.St || s.cls === RoadCls.Art || s.cls === RoadCls.Hwy ? s.hw > 23 ? 'road8' : s.hw > 13 ? 'road6' : s.hw > 9 ? 'road4' : s.hw > 5 ? 'road2' : 'road1' : SW[s.cls].sty;
 /** 贴地条带。只画中点在区块内的段 */
 function strip(m: Mesh, s: Street, b: Box, lod: number, r: () => number) {
-  const w = SW[s.cls]; if (!w) return; const q = resample(s.p, lod > 1 ? 14 : 40), n = q.length - 1, exp = s.cls === RoadCls.Exp, ruin = s.ruin ?? .4; const L = q[n].s;
+  const w = SW[s.cls]; if (!w) return; const q = resample(s.p, lod > 1 ? 14 : 40, s.cls === RoadCls.St ? undefined : b), n = q.length - 1, exp = s.cls === RoadCls.Exp, ruin = s.ruin ?? .4; const L = q[n].s;
   for (let i = 0; i < n; i++) { const A = q[i], B = q[i + 1], x = (A.p[0] + B.p[0]) / 2, z = (A.p[1] + B.p[1]) / 2; if (!inBox(b, x, z)) continue; const wd = wildness(x, z), hv = hiveAt(x, z); m.frame(x, 0, z); m.mat(roadSty(s), w.mat, w.c, { seed: s.seed, wear: clamp(ruin * 1.4), green: ruin > .05 ? wd * .8 : 0, hive: hv });
     const e = (k: typeof A, u: number): number[] => { const px = k.p[0] - k.t[1] * u, pz = k.p[1] + k.t[0] * u; return [px - x, roadY(px, pz) + w.lift, pz - z]; }, cols = exp ? [[-s.hw, -s.hw * .5], [-s.hw * .5, 0], [0, s.hw * .5], [s.hw * .5, s.hw]] : s.hw > 9 ? [[-s.hw, 0], [0, s.hw]] : [[-s.hw, s.hw]];
     for (const [u0, u1] of cols) { const o = exp ? (u0 + u1) / 2 : 0, a = A.s % LAP, b = a + B.s - A.s; wq(m, [e(A, u0), e(A, u1), e(B, u1), e(B, u0)], [[u0 - o, a], [u1 - o, a], [u1 - o, b], [u0 - o, b]]); }
@@ -110,14 +118,14 @@ export function shrub(lf: Mesh, x: number, y: number, z: number, s: number, r: (
 // ───────── 汇总 ─────────
 export interface Occ { hit(x: number, z: number, r: number): boolean }
 export function roadsMesh(m: Mesh, lf: Mesh | undefined, b: Box, lod: number, sts: Street[], ch: number) {
-  spans(); const on = (s: Street) => (s.from === undefined || ch >= s.from) && (s.to === undefined || ch < s.to); for (let i = Math.floor(b.x0 / GS); i < b.x1 / GS; i++) for (let j = Math.floor(b.z0 / GS); j < b.z1 / GS; j++) for (const s of sg.get(i * 4096 + j) ?? []) { const x = (s.a[0] + s.b[0]) / 2, z = (s.a[1] + s.b[1]) / 2; if (inBox(b, x, z)) deck(m, s, lod); }
+  spans(); const on = (s: Street) => (s.from === undefined || ch >= s.from) && (s.to === undefined || ch < s.to); for (let i = Math.floor(b.x0 / GS); i < b.x1 / GS; i++) for (let j = Math.floor(b.z0 / GS); j < b.z1 / GS; j++) for (const k of sg.get(i * 4096 + j) ?? []) { const s = span(k), x = (s.a[0] + s.b[0]) / 2, z = (s.a[1] + s.b[1]) / 2; if (inBox(b, x, z)) deck(m, s, lod); }
   if (ch >= 286) rail(m, b, lod); if (lod < 2) return; const r = rng(Math.round(b.x0 * 3 + b.z0 * 7)); for (const s of sts) if (on(s)) strip(m, s, b, lod, r); for (const s of sts) if (on(s)) furniture(m, lf, s, b, lod);
 }
-function rail(m: Mesh, b: Box, lod: number) { for (const l of RAIL) { const q = resample(l.pts, lod > 1 ? 12 : 30); for (let i = 0; i < q.length - 1; i++) { const A = q[i], B = q[i + 1], x = (A.p[0] + B.p[0]) / 2, z = (A.p[1] + B.p[1]) / 2; if (!inBox(b, x, z)) continue; const s0 = A.s % LAP, s1 = s0 + B.s - A.s, e = (k: typeof A, u: number, y: number) => { const px = k.p[0] - k.t[1] * u, pz = k.p[1] + k.t[0] * u; return [px - x, roadY(k.p[0], k.p[1]) + y, pz - z]; }; m.frame(x, 0, z); m.mat('plain', 'gravel', blend(MC.asphalt, MC.sand, .45, 1.1), { wear: .4 }); wq(m, [e(A, -3.4, 0), e(A, -2, .55), e(B, -2, .55), e(B, -3.4, 0)], [[0, s0], [1.5, s0], [1.5, s1], [0, s1]]); wq(m, [e(A, 2, .55), e(A, 3.4, 0), e(B, 3.4, 0), e(B, 2, .55)], [[0, s0], [1.5, s0], [1.5, s1], [0, s1]]); m.mat('rail', 'gravel', blend(MC.asphalt, MC.sand, .5, .98), { wear: .4 }); wq(m, [e(A, -2, .55), e(A, 2, .55), e(B, 2, .55), e(B, -2, .55)], [[-2, s0], [2, s0], [2, s1], [-2, s1]]); if (lod > 1) { m.mat('plain', 'rust', blend(MC.rust, MC.concrete, .45, .99), { wear: .5 }); for (const u of [-.72, .72]) m.bar(e(A, u, .68), e(B, u, .68), .08, .16); } } } }
+function rail(m: Mesh, b: Box, lod: number) { for (const l of RAIL) { const q = resample(l.pts, lod > 1 ? 12 : 30, b); for (let i = 0; i < q.length - 1; i++) { const A = q[i], B = q[i + 1], x = (A.p[0] + B.p[0]) / 2, z = (A.p[1] + B.p[1]) / 2; if (!inBox(b, x, z)) continue; const s0 = A.s % LAP, s1 = s0 + B.s - A.s, e = (k: typeof A, u: number, y: number) => { const px = k.p[0] - k.t[1] * u, pz = k.p[1] + k.t[0] * u; return [px - x, roadY(k.p[0], k.p[1]) + y, pz - z]; }; m.frame(x, 0, z); m.mat('plain', 'gravel', blend(MC.asphalt, MC.sand, .45, 1.1), { wear: .4 }); wq(m, [e(A, -3.4, 0), e(A, -2, .55), e(B, -2, .55), e(B, -3.4, 0)], [[0, s0], [1.5, s0], [1.5, s1], [0, s1]]); wq(m, [e(A, 2, .55), e(A, 3.4, 0), e(B, 3.4, 0), e(B, 2, .55)], [[0, s0], [1.5, s0], [1.5, s1], [0, s1]]); m.mat('rail', 'gravel', blend(MC.asphalt, MC.sand, .5, .98), { wear: .4 }); wq(m, [e(A, -2, .55), e(A, 2, .55), e(B, 2, .55), e(B, -2, .55)], [[-2, s0], [2, s0], [2, s1], [-2, s1]]); if (lod > 1) { m.mat('plain', 'rust', blend(MC.rust, MC.concrete, .45, .99), { wear: .5 }); for (const u of [-.72, .72]) m.bar(e(A, u, .68), e(B, u, .68), .08, .16); } } } }
 /** 弃置车辆、路灯、电线杆、行道树、路障 */
 function furniture(m: Mesh, lf: Mesh | undefined, s: Street, b: Box, lod: number) {
-  const live = (s.ruin ?? .4) < .15, q = resample(s.p, 9), L = q[q.length - 1].s, r = rng(s.seed * 31 + 11), w = SW[s.cls]; if (s.cls === RoadCls.Dirt) return; let px: number[] | undefined;
-  for (let i = 0; i < q.length; i++) { const e = q[i], a = Math.atan2(e.t[1], e.t[0]), k0 = r(), k1 = r(), k2 = r(), k3 = r(), at = (u: number): P => [e.p[0] - e.t[1] * u, e.p[1] + e.t[0] * u], end = e.s < (s.h0 ?? 0) + 5 || e.s > L - (s.h1 ?? 0) - 5, here = inBox(b, e.p[0], e.p[1]);
+  if (s.cls === RoadCls.Dirt) return; const live = (s.ruin ?? .4) < .15, q = resample(s.p, 9, b), L = q[q.length - 1].s, r = rng(s.seed * 31 + 11), w = SW[s.cls]; let px: number[] | undefined;
+  for (let i = 0; i < q.length; i++) { const e = q[i], a = Math.atan2(e.t[1], e.t[0]), k0 = r(), k1 = r(), k2 = r(), k3 = r(); if (e === OFF) continue; const at = (u: number): P => [e.p[0] - e.t[1] * u, e.p[1] + e.t[0] * u], end = e.s < (s.h0 ?? 0) + 5 || e.s > L - (s.h1 ?? 0) - 5, here = inBox(b, e.p[0], e.p[1]);
     if (here && !live && k0 < (s.hw > 13 ? .5 : .3) && riverD(e.p[0], e.p[1]) > 5) { const n = Math.max(1, Math.round(s.hw / 3.5)), u = (Math.floor(k1 * n * 2) - n + .5) * (s.hw / n), p = at(u); car(m, p[0], roadY(p[0], p[1]) + w.lift, p[1], a + (k2 < .25 ? (k3 - .5) * 2.4 : (k3 - .5) * .14) + (u > 0 ? Math.PI : 0), rng(s.seed * 97 + i), lod, wildness(e.p[0], e.p[1])); }
     if (end) { px = undefined; continue; }
     if (s.cls !== RoadCls.Exp && s.hw > 4.4 && i % 4 === 0) { const u = (i % 8 ? 1 : -1) * (s.hw + .9), p = at(u); if (here && (live || k2 > .3)) { const y = groundY(p[0], p[1]) + .16, d = u > 0 ? 1 : -1; if (live) { m.frame(p[0], y, p[1]); m.mat('plain', 'rust', blend(MC.concrete, MC.graphite, .45, 1.12)); m.bar([0, 0, 0], [0, 6.4, 0], .15); m.bar([0, 6.4, 0], [e.t[1] * 1.6 * d, 6.7, -e.t[0] * 1.6 * d], .1); m.mat('lamp', 'concrete', [1, .86, .62], { lit: 1 }); m.box(e.t[1] * 1.6 * d, 6.5, -e.t[0] * 1.6 * d, .34, 6.66, .2, { bottom: true }); } else { m.frame(p[0], y, p[1], 1, 0, k3 < .3 ? k3 * 1.3 : .02, k1 * 6.28); m.mat('plain', 'rust', blend(MC.soil, MC.alloy, .35, .94), { wear: 1 }); m.bar([0, -.2, 0], [0, 8.4, 0], .17); if (k1 < .7) m.bar([0, 8.4, 0], [e.t[1] * 2.2 * d, 8.9, -e.t[0] * 2.2 * d], .12); } } }

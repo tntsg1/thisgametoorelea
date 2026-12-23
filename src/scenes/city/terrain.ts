@@ -37,8 +37,9 @@ export const craterR = (a: number) => 1500 + 130 * Math.sin(a * 2 + .7) + 90 * M
 /** 常年积水的低洼街区（85）：返回积水程度 */
 export const flood = (x: number, z: number) => { const b = beltAt(x, z); return b < 3 || b > 5 ? 0 : smooth(.56, .74, wn(x, z, 1250, 31) + .32 * noise2(x / 330, z / 330, 32) - (placeAt(x, z, 260) ? 1 : 0) - .25 * (1 - smooth(0, 700, Math.min(Math.abs(riverD(x, z)), 5000)))) * cityW(x, z); };
 
-const zones = new Map<number, Z>();
-export function zoneCell(x: number, z: number): Z { const i = Math.floor(x / 220), j = Math.floor(z / 220), k = i * 8192 + j; let v = zones.get(k); if (v === undefined) { v = zoneAt((i + .5) * 220, (j + .5) * 220); zones.set(k, v); } return v; }
+const ZG = 220, ZX = Math.floor(REGION_BOUNDS[0] / ZG) - 2, ZZ = Math.floor(REGION_BOUNDS[1] / ZG) - 2, ZW = Math.ceil(REGION_BOUNDS[2] / ZG) + 2 - ZX, ZH = Math.ceil(REGION_BOUNDS[3] / ZG) + 2 - ZZ, zones = new Uint8Array(ZW * ZH);
+/** 220 米一格的分区，懒填；0 表示还没算 */
+export function zoneCell(x: number, z: number): Z { const i = Math.floor(x / ZG), j = Math.floor(z / ZG), a = i - ZX, b = j - ZZ, k = a >= 0 && b >= 0 && a < ZW && b < ZH ? b * ZW + a : -1; if (k >= 0 && zones[k]) return zones[k] - 1; const v = zoneAt((i + .5) * ZG, (j + .5) * ZG); if (k >= 0) zones[k] = v + 1; return v; }
 
 /** 区域内（regionW = 1）的地面。结果写进 g。 */
 export function ground(x: number, z: number, g: Ground): void {
