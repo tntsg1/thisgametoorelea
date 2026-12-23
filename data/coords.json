@@ -222,7 +222,7 @@
 "dept_store":{"from":"v404","e":0.062,"n":4.076},
 "park_north_apts":{"from":"v404","e":0.34,"n":0.88},
 "co2_tower":{"from":"v404","e":0.808,"n":-3.706},
-"labor_camp":{"from":"v404","e":-1.58,"n":1.892},
+"labor_camp":{"from":"v404","e":-1.59,"n":1.912},
 "qq_datacenter":{"in":"qingquan"},
 "slh_south_hill":{"from":"songlinyu","e":0,"n":-1},
 "slh_north_hill":{"from":"songlinyu","e":0,"n":1},

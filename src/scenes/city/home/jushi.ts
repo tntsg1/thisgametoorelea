@@ -33,7 +33,7 @@ export function jushiNear(ch: number, e: Era, o: { wall: P[]; inner: P[]; avenue
   e.yard = [blend(MC.concrete, MC.asphalt, .4, .95), blend(MC.concrete, MC.sand, .4, .82), blend(MC.asphalt, MC.sand, .35, 1.02), blend(MC.soil, MC.concrete, .5, .88), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.rust, MC.concrete, .7, .72)];
   const [A] = o.avenues, gate = A.p[0];
   life(e, { seed: 2480 + (after ? 1 : 0), cars: .55, trees: .12, yards: .35, walls: .9, infill: .5, keep: (x, z) => marketAt(x, z, 1) || lotsAt(ch, x, z, 1) || plazaAt(x, z, 4) || after && siteAt(x, z, 4) || Math.hypot(x - gate[0], z - gate[1]) < 34 || !after && sdPoly(o.inner, x, z) < 0,
-    busy: (x, z) => { const d = sdPoly(o.wall, x, z); if (d > 0) return x > -7960 && Math.abs(z - 9090) < 420 ? .5 : .3; if (d > -40) return .16; if (after && sdPoly(o.inner, x, z) < 0) return noise2(x / 34, z / 34, 77) > .02 ? .14 : 0; /* 内城住的人少：杂物一片一片地有 */ const a = distLine(A.p, x, z), b = Math.min(...o.rings.map(q => distLine(q, x, z))), g = Math.hypot(x - gate[0], z - gate[1]); return Math.min(1, .3 + .55 * Math.max(0, 1 - a / 60) + .3 * Math.max(0, 1 - b / 50) + .35 * Math.max(0, 1 - g / 420)); } });
+    busy: (x, z) => { const d = sdPoly(o.wall, x, z); if (d > 0) return x > -7960 && Math.abs(z - 9090) < 420 ? .42 : .22; if (d > -40) return .16; if (after && sdPoly(o.inner, x, z) < 0) return noise2(x / 34, z / 34, 77) > .02 ? .14 : 0; /* 内城住的人少：杂物一片一片地有 */ const a = distLine(A.p, x, z), b = Math.min(...o.rings.map(q => distLine(q, x, z))), g = Math.hypot(x - gate[0], z - gate[1]); return Math.min(1, .3 + .55 * Math.max(0, 1 - a / 60) + .3 * Math.max(0, 1 - b / 50) + .35 * Math.max(0, 1 - g / 420)); } });
 }
 /** 集市 */
 function market(S: Site, e: Era, relief: boolean) {
