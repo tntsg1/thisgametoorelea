@@ -1,8 +1,8 @@
 // 岩壁网格：地形是水平投影的格子，近处的陡崖只能靠自己的网格。位置都取自 plan.ts，和地形同一条剖面，只在此基础上往外添岩层的凸凹。
 // 往外添的量恒为正，地形又统一往里退一点，所以地形不会从岩面里戳出来。
-import { G, clamp, gnoise3, mix, smooth } from '../../shared/noise.ts';
+import { G, clamp, gnoise3, mix, rng, smooth } from '../../shared/noise.ts';
 import { skyAtY, type Out, type Rock } from './kit.ts';
-import { A0, ABYSS, GATE, TH, TW, WALL, Y0, YWALL, AB0, AB1, BANDS, CITY, DEEP, RIM, YARD, abyss, bands, bedY, fault, footA, fromAxis, frontW, frontX, jawY, rimA, unbands } from './plan.ts';
+import { A0, ABYSS, GATE, TH, TW, WALL, Y0, YWALL, AB0, AB1, BANDS, CITY, DEEP, RIM, YARD, FALLS, abyss, bands, bedY, bite, fault, footA, fromAxis, frontW, frontX, jawY, rimA, talus, unbands } from './plan.ts';
 
 /** 岩面网格的坐标原点按 1024 米对齐，着色器里的噪声每 1024 米一循环，块与块之间才接得上 */
 export const snap = (v: number) => Math.round(v / 1024) * 1024;
@@ -30,16 +30,21 @@ function sheet(o: Out, nu: number, nv: number, fn: Fn, flip: boolean) {
 const ARC = (() => { const a: [number, number][] = [[0, 0]]; let L = 0; for (let i = 1; i < BANDS.length; i++) { L += Math.hypot((BANDS[i][0] - BANDS[i - 1][0]) * 710, (BANDS[i][1] - BANDS[i - 1][1]) * 560); a.push([L, BANDS[i][0]]); } return a.map(q => [q[0] / L, q[1]] as [number, number]); })(), arcLen = 1080;
 const tau = (v: number) => { if (v <= 0) return v * .1; if (v >= 1) return 1 + (v - 1) * .1; let i = 1; while (ARC[i][0] < v) i++; const [a, p] = ARC[i - 1], [b, q] = ARC[i]; return p + (q - p) * (v - a) / (b - a); };
 
+/** 天然段崖面在海拔 y 处离谷轴多远（不含岩层的细碎出檐），栈道贴着它走 */
+export function faceA(s: number, side: number, y: number): number { const b = bedY(s), t = unbands((y - b) / (RIM - b)); return mix(footA(s, side), rimA(s, side), t - fault(s, t, side)) + bite(s, t, side); }
 /** 天然段一侧：从深渊边的石台、岩壁，到塬边 */
 export function wall(o: Out, side: number, s0: number, s1: number) {
   const d = STEP[o.lod], nu = Math.max(2, Math.round((s1 - s0) / d)), nf = Math.max(2, Math.round(170 / d / 1.6)), nw = Math.round(arcLen / d), nt = o.lod ? 3 : 3, nv = nf + nw + nt, strip = STRIP[o.lod], drop = STEP[o.lod] * .5 + 5;
   sheet(o, nu, nv, (u, v) => {
     const s = s0 + (s1 - s0) * u, j = v * nv, f = footA(s, side), r = rimA(s, side), bed = bedY(s); let a: number, y: number, ao: number;
-    if (j < nf) { const w = abyss(s, side), e = Math.max(w - 1, 4), k = Math.max(0, j / nf); a = mix(e, f, k); y = bed + 1.6 * n3(s / 23, a / 23, side) * Math.min(1, k * 6) * Math.min(1, (1 - k) * 5 + .3) + 9 * smooth(.62, 1, k) ** 2; ao = skyAtY(bed, bed, 260) * (.75 + .25 * (1 - k)); }
-    else if (j <= nf + nw) { const t = tau((j - nf) / nw), k = bands(t); a = mix(f, r, t - fault(s, t, side)); y = mix(bed, RIM, k) + 9 * (1 - smooth(0, .08, t)); if (s < CITY + 280) a = mix(y < YWALL ? A0 + 26 + (y - Y0) / TH * TW : WALL + 22, a, smooth(CITY + 4, CITY + 280, s)); /* 从城区的台阶坡面慢慢过渡到天然剖面 */ ao = .62 + .38 * k; } else { const k = (j - nf - nw) / nt; a = r + strip * k; y = RIM + .5 - (k >= 1 ? drop : 0) + 1.2 * n3(s / 40, a / 40, 5); ao = 1; }
+    if (j < nf) { const w = abyss(s, side), e = Math.max(w - 1, 4), k = Math.max(0, j / nf); a = mix(e, f, k); y = bed + 1.6 * n3(s / 23, a / 23, side) * Math.min(1, k * 6) * Math.min(1, (1 - k) * 5 + .3) + 9 * smooth(.62, 1, k) ** 2 + talus(s, f - a, side) * smooth(CITY + 280, CITY + 600, s); ao = skyAtY(bed, bed, 260) * (.75 + .25 * (1 - k)); }
+    else if (j <= nf + nw) { const t = tau((j - nf) / nw), k = bands(t); a = mix(f, r, t - fault(s, t, side)) + bite(s, t, side); y = Math.max(mix(bed, RIM, k) + 9 * (1 - smooth(0, .08, t)), bed + talus(s, 0, side) + 9); if (s < CITY + 280) a = mix(y < YWALL ? A0 + 26 + (y - Y0) / TH * TW : WALL + 22, a, smooth(CITY + 4, CITY + 280, s)); /* 从城区的台阶坡面慢慢过渡到天然剖面 */ ao = .62 + .38 * k; } else { const k = (j - nf - nw) / nt; a = r + strip * k; y = RIM + .5 - (k >= 1 ? drop : 0) + 1.2 * n3(s / 40, a / 40, 5); ao = 1; }
     const q = fromAxis(s, a * side); if (j >= nf * .8 && j <= nf + nw) { const e = Math.min(1, (j - nf * .8) / (nf * .2)) * Math.min(1, (nf + nw - j) / 2 + .2), c = crag(q[0], y, q[1], d) * e; a -= c; ao *= clamp(.62 + c * .07, .5, 1); const p = fromAxis(s, a * side); P.x = p[0]; P.z = p[1]; } else { P.x = q[0]; P.z = q[1]; } P.y = y; P.ao = ao;
   }, side > 0);
+  if (o.lod < 2) return; for (const f of FALLS[side]) { if (f.s + f.w < s0 || f.s - f.w > s1) continue; const r = rng(f.seed), n = Math.round((o.lod > 2 ? 46 : 16) * Math.min(1.6, f.w / 80)); for (let i = 0; i < n; i++) { const s = f.s + (r() - .5) * 2.1 * f.w, d = r() * r() * f.w * 1.35 - 2, q = r(), R = .7 + q ** 4 * (3 + f.h * .11); if (s < s0 || s >= s1) continue; const a = footA(s, side) - d, y = bedY(s) + talus(s, Math.max(0, d), side); if (a > Math.max(abyss(s, side) + 4, 20)) boulder(o, s, a * side, y, R, r); } }
 }
+/** 一块滚石：揉皱的球，下面埋一截 */
+function boulder(o: Out, s: number, d: number, y: number, R: number, r: () => number) { const q = fromAxis(s, d), a = .75 + r() * .5, b = .6 + r() * .45, c = .75 + r() * .5, k = r() * 50, n = o.lod > 2 ? 9 : 6; sheet(o, n, Math.ceil(n * .6), (u, v) => { const e = u * 6.28318, w = clamp(v, .02, .98) * Math.PI - Math.PI / 2, x = Math.cos(w) * Math.cos(e), z = Math.cos(w) * Math.sin(e), h = Math.sin(w), m = R * (1 + .34 * n3(x * 1.3 + k, h * 1.3, z * 1.3)); P.x = q[0] + x * a * m; P.y = y + (h * b + .28) * m; P.z = q[1] + z * c * m; P.ao = .55 + .45 * clamp(h + .6); }, true); }
 /** 主峡谷东壁：巨门两侧的崖面。side 是 z 的正负，z0、z1 是离门的距离 */
 export function front(o: Out, side: number, z0: number, z1: number) {
   const d = STEP[o.lod], nu = Math.max(2, Math.round((z1 - z0) / d)), nw = Math.round(760 / d), nt = 3, nv = nw + nt, strip = STRIP[o.lod], drop = STEP[o.lod] * .5 + 5;

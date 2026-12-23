@@ -5,7 +5,7 @@
 // 坡顶是望不到边的玻璃幕墙；谷底正中还有看不到底的深渊；顶上另有一座银灰色、像躺着的飞船的建筑。具体尺寸都是推测。
 //
 // 做法：黄河所在的主峡谷保留真实地形。起源城所在的核心是从主峡谷东壁切进去的一条支谷，前 5.2 公里东西向、笔直，往里折向北，全长约 17 公里。
-import { G, clamp, gnoise3, mix, noise2, smooth } from '../../shared/noise.ts';
+import { G, clamp, gnoise3, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 
 export const SITE = 'daliegu:';
 /** 门前台地、谷底城区、坡顶的海拔 */
@@ -63,14 +63,22 @@ export const rimA = (s: number, side: number) => { const k = 1 - .55 * smooth(10
 export const tiers = (a: number) => a < A0 ? Y0 : a < tierA(TN) + TW ? tierY(Math.min(TN, Math.floor((a - A0) / TW) + 1)) : a < WALL + 18 ? YWALL : RIM;
 /** 岩层走向的错动：同一层陡壁沿途忽前忽后，不会像拉出来的型材 */
 export const fault = (u: number, t: number, seed: number) => (nz(u / 240, t * 2.6, seed + 60) * .13 + nz(u / 85, t * 5, seed + 61) * .05) * Math.sin(Math.PI * clamp(t));
-export function natural(s: number, a: number, side: number, top: number): number { const f = footA(s, side), r = rimA(s, side), y = bedY(s); if (a <= f) return y; if (a >= r) return top; const t = (a - f) / (r - f); return y + (top - y) * bands(t + fault(s, t, side)); }
+// ───────── 崩塌：崖脚一堆堆倒石锥，上面的崖面缺一块 ─────────
+export interface Fall { s: number; w: number; h: number; seed: number }
+/** 天然段每侧的崩塌位置：间隔几百米到一公里多，大小差得很远（推测） */
+export const FALLS: Record<number, Fall[]> = Object.fromEntries([1, -1].map(side => { const r = rng(side > 0 ? 881 : 882), o: Fall[] = []; for (let s = CITY + 620; s < 12000; s += 260 + r() * 1100) { const k = r(); o.push({ s, w: 45 + k * k * 130, h: 14 + k * k * 62, seed: Math.floor(r() * 1e6) }); } return [side, o]; }));
+/** 倒石锥在 (s, 离崖脚 d 米) 处高出谷底多少 */
+export function talus(s: number, d: number, side: number): number { let m = 0; for (const f of FALLS[side]) { const u = Math.abs(s - f.s); if (u > f.w) continue; const k = 1 - Math.hypot(u, d) / f.w; if (k > 0) m = Math.max(m, f.h * k * (1 + .13 * nz(s / 31, d / 31, f.seed % 97) + .045 * nz(s / 9, d / 9, f.seed % 89))); } return m; }
+/** 崩塌处崖面往里凹多少米 */
+export const bite = (s: number, t: number, side: number) => { let m = 0; for (const f of FALLS[side]) { const u = Math.abs(s - f.s) / f.w; if (u < 1) m = Math.max(m, f.h * .3 * (1 - smooth(.35, 1, u + .2 * nz(s / 30, t * 9, 3))) * (1 - smooth(.42, .62, t))); } return m; };
+export function natural(s: number, a: number, side: number, top: number): number { const f = footA(s, side), r = rimA(s, side), y = bedY(s); if (a <= f) return y; if (a >= r) return top; let t = (a - f) / (r - f); const c = bite(s, t, side); if (c) t = Math.max(0, a - c - f) / (r - f); return y + (top - y) * bands(t + fault(s, t, side)); }
 /** 门洞两侧岩柱的剖面：a 处的高度，和反过来由高度求 a */
 export const jawY = (a: number) => a < GATE.long - 6 ? YARD : a < GATE.long + 34 ? mix(YARD, 636, (a - GATE.long + 6) / 40) : a < 640 ? mix(636, RIM, smooth(GATE.long + 34, 640, a)) : RIM;
 /** 谷内地面的高度，深渊除外 */
 function valley(s: number, a: number, side: number, top: number): number {
   // 门洞两侧的岩柱：谷口收窄，正好架住坝体
   const jaw = Math.min(top, jawY(a));
-  if (s < 78) return jaw; const c = s < CITY + 300 ? tiers(s > CITY - 12 ? a - 36 : a) - (a > A0 && a < WALL + 18 ? 1.6 + 30 * scar(side, s, Math.floor((a - A0) / TW) + 1) : 0) : 1e9, n = s > CITY - 90 ? natural(s, a, side, top) - (a < footA(s, side) + 40 ? 2.6 : 0) : 1e9, h = Math.min(c, n); return s > 110 ? h : mix(jaw, h, (s - 78) / 32);
+  if (s < 78) return jaw; const c = s < CITY + 300 ? tiers(s > CITY - 12 ? a - 36 : a) - (a > A0 && a < WALL + 18 ? 1.6 + 30 * scar(side, s, Math.floor((a - A0) / TW) + 1) : 0) : 1e9, n = s > CITY - 90 ? natural(s, a, side, top) - (a < rimA(s, side) - 14 ? 3.4 : 0) : 1e9, h = Math.min(c, n); return s > 110 ? h : mix(jaw, h, (s - 78) / 32);
 }
 
 // ───────── 主峡谷一侧：塬边的陡崖和门前台地 ─────────
