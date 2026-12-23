@@ -18,12 +18,12 @@ const STRIDE = 28;
 
 export class Ground {
   readonly group = new THREE.Group(); readonly mesh: THREE.Mesh; readonly water: THREE.Mesh; readonly mat: THREE.ShaderMaterial; readonly uniforms: Record<string, THREE.IUniform>;
-  /** 细分系数：镜头离地块小于 K 倍边长就细分。画质档位和分辨率会调它。 */ K = 2.5; maxLevel = 18;
+  /** 细分系数：镜头离地块小于 K 倍边长就细分。画质档位和分辨率会调它。 */ K = 2.1; maxLevel = 18;
   readonly stat = { tiles: 0, drawn: 0, inflight: 0, wanted: 0, overlays: 0, bytes: 0 };
   private roots: Node[]; private live = new Set<Node>(); private free: number[] = []; private freeOv: number[] = []; private frame = 0; private now = 0; private inflight = 0; private want: Node[] = [];
   private pos: TexArray; private ta: TexArray; private tb: TexArray; private ov?: TexArray; private geo: THREE.InstancedBufferGeometry; private wgeo: THREE.InstancedBufferGeometry; private ibuf: THREE.InstancedInterleavedBuffer; private wbuf: THREE.InstancedInterleavedBuffer; private inst: Float32Array; private winst: Float32Array;
   private planes = Array.from({ length: 6 }, () => new THREE.Vector4()); private list: Node[] = [];
-  constructor(private r: THREE.WebGLRenderer, private pool: JobPool, readonly terrain: Terrain, private lo: HeightGrid[], private hi: HeightGrid[] | undefined, readonly layers = 1024, readonly ovLayers = 192) {
+  constructor(private r: THREE.WebGLRenderer, private pool: JobPool, readonly terrain: Terrain, private lo: HeightGrid[], private hi: HeightGrid[] | undefined, readonly layers = 1200, readonly ovLayers = 192) {
     const gl = r.getContext() as WebGL2RenderingContext;
     this.pos = new TexArray(r, { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, w: MESH + 1, layers, filter: 'nearest', bytes: 16 });
     this.ta = new TexArray(r, { internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT, w: MAPW, layers, filter: 'linear', bytes: 8 });
@@ -102,7 +102,7 @@ export class Ground {
   private visit(n: Node, p: ArrayLike<number>, hz: number, L: number, out: Node[], drawable: boolean): void {
     n.used = this.frame; const c = n.dir, ca = (c[0] * p[0] + c[1] * p[1] + c[2] * p[2]) / L, ang = Math.acos(ca > 1 ? 1 : ca < -1 ? -1 : ca), above = ang < hz + Math.hypot(n.hu, n.hv) / R * 1.05, vis = above && this.seen(n, p), d = this.dist(n, p), deep = above && n.l < this.maxLevel + (n.ov >= 0 ? 2 : 0), K = vis ? this.K : this.K * .5, want = deep && d < K * n.size; // 视野外只保留一半精度，转头时再补
     if (n.layer < 0 || n.dirty) this.request(n, (n.layer < 0 ? 1e6 : 0) + 1000 - n.l);
-    if (n.layer >= 0 && deep && d < K * n.size * (vis ? 1.2 : 1)) {
+    if (n.layer >= 0 && deep && d < K * n.size * (vis ? 1.1 : 1)) {
       n.kids ??= [0, 1, 2, 3].map(i => this.mk(n.f, n.l + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1), n)); let ok = true; for (const k of n.kids) { k.used = this.frame; if (k.layer < 0) { ok = false; this.request(k, (vis ? 5e4 : 0) + (want ? 2e4 : 0) + 1e4 * n.size / (d + n.size * .2) - n.l); } }
       if (want && ok) { for (const k of n.kids) { if (k.shown < 0) k.shown = drawable && n.shown >= 0 ? this.now : -10; this.visit(k, p, hz, L, out, drawable && vis); } return; }
     }
@@ -112,7 +112,7 @@ export class Ground {
     const o = i * STRIDE, q = n.par, qd = (n.x & 1) + (n.y & 1) * 2; a[o] = n.center[0] - p[0]; a[o + 1] = n.center[1] - p[1]; a[o + 2] = n.center[2] - p[2]; a[o + 3] = n.layer;
     if (q && q.layer >= 0) { a[o + 4] = q.center[0] - p[0]; a[o + 5] = q.center[1] - p[1]; a[o + 6] = q.center[2] - p[2]; a[o + 7] = q.layer; } else a[o + 7] = -1;
     a[o + 8] = n.u0; a[o + 9] = n.v0; a[o + 10] = n.du; a[o + 11] = n.f + qd * 8; a[o + 12] = n.w[0]; a[o + 13] = n.w[1]; a[o + 14] = n.w[2]; a[o + 15] = n.w[3];
-    const e = q ? this.K * q.size : 1e12, s = e * .84; a[o + 16] = s; a[o + 17] = 1 / (e * .985 - s); a[o + 18] = Math.max(0, 1 - (this.now - n.shown) / .45); a[o + 19] = Math.min(4000, n.size * .03 + 1);
+    const e = q ? this.K * q.size : 1e12, s = e * .86; a[o + 16] = s; a[o + 17] = 1 / (e * .985 - s); a[o + 18] = Math.max(0, 1 - (this.now - n.shown) / .45); a[o + 19] = Math.min(4000, n.size * .03 + 1);
     // 贴图层：自己没有就用最近的有贴图的祖先
     const ov = (m: Node | undefined, k: number) => { let s = 1, x = 0, y = 0, c: Node | undefined = n; while (c && c !== m) { s *= .5; x = x * .5 + (c.x & 1) * .5; y = y * .5 + (c.y & 1) * .5; c = c.par; } while (c && c.ov < 0) { s *= .5; x = x * .5 + (c.x & 1) * .5; y = y * .5 + (c.y & 1) * .5; c = c.par; } a[k] = c ? c.ov : -1; a[k + 1] = s; a[k + 2] = x; a[k + 3] = y; }; if (this.ov) { ov(n, o + 20); ov(q ?? n, o + 24); } else a[o + 20] = a[o + 24] = -1;
   }

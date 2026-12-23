@@ -60,6 +60,8 @@ const int SL[17]=int[17](-1,0,1,2,3,3,9,4,8,5,7,7,11,12,13,10,4);
 vec4 rel1(vec2 p,vec2 m,float e){float P=exp2(e);return P>4096.?textureGrad(tRel,m/P,dFdx(m)/P,dFdy(m)/P):textureGrad(tRel,p/P,dFdx(p)/P,dFdy(p)/P);}
 vec4 relief(vec2 p,vec2 m,float fp){float e=clamp(log2(fp*700.),1.,21.),i=floor(e),f=e-i;return mix(rel1(p,m,i),rel1(p,m,i+1.),smoothstep(.15,.85,f));}
 vec4 nz(vec2 p,float period){return texture(tN,p/period);}
+// 旋转 26.6° 的两层叠加：整数系数保证仍按坐标周期连续，重复周期变成两层的公倍数，看不出点阵
+vec4 nr(vec2 p,float period){return .5+(texture(tN,vec2(p.x+2.*p.y,2.*p.x-p.y)/(period*2.))-.5)*.72+(texture(tN,vec2(3.*p.x-p.y,p.x+3.*p.y)/(period*8.)).yxwz-.5)*.72;}
 vec3 gAlb;vec3 gNrm;float gRgh,gAO,gHgt;
 // 取一种材质，累加到结果。k 是低频噪声，用来在两组随机偏移之间切换，去掉重复图案；第二个大尺度让中距离也有纹理
 void addMat(int id,float w,vec3 tint,vec2 p,float k,vec2 dx,vec2 dy,float fp){
@@ -74,9 +76,9 @@ void main(){
  vec3 nl=vec3(a.xy,sqrt(max(.02,1.-dot(a.xy,a.xy))));float ridge=a.z,dep=a.w;
  vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float fp=max(length(dx),length(dy)),fpm=max(1e-3,sqrt(abs(dx.x*dy.y-dx.y*dy.x)));
  // 多尺度噪声：周期都能整除坐标周期，跨地块连续
- vec4 n0=nz(m,131072.),n1=nz(m,16384.),n2=nz(m,2048.),n3=nz(p,256.);
+ vec4 n0=nr(m,131072.),n1=nr(m,16384.),n2=nr(m,2048.),n3=nr(p,256.);
  LL l=llOf(up,dFdx(up),dFdy(up));vec2 wob=((n1.xy-.5)*2600.+(n2.xy-.5)*500.)/RE;l.p+=wob*vec2(1./max(.05,cos(l.p.y)),1.);
- vec3 base=llTex(tCLo,tCHi,l).rgb*1.35;float hMap=llTex(tHLo,tHHi,l).r*uHS;
+ vec3 base=llTex(tCLo,tCHi,l).rgb;base*=1.75/(1.+1.55*lum(base));float hMap=llTex(tHLo,tHHi,l).r*uHS;
  float far=smoothstep(350.,1600.,fp);
  float slope=1.-nl.z,h=vH,L=lum(base),sum=base.r+base.g+base.b+1e-4,gr=(base.g-.5*(base.r+base.b))/sum;
  // 从底图颜色读出植被、森林、雪
