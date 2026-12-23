@@ -4,7 +4,7 @@ import { h } from '../../ui/dom.ts';
 import { TAGS } from './energy.ts';
 import { SITE } from './plan.ts';
 
-const CSS = `.rift{right:92px;top:72px;width:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;background:none}.rift[hidden]{display:none}.rift button{height:34px;padding:0 2px;font:400 14px/34px inherit;font-family:inherit;color:var(--dim);text-shadow:0 0 3px rgba(8,9,10,.8),0 0 8px rgba(8,9,10,.6)}.rift button:hover,.rift button.on{color:var(--fg)}.rift button.on{box-shadow:inset 0 -2px 0 var(--sig)}.rift p{margin:6px 0 0;max-width:260px;font-size:12.5px;text-align:right;color:var(--dim);text-shadow:0 0 3px rgba(8,9,10,.8)}
+const CSS = `.rift{right:92px;top:72px;width:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;background:none}.rift[hidden]{display:none}.rift button{height:34px;padding:0 2px;font:400 14px/34px inherit;font-family:inherit;color:var(--fg);opacity:.86;text-shadow:0 0 2px rgba(8,9,10,.95),0 0 9px rgba(8,9,10,.85)}.rift button:hover,.rift button.on{color:var(--fg);opacity:1}.rift button.on{box-shadow:inset 0 -2px 0 var(--sig)}.rift p{margin:6px 0 0;max-width:260px;font-size:12.5px;text-align:right;color:var(--fg);text-shadow:0 0 2px rgba(8,9,10,.95),0 0 9px rgba(8,9,10,.85)}
 .rtag{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font-size:14px;font-weight:500;color:var(--fg);text-shadow:0 0 3px rgba(8,9,10,.8),0 0 8px rgba(8,9,10,.6);will-change:transform}`;
 export class Panel {
   readonly el: HTMLElement; private store: HTMLButtonElement; private shield: HTMLButtonElement; private note = h('p', null, ''); private tags: HTMLElement[] = []; private state = '';
