@@ -2,5 +2,8 @@
 import type { Place } from '../../kit.ts';
 import { bases } from './base.ts';
 import { camps } from './camp.ts';
+import { rails } from './lines.ts';
+import { outers } from './outer.ts';
+import { stations } from './station.ts';
 import { towns } from './town.ts';
-export const places: Place[] = [...camps, ...bases, ...towns];
+export const places: Place[] = [...camps, ...bases, ...towns, ...stations, ...rails, ...outers];

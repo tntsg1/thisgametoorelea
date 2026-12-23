@@ -3,10 +3,10 @@
 import { Z, type Site, type SiteDef } from '../../site.ts';
 import { sdPoly } from '../../poly.ts';
 import { places } from './places.ts';
-import { AIR, BASE, BOX, CITY, FENCE, LINES, LOBES, POND, POW, SITE, creekAt, hwyAt, riverAt, weightAt } from './plan.ts';
+import { AIR, BASE, BOX, CITY, FENCE, LINES, LOBES, POND, POW, SITE, STONE, creekAt, hwyAt, riverAt, weightAt } from './plan.ts';
 import { CHANGES, ground, patch, plain } from './terrain.ts';
 
-const spots: [string, (x: number, z: number) => number][] = [['town', (x, z) => sdPoly(CITY, x, z)], ['camp', (x, z) => sdPoly(FENCE, x, z)], ['base', (x, z) => Math.hypot(x - BASE.x, z - BASE.z) - BASE.r - 90], ['air', (x, z) => Math.max(Math.abs(x - AIR.x) - AIR.L - 60, Math.abs(z - AIR.z) - 150)], ['pow', (x, z) => Math.hypot(x - POW.x, z - POW.z) - 210], ...LOBES.map((l): [string, (x: number, z: number) => number] => [l.id, (x, z) => Math.hypot(x - l.x, z - l.z) - l.r])];
+const spots: [string, (x: number, z: number) => number][] = [['town', (x, z) => sdPoly(CITY, x, z)], ['camp', (x, z) => sdPoly(FENCE, x, z)], ['base', (x, z) => Math.hypot(x - BASE.x, z - BASE.z) - BASE.r - 90], ['air', (x, z) => Math.max(Math.abs(x - AIR.x) - AIR.L - 60, Math.abs(z - AIR.z) - 150)], ['pow', (x, z) => Math.hypot(x - POW.x, z - POW.z) - 210], ['stone', (x, z) => Math.hypot(x - STONE[0], z - STONE[1]) - 34], ['shore', (x, z) => Math.hypot(x + 6625, z + 6880) - 62], ...LOBES.map((l): [string, (x: number, z: number) => number] => [l.id, (x, z) => Math.hypot(x - l.x, z - l.z) - l.r])];
 const place = (x: number, z: number, m: number) => spots.find(([, f]) => f(x, z) < m)?.[0];
 const open = (): Site => ({
   center: [-8150, -2400], weight: weightAt, ground, plain, river: (x, z) => Math.min(riverAt(x, z)?.d ?? 1e4, x < -9780 && x > -10100 && z < -2780 && z > -2920 && hwyAt(x, z) < 60 ? Math.abs(x + 9945) - 118 : 1e4), creek: (x, z) => creekAt(x, z)?.d ?? 1e4, lake: (x, z) => Math.hypot(x - POND.x, z - POND.z) - POND.r + 60,

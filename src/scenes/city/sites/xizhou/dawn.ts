@@ -86,7 +86,7 @@ export function court(e: Era, l: Lot, U: number[][], fronts2: [number, number, n
   M0.put(S); for (const [id, q] of cells) { const [i, j] = id.split(',').map(Number), s = (i + .5) * 40, t = (j + .5) * 40, v = Float32Array.from(q); for (let k = 0; k < v.length; k += 6) { v[k + 1] -= s; v[k + 2] -= t; } plant(S, s, t, v); }
 }
 /** 单独一个函数：放在 court 里面，每个构件都会拖着整张登记表不放 */
-const plant = (S: Site, s: number, t: number, v: Float32Array) => S.put(s, t, 0, 30, 1, p => { for (let k = 0; k < v.length; k += 6) if (v[k] === 0 || v[k] === 4 || p.lod > 1) thing(p.at(v[k + 1], v[k + 2], v[k + 3]), v[k], v[k + 4], v[k + 5]); });
+const plant = (S: Site, s: number, t: number, v: Float32Array) => S.put(s, t, 0, 30, 1, p => { for (let k = 0; k < v.length; k += 6) if (v[k] === 0 || v[k] === 4 || p.lod > 1.6 || p.lod > 1 && k % 18 === 0) thing(p.at(v[k + 1], v[k + 2], v[k + 3]), v[k], v[k + 4], v[k + 5]); });
 /** 院子里的一件东西：树、灌木、板车、卡车、车棚、晾衣绳、花坛、长椅、箱子、人 */
 function thing(p: Pen, kind: number, h: number, seed: number) {
   if (kind === 0) { tree(p.m, p.lf, p.x, p.y, p.z, h, rng(seed), p.lod); return; } if (kind === 1 || kind === 6) { if (kind === 6) { const m = p.f(), b = Math.min(h, 2); m.mat('plain', 'concrete_worn', HUE.conc, { wear: .5 }); for (const q of [-1, 1]) { m.box(0, -.3, q * b, h + .15, .42, .15); m.box(q * h, -.3, 0, .15, .42, b); } m.mat('plain', 'dirt', MC.soil); m.box(0, 0, 0, h, .33, b); } if (p.lf) { const r = rng(seed), n = p.lod > 2 ? 7 : 4; for (let i = 0; i < n; i++) { const a = r() * 6.283, q = p.w(Math.cos(a) * r() * h * .8, Math.sin(a) * r() * Math.min(h, 2) * .8); shrub(p.lf, q[0], p.gy(q[0], q[1]) + (kind === 6 ? .3 : 0), q[1], .45 + r() * .5, r, i % 2 < 1); } } return; }

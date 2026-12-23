@@ -26,6 +26,7 @@ const batch = (x: number, z: number, k: number, n: number, off: number) => Math.
 const local = (l: Lot) => { const g = ang(l), c = Math.cos(g), d = Math.sin(g); return (x: number, z: number): P => [(x - l.c[0]) * c + (z - l.c[1]) * d, (z - l.c[1]) * c - (x - l.c[0]) * d]; };
 /** 几种尺寸和两个朝向里，挑盖得最满的一种 */
 /** 木箱、铁管、油桶：250 米以内才画 */ const heaps = (S: Site, ...a: [number, number, number, number, number, number?]) => slim(S.e, () => stacks(S, ...a), 3);
+/** 工地：脚手架和砌了一半的墙 250 米以内才画 */ const site = (...a: Parameters<typeof works>) => slim(a[0], () => works(...a));
 /** 院子里的地面线远处不画 */ const yards = (...a: Parameters<typeof court>) => { const e = a[0], n = e.items.length; court(...a); for (let i = n; i < e.items.length; i++) { const q = e.items[i]; q.small = true; if (!q.min) q.min = 2; } };
 /** 人：中景以外按小件画 */ const folk = (S: Site, g: Parameters<typeof people>[1], seed: number) => slim(S.e, () => people(S, g, seed));
 type Fit = { l: Lot; a: number; b: number; gs: number; gt: number };
@@ -104,7 +105,7 @@ function guard(e: Era, l: Lot) { const o = room(l), S = new Site(e, o.c, ang(l))
 
 const R0 = (l: Lot) => ((l.seed * 5923) % 997) / 997;
 function town(ch: number, e: Era) {
-  if (ch < C.works) return; const { lots, cuts } = net(), stage = STAGES.filter(c => c <= ch).length - 1, R = grown(ch), born = (l: Lot) => STAGES.findIndex(c => l.ord < grown(c)), camp = ch < C.west, spots = spotOf(); /* 老营地还在的时候，栅栏里面归营地 */ const free = (l: Lot) => Math.hypot(l.c[0] - POW.x, l.c[1] - POW.z) > 205 && !(camp && sdPoly(FENCE, l.c[0], l.c[1]) < 26) && !(ch < 986 && ch >= 0 && l.c[0] < -9500 && l.c[1] > -1560 && l.c[1] < -1110);
+  if (ch < C.works) return; const { lots, cuts } = net(), stage = STAGES.filter(c => c <= ch).length - 1, R = grown(ch), born = (l: Lot) => STAGES.findIndex(c => l.ord < grown(c)), camp = ch < C.west, spots = spotOf(); /* 老营地还在的时候，栅栏里面归营地 */ const free = (l: Lot) => (!camp || Math.hypot(l.c[0] - POW.x, l.c[1] - POW.z) > 205) && !(camp && sdPoly(FENCE, l.c[0], l.c[1]) < 26) && !(ch < 986 && ch >= 0 && l.c[0] < -9500 && l.c[1] > -1560 && l.c[1] < -1110);
   const on = lots.filter(l => l.ord < R && free(l) && (!spots.has(l) || ch >= C.west || ch >= spots.get(l)![1])), ids = new Set(on.map(l => l.seed)); void ids; const dirt = ch < C.rail;
   // 街道：住到哪儿修到哪儿
   const ave = (() => { const q = AVE.filter(p => ordAt(p[0], p[1]) < R + 60 && !(ch < C.rail && p[1] > -3000)); return q.length > 1 ? q : AVE.slice(8, 12); })(), more: [P[], number][] = [[ave, dirt ? 4 : 7.5], [HWY, 5.4], [NAN, 6.5]], roads = join(reach(cuts, on), more), hwOf = (c: { hw: number }) => dirt ? Math.min(3, c.hw * .7) : Math.min(c.hw, 6.5);
@@ -118,10 +119,10 @@ function town(ch: number, e: Era) {
 
   const fr: Front[] = [], closed: Lot[] = []; for (const l of on) {
     const k = kindOf(l), age = stage - born(l), t = R0(l), sp = spots.get(l), B = busy(l.c[0], l.c[1]);
-    if (camp) { closed.push(l); if (sp) { if (sp[0] === 'box') boxField(e, l); else if (sp[0] === 'store') store3(e, l); else if (sp[0] === 'guard') guard(e, l); else if (ch >= 430 && l.c[0] < -7800) rowLot(e, l, 2, fr, false); else works(e, l, 4, 422); continue; } if (age && t < .3 && stage > 0) { rowLot(e, l, 2, fr, false); continue; } if (t < .12 && hwyAt(l.c[0], l.c[1]) < 200) { yardLot(e, l, .4); continue; } if (t < .4) cabins(e, l, t < .2 ? 2 : 1); else huts(e, l, stage ? .55 : .2, stage); continue; }
-    if (ch < C.rail) { if (!age) { closed.push(l); if (t < .2) works(e, l, 4, 457); else if (t < .45) cabins(e, l, 2); else huts(e, l, .65, 4); continue; } if (k === 'row' || k === 'flat') { if (age < 2 && t < .3) { closed.push(l); cabins(e, l, 2); continue; } rowLot(e, l, 2, fr, true); continue; } }
+    if (camp) { closed.push(l); if (sp) { if (sp[0] === 'box') boxField(e, l); else if (sp[0] === 'store') store3(e, l); else if (sp[0] === 'guard') guard(e, l); else if (ch >= 430 && l.c[0] < -7800) rowLot(e, l, 2, fr, false); else site(e, l, 4, 422); continue; } if (age && t < .3 && stage > 0) { rowLot(e, l, 2, fr, false); continue; } if (t < .12 && hwyAt(l.c[0], l.c[1]) < 200) { yardLot(e, l, .4); continue; } if (t < .4) cabins(e, l, t < .2 ? 2 : 1); else huts(e, l, stage ? .55 : .2, stage); continue; }
+    if (ch < C.rail) { if (!age) { closed.push(l); if (t < .2) site(e, l, 4, 457); else if (t < .45) cabins(e, l, 2); else huts(e, l, .65, 4); continue; } if (k === 'row' || k === 'flat') { if (age < 2 && t < .3) { closed.push(l); cabins(e, l, 2); continue; } rowLot(e, l, 2, fr, true); continue; } }
     // 刚划进来的地：一部分在盖，一部分还是板房和棚屋；城长大一圈，它们就换成楼
-    if (!age && ch < C.hub && (k === 'row' || k === 'flat')) { if (t < .17) { closed.push(l); works(e, l, k === 'flat' ? 6 : 4, stage); continue; } if (t < (ch < C.more ? .42 : .3)) { closed.push(l); if (t < .3) cabins(e, l, 2 + l.seed % 2); else huts(e, l, .8, stage); continue; } }
+    if (!age && ch < C.hub && (k === 'row' || k === 'flat')) { if (t < .17) { closed.push(l); site(e, l, k === 'flat' ? 6 : 4, stage); continue; } if (t < (ch < C.more ? .42 : .3)) { closed.push(l); if (t < .3) cabins(e, l, 2 + l.seed % 2); else huts(e, l, .8, stage); continue; } }
     if (k === 'park') parkLot(e, l); else if (k === 'civic') civicLot(e, l, ch, fr); else if (k === 'grain') wareLot(e, l, true, B); else if (k === 'ware') wareLot(e, l, false, B); else if (k === 'yard') yardLot(e, l, B); else if (k === 'works') millLot(e, l, B);
     else if (k === 'flat') flatLot(e, l, ch >= C.million ? 6 : ch >= C.boom ? 4 : 3, ch >= C.million ? 11 : ch >= C.boom ? 6 : 5, fr); else rowLot(e, l, ch >= C.million ? 4 : 3, fr, B > .5);
   }

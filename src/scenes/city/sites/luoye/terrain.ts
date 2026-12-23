@@ -4,7 +4,7 @@ import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { inside, sdPoly } from '../../poly.ts';
 import { wn } from '../../site.ts';
 import { LOBE, dem } from './dem.ts';
-import { ANCHORS, BASE, BOX, CITY, FENCE, HWY, LOBES, POND, SITE, STAGES, STONE, T, YARD, creekAt, grown, hwyAt, onDeck, ordAt, railAt, riverAt, un, yardY } from './plan.ts';
+import { AIR, ANCHORS, BASE, BOX, CITY, FENCE, HWY, LOBES, POND, POW, SITE, STAGES, STONE, T, YARD, creekAt, grown, hwyAt, onDeck, ordAt, railAt, riverAt, un, yardY } from './plan.ts';
 
 /** 真实高程。几处小块用细一些的表，边上接回大表 */
 export function base(x: number, z: number): number {
@@ -49,10 +49,18 @@ export function paint(x: number, z: number, ch: number, g: Ground, h: number): v
   if (ch >= T.camp && ch < T.west) { const c = camp(x, z); if (c < 90) { const k = 1 - smooth(-10, 70, c + 18 * n2); g.veg = mix(g.veg, .03, k); g.surf = Surf.Dirt; g.surfW = clamp(k * (.5 + .34 * wn(x, z, 46, 47))); } }
   if (ch >= T.works) { const e = cityAt(x, z, ch); if (e < 160) { const k = 1 - smooth(-30, 110, e + 24 * n2); g.veg = mix(g.veg, .04, k); if (ch < T.rail) { g.surf = Surf.Dirt; g.surfW = clamp(Math.max(g.surfW, k * (.5 + .36 * wn(x, z, 52, 48)))); } else { g.surf = Surf.Auto; g.surfW = 0; } } }
 }
+/** 城外几处开出来的空地：机场、战俘营、城西停篷车的地方、北边水面的岸上。树和高草清掉 */
+function cleared(x: number, z: number, ch: number, g: Ground): void {
+  const cut = (d: number, veg: number, surf: number, w: number) => { const k = 1 - smooth(0, 34, d + 12 * wn(x, z, 60, 51)); if (k <= 0) return; g.veg = mix(g.veg, veg, k); if (w) { g.surf = surf; g.surfW = clamp(k * (w + .3 * wn(x, z, 38, 52))); } };
+  if (ch >= T.air && ch < T.hub) { const [s, t] = airAt(x, z); if (Math.abs(s) < AIR.L + 130 && Math.abs(t + 50) < 220) cut(Math.max(Math.abs(s) - AIR.L - 60, t - 60, -t - 165), .07, Surf.DryGrass, .4); }
+  if (ch >= T.name && ch < T.west) { const dx = x - POW.x, dz = z - POW.z, c = Math.cos(POW.a), q = Math.sin(POW.a); cut(Math.max(Math.abs(dx * c + dz * q) - POW.w - 28, Math.abs(dz * c - dx * q) - POW.d - 28), .04, Surf.Dirt, .4); }
+  if (ch >= T.works && ch < T.west) cut(Math.hypot(x + 8250, z + 3450) - 78, .04, Surf.Dirt, .55); if (ch >= T.trade) cut(Math.hypot(x + 6632, z + 6886) - 58, .08, Surf.Dirt, .3);
+}
+const airAt = (x: number, z: number): [number, number] => { const c = Math.cos(AIR.a), q = Math.sin(AIR.a), dx = x - AIR.x, dz = z - AIR.z; return [dx * c + dz * q, dz * c - dx * q]; };
 /** 一点的地面。ch 决定有没有铁路和踩出来的泥地 */
 export function at(x: number, z: number, ch: number, g: Ground): void {
-  let h = shape(x, z, ch >= T.rail); paint(x, z, ch, g, h); const rl = ch >= T.rail ? railAt(x, z) : undefined;
-  if (rl && rl.d < 16 && !rl.deck) { g.veg = 0; g.surf = Surf.Gravel; g.surfW = .8 * (1 - smooth(6, 16, rl.d)); } if (ch >= T.rail && inYard(x, z) < 6) { g.veg = 0; g.surf = Surf.Gravel; g.surfW = .55 + .2 * wn(x, z, 40, 49); }
+  let h = shape(x, z, ch >= T.rail); paint(x, z, ch, g, h); cleared(x, z, ch, g); if (ch >= T.air) { const [s, t] = airAt(x, z), d = Math.max(Math.abs(s) - AIR.L - 30, Math.abs(t) - AIR.W - 8); if (d < 14) h = mix(478.5, h, smooth(0, 14, d)); } /* 跑道要平：最多挖填 0.9 米 */ const rl = ch >= T.rail ? railAt(x, z) : undefined;
+  if (rl && rl.d < 24 && !rl.deck) { g.veg = 0; g.surf = Surf.Gravel; g.surfW = .8 * (1 - smooth(6, 20, rl.d)); } if (ch >= T.rail && inYard(x, z) < 6) { g.veg = 0; g.surf = Surf.Gravel; g.surfW = .55 + .2 * wn(x, z, 40, 49); }
   const hy = hwyAt(x, z); if (hy < 22) g.veg *= smooth(9, 22, hy);
   const r = riverAt(x, z), c = creekAt(x, z); if (r && r.d < 130) h = shore(h, r.d, r.lv, 30, Math.min(4, .5 - r.d / 6), g);
   if (c && c.d < 40) { const w = 7 + Math.max(0, h - c.lv - 1.5) * 1.5; const q = shore(h, c.d, c.lv, w, Math.min(.8, .25 - c.d / 5), g); h = r && r.d < 6 ? Math.min(h, q) : Math.min(q, Math.max(h, c.lv + .3)); if (r && r.d < 0) { g.water = r.lv; g.surf = Surf.Gravel; g.surfW = .9; } }
@@ -63,7 +71,7 @@ export function at(x: number, z: number, ch: number, g: Ground): void {
   g.h = h;
 }
 export const ground = (x: number, z: number, g: Ground): void => at(x, z, 630, g);
-export const CHANGES: number[] = [T.ship, T.camp, T.name, T.works, T.west, T.rail, ...STAGES].filter((c, i, a) => a.indexOf(c) === i).sort((a, b) => a - b);
+export const CHANGES: number[] = [T.ship, T.camp, T.name, T.works, T.air, T.west, T.rail, ...STAGES].filter((c, i, a) => a.indexOf(c) === i).sort((a, b) => a - b);
 const o: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
 /** 引擎按第 630 章的样子铺好以后，别的章在这里改 */
 export const patch = (weight: (x: number, z: number) => number): TerrainPatch => ({ id: 'scenes:luoye-chapters', siteKey: SITE, bounds: [...BOX], order: 1, changesAt: CHANGES, apply(x, z, ch, g) { if (CHANGES.filter(c => c <= ch).length === CHANGES.filter(c => c <= 630).length) return; const w = weight(x, z); if (w <= 0) return; at(x, z, ch, o); if (w >= 1) { Object.assign(g, o); return; } if (w > .5) { g.h = mix(g.h, o.h, w); g.veg = mix(g.veg, o.veg, w); g.surf = o.surf; g.surfW = o.surfW * w; } } });
