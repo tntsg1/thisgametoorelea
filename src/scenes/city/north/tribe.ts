@@ -9,6 +9,7 @@ import type { Mesh } from '../mesh.ts';
 
 import { C as MC, mx } from '../pal.ts';
 import { RoadCls } from '../plan.ts';
+import { yard } from '../out/ground.ts';
 import { inside, sdPoly, type P } from '../poly.ts';
 import { Occ, Site, T, board, booth, bricks, bushes, cabin, container, crate, digger, face, fence, fire, flag, hides, jig, lampPost, laundry, log, oil, poles, tent, trees, truck, walk, well, wheel, woodpile, type Era, type Pen } from './kit.ts';
 import { TRIBE_O, TRIBE0_O } from './polys.ts';
@@ -71,7 +72,7 @@ export function tribe(ch: number, e: Era) {
   // ───── 牧场 ─────
   S.area([[-268, -176], [-86, -190], [-70, -78], [-86, -20], [-262, -36]], mx(T.dirt, MC.sand, .15), .9);
   const pens: [P[], RGB, number][] = [[[[-478, -50], [-300, -20], [-272, 40], [-250, 330], [-420, 250]], T.grass, 62], [[[-240, 20], [-96, 0], [-80, 130], [-96, 396], [-226, 344]], jig(T.grass, 1.05), 62], [[[-66, 0], [90, 6], [120, 200], [96, 430], [18, 476], [-72, 420]], mx(T.grass, MC.straw, .2), 70], [[[140, 80], [300, 110], [390, 230], [280, 400], [132, 410]], T.grass, 50], [[[-500, -90], [-300, -80], [-286, -190], [-330, -410], [-396, -424]], mx(T.grass, MC.straw, .12), 48]];
-  pens.forEach(([q, c, n], i) => { if (!full && i > 0) return; S.area(q, c, .85); fence(S, [...q, q[0]], { h: 1.45, rails: 3, seed: i + 3, step: 2.8 }); const cx = q.reduce((s, p) => s + p[0], 0) / q.length, cz = q.reduce((s, p) => s + p[1], 0) / q.length; for (let k = 0; k < 14; k++) { const s = cx + (r() - .5) * 180, t = cz + (r() - .5) * 260; if (inside(q, s, t) && sdPoly(q, s, t) < -8) S.spot(s, t, 4 + r() * 9, r() < .4 ? T.dirt : jig(c, .86), .6, .4, k + i * 20); }
+  pens.forEach(([q, c, n], i) => { if (!full && i > 0) return; yard(S, q, c, .8, 9, i + 2); fence(S, [...q, q[0]], { h: 1.45, rails: 3, seed: i + 3, step: 2.8 }); const cx = q.reduce((s, p) => s + p[0], 0) / q.length, cz = q.reduce((s, p) => s + p[1], 0) / q.length; for (let k = 0; k < 14; k++) { const s = cx + (r() - .5) * 180, t = cz + (r() - .5) * 260; if (inside(q, s, t) && sdPoly(q, s, t) < -8) S.spot(s, t, 4 + r() * 9, r() < .4 ? T.dirt : jig(c, .86), .6, .4, k + i * 20); }
     S.spot(cx, cz, 9, T.mud, .85, .3, i); S.put(cx, cz, r(), 4, 2, p => { const m = p.f(); m.mat('plain', 'concrete_worn', T.conc, { wear: .8, green: .3 }); m.box(0, -.2, -.55, 3.2, .62, .09); m.box(0, -.2, .55, 3.2, .62, .09); for (const f of [-3.15, 3.15]) m.box(f, -.2, 0, .09, .62, .6); m.mat('curtain', 'concrete', mx(MC.vaultBlue, MC.graphite, .5)); m.box(0, .3, 0, 3.05, .5, .5); });
     // 牛三五成群
     let left = full ? n : 14; for (let g = 0; g < 400 && left > 0; g++) { const s = cx + (r() - .5) * 200, t = cz + (r() - .5) * 340, k = Math.min(left, 3 + Math.floor(r() * 7)); if (!inside(q, s, t) || sdPoly(q, s, t) > -11) continue; left -= k; const sd = i * 100 + g; S.put(s, t, r() * 6, 10, 2, p => { p.f(); const u = rng(sd * 13 + 1); for (let j = 0; j < k; j++) { const a = j * 2.4 + u(), d = j ? 2.4 + Math.sqrt(j) * 1.7 + u() * 1.6 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d; cow(p.m, p.lod, x, z, u() * 6.28, { two: !(big && i === 2), big: big && i === 2, pose: u() < .55 ? 1 : u() < .4 ? 2 : 0, seed: sd * 7 + j, y: p.h(x, z) }); } }); } });

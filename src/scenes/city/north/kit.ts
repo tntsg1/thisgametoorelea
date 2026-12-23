@@ -363,7 +363,7 @@ export function board(p: Pen, o: { w?: number; h?: number; y?: number; c?: RGB; 
 }
 /** 铁丝网卷 */
 export function razor(p: Pen, L: number, seed = 1, y = 0) {
-  const m = p.f(), n = Math.round(L / .5), k = p.lod > 2 ? 8 : 5; m.mat('metal', 'rust', mx(T.steel, rust, .3), { seed, wear: .8 }); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = j / k * 6.283, b = (j + 1) / k * 6.283, s = -L / 2 + (i + j / k) * .5, g = p.h(s, 0) + y + .36; m.bar([s, g + Math.sin(a) * .36, Math.cos(a) * .36], [s + .5 / k, g + Math.sin(b) * .36, Math.cos(b) * .36], .016); }
+  const m = p.f(), far = m.far, d = far ? 1.5 : .5, w = far ? .04 : .016, n = Math.round(L / d), k = p.lod > 2 ? 8 : far ? 4 : 5; m.mat('metal', 'rust', mx(T.steel, rust, .3), { seed, wear: .8 }); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = j / k * 6.283, b = (j + 1) / k * 6.283, s = -L / 2 + (i + j / k) * d, g = p.h(s, 0) + y + .36; m.bar([s, g + Math.sin(a) * .36, Math.cos(a) * .36], [s + d / k, g + Math.sin(b) * .36, Math.cos(b) * .36], w); }
 }
 /** 旗杆和旗，c2 是旗面中间的方块 */
 export function flag(p: Pen, h: number, c: RGB, c2?: RGB) {
