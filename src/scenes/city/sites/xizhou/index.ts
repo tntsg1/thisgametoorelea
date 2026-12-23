@@ -19,7 +19,7 @@ const open = (): Site => ({
   zone: zoneAt, wild: wildness, ruin: ruinAt, height: (_x, _z, _b, r) => 9 + 12 * r(),
   dense(x, z) { const k = dense(x, z); return k > .5 ? 1 : clamp((.25 + 1.5 * k) / 1.1) * smooth(0, .12, k); },
   sizes: { [Z.Urban]: [4.6e5, 2.5e4], [Z.Industry]: [5e5, 5.6e4], [Z.Estate]: [4.6e5, 4.4e4], [Z.OldRes]: [4.6e5, 2.2e4], [Z.Village]: [6e5, 2.6e4] },
-  under: blackLand, build, places, place: within(LOTS.map(q => [q.id, q.p])),
+  lit: () => true /* 灯只装在有人的地方：每章的楼、路、构件自己说明 */, under: blackLand, build, places, place: within(LOTS.map(q => [q.id, q.p])),
 });
 const at = new Set<number>([...patches.flatMap(p => p.changesAt ?? []), ...places.flatMap(p => p.changesAt), ...[...LINES, ...RAILS].flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined), T.dawn]);
 export const xizhou: SiteDef = { id: 'xizhou', siteKey: SITE, bounds: BOUNDS, top: 80, changesAt: [...at].sort((a, b) => a - b), patches, open };

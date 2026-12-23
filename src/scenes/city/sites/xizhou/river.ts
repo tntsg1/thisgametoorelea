@@ -3,6 +3,7 @@
 import type { P } from '../../poly.ts';
 import { site } from '../../../../shared/geo.ts';
 import { G, gnoise3 } from '../../../../shared/noise.ts';
+import { WARP_IN } from '../../../../shared/terrain.ts';
 
 export const SITE = 'xizhou:';
 /** 天水主河道：从西边平原折向北，穿过群山成峡谷，再回到原来的线上 */
@@ -15,7 +16,7 @@ const ease = (p: P[]) => { let q = p.map(e => [...e] as P); for (let k = 0; k < 
 const line = ease(TRIB), N = line.length - 1;
 /** 与引擎取河道时相同的扭曲（src/shared/terrain.ts 第 1 步），河弯才和引擎画的那一段接得上 */
 const F = site(SITE), V: [number, number, number] = [0, 0, 0], Q: [number, number, number] = [0, 0, 0];
-function warp(x: number, z: number) { F.dir(x, z, V); const R = 6371000, px = V[0] * R, py = V[1] * R, pz = V[2] * R; let wx = 0, wy = 0, wz = 0; for (let i = 0, wl = 5200, a = 520; i < 3; i++, wl *= .29, a *= .3) { const k = 1 / wl; gnoise3(px * k + 31.7, py * k + 11.3, pz * k - 7.9); wx += G.x * a; wy += G.y * a; wz += G.z * a; } V[0] = px + wx; V[1] = py + wy; V[2] = pz + wz; F.toLocal(V, Q); }
+function warp(x: number, z: number) { F.dir(x, z, V); const R = 6371000, px = V[0] * R, py = V[1] * R, pz = V[2] * R; let wx = 0, wy = 0, wz = 0; for (let i = 0, wl = 5200, a = 520 * WARP_IN; i < 3; i++, wl *= .29, a *= .3) { const k = 1 / wl; gnoise3(px * k + 31.7, py * k + 11.3, pz * k - 7.9); wx += G.x * a; wy += G.y * a; wz += G.z * a; } V[0] = px + wx; V[1] = py + wy; V[2] = pz + wz; F.toLocal(V, Q); }
 export const TR = { d: 1e9, lv: 0, /** 沿河的进度 0–1 */ t: 0, /** 在北岸一侧 */ north: false };
 /** 到支流水边的距离（负数在水里），结果写进 TR。离得远时返回 false */
 export function trib(x: number, z: number): boolean {

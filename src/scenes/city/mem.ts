@@ -4,5 +4,11 @@ export const release = (a: ArrayBufferView): void => { (a.buffer as ArrayBuffer 
 let BIN: ArrayBufferView[] = [];
 /** 先记下，等这一块做完再还：正在做的这一块可能还拿着它 */
 export const discard = (...a: ArrayBufferView[]): void => { BIN.push(...a); };
+/** 过时的大件（一处场地别的章的布局）：隔这么多个任务还没人用就扔。翻时间线时不会每翻一章就多留一份 */
+const IDLE = 150, OLD = new Set<Kept>(); let tick = 0;
+export interface Kept { at: number; drop(): void }
+/** 标成过时；又用到了就 revive */
+export const retire = (k: Kept): void => { k.at = tick; OLD.add(k); };
+export const revive = (k: Kept): void => { OLD.delete(k); };
 /** 每个任务开头调用一次，归还上一个任务丢掉的 */
-export const sweep = (): void => { if (!BIN.length) return; for (const a of BIN) release(a); BIN = []; };
+export const sweep = (): void => { tick++; if (tick % 16 === 0) for (const k of OLD) if (tick - k.at > IDLE) { OLD.delete(k); k.drop(); } if (!BIN.length) return; for (const a of BIN) release(a); BIN = []; };
