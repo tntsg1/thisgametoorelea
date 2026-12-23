@@ -43,5 +43,37 @@
  {"type":"history","text":"打算把业务扩展到婆罗行省。","ch":761,"basis":"原文"}]},
 {"id":"ding1_feilibank","name":"菲力银行（一号定居点）","aliases":["菲力银行"],"kind":"building","parent":"ding1","region":"r06","first_ch":908,"last_ch":960,"in":[908,960],"facts":[
  {"type":"history","text":"第一家在一号定居点注册的投资银行，由菲力创办。","ch":908,"basis":"原文"},
- {"type":"function","text":"以第纳尔作抵押发放贷款，资金大多投进当地的房地产工程。","ch":908,"basis":"原文"}]}
+ {"type":"function","text":"以第纳尔作抵押发放贷款，资金大多投进当地的房地产工程。","ch":908,"basis":"原文"}]},
+{"id":"kating","name":"卡廷驿站","aliases":[],"kind":"town","parent":"ruigu","region":"r02","first_ch":373,"last_ch":382,"in":[373,374,375,376,377,378,382],"facts":[
+ {"type":"function","text":"瑞谷一带最大的聚居地，过路商队大多在这里歇脚。","ch":373,"basis":"原文"},
+ {"type":"appearance","text":"住的全是帐篷，六成以上属于外来商队；四周是木栅栏，北边有大门。","ch":373,"basis":"原文"},
+ {"type":"population","text":"常住一百多人，加上外来的有几百人。","ch":373,"basis":"原文"},
+ {"type":"history","text":"军团把居民全部赶走，带不走的东西烧掉，两口井也填死了。","ch":382,"basis":"原文"},
+ {"type":"location","text":"从这里往西北穿过十来公里树林，就到落叶营地旁边的山溪。","ch":383,"basis":"原文"}]},
+{"id":"luoye_marine","name":"航空陆战队驻地（钢铁之心号下方）","aliases":["飞艇驻地"],"kind":"facility","parent":"ruigu","region":"r02","first_ch":377,"last_ch":409,"in":[377,380,395,402,404,406,407,409],"facts":[
+ {"type":"location","text":"在飞艇正下方的树林里，和落叶营地隔着一片林子，相距约一公里。","ch":406,"basis":"原文"},
+ {"type":"appearance","text":"飞艇用四根粗锚链固定，中央有平台从艇腹放下来。","ch":377,"basis":"原文"},
+ {"type":"interior","text":"有帐篷、掩体、岗哨和两辆履带防空车，工事按三支千人队修建。","ch":377,"basis":"原文"},
+ {"type":"history","text":"决战时被火箭弹打成火海，联盟约十分钟占领。","ch":404,"basis":"原文"},
+ {"type":"history","text":"飞艇修好以后飞走，只剩空地和废弃工事。","ch":409,"basis":"原文"}]},
+{"id":"ruigu_mall","name":"瑞谷市五层商场","aliases":[],"kind":"building","parent":"ruigu","region":"r02","first_ch":399,"last_ch":399,"in":[399],"facts":[
+ {"type":"appearance","text":"五层，屋顶是钢骨架穹顶，爬满藤蔓，中间是很大的天井。","ch":399,"basis":"原文"},
+ {"type":"history","text":"九发 100 毫米炮弹打穿穹顶，天井塌成露天。","ch":399,"basis":"原文"}]},
+{"id":"ruigu_valley","name":"瑞谷市东部山谷","aliases":[],"kind":"mountain","parent":"ruigu","region":"r02","first_ch":377,"last_ch":383,"in":[377,378,379,380,381,383],"facts":[
+ {"type":"location","text":"在城东的森林里，离飞艇约二十公里。","ch":377,"basis":"原文"},
+ {"type":"appearance","text":"乱石多，树冠很密，几乎看不到飞艇。","ch":378,"basis":"原文"},
+ {"type":"history","text":"一枚 400 毫米云爆弹落在这里，留下大弹坑，山火烧了一夜。","ch":380,"basis":"原文"},
+ {"type":"interior","text":"五公里外的山里有风暴兵团的营地，山顶有一座带木牌的小坟。","ch":380,"basis":"原文"}]},
+{"id":"lab_town","name":"废弃研究所小镇","aliases":[],"kind":"facility","parent":"hegu","region":"r02","first_ch":389,"last_ch":390,"in":[389,390],"facts":[
+ {"type":"location","text":"在清泉市以东约七十公里，离它最近的大聚居地是垃圾城。","ch":390,"basis":"原文"},
+ {"type":"appearance","text":"混凝土路断成几截，两边是塌掉的房子；研究所有围墙，墙外立着一圈带血的木桩。","ch":390,"basis":"原文"},
+ {"type":"interior","text":"主楼至少三层，三楼是控制室，下面有地下室，院里有一座激光发射单元。","ch":390,"basis":"原文"}]},
+{"id":"beipo","name":"北坡工业区（TS市南郊）","aliases":[],"kind":"facility","parent":"ts_city","region":"r02","first_ch":217,"last_ch":230,"in":[217,230],"facts":[
+ {"type":"function","text":"黑蛇部的兵工厂，奴隶在这里炼铁、打铁、装配枪械。","ch":217,"basis":"原文"},
+ {"type":"appearance","text":"厂房残破，地上散着大块碎混凝土；熔炼厂房里吊着一只铁水炉。","ch":217,"basis":"原文"},
+ {"type":"population","text":"近千名奴隶在这里干活。","ch":217,"basis":"原文"}]},
+{"id":"huishouzhan","name":"拾荒营地“回收站”","aliases":["回收站"],"kind":"town","parent":"hegu","region":"r02","first_ch":438,"last_ch":439,"in":[438,439],"facts":[
+ {"type":"location","text":"在行省北境的旧战场旁边，周围是裸露的黄土平原。","ch":438,"basis":"原文"},
+ {"type":"function","text":"拾荒者把战场上挖出来的东西卖给行商，买家主要是布格拉人。","ch":438,"basis":"原文"},
+ {"type":"appearance","text":"外面看很破，里面很热闹，路两边是牵着双头牛的行商摆的摊。","ch":438,"basis":"原文"}]}
 ]

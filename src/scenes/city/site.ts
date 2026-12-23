@@ -74,7 +74,7 @@ export interface SiteDef {
   /** 最高的楼（米）：通用街坊里更高的楼会压到这个数以内；也决定多远还看得见天际线 */ top: number;
   /** 地面贴图会变样的章号：干道、铁路、手工场地用到的都要列 */ changesAt: number[];
   /** region 以外的地形改动：城外河谷、随章节出现的坑 */ patches?: TerrainPatch[];
-  /** 场景自己画远处的夜灯（布格拉有霓虹），引擎不再画一遍 */ ownLights?: boolean;
+  /** 场景自己画远处的光点（布格拉有霓虹），引擎不再画一遍；街道被路灯照亮的部分仍由引擎画 */ ownLights?: boolean;
   open(): Site;
 }
 

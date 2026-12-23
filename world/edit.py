@@ -145,7 +145,7 @@ def borders():
     sys.path.insert(0, W_); import layout as L
     lo, _ = load(os.path.join(OUT, 'height_lo.bin')); k = 15; big = Win(-180, 180, -90, 90, k); riv = Image.new('L', (big.w, big.h)); g = ImageDraw.Draw(riv)
     for r in json.load(open(os.path.join(W_, 'rivers.json'))): g.line([big.px(p) for p in r['pts']], fill=255, width=2)
-    riv = np.asarray(riv) > 0; done = {}
+    riv = np.asarray(riv) > 0; done = {tuple(sorted((tuple(e[0]), tuple(e[-1])))): [tuple(p) for p in e] for e in json.load(open(os.path.join(W_, 'borders.json')))} if 'keep' in sys.argv else {}; use = {tuple(sorted((a, b))) for poly in L.PROVINCES.values() for a, b in zip(poly, poly[1:] + poly[:1])}; done = {q: v for q, v in done.items() if q in use}  # borders keep：只重算改过端点的边
     for poly in L.PROVINCES.values():
         for a, b in zip(poly, poly[1:] + poly[:1]):
             key = tuple(sorted((a, b)))
