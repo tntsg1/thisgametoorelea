@@ -39,7 +39,7 @@ function gun(p: Pen, o: { dead: number; el?: number; seed: number }) {
   for (const f of [1, -1]) for (const e of [-1, 1]) face(m, [[.45 + f * .02, .75, e * .16], [.45 + f * .02, .75, e * 1.15], [.2 + f * .02, 1.95, e * .95], [.2 + f * .02, 2.05, e * .16]], [f, f * .2, 0]);
 }
 /** 折线战壕：两侧胸墙，中间发暗的沟底，木板撑壁 */
-function trench(S: Site, q: P[], seed: number, old: number) {
+export function trench(S: Site, q: P[], seed: number, old: number) {
   S.street(q, 2.1, RoadCls.Dirt); walk(q, 3, (s, t, a, i) => { S.spot(s, t, 1.25, mx(T.mud, T.char, .35), .95, .15, i + seed); S.put(s, t, a, 2, 1, p => { const m = p.f(), r = rng(seed * 31 + i); for (const e of [-1, 1]) { const h = (.5 + r() * .3) * (1 - old * .45), c = mx(T.dirt, T.grass, old * .7); m.mat('plain', 'dirt', jig(c, .9 + r() * .15), { seed: i, wear: 1, green: old * .5 }); m.loft([[-1.6, e * 1.9 - .8], [1.6, e * 1.9 - .8], [1.6, e * 1.9 + .8], [-1.6, e * 1.9 + .8]], [[-1.55, e * 1.8 - .25], [1.55, e * 1.8 - .25], [1.55, e * 1.8 + .25], [-1.55, e * 1.8 + .25]], -.2, h); m.cap([[-1.55, e * 1.8 - .25], [1.55, e * 1.8 - .25], [1.55, e * 1.8 + .25], [-1.55, e * 1.8 + .25]], h); if (p.lod > 2 && r() < .8 - old * .4) { m.mat('plain', 'bark', jig(T.old, .8), { seed: i, wear: 1 }); for (const y of [.05, .22, .39]) m.box(0, y * h * 2, e * 1.06, 1.5, y * h * 2 + .13, .035, { bottom: true }); } } if (p.lod > 2 && i % 2) { m.mat('plain', 'bark', T.old, { seed: i, wear: 1 }); for (let k = -2; k <= 2; k++) m.box(k * .55, .02, 0, .22, .07, .7, { bottom: true }); } }); });
 }
 /** 军团火炮阵地：打完以后炮被拖走或炸毁，壕沟慢慢长草 */
