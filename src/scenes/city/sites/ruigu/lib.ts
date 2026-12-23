@@ -4,7 +4,8 @@ import type { RGB } from '../../city.ts';
 import type { Mesh } from '../../mesh.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
-import { Occ, Pen, Site, crater, T, jig, rod, ruin, type Era } from '../../north/kit.ts';
+import { Occ, Pen, Site, crater, T, jig, rod, ruin, type Era, trees } from '../../north/kit.ts';
+export { trees };
 import { shrub, tree } from '../../roads.ts';
 import type { Layer } from '../../styles.ts';
 import { people as folk } from '../xizhou/folk.ts';
@@ -80,10 +81,10 @@ export function trolley(p: Pen, tip = false, seed = 1) {
 }
 /** 死爪：站起来近六米，墨绿色鳞片（384）。蜷着睡或者死了摊在地上，k 是大小。头朝 +s */
 export function claw(p: Pen, o: { k?: number; dead?: boolean; seed?: number; headless?: boolean } = {}) {
-  const m = p.f(), { k = 1, dead, seed = 1 } = o, near = p.lod > 2, n = near ? 9 : 5, V = (v: number[][]) => v.map(q => q.map(x => x * k)), G: RGB = jig(mx(MC.olive, MC.graphite, .5), .82), B: RGB = mx(G, MC.sand, .28), H: RGB = mx(MC.sand, MC.graphite, .45, .8), body = (c: RGB, pts: number[][], rad: number[], q = n) => { m.mat('plain', 'rock_mossy', c, { seed, wear: .5 }); m.limb(V(pts), rad.map(x => x * k), q, true); };
+  const m = p.f(), { k = 1, dead, seed = 1 } = o, near = p.lod > 2, n = near ? 9 : 4, /* 两百米外：每段隔一个点取一个，角和下颌不画 */ thin = <A>(v: A[]) => near ? v : v.filter((_, i) => i % 2 === 0 || i === v.length - 1), V = (v: number[][]) => v.map(q => q.map(x => x * k)), G: RGB = jig(mx(MC.olive, MC.graphite, .5), .82), B: RGB = mx(G, MC.sand, .28), H: RGB = mx(MC.sand, MC.graphite, .45, .8), body = (c: RGB, pts: number[][], rad: number[], q = n) => { m.mat('plain', 'rock_mossy', c, { seed, wear: .5 }); m.limb(V(thin(pts)), thin(rad).map(x => x * k), q, true); };
   const f = dead ? 1 : 0, sp = dead ? [[-1.9, .55, .1], [-1.1, .75, 0], [0, .85, 0], [1, .8, .1], [1.7, .62, .25], [2.3, .5, .4]] : [[-1.5, .7, .9], [-1.2, .95, .1], [-.3, 1.15, -.45], [.7, 1.05, -.35], [1.4, .8, .15], [1.7, .55, .85]]; body(G, sp, [.42, .68, .88, .86, .52, .34]);
   body(G, dead ? [[-1.7, .5, .1], [-2.8, .35, .3], [-3.9, .2, .9], [-4.7, .1, 1.7]] : [[-1.4, .6, .8], [-1.5, .4, 1.9], [-.5, .26, 2.7], [.8, .15, 2.8]], [.44, .3, .17, .04]);
-  if (!o.headless) { const h = dead ? [2.3, .5, .4] : [1.7, .5, .85], a = dead ? .25 : 1.9, c = Math.cos(a), s = Math.sin(a), at = (u: number, y: number, v = 0) => [h[0] + c * u - s * v, h[1] + y, h[2] + s * u + c * v]; body(G, [at(-.1, 0), at(.35, .05), at(.8, -.04), at(1.12, -.12)], [.34, .4, .28, .14]); body(B, [at(.3, -.24), at(.95, -.28)], [.24, .13]); for (const e of [-1, 1]) body(H, [at(.12, .22, e * .24), at(-.2, .55, e * .5), at(-.5, .62, e * .52), at(-.72, .92, e * .46)], [.12, .1, .07, .015], near ? 6 : 4); }
+  if (!o.headless) { const h = dead ? [2.3, .5, .4] : [1.7, .5, .85], a = dead ? .25 : 1.9, c = Math.cos(a), s = Math.sin(a), at = (u: number, y: number, v = 0) => [h[0] + c * u - s * v, h[1] + y, h[2] + s * u + c * v]; body(G, [at(-.1, 0), at(.35, .05), at(.8, -.04), at(1.12, -.12)], [.34, .4, .28, .14]); if (near) body(B, [at(.3, -.24), at(.95, -.28)], [.24, .13]); if (near) for (const e of [-1, 1]) body(H, [at(.12, .22, e * .24), at(-.2, .55, e * .5), at(-.5, .62, e * .52), at(-.72, .92, e * .46)], [.12, .1, .07, .015], near ? 6 : 4); }
   // 腿和爪
   for (const e of [-1, 1]) { const arm = dead ? [[1, .7, e * .7], [1.35 + e * .2, .4, e * 1.6], [2 - e * .3, .16, e * 2.2]] : [[.8, .8, e * .7 - .2], [1.6, .35, e * .9], [2.1, .2, e * .4 + .3]], leg = dead ? [[-1.2, .65, e * .6], [-1.4 - e * .3, .42, e * 1.6], [-2.4, .2, e * 1.9]] : [[-1, .8, e * .75], [-.1, .5, e * 1.35], [-.9, .2, e * 1.7]]; body(G, arm, [.34, .22, .16]); body(G, leg, [.48, .32, .17]); if (near) for (const [q, l] of [[arm, .75], [leg, .45]] as [number[][], number][]) { const z = q[2], y = q[1], a = Math.atan2(z[2] - y[2], z[0] - y[0]); for (const u of [-.4, 0, .4]) body(H, [z, [z[0] + Math.cos(a + u) * l * .6, z[1] + .06, z[2] + Math.sin(a + u) * l * .6], [z[0] + Math.cos(a + u) * l, .03, z[2] + Math.sin(a + u) * l]], [.08, .06, .01], 5); } }
   if (near) for (let i = 1; i < sp.length - 1; i++) { const q = sp[i]; m.mat('plain', 'rock_mossy', H, { seed: i, wear: .5 }); m.tube(q[0] * k, (q[1] + .6 - .2 * f) * k, q[2] * k, .12 * k, (q[1] + 1.05 - .25 * f) * k, .01, 5, false); }
@@ -134,12 +135,6 @@ export function bushes(S: Site, s: number, t: number, R: number, n: number, seed
     for (let j = 0; j < 4; j++) { const w = j * 2.1 + r(), e = j ? z * (.3 + r() * .25) : 0; leafy(p.lf, q[0] + Math.cos(w) * e, y + (j ? r() * z * .3 : z * .35), q[1] + Math.sin(w) * e, z * (.42 + r() * .16), r, 5); } } }); } // 近处一丛分成几小团，叶片才不会比巴掌大几倍
 /** 人群：近处用细的，两百多米外只有几个像素，换成两截方块 */
 export const people: typeof folk = (S, groups, seed) => folk(Object.create(S, { put: { value: (s: number, t: number, da: number, r: number, min: number, make: (p: Pen) => void) => S.put(s, t, da, r, min, p => { if (p.lod > 2) return make(p); const m = p.f(), k = Math.abs(Math.round(s * 13 + t * 7)) % 5; m.mat('plain', 'concrete', mx(MC.graphite, MC.soil, k * .2), { wear: .4 }); m.box(0, 0, 0, .15, .85, .13); m.mat('plain', 'concrete', [T.khaki, T.olive, T.bag, MC.graphite, T.plank][k], { wear: .4 }); m.box(0, .85, 0, .2, 1.7, .14); }) } }) as Site, groups, seed);
-/** 山里的大树：一根粗干分几枝，枝头是几十团小叶丛。城里的树模型放大到这么高，叶片会大得离谱，只给远处用 */
-export const trees = (S: Site, pts: [number, number, number][], seed = 1) => pts.forEach(([s, t, h], i) => S.put(s, t, 0, h * .5, 1, p => {
-  const r = rng(seed * 193 + i * 7 + 1); if (p.lod < 3 || !p.lf) return tree(p.m, p.lf, p.x, p.y, p.z, h, r, p.lod); const m = p.f(), k = h / 20, lean = (r() - .5) * 2 * k, y1 = h * (.34 + r() * .1), top = [lean, y1, lean * .4]; m.mat('plain', 'bark', mx(MC.soil, MC.graphite, .3 + r() * .3), { seed: i, wear: .9, green: .3 }); m.limb([[0, -.5, 0], [0, .5, 0], [lean * .5, y1 * .5, 0], top], [.95 * k, .62 * k, .46 * k, .4 * k], 10);
-  const B = 5 + (r() * 3 | 0), far = p.m.far; for (let b = 0; b < B; b++) { const w = b / B * 6.283 + r() * .7, up = b === 0 ? .92 : .5 + r() * .32, d = (b === 0 ? .06 : .2 + r() * .16) * h, e = [lean + Math.cos(w) * d, h * up, lean * .4 + Math.sin(w) * d]; m.mat('plain', 'bark', mx(MC.soil, MC.graphite, .4), { seed: b, wear: .9 }); m.limb([top, [mix(top[0], e[0], .55), mix(top[1], e[1], .42), mix(top[2], e[2], .55)], e], [.3 * k, .2 * k, .07 * k], 6);
-    const n = far ? 3 : h > 13 ? 12 : 8, R = h * (.13 + r() * .05); for (let j = 0; j < n; j++) { const a = r() * 6.283, y = (r() - .45) * 1.3, q = R * Math.sqrt(Math.max(.1, 1 - y * y * .6)) * (.45 + .6 * r()), c = p.w(e[0] + Math.cos(a) * q, e[2] + Math.sin(a) * q); leafy(p.lf, c[0], p.y + e[1] + y * R - R * .4, c[1], (far ? 2.2 : 1.3) * (.8 + r() * .5) * Math.sqrt(k), r); } }
-}));
 /** 战壕：隔十来米折一下，两侧是翻上来的土埂，沟壁有木板。old 是荒了一两年的样子：土埂塌矮，长满草，木板缺一截少一截 */
 export function ditch(S: Site, pts: P[], seed = 1, old = false) {
   const q: P[] = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 9)); for (let k = 1; k <= n; k++) { const e = k === n ? 0 : (k % 2 ? 1 : -1) * (.7 + 1.1 * Math.abs(noise2(k * 1.7, seed + i, 6))); q.push([mix(a[0], b[0], k / n) - (b[1] - a[1]) / L * e, mix(a[1], b[1], k / n) + (b[0] - a[0]) / L * e]); } }
@@ -164,9 +159,9 @@ const r2k = (i: number) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
 export function sod(S: Site, a: number, b: number, c: RGB, k: number, seed: number) {
   for (const [g, u] of [[2, .4], [-5, .5], [-13, .62]] as const) { const q: P[] = [], n = 40; for (let i = 0; i < n; i++) { const w = i / n * 6.28318, C = Math.cos(w), Z = Math.sin(w), l = Math.min((a + g) / Math.max(1e-6, Math.abs(C)), (b + g) / Math.max(1e-6, Math.abs(Z))), e = l * (.9 - .06 * Math.abs(C * Z) * 2) + 9 * noise2(C * 3.1 + seed, Z * 3.1 + g, 61); q.push([C * e, Z * e]); } S.area(q, c, k * u); }
 }
-/** 一小团叶子：和 roads.ts 的 shrub 一样是几张交叉的卡片，但贴图按尺寸平铺，叶片始终十几厘米大，走到跟前也不会变成一人高的叶子 */
+/** 一小团叶子：和 roads.ts 的 shrub 一样是几张交叉的卡片，但大一点的团子把贴图铺两遍，叶片不会跟着变大；再多铺就看得出重复了 */
 const HUES: RGB[] = [mx(MC.olive, MC.straw, .22, 1.02), mx(MC.olive, MC.straw, .1, .96), mx(MC.olive, MC.graphite, .14, .98), mx(MC.olive, MC.vaultBlue, .07, .95), mx(MC.olive, MC.rust, .07, 1), mx(MC.olive, MC.straw, .34, 1)];
 export function leafy(lf: Mesh, x: number, y: number, z: number, s: number, r: () => number, n = 6) {
-  const c = HUES[Math.floor(r() * HUES.length)], k = Math.max(1, Math.min(5, s * 2 / .62)); lf.frame(x, y, z); lf.mat('leaf', r() < .5 ? 'leaf_a' : 'leaf_b', c, { seed: r() * 255 | 0 });
+  const c = HUES[Math.floor(r() * HUES.length)], k = Math.max(1, Math.min(2, s * 2 / .8)); lf.frame(x, y, z); lf.mat('leaf', r() < .5 ? 'leaf_a' : 'leaf_b', c, { seed: r() * 255 | 0 });
   for (let i = 0; i < n; i++) { const px = (r() - .5) * s * 1.2, py = s * (.5 + r() * .5), pz = (r() - .5) * s * 1.2, a = r() * 6.283, t = (r() - .5) * 1.5 + .5, C = Math.cos(a), Z = Math.sin(a), ct = Math.cos(t), st = Math.sin(t), V = [-Z * st, ct, C * st], nx = r() - .5, nz = r() - .5, l = Math.hypot(nx, 1.15, nz), o = r(), q = (u: number, v: number, U: number, W: number) => lf.v(px + (C * u + V[0] * v) * s, py + V[1] * v * s, pz + (Z * u + V[2] * v) * s, nx / l, 1.15 / l, nz / l, U + o, W + o, .8), A = q(-1, -1, 0, k), B = q(1, -1, k, k), D = q(1, 1, k, 0), E = q(-1, 1, 0, 0); lf.tri(A, B, D); lf.tri(A, D, E); }
 }
