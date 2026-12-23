@@ -78,11 +78,11 @@ function stubs(ink = false) {
 async function work() {
   const { setFlagsFromString } = await import('node:v8'), { runInNewContext } = await import('node:vm'); setFlagsFromString('--expose-gc'); const gc = runInNewContext('gc'); stubs(workerData.hash); const L = await import(pathToFileURL(join(OUT, 'lib.mjs')).href), T = { ...L.tasks, ...L.cityTasks };
   const mem = () => { gc(); gc(); const m = process.memoryUsage(); return [m.heapUsed, m.arrayBuffers]; }, fnv = bs => { let h = 2166136261; for (const b of bs) { const u = new Uint8Array(b), w = new Uint32Array(b.byteLength % 4 ? u.slice(0, b.byteLength & ~3).buffer : b); for (let i = 0; i < w.length; i++) h = Math.imul(h ^ w[i], 16777619); h = Math.imul(h ^ b.byteLength, 16777619); } return (h >>> 0).toString(36); };
-  // --alloc：按函数统计分配了多少（含已经回收的），线程收工时打印前 25 名
-  let prof; const alloc = process.argv.some(a => a === '--alloc'); if (alloc) { const { Session } = await import('node:inspector/promises'); prof = new Session(); prof.connect(); }
+  // --alloc：按函数统计分配了多少（含已经回收的），线程收工时打印前 25 名。--alloc=old 只算活过小回收、要等完整回收才归还的，峰值多半是它们撑起来的
+  let prof; const alloc = arg('alloc'); if (alloc) { const { Session } = await import('node:inspector/promises'); prof = new Session(); prof.connect(); }
   parentPort.on('message', async m => {
     try {
-      if (m.task === 'init') { await prof?.post('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); return parentPort.postMessage({}); }
+      if (m.task === 'init') { await prof?.post('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: alloc !== 'old' }); return parentPort.postMessage({}); }
       if (m.task === 'alloc') { const { profile } = await prof.post('HeapProfiler.stopSampling'), M = new Map(), line = f => `${f.functionName || '匿名'}:${f.lineNumber + 1}`, visit = (n, up) => { const k = line(n.callFrame) + ' ← ' + up; M.set(k, (M.get(k) ?? 0) + n.selfSize); for (const c of n.children) visit(c, line(n.callFrame)); }; visit(profile.head, ''); return parentPort.postMessage({ top: [...M].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${MB(v)}  ${k}`) }); } if (m.task === 'gc') return parentPort.postMessage({ mem: mem() });
       INK = 2166136261; const t0 = performance.now(), [r, tr = []] = await T[m.task](m.q), ms = performance.now() - t0, z = { ms, bytes: tr.reduce((s, b) => s + b.byteLength, 0), tris: ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3, boxes: r.box?.n ?? 0, sum: !workerData.hash ? undefined : m.task === 'scenes:chunk' ? fnv(tr) + '/' + r.n + '/' + [...r.at].sort((a, b) => a - b).join(',') : fnv(tr) + '/' + (INK >>> 0).toString(36) };
       parentPort.postMessage(z.sum !== undefined || workerData.slow ? { ...z, live: workerData.slow ? mem() : undefined } : z, tr);
