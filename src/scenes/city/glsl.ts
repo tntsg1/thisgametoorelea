@@ -56,7 +56,7 @@ vec4 T0,T1,T2,T3,T4;
 float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));return .5;}
 #define ST(i) texelFetch(uSty,ivec2(i,S),0)
 // 标线剩下的部分。路面不会熏黑，soot 这一路在路面上改记“标线磨掉了多少”
-#define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42-soot*.36)*(1.-.35*soot)
+#define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42*(1.-soot)-soot*.78)*(1.-.35*soot)
 // 发光面白天要看得见，夜里不能刺眼：强度随日光收放
 #define NG mix(.10,1.,uDay)
 #define LGRASS ${LY.grass}
