@@ -12,7 +12,7 @@ import { lotOf } from './plan.ts';
 import { attacker, chain, holed, ifv, mg, slabs, wing } from './wreck.ts';
 
 const open = (id: string, e: Era) => { const L = lotOf(id), S = new Site(e, [L.x, L.z], L.r), c = Math.cos(L.r), d = Math.sin(L.r); return { L, S, loc: (x: number, z: number): P => [(x - L.x) * c + (z - L.z) * d, (z - L.z) * c - (x - L.x) * d] }; };
-const PAVE: RGB = mx(MC.concrete, MC.graphite, .22, .86), YARD: RGB = mx(T.dirt, MC.concrete, .35);
+const PAVE: RGB = mx(MC.concrete, MC.graphite, .22, .86), YARD: RGB = mx(T.dirt, MC.concrete, .35), TURF: RGB = mx(mx(MC.olive, MC.straw, .3), T.dirt, .22, .9) /* 两百年没人管的院子：草为主，夹着露土和旧铺装 */;
 /** 坑里的积水 */
 const puddle = (S: Site, s: number, t: number, r: number, seed: number) => S.spot(s, t, r, mx(MC.graphite, MC.vaultBlue, .22, .62), .85, .2, seed, .7);
 /** 杂草和灌木：n 处，越靠边越密 */
@@ -51,13 +51,13 @@ function comms(ch: number, e: Era) {
 // ───────── 西南进城路口 ─────────
 function swgate(ch: number, e: Era) {
   const { S, loc } = open('swgate', e), war = ch >= 388, old = ch >= 414, occ = new Occ(), road: P[] = [[-4330, 2760], [-4152, 2592], [-4070, 2560], [-4010, 2480], [-3985, 2400]].map(v => loc(v[0], v[1])), off = (s: number, t: number) => toLine(road, s, t);
-  S.area([[-104, -89], [104, -89], [104, 89], [-104, 89]], YARD, .8); const w = -.785 - .1, tw = loc(-4112, 2534), a = road[1], in_ = (s: number, t: number) => Math.abs(s) > 96 || Math.abs(t) > 82; const alley: P[] = [[tw[0] - 19, tw[1] + 34], [tw[0] - 17, tw[1] + 4], [tw[0] - 6, tw[1] - 26], [tw[0] + 14, tw[1] - 62]];
+  sod(S, 104, 89, TURF, .8, 64); const w = -.785 - .1, tw = loc(-4112, 2534), a = road[1], in_ = (s: number, t: number) => Math.abs(s) > 96 || Math.abs(t) > 82; const alley: P[] = [[tw[0] - 19, tw[1] + 34], [tw[0] - 17, tw[1] + 4], [tw[0] - 6, tw[1] - 26], [tw[0] + 14, tw[1] - 62]];
   // 正对来路的高楼：窗口和楼顶架过机枪；左边一条小巷
   ruin(S, tw[0], tw[1], 13, 9.5, 9, 'office', 71, w + Math.PI / 2, { keep: 1, m: M.Box, soot: war ? .35 : .08, green: .35, wear: .95 }); occ.add(tw[0], tw[1], 13); S.put(tw[0], tw[1], w + Math.PI / 2, 16, 2, p => { const y = [14.4, 14.4, 22.2]; [[-8, 9.6, 0], [5, 9.6, 1], [-1, 9.6, 2]].forEach(([s, t, i]) => { const q = p.at(s, t, Math.PI / 2, true, y[i]); const m = q.f(); m.mat('plain', 'concrete_worn', jig(T.conc, .8), { wear: 1 }); m.box(.3, -.3, 0, .9, 0, 1.7, { bottom: true }); if (war) { sandbags(q, [[1, -1.5], [1, 1.5]], 4, i + 3); if (ch < 396) mg(q.at(.4, 0, 0, true, .1)); } }); });
   // 完整的混凝土墙，被打出三个大坑（388）。墙后是个大院
   const wa: P = [a[0] - 33, a[1] + 11], cw = Math.cos(w), sw = Math.sin(w); S.put(wa[0], wa[1], w, 27, 1, p => war ? holed(p, 52, 4.6, [[-15, 2, 2.3], [1.5, 1.7, 2.6], [17, 2.5, 2]], 9, { soot: old ? .35 : .8 }) : holed(p, 52, 4.6, [[90, 0, .1]], 9)); for (let i = -3; i <= 3; i++) occ.add(wa[0] + cw * i * 8, wa[1] + sw * i * 8, 4); for (const [s, t, A, B, fl, k, n, da] of [[-4, -24, 17, 8, 3, 'office', 75, 0], [-24, -20, 8, 6.6, 2, 'shop', 76, 1.57], [19, -21, 7, 6, 2, 'flat', 77, 1.6]] as const) { const x = wa[0] + cw * s - sw * t, z = wa[1] + sw * s + cw * t; ruin(S, x, z, A, B, fl, k, n, w + da, { green: .5, keep: n === 76 ? .6 : .95 }); for (const v of [-.6, 0, .6]) occ.add(x + Math.cos(w + da) * A * v, z + Math.sin(w + da) * A * v, B); }
   const near = (s: number, t: number) => Math.hypot(s - a[0], t - a[1]) < 46; rowsAlong(S, occ, road, 6, 88, { fl: [3, 6], skip: in_, look: (s, t, i) => war && near(s, t) && i % 2 ? { keep: .6 + (i % 3) * .1, soot: .6, wear: 1 } : {} }); rowsAlong(S, occ, alley, 1.6, 89, { fl: [2, 5], kinds: ['flat', 'shop', 'flat'], skip: in_ }); rowsAlong(S, occ, [[-100, 80], [100, 84]], 2, 90, { sides: [-1], fl: [2, 4], kinds: ['flat', 'house'], skip: in_ }); rowsAlong(S, occ, [[96, 84], [98, -84]], 2, 92, { sides: [1], fl: [2, 5], kinds: ['flat', 'shop'], skip: in_ }); rowsAlong(S, occ, [[-98, -80], [-40, -84]], 2, 93, { sides: [1], fl: [1, 3], kinds: ['house', 'flat'], skip: in_ });
-  overgrown(S, occ, 102, 87, 64, .55, (s, t) => Math.min(off(s, t) - 10, toLine(alley, s, t) - 2)); lane(S, road, 6); lane(S, alley, 1.7, 0);
+  overgrown(S, occ, 102, 87, 64, .74, (s, t) => Math.min(off(s, t) - 10, toLine(alley, s, t) - 2)); lane(S, road, 6); lane(S, alley, 1.7, 0);
   if (war) { for (const [s, t, R] of [[a[0] - 26, a[1] + 24, 3.6], [a[0] - 8, a[1] + 14, 2.8], [a[0] + 12, a[1] - 2, 3.2], [wa[0] + 4, wa[1] + 9, 4]]) { crater(S, s, t, R, s + 90 | 0, old ? .1 : .8); if (old) { puddle(S, s, t, R * .5, s + 91 | 0); bushes(S, s, t, R * .8, 12, s + 92 | 0, .85, .6); } } S.put(a[0] + 5, a[1] + 3, w + .7, 5, 1, p => ifv(p, { seed: 11, quad: true, turn: 1.1, wild: old ? 1 : 0 })); S.put(a[0] + 15, a[1] - 14, w + 1.57, 7, 1, p => sandbags(p, [[-5, .6], [-3, -.4], [4, -.6], [6, .3]], 4, 5)); S.put(a[0] - 20, a[1] + 3, w + .2, 5, 1, p => cheval(p, 5, 6)); }
   [[-16, 13, .8], [10, 6, 2.2], [-46, 45, -.7], [42, -22, 2.4], [-62, 60, .1], [66, -66, 1.1]].forEach(([s, t, k], i) => { const x = a[0] + s, z = a[1] + t; if (off(x, z) < 9) wreckCar(S, x, z, w + k * .3, i + 20); });
 }
@@ -88,11 +88,11 @@ function hq(ch: number, e: Era) {
 }
 // ───────── 攻击机残骸 ─────────
 function crash(ch: number, e: Era) {
-  const { S } = open('crash', e), r = rng(376), hit = ch >= 376, old = ch >= 414, occ = new Occ(); S.area([[-61, -45], [61, -45], [61, 45], [-61, 45]], YARD, .8);
+  const { S } = open('crash', e), r = rng(376), hit = ch >= 376, old = ch >= 414, occ = new Occ(); sod(S, 61, 45, TURF, .7, 70);
   // 围着院子的旧楼：正东那栋被机身犁开
   [[-44, -30, 13, 6.6, 4, 'flat', 0], [-10, -33, 15, 6.6, 5, 'flat', .02], [36, -32, 12, 7, 4, 'shop', -.03], [48, 6, 14, 6.6, 4, 'flat', 1.57], [-50, 16, 14, 6.4, 3, 'flat', 1.6], [-14, 36, 16, 6.2, 5, 'flat', .01], [30, 37, 11, 6, 2, 'shop', -.02]].forEach(([s, t, a, b, fl, k, da], i) => { const x = hit && i === 3, y = hit && (i === 6 || i === 2); ruin(S, s as number, t as number, a as number, b as number, fl as number, k as 'shop', 120 + i, da as number, x ? { keep: .38, soot: .85, wear: 1, m: M.Box } : y ? { keep: .75, soot: .6, wear: 1 } : { green: .3 + r() * .4 }); occ.add(s as number, t as number, Math.max(a as number, b as number)); });
   if (hit) { S.area([[-34, -4], [10, -5], [34, 0], [36, 12], [10, 9], [-32, 1]], mx(T.mud, MC.graphite, .4), old ? .5 : .85); S.put(22, 5, .1, 9, 1, p => attacker(p, 7, old ? 1 : 0)); occ.add(22, 5, 9); hole(S, 28, 6, 3.4, 77, old, .9); S.put(-9, 9, 1.1, 5, 1, p => wing(p, 6.4, 2.2, 1.4, .34, old ? .6 : .85, 3, { c: mx(MC.olive, MC.alloy, .35, .7), soot: .4, roll: .16, green: old ? .4 : 0 })); rubble(S, 40, 5, 5, 11, 2.6, 78, .1); for (let i = 0; i < 14; i++) { const s = -30 + r() * 62, t = (r() - .5) * 26; if (occ.free(s, t, 1)) S.put(s, t, r() * 6, 1.2, 2, p => { const m = p.f(); m.mat('plain', 'rust', mx(MC.olive, MC.alloy, .4, .7), { seed: i, wear: 1, soot: .5 }); m.bar([-.6 - r() * .5, .08, 0], [.6, .1 + r() * .5, r() - .5], .5 + r() * .5, .04); }); } }
-  if (ch < 380 || old) S.put(-20, 12, 0, 4, 2, p => laundryPost(p.f())); trees(S, [[-26, 4, 9], [2, -14, 11], [-32, -14, 8], [6, 22, 10]], 69); overgrown(S, occ, 59, 43, 70, .5);
+  if (ch < 380 || old) S.put(-20, 12, 0, 4, 2, p => laundryPost(p.f())); trees(S, [[-26, 4, 9], [2, -14, 11], [-32, -14, 8], [6, 22, 10]], 69); overgrown(S, occ, 59, 43, 70, .68);
 }
 const laundryPost = (m: { mat: (s: 'plain', l: 'rust', c: RGB, o?: object) => unknown; bar: (a: number[], b: number[], w: number) => unknown }) => { m.mat('plain', 'rust', T.rust, { wear: 1 }); for (const s of [-2.4, 2.4]) { m.bar([s, -.2, 0], [s, 2.1, 0], .07); m.bar([s, 2.1, -.7], [s, 2.1, .7], .06); } m.bar([-2.4, 2.1, 0], [2.4, 1.2, .6], .03); };
 
