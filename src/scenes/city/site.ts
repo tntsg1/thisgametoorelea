@@ -1,0 +1,90 @@
+// 场地接口：一座城市要交给城市引擎的全部东西。写法和最小例子见 docs/cloud/场地写法.md。
+// 这里的函数在主线程和 Worker 里都会执行，必须是坐标的纯函数：不碰 DOM、不碰 Three.js、不用 Math.random。
+import type { Ground, TerrainPatch } from '../../../contracts/world.ts';
+import { noise2 } from '../../shared/noise.ts';
+import type { Ctx } from './city.ts';
+import type { Pic, View } from './paper.ts';
+import type { Place } from './kit.ts';
+import { bbox, curve, distLine, inside, split, splitLoop, type Box, type P, type Poly } from './poly.ts';
+
+/** 道路等级。Exp 高架快速路，Art 主干道，St 街道，Lane 小路，Hwy 郊外公路，Dirt 土路，New 新修水泥路，Rail 铁路 */
+export const enum RoadCls { Exp = 0, Art, St, Lane, Hwy, Dirt, New, Rail }
+/** 用地。Crater、Place 不盖通用的楼；Blast 是被核爆推平的外圈；Core、Mega、Mega4 是巨楼区；Urban 普通城区；Industry 厂区；Estate 高层小区；OldRes 老居民区；Unfinished 烂尾楼；Village 村镇；Field 田；Wild 荒地 */
+export const enum Z { Water = 0, Crater, Blast, Core, Mega, Mega4, Urban, Industry, Estate, OldRes, Unfinished, Village, Field, Wild, Place }
+export const isBuilt = (z: Z) => z >= Z.Blast && z <= Z.Unfinished;
+/** 手工画的干道、铁路。hw 是半宽（米），ruin 是损毁程度 0–1（低于 .15 算有人维护：有路灯、电线杆，没有弃车），from、to 是出现和消失的章号。高架的 id 以 ring 开头时桥面离地 11.5 米，其余 18.5 米 */
+export interface Line { id: string; pts: P[]; hw: number; cls: RoadCls; closed?: boolean; from?: number; to?: number; ghost?: boolean; ruin?: number; /** 穿过手工场地时不断开（新修的路默认就不断） */ through?: boolean; /** 切分时两头不延长 */ raw?: boolean }
+/** 过几个控制点的平滑路线 */
+export const road = (id: string, pts: P[], hw: number, cls: RoadCls, o: Partial<Line> = {}): Line => ({ id, pts: curve(pts, o.closed ? 140 : 120, o.closed), hw, cls, ...o });
+
+export interface Site {
+  /** 市中心。默认的楼高、核爆倒伏方向按它算 */ center: P;
+
+  // ── 地面 ──
+  /** 这里的地面由谁说了算：1 完全按 ground()，楼和街道只放在等于 1 的地方；0 完全是真实地形。过渡带要宽一两公里以上，并用噪声让边界进退，否则看得出一圈边 */
+  weight(x: number, z: number): number;
+  /** weight 大于 0 的地方的地面。五个字段都要写：海拔 h、水面 water（没有水写 -Infinity）、草木密度 veg、材质 surf 和它的权重 surfW */
+  ground(x: number, z: number, g: Ground): void;
+  /** 不含河湖坑洼的地面海拔。桥面和高架按它走 */
+  plain(x: number, z: number): number;
+  /** 离岸多少米，水里是负数，不写就是没有。湖：路和楼都绕开；河：干道架桥过去，楼绕开；溪：小路让开，桥贴着地面 */
+  lake?(x: number, z: number): number; river?(x: number, z: number): number; creek?(x: number, z: number): number;
+
+  // ── 路网 ──
+  /** 切分从这个多边形开始，要把 weight 等于 1 的地方全包进去 */ region: P[];
+  /** 手工干道，城市的骨架。先后就是切分的先后 */ lines: Line[];
+  rail?: Line[];
+  /** 自己决定第一级怎么切；不写就按 lines 逐条切 */ split?(): Poly[];
+  /** 干道在这里断开（湖里、手工场地里本来就会断） */ cutLine?(l: Line, x: number, z: number): boolean;
+  /** 不许有通用的路和楼的地方。m 是外扩的米数 */ keepOut?(x: number, z: number, m: number): boolean;
+
+  // ── 分区 ──
+  zone(x: number, z: number): Z;
+  /** 建成密度 0–1，默认 1。城缘按它变矮变稀，再剩零星房子 */ dense?(x: number, z: number): number;
+  /** 草木吞没城区的程度 0–1，默认 .3 */ wild?(x: number, z: number): number;
+  /** 环带：0 最靠市中心，6 城外。巨楼区按它分高低；小于 6 的荒地长成树林。默认 6 */ belt?(x: number, z: number): number;
+  /** 楼高（米）。Urban 和三种巨楼区用，其余用地自己有合适的层数。默认 15–60 米 */ height?(x: number, z: number, belt: number, r: () => number): number;
+  /** 损毁程度 0–1，约 .3 是两百年没人管的样子。有人住、常年维修的区域写 0 */ ruin?(x: number, z: number, wild: number): number;
+  /** 菌毯覆盖程度 0–1，只有清泉市有 */ hive?(x: number, z: number): number;
+  /** 每种用地的目标面积（平方米）：[大街区, 街坊] */ sizes?: Partial<Record<Z, [number, number]>>;
+  /** 自己盖某些街坊：往 c.out 里加楼（add、fit、lots 等见 city.ts），盖了返回 true；返回 false 就交给通用生成器 */ build?(c: Ctx): boolean;
+  /** 田在这一章是没有、荒着还是有人种，默认荒着 */ farm?(x: number, z: number, ch: number): 'none' | 'idle' | 'crop';
+
+  // ── 手工场地 ──
+  places: Place[];
+  /** 落在哪个手工场地里（m 为外扩米数）。通用生成器全部让开 */ place?(x: number, z: number, m: number): string | undefined;
+
+  // ── 贴图 ──
+  /** 自己往地面贴图上画。under 在最底下，water 在街坊和道路之间，over 在道路之上、屋顶之下 */
+  under?(g: Pic, v: View): void; water?(g: Pic, v: View): void; over?(g: Pic, v: View): void;
+}
+/** 登记用的牌子，写在 sites/index.ts 里。所有页面都会加载它，所以要轻：规划本身放进 open()，镜头到了附近才算，离开一会儿就整个丢掉 */
+export interface SiteDef {
+  /** 目录名 */ id: string;
+  /** 坐标系，见 src/shared/geo.ts，例如 qingquan: 或 ll:111.2,33.1 */ siteKey: string;
+  /** 局部范围 [x0, z0, x1, z1]（米）。各场地不要重叠 */ bounds: [number, number, number, number];
+  /** 最高的楼（米）：通用街坊里更高的楼会压到这个数以内；也决定多远还看得见天际线 */ top: number;
+  /** 地面贴图会变样的章号：干道、铁路、手工场地用到的都要列 */ changesAt: number[];
+  /** region 以外的地形改动：城外河谷、随章节出现的坑 */ patches?: TerrainPatch[];
+  open(): Site;
+}
+
+// ───────── 写规划用的小工具 ─────────
+/** 旋转加扭曲的值噪声：没有沿坐标轴的方块感。s 是大小（米），k 随便给个整数当种子 */
+export const wn = (x: number, z: number, s: number, k: number) => { const a = (x * .829 + z * .559) / s, b = (-x * .559 + z * .829) / s; return noise2(a + .55 * noise2(b * 1.6, a * 1.6, k + 40), b + .55 * noise2(a * 1.6 + 9, b * 1.6, k + 41), k); };
+/** 读 tools/dem.mjs 存下的真实地形：返回平滑的海拔函数，出了范围按边缘算。规划在它上面整平、加路堤，城市才会顺着山势走 */
+export function relief(o: { x0: number; z0: number; step: number; nx: number; data: string }) {
+  const s = atob(o.data), n = s.length >> 1, H = new Float32Array(n), nx = o.nx, nz = n / nx; for (let i = 0; i < n; i++) H[i] = (s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8) << 16 >> 18; // 单位四分之一米，高 14 位是整米
+  for (let i = 0; i < n; i++) H[i] += (s.charCodeAt(i * 2) & 3) / 4;
+  const at = (i: number, j: number) => H[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))], c = (a: number, b: number, d: number, e: number, t: number) => b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
+  return (x: number, z: number): number => { const u = Math.max(0, Math.min(nx - 1, (x - o.x0) / o.step)), v = Math.max(0, Math.min(nz - 1, (z - o.z0) / o.step)), i = Math.floor(u), j = Math.floor(v), r = (k: number) => c(at(i - 1, j + k), at(i, j + k), at(i + 1, j + k), at(i + 2, j + k), u - i); return c(r(-1), r(0), r(1), r(2), v - j); };
+}
+/** 由一组多边形做出 Site.place */
+export function within(list: [string, P[]][]) {
+  const Q: { id: string; p: P[]; b: Box }[] = list.map(([id, p]) => ({ id, p, b: bbox(p) }));
+  return (x: number, z: number, m = 0): string | undefined => { for (const q of Q) { const b = q.b; if (x < b.x0 - m || x > b.x1 + m || z < b.z0 - m || z > b.z1 + m) continue; if (inside(q.p, x, z) || m > 0 && distLine(q.p, x, z, true) < m) return q.id; } return undefined; };
+}
+/** 两头各延长 d 米 */
+const ext = (p: P[], d = 220): P[] => { const a = p[0], b = p[1], y = p[p.length - 1], x = p[p.length - 2], u = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, v = Math.hypot(y[0] - x[0], y[1] - x[1]) || 1; return [[a[0] + (a[0] - b[0]) / u * d, a[1] + (a[1] - b[1]) / u * d], ...p, [y[0] + (y[0] - x[0]) / v * d, y[1] + (y[1] - x[1]) / v * d]]; };
+/** 用一条干道把每一片切开：环线切成内外，其余两头略微延长再切 */
+export const cutBy = (ps: Poly[], l: Line): Poly[] => { if (l.closed) return ps.flatMap(q => splitLoop(q, l.pts, l.hw)); const e = l.raw ? l.pts : ext(l.pts, l.cls === RoadCls.New || l.cls === RoadCls.Lane ? 20 : 220); return ps.flatMap(q => split(q, e, l.hw)); };
