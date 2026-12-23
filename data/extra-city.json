@@ -10,5 +10,9 @@
 {"add": "shuguang_museum", "coord": {"from": "v404", "e": 0.378, "n": 8.5}, "facts": [{"type": "appearance", "text": "中间是铜绿色穹顶的圆厅，两翼挂展览的竖幅，门前立着一只蜜獾；都是推测。", "ch": 532, "basis": "推演"}]},
 {"add": "shuguang_zoo", "coord": {"from": "v404", "e": 1.133, "n": 8.606}, "facts": [{"type": "appearance", "text": "死爪和妖怪养在矮墙围着的圆坑里，外圈有木看台；马有自己的跑马场和马厩；都是推测。", "ch": 532, "basis": "推演"}]},
 {"add": "shuguang_bio", "coord": {"from": "v404", "e": 0.926, "n": 8.802}, "facts": [{"type": "appearance", "text": "白色实验楼后面有两座弧顶温室、一座厚墙的隔离库和几只不锈钢罐；都是推测。", "ch": 574, "basis": "推演"}]},
-{"add": "shuguang_social", "coord": {"from": "v404", "e": 0.621, "n": 8.48}, "facts": [{"type": "appearance", "text": "三座红砖坡顶小楼围成一个院子，正楼有一座小钟楼；都是推测。", "ch": 957, "basis": "推演"}]}
+{"add": "shuguang_social", "coord": {"from": "v404", "e": 0.621, "n": 8.48}, "facts": [{"type": "appearance", "text": "三座红砖坡顶小楼围成一个院子，正楼有一座小钟楼；都是推测。", "ch": 957, "basis": "推演"}]},
+{"add": "shuguang_airport", "coord": {"from": "v404", "e": 3.861, "n": 12.741}, "facts": [{"type": "appearance", "text": "跑道长两千九百米，西北东南走向，旁边一条滑行道和一块长一千米的停机坪；停机坪后面排着五座拱顶机库，东头是航站楼和塔台，塔台旁立着拉响警报的汽笛。尺寸和排法是推测。", "ch": 324, "basis": "推演"}, {"type": "appearance", "text": "停机坪上停着一排木头单翼的“蚊式”和双发运输机，后来多了“蝰蛇”；会战以前只有两座木棚和几架木头飞机。架数是推测。", "ch": 324, "basis": "推演"}]},
+{"add": "shuguang_barracks", "coord": {"from": "v404", "e": 2.979, "n": 13.294}, "facts": [{"type": "appearance", "text": "砖墙围着一块长方形的营地，营门朝南；中间是校场和检阅台，西边两排、北边一排两层砖营房，东边是车库、食堂和单独拉了铁丝网的混凝土库房。", "ch": 300, "basis": "推演"}]},
+{"add": "shuguang_prison", "coord": {"from": "v404", "e": 3.225, "n": 12.927}, "facts": [{"type": "appearance", "text": "高墙、四座岗楼，里面是十字形的三层牢房楼，窗洞很小、装着铁栅；院里另有一间踩缝纫机的工棚和放风场。外形是推测。", "ch": 1066, "basis": "推演"}]},
+{"add": "shuguang_airship", "coord": {"from": "v404", "e": 4.305, "n": 12.381}, "facts": [{"type": "appearance", "text": "两块飞艇起落的草坪，一艘系在格构塔上等人登船，另一艘正在充气；旁边是两只球形气罐、压缩机房和候船楼。", "ch": 532, "basis": "推演"}]}
 ]
