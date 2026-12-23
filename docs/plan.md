@@ -57,10 +57,10 @@
 | 组 | 分支 | 自己的目录 | 开发端口 |
 |---|---|---|---|
 | 一 地球与引擎 | `engine` | `src/engine` `src/app` `src/shared` `build` `tests/engine` `tests/shared` | 5181 |
-| 二 资料与内容 | `atlas` | `src/atlas` `src/ui` `src/gallery` `src/vaults` `src/space` `tests/atlas` `data` | 5182 |
+| 二 资料与内容 | `atlas` | `src/gallery/models` `src/vaults` `src/space` `tests/atlas` `data` | 5182 |
 | 三 城市与场景 | `scenes` | `src/scenes` `tests/scenes` | 5183 |
 
-`contracts/`、`docs/`、`package.json`、`tools/` 由集成方（发起会话）维护。需要改接口时先发消息说明，小改可以直接改并在提交说明里写清。
+`contracts/`、`docs/`、`package.json`、`tools/`、`src/ui`、`src/atlas` 的标注与边界、`src/audio`、`src/app`、图鉴展台（`src/gallery` 除 `models` 外）由集成方（发起会话）维护。需要改接口时先发消息说明，小改可以直接改并在提交说明里写清。
 
 每完成一个能看的阶段就提交到自己的分支，由集成方合入 `main`。合并频率要高，不要攒到最后。
 
@@ -75,9 +75,15 @@
 | 界面与标注 | — | 1.0 ms |
 | 余量 | 3.3 ms | — |
 
-- 绘制调用：任何视角不超过 600，其中城市不超过 300。三角形不超过 400 万。显存不超过 2.5GB。
+- 绘制调用：任何视角不超过 600，其中城市不超过 300。三角形不超过 400 万。显存不超过 2.5GB。整个浏览器进程树的内存不超过 3GB：资源守卫的上限是 4GB，超过会卡死。
 - 主线程单个任务不超过 4 毫秒。建几何体进 Worker，传显存走 `world.jobs.upload`。
 - 没有实测就不要说达到 60 帧。报数要带视角、分辨率和 P50/P95/P99。
+
+## 检查方法
+
+- `node tools/smoke.mjs --name=x --views="名字:x/z,距离,倾角,朝向;…"`：独立的隐藏浏览器打开页面或离线包，按机位截图到 `shots/`，报启动时间、帧时间、三角形、内存，并列出控制台错误。经资源守卫启动。
+- `node build/bench.mjs`：固定航线的帧时间。
+- 离线包：`node build/build.mjs --offline [--private]` 生成文件夹 `dist/废土地球13/`，双击里面的 `废土地球.html`。资源在 `data/*.js`，用到时才读。
 
 ## 公开与私有
 
