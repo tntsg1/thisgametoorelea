@@ -34,7 +34,7 @@ export function assemble(m: Made, solidMat: THREE.Material, stoneMat: THREE.Mate
   return { g, mesh, rock, shades, lamps, pools, bytes, tris, list: [mesh?.geometry, rock?.geometry, ...shades.map(s => s.geometry), lamps?.geometry, pools?.geometry] };
 }
 export class RiftStream {
-  calls = 0; tris = 0; failed = 0; /** 细节倍率：面数超预算时收近切换距离 */ q = 1; genMs: number[] = []; readonly eye: [number, number, number] = [0, 1e9, 0];
+  calls = 0; tris = 0; failed = 0; /** 细节倍率：面数超预算时收近切换距离。整屏预算 400 万三角，里面还有地形、天空和三级阴影，所以自己只用一半 */ q = .8; genMs: number[] = []; readonly eye: [number, number, number] = [0, 1e9, 0];
   city?: CityMaterial; pts?: THREE.ShaderMaterial; pool?: THREE.ShaderMaterial; cliff?: CliffMaterial; private tree: Live[] = []; private all = new Set<Live>(); private want: Live[] = []; private flight = 0; private frame = 0; private bytes = 0; private idle = 0; private sv = new THREE.Vector3(); private drawn = 0;
   private restore = () => { for (const t of [...this.all]) this.drop(t); this.city?.again(); };
   constructor(private w: World) { w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); }
@@ -69,7 +69,7 @@ export class RiftStream {
       if (t.on ? t.f < 1 : t.f > 0) t.f = ready || !t.on ? Math.max(0, Math.min(1, t.f + dt / FADE * (t.on ? 1 : -1))) : t.f; if (!t.mount) continue; const vis = t.f > 0 && ready; t.mount.visible = vis; if (!vis) continue;
       const v = t.f >= 1 ? 1 : t.out ? -(1 - t.f) || -1e-3 : t.f, cast = t.on || t.f > .5; if (t.mesh) { t.mesh.material = this.city!.get(v, t.lv ? 'solid' : 'far'); this.calls++; } if (t.rock) { t.rock.material = this.cliff!.get(v); this.calls++; } for (const s of t.shades) s.visible = cast; if (t.lamps) t.lamps.visible = t.on; if (t.pools) { t.pools.visible = t.on && t.d < 1600; if (t.pools.visible) this.calls++; } if (t.mount.object.visible) this.tris += t.tris;
     }
-    this.drawn += (this.tris - this.drawn) * .1; if (this.frame % 30 === 0) this.q = Math.max(.55, Math.min(1, this.q * (this.drawn > 2.4e6 ? .94 : this.drawn < 1.9e6 ? 1.04 : 1)));
+    this.drawn += (this.tris - this.drawn) * .2; if (this.frame % 12 === 0) this.q = Math.max(.45, Math.min(1, this.q * (this.drawn > 1.9e6 ? .94 : this.drawn < 1.45e6 ? 1.03 : 1)));
     if (this.frame % 30 === 0) { let spare = 0; const old: Live[] = []; for (const t of this.all) if (t.f <= 0 && !t.on) { spare += t.bytes; if (t.used < this.frame - 40) old.push(t); } if (spare > SPARE) for (const t of old.sort((a, b) => a.used - b.used)) { spare -= t.bytes; this.drop(t); if (spare < SPARE * .8) break; } const stop = (t: Live) => { if (t.ac && this.frame - t.seen > 20) { t.ac.abort(); t.ac = undefined; } t.kids.forEach(stop); }; this.tree.forEach(stop); }
     if (this.want.length) { this.want.sort((a, b) => a.d - b.d || a.lv - b.lv); for (const t of this.want) { if (this.flight >= FLIGHT) break; this.start(t); } this.want.length = 0; }
   }
