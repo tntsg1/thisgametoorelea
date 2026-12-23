@@ -34,7 +34,7 @@ export function card(id: string, c: CardCtx): HTMLElement {
   const el = h('section', { class: 'pane card', 'aria-label': p.name },
     h('div', { class: 'hd' }, h('h2', null, p.name), h('button', { class: 'x', 'aria-label': '关闭', onclick: c.close }, icon('close'))),
     h('div', { class: 'sub' }, KIND[p.kind] ?? '', ...crumbs.flatMap(q => [' · ', h('button', { onclick: () => c.open(q.id, true) }, bare(q.name))]), p.alias?.length ? h('div', null, '又名 ' + p.alias.slice(0, 5).join('、')) : ''),
-    h('div', { class: 'acts' }, h('button', { class: 'btn pri', disabled: !at, onclick: () => c.open(p.id, true) }, icon('fly'), '飞过去'), chs.length ? h('button', { class: 'btn', onclick: () => c.read(p.facts[0]?.[2] ?? chs[0], rows[0]?.quote) }, icon('book'), priv ? '阅读原文' : `首次出现：第 ${chs[0]} 章`) : ''));
+    h('div', { class: 'acts' }, h('button', { class: 'btn pri', disabled: !at, onclick: () => c.open(p.id, true) }, icon(under(p.id) ? 'vault' : 'fly'), under(p.id) ? '查看地下' : '飞过去'), chs.length ? h('button', { class: 'btn', onclick: () => c.read(p.facts[0]?.[2] ?? chs[0], rows[0]?.quote) }, icon('book'), priv ? '阅读原文' : `首次出现：第 ${chs[0]} 章`) : ''));
   const bd = h('div', { class: 'bd' });
   if (!existsAt(p, ch)) bd.append(h('p', { class: 'note' }, `这个地方在第 ${META.born[p.id] ?? p.ch[0]} 章以后才有。`)); if (!at) bd.append(h('p', { class: 'note' }, META.offEarth.some(i => i === p.id || crumbs.some(q => q.id === i)) ? '不在地球表面，太空部分接入后可以前往。' : '原文没有写位置，地图上没有标出。'));
   bd.append(...sec('介绍', ...intro.map(fact)), ...sec('现状', st && h('p', null, h('b', null, st[0]), st[3] ? '：' + st[3] : '')), ...sec('人口', cut(pops.reverse().map(r => () => fact(r)), 3)),
@@ -50,6 +50,9 @@ export function card(id: string, c: CardCtx): HTMLElement {
   el.append(bd); return el;
 }
 /** 飞到地点。大范围俯视，小地方斜着看。 */
+/** 404 号避难所各层由避难所模块取景并打开剖面 */
+const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id); return m && (m[1] ?? 'all'); };
 export function flyToPlace(w: World, id: string) {
+  const lv = under(id); if (lv) { w.emit('open', { panel: 'vault', arg: lv }); return true; }
   const s = spot(id, w.chapter); if (!s) return false; const d = viewDistance(primary(id)); w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, distance: d, tilt: d > 3e5 ? 8 : d > 4e4 ? 35 : 55, heading: 0 }); return true;
 }
