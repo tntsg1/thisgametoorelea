@@ -10,6 +10,14 @@ try {
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }); const errs = []; p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text().slice(0, 200)); }); p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.goto(url + (url.includes('?') ? '&' : '?') + 'bench'); await p.waitForFunction(() => window.dbg, null, { timeout: 60000 }); await p.waitForTimeout(2500);
   const cdp = arg('prof') ? await p.context().newCDPSession(p) : undefined; if (cdp) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }
+  if (arg('mem')) { // --mem：逐个机位等载入完，报各进程私有内存、显存登记和脚本堆
+    const { execFileSync } = await import('node:child_process'), sys = await b.newBrowserCDPSession();
+    const procs = async () => { const { processInfo: q } = await sys.send('SystemInfo.getProcessInfo'), t = execFileSync('powershell', ['-NoProfile', '-Command', `Get-Process -Id ${q.map(x => x.id).join(',')} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $($_.PrivateMemorySize64)" }`], { encoding: 'utf8', windowsHide: true }), m = new Map(t.trim().split(/\r?\n/).map(l => l.split(' ').map(Number))), o = {}; let s = 0; for (const x of q) { const v = (m.get(x.id) ?? 0) / 1048576; o[x.type] = Math.round((o[x.type] ?? 0) + v); s += v; } return `合计 ${Math.round(s)} MB ${JSON.stringify(o)}`; };
+    for (const v of String(arg('views', '太空:112,25,16000000,0;清泉市40公里:0/0,42000,62;清泉市3公里:0/0,3000,74;街道:-2500/9000,160,80;太空再看:112,25,16000000,0')).split(';')) {
+      const [n, r] = v.split(':'), q = r.split(','), t = q[0].includes('/') ? { siteKey: 'qingquan:', x: +q[0].split('/')[0], z: +q[0].split('/')[1], distance: +q[1], tilt: +q[2] } : { lon: +q[0], lat: +q[1], distance: +q[2], tilt: +q[3] };
+      const s = await p.evaluate(async t => { await world.flyTo({ ...t, seconds: 1.5 }); const a = performance.now(); let calm = 0; while (performance.now() - a < 16000 && calm < 8) { await new Promise(r => setTimeout(r, 200)); calm = dbg.ground.settled && !world.jobs.pending ? calm + 1 : 0; } const s = world.stats(), M = x => Math.round(x / 1048576); return `显存登记 ${M(s.bytes)} MB（最高 ${M(s.peakBytes)}，地面 ${M(s.groundBytes)}），脚本堆 ${M(performance.memory.usedJSHeapSize)} MB，程序 ${s.programs}，地块 ${s.tiles}/用 ${s.used}，道路层 ${s.overlays}，调用 ${s.calls}，三角 ${(s.tris / 1e6).toFixed(2)}M\n   ` + dbg.vram.list().slice(0, 14).join('\n   '); }, t); console.log(n, await procs(), '\n  ', s);
+    } console.log('错误', errs.length, errs.slice(0, 4).join('\n')); throw 0;
+  }
   if (arg('run')) { console.log(await p.evaluate(await readFile(String(arg('run')), 'utf8'))); throw 0; } // --run=脚本：在页面里执行一段测量脚本
   if (arg('cost')) { // --cost：固定机位，逐项关掉部件看整帧耗时差（同步等待显卡，不是帧率）
     const r = await p.evaluate(async views => {

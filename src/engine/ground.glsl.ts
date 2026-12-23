@@ -53,8 +53,9 @@ vec4 llTex(sampler2D lo,sampler2D hi,LL l){float w=hiW(l.p);vec4 c=vec4(0);const
  if(w>0.){vec2 s=1./(uHiB.zw-uHiB.xy);vec4 d=textureGrad(hi,vec2((l.p.x-uHiB.x)*s.x,(uHiB.w-l.p.y)*s.y),l.dx*s*vec2(1,-1),l.dy*s*vec2(1,-1));c=mix(c,d,w);}return c;}
 `;
 export const GROUND_FS = COMMON + TILE_FS + BASE_FS + /* glsl */`
-uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel,tDune;uniform vec4 uAvg[${NM}];uniform float uMatOn;out vec4 oC;
+uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel,tDune;uniform vec4 uAvg[${NM}];uniform float uMatOn,uMatS;out vec4 oC;
 #include <lighting>
+vec4 matN(vec3 u,vec2 dx,vec2 dy){vec4 m=textureGrad(tMN,u,dx,dy);if(uMatS>.5)m.zw=textureGrad(tMN,u+vec3(0.,0.,${NM}.),dx,dy).xy;return m;}
 const int SL[17]=int[17](-1,0,1,2,3,3,9,4,8,5,7,7,11,12,13,10,4);
 // 固定在地面上的细碎起伏，周期取 2 的幂，随像素大小在相邻两级之间混合
 vec4 rel1(vec2 p,vec2 m,float e){float P=exp2(e);return P>4096.?textureGrad(tRel,m/P,dFdx(m)/P,dFdy(m)/P):textureGrad(tRel,p/P,dFdx(p)/P,dFdy(p)/P);}
@@ -72,7 +73,7 @@ void addMat(int id,float w,vec3 tint,vec2 p,float k,vec2 dx,vec2 dy,float fp){
  if(w<.035)return;float per=uAvg[id].w;vec3 det=vec3(1);vec4 n=vec4(.5,.5,1.,.85);float hg=.5,f1=uMatOn*(1.-smoothstep(.12,.45,fp/per)),f2=uMatOn*(1.-smoothstep(.12,.45,fp/(per*7.3)));
  if(f2>0.){vec2 q=p/(per*7.3)+k;vec3 c=textureGrad(tMA,vec3(q.yx,id),dx.yx/(per*7.3),dy.yx/(per*7.3)).rgb/uAvg[id].rgb;det*=mix(1.,lum(c),.55*f2);}
  if(f1>0.){vec2 q=p/per;float j=k*7.,i=floor(j),f=smoothstep(.3,.7,fract(j));vec2 a=h22(vec2(i,3.)),b=h22(vec2(i+1.,3.));dx/=per;dy/=per;vec4 c=vec4(0),m=vec4(0);
-  if(f<1.){c+=textureGrad(tMA,vec3(q+a,id),dx,dy)*(1.-f);m+=textureGrad(tMN,vec3(q+a,id),dx,dy)*(1.-f);}if(f>0.){c+=textureGrad(tMA,vec3(q+b,id),dx,dy)*f;m+=textureGrad(tMN,vec3(q+b,id),dx,dy)*f;}
+  if(f<1.){c+=textureGrad(tMA,vec3(q+a,id),dx,dy)*(1.-f);m+=matN(vec3(q+a,id),dx,dy)*(1.-f);}if(f>0.){c+=textureGrad(tMA,vec3(q+b,id),dx,dy)*f;m+=matN(vec3(q+b,id),dx,dy)*f;}
   det*=mix(vec3(1),c.rgb/uAvg[id].rgb,f1);n=mix(n,m,f1);hg=mix(.5,c.a,f1);}
  gAlb+=w*tint*min(det,vec3(3.));gNrm+=w*vec3(n.xy*2.-1.,1.);gRgh+=w*n.w;gAO+=w*n.z;gHgt+=w*hg;}
 void main(){
@@ -93,7 +94,8 @@ void main(){
  vec4 rl=relief(p,m,fp);float rug=smoothstep(.01,.22,slope),cav=(rl.w-.5)*2.;
  float pat=(n1.x-.5)*1.1+(n2.y-.5)*1.+(n3.x-.5)*.6-ridge*.2-(slope-.1)*.7+(n0.y-.5)*.7-cav*.12;
  float vb=texture(tB,vec3(mapUV(vUV),vL.x)).z;
- float veg=mix(smoothstep(-.3,.3,vegF*1.35-.6+pat),vegF,far)*vb,fr=mix(smoothstep(-.17,.17,forF*1.25-.66+pat*1.15+(n2.z-.5)*.45+(n3.w-.5)*.4),forF*.8,far)*veg;
+ // 像素变大时过渡带同步加宽，否则林缘会变成一格一格的锯齿
+ float ww=smoothstep(10.,140.,fp)*.26;float veg=mix(smoothstep(-.3-ww,.3+ww,vegF*1.35-.6+pat),vegF,far)*vb,fr=mix(smoothstep(-.17-ww,.17+ww,forF*1.25-.66+pat*1.15+(n2.z-.5)*.45+(n3.w-.5)*.4),forF*.8,far)*veg;
  float rock=smoothstep(.14,.36,slope+(n3.y-.5)*.14+ridge*.05+cav*.03)*(1.-.45*fr),alt=abs(l.p.y)*57.2958,line=5950.-2600.*smoothstep(31.,48.,alt)-1500.*smoothstep(48.,70.,alt)-1700.*smoothstep(70.,82.,alt),hi=smoothstep(-250.,650.,h-line+(n2.x-.5)*700.+(n1.y-.5)*500.-rock*900.);snowF=max(snowF,hi);float snow=mix(smoothstep(.35,.65,snowF+(n2.x-.5)*.5+(n1.y-.5)*.3-rock*.45),snowF,far);
  // 各类地表的颜色都以底图颜色为基准：林地偏暗、空地偏亮偏黄，按覆盖比例混合后平均值等于底图
  base=mix(base,vec3(L)*vec3(1.06,1.,.90),.12+.16*vegF)+.003;

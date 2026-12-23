@@ -21,3 +21,4 @@ assets_src/
 bench/
 shots/
 !src/app/index.html
+assets/bake/

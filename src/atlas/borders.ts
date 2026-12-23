@@ -57,9 +57,9 @@ export class Borders {
     this.tex!.needsUpdate = true; this.texCh = ch;
   }
   update(w: World, dt: number) {
-    const c = w.camera; camU.value.set(c.pos[0], c.pos[1], c.pos[2]); hU.value = c.viewH; const k = Math.min(1, dt * 6), f = Math.max(0, Math.min(1, (c.agl - 6000) / 30000));
+    const c = w.camera; camU.value.set(c.pos[0], c.pos[1], c.pos[2]); hU.value = c.viewH; const L = c.alt + R, small = Math.max(0, Math.min(1, (c.viewH / 2 / Math.tan(c.fovY / 2) * R / Math.sqrt(Math.max(1, L * L - R * R)) - 45) / 70)), k = Math.min(1, dt * 6), f = Math.max(0, Math.min(1, (c.agl - 6000) / 30000)) * small; // small：地球在屏幕上只剩几十像素时，边界和经纬网都淡出
     this.a.value += ((this.showLines ? f : 0) - this.a.value) * k; this.fa.value += ((this.showFill ? Math.min(1, Math.max(0, (c.agl - 40000) / 160000)) : 0) - this.fa.value) * k;
-    this.ga.value += ((this.showGrid ? Math.min(1, Math.max(0, (c.agl - 1.2e6) / 1.6e6)) : 0) - this.ga.value) * k; if (this.net) this.net.visible = this.ga.value > .01;
+    this.ga.value += ((this.showGrid ? Math.min(1, Math.max(0, (c.agl - 1.2e6) / 1.6e6)) * small : 0) - this.ga.value) * k; if (this.net) this.net.visible = this.ga.value > .01;
     if (this.lines) this.lines.visible = this.a.value > .01; if (this.fill) { if (this.showFill && this.texCh !== w.chapter) this.paint(w.chapter); this.fill.visible = this.fa.value > .01; }
   }
   /** 某地点所在的势力区域颜色，图例用 */

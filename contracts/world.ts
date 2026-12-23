@@ -44,7 +44,7 @@ export interface CameraState {
   /** 镜头是否在动，用来推迟非紧急上传 */ moving: boolean;
 }
 export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; dispose(): void }
-export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开。默认按原点判断：在地面以上的会被挖开，在地面以下 1.5 米以下的（地下设施）保持完整。同一个材质不要同时用在地上和地下 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
+export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开，默认会。地下设施要保持完整就传 false，并用自己单独的材质，不要和地上物体共用 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
 
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
@@ -96,7 +96,7 @@ export interface World {
   readonly settings: Readonly<Settings>;
   /** 改设置，生效后发 settings 事件 */ set(p: Partial<Settings>): void;
   /** 性能数字：fps p50 p95 p99 calls tris gpuMs cpuMs scale 等 */ stats(): Record<string, number>;
-  /** 直接加进来的标注、边界线等叠加物，材质设 userData.overlay = true 后，屏幕亮度不随曝光变化，白天夜里一样亮 */ readonly scene: THREE.Scene;
+  readonly scene: THREE.Scene;
   /** 地图线条和大字：画在后期处理之后，直接写 sRGB 颜色，材质关闭 depthTest，遮挡用 src/shared/overlay.ts */ readonly overlay: THREE.Scene;
   readonly renderer: THREE.WebGLRenderer;
   site(key: string): SiteFrame;
@@ -112,6 +112,8 @@ export interface World {
   readonly jobs: Jobs; readonly assets: Assets;
   /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影、天光、空气透视和剖面挖空，不要再加自己的灯。 */
   tex(name: string): TexSet;
+  /** 预先压缩好的贴图数组（tools/bake.py 生成，在 assets/bake/）。files 每项一层，空字符串表示留空；color 含透明度，data 只有红绿两个通道。没有烘焙文件或显卡不支持时返回 undefined，调用方改用自己的读取方式。 */
+  baked(files: string[], o: { size: number; kind: 'color' | 'data'; aniso?: number }): Promise<{ tex: THREE.Texture; bytes: number } | undefined>;
   setCut(c: Cut | undefined): void;
   /** 图鉴展台：设置后停止画地图，每帧改为调用 render，直接画到画布；传 undefined 回到地图 */ setStage(s: Stage | undefined): void;
   setChapter(ch: number): void;

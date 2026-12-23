@@ -14,17 +14,18 @@ function fbm(): THREE.DataTexture {
   const t = new THREE.DataTexture(Uint8Array.from(h, v => v * 255), N, N, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 export class CityMaterial {
-  readonly uniforms: Record<string, THREE.IUniform>; private solid: THREE.Material[] = []; private far: THREE.Material[] = []; private leaves: THREE.Material[] = []; private arr: THREE.DataArrayTexture[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0; private begun = false;
+  readonly uniforms: Record<string, THREE.IUniform>; private solid: THREE.Material[] = []; private far: THREE.Material[] = []; private leaves: THREE.Material[] = []; private arr: THREE.Texture[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0; private begun = 0; private lay: THREE.Vector4[] = [];
   constructor(private w: World) {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
-    const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 4 : 2; return t; };
-    this.arr = [mk(true), mk(false), mk(false)]; const lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
+    const none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true; this.arr = [none]; const lay = this.lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
     const nz = new Uint8Array(65536), r = rng(0x5eed); for (let i = 0; i < nz.length; i++) nz[i] = r() * 256; const nt = new THREE.DataTexture(nz, 256, 256, THREE.RedFormat); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true; const ft = fbm();
-    this.uniforms = { uSty: { value: st }, uNz: { value: nt }, uFb: { value: ft }, uC: { value: this.arr[0] }, uN: { value: this.arr[1] }, uR: { value: this.arr[2] }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+    this.uniforms = { uSty: { value: st }, uNz: { value: nt }, uFb: { value: ft }, uC: { value: none }, uN: { value: none }, uR: { value: none }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
     for (let i = 0; i <= STEPS * 2; i++) { const f = i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1); this.solid.push(this.make(f, false)); this.far.push(this.make(f, false, true)); this.leaves.push(this.make(f, true)); }
   }
-  /** 编译着色器、读贴图。和引擎启动错开，免得两边的内存峰值叠在一起 */
-  start() { if (this.begun) return; this.begun = true; void this.load(); void this.warm(); }
+  /** 镜头高度决定准备到哪一步：1500 公里以内编译着色器，400 公里以内读贴图。只看太空时两样都不占内存 */
+  near(h: number) { if (h < 1.5e6 && !(this.begun & 1)) { this.begun |= 1; void this.warm(); } if (h < 4e5 && !(this.begun & 2)) { this.begun |= 2; void this.load(); } }
+  /** 显卡上下文恢复后重读贴图 */
+  again() { if (this.begun & 2) void this.load(); }
   /** 后台并行编译四个着色器变体。渲染目标的色彩空间要与正式画面一致，否则会得到另一份程序，进城时再卡一次 */
   private async warm() {
     const { renderer, scene } = this.w, t0 = performance.now(), g = new THREE.Group(), e = new THREE.BufferGeometry(), a = (n: string, s: number) => e.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * s), s)); a('position', 3); a('normal', 4); a('aU', 2); a('aA', 4); a('aB', 4); a('aC', 4);
@@ -43,12 +44,17 @@ export class CityMaterial {
   }
   /** fade：1 完整；0–1 淡入；负数为与之互补的淡出 */
   get(fade: number, leaf = false, far = false): THREE.Material { const L = leaf ? this.leaves : far ? this.far : this.solid; if (fade >= 1) return L[STEPS * 2]; const k = Math.max(0, Math.min(STEPS - 1, Math.round(Math.abs(fade) * (STEPS + 1)) - 1)); return L[fade < 0 ? STEPS + k : k]; }
-  /** 读贴图、上传，然后放掉内存里的副本（约 70 MB）。显卡上下文恢复后要重新来一遍 */
-  async load(lay: THREE.Vector4[] = this.uniforms.uLay.value) {
-    this.uniforms.uReady.value = 0; for (const t of this.arr) t.image.data ??= new Uint8Array(TEX * TEX * 4 * LAYERS.length); const { assets, jobs } = this.w, info = await assets.json<Record<string, { metres?: number; avg?: number[] }>>('assets/tex/tex.json') ?? {}; await Promise.all(LAYERS.map(async (n, i) => { const q = info[n] ?? {}; if (q.avg) lay[i].set(q.avg[0], q.avg[1], q.avg[2], q.metres ?? 2.4); else lay[i].set(.12, .2, .05, 1);
-      await Promise.all((['c', 'n', 'o'] as const).map(async (s, k) => { if (CUT.includes(n) && k) return; try { const buf = await assets.bytes(`assets/tex/${n}_${s}.webp`), r = await jobs.run<{ px: Uint8Array; avg?: number[] }>('scenes:tex', { buf, cut: CUT.includes(n) ? n : '', size: TEX }, { priority: 70, transfer: [buf] }); (this.arr[k].image.data as Uint8Array).set(r.px, i * TEX * TEX * 4); if (r.avg) lay[i].set(r.avg[0], r.avg[1], r.avg[2], 1); this.loaded++; } catch (e) { console.error('城市贴图', n, s, e); } })); }));
+  /** 读贴图、上传。显卡上下文恢复后要重新来一遍 */
+  async load() {
+    const lay = this.lay; this.uniforms.uReady.value = 0;
+    const { assets, jobs } = this.w, info = await assets.json<Record<string, { metres?: number; avg?: number[] }>>('assets/tex/tex.json') ?? {}, bake = await assets.json<{ avg: Record<string, number[]> }>('assets/bake/index.json');
+    // 优先用预先压缩好的；没有时现场解码，占用是四倍
+    const get = (s: string, kind: 'color' | 'data', aniso: number) => this.w.baked(LAYERS.map(n => s !== 'c' && CUT.includes(n) ? '' : `c_${n}_${s}.bin`), { size: TEX, kind, aniso }), got = bake ? await Promise.all([get('c', 'color', 4), get('n', 'data', 2), get('o', 'data', 2)]) : [], pre = got.length === 3 && got.every(Boolean), U = this.uniforms, use = (a: THREE.Texture[]) => { this.arr = a; U.uC.value = a[0]; U.uN.value = a[1]; U.uR.value = a[2]; };
+    const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 4 : 2; return t; }, raw = pre ? [] : [mk(true), mk(false), mk(false)];
+    await Promise.all(LAYERS.map(async (n, i) => { const q = info[n] ?? {}; if (q.avg) lay[i].set(q.avg[0], q.avg[1], q.avg[2], q.metres ?? 2.4); else lay[i].set(.12, .2, .05, 1); const v = pre && bake?.avg[n]; if (v) lay[i].set(v[0], v[1], v[2], 1); if (pre) return;
+      await Promise.all((['c', 'n', 'o'] as const).map(async (s, k) => { if (CUT.includes(n) && k) return; try { const buf = await assets.bytes(`assets/tex/${n}_${s}.webp`), r = await jobs.run<{ px: Uint8Array; avg?: number[] }>('scenes:tex', { buf, cut: CUT.includes(n) ? n : '', size: TEX }, { priority: 70, transfer: [buf] }); (raw[k].image.data as Uint8Array).set(r.px, i * TEX * TEX * 4); if (r.avg) lay[i].set(r.avg[0], r.avg[1], r.avg[2], 1); this.loaded++; } catch (e) { console.error('城市贴图', n, s, e); } })); }));
     // 三张数组分三帧上传，全部到齐再打开开关
-    this.arr.forEach(t => jobs.upload(() => { t.needsUpdate = true; this.w.renderer.initTexture(t); (t.image as { data: Uint8Array | null }).data = null; }, -1)); jobs.upload(() => { this.uniforms.uReady.value = 1; }, -2);
+    raw.forEach(t => jobs.upload(() => { t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as never; }; this.w.renderer.initTexture(t); }, -1)); jobs.upload(() => { use(pre ? got.map(g => g!.tex) : raw); this.loaded = LAYERS.length * 3; U.uReady.value = 1; }, -2);
   }
   update(day: number, sunView: THREE.Vector3, time: number) { this.uniforms.uDay.value = day; (this.uniforms.uSunV.value as THREE.Vector3).copy(sunView); this.uniforms.uCityT.value = time; }
   dispose() { for (const m of [...this.solid, ...this.far, ...this.leaves]) m.dispose(); for (const t of this.arr) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); (this.uniforms.uNz.value as THREE.Texture).dispose(); (this.uniforms.uFb.value as THREE.Texture).dispose(); }
