@@ -68,7 +68,7 @@ const mod: WorldModule = {
     let n = 0, last = performance.now(); tick = () => {
       const t = performance.now(); frames.push(t - last); last = t; if (frames.length > 300) frames.shift(); if (shoot) { shoot = false; Promise.resolve().then(save); } if (++n % 8) return;
       const c = centre(), mpp = c.d * 2 * Math.tan(w.camera.fovY / 2) / w.camera.viewH; let m = mpp * 120; const p = 10 ** Math.floor(Math.log10(m)); m = m / p >= 5 ? 5 * p : m / p >= 2 ? 2 * p : p; bar.style.width = Math.round(m / mpp) + 'px';
-      txt.textContent = `${Math.abs(c.lat).toFixed(3)}°${c.lat < 0 ? 'S' : 'N'} ${Math.abs(c.lon).toFixed(3)}°${c.lon < 0 ? 'W' : 'E'}　镜头高 ${metres(Math.max(0, w.camera.agl))}　${metres(m)}`; (north.firstElementChild as SVGElement).style.transform = `rotate(${-c.heading}deg)`; if (n % 24 === 0) sideTick?.();
+      txt.textContent = `${Math.abs(c.lat).toFixed(3)}°${c.lat < 0 ? 'S' : 'N'} ${Math.abs(c.lon).toFixed(3)}°${c.lon < 0 ? 'W' : 'E'}　镜头高 ${metres(Math.max(0, w.camera.agl))}\n${metres(m)}`; (north.firstElementChild as SVGElement).style.transform = `rotate(${-c.heading}deg)`; if (n % 24 === 0) sideTick?.();
     };
   },
 };
