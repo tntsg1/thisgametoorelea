@@ -4,7 +4,7 @@ import type { Ground } from '../../contracts/world.ts';
 import type { Bld, Street } from '../scenes/city/city.ts';
 import type { Item } from '../scenes/city/kit.ts';
 import { Mesh } from '../scenes/city/mesh.ts';
-import { lamped, resample } from '../scenes/city/roads.ts';
+import { deckHeads, lamped, resample } from '../scenes/city/roads.ts';
 import { town } from '../scenes/city/town.ts';
 
 /** 路灯：强度（辐亮度 × 平方米）、照亮的半径（米）、灯头离地高度（米） */
@@ -25,10 +25,10 @@ export function lampsAt(ch: number, city = 'qingquan'): Lamps[] {
   if (ch < 1) return []; const T = town(city), home = city === 'qingquan', on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to);
   // 地面要算上随章节出现的坑和坝，灯才不会悬空
   const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, ps = home ? [] : T.def.patches ?? [], gy = (x: number, z: number) => { const h = T.y(x, z); if (!ps.length) return h; T.s.ground(x, z, g); for (const p of ps) if (x > p.bounds[0] && x < p.bounds[2] && z > p.bounds[1] && z < p.bounds[3]) p.apply(x, z, ch, g); return g.h; };
-  const pack = (id: string, x: number, z: number, posts: [number, number][], blds: Bld[], items: Item[]): Lamps => {
+  type Post = [x: number, z: number, /** 灯头海拔；没有就按地面加灯杆高 */ y?: number]; const pack = (id: string, x: number, z: number, posts: Post[], blds: Bld[], items: Item[]): Lamps => {
     const y = gy(x, z), a: number[] = []; let r = 0;
     const add = (px: number, py: number, pz: number, I: number, R: number) => { const dx = px - x, dz = pz - z; a.push(dx, py - y - (dx * dx + dz * dz) / 12742000 /* 地球曲率 */, dz, I, R); r = Math.max(r, Math.hypot(dx, dz)); };
-    for (const [px, pz] of posts) add(px, gy(px, pz) + LAMP.H, pz, -LAMP.I * (.7 + .6 * (Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1)) /* 灯有新有旧，亮度差三成 */, LAMP.R);
+    for (const [px, pz, py] of posts) add(px, py ?? gy(px, pz) + LAMP.H, pz, -LAMP.I * (.7 + .6 * (Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1)) /* 灯有新有旧，亮度差三成 */, LAMP.R);
     for (const b of blds) if (on(b) && !b.pre && !b.fallen && b.lit > .08) { const H = b.h * b.keep, I = Math.min(b.lit * (b.a + b.b) * H * .005, 5) * (.4 + 1.2 * ((b.seed >>> 3) % 97 / 97)); /* 太弱的看不见，不列 */ if (I > .08) add(b.x, (b.y ?? gy(b.x, b.z)) + Math.min(4, H * .5), b.z, I, Math.min(60, Math.hypot(b.a, b.b)) + 5); }
     for (const { lamps: q } of items) if (q) for (let i = 0; i < q.length; i += 5) add(q[i], gy(q[i], q[i + 1]) + q[i + 2], q[i + 1], -q[i + 3], q[i + 4]);
     // 没有另外写明的，把构件按中景画一遍，里面发光的东西折算成灯：近处照亮地面的也是它们，所以远近对得上
@@ -39,7 +39,7 @@ export function lampsAt(ch: number, city = 'qingquan'): Lamps[] {
   };
   const out = T.s.places.filter(p => !T.s.lit || T.s.lit(p.id, ch)).map(p => { const e = p.era(ch); return pack(p.id, (p.b.x0 + p.b.x1) / 2, (p.b.z0 + p.b.z1) / 2, e.streets.filter(on).flatMap(heads), e.blds, e.items); });
   if (!home) {
-    const G = 3000, at = new Map<string, [number, number][]>(); for (const s of T.mainRoads({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 })) if (on(s)) for (const q of heads(s)) { if (T.s.weight(q[0], q[1]) < 1) continue; const k = Math.floor(q[0] / G) + ',' + Math.floor(q[1] / G); let l = at.get(k); if (!l) at.set(k, l = []); l.push(q); }
+    const G = 3000, at = new Map<string, Post[]>(); for (const q of [...T.mainRoads({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 }).filter(on).flatMap(heads), ...deckHeads(T)] as Post[]) { if (T.s.weight(q[0], q[1]) < 1) continue; const k = Math.floor(q[0] / G) + ',' + Math.floor(q[1] / G); let l = at.get(k); if (!l) at.set(k, l = []); l.push(q); }
     for (const [k, l] of at) { const [i, j] = k.split(','); out.push(pack(`${city}:road:${k}`, (+i + .5) * G, (+j + .5) * G, l, [], [])); }
   }
   return out.filter(q => q.data.length);

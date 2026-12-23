@@ -92,6 +92,10 @@ function halfLog(m: Mesh, a: number[], b: number[], R: number, nx: number, nz: n
   for (let i = 0; i < 4; i++) { const w = (A[i] + A[i + 1]) / 2; m.quad([at(a, A[i]), at(b, A[i]), at(b, A[i + 1]), at(a, A[i + 1])], [nx * Math.cos(w), Math.sin(w), nz * Math.cos(w)], [[0, i * .1], [l, i * .1], [l, i * .1 + .1], [0, i * .1 + .1]], w < 0 ? .72 : 1); }
   m.quad([at(a, A[0]), at(b, A[0]), at(b, A[4]), at(a, A[4])], [-nx, 0, -nz], [[0, 0], [l, 0], [l, .2], [0, .2]], .7); m.mat('plain', 'bark', T.cut, { seed, wear: .4 }); for (const [p, e] of [[a, -1], [b, 1]] as [number[], number][]) face(m, A.map(w => at(p, w)), [dx / l * e, 0, dz / l * e]);
 }
+/** 细杆：三棱柱，比方杆省四分之一；桩子、车架、把手用 */
+export const rod = (m: Mesh, a: number[], b: number[], w: number) => m.limb([a, b], [w * .62, w * .62], 3);
+/** 竖着的薄板：只有正反两面。篱笆条、横杆用；n 是朝外的水平法线 */
+export const slat = (m: Mesh, a: number[], b: number[], w: number, up: boolean, n: number[]) => { const d = up ? [-n[1] * w / 2, 0, n[0] * w / 2] : [0, w / 2, 0], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = up ? [[0, 0], [w, 0], [w, L], [0, L]] : [[0, 0], [0, w], [L, w], [L, 0]]; for (const f of [-1, 1]) { const o = [n[0] * f * .012, 0, n[1] * f * .012], q = (p: number[], k: number) => [p[0] + d[0] * k + o[0], p[1] + d[1] * k, p[2] + d[2] * k + o[2]]; m.quad([q(a, -1), q(a, 1), q(b, 1), q(b, -1)], [n[0] * f, 0, n[1] * f], g); } };
 export const wheel = (m: Mesh, s: number, t: number, R: number, w: number, n = 12, y = R) => {
   m.mat('plain', 'asphalt', T.tire, { seed: 3, wear: .7 }); m.limb([[s, y, t - w / 2], [s, y, t + w / 2]], [R, R], n, true);
   if (n > 9) { m.mat('metal', 'rust', T.steel, { seed: 5, wear: .8 }); for (const e of [-1, 1]) face(m, Array.from({ length: 7 }, (_, i) => [s + Math.cos(i * .8976) * R * .55, y + Math.sin(i * .8976) * R * .55, t + e * (w / 2 + .015)]), [0, 0, e]); }
@@ -99,7 +103,8 @@ export const wheel = (m: Mesh, s: number, t: number, R: number, w: number, n = 1
 export const oil = (m: Mesh, s: number, t: number, c: RGB, seed: number, n = 12) => { m.mat('plain', 'rust', c, { seed, wear: .8 }); m.tube(s, 0, t, .29, .88, .29, n); if (n > 9) for (const h of [.02, .29, .58, .85]) m.tube(s, h, t, .305, h + .03, .305, n, false); };
 export const crate = (m: Mesh, s: number, t: number, a: number, h: number, b: number, c: RGB = T.plank, y = 0, seed = 1) => {
   m.mat('plain', 'bark', c, { seed, wear: .6 }); m.box(s, y, t, a, y + h, b); m.mat('plain', 'bark', jig(c, .8), { seed: seed + 1, wear: .6 });
-  for (const e of [-1, 1]) { m.box(s + e * (a - .04), y - .01, t, .045, y + h + .015, b + .015); m.box(s, y + (e > 0 ? h - .09 : .01), t, a + .015, y + (e > 0 ? h : .1), b + .02); }
+  // 包边的木条只有两毫米厚薄，做成贴在两个长面和顶面上的薄片
+  const u = [[0, 0], [.09, 0], [.09, h], [0, h]], v = [[0, 0], [2 * a, 0], [2 * a, .09], [0, .09]]; for (const f of [-1, 1]) { const z = t + f * (b + .015); for (const e of [-1, 1]) { const x = s + e * (a - .04); m.quad([[x - .045, y, z], [x + .045, y, z], [x + .045, y + h + .012, z], [x - .045, y + h + .012, z]], [0, 0, f], u); const y0 = e > 0 ? y + h - .09 : y; m.quad([[s - a, y0, z], [s + a, y0, z], [s + a, y0 + .09, z], [s - a, y0 + .09, z]], [0, 0, f], v); } } for (const e of [-1, 1]) m.flat(s + e * (a - .04) - .045, t - b - .015, s + e * (a - .04) + .045, t + b + .015, y + h + .012);
 };
 export const glow = (m: Mesh, s: number, y: number, t: number, a: number, h: number, b: number, lit = 1, c: RGB = T.warm) => { m.mat('lamp', 'concrete', c, { lit }); m.box(s, y, t, a, y + h, b, { bottom: true }); };
 /** 地上的篝火：石圈、柴、吊锅、坐木 */
@@ -111,13 +116,13 @@ export function fire(p: Pen, on: boolean, pot = false, seed = 1) {
   if (pot) { m.mat('metal', 'rust', T.iron, { seed, wear: .8 }); for (let i = 0; i < 3; i++) m.bar([Math.cos(i * 2.09) * .8, 0, Math.sin(i * 2.09) * .8], [0, 1.45, 0], .035); m.bar([0, 1.45, 0], [0, .85, 0], .02); m.tube(0, .52, 0, .15, .6, .22, 10); m.tube(0, .6, 0, .22, .82, .23, 10); }
   for (const e of [0, 1, 2]) { const a = seed + e * 2.1, c = Math.cos(a), s = Math.sin(a); log(m, [c * 1.7 - s * .7, .19, s * 1.7 + c * .7], [c * 1.7 + s * .7, .19, s * 1.7 - c * .7], .19, 8, T.log, e + seed); }
 }
-/** 柴堆：两头看得见断面 */
-export function woodpile(p: Pen, L: number, H: number, seed = 1) {
-  const m = p.f(), r = rng(seed), d = .19; if (p.lod < 3) { m.mat('plain', 'bark', T.log, { seed, wear: .8 }); m.box(0, 0, 0, L / 2, H, .42); return; }
-  // 里面的木头只看得见两头：中间一个实心垛，两面各贴一片六边形的断口；最上一排才是整根
-  const top = H - d * .87; m.mat('plain', 'bark', jig(T.log, .7), { seed, wear: .8 }); m.box(0, 0, 0, L / 2, top, .36); for (let y = d / 2, row = 0; y < top; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) { const R = d * (.42 + r() * .1), k = r() * .07; m.mat('plain', 'bark', jig(T.cut, .75 + r() * .3), { seed: row * 7 + s * 9 | 0, wear: .6 }); for (const e of [-1, 1]) face(m, Array.from({ length: 6 }, (_, i) => [s + Math.cos(i * 1.047) * R, y + Math.sin(i * 1.047) * R, e * (.44 - k)]), [0, 0, e]); }
-  for (let y = top + d / 2, row = 0; y < H; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) log(m, [s, y, -.42 + r() * .08], [s, y, .42 - r() * .08], d * (.42 + r() * .1), 6, jig(T.log, .85 + r() * .3), row * 7 + s * 9 | 0);
-  m.mat('plain', 'bark', T.log, { seed }); for (const e of [-1, 1]) m.bar([e * (L / 2 + .06), -.2, 0], [e * (L / 2 + .06), H + .25, 0], .09);
+/** 柴堆：劈开的木头，两头的断口有三角、四边、圆的。只有最上一排是整根，下面是实心垛贴断口。wall 为真时背靠着墙，背面看不见，不画断口 */
+export function woodpile(p: Pen, L: number, H: number, seed = 1, wall = false) {
+  const m = p.f(), r = rng(seed), d = .21; if (p.lod < 3) { m.mat('plain', 'bark', T.log, { seed, wear: .8 }); m.box(0, 0, 0, L / 2, H, .42); return; }
+  const top = H - d * .87, end = (s: number, y: number) => { const R = d * (.46 + r() * .1), k = r() * .07, t = r(), n = t < .38 ? 3 : t < .82 ? 4 : 6, w0 = r() * 6.28, q = n === 3 ? 1.12 : 1; m.mat('plain', 'bark', jig(T.cut, .75 + r() * .3), { seed: y * 37 + s * 9 & 255, wear: .6 }); for (const e of wall ? [-1] : [-1, 1]) face(m, Array.from({ length: n }, (_, i) => [s + Math.cos(w0 + i * 6.283 / n) * R * q, y + Math.sin(w0 + i * 6.283 / n) * R * q, e * (.44 - k)]), [0, 0, e]); };
+  m.mat('plain', 'bark', jig(T.log, .7), { seed, wear: .8 }); m.box(0, 0, 0, L / 2, top, .36); for (let y = d / 2, row = 0; y < H; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) end(s, y);
+  for (let y = top + d * .35, s = -L / 2; s < L / 2; s += d) { const R = d * (.46 + r() * .1), c = [[-R, 0], [-R * .55, R * .8], [R * .55, R * .8], [R, 0]]; m.mat('plain', 'bark', jig(T.log, .85 + r() * .3), { seed: s * 9 & 255, wear: .7 }); for (let i = 0; i < 3; i++) { const [u, v] = [c[i], c[i + 1]], nx = v[1] - u[1], ny = u[0] - v[0], l = -Math.hypot(nx, ny); m.quad([[s + u[0], y + u[1], -.43], [s + v[0], y + v[1], -.43], [s + v[0], y + v[1], .43], [s + u[0], y + u[1], .43]], [nx / l, ny / l, 0], [[0, 0], [.1, 0], [.1, .86], [0, .86]]); } }
+  m.mat('plain', 'bark', T.log, { seed }); for (const e of [-1, 1]) rod(m, [e * (L / 2 + .06), -.2, 0], [e * (L / 2 + .06), H + .25, 0], .09);
 }
 /** 一只压扁的麻袋：半长向量 (x, z)、半宽 b、半高 h */
 export function bagAt(m: Mesh, s: number, y: number, t: number, x: number, z: number, b: number, h: number) {
@@ -286,7 +291,7 @@ export function hides(p: Pen, n = 3, seed = 1) {
 }
 /** 晾衣绳 */
 export function laundry(p: Pen, L = 6, seed = 1) {
-  const m = p.f(), r = rng(seed); for (const e of [-1, 1]) log(m, [e * L / 2, -.3, 0], [e * L / 2, 2.1, 0], .05, 5, T.old); m.mat('plain', 'plaster', T.cut); m.bar([-L / 2, 1.95, 0], [0, 1.82, 0], .015); m.bar([0, 1.82, 0], [L / 2, 1.95, 0], .015); const C = [T.white, T.blue, T.khaki, mx(rust, canvas, .4), mx(canvas, ceramic, .5), T.olive];
+  const m = p.f(), r = rng(seed); for (const e of [-1, 1]) log(m, [e * L / 2, -.3, 0], [e * L / 2, 2.1, 0], .05, 4, T.old, 1, false); m.mat('plain', 'plaster', T.cut); m.bar([-L / 2, 1.95, 0], [0, 1.82, 0], .015); m.bar([0, 1.82, 0], [L / 2, 1.95, 0], .015); const C = [T.white, T.blue, T.khaki, mx(rust, canvas, .4), mx(canvas, ceramic, .5), T.olive];
   for (let s = -L / 2 + .6; s < L / 2 - .5; s += .55 + r() * .5) { const w = .2 + r() * .22, h = .5 + r() * .5; m.mat('plain', 'plaster', C[r() * C.length | 0], { seed: r() * 99 | 0, wear: .5 }); for (const f of [-1, 1]) m.quad([[s - w, 1.84, f * .01], [s + w, 1.84, f * .01], [s + w * .95, 1.84 - h, f * .01 + .04], [s - w * .95, 1.84 - h, f * .01 + .04]], [0, 0, f], [[0, 1], [.6, 1], [.6, 0], [0, 0]]); }
 }
 

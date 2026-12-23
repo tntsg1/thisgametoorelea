@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { groundY as Y0, groundInfo } from '../src/scenes/city/terrain.ts';
 import { BoxMesh, boxTexture } from '../src/scenes/city/boxmesh.ts';
-import { LOD, SIZE, chunk, cityTasks, type ChunkRes } from '../src/scenes/city/chunk.ts';
+import { LOD, NEAR, SIZE, chunk, cityTasks, type ChunkRes } from '../src/scenes/city/chunk.ts';
 import { CityMaterial } from '../src/scenes/city/material.ts';
 import type { Geo, Shell } from '../src/scenes/city/mesh.ts';
 import { overlays } from '../src/scenes/city/overlay.ts';
@@ -10,7 +10,7 @@ import { town } from '../src/scenes/city/town.ts';
 import { noise2 } from '../src/shared/noise.ts';
 
 export interface Shot { x: number; z: number; dist: number; tilt: number; heading: number; ch: number; night: boolean; sun: [number, number]; far: number; up: number; fov: number; site: string; w: number; h: number; lv: number; tex: boolean }
-const NEAR = [14000, 6800, 3100, 1250, 850, 250], rad = Math.PI / 180;
+const rad = Math.PI / 180;
 let R: THREE.WebGLRenderer, mat: CityMaterial, ready: Promise<void>;
 export async function boot(w: number, h: number) {
   R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: false }); R.setSize(w, h); document.body.append(R.domElement); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping;

@@ -42,6 +42,8 @@ const ZG = 220, ZX = Math.floor(REGION_BOUNDS[0] / ZG) - 2, ZZ = Math.floor(REGI
 /** 220 米一格的分区，懒填；0 表示还没算 */
 export function zoneCell(x: number, z: number): Z { const i = Math.floor(x / ZG), j = Math.floor(z / ZG), a = i - ZX, b = j - ZZ, k = a >= 0 && b >= 0 && a < ZW && b < ZH ? b * ZW + a : -1; if (k >= 0 && zones[k]) return zones[k] - 1; const v = zoneAt((i + .5) * ZG, (j + .5) * ZG); if (k >= 0) zones[k] = v + 1; return v; }
 
+/** 菱湖岸边湿地有多宽：有的地方田一直种到水边，有的地方泥滩和苇荡伸出去一百多米 */
+export const marsh = (x: number, z: number) => 9 + 125 * smooth(-.1, .62, noise2(x / 230, z / 230, 61) + .5 * noise2(x / 71, z / 71, 62));
 /** 区域内（regionW = 1）的地面。结果写进 g。 */
 export function ground(x: number, z: number, g: Ground): void {
   const base = plain(x, z); let h = base; g.water = -Infinity; g.veg = 0; g.surf = S.Auto; g.surfW = 0;
@@ -64,7 +66,8 @@ export function ground(x: number, z: number, g: Ground): void {
   }
   const lk = lakeD(x, z);
   if (lk < 240) { // 南岸和东岸是浅滩（73、110）
-    const shelf = z > 300 || x > -700 ? 46 : 24, lv = LEVEL + LAKE_LV; if (lk < 0) { h = lv - Math.min(7.5, .12 + -lk / shelf); g.water = lv; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else { h = mix(lv + .12 + lk * .012, h, smooth(0, 200, lk)); const far = lk + 46 * noise2(x / 70, z / 70, 27) + 14 * noise2(x / 19, z / 19, 28); if (lk < 34 || g.surf !== S.Farmland) { g.surf = lk < 9 ? S.Mud : S.Grass; g.surfW = lk < 34 ? 1 : 1 - smooth(70, 180, far); } g.veg *= smooth(6, 40, lk); if (lk < 3) g.water = lv; }
+    const shelf = z > 300 || x > -700 ? 46 : 24, lv = LEVEL + LAKE_LV; if (lk < 0) { h = lv - Math.min(7.5, .12 + -lk / shelf); g.water = lv; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else { h = mix(lv + .12 + lk * .012, h, smooth(0, 200, lk)); const w = marsh(x, z), far = lk + 9 * noise2(x / 19, z / 19, 28) + 5 * noise2(x / 7, z / 7, 28), k = noise2(x / 41, z / 41, 65) + .5 * noise2(x / 13, z / 13, 66);
+      if (far < w) { g.surf = far < 3 + w * .5 * smooth(-.2, .45, noise2(x / 57, z / 57, 64)) || k < -.45 ? S.Mud : k < -.12 ? S.Dirt : S.DryGrass; g.surfW = (g.surf === S.DryGrass ? .8 : .95) * (1 - smooth(w * .6, w, far)); } g.veg *= smooth(4, 14 + w * .4, lk); if (lk < 3) g.water = lv; }
   }
   if (x > -2560 && x < -780 && z > -2000 && z < -1040) g.veg *= mix(.08, 1, smooth(-20, 50, sdPoly(SHORE_N, x, z) + 24 * noise2(x / 40, z / 40, 29))); // 菱湖北岸的村子、承包田、养殖塘：树由场地自己种
   const rv = river.near(x, z); if (rv && rv.d < 420) { const d = rv.d - RHW(x, z) + wn(x, z, 340, 26) * 22, lv = LEVEL + rv.v; if (d < 200) { if (d < 0) { h = lv - .8 - Math.min(6, -d / 11); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else h = mix(lv - .7, h, smooth(-2, 60, d)); if (d < 14) g.water = lv; if (d > 0 && d < 46) { g.surf = S.Grass; g.surfW = .8; } } }

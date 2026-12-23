@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { LightGroup, Mount, World } from '../../../contracts/world.ts';
 import type { V3 } from '../../shared/geo.ts';
 import { BoxMesh, boxTexture } from './boxmesh.ts';
-import { LOD, SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
+import { LOD, NEAR, SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
 import { lampMaterial } from './fx.ts';
 import { Governor } from './govern.ts';
 import { Horizon } from './horizon.ts';
@@ -15,7 +15,7 @@ import type { SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
 
 /** 每级换到下一级的距离（米） */
-const NEAR = [14000, 6800, 3100, 1250, 850, 250], FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
+const FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
 /** 没在画的区块最多留这么多字节，超出时先扔掉最久没用的 */
 const SPARE = 260e6;
 /** 打开图鉴时几何最多留多少：刚打开、停留超过 20 秒。平时最多约 480 MB（在画的 360 加 SPARE），先缩到三分之一 */

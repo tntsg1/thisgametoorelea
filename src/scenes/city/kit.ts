@@ -11,7 +11,7 @@ import type { Layer, StyName } from './styles.ts';
 
 export interface Area { p: P[]; c: RGB; a?: number; /** 田垄：方向、垄距、垄沟颜色、起算点 */ rows?: { u: P; s: number; c: RGB; o: P } }
 /** 专门构件。r 为水平半径，min/max 为出现的 LOD 范围（0 远 … 3 近） */
-export interface Item { x: number; z: number; r: number; min: number; max?: number; /** 本来就在水里的：芦苇、栈道、木船、枯树、礁石。没标的构件测试要求不能在水里 */ wet?: boolean; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void; /** 夜里照亮地面的灯，每盏五个数：x、z、离地高度、强度、照亮的半径（高度的两倍，冷白灯取负数）。夜景由 engine/nightlights.ts 画 */ lamps?: number[] }
+export interface Item { x: number; z: number; r: number; min: number; max?: number; /** 一格子小杂物合成的一件：范围大，但按小件算细节 */ small?: boolean; /** 本来就在水里的：芦苇、栈道、木船、枯树、礁石。没标的构件测试要求不能在水里 */ wet?: boolean; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void; /** 夜里照亮地面的灯，每盏五个数：x、z、离地高度、强度、照亮的半径（高度的两倍，冷白灯取负数）。夜景由 engine/nightlights.ts 画 */ lamps?: number[] }
 export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[]; /** 排完一大片以后调一次：把 blds 里的楼压成紧凑记录、清空 blds，次序不变。上万栋楼都写成对象攒到最后会一下占掉十几兆 */ pack(): void; /** 已经压好的 */ packed: Recs; /** 有人住的街区：楼脚铺院地、门口有小路、街边有人行道。值是院地的几种颜色，在贴图里按楼现画，不占内存 */ yard?: RGB[] }
 /** 地面色块的紧凑存法：顶点连成一条数组。一处场地有几千块、每块几十个点，逐点存成小数组每个线程要多占二十兆 */
 export class Areas {
@@ -31,7 +31,7 @@ export class Areas {
 const grow = <A extends Float32Array | Float64Array>(a: A, need: number): A => { const o = new (a.constructor as new (n: number) => A)(Math.max(a.length * 2, need)); o.set(a); release(a); return o; };
 /** 建好以后的场地。楼和地面色块只留紧凑记录，blds、areas 每次现解 */
 export interface Built extends Readonly<Omit<Era, 'pack' | 'packed'>> { recs: Recs; paint: Areas; /** 只还原碰得到范围的街，逐块、逐张贴图取用时用它；streets 会把整个场地的街全部还原一遍 */ near(v: Box, m?: number): Street[] }
-export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Built; blds(ch: number): Bld[]; /** 外轮廓，和把排好的内容全部丢掉（城市很久没用到时调） */ poly?: P[]; free?(): void }
+export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Built; blds(ch: number): Bld[]; /** 外轮廓，和把排好的内容全部丢掉（城市很久没用到时调） */ poly?: P[]; /** 中心在外面、边角伸进来的街坊也沿场地边切开，不让它的台地盖住场地 */ trim?: boolean; free?(): void }
 
 export const DIRT: RGB = blend(MC.sand, MC.asphalt, .3, .69), YARD: RGB = blend(MC.graphite, MC.sand, .5, 1.11), CONC: RGB = blend(MC.concrete, MC.alloy, 0, 1.01), GRASS: RGB = blend(MC.olive, MC.straw, .15, .98), PLOT: RGB = blend(MC.asphalt, MC.soil, .5, .95);
 export function place(id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void): Place {

@@ -4,7 +4,7 @@
 import { clamp, mix, rng } from '../../shared/noise.ts';
 import { M, type RGB } from './city.ts';
 import type { Era } from './kit.ts';
-import { bagAt, booth, container, crate, face, glow, jig, laundry, log, oil, Pen, T, truck, wheel, woodpile, type GY } from './north/kit.ts';
+import { bagAt, booth, container, crate, face, glow, jig, laundry, log, oil, Pen, rod, slat, T, truck, wheel, woodpile, type GY } from './north/kit.ts';
 import { C as MC, mx } from './pal.ts';
 import type { Mesh } from './mesh.ts';
 import { hash3, noise2 } from '../../shared/noise.ts';
@@ -12,7 +12,7 @@ import { blank } from './recs.ts';
 import { RoadCls } from './site.ts';
 import { tree } from './roads.ts';
 
-/** 占地索引的格子、登记构件的格子（与街道级区块同边长） */ const CELL = 64, SPAN = 256;
+/** 占地索引的格子、登记构件的格子（与街道级区块同边长） */ const CELL = 64, SPAN = 128;
 const CLOTH: RGB[] = [mx(MC.rust, MC.ceramic, .25), mx(MC.vaultBlue, MC.ceramic, .35), mx(MC.canvas, MC.ceramic, .3), mx(MC.olive, MC.canvas, .4), mx(MC.hazard, MC.canvas, .6), mx(MC.sand, MC.ceramic, .5)];
 const GOODS: RGB[] = [mx(MC.rust, MC.hazard, .35), mx(MC.olive, MC.straw, .3), mx(MC.straw, MC.ceramic, .2), mx(MC.rust, MC.ceramic, .5), mx(MC.soil, MC.canvas, .4), mx(MC.olive, MC.canvas, .2, .8)];
 
@@ -58,13 +58,13 @@ function goods(p: Pen, L: number, seed: number) {
 }
 /** 木桩篱笆：从 a 到 b，隔 gap 处留门 */
 function fenceTo(p: Pen, a: number[], b: number[], h: number, seed: number, gap?: number) {
-  const m = p.f(), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / (p.lod > 2 ? 2 : 4))), at = (k: number) => [mix(a[0], b[0], k), mix(a[1], b[1], k)], open = (i: number) => gap !== undefined && Math.abs((i + .5) / n - gap) < .5 / n + .001, g = Array.from({ length: n + 1 }, (_, i) => { const q = at(i / n); return p.h(q[0], q[1]); }), kind = seed % 3;
-  m.mat('plain', 'bark', kind ? T.old : T.plank, { seed, wear: .8 }); for (let i = 0; i <= n; i++) { const q = at(i / n); if (p.lod > 2) m.bar([q[0], g[i] - .3, q[1]], [q[0], g[i] + h + .08, q[1]], .08); if (i < n && !open(i)) { const e = at((i + 1) / n); if (kind === 2 && p.lod > 2) { const k = 6; for (let j = 0; j < k; j++) { const f = at((i + (j + .5) / k) / n), y = mix(g[i], g[i + 1], (j + .5) / k); m.bar([f[0], y, f[1]], [f[0], y + h - (j * 7 % 3) * .04, f[1]], .13, .025); } } for (const y of p.lod > 2 ? [.35, .85] : [.7]) m.bar([q[0], g[i] + h * y, q[1]], [e[0], g[i + 1] + h * y, e[1]], p.lod > 2 ? .045 : .09); } }
+  const m = p.f(), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / (p.lod > 2 ? 2.4 : 4))), at = (k: number) => [mix(a[0], b[0], k), mix(a[1], b[1], k)], open = (i: number) => gap !== undefined && Math.abs((i + .5) / n - gap) < .5 / n + .001, g = Array.from({ length: n + 1 }, (_, i) => { const q = at(i / n); return p.h(q[0], q[1]); }), kind = seed % 3, N = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L];
+  m.mat('plain', 'bark', kind ? T.old : T.plank, { seed, wear: .8 }); for (let i = 0; i <= n; i++) { const q = at(i / n); if (p.lod > 2) rod(m, [q[0], g[i] - .3, q[1]], [q[0], g[i] + h + .08, q[1]], .08); if (i < n && !open(i)) { const e = at((i + 1) / n); if (kind === 2 && p.lod > 2) { const k = 5; for (let j = 0; j < k; j++) { const f = at((i + (j + .5) / k) / n), y = mix(g[i], g[i + 1], (j + .5) / k); slat(m, [f[0], y, f[1]], [f[0], y + h - (j * 7 % 3) * .04, f[1]], .2, true, N); } } for (const y of p.lod > 2 ? [.35, .85] : [.7]) slat(m, [q[0], g[i] + h * y, q[1]], [e[0], g[i + 1] + h * y, e[1]], p.lod > 2 ? .055 : .09, false, N); } }
 }
 /** 菜畦：一垄一垄的土和菜。step 是株距；大片田里取一米以上，每株也只画一层 */
 function plot(p: Pen, a: number, b: number, seed: number, step = .68) {
   const m = p.f(), r = rng(seed * 5 + 2), n = Math.max(2, Math.floor(b * 2 / .75)); for (let i = 0; i < n; i++) { const t = -b + (i + .5) * 2 * b / n, g = (s: number) => p.h(s, t); m.mat('plain', 'dirt', T.dirt, { seed: i, wear: .3 }); m.quad([[-a, g(-a) + .02, t - .28], [a, g(a) + .02, t - .28], [a, g(a) + .16, t], [-a, g(-a) + .16, t]], [0, .9, -.42], [[0, 0], [a * 2, 0], [a * 2, .3], [0, .3]]); m.quad([[-a, g(-a) + .16, t], [a, g(a) + .16, t], [a, g(a) + .02, t + .28], [-a, g(-a) + .02, t + .28]], [0, .9, .42], [[0, 0], [a * 2, 0], [a * 2, .3], [0, .3]], .85);
-    const c = [mx(MC.olive, MC.straw, .1, 1.05), mx(MC.olive, MC.vaultBlue, .12), mx(MC.olive, MC.straw, .45)][(seed + (i >> 1)) % 3], h = .16 + ((seed + (i >> 1)) % 3) * .13; for (let s = -a + .25; s < a; s += step) { if (r() < .08) continue; const y = g(s) + .14, w = .15 + r() * .07; m.mat('crown', 'grass', jig(c, .85 + r() * .3), { seed: r() * 99 | 0 }); if (step > .8) { m.tube(s, y, t, w * 1.5, y + h * 1.2, w * .5, 5); continue; } m.tube(s, y, t, w * 1.15, y + h, w * .35, 4); } }
+    const c = [mx(MC.olive, MC.straw, .1, 1.05), mx(MC.olive, MC.vaultBlue, .12), mx(MC.olive, MC.straw, .45)][(seed + (i >> 1)) % 3], h = .16 + ((seed + (i >> 1)) % 3) * .13; for (let s = -a + .25; s < a; s += step) { if (r() < .08) continue; const y = g(s) + .14, w = .15 + r() * .07; m.mat('crown', 'grass', jig(c, .85 + r() * .3), { seed: r() * 99 | 0 }); if (step > .8) { m.tube(s, y, t, w * 1.5, y + h * 1.2, w * .5, 5); continue; } const k = r() * 1.5; for (let j = 0; j < 4; j++) { const a0 = k + j * 1.571, a1 = a0 + 1.571, c0 = Math.cos(a0 + .785), c1 = Math.sin(a0 + .785), f = m.n; m.v(s + Math.cos(a0) * w * 1.3, y, t + Math.sin(a0) * w * 1.3, c0 * .8, .6, c1 * .8, 0, 0, .8); m.v(s + Math.cos(a1) * w * 1.3, y, t + Math.sin(a1) * w * 1.3, c0 * .8, .6, c1 * .8, .2, 0, .8); m.v(s + c0 * w * .25, y + h * 1.12, t + c1 * w * .25, c0 * .5, .85, c1 * .5, .1, h); m.tri(f, f + 2, f + 1); } } }
 }
 /** 砖砌的院墙：抹灰掉了一块一块的，顶上一道压顶，隔几米一个墩子，gap 处留门洞和木门 */
 function wallTo(p: Pen, a: number[], b: number[], h: number, seed: number, gap?: number) {
@@ -95,7 +95,7 @@ export function life(e: Era, o: Life): void {
   const K = SPAN / CELL, calm = (x: number, z: number) => o.busy(x + 32, z + 32) <= 0 && o.busy(x, z) <= 0 && o.busy(x + 64, z + 64) <= 0;
   for (let I = Math.floor(i0 / K); I <= Math.floor(i1 / K); I++) for (let J = Math.floor(j0 / K); J <= Math.floor(j1 / K); J++) {
     const each = (f: (i: number, j: number) => void) => { for (let i = I * K; i < I * K + K; i++) for (let j = J * K; j < J * K + K; j++) if ((bAt(i, j).length || sAt(i, j).length) && !calm(i * CELL, j * CELL)) f(i, j); }; let any = false; each(() => any = true); if (!any) continue;
-    e.items.push({ x: (I + .5) * SPAN, z: (J + .5) * SPAN, r: 182, min: 2, build: (m, _y, lod, gy, lf) => each((i, j) => cell(i, j, m, lod, gy, lf)) });
+    e.items.push({ x: (I + .5) * SPAN, z: (J + .5) * SPAN, r: 91, min: 2, small: true, build: (m, _y, lod, gy, lf) => each((i, j) => cell(i, j, m, lod, gy, lf)) });
   }
   function cell(ci: number, cj: number, m: Mesh, lod: number, gy: GY, lf?: Mesh) {
       const x0 = ci * CELL, z0 = cj * CELL, here = (x: number, z: number) => x >= x0 && x < x0 + CELL && z >= z0 && z < z0 + CELL;
@@ -114,7 +114,7 @@ export function life(e: Era, o: Life): void {
       // ── 房前屋后 ──
       for (const i of bAt(ci, cj)) {
         const k = i * 9, x = B[k], z = B[k + 1]; if (!here(x, z) || B[k + 7] < .05) continue; const w = o.busy(x, z); if (w <= 0) continue; const ux = B[k + 2], uz = B[k + 3], A = B[k + 4], D = B[k + 5], kind = B[k + 8], a = Math.atan2(uz, ux), r = rng(hash3(Math.round(x * 3), Math.round(z * 3), o.seed) * 1e9 | 0), at = (s: number, t: number): [number, number] => [x + ux * s - uz * t, z + uz * s + ux * t], sd = r() * 65535 | 0;
-        for (const e of [-1, 1]) { const t = r(), v = r(), s = (v * 1.4 - .7) * A, L = Math.min(A * .8, 1.2 + r() * 2.4), q = at(s, e * (D + .55)); if (t < .55 && !hitS(q[0], q[1], .5) && !keep?.(q[0], q[1]) && Math.abs(Math.abs(s) - A * .5) > L * .5 + .8 && clear(q[0], q[1], L * .5)) { took.push(q[0], q[1], L * .5 + .3); const g = pen(q[0], q[1], e > 0 ? a + Math.PI : a); if (kind === 1 && v > .5) woodpile(g, L, .8 + r() * .6, sd & 255); else goods(g, L, sd & 255); } }
+        for (const e of [-1, 1]) { const t = r(), v = r(), s = (v * 1.4 - .7) * A, L = Math.min(A * .8, 1.2 + r() * 2.4), q = at(s, e * (D + .55)); if (t < .55 && !hitS(q[0], q[1], .5) && !keep?.(q[0], q[1]) && Math.abs(Math.abs(s) - A * .5) > L * .5 + .8 && clear(q[0], q[1], L * .5)) { took.push(q[0], q[1], L * .5 + .3); const g = pen(q[0], q[1], e > 0 ? a + Math.PI : a); if (kind === 1 && v > .5) woodpile(g, L, .8 + r() * .6, sd & 255, true); else goods(g, L, sd & 255); } }
         if (kind === 3) { const q = at(-A * .4, -(D + 6.5)); if (r() < .5 * w + .3 && take(q[0], q[1], 3.6)) { if (sd % 3) truck(pen(q[0], q[1], a), { c: CLOTH[sd % 5].map(c => c * .75) as RGB, load: sd % 2 ? 'crates' : 'canvas', seed: sd & 255 }); else container(pen(q[0], q[1], a), { c: jig(CLOTH[sd % 5], .7), seed: sd & 255 }); } continue; }
         if (!yards || kind === 0 && A > 12) continue; const M0 = 2.6 + r() * 3.4;
         // 院子：先看后院放不放得下，放得下就围篱笆、种菜、晾衣服
