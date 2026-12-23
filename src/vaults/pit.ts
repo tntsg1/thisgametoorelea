@@ -1,19 +1,24 @@
 // 开挖面的显示：四面岩壁和坑底。用引擎的标准材质受光；坑的边界移动时整面平移，只重算坑沿一圈的高度。
 import * as THREE from 'three';
 import type { Mount, World } from '../../contracts/world.ts';
-import type { Part } from './rock.ts';
+import { REACH, type Part } from './rock.ts';
+const STEP = 2.5, X0 = -REACH.h - REACH.extra - 15, X1 = REACH.east + REACH.extra + 15, Z1 = REACH.h + REACH.extra + 15, NX = Math.ceil((X1 - X0) / STEP) + 1, NZ = Math.ceil(Z1 * 2 / STEP) + 1;
 export class Pit {
-  private group = new THREE.Group(); private mount?: Mount; private sides: { g: THREE.Group; rim: { a: THREE.BufferAttribute; y0: Float32Array; u: number[]; w: number }[]; at: number }[] = []; private floors = [new THREE.Group(), new THREE.Group()]; /** 岩壁之间互相反射的阳光，背阴面靠它看清 */ readonly fill = { value: new THREE.Vector3() }; private box = { value: new THREE.Vector4() }; private mats = new Map<string, THREE.MeshStandardMaterial>(); private avg: Record<string, { avg: number[] }> = {};
+  private group = new THREE.Group(); private mount?: Mount; private sides: { g: THREE.Group; rim: { a: THREE.BufferAttribute; y0: Float32Array; u: number[]; w: number }[]; at: number; /** 已按精确高度校正过的位置 */ exact: number }[] = []; private floors = [new THREE.Group(), new THREE.Group()]; /** 岩壁之间互相反射的阳光，背阴面靠它看清 */ readonly fill = { value: new THREE.Vector3() }; private box = { value: new THREE.Vector4() }; private mats = new Map<string, THREE.MeshStandardMaterial>(); private avg: Record<string, { avg: number[] }> = {};
   constructor(private w: World, private key: string, private cx: number, private base: number, private cz: number) {
-    for (let i = 0; i < 4; i++) { const g = new THREE.Group(); g.visible = false; this.sides.push({ g, rim: [], at: 1e9 }); this.group.add(g); } for (const f of this.floors) { f.visible = false; this.group.add(f); } this.mount = w.mount(this.group, key, cx, base, cz, { radius: 620, castShadow: false, cut: false });
-    void (async () => { this.avg = await w.assets.json<Record<string, { avg: number[] }>>('assets/tex/tex.json') ?? {}; for (let s = 0; s < 6; s++) w.jobs.run<Part[]>('vault:rock', { side: s }, { priority: 60 - s }).then(ps => { for (const p of ps) w.jobs.upload(() => this.add(s, p), 30); w.jobs.upload(() => { this.left--; }, 30); }).catch(e => console.error('岩壁生成失败', e)); })();
+    for (let i = 0; i < 4; i++) { const g = new THREE.Group(); g.visible = false; this.sides.push({ g, rim: [], at: 1e9, exact: 1e9 }); this.group.add(g); } for (const f of this.floors) { f.visible = false; this.group.add(f); } this.mount = w.mount(this.group, key, cx, base, cz, { radius: 620, castShadow: false, cut: false });
+    this.refresh(); void (async () => { this.avg = await w.assets.json<Record<string, { avg: number[] }>>('assets/tex/tex.json') ?? {}; for (let s = 0; s < 6; s++) w.jobs.run<Part[]>('vault:rock', { side: s }, { priority: 60 - s }).then(ps => { for (const p of ps) w.jobs.upload(() => this.add(s, p), 30); w.jobs.upload(() => { this.left--; }, 30); }).catch(e => console.error('岩壁生成失败', e)); })();
   }
-  private left = 6; /** 六块都传进显存了；在这之前坑壁由引擎代画，不留黑坑 */ get ready() { return !this.left; }
+  private left = 6; /** 六块都传进显存、地面高度也算好了；在这之前坑壁由引擎代画，不留黑坑 */ get ready() { return !this.left && !!this.land; }
+  /** 坑周围的地面高度网格，在 Worker 里一次算好。坑沿移动时插值，停下后再取一行精确值 */ private land?: Float32Array;
+  /** 章节变化会改动地形，需要重算 */
+  refresh() { void this.w.groundGrid(this.key, this.cx + X0, this.cz - Z1, STEP, STEP, NX, NZ).then(h => { this.land = h; for (const S of this.sides) S.at = S.exact = 1e9; if (this.last) this.rims(); }).catch(e => console.error('坑沿高度计算失败', e)); }
+  private height(x: number, z: number) { const a = Math.min(NX - 1.001, Math.max(0, (x - X0) / STEP)), b = Math.min(NZ - 1.001, Math.max(0, (z + Z1) / STEP)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i, h = this.land!; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + NX] * (1 - u) + h[k + NX + 1] * u) * v; }
   /** 颜色全由顶点色决定，贴图只提供明暗和凹凸：取两种尺度的亮度，除以平均值后减弱对比。坑界以外的部分裁掉 */
   private mat(t: Part['tex'], clip = false): THREE.MeshStandardMaterial {
     const key = t + +clip; let m = this.mats.get(key); if (m) return m; const g2 = this.w.tex('gravel'), a2 = this.avg.gravel?.avg ?? [.3, .3, .3], l2 = a2[0] * .3 + a2[1] * .6 + a2[2] * .1, x = t === 'steel' ? undefined : this.w.tex(t), a = this.avg[t]?.avg ?? [.3, .3, .3], l = a[0] * .3 + a[1] * .6 + a[2] * .1; m = new THREE.MeshStandardMaterial({ map: x?.map, normalMap: x?.normalMap, roughness: x ? .93 : .55, metalness: x ? 0 : .5, vertexColors: true }); m.color.setScalar(.5); m.normalScale.set(.9, .9);
-    m.onBeforeCompile = q => { q.uniforms.uFill = this.fill; q.uniforms.uBox = this.box; if (clip) q.uniforms.uMap2 = { value: g2.map }; q.vertexShader = q.vertexShader.replace('void main() {', 'varying vec3 vQ;\nvoid main() {\nvQ=vec3(position.xz,normal.y);'); q.fragmentShader = q.fragmentShader.replace('void main() {', `uniform vec3 uFill;uniform vec4 uBox;uniform sampler2D uMap2;varying vec3 vQ;\nvoid main() {${clip ? '\nif(vQ.x<uBox.x||vQ.y<uBox.y||vQ.x>uBox.z||vQ.y>uBox.w)discard;' : ''}`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill;');
-      if (x) q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `{vec3 w=vec3(.3,.6,.1);float a=dot(texture2D(map,vMapUv).rgb,w),b=dot(texture2D(map,vMapUv*4.3+.37).rgb,w);float k=(a*.5+b*.5)/${l.toFixed(4)};${clip ? `float f=smoothstep(.7,.93,vQ.z);k=mix(k,(dot(texture2D(uMap2,vQ.xy/2.6).rgb,w)*.6+dot(texture2D(uMap2,vQ.xy/9.1).rgb,w)*.4)/${l2.toFixed(4)},f*.85);` : ''}diffuseColor.rgb*=mix(1.,clamp(k,.2,2.4),${t === 'cliff' ? '.66' : '.85'});}`); }; m.customProgramCacheKey = () => 'pit' + key; this.mats.set(key, m); return m;
+    m.onBeforeCompile = q => { q.uniforms.uFill = this.fill; q.uniforms.uBox = this.box; if (clip) q.uniforms.uMap2 = { value: g2.map }; q.vertexShader = q.vertexShader.replace('void main() {', 'varying vec4 vQ;\nvoid main() {\nvQ=vec4(position.xz,normal.y,position.y);'); q.fragmentShader = q.fragmentShader.replace('void main() {', `uniform vec3 uFill;uniform vec4 uBox;uniform sampler2D uMap2;varying vec4 vQ;\nvoid main() {${clip ? '\nif(vQ.x<uBox.x||vQ.y<uBox.y||vQ.x>uBox.z||vQ.y>uBox.w)discard;' : ''}`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill;');
+      if (x) q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `{vec3 w=vec3(.3,.6,.1);float a=dot(texture2D(map,vMapUv).rgb,w),b=dot(texture2D(map,vMapUv*4.3+.37).rgb,w);float k=(a*.5+b*.5)/${l.toFixed(4)};${clip ? `float e=smoothstep(.86,.6,vQ.z);vec2 su=vec2(vQ.x+vQ.y*.83,-vQ.w)/13.;k=mix(k,(dot(texture2D(map,su).rgb,w)*.5+dot(texture2D(map,su*4.3+.37).rgb,w)*.5)/${l.toFixed(4)},e);float f=smoothstep(.7,.93,vQ.z);k=mix(k,(dot(texture2D(uMap2,vQ.xy/2.6).rgb,w)*.6+dot(texture2D(uMap2,vQ.xy/9.1).rgb,w)*.4)/${l2.toFixed(4)},f*.85);` : ''}diffuseColor.rgb*=mix(1.,clamp(k,.2,2.4),${t === 'cliff' ? '.66' : '.85'});}`); }; m.customProgramCacheKey = () => 'pit' + key; this.mats.set(key, m); return m;
   }
   private add(s: number, p: Part) {
     const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(p.pos, 3); g.setAttribute('position', a); g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(p.uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(p.col, 4, true)); g.setIndex(new THREE.BufferAttribute(p.idx, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, this.mat(p.tex, s > 3)); m.raycast = () => {}; m.receiveShadow = true; (s < 4 ? this.sides[s].g : this.floors[s - 4]).add(m);
@@ -22,11 +27,21 @@ export class Pit {
   /** box：相对避难所中心的 [x0, 坑底, z0, x1, 顶, z1]；eye 用来隐藏背对镜头的一侧 */
   set(B: number[], eye: THREE.Vector3, all: boolean) {
     const at = this.at = [B[0], B[2], B[3], B[5]]; this.mount!.visible = this.ready; this.box.value.set(B[0], B[2], B[3], B[5]); this.floors[0].visible = all; this.floors[1].visible = !all; this.floors[1].position.y = B[1]; this.face(eye);
-    for (let i = 0; i < 4; i++) { const S = this.sides[i], v = at[i], z = i % 2 === 1; z ? S.g.position.z = v : S.g.position.x = v; if (S.at === v || !S.rim.length) continue; S.at = v;
-      const top = new Map<number, number>(); for (const { a, y0, u, w } of S.rim) { const arr = a.array as Float32Array; for (let j = 0; j < w; j++) { let h = top.get(u[j]); if (h === undefined) { const c = Math.min(Math.max(u[j], at[z ? 0 : 1] - 12), at[z ? 2 : 3] + 12); top.set(u[j], h = this.w.groundAt(this.key, this.cx + (z ? c : v), this.cz + (z ? v : c)) - this.base + .05); } for (let k = j; k < y0.length; k += w) { const q = Math.max(0, 1 + y0[k] / 26); arr[k * 3 + 1] = y0[k] + h * q; } } a.needsUpdate = true; } }
+    this.last = true; this.rims();
+  }
+  private last = false;
+  /** 移动过的岩壁：整面平移，坑沿贴合地面 */
+  private rims() {
+    if (!this.land) return; const at = this.at; for (let i = 0; i < 4; i++) { const S = this.sides[i], v = at[i], z = i % 2 === 1; z ? S.g.position.z = v : S.g.position.x = v; if (S.at === v || !S.rim.length) continue; S.at = v; const [lo, hi] = [at[z ? 0 : 1] - 12, at[z ? 2 : 3] + 12]; this.rim(i, S.rim[0].u.map(u => { const c = Math.min(Math.max(u, lo), hi); return z ? this.height(c, v) : this.height(v, c); })); }
+  }
+  private rim(i: number, h: ArrayLike<number>) { for (const { a, y0, w } of this.sides[i].rim) { const arr = a.array as Float32Array; for (let k = 0, j = 0; k < y0.length; k++, j = j + 1 === w ? 0 : j + 1) arr[k * 3 + 1] = y0[k] + (h[j] - this.base + .05) * Math.max(0, 1 + y0[k] / 26); a.needsUpdate = true; } }
+  /** 坑停住以后，用和地形完全一致的高度校正坑沿，消除插值误差 */
+  private settle() {
+    if (this.land) this.sides.forEach((S, i) => { if (!S.rim.length || S.exact === S.at) return; const v = S.exact = S.at, z = i % 2 === 1, { u, w } = S.rim[0], d = (u[w - 1] - u[0]) / (w - 1); void (z ? this.w.groundGrid(this.key, this.cx + u[0], this.cz + v, d, 1, w, 1) : this.w.groundGrid(this.key, this.cx + v, this.cz + u[0], 1, d, 1, w)).then(h => { if (S.at === v) this.rim(i, h); }).catch(() => { S.exact = 1e9; }); });
   }
   private at = [0, 0, 0, 0]; hide() { this.mount!.visible = false; }
-  /** 背对镜头的岩壁不画 */
-  face(eye: THREE.Vector3) { this.sides.forEach((S, i) => { const e = i % 2 ? eye.z : eye.x; S.g.visible = i < 2 ? e > this.at[i] - 2 : e < this.at[i] + 2; }); }
+  /** 坑没有移动的帧调用：背对镜头的岩壁不画 */
+  still(eye: THREE.Vector3) { this.settle(); this.face(eye); }
+  private face(eye: THREE.Vector3) { this.sides.forEach((S, i) => { const e = i % 2 ? eye.z : eye.x; S.g.visible = i < 2 ? e > this.at[i] - 2 : e < this.at[i] + 2; }); }
   dispose() { this.mount?.dispose(); this.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); for (const m of this.mats.values()) m.dispose(); }
 }

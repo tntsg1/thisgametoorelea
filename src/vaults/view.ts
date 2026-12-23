@@ -36,7 +36,7 @@ void main(){
   else if(m==3){vec2 s=seam(vU,vec2(.6),.0025);cav*=1.-.42*s.x;ro+=.35*s.x;}
   else if(m==15){vec2 s=seam(vU,vec2(3.6),.005);cav*=1.-.5*s.x;ro+=.3*s.x;}
   /* 房间以外的面（外壳、层间）受坑里的天光和岩壁反光 */
-  float rr=length(vP.xz);bool room=h>-.1&&h<H+.1&&(rr<uR[lv]-.1||(lv==2&&vP.x>58.&&(vP.x<163.6&&abs(vP.z)<34.6||vP.x>165.6&&vP.x<176.4))||(lv==1&&vP.x>57.&&vP.x<76.9&&abs(vP.z)<9.8))&&!(lv==0&&(abs(vP.x)>52.2||vP.z<-16.4||(vP.z>14.2&&abs(vP.x)>9.2)));
+  float rr=length(vP.xz);bool room=h>-.1&&h<H+.1&&!(h>H-.4&&h<H-.02&&n.y>.5)&&(rr<uR[lv]-.1||(lv==2&&vP.x>58.&&(vP.x<163.6&&abs(vP.z)<34.6||vP.x>165.6&&vP.x<176.4))||(lv==1&&vP.x>57.&&vP.x<76.9&&abs(vP.z)<9.8))&&!(lv==0&&(abs(vP.x)>52.2||vP.z<-16.4||(vP.z>14.2&&abs(vP.x)>9.2)));
   if(room&&(m==0||m==4)&&side>.5){vec4 D=uDado[lv];float f=fwidth(h);if(D.w>0.)paint=mix(paint,D.rgb*D.rgb*mix(.86,1.,smoothstep(0.,.04,abs(h-D.w+.05))),1.-smoothstep(D.w-f*.5,D.w+f*.5,h));paint=mix(paint,vec3(.045,.047,.05),(1.-smoothstep(.13-f*.5,.13+f*.5,h))*.85);}
   /* 遮蔽：地面直接取，竖面取墙脚外侧一点，越高越弱；墙顶和天花板交界也暗一些 */
   float ao=1.;if(N.y>.6&&h<.4)ao=look(vP.xz,lv,0.).r;else if(side>.2)ao=mix(look(vP.xz+N.xz*.2,lv,1.).r,1.,smoothstep(-.1,1.3,h));if(m==0||m==4||m==1)ao*=mix(.72,1.,smoothstep(0.,.55,H-h));ao*=cav;
@@ -106,7 +106,7 @@ export class Shelter {
   private cut(dt: number, L?: (typeof LEVELS)[number]) {
     const h = L ? L.r + 12 : 94, east = !L || L.k === 3 ? 184 : L.k === 2 ? 90 : h, floor = L ? L.y - 2.1 : -114.5, E = Math.min(165, -floor * 1.25), d = this.dir, o = this.open, W = this.wide; [-d.x, -d.y, d.x, d.y].forEach((v, i) => { W[i] = v > (W[i] ? .26 : .36) ? 1 : 0; });
     const T = [-h - E * W[0], floor, -h - E * W[1], east + E * W[2], 40, h + E * W[3]], B = this.box, first = B[1] === 0;
-    for (let i = 0; i < 6; i++) B[i] = first ? (i === 1 ? -1 : i === 4 ? 40 : T[i]) : Math.abs(T[i] - B[i]) < .6 ? T[i] : ease(B[i], T[i], dt, 7); if (o < 1 && this.mode === 'off') B[1] = floor * o; const own = this.pit!.ready; if (own === this.own && B.every((v, i) => Math.abs(v - this.sent[i]) < .25)) { this.pit!.face(this.eye); return; } this.sent = [...B]; this.own = own;
+    for (let i = 0; i < 6; i++) B[i] = first ? (i === 1 ? -1 : i === 4 ? 40 : T[i]) : Math.abs(T[i] - B[i]) < .6 ? T[i] : ease(B[i], T[i], dt, 7); if (o < 1 && this.mode === 'off') B[1] = floor * o; const own = this.pit!.ready; if (own === this.own && B.every((v, i) => Math.abs(v - this.sent[i]) < .25)) { this.pit!.still(this.eye); return; } this.sent = [...B]; this.own = own;
     this.w.setCut({ siteKey: this.site.key, box: [B[0] + this.cx, B[1] + this.base, B[2] + this.cz, B[3] + this.cx, B[4] + this.base, B[5] + this.cz], walls: !own }); this.pit!.set(B, this.eye, !L && this.mode !== 'off');
   }
   dispose() { this.pit?.dispose(); this.mount?.dispose(); this.shade?.dispose(); for (const o of this.solids) o.geometry.dispose(); for (const { mesh } of this.chunks) mesh.geometry.dispose(); this.w.setCut(undefined); }

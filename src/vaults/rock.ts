@@ -7,13 +7,13 @@ const noise2 = (x: number, y: number, seed: number) => clamp(raw(x, y, seed) * .
 export const REACH = { h: 94, east: 184, extra: 165, deep: 132 };
 /** 分段：贴图名、上下界（米） */
 export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean }
-const DU = 1.3, SOIL = 11, WEATH = 27, BENCH = [11.5, 36, 63, 90];
+const DU = 1.8, SOIL = 11, WEATH = 27, BENCH = [11.5, 36, 63, 90];
 type C3 = [number, number, number]; const lerp = (a: C3, b: C3, t: number): C3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** 基岩的层序：厚薄不一，硬层突出，软层凹进 */
 const BEDS = (() => { const r = rng(77), o: { d: number; hard: number; c: C3 }[] = [], P: C3[] = [[.33, .285, .225], [.2, .185, .165], [.42, .36, .275], [.125, .12, .115], [.27, .205, .15], [.38, .35, .305]]; let d = 14, last = 0; while (d < 190) { let c = r() * P.length | 0; if (c === last) c = (c + 1) % P.length; last = c; const hard = r(); o.push({ d, hard, c: P[c] }); d += hard > .45 ? 3 + r() * 6 : 1.3 + r() * 2.2; } return o; })();
 const bed = (s: number) => { let a = 0, b = BEDS.length - 1; while (a < b) { const m = a + b + 1 >> 1; BEDS[m].d <= s ? a = m : b = m - 1; } return a; };
 /** 每个深度的行：土层密，深处疏，层界和台阶处加密 */
-const ROWS = (() => { const o = [0, .22, .5, .62, 1.1, 1.8, 2.6, 3.4, 4]; for (let d = 5; d < SOIL; d++) o.push(d); for (let d = SOIL; d < REACH.deep; d += 1.15) o.push(d); for (const b of BENCH) o.push(b + .02, b + .75); return o.sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > .12); })();
+const ROWS = (() => { const o = [0, .22, .5, .62, 1.1, 1.8, 2.6, 3.4, 4]; for (let d = 5; d < SOIL; d++) o.push(d); for (let d = SOIL; d < REACH.deep; d += 1.6) o.push(d); for (const b of BENCH) o.push(b + .02, b + .75); return o.sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > .12); })();
 const parts = () => ({ pos: [] as number[], nor: [] as number[], uv: [] as number[], col: [] as number[], idx: [] as number[] }); type Raw = ReturnType<typeof parts>;
 const pack = (tex: Part['tex'], r: Raw, rim = false): Part => ({ tex, rim, pos: new Float32Array(r.pos), nor: new Int8Array(r.nor.map(v => Math.round(clamp(v, -1, 1) * 127))), uv: new Float32Array(r.uv), col: new Uint8Array(r.col.map(v => clamp(v * 2) * 255)), idx: new Uint32Array(r.idx) });
 
@@ -47,7 +47,7 @@ export function rockWall(side: number): Part[] {
  *  all 为真时 y 是相对入口地面的高度，坑底在 -114.5；否则坑底为 0，由显示端放到所看楼层下面 */
 export const BED = -114.5;
 export function rockFloor(all: boolean): Part[] {
-  const S = 2, X = REACH.extra + 4, x0 = -REACH.h - X, x1 = REACH.east + X, z1 = REACH.h + X, nx = Math.round((x1 - x0) / S), nz = Math.round(z1 * 2 / S), W = nx + 1, r = parts(), r2 = rng(5), step = 7;
+  const S = 2.8, X = REACH.extra + 4, x0 = -REACH.h - X, x1 = REACH.east + X, z1 = REACH.h + X, nx = Math.round((x1 - x0) / S), nz = Math.round(z1 * 2 / S), W = nx + 1, r = parts(), r2 = rng(5), step = 7;
   const hgt = (x: number, z: number) => {
     const q = noise2(x / 21, z / 21, 61), b = noise2(Math.floor(x / 5 + q * 2) * 3.1, Math.floor(z / 6 + q) * 4.3, 62), rough = (q - .5) * .5 + (b - .5) * .95 + (noise2(Math.floor(x / 2.7 + b * 3) * 2.3, Math.floor(z / 3.3 + q * 4) * 3.9, 63) - .5) * .5, out = Math.max(-REACH.h + 2 - x, x - REACH.east + 2, Math.abs(z) - REACH.h + 2) + (noise2(x / 34, z / 34, 66) - .5) * 9; let y = 0;
     if (out > 0) { const t = out * .62 / step, f = Math.floor(t); y = Math.min(BED * -1 - 12, (f + smooth(.62, .96, t - f)) * step); }
