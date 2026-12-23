@@ -2,6 +2,7 @@
 // 原文写到的：全封闭的蛋形大棚，样子更像体育馆，结构和中洲那座人工生物圈相近，外面爬满青苔和藤蔓（289、292）；边缘有木板和钢条搭的塔台（290）；心灵干涉场的控制室在三楼，干涉塔后来重启（292、301）；
 // 一座倒下的高楼横在园子和地铁站之间（289）；地下一层有通道通地铁站，也有 401 号的入口（293）；掠夺者盘踞到第 291 章，第 292 章起归联盟，第 300 章起是新玩家的落脚点；第 642 章定下在附近划生态保护区，第 646 章东区已不对外开放，黏菌在修高楼。
 // 推测的：全部尺寸，网壳的分格，三层环楼，干涉塔架在壳顶，前广场和大门，西厅里通往地下的楼梯（位置按地下入口层的楼梯对齐），北面的后勤院子，各时期的帐篷、货摊、苗圃和保育棚，倒塌高楼的层数和朝向。
+// 倒下的高楼单独在 eco2.ts。西厅楼梯口是真的洞：地面这边只留井圈和护栏（well），洞里的楼梯是 401 号入口层的模型，由 vaults/view.ts 的 DOOR 透出来。
 import { hash3, noise2, rng } from '../../../shared/noise.ts';
 import { M } from '../city.ts';
 import { folk } from '../folk.ts';
@@ -14,6 +15,7 @@ import type { P } from '../poly.ts';
 import { car, tree } from '../roads.ts';
 import { metro, vent } from './huayuan.ts';
 import { Occ, Pen, Site, T, board, boom, booth, bushes, container, crate, face, fence, fire, flag, glow, jersey, jig, junk, lampPost, log, razor, rubble, ruin, sandbags, tent, tower, trees, truck, type Era } from './kit.ts';
+import { felled } from './eco2.ts';
 import { ECO_O } from './polys.ts';
 
 type V = [number, number, number];
@@ -138,11 +140,21 @@ function canopy(p: Pen, west: boolean, ch: number) {
   if (lod > 2) { m.mat('plain', 'concrete', T.glass); for (let i = -3; i <= 3; i++) if ((i * 5 + 11) % 4) { m.mat('metal', 'rust', L.rib, st); m.bar([i * 1.5, .3, -.8], [i * 1.5, 3, -.8], .1); } m.bar([-5.2, 3, -.8], [5.2, 3, -.8], .14); }
 }
 
-/** 西厅：通往地下一层的楼梯口。护栏围着，台阶往下越来越暗；位置和地下入口层的楼梯对齐 */
+/** 西厅：通往地下一层的楼梯口。洞本身由避难所场景画（s401.ts 的 door），看下去就是 401 号入口层真正的楼梯；这里只有洞口四周的矮墙、扶手、门架和指示牌。
+ * 原点在 (8.5, −7.5)，洞口是 x −4.76..4.96、z −3.96..4.36，最上面一层平台在西侧，从 z −2.8..3.2 走出去 */
 function well(p: Pen, ch: number) {
-  const m = p.f(), { lod } = p, a = 4.5, b = 4.3, on = ch >= 300; m.mat('plain', 'concrete_worn', T.conc, { wear: .8, green: .2 }); for (const e of [-1, 1]) m.box(0, 0, e * b, a, 1.25, .14); m.box(a, 0, 0, .14, 1.25, b); m.box(-a, 0, 2.2, .14, 1.25, 2.1); m.mat('plain', 'concrete', T.dark); m.box(0, .2, 0, a - .1, .34, b - .1);
-  for (let i = 0; i < 12; i++) { const k = max(.05, 1 - i / 8); m.mat('plain', 'concrete_worn', jig(T.conc, k * .75), { seed: i, wear: .8 }); m.box(-a + .5 + i * .32, .33, -2.1, .16, .37 + .02 * (12 - i), 1.9); } if (lod < 2) return;
-  m.mat('metal', 'rust', L.rib, { wear: .7 }); for (const t of [-b, b]) { m.bar([-a, 1.4, t], [a, 1.4, t], .06); } m.bar([a, 1.4, -b], [a, 1.4, b], .06); m.mat('plain', 'rust', mx(MC.vaultBlue, MC.graphite, .2), { wear: .7 }); m.box(-a, 2.6, -2.1, .06, 3.3, 1.5, { bottom: true }); m.mat('metal', 'rust', L.rib); for (const e of [-1, 1]) m.bar([-a, 0, -2.1 + e * 1.7], [-a, 3.4, -2.1 + e * 1.7], .09); m.mat('plain', 'plaster', T.white); for (const [u, v, x, y] of [[-.9, 2.8, -.5, 3.12], [-.5, 3.12, -.1, 2.8], [.2, 2.95, 1.1, 2.95]]) m.bar([-a - .08, v, -2.1 + u], [-a - .08, y, -2.1 + x], .02, .08);
+  const m = p.f(), { lod } = p, on = ch >= 300, raid = ch < 292, X0 = -4.9, X1 = 5.1, Z0 = -4.1, Z1 = 4.5, H = 1.2, wall = (x: number, z: number, a: number, b: number) => { m.mat('plain', 'concrete_worn', T.conc, { wear: .8, green: .2, seed: 3 }); m.box(x, -.1, z, a, H, b); m.mat('panelwall', 'concrete_worn', L.plate, { wear: .8, green: .15, seed: 5 }); m.box(x, H - .06, z, a + .05, H + .03, b + .05); };
+  wall((X0 + X1) / 2, Z0, 5.1, .12); wall((X0 + X1) / 2, Z1, 5.1, .12); wall(X1, .2, .12, 4.3); wall(X0, -3.4, .12, .62); wall(X0, 3.8, .12, .6);
+  // 黄色的踏步边条和盲道，铺在门口外面
+  m.mat('plain', 'concrete', mx(MC.hazard, MC.concrete, .25), { wear: 1 }); m.box(X0 - .35, .1, .2, .16, .245, 2.9); if (lod < 2) return;
+  m.mat('metal', 'rust', L.rib, { wear: .7 }); const top = H + .28, rail = (P: V[]) => { m.limb(P, P.map(() => .032), 7); for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], n = max(1, round(hypot(b[0] - a[0], b[2] - a[2]) / 1.4)); for (let e = 0; e <= n; e++) { const x = a[0] + (b[0] - a[0]) * e / n, z = a[2] + (b[2] - a[2]) * e / n; m.bar([x, H - .02, z], [x, top, z], .035); } } }; rail([[X0, top, -2.9], [X0, top, Z0], [X1, top, Z0], [X1, top, Z1], [X0, top, Z1], [X0, top, 3.3]]);
+  // 平台和梯井之间的栏杆：洞口平面以上的部分
+  for (const z of [-3.9, -2.8, -1.7, -.6, .5]) m.bar([-1.6, .1, z], [-1.6, 1.28, z], .04); for (const y of [.55, .92, 1.28]) m.bar([-1.6, y, -3.9], [-1.6, y, .5], .035);
+  // 门架和指示牌：下楼的箭头、台阶图形
+  for (const z of [-2.72, 3.12]) { m.mat('metal', 'rust', L.rib, { wear: .7 }); m.box(X0, 0, z, .07, 3.5, .07); m.mat('plain', 'concrete', L.dark, { wear: .8 }); m.box(X0, .1, z, .16, .4, .16); } m.mat('metal', 'rust', L.rib, { wear: .7 }); m.box(X0, 3.36, .2, .09, 3.52, 2.99, { bottom: true });
+  m.mat('plain', 'plaster', mx(MC.vaultBlue, MC.graphite, .2), { wear: raid ? 1 : .6, seed: 4 }); m.box(X0, 2.72, .2, .05, 3.36, 2.1, { bottom: true }); m.mat('plain', 'plaster', T.white, { wear: .8 }); for (const s of [-1, 1]) { const x = X0 + s * .06, B = (a: number, b: number, c: number, d: number) => m.bar([x, b, .2 + a], [x, d, .2 + c], .018, .07); B(-1.6, 3.2, -1.6, 2.88); B(-1.6, 2.86, -1.78, 3.02); B(-1.6, 2.86, -1.42, 3.02); for (let i = 0; i < 4; i++) { B(.5 + i * .24, 3.2 - i * .09, .74 + i * .24, 3.2 - i * .09); B(.74 + i * .24, 3.2 - i * .09, .74 + i * .24, 3.11 - i * .09); } }
+  if (lod > 2) { // 灭火器箱、撕剩一半的告示、墙角的碎灰
+    m.mat('plain', 'plaster', T.red, { wear: .9 }); m.box(X1 - 1.2, .4, Z1 + .26, .3, 1.05, .13); m.mat('plain', 'plaster', T.white, { wear: 1, seed: 9 }); for (let i = 0; i < 5; i++) { const x = X0 + 1 + i * .8, h = .28 + hash3(i, 3, 81) * .2; m.quad([[x, .45, Z1 + .125], [x + .3, .45 + hash3(i, 4, 81) * .06, Z1 + .125], [x + .3, .45 + h, Z1 + .125], [x, .45 + h * .8, Z1 + .125]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]]); } }
   if (on) { glow(m, 0, 4.2, -2, .8, .07, .12, 1, L.cool); glow(m, 0, 4.2, 2.4, .8, .07, .12, .8, L.cool); }
 }
 
@@ -186,7 +198,7 @@ export function eco(ch: number, e: Era) {
   S.area([[58, 46], [82, 46], [77, 178], [56, 180]], path, .95); S.area([[56, 70], [56, 84], [-8, 62], [-22, 30], [-20, -2], [2, -14], [2, -3], [-10, 6], [-10, 26], [2, 50]], path, .95); for (let i = 0; i < 90; i++) { const s = -32 + r() * 176, t = 46 + r() * 112; S.spot(s, t, 1 + r() * r() * 4.6, r() < .55 ? wild : soil, .6, .6, i, .5 + r() * .5); }
   { const free = (s: number, t: number) => hypot((s - O[0]) / (A + 5), (t - O[1]) / (B + 5)) > 1, main = (s: number, t: number) => s > 56 && s < 82 && t > 46; slabs(S, 26, 120, 46, 156, (s, t) => !main(s, t) && free(s, t) && t < 158 - (s - 26) * .1, mx(MC.concrete, MC.sand, .18, .98), live ? .16 : .26); slabs(S, 57, 81, 46, 160, free, mx(MC.concrete, MC.ceramic, .3), live ? .03 : .14, live ? .2 : .6); slabs(S, -24, 3, -24, 54, (s, t) => free(s, t) && s > -24 + max(0, t - 20) * .35, mx(MC.concrete, MC.sand, .18, .98), live ? .08 : .24); }
   // 西侧街道被倒下的楼截断；残桩在广场西南角
-  S.street([[-55.4, 72], [-75.7, -106]], 8.2, RoadCls.St, { ruin: 1, walk: 2.2 } as object); S.bld(-31, 67, 12, 10.5, 58, M.Box, 'ribbon', 'concrete_worn', L.plate, { keep: .22, wear: 1, green: .8, soot: .3, seed: 9293, hive: shut ? .35 : 0 }, -1.86); S.bld(-31, 67, 12, 10.5, 104, M.Box, 'ribbon', 'concrete_worn', L.plate, { fallen: true, dir: -1.86, wear: 1, green: .85, soot: .3, seed: 9291, hive: shut ? .22 : 0 }, -1.86);
+  S.street([[-55.4, 72], [-75.7, -106]], 8.2, RoadCls.St, { ruin: 1, walk: 2.2 } as object); S.bld(-31, 67, 12, 10.5, 58, M.Box, 'ribbon', 'concrete_worn', L.plate, { keep: .22, wear: 1, green: .8, soot: .3, seed: 9293, hive: shut ? .35 : 0 }, -1.86); felled(S, -31, 67, -1.86, ch);
   for (const [s, t, a, b, h, d] of [[-49, 2, 15, 9, 4.2, 1.3], [-58, -26, 10, 8, 3.2, .4], [-70, -10, 8, 6, 2.4, 1.2], [-41, 34, 9, 8, 3, .3], [-30, 48, 9, 7, 3.6, .9], [-62, -52, 12, 9, 3.4, 1.7]]) rubble(S, s, t, a, b, h, round(s * 3 + t + 400), d); occ.line([[-32, 62], [-66, -52]], 17);
   // 巨蛋：每八分之一登记一件，近的一侧先变细
   for (let k = 0; k < SECT; k++) { const w = (k + .5) * K, q = by(w, -14); S.put(q[0], q[1], 0, 46, 0, p => { shell(p, k, ch); drumRing(p, k, ch); vines(p, k, ch); }); S.put(q[0], q[1], 0, 40, 2, p => garden(p, k)); } S.put(O[0], O[1], 0, 40, 0, p => crown(p, ch));

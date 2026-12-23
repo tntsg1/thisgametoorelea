@@ -112,7 +112,7 @@ m.mat(b.h > 200 ? 'sectionBig' : 'section', 'concrete_worn', blend(b.tint, MC.co
   if (lod) { m.frame(b.x + dx * b.h * .3, y0, b.z + dz * b.h * .3, dx, dz); mound(m, { ...b, a: b.h * .42, b: side * 1.25 }, lod, 3.2, 1, r); }
 }
 /** 倒楼断开的两端：外墙、隔墙和楼板长短不一地伸出来，地上散着碎块。局部坐标 y 沿楼高 */
-function torn(m: Mesh, b: Bld, side: number, half: number, L: number, lod: number, r: () => number) {
+export function torn(m: Mesh, b: Bld, side: number, half: number, L: number, lod: number, r: () => number) {
   const S = STY[b.sty], bay = Math.max(3.4, S.bay), cap = lod > 2 ? 7 : 4, nx = clamp(Math.round(side * 2 / bay), 2, cap), nz = clamp(Math.round(half * 2 / bay), 2, cap), big = b.h > 200 ? 2 : 1, c = blend(b.tint, MC.concrete, .5, .92);
   for (const [y, g] of [[0, -1], [L, 1]]) { const wall = (s: number, t: number, w: number, d: number, e: number) => { if (g > 0) m.box(s, y - .1, t, w, y + e, d); else m.box(s, y - e, t, w, y + .1, d, { bottom: true }); };
     for (let i = 0; i <= nx; i++) { const out = i === 0 || i === nx, s = -side + i / nx * side * 2; for (let j = 0; j < nz; j++) { if (r() < (out ? .08 : .22)) continue; m.mat('plain', out ? b.mat : 'plaster', out ? dk(b.tint, .94) : blend(MC.ceramic, MC.concrete, .5, .86), { seed: b.seed + i, wear: 1, soot: b.soot, green: b.green * .4 }); wall(s, -half + (j + .5) / nz * half * 2, (out ? .16 : .1) * big, half / nz * (.7 + .3 * r()), (.3 + r() * r() * 2.6) * big); } }
