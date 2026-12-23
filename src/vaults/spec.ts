@@ -14,6 +14,7 @@ export interface Solid { lv: number; y0: number; y1: number; c?: [number, number
 export interface Spec {
   id: string; /** 坐标表里的编号 */ anchor: string; /** 坐标表里的锚点会随章节挪动时，固定按这一章取：避难所本身不动 */ when?: number; title: string; /** 副标题，如“地下七层” */ sub: string; /** 面板上怎么称呼一层，默认“楼层” */ noun?: string;
   /** 不在锚点正下方时写明入口的城市坐标；ground 是量入口地面高度的点（入口本身是个坑、高度随章节变时用） */ at?: { x: number; z: number; ground: [number, number] }; /** 菌体的状态随章节变：[枯死的程度, 变成淡红色的比例]。给了它，断面就画成岩层和菌肉 */ bio?(ch: number): [number, number];
+  /** 局部坐标系相对城市转过多少弧度：x 轴沿隧道走 */ turn?: number; /** 从第几章起才有 */ since?: number; /** 剖切面和 x 轴平行，只分前后两面，不跟着镜头转：给长条形的隧道用 */ axis?: boolean;
   /** 入口相对避难所中心的位置，避难所中心 = 入口 − entry */ entry: [number, number];
   levels: Level[]; regions: Region[]; /** 全貌里各层保留到朝镜头方向多少米；不给就不剖 */ step: number[]; /** 楼板以上（吊顶和层间管廊）按多少米剖，默认跟上一层一样 */ up?: Record<number, number>;
   /** 不参与阶梯剖切、但在全貌里揭掉顶板的分区 */ open: string[]; /** 只在走进去时才画的分区 */ hidden: string[]; /** 只在全貌或室内才画、单层时不画的分区 */ tall: string[]; /** 只在单层显示的分区 */ apron: string[]; /** 从不剖切的分区 */ core: string[];
@@ -21,6 +22,8 @@ export interface Spec {
   view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number];
   /** 全貌坑底留着没挖的岩台：[x0, z0, x1, z1, 高出坑底多少米]，伸出去的翼和隧道坐在上面 */ bench?: Bench[]; /** 坑底中央这个半径内不起岩台 */ clear?: number;
   /** 开挖面的尺寸，默认够深一百三十米 */ dig?: Dig; /** 平面很长：全貌的剖切面垂直于视线方向，不跟着镜头的左右位置转 */ long?: boolean; /** 比 404 号大几倍：加载、测光和关闭剖面的距离按它放宽 */ big?: number; /** 走进某一层时还要画出哪几层 */ see?: Record<number, number[]>; /** 单独看某一层时，下面哪几层也一起画（通高的大厅、楼板开口） */ under?: Record<number, number[]>;
+  /** 地面上真的能看下去的楼梯口：没打开剖面时，透过这个洞画出 level 层在洞口附近的部分。rect 是洞口 [x0, z0, x1, z1]，y 是洞口高出入口地面多少，near 离多近才画（米） */
+  door?: { level: number; rect: [number, number, number, number]; y: number; near: number };
   /** 镜头对准入口多少米以内、离地多近时自动打开剖面，默认 60 和 350。地面上有要看的建筑时收小，免得剖面把它切掉 */ auto?: [number, number];
   /** 坑壁朝镜头放宽的上限，默认 165 米 */ reach?: number; solids: Solid[]; /** 全貌里楼层标签放在哪里 [x, z]，不给就放在剖切边上；不在中心的楼层要给 */ label?: Record<number, [number, number]>; rooms: Record<number, Room[]>; about: Record<number, string>; note: string;
 }

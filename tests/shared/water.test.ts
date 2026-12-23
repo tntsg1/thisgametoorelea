@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { axis } from '../../src/scenes/rift/canyon.ts';
 import { patches as riftP } from '../../src/scenes/rift/terrain.ts';
 import { llToDir, R, site } from '../../src/shared/geo.ts';
 import { decodeHeights, prominence, Terrain, waterTop, type GroundX } from '../../src/shared/terrain.ts';
@@ -49,10 +50,12 @@ test('宽一点的河转弯是圆弧，不是一个折点', () => {
   let n = 0, sharp = 0; const { p, off } = pq; for (let r = pq.fine; r + 1 < off.length; r++) for (let i = off[r] + 1; i + 1 < off[r + 1]; i++) { const o = i * ST; if (p[o + 4] < 15) continue; const a = [0, 1, 2].map(k => p[o + k] - p[o + k - ST]), b = [0, 1, 2].map(k => p[o + k + ST] - p[o + k]), A = Math.hypot(...a), B = Math.hypot(...b); if (A < 5 || B < 5) continue; n++; if ((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / A / B < Math.cos(.7)) sharp++; }
   assert.ok(n > 40000, `${n}`); assert.ok(sharp / n < .001, `${sharp}/${n}`);
 });
-test('黄河峡谷两侧的支流从岸边慢慢抬起来，不是直壁槽', () => {
-  const rt = new Terrain(t.lo, t.hi, riftP); rt.pv = pt.pv; rt.tp = pt.tp; rt.rivers = pt.rivers; const f = site('daliegu:'), b = riftP.find(q => q.id === 'rift:strata')!.bounds, { p, off } = pq, g: any = { h: 0, water: 0 }, bad: string[] = []; let n = 0;
-  for (let r = pq.fine; r + 1 < off.length; r++) for (let i = off[r]; i + 1 < off[r + 1]; i += 3) { const o = i * ST; if (p[o + 6] === MAIN_WF) continue; const m = [0, 1, 2].map(k => (p[o + k] + p[o + k + ST]) / 2), v = [0, 1, 2].map(k => p[o + k + ST] - p[o + k]), L = Math.hypot(...v), M = Math.hypot(...m), x = [m[1] * v[2] - m[2] * v[1], m[2] * v[0] - m[0] * v[2], m[0] * v[1] - m[1] * v[0]].map(c => c / L / M), Q = f.toLocal(m); if (Q[0] < b[0] || Q[2] < b[1] || Q[0] > b[2] || Q[2] > b[3] || Q[0] ** 2 + Q[2] ** 2 < 3e4 ** 2) continue;
-    for (const s of [-1, 1]) { const d = m.map((c, k) => (c + x[k] * s * (p[o + 4] + 60)) / M), hs = [pt, rt].map(T => { T.sample(d as any, 700, T.near(d as any, 0), g, 4); return g.h; }); if (hs[0] - g.rl > 25) continue; /* 两岸本来就是陡坡的不算 */ n++; if (hs[1] - hs[0] > 25) bad.push(`${r}:${i} +${(hs[1] - hs[0]).toFixed(0)}`); } }
-  assert.ok(n > 400, `${n}`); assert.ok(bad.length / n < .03, `${bad.length}/${n} ${bad.slice(0, 10).join(' ')}`);
+test('大裂谷是一整条大峡谷：够宽够深，河面露在外面，支流没有被埋住', () => {
+  const rt = new Terrain(t.lo, t.hi, riftP); rt.pv = pt.pv; rt.tp = pt.tp; rt.rivers = pt.rivers; const f = site('daliegu:'), g: any = { h: 0, water: 0 }, at = (x: number, z: number) => { const d = f.dir(x, z); rt.sample(d, 700, rt.near(d, 0), g, 60); return g; }, deep: number[] = [], wide: number[] = [];
+  for (let z = -75e3; z <= 235e3; z += 10e3) { if (Math.abs(z) < 6000) continue; let c = axis(z), lo = 1e9, wet = 0; /* 折线是粗的，河在它两侧三公里内 */ for (let o = -3000, a = c; o <= 3000; o += 60) { const h = at(a + o, z).h; if (h < lo) { lo = h; c = a + o; } if (g.water > h) wet++; } const H = (o: number) => at(c + o, z).h; assert.ok(wet, `z=${z} 看不到河面`); const side = (s: number) => { let top = 0, r = 0; for (let o = 1000; o < 19e3; o += 250) top = Math.max(top, H(o * s)); for (let o = 500; o < 19e3; o += 100) if (H(o * s) > lo + .8 * (top - lo)) { r = o; break; } return [top - lo, r]; }, L = side(-1), R = side(1); deep.push(Math.min(L[0], R[0])); wide.push(L[1] + R[1]); }
+  const mid = (a: number[]) => a.slice().sort((x, y) => x - y)[a.length >> 1]; assert.ok(mid(deep) > 700 && Math.min(...deep) > 350, `深 ${deep.map(Math.round)}`); assert.ok(mid(wide) > 7000, `两岸塬边相距 ${wide.map(Math.round)}`);
+  // 河道被扭曲过，沿垂直于河道的线上找水面
+  const b = riftP.find(q => q.id === 'rift:strata')!.bounds, { p, off } = pq, bad: string[] = []; let n = 0; for (let r = pq.fine; r + 1 < off.length; r++) for (let i = off[r]; i + 1 < off[r + 1]; i += 6) { const o = i * ST, m = [0, 1, 2].map(k => p[o + k]), M = Math.hypot(...m), Q = f.toLocal(m); if (p[o + 6] === MAIN_WF || Q[0] < b[0] || Q[2] < b[1] || Q[0] > b[2] || Q[2] > b[3]) continue; const a = m.map(c => c / M), v = [0, 1, 2].map(k => p[o + k + ST] - p[o + k]), L = Math.hypot(...v), x = [a[1] * v[2] - a[2] * v[1], a[2] * v[0] - a[0] * v[2], a[0] * v[1] - a[1] * v[0]].map(c => c / L), wet = (T: Terrain) => { for (let k = 0; k <= 70; k++) for (const s of [k, -k]) { const q = a.map((c, j) => c + x[j] * s * 9 / R), l = Math.hypot(...q), d = q.map(c => c / l); T.sample(d as any, 700, T.near(d as any, 0), g, 4); if (g.water > g.h) return true; } return false; }; if (!wet(pt)) continue; n++; if (!wet(rt)) bad.push(`${r}:${i}`); }
+  assert.ok(n > 150, `${n}`); assert.ok(bad.length / n < .03, `${bad.length}/${n} ${bad.slice(0, 10).join(' ')}`);
 });
 test('省级高程的边缘接得上外面的底图', () => { const g = pt.pv!; for (let i = 0; i < 40; i++) { const f = (i + .5) / 40, lat = g.lat0 + (g.lat1 - g.lat0) * f, lon = g.lon0 + (g.lon1 - g.lon0) * f; for (const [x, y, dx, dy] of [[g.lon0, lat, 1, 0], [g.lon1, lat, 1, 0], [lon, g.lat0, 0, 1], [lon, g.lat1, 0, 1]]) { const a = G(), b = G(); pt.sample(llToDir(x - dx * 1e-5, y - dy * 1e-5), 700, [], a); pt.sample(llToDir(x + dx * 1e-5, y + dy * 1e-5), 700, [], b); assert.ok(Math.abs(a.h - b.h) < 6, `${x},${y} ${a.h} ${b.h}`); } } });

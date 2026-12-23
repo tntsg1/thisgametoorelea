@@ -13,8 +13,9 @@ import { cross, dot, norm } from '../src/shared/vec.ts';
 import { BUILD, tasks } from '../src/vaults/tasks.ts';
 import { LAB, lab } from './vault_lab.ts';
 import * as mod from '../src/vaults/view.ts';
+import { M1, M2, M3, M4 } from '../src/vaults/smetro.ts';
 
-BUILD.lab = lab; mod.SPECS.push(LAB);
+BUILD.lab = lab; mod.SPECS.push(LAB, M1, M2, M3, M4); // 地铁线四处还没做完，没有登记到正式界面，只在这里能看
 const D = Math.PI / 180, bytes = async (n: string) => (await fetch('/' + n)).arrayBuffer();
 interface View { mode?: 'off' | 'all' | number; vault?: string; ch?: number; hour?: number; /** 目标点（相对避难所中心和入口地面） */ at?: V3; dist?: number; tilt?: number; heading?: number; /** 走进去看：眼睛位置和看向的点 */ eye?: V3; look?: V3; fov?: number; frames?: number; /** 只生成这几层，出图更快 */ levels?: number[]; quality?: string }
 let renderer: THREE.WebGLRenderer, atm: Atmosphere, post: Post; const cam = new THREE.PerspectiveCamera(50, 1, .15, 1e13), scene = new THREE.Scene(), ups: { fn: () => void; pri: number }[] = [], mounts = new Set<any>(); let busy = 0, chapter = 630, night = 0, cut: Cut | undefined, room = { lit: 0, enclosed: false };
@@ -40,7 +41,8 @@ const shelter = (id: string) => shelters[id] ??= (mod as any).open ? (mod as any
 const pv = new THREE.Matrix4(), ipv = new THREE.Matrix4();
 /** 摆好镜头，返回所需的帧都画完后的数字 */
 async function shot(v: View) {
-  const t0 = performance.now(), s = shelter(v.vault ?? '404'); chapter = v.ch ?? 630; s.locate(); if (v.levels) s.only = v.levels; (world as any).quality = v.quality ?? 'high'; for (const k in shelters) if (shelters[k] !== s) { shelters[k].set('off'); }
+  const t0 = performance.now(), s = shelter(v.vault ?? '404'); chapter = v.ch ?? 630; s.locate(); { const f = s.site, m = [...mounts].find(q => q.o === ground.parent)!; m.w = f.toWorld(s.cx, s.base, s.cz); m.rot = f.basis(s.cx, s.cz); } // 地面跟着避难所走
+  if (v.levels) s.only = v.levels; (world as any).quality = v.quality ?? 'high'; for (const k in shelters) if (shelters[k] !== s) { shelters[k].set('off'); }
   if (v.mode !== undefined) s.set(v.mode); else if (v.eye) { s.load(); s.set('off'); }
   const f = s.site, hour = v.hour ?? 12, fov = v.fov ?? 50; let eye: V3, tgt: V3; const fr = v.mode !== undefined && !v.at && !v.eye ? s.frame() : undefined;
   if (v.eye) { eye = [s.cx + v.eye[0], s.base + v.eye[1], s.cz + v.eye[2]]; tgt = [s.cx + v.look![0], s.base + v.look![1], s.cz + v.look![2]]; }
