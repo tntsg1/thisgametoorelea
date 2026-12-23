@@ -10,6 +10,7 @@ import { biosuit } from './nightmare.ts';
 import { aircraft } from './aircraft.ts';
 import { drakes } from './drakes.ts';
 import { packs } from './packs.ts';
+import { gemini } from './gemini.ts';
 import { herd } from './herd.ts';
 import { lizards } from './lizards.ts';
 import { worms } from './worms.ts';
@@ -25,6 +26,7 @@ import { beasts } from './beasts.ts';
 import { money } from './money.ts';
 import { mutants } from './mutants.ts';
 import { orion } from './orion.ts';
+import { tianting } from './tianting.ts';
 import { pioneer } from './pioneer.ts';
 import { fauna } from './fauna.ts';
 import type { Model } from './skin.ts';
@@ -64,3 +66,4 @@ export const MODELS: Record<string, Model> = {
   ...bugs,
   ...shells,
 };
+export const MODELS: Record<string, Model> = { ...weapons, ...tanks, ...aircraft, ...trains, ...ships, pioneer, orion, tianting, gemini, ...beasts, ...mutants, ...fauna, ...money, ...armor, ...armor2, ...armor3, ...armor4, ...armor5, ...armor6, ...regalia, ...biosuit, ...drakes, ...packs, ...herd, ...lizards, ...worms, ...stitched, ...plague, ...plague2 };
