@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
 import { hash3 } from '../../shared/noise.ts';
-import { CityMaterial } from '../city/material.ts';
+import type { CityMaterial } from '../city/material.ts';
 import { lampPoints } from '../rift/lamps.ts';
 import { assemble } from '../rift/stream.ts';
 import type { Made } from '../rift/tree.ts';
@@ -19,9 +19,9 @@ interface Fleet { l: Link; phase: number; v: number; cars: CarKind[]; off: numbe
 interface Moving { o: THREE.Group; mount?: Mount; part: number }
 export class LandStream {
   private mat?: CityMaterial; private pts?: THREE.ShaderMaterial; private all: Live[] = []; private fleets: Fleet[] = []; private cars = new Map<CarKind, THREE.Group | 'busy'>(); private carGeo: (THREE.BufferGeometry | undefined)[] = []; private flight = 0; private idle = 0; private tick = 0; private gen = 0; private t = 0; calls = 0; tris = 0; moving = 0;
-  constructor(private w: World) {}
+  constructor(private w: World, /** 和城市共用，不归这里释放 */ private shared: CityMaterial) {}
   private open() {
-    const w = this.w, L = links(); this.mat = new CityMaterial(w); this.pts = lampPoints(); this.all = bits().map(b => { const q = part(b.l, b.c), p = at(q, (b.a + b.b) / 2); return { ...b, q, k: L.indexOf(b.l), w: q.f.toWorld(p.x, p.y, p.z) as [number, number, number], lod: -1, want: -1, d: 1e9, busy: false, geo: [], tris: 0 }; });
+    const w = this.w, L = links(); this.mat = this.shared; this.pts = lampPoints(); this.all = bits().map(b => { const q = part(b.l, b.c), p = at(q, (b.a + b.b) / 2); return { ...b, q, k: L.indexOf(b.l), w: q.f.toWorld(p.x, p.y, p.z) as [number, number, number], lod: -1, want: -1, d: 1e9, busy: false, geo: [], tris: 0 }; });
     const train = (id: string, n: number, v: number) => { const l = L.find(e => e.id === id); if (l) for (let i = 0; i < n; i++) { const cars: CarKind[] = ['loco']; if (i % 3 === 2) for (let k = 0; k < 7; k++) cars.push('coach'); else { const N = 11 + Math.floor(hash3(i, 3, l.seed) * 7); for (let k = 0; k < N; k++) cars.push(WAGONS[1 + Math.floor(hash3(k >> 1, i, l.seed) * 4)]); } const off: number[] = []; let d = 0; for (const c of cars) { off.push(d + LENGTH[c] / 2); d += LENGTH[c]; } this.fleets.push({ l, phase: (i + .3) / n * 2 * l.len, v, cars, off, len: d, lane: 0, bus: [] }); } };
     const convoy = (id: string, gap: number, max: number, v: number) => { const l = L.find(e => e.id === id); if (!l) return; const n = Math.round(2 * l.len / gap); for (let i = 0; i < n; i++) { const cars: CarKind[] = [], off: number[] = [], N = 1 + Math.floor(hash3(i, 5, l.seed) * max); let d = 0; for (let k = 0; k < N; k++) { cars.push(`truck${Math.floor(hash3(k, i, l.seed + 1) * 4)}`); off.push(d + 4); d += 26 + hash3(k, i, l.seed + 2) * 22; } this.fleets.push({ l, phase: (i + hash3(i, 7, l.seed) * .7) * gap, v: v * (.92 + .16 * hash3(i, 8, l.seed)), cars, off, len: d, lane: 2.3, bus: [] }); } };
     train('rail_n', 4, 17); train('rail_w', 9, 17); convoy('hwy_w', 6500, 4, 14); convoy('hwy_l', 9000, 4, 14); convoy('road_g', 15000, 3, 11); convoy('road_lj', 12000, 2, 8);
@@ -61,7 +61,7 @@ export class LandStream {
   private hide() { for (const t of this.all) if (t.mount) t.mount.visible = false; for (const f of this.fleets) this.park(f); }
   setChapter(ch: number) { for (const t of this.all) if (ch < t.l.from && t.lod >= 0) this.drop(t); }
   trim(level: number) { if (level) this.shut(); }
-  private shut() { this.gen++; for (const t of this.all) this.drop(t); for (const f of this.fleets) this.park(f); this.all = []; this.fleets = []; for (const g of this.carGeo) g?.dispose(); this.carGeo = []; this.cars.clear(); this.mat?.dispose(); this.pts?.dispose(); this.mat = undefined; this.pts = undefined; }
+  private shut() { this.gen++; for (const t of this.all) this.drop(t); for (const f of this.fleets) this.park(f); this.all = []; this.fleets = []; for (const g of this.carGeo) g?.dispose(); this.carGeo = []; this.cars.clear(); this.pts?.dispose(); this.mat = undefined; this.pts = undefined; }
   stats(): Record<string, number> { return this.mat ? { 城际小段: this.calls, 城际三角: Math.round(this.tris), 城际车辆: this.moving } : {}; }
   dispose() { this.shut(); }
 }

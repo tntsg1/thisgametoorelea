@@ -41,7 +41,7 @@ interface Node {
 const mk = (t: Field, lv: number, i: number, j: number): Node => ({ t, lv, i, j, f: 0, on: false, out: false, used: 0, seen: 0, ch: -1, d: 0, bytes: 0, held: 0, sub: false, full: false });
 export class CityStream {
   tris = 0; calls = 0; failed = 0; genMs: number[] = [];
-  private mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); private sv = new THREE.Vector3();
+  /** 城际线路也用这一份，贴图不用再占一遍显存 */ readonly mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); private sv = new THREE.Vector3();
   private fields: Field[]; private all = new Set<Node>(); private want: Node[] = []; private flight = 0; private frame = 0; private bytes = 0; private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0);
   private restore = () => { for (const n of [...this.all]) this.drop(n); this.mat.again(); }; // 显卡上下文恢复后，副本已释放，区块和贴图重新生成
   constructor(private w: World) {

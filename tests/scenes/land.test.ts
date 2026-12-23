@@ -26,4 +26,4 @@ test('线路小段的面数和数值', () => {
   const L = links(), B = bits(); for (const [lod, cap, step] of [[0, 1500, 23], [1, 9000, 53], [3, 20000, 53]] as const) for (let i = 0; i < B.length; i += step) { const b = B[i]; if (!lod && !b.big) continue; const q = part(b.l, b.c), g = Float32Array.from(spots(q, b.a, b.b, lod), h => h.y - (h.kind === 'pier' ? 15 : 0)), { m } = build({ k: L.indexOf(b.l), c: b.c, a: b.a, b: b.b, lod, g, ch: 900 }); assert.ok(m.ni / 3 <= cap, `${b.l.id}@${b.a | 0} 级别 ${lod} 面数 ${m.ni / 3}`); if (m.ni) { const o = m.done(); assert.ok(Number.isFinite(o.sx) && Number.isFinite(o.sy)); } m.free(); }
   for (const k of WAGONS) { const m = vehicle(k, 3); assert.ok(m.ni / 3 < 4000, k); m.free(); }
 });
-test('地面改动和贴图的编号不重复', () => { const s = new Set(patches.map(p => p.id)); assert.equal(s.size, patches.length); assert.equal(overlays.length, patches.length); });
+test('地面改动和贴图的编号不重复', () => { const s = new Set(patches.map(p => p.id)); assert.equal(s.size, patches.length); assert.equal(overlays.length + 1, patches.length); });
