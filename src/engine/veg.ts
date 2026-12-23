@@ -31,7 +31,7 @@ float bil(highp sampler2D t,vec2 u,int n){vec2 q=u*float(n)-.5,f=fract(q);ivec2 
 float cov(highp sampler2D t,vec2 u,int n){ivec2 i=ivec2(floor(u*float(n)-.5)),m=ivec2(n-1);return min(min(texelFetch(t,clamp(i,ivec2(0),m),0).a,texelFetch(t,clamp(i+ivec2(1,0),ivec2(0),m),0).a),min(texelFetch(t,clamp(i+ivec2(0,1),ivec2(0),m),0).a,texelFetch(t,clamp(i+1,ivec2(0),m),0).a));}
 const vec4 GONE=vec4(2.,2.,2.,1.);
 /** 树叶总是绿的：旷野上的树只能取到地面的颜色，草地发黄时不能跟着黄 */
-vec3 treeK(vec3 a){return mix(dot(a,vec3(.21,.72,.07))*vec3(.52,.74,.32),a,smoothstep(.02,.11,(a.g-.5*(a.r+a.b))/(a.r+a.g+a.b+1e-4)));}
+vec3 treeK(vec3 a){return 1.28*mix(dot(a,vec3(.21,.72,.07))*vec3(.52,.74,.32),a,smoothstep(.02,.11,(a.g-.5*(a.r+a.b))/(a.r+a.g+a.b+1e-4)));}
 /** 枯草：地面的浅黄色放到竖着的叶子上，正对太阳会发白，压暗一些 */
 vec3 dryK(vec3 a){return a*mix(vec3(.64,.60,.48),vec3(1.),smoothstep(.015,.09,(a.g-.5*(a.r+a.b))/(a.r+a.g+a.b+1e-4)));}
 int kindOf(ivec4 b,int e){int h1=(b.r*7+b.g*13)&255,h2=(b.r*31+b.g*5)&255,wet=(e>>16)&255;if(h1<6)return 3;if(h2<((e>>8)&255))return 4;if(b.b<(e&255))return wet<90?6:2;if(wet>150&&(b.b&63)<wet-150)return 5;return ((b.b*5)&255)<128?0:1;}
