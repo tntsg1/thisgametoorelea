@@ -22,6 +22,7 @@ export class Pit {
   }
   private add(s: number, p: Part) {
     const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(p.pos, 3); g.setAttribute('position', a); g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(p.uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(p.col, 4, true)); g.setIndex(new THREE.BufferAttribute(p.idx, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, this.mat(p.tex, s > 3)); m.raycast = () => {}; m.receiveShadow = true; (s < 4 ? this.sides[s].g : this.floors[s - 4]).add(m);
+    for (const b of [...Object.values(g.attributes), g.index!]) if (b !== a) (b as THREE.BufferAttribute).onUpload(function (this: THREE.BufferAttribute) { (this as any).array = new (this.array.constructor as any)(0); }); this.w.prime(g); // 坑沿高度还要改，只留位置
     if (s > 3 || !p.rim) return; const S = this.sides[s], d = s % 2 ? 0 : 2; let W = 1; while (W * 3 < p.pos.length && p.pos[W * 3 + d] > p.pos[(W - 1) * 3 + d]) W++; const y0 = new Float32Array(p.pos.length / 3), u: number[] = []; for (let i = 0; i < y0.length; i++) y0[i] = p.pos[i * 3 + 1]; for (let i = 0; i < W; i++) u.push(p.pos[i * 3 + d]); S.rim.push({ a, y0, u, w: W }); S.at = 1e9;
   }
   /** box：相对避难所中心的 [x0, 坑底, z0, x1, 顶, z1]；eye 用来隐藏背对镜头的一侧 */
