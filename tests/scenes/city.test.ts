@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../contracts/world.ts';
+import { Areas, type Area } from '../../src/scenes/city/kit.ts';
 import { Recs } from '../../src/scenes/city/recs.ts';
 import { LOD, SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { CENTER, REGION_BOUNDS } from '../../src/scenes/city/plan.ts';
@@ -30,7 +31,7 @@ test('楼不建在湖、溪、河里，也不建在弹坑坑底', () => {
   let n = 0; for (const c of near) for (const b of buildings(c)) { n++; assert.ok(lakeD(b.x, b.z) > 0 && creekD(b.x, b.z) > 0 && riverD(b.x, b.z) > 0, `水里的楼 ${b.x},${b.z}`); assert.ok(b.a > 0 && b.b > 0 && b.h > 0 && Number.isFinite(b.x + b.z + b.h)); } assert.ok(n > 500, `只有 ${n} 栋`);
 });
 test('手工场地的房子和设施也不在水里', () => {
-  const wet: string[] = []; let n = 0; for (const p of places) for (const ch of [1, 200, 630, 950]) { const e = p.era(ch); for (const [x, z, r] of [...e.blds.map(b => [b.x, b.z, Math.min(b.a, b.b)]), ...e.items.map(q => [q.x, q.z, 0])]) { n++; if (Math.min(lakeD(x, z), creekD(x, z), riverD(x, z)) < r) wet.push(`${p.id}@${ch} ${x.toFixed(0)},${z.toFixed(0)}`); } }
+  const wet: string[] = []; let n = 0; for (const p of places) for (const ch of [1, 200, 630, 950]) { const e = p.era(ch); for (const [x, z, r] of [...e.blds.map(b => [b.x, b.z, Math.min(b.a, b.b)]), ...e.items.filter(q => !q.wet).map(q => [q.x, q.z, 0])]) { n++; if (Math.min(lakeD(x, z), creekD(x, z), riverD(x, z)) < r) wet.push(`${p.id}@${ch} ${x.toFixed(0)},${z.toFixed(0)}`); } }
   assert.ok(n > 1000, `只有 ${n} 个`); assert.deepEqual([...new Set(wet)], []);
 });
 test('楼高：中心最高，内环多数过 600 米，城郊低矮', () => {
@@ -52,4 +53,10 @@ test('紧凑记录还原后与原对象一致；同一格每次算出来都相�
   const bs = places.flatMap(p => p.era(630).blds).concat(near.slice(0, 20).flatMap(c => buildings(c))), R = new Recs(bs); assert.ok(bs.length > 3000);
   bs.forEach((b, i) => assert.deepEqual(R.at(i), { ...b, fallen: !!b.fallen, pre: !!b.pre })); assert.ok(R.bytes / R.n < 200);
   const c = near[0], a = buildings(c), q = [...scan(c, c.b, false)].map(b => b.x); assert.deepEqual(q, a.map(b => b.x)); assert.throws(() => new Recs([{ ...bs[0], seed: 70000 }]));
+});
+
+test('地面色块压成一条数组以后，次序、形状、颜色不变，只还原碰得到的', () => {
+  const A = new Areas(), src: Area[] = Array.from({ length: 300 }, (_, i) => ({ p: Array.from({ length: 3 + i % 9 }, (_, j) => [i * 10 + j, i - j * j] as [number, number]), c: [i / 300, .5, .25], a: i % 7 ? i % 5 / 5 : undefined, ...(i % 50 ? {} : { rows: { u: [1, 0] as [number, number], s: 2, c: [0, 0, 0] as [number, number, number], o: [i, i] as [number, number] } }) }));
+  for (const a of src) A.push(a); A.trim(); assert.equal(A.n, src.length); A.all().forEach((a, i) => { assert.deepEqual(a.p, src[i].p); assert.deepEqual(a.c, src[i].c); assert.equal(a.a, src[i].a ?? 1); assert.deepEqual(a.rows, src[i].rows); });
+  assert.deepEqual([...A.near({ x0: 1000, z0: -1e6, x1: 1010, z1: 1e6 })].map(a => a.c[0] * 300 | 0), src.filter(a => Math.max(...a.p.map(q => q[0])) >= 1000 && a.p[0][0] <= 1010).map(a => a.c[0] * 300 | 0)); A.free(); assert.equal(A.all().length, 0);
 });
