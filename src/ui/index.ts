@@ -10,6 +10,8 @@ import { search, type Hit } from './search.ts';
 import { CSS } from './style.ts';
 import { timeline } from './timeline.ts';
 import { UI } from '../shared/style.ts';
+import { audio } from '../audio/index.ts';
+import * as exhibit from '../gallery/index.ts';
 
 /** 十二刻度细环：全套界面唯一的图形标记，来自避难所齿轮门。罗盘、选中点、载入页共用；橙色那一格指北 */
 const compass = () => { const b = h('div'); b.innerHTML = `<svg viewBox="-30 -30 60 60" aria-hidden="true" fill="none" stroke="${UI.text}"><circle r="15" stroke-width="1.4"/>${Array.from({ length: 12 }, (_, i) => `<path d="M0 ${i ? -17.5 : -17}V${i ? -21.5 : -26}" stroke-width="${i ? 3 : 4}"${i ? '' : ` stroke="${UI.amber}"`} transform="rotate(${i * 30})"/>`).join('')}<circle r="1.6" fill="${UI.text}" stroke="none"/></svg>`; return b.firstElementChild as SVGElement; };
@@ -19,7 +21,7 @@ const mod: WorldModule = {
   id: 'ui', update(w, dt) { tick(w, dt); },
   init(w0) {
     const w = w0 as WorldX, root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); applyLayers(); w.setChapter(630);
-    const look = store.get<string | undefined>('look', undefined), q = store.get<string | undefined>('quality', undefined); if (w.set && (look || q)) w.set({ ...(look ? { look } : {}), ...(q ? { quality: q as never } : {}) });
+    const look = store.get<string | undefined>('look', undefined), q = store.get<string | undefined>('quality', undefined); if (w.set && (look || q)) w.set({ ...(look === 'natural' ? { look } : {}), ...(q ? { quality: q as never } : {}) });
     const toastEl = h('div', { class: 'toast', role: 'status' }); let toastT = 0; const toast = (s: string) => { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(toastT); toastT = window.setTimeout(() => toastEl.classList.remove('on'), 2600); };
 
     // ── 地点卡与阅读器
@@ -28,15 +30,15 @@ const mod: WorldModule = {
     const showCard = (id: string | undefined, keep = false) => { const top = keep ? cardEl?.querySelector('.bd')?.scrollTop : 0; cardEl?.remove(); cardEl = undefined; cardId = id; root.classList.toggle('has-card', !!id); if (!id) return; cardEl = card(id, ctx); root.append(cardEl); if (top) cardEl.querySelector('.bd')!.scrollTop = top; };
     const closeRead = () => { readEl?.remove(); readEl = undefined; };
     const read = (ch: number, quote?: string) => { if (!priv || ch < 1) { tl.set(ch); toast('时间轴已移到' + chapterName(ch)); return; } closeRead(); readEl = reader(w, ch, quote, { close: closeRead, sync: c => { tl.set(c); toast('地图已切换到第 ' + c + ' 章'); } }); root.append(readEl); };
-    const gallery = (id: string) => { openPanel('gallery', true); document.getElementById('g-' + id)?.scrollIntoView({ block: 'center' }); };
+    const item = (id: string) => { void exhibit.show(id, n => read(n), () => openPanel(undefined)); }, gallery = (id: string) => { item(id); openPanel('gallery', true); document.getElementById('g-' + id)?.scrollIntoView({ block: 'center' }); };
     const ctx = { world: w, open, read, gallery, close: () => w.emit('select', undefined) };
     w.on('select', id => { const k = id && primary(id); if (k !== cardId) showCard(k); });
     w.on('open', e => { if (e.panel === 'reader') { const [c, ...t] = (e.arg ?? '').split('|'); read(+c || w.chapter, t.join('|') || undefined); } else if (e.panel === 'gallery') e.arg ? gallery(e.arg) : openPanel('gallery', true); else if (e.panel === 'private') { bookBtn.hidden = false; tl.repaint(); if (cardId) showCard(cardId, true); } });
 
     // ── 左侧工具栏
     let side: HTMLElement | undefined, sideKey: string | undefined, sideTick: (() => void) | undefined; const btns = new Map<string, HTMLButtonElement>();
-    const pc: PanelCtx = { world: w, open: id => open(id, true), read, capture: () => capture(), bare: on => bare(on) };
-    const openPanel = (k: string | undefined, force = false) => { if (k === sideKey && !force) k = undefined; side?.remove(); side = undefined; sideKey = k; sideTick = undefined; btns.forEach((b, n) => { b.classList.toggle('on', n === k); b.setAttribute('aria-expanded', String(n === k)); }); rail.classList.toggle('open', !!k); root.classList.toggle('has-side', !!k); if (!k) return; const p = PANELS[k], b = p.build(pc); sideTick = b.tick; side = h('section', { class: 'pane side', 'aria-label': p.title }, h('div', { class: 'hd' }, h('h2', null, p.title), h('button', { class: 'x', 'aria-label': '关闭', onclick: () => openPanel(undefined) }, icon('close'))), h('div', { class: 'bd' }, b.el)); root.append(side); };
+    const pc: PanelCtx = { world: w, open: id => open(id, true), read, item, capture: () => capture(), bare: on => bare(on) };
+    const openPanel = (k: string | undefined, force = false) => { if (k === sideKey && !force) k = undefined; if (k !== 'gallery') exhibit.hide(); side?.remove(); side = undefined; sideKey = k; sideTick = undefined; btns.forEach((b, n) => { b.classList.toggle('on', n === k); b.setAttribute('aria-expanded', String(n === k)); }); rail.classList.toggle('open', !!k); root.classList.toggle('has-side', !!k); if (!k) return; const p = PANELS[k], b = p.build(pc); sideTick = b.tick; side = h('section', { class: 'pane side', 'aria-label': p.title }, h('div', { class: 'hd' }, h('h2', null, p.title), h('button', { class: 'x', 'aria-label': '关闭', onclick: () => openPanel(undefined) }, icon('close'))), h('div', { class: 'bd' }, b.el)); root.append(side); };
     const tool = (n: string, tip: string, fn: () => void) => h('button', { 'data-tip': tip, 'aria-label': tip, onclick: fn }, icon(n)), full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('浏览器不允许全屏'));
     const bookBtn = tool('book', '小说', () => readEl ? closeRead() : read(Math.max(1, w.chapter))); bookBtn.hidden = !atlas.private;
     const rail = h('nav', { class: 'pane rail', 'aria-label': '工具栏' }); for (const k of ['layers', 'sky', 'photo', 'gallery', 'sound', 'perf', 'help']) { const b = tool(PANELS[k].icon, PANELS[k].title, () => openPanel(k)); btns.set(k, b); if (k === 'sound') rail.append(bookBtn, h('hr')); rail.append(b); if (k === 'perf') rail.append(tool('full', '全屏', full)); }
@@ -64,10 +66,14 @@ const mod: WorldModule = {
     window.addEventListener('keydown', e => { const t = e.target as HTMLElement; if (e.ctrlKey || e.altKey || e.metaKey || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return; const k = e.key.toLowerCase(); if (k === '/') { e.preventDefault(); input.focus(); input.select(); } else if (k === 'h') bare(!root.classList.contains('bare')); else if (k === 'p') capture(); else if (k === 'f') full(); else if (k === 'escape') { if (root.classList.contains('bare')) bare(false); else if (readEl) closeRead(); else if (sideKey) openPanel(undefined); else if (cardId) w.emit('select', undefined); } });
     root.append(rail, box, tl.el, nav, scale, toastEl);
 
+    // 声音默认关闭，第一次进入时在声音图标旁边给一行提示，不挡操作
+    let hintEl: HTMLElement | undefined, hinted = audio.on || store.get('soundHint', false); const noHint = () => { hintEl?.remove(); hintEl = undefined; };
+    const soundHint = () => { hinted = true; const r = btns.get('sound')!.getBoundingClientRect(); hintEl = h('div', { class: 'hint', style: `top:${r.top + r.height / 2 - 17}px` }, h('button', { type: 'button', onclick: () => { audio.set(true); store.set('soundHint', true); noHint(); } }, '开启声音'), h('button', { type: 'button', class: 'x', 'aria-label': '不再提示', onclick: () => { store.set('soundHint', true); noHint(); } }, icon('close'))); root.append(hintEl); setTimeout(noHint, 20000); };
+
     let n = 0, lastDeg = '', nextReserve = 0, lastKey = '', last = performance.now(); tick = () => {
       const t = performance.now(); frames.push(t - last); last = t; if (frames.length > 300) frames.shift(); if (shoot) { shoot = false; Promise.resolve().then(save); } if (++n % 8) return;
       const c = centre(), mpp = c.d * 2 * Math.tan(w.camera.fovY / 2) / w.camera.viewH; let m = mpp * 120; const p = 10 ** Math.floor(Math.log10(m)); m = m / p >= 5 ? 5 * p : m / p >= 2 ? 2 * p : p; bar.style.width = Math.round(m / mpp) + 'px';
-      const deg = `${Math.abs(c.lat).toFixed(3)}<i>${c.lat < 0 ? 'S' : 'N'}</i>${Math.abs(c.lon).toFixed(3)}<i>${c.lon < 0 ? 'W' : 'E'}</i>`; if (deg !== lastDeg) xy.innerHTML = lastDeg = deg; hgt.textContent = '镜头高 ' + metres(Math.max(0, w.camera.agl)); span.textContent = metres(m); (north.firstElementChild as SVGElement).style.transform = `rotate(${-c.heading}deg)`; if (n % 24 === 0) sideTick?.(); { const now = performance.now(), key = root.className + (sideKey ?? "") + (cardId ?? ""); if (now > nextReserve || key !== lastKey) { nextReserve = now + 400; lastKey = key; atlas.labels.reserve = [rail, box, tl.el, nav, scale, side, cardEl].flatMap(e => { const r = e?.isConnected && !root.classList.contains('bare') ? e.getBoundingClientRect() : undefined; return r ? [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4] : []; }); atlas.labels.touch(); } }
+      const deg = `${Math.abs(c.lat).toFixed(3)}<i>${c.lat < 0 ? 'S' : 'N'}</i>${Math.abs(c.lon).toFixed(3)}<i>${c.lon < 0 ? 'W' : 'E'}</i>`; if (deg !== lastDeg) xy.innerHTML = lastDeg = deg; hgt.textContent = '镜头高 ' + metres(Math.max(0, w.camera.agl)); span.textContent = metres(m); (north.firstElementChild as SVGElement).style.transform = `rotate(${-c.heading}deg)`; if (n % 24 === 0) sideTick?.(); if (!hinted && !document.getElementById('boot') && !root.classList.contains('bare')) soundHint(); if (hintEl && (audio.on || sideKey)) noHint(); { const now = performance.now(), key = root.className + (sideKey ?? "") + (cardId ?? ""); if (now > nextReserve || key !== lastKey) { nextReserve = now + 400; lastKey = key; atlas.labels.reserve = [rail, box, tl.el, nav, scale, side, cardEl].flatMap(e => { const r = e?.isConnected && !root.classList.contains('bare') ? e.getBoundingClientRect() : undefined; return r ? [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4] : []; }); atlas.labels.touch(); } }
     };
   },
 };

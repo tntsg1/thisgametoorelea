@@ -8,6 +8,7 @@ import audio from '../audio/index.ts';
 import vaults from '../vaults/index.ts';
 import gallery from '../gallery/index.ts';
 import space from '../space/index.ts';
+import { offer, play, prepare } from './intro.ts';
 
 const boot = document.getElementById('boot')!; boot.insertAdjacentHTML('afterbegin', `<svg viewBox="-30 -30 60 60"><circle r="15" stroke-width="1.4"/>${Array.from({ length: 12 }, (_, i) => `<path d="M0 -17.5V-21.5" transform="rotate(${i * 30})" style="animation-delay:${(i * .1).toFixed(1)}s"/>`).join('')}</svg>`);
 const modules: WorldModule[] = [scenes, atlas, vaults, gallery, space, ui, audio];
@@ -16,6 +17,7 @@ const modules: WorldModule[] = [scenes, atlas, vaults, gallery, space, ui, audio
   (window as any).world = world; (window as any).modules = Object.fromEntries(modules.map(m => [m.id, m]));
   // 单个模块出错不影响其他模块
   for (const m of modules) try { await m.init(world); } catch (e) { console.error(`模块 ${m.id} 启动失败`, e); }
-  world.emit('ready', undefined); boot.style.opacity = '0'; boot.classList.add('open'); setTimeout(() => boot.remove(), 900);
+  const first = await prepare(world); world.on('open', e => { if (e.panel === 'intro') void play(world); });
+  world.emit('ready', undefined); if (first) void play(world, true); else offer(world); boot.style.opacity = '0'; boot.classList.add('open'); setTimeout(() => boot.remove(), 900);
 } catch (e: any) { boot.textContent = '启动失败：' + (e?.message ?? e); console.error(e); } })();
 export {};
