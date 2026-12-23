@@ -7,9 +7,9 @@ import { MAT, lin } from '../../shared/style.ts';
 export const STEPS = 12;
 const v3 = (a: readonly number[], k = 1) => `vec3(${a.map(v => (v * k).toFixed(4)).join(',')})`, mixc = (a: string, b: string, t: number) => { const p = lin(a), q = lin(b); return p.map((v, i) => v + (q[i] - v) * t); };
 /** 岩层颜色：砂岩黄、铁锈红、泥岩灰、浅灰白，全部从共享色表混出来 */
-const BUFF = mixc(MAT.sand, MAT.soil, .45), RED = mixc(MAT.rust, MAT.soil, .55), MUD = mixc(MAT.soil, MAT.graphite, .45), PALE = mixc(MAT.sand, MAT.concrete, .5), LOESS = mixc(MAT.sand, MAT.soil, .35);
+const BUFF = mixc(MAT.sand, MAT.soil, .45), RED = mixc(MAT.rust, MAT.soil, .55), MUD = mixc(MAT.soil, MAT.graphite, .45), PALE = mixc(MAT.sand, MAT.soil, .2), LOESS = mixc(MAT.sand, MAT.soil, .35);
 const PARS = /* glsl */`
-varying vec3 vRP,vRN;varying float vRA;uniform sampler2D uRC,uRN,uRO,uRG;uniform float uFadeR;float rAO,rRough;vec3 rNv;
+varying vec3 vRP,vRN;varying float vRA;uniform sampler2D uRC,uRN,uRO,uRG;uniform float uFadeR;float rAO,rRough,rDeep;vec3 rNv;
 float rh(float n){return fract(sin(n*12.9898)*43758.5453);}
 float rh2(vec2 p){p=mod(p,256.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float rvn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(rh2(i),rh2(i+vec2(1.,0.)),f.x),mix(rh2(i+vec2(0.,1.)),rh2(i+vec2(1.,1.)),f.x),f.y);}
@@ -19,6 +19,7 @@ const MAIN = /* glsl */`
 {
  {float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFadeR>0.?ig>=uFadeR:ig<1.+uFadeR)discard;}
  vec3 n=normalize(vRN),p=vRP,w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;float px=max(length(dFdx(p)),length(dFdy(p)));
+ /* 深渊里的空气照不到太阳，不会泛蓝：越深，叠上去的散射光越少 */ rDeep=.88*smoothstep(.52,.10,vRA*vRA)*(1.-smoothstep(200.,215.,vRP.y));
  // 两种周期叠用，都能整除 1024 米；远处细的一层自动退掉
  const float K1=1./8.,K2=1./51.2;vec2 a=p.zy,b=p.xy,c=p.xz;vec3 t1=vec3(0.),t2=vec3(0.),nn=vec3(0.),o1=vec3(0.);
  vec2 ax=dFdx(a),ay=dFdy(a),bx=dFdx(b),by=dFdy(b),cx=dFdx(c),cy=dFdy(c);float fine=1.-smoothstep(.5,2.5,px);
@@ -27,8 +28,8 @@ const MAIN = /* glsl */`
  vec3 g1=vec3(0.);if(w.y>.02){g1=textureGrad(uRG,c*.25,cx*.25,cy*.25).rgb;t2+=textureGrad(uRG,c*K1,cx*K1,cy*K1).rgb*w.y;if(fine>0.){t1+=g1*w.y;o1+=vec3(.9,.9,0.)*w.y;}}
  vec3 avg=mix(vec3(.19,.18,.14),vec3(.31,.26,.13),w.y),d1=mix(vec3(1.),t1/avg,fine),d2=t2/avg;d1=mix(vec3(dot(d1,vec3(.333))),d1,.45);d2=mix(vec3(dot(d2,vec3(.333))),d2,.35);
  // 岩层：层面随低频噪声起伏；厚层里再分薄层
- float u=abs(n.x)>abs(n.z)?p.z:p.x,wob=(rvn(p.xz/64.)-.5)*9.+(rvn(p.xz/16.+9.)-.5)*2.2,h=p.y+wob;vec3 big=strat(h/21.),thin=strat(h/4.7+300.),lam=strat(h/1.13+900.);
- float f1=1.-smoothstep(1.2,4.,px),f2=1.-smoothstep(.3,1.,px);vec3 mean=${v3(mixc(MAT.sand, MAT.soil, .55))};vec3 col=mix(mean,big,.72);col=mix(col,thin,.34*f1);col=mix(col,lam,.16*f2);
+ float u=abs(n.x)>abs(n.z)?p.z:p.x,wob=(rvn(p.xz/256.)-.5)*26.+(rvn(p.xz/64.)-.5)*9.+(rvn(p.xz/16.+9.)-.5)*2.2,h=p.y+wob;vec3 big=mix(strat(h/21.),strat(h/37.+50.),.45),thin=strat(h/4.7+300.),lam=strat(h/1.13+900.);
+ float f1=1.-smoothstep(1.2,4.,px),f2=1.-smoothstep(.3,1.,px);vec3 mean=${v3(mixc(MAT.sand, MAT.soil, .55))};float lat=rvn(vec2(u/140.,p.y/48.));vec3 col=mix(mean,big,.30+.34*lat);col=mix(col,thin,.34*f1);col=mix(col,lam,.16*f2);
  // 软层凹进去的缝更暗
  float seam=smoothstep(.10,.0,abs(fract(h/4.7)-.03))*f1;col*=1.-.42*seam*(1.-w.y);
  // 竖向水渍和盐碱痕
@@ -43,14 +44,16 @@ const MAIN = /* glsl */`
 `;
 export class CliffMaterial {
   private set: THREE.MeshStandardMaterial[] = []; private U: Record<string, THREE.IUniform>; ready = false; private begun = false;
-  constructor(private w: World) {
+  /** like：和另一套共用贴图和朝向（剖面里的岩层不能被剖面盒挖掉，要单独一套材质） */
+  constructor(private w: World, like?: CliffMaterial) {
+    if (like) { this.U = like.U; this.ready = this.begun = true; this.set[STEPS * 2] = this.make(); return; }
     this.U = { uRC: { value: null }, uRN: { value: null }, uRO: { value: null }, uRG: { value: null }, uRE: { value: new THREE.Vector3(1, 0, 0) }, uRU: { value: new THREE.Vector3(0, 1, 0) }, uRS: { value: new THREE.Vector3(0, 0, 1) } };
     for (let i = 0; i <= STEPS * 2; i++) this.set.push(this.make(i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1)));
   }
   private make(fade?: number) {
     const m = new THREE.MeshStandardMaterial({ metalness: 0 }), U = this.U, f = { value: fade ?? 1 }; m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { uFadeR: f });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRN;varying vec3 vRP,vRN;varying float vRA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRP=position;vRN=aRN.xyz;vRA=aRN.w;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRE,uRU,uRS;\n' + PARS).replace('#include <color_fragment>', MAIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rRough;').replace('#include <normal_fragment_maps>', 'normal=rNv;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=rAO;reflectedLight.indirectSpecular*=rAO*rAO;'); };
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRE,uRU,uRS;\n' + PARS).replace('#include <color_fragment>', MAIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rRough;').replace('#include <normal_fragment_maps>', 'normal=rNv;').replace('outgoingLight=e_air(outgoingLight,eRel);', '{vec3 a0=e_air(vec3(0.),eRel);outgoingLight=max(e_air(outgoingLight,eRel)-a0*rDeep,vec3(0.));}').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=rAO;reflectedLight.indirectSpecular*=rAO*rAO;'); };
     if (fade === undefined) m.userData.solid = true; m.customProgramCacheKey = () => 'riftcliff'; return m;
   }
   /** 镜头靠近才读贴图、编译。basis 是当地的东、上、南 */
@@ -59,5 +62,5 @@ export class CliffMaterial {
   }
   private async warm() { const { renderer, scene } = this.w, e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); e.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); e.setAttribute('aRN', new THREE.BufferAttribute(new Float32Array(12), 4)); const g = new THREE.Group(); g.add(new THREE.Mesh(e, this.get(1))); const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const done = renderer.compileAsync(g, new THREE.PerspectiveCamera(), scene); renderer.setRenderTarget(old); try { await done; } catch (e) { console.error('岩壁着色器', e); } this.ready = true; e.dispose(); rt.dispose(); }
   get(f: number): THREE.Material { if (f >= 1) return this.set[STEPS * 2]; const k = Math.max(0, Math.min(STEPS - 1, Math.round(Math.abs(f) * (STEPS + 1)) - 1)); return this.set[f < 0 ? STEPS + k : k]; }
-  dispose() { for (const m of this.set) m.dispose(); }
+  dispose() { for (const m of this.set) m?.dispose(); }
 }

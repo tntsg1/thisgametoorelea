@@ -25,8 +25,8 @@ export class Pen {
   constructor(readonly o: Out) { this.m = o.m; this.lod = o.lod; }
   at(x: number, y: number, z: number, ux = 1, uz = 0): this { this.x = x; this.y = y; this.z = z; this.ux = ux; this.uz = uz; this.m.frame(x, y, z, ux, uz); return this; }
   world(s: number, y: number, t: number): C3 { return [this.x + this.ux * s - this.uz * t, this.y + y, this.z + this.uz * s + this.ux * t]; }
-  /** 灯：i 是强度；day 为真时白天也亮 */
-  lamp(s: number, y: number, t: number, i: number, day = false, pool = 0, drop = 0) { const w = this.world(s, y, t); this.o.lamps.push(w[0], w[1], w[2], day ? i : -i); if (pool > 0) this.o.pools.push(w[0], w[1] - drop + .12, w[2], pool, day ? 1 : -1); }
+  /** 灯：i 是强度；day 为真时白天也亮。灯龄不同，明暗差几倍；每五盏坏一盏 */
+  lamp(s: number, y: number, t: number, i: number, day = false, pool = 0, drop = 0) { const w = this.world(s, y, t), q = Math.sin(w[0] * 12.9898 + w[1] * 7.31 + w[2] * 78.233) * 43758.5453, k = q - Math.floor(q); if (k < .18) return; const e = i * (.04 + .24 * k * k * k); this.o.lamps.push(w[0], w[1], w[2], day ? e : -e); if (pool > 0) this.o.pools.push(w[0], w[1] - drop + .12, w[2], pool, day ? 1 : -1); }
   mat(sty: StyName, layer: Layer, tint: C3 | number[], o: Parameters<Mesh['mat']>[3] = {}): this { this.m.mat(sty, layer, tint, o); return this; }
   /** 楼：四面墙按整数开间对齐，back 为真时不画背面（贴着山）；floor 画底面 */
   block(s0: number, s1: number, t0: number, t1: number, y0: number, y1: number, o: { back?: boolean; floor?: boolean; ao?: number; v0?: number } = {}) {
