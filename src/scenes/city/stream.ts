@@ -58,11 +58,11 @@ interface Node {
 const mk = (t: Field, lv: number, i: number, j: number): Node => ({ t, lv, i, j, f: 0, on: false, out: false, used: 0, seen: 0, ch: -1, d: 0, bytes: 0, sub: false, full: false });
 export class CityStream {
   tris = 0; calls = 0; failed = 0; genMs: number[] = [];
-  /** 城际线路也用这一份，贴图不用再占一遍显存 */ readonly mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); private sv = new THREE.Vector3();
+  /** 城际线路也用这一份，贴图不用再占一遍显存 */ readonly mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); /** 剖面打开时城市让出的三角形 */ private share = 1; private quit: () => void; private sv = new THREE.Vector3();
   private fields: Field[]; private all = new Set<Node>(); private want: Node[] = []; private flight = 0; private frame = 0; private bytes = 0; private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0);
   private restore = () => { for (const n of [...this.all]) this.drop(n); this.mat.again(); }; // 显卡上下文恢复后，副本已释放，区块和贴图重新生成
   constructor(private w: World) {
-    this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore);
+    this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); this.quit = w.on('cut', c => { this.share = c ? .4 : 1; });
     this.fields = SITES.map(def => ({ def, roots: [], hz: new Horizon(), rg: new Ridge(), hp: [1e9, 0, 0], view: [0, 0, 1], see: Math.max(5e4, Math.min(2.4e5, def.top * 160)), y: NaN, d: Infinity, idle: 0 }));
   }
 
@@ -137,7 +137,7 @@ export class CityStream {
     const w = this.w, c = w.camera; this.frame++; for (const t of this.fields) this.look(t, dt); const t = this.fields.reduce((a, b) => b.d < a.d ? b : a); this.mat.near(t.d); if (t.d === Infinity) return;
     const f = w.site(t.def.siteKey), U = f.dir(t.hp[0], t.hp[2]), F = c.forward;
     const s = w.sun, day = Math.max(0, Math.min(1, ((U[0] * s[0] + U[1] * s[1] + U[2] * s[2]) + .12) / .34)), V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]]; this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.mat.update(day, this.sv, w.time);
-    const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0; this.lt.fill(0); if (this.drawn) this.shown = this.drawn; this.gov.step(this.drawn); this.drawn = 0; this.lampMat.uniforms.uPx.value = 1 / k; this.lampMat.uniforms.uOn.value = w.night;
+    const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0; this.lt.fill(0); if (this.drawn) this.shown = this.drawn; this.gov.step(this.drawn, this.share); this.drawn = 0; this.lampMat.uniforms.uPx.value = 1 / k; this.lampMat.uniforms.uOn.value = w.night;
     for (const n of this.all) { if (n.on ? n.f < 1 : n.f > 0) n.f = this.mat.ready || !n.on ? Math.max(0, Math.min(1, n.f + dt / FADE * (n.on ? 1 : -1))) : n.f; if (!n.mount) continue; const vis = n.f > 0 && this.mat.ready; n.mount.visible = vis; if (n.lights) n.lights.on = vis && n.on; if (vis) this.pose(n, k); }
     if (this.frame % 60 === 0) for (const t of this.fields) for (const r of t.roots) this.prune(r);
     if (this.frame % 20 === 0) { let spare = 0; const idle: Node[] = []; for (const n of this.all) if (n.f <= 0 && !n.on) { spare += n.bytes; if (n.used < this.frame - 30 && n.lv) idle.push(n); } if (spare > SPARE) for (const n of idle.sort((a, b) => a.used - b.used)) { spare -= n.bytes; this.drop(n); if (spare < SPARE * .9) break; } }
@@ -176,5 +176,5 @@ export class CityStream {
     const g = [...this.genMs].sort((a, b) => a - b), lv = SIZE.map(() => 0), all = SIZE.map(() => 0), M = (v: number) => Math.round(v / 1e6); let spare = 0; for (const n of this.all) { if (n.bytes) all[n.lv]++; if (n.f > 0 && !n.empty) lv[n.lv]++; if (n.f <= 0 && !n.on) spare += n.bytes; }
     return { site: this.fields.filter(t => t.roots.length).map(t => t.def.id).join('/'), chunks: this.all.size, mb: M(this.bytes), spare: M(spare), flight: this.flight, blocks: all.join('/'), shown: lv.join('/'), trisByLevel: this.lt.map(t => Math.round(t / 1000)).join('/'), calls: this.calls, drawn: Math.round(this.shown), quality: +this.gov.q.toFixed(2), tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed };
   }
-  dispose() { this.w.renderer.domElement.removeEventListener('webglcontextrestored', this.restore); for (const n of [...this.all]) this.drop(n); this.lampMat.dispose(); this.mat.dispose(); }
+  dispose() { this.w.renderer.domElement.removeEventListener('webglcontextrestored', this.restore); this.quit(); for (const n of [...this.all]) this.drop(n); this.lampMat.dispose(); this.mat.dispose(); }
 }

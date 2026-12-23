@@ -1,10 +1,11 @@
 // 404 号 B5。行政功能区：电梯正对宽阔的环形空间，布局像 B2、B3，但没有宿舍，像一座公民接待大厅；地板积着厚灰；
 // 正对电梯的走廊通向管理者办公室，环形，只有曲面屏和椅子（第 1053 章）。第 1052 章才开放，所以灯光是无人值守的待机照明（推测）：
-// 三分之一的顶灯、应急灯和地面导向灯亮着。办公室的分工和防尘布也是推测。
+// 三分之一的顶灯、应急灯和地面导向灯亮着。办公室的分工、会议室的陈设（m404.ts）和防尘布也是推测。
 import { COOL, D, H, NEUT, P, PI, SILVER, WARM, arcs, baffles, mural, pave, polar, quadOf, radial, shell, tower } from './c404.ts';
-import { dressArc } from './detail.ts';
+import { dressArc, dressRad } from './detail.ts';
 import { Kit, M, type RGB } from './kit.ts';
 import { BLACK, DARK, STEEL, bookshelf, chair, crate, desk, locker, shelf } from './props.ts';
+import { meeting } from './m404.ts';
 import * as T from './tech.ts';
 const DUST: RGB = [.66, .64, .59], AMBER: RGB = [1, .66, .28], SHEET: RGB = [.46, .45, .41];
 /** 熄着的顶灯 */
@@ -39,10 +40,11 @@ export function b5(k: Kit) {
   rooms.forEach(([a0, a1], i) => { const m = (a0 + a1) / 2, wide = a1 - a0 > 10, on = i % 3 === 1, kind = wide ? i % 5 : 5, L = (r: number, a: number, fn: () => void, out = false) => { k.at(quadOf(a), 1); polar(k, r, a, fn, out); };
     for (const r of wide ? [51, 58, 64.4] : [58]) { k.at(quadOf(m)); const p = P(r, m); if (on || r === 51 || r > 60 && i % 2 === 0) k.lamp(p[0], H - .1, p[1], { rot: -m * D, w: 1.8, d: .26, i: on ? 5.6 : r === 51 ? 4.6 : 3.4, c: i % 2 ? NEUT : COOL, r: 13 }); else { k.at(quadOf(m), 1); dead(k, p[0], p[1], -m * D); } } k.at(quadOf(m)); { const p = P(56, m); k.shine(p[0], 3.4, p[1], [.62, .72, .86], wide ? 6.5 : 3.4, 15); } L(R - .72, m, () => { k.shine(0, 2.5, .8, [1, .8, .5], 1.4, 8, 1); k.m(M.Metal, [.7, .7, .66]); k.box(0, 2.45, .05, .5, .14, .12, { bottom: true, b: .01 }); k.m(M.Plain, AMBER, .9); k.quad([-.22, 2.47, .112], [.44, 0, 0], [0, .1, 0]); });
     if (kind === 0 || kind === 3) for (const r of [50.4, 54.6, 58.8, 63]) for (const e of [-1, 0, 1]) { const a = m + e * 270 / r; if ((r + e * 2 + i) % 5 < 1.1) L(r, a, () => draped(k, 0, 0, 0, 1.9, .95, 1)); else L(r, a, () => desk(k, 0, 0, 0, { screen: true })); }
-    else if (kind === 1) { L(56.4, m, () => { k.m(M.Wood, [.42, .34, .27]); k.box(0, .7, 0, 6.4, .06, 1.7, { bottom: true, b: .015 }); for (const s of [-2.4, 2.4]) k.box(s, 0, 0, .5, .7, .9, { b: .01 }); for (let j = 0; j < 6; j++) for (const s of [-1, 1]) chair(k, -2.7 + j * 1.08, s * 1.35, s > 0 ? PI : 0, [.3, .31, .32]); }); L(R - .8, m, () => { k.m(M.Metal, BLACK); k.box(0, 1.2, .02, 4, 2, .08, { bottom: true, b: .01 }); k.m(M.Plain, AMBER, .7); k.quad([-1.9, 1.3, .063], [.3, 0, 0], [0, .02, 0]); }); for (const e of [-5, 5]) L(50, m + e, () => locker(k, 0, 0, 0, 5), true); for (const e of [-1, 1]) { L(61, m + e * 5.6, () => k.put(0, 0, 0, e * PI / 2, () => bookshelf(k, 0, 0, 0, .35))); L(55.4, m + e * 6.2, () => draped(k, 0, 0, 0, 1.9, .95, 1)); L(R - 1.4, m + e * 5.4, () => pot(k)); L(51.6, m + e * 2.6, () => { for (let j = 0; j < 3; j++) chair(k, -.7 + j * .72, 0, PI + j * .2, [.3, .31, .32]); }); } L(65.4, m - 3.4, () => { k.m(M.Metal, STEEL); for (const q of [-.8, .8]) k.box(q, 0, 0, .05, 1.9, .05, { b: 0 }); k.m(M.Plain, [.62, .62, .58]); k.box(0, .8, 0, 1.7, 1.1, .03, { bottom: true, b: 0 }); }); }
+    else if (kind === 1) meeting(k, a0, a1, R, i);
     else if (kind === 2) for (const r of [50.6, 53.4, 56.2, 59, 61.8, 64.6]) for (const e of [-1, 0, 1]) L(r, m + e * 255 / r, () => shelf(k, 0, 0, 0, { w: 3.6, h: 2.4, d: .7, tiers: 5 }));
     else if (kind === 4) { for (let j = 0; j < 14; j++) if (j % 5 !== 4) L(R - 1.1, m - 7 + j * .78 + (j > 4 ? 1.4 : 0) + (j > 9 ? 1.4 : 0), () => T.rack(k, 0, 0, 0, T.LED.warn)); for (const e of [-1, 0, 1]) L(55, m + e * 5, () => T.consoleDesk(k, 0, 0, 0, { n: 3, c: AMBER })); L(60.4, m - 4, () => T.cabinet(k, 0, 0, 0, 1)); L(60.4, m - 3, () => T.cabinet(k, 0, 0, 0, 0)); L(60.4, m + 4, () => T.battery(k, 0, 0)); L(60.4, m + 5.2, () => T.battery(k, 0, 0)); L(50, m + 6, () => crate(k, 0, 0, 1)); }
     else { L(62, m, () => bookshelf(k, 0, 0, 0, .2)); L(55, m, () => crate(k, 0, 0, 1)); L(57, m, () => crate(k, .3, 0, .9)); L(56, m, () => draped(k, -1.6, 0, 0, 1.4, 1, 1)); } });
+  rooms.forEach(([a0, a1], i) => { if (a1 - a0 < 10 || i % 5 === 1) return; dressRad(k, a0, 47.6, R - 1.4, 1, { kinds: [[4, 0, 2, 5], [3, 1, 2, 0], [0, 2, 4, 6]][i % 3], every: 4.6 }); dressRad(k, a1, 47.6, R - 1.4, -1, { kinds: [[2, 5, 0, 3], [0, 4, 2, 7]][i % 2], every: 5.2 }); });
   dressArc(k, R - .42, 2, 77, { kinds: [0, 6, 2, 5, 1], every: 5.2 }); dressArc(k, R - .42, 104, 358, { kinds: [0, 6, 2, 5, 1], every: 5.2 }); baffles(k, 21, 45, 0, 90, M.Metal, [.42, .42, .4], { every: 3, d: .16 }); baffles(k, 21, 45, 90, 180, M.Metal, [.42, .42, .4], { every: 3, d: .16 }); baffles(k, 21, 45, 180, 270, M.Metal, [.42, .42, .4], { every: 3, d: .16 }); baffles(k, 21, 45, 270, 360, M.Metal, [.42, .42, .4], { every: 3, d: .16 });
 
   // ── 正对电梯的走廊尽头：管理者办公室。环形，深色地面，只有一面曲面屏和一把椅子
