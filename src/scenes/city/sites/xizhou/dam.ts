@@ -82,6 +82,15 @@ function rising(e: Era, prog: number) {
 }
 const POLY: P[] = [at(-60, -95), at(DAM_L + 80, -95), at(DAM_L + 80, 60), at(1330, 210), at(560, 230), at(-60, 130)];
 export const damLines: Line[] = [];
+/** 溢洪道左侧坝脚：碎石便道通到水边，导墙根和水线抛石护脚，旁边堆着没用完的块石和碎石（推测） */
+function toe(S: Site) {
+  const GR = mx(MC.concrete, MC.sand, .4, .8), ST = [mx(MC.concrete, MC.graphite, .25), mx(MC.concrete, MC.sand, .3, .9), mx(MC.concrete, MC.graphite, .45, .95)];
+  S.street([[556, 70], [588, 66], [618, 72], [626, 92]], 2.6, RoadCls.Dirt); S.area([[584, 46], [628, 46], [628, 82], [598, 86], [584, 74]], GR, .75); { const r = rng(733); for (let i = 0; i < 46; i++) S.spot(562 + r() * 74, 30 + r() * 90, 2.5 + r() * 7, i % 3 ? mx(MC.soil, MC.concrete, .2 + r() * .3, .85) : mx(MC.olive, MC.soil, .45), .4, .5, i, .7); }
+  const zones: [number, number, number, number, number][] = [[631, 66, 4.6, 24, 330], [604, 100, 34, 5, 330], [592, 52, 6.2, 5.2, 46]];
+  zones.forEach(([cs, ct, a, b, n], z) => S.put(cs, ct, 0, Math.hypot(a, b) + 2, 1, p => { const m = p.f(), r = rng(900 + z), pile = z === 2; for (let i = 0; i < n; i++) { const x = (r() * 2 - 1) * a, y = (r() * 2 - 1) * b, R = pile ? .2 + r() * .3 : .38 + r() * r() * 1.05, q = r(), k = 5 + (i % 2), h = p.h(x, y) - R * .35; if (p.lod < 2 && R < .6 || pile && Math.hypot(x / a, y / b) < .72) continue; m.mat('plain', 'concrete_worn', ST[i % 3], { wear: .8, green: z ? .12 : .05, seed: i & 255 });
+    const ring = (f: number, o: number): P[] => Array.from({ length: k }, (_, j) => { const g = q * 6 + j / k * 6.283185, d = R * f * (.78 + .4 * (((i * 37 + j * 53) % 19) / 19)); return [x + Math.cos(g) * d + o, y + Math.sin(g) * d * .82] as P; }); m.loft(ring(1, 0), ring(.62, R * .12 * (q - .5)), h, h + R * (.75 + q * .4), { flat: true }); } if (pile && p.lod > 0) { m.mat('plain', 'gravel', GR, { wear: .5 }); const g = (f: number, o: number): P[] => Array.from({ length: 14 }, (_, j) => { const w = j / 14 * 6.283185, d = f * (.84 + .3 * (((j * 29 + 7) % 13) / 13)); return [Math.cos(w) * a * d + o, Math.sin(w) * b * d] as P; }), y0 = p.h(0, 0); m.loft(g(.86, 0), g(.5, .3), y0 - .4, y0 + 1.25); m.loft(g(.5, .3), g(.14, .5), y0 + 1.25, y0 + 2.1); m.loft(g(.14, .5), g(.01, .5), y0 + 2.1, y0 + 2.2); } }));
+  S.put(606, 56, .35, 8, 1, p => truck(p));
+}
 export const dam: Place = place('dam', POLY, [CH.dam0, 480, 550, CH.dam1], (ch, e) => {
   if (ch < CH.dam0) return; const S = new Site(e, DAM.a, ANG);
   if (ch < CH.dam1) { // 围堰里施工（推测）
@@ -110,7 +119,7 @@ export const dam: Place = place('dam', POLY, [CH.dam0, 480, 550, CH.dam1], (ch, 
   // 坝脚检修带：草皮、碎石路、排水沟；渗流观测房带门、百叶窗、出檐和量水堰
   S.area([[-30, 20], [560, 20], [560, 82], [-30, 82]], mx(MC.olive, MC.soil, .28, .95), .96); S.area([[-30, 27.5], [560, 27.5], [560, 30], [-30, 30]], mx(MC.concrete, MC.graphite, .3), .95); S.street([[-20, 70], [270, 71], [556, 70]], 2.6, RoadCls.New);
   for (let s = 60; s < 560; s += 90) { S.area([[s - 3, 56.5], [s + 3, 56.5], [s + 3, 63.5], [s - 3, 63.5]], mx(MC.concrete, MC.sand, .2), .95); S.area([[s - .7, 63], [s + .7, 63], [s + .7, 69], [s - .7, 69]], mx(MC.concrete, MC.sand, .3, .95), .95); S.put(s, 60, Math.PI, 4, 1, p => { const m = p.f(), r = rng(Math.round(s)); m.mat('plain', 'concrete_worn', HUE.concOld, { wear: .8, seed: s & 255 }); m.box(0, -.8, 0, 1.75, .22, 1.5); m.mat('plain', 'plaster', mx(HUE.white, HUE.conc, .35), { wear: .7, seed: s & 255, green: .15 }); m.box(0, .22, 0, 1.45, 2.75, 1.2); m.mat('plain', 'plaster', mx(HUE.union, HUE.conc, .3), { wear: .6 }); m.box(0, .22, 0, 1.47, .75, 1.22, { top: false }); m.mat('plain', 'concrete_worn', HUE.conc, { wear: .7, green: .2 }); m.box(0, 2.75, 0, 1.8, 2.92, 1.55, { bottom: true }); if (p.lod < 2) return; m.mat('metal', 'rust', mx(HUE.union, HUE.steel, .4), { wear: .7 }); m.box(-.55, .24, -1.22, .46, 2.3, .05); m.mat('plain', 'concrete', HUE.dark); m.box(-.22, 1.2, -1.29, .03, 1.32, .03); m.box(.65, 1.3, -1.21, .42, 2.05, .03); m.mat('metal', 'concrete', HUE.zinc, { wear: .5 }); for (let i = 0; i < 6; i++) m.bar([.25, 1.36 + i * .12, -1.25], [1.05, 1.36 + i * .12, -1.25], .07, .02); lampBox(m, -.55, 2.45, -1.4, .12, .1); m.mat('metal', 'rust', HUE.steel, { wear: .7 }); m.tube(1.2, 2.9, .9, .03, 4.6 + r(), .02, 5); m.limb([[1.5, .3, .5], [1.75, .3, .5], [1.75, -.5, .5]], [.08, .08, .08], 8); m.tube(1.52, .2, -.7, .04, 2.75, .04, 6, false); m.mat('plain', 'concrete_worn', HUE.concOld, { wear: .9 }); for (let i = 0; i < 2; i++) m.box(-.55, -.4, -1.75 - i * .32, .6, .12 - i * .14, .17); }); }
-  people(S, [[1186, 118, 4, 9, 'worker'], [1130, 150, 5, 12, 'worker'], [560, 60, 3, 7, 'worker'], [330, 71, 2, 2, 'worker']], 618); void smooth; void AMBER; void WARM;
+  toe(S); people(S, [[612, 62, 4, 9, 'worker'], [1186, 118, 4, 9, 'worker'], [1130, 150, 5, 12, 'worker'], [560, 60, 3, 7, 'worker'], [330, 71, 2, 2, 'worker']], 618); void smooth; void AMBER; void WARM;
   tidy(e, .07);
 });
 /** 坝上发的电往东送到航空基地和城里（416、618；走向是推测） */
