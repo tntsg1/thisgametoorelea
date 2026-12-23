@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { heads, lampsAll, lampsAt, SINCE } from '../../src/engine/lamps.ts';
+import { heads, lampsAt, SINCE } from '../../src/engine/lamps.ts';
 import type { Bld } from '../../src/scenes/city/city.ts';
 import { lightSet } from '../../src/scenes/city/lights.ts';
 import { Mesh } from '../../src/scenes/city/mesh.ts';
