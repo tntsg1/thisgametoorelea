@@ -14,6 +14,8 @@ import * as V117 from '../../src/vaults/v117.ts';
 import { S117 } from '../../src/vaults/s117.ts';
 import * as V79 from '../../src/vaults/v79.ts';
 import { S79, TOWERS, segs } from '../../src/vaults/s79.ts';
+import { S401 } from '../../src/vaults/s401.ts';
+import * as V401 from '../../src/vaults/v401.ts';
 import { spot } from '../../src/atlas/places.ts';
 import { aimed, alive, around, clear, sees, lits, type Spec } from '../../src/vaults/spec.ts';
 const { about: ABOUT, rooms: ROOMS } = S404;
@@ -52,19 +54,26 @@ test('101 的营地随章节撤走，门内设备数量够六千人上载后的�
   const camp = V101.build(1).chunks.filter(c => c.when); assert.ok(camp.some(c => c.when![1] === 364) && camp.some(c => c.when![0] === 365), '第 365 章营地搬回地面'); assert.deepEqual(lits(S101.levels[0]).map(l => l[0]), [-1e9, 365]);
 });
 test('117 和花园街站几何体有效且不超预算，停电、佣兵、复活点三个时期都算', () => { for (const c of [180, 190, 630]) check(S117, V117.build, { tri: 1.2e6, n: 260, mb: 110 }, c); });
+test('401 几何体有效且不超预算，断电、联盟接管、供电、住满四个时期都算', () => { for (const c of [290, 295, 340, 630]) check(S401, V401.build, { tri: 2.5e6, n: 480, mb: 260 }, c); });
+test('401 的住户、果园、种子库和反应堆', () => {
+  const t = (l: number, c = 630) => V401.plan(l, c).tally, at = (l: number, c: number) => V401.build(l).chunks.filter(q => q.when && c >= q.when[0] && c <= q.when[1]); const b4 = t(5); assert.ok(b4.种子货架 >= 18); assert.equal(b4.同位素电池, 2, '种子库独立供电（第 293 章）'); assert.ok(b4.可可树 && b4.咖啡树, '可可和咖啡（第 293 章）'); assert.ok(b4.档案架 && b4.共鸣线圈); assert.ok(t(3).培养舱 >= 40);
+  // 断电时除了种子库，只剩墙上的应急灯；第 300 章换上燃料棒以后全亮
+  const lamps = (c: number) => { const k = V401.plan(5, c); return k.lights.filter(q => q.i > 4 && (q.x < -26.5 || q.x > -5.5)).length; }; assert.ok(lamps(290) < 20 && lamps(630) > 90, `${lamps(290)} ${lamps(630)}`);
+  assert.ok(at(5, 299).length && at(5, 299).length !== at(5, 300).length, '第 300 章重启前后不一样'); for (const l of S401.levels) { assert.ok(S401.about[l.k]); assert.ok(S401.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S401.hole(l.k); for (const [n, x, y] of S401.rooms[l.k]) assert.ok(x > x0 && x < x1 && y > z0 && y < z1, n); }
+});
 test('79 几何体有效且不超预算，异种盘踞和联盟接管两个时期都算', () => { for (const c of [390, 630]) check(S79, V79.build, { tri: 2e6, n: 260, mb: 130 }, c); });
 test('79 的大厦、黑箱和各层设备数量', () => {
   assert.equal(TOWERS.length, 28); assert.equal(new Set(TOWERS.map(([i, j]) => segs(i, j))).size, 2); const t = (l: number) => V79.plan(l).tally; assert.equal(t(6).可用黑箱, 12, '底层十二台黑箱（第 397 章）'); assert.equal(t(6).聚变堆, 1); assert.ok(t(4).标本罐 >= 12); assert.ok(t(4).隔离笼 >= 4); assert.ok(t(5).重型外骨骼 >= 20 && t(5).轻型外骨骼 >= 20);
   const z = V79.build(4).chunks.filter(c => c.when); assert.ok(z.some(c => c.when![1] === 395) && z.some(c => c.when![0] === 396), '第 396 章拿到管理权限前后不一样'); for (const l of S79.levels) { assert.ok(S79.about[l.k]); assert.ok(S79.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S79.hole(l.k); for (const [n, x, y] of S79.rooms[l.k]) assert.ok(x > x0 && x < x1 && y > z0 && y < z1, n); }
 });
 test('每个避难所每一层的默认镜头都不会被土挡住，让开左侧面板以后也一样', () => {
-  for (const s of [S404, S101, S100, S117, S79]) for (const k of [0, ...s.levels.map(l => l.k)]) for (const side of [0, .36, .55]) { const v = aimed(s, k, side, 50 * Math.PI / 180); assert.ok(clear(s, k, v) && clear(s, k, v, s.view(k)), `${s.id} 第 ${k} 层，面板 ${side}`); }
+  for (const s of [S404, S101, S100, S117, S79, S401]) for (const k of [0, ...s.levels.map(l => l.k)]) for (const side of [0, .36, .55]) { const v = aimed(s, k, side, 50 * Math.PI / 180); assert.ok(clear(s, k, v) && clear(s, k, v, s.view(k)), `${s.id} 第 ${k} 层，面板 ${side}`); }
 });
 test('避难所在山坡上时，默认镜头换到没有山挡着的角度', () => {
-  const F = 50 * Math.PI / 180, flat = () => 0; for (const s of [S404, S101, S100, S117, S79]) for (const k of [0, ...s.levels.map(l => l.k)]) { assert.deepEqual(around(s, k, .36, F, flat), aimed(s, k, .36, F), `${s.id} 第 ${k} 层，平地上不改`); for (const [a, b] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]]) { const hill = (x: number, z: number) => Math.min(170, Math.max(-60, x * a + z * b)), v = around(s, k, .36, F, hill); assert.ok(sees(s, k, v, hill), `${s.id} 第 ${k} 层，坡向 ${a},${b}`); } }
+  const F = 50 * Math.PI / 180, flat = () => 0; for (const s of [S404, S101, S100, S117, S79, S401]) for (const k of [0, ...s.levels.map(l => l.k)]) { assert.deepEqual(around(s, k, .36, F, flat), aimed(s, k, .36, F), `${s.id} 第 ${k} 层，平地上不改`); for (const [a, b] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]]) { const hill = (x: number, z: number) => Math.min(170, Math.max(-60, x * a + z * b)), v = around(s, k, .36, F, hill); assert.ok(sees(s, k, v, hill), `${s.id} 第 ${k} 层，坡向 ${a},${b}`); } }
 });
-test('坐标表里的锚点随章节挪动时，避难所的位置不跟着动', () => { for (const s of [S404, S101, S100, S117, S79]) { const p = [1, 340, 630, 984, 985, 1046, 1070].map(c => anchorAt(s.anchor, s.when ?? c) ?? spot(s.anchor, s.when ?? c)).filter(a => a); assert.ok(p.length); for (const a of p) assert.deepEqual([a!.site.key, a!.x, a!.z], [p[0]!.site.key, p[0]!.x, p[0]!.z], s.id); } });
-test('字牌用到的字都在字库里', () => { for (const l of S117.levels) for (const [, c] of lits(l)) V117.plan(l.k, c); for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); for (const l of S100.levels) V100.plan(l.k, 0); for (const l of S79.levels) V79.plan(l.k); assert.deepEqual([...MISSING], []); });
+test('坐标表里的锚点随章节挪动时，避难所的位置不跟着动', () => { for (const s of [S404, S101, S100, S117, S79, S401]) { const p = [1, 340, 630, 984, 985, 1046, 1070].map(c => anchorAt(s.anchor, s.when ?? c) ?? spot(s.anchor, s.when ?? c)).filter(a => a); assert.ok(p.length); for (const a of p) assert.deepEqual([a!.site.key, a!.x, a!.z], [p[0]!.site.key, p[0]!.x, p[0]!.z], s.id); } });
+test('字牌用到的字都在字库里', () => { for (const l of S117.levels) for (const [, c] of lits(l)) V117.plan(l.k, c); for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); for (const l of S100.levels) V100.plan(l.k, 0); for (const l of S79.levels) V79.plan(l.k); for (const l of S401.levels) V401.plan(l.k); assert.deepEqual([...MISSING], []); });
 test('每层都有说明和房间标注，标注落在楼层范围内', () => { for (const l of LEVELS) { assert.ok(ABOUT[l.k]); assert.ok(ROOMS[l.k].length >= 5); if (l.k !== 1 && l.k !== 3) for (const [n, x, z] of ROOMS[l.k]) assert.ok(Math.hypot(x, z) < l.r + 20, n); } });
 test('101 每层都有说明和房间标注', () => { for (const l of S101.levels) { assert.ok(S101.about[l.k]); assert.ok(S101.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S101.hole(l.k); for (const [n, x, z] of S101.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 - 12 && z < z1, n); } });
 test('117 每层都有说明和房间标注', () => { for (const l of S117.levels) { assert.ok(S117.about[l.k]); assert.ok(S117.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S117.hole(l.k); for (const [n, x, z] of S117.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); } });
