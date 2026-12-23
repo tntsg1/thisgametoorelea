@@ -1,21 +1,15 @@
 // 404 号避难所 B1–B7。原点在电梯塔中心的地面投影，北为 -z；地表入口（外部升降梯）在 (0, 46)。
 // 依据（章号）：入口与 B1 第 2、5、6、11、28、97 章；B2 第 97、98、100 章；B3 第 190–193 章；B4 第 284、293 章；B5 第 1053 章；B6 第 453–455、521 章；B7 第 643 章；越往下面积越大第 187 章。
 // 原文没写的尺寸、家具数量、管线走向是推测。
-import { Kit, M, plan2, type Chunk, type RGB } from './kit.ts';
+import { bake, type Baked } from './bake.ts';
+import { Kit, M, type Chunk, type RGB } from './kit.ts';
+import { S404 } from './s404.ts';
+import { b1 } from './b1.ts';
+import { tower as tower404 } from './c404.ts';
 import { BLACK, DARK, RUBBER, SAFETY, SCREEN, STEEL, VAULT, WHITE, WOOD, arm, bed, benchTable, blackBox, blob, bookshelf, chair, column, conveyor, crate, desk, drone, exo, foldTable, fridge, gearDoor, hydroRack, labBench, locker, pod, server, shelf, rrect, shower, sinks, sofa, stool, surgery, toiletCubicle } from './props.ts';
 
-export const LEVELS = [
-  { k: 1, y: -48, r: 52, name: 'B1 居民大厅', open: 2 }, { k: 2, y: -58, r: 58, name: 'B2 居住层', open: 99 }, { k: 3, y: -68, r: 61, name: 'B3 居住与功能区', open: 191 }, { k: 4, y: -78, r: 64, name: 'B4 浏览室与终端', open: 284 },
-  { k: 5, y: -88, r: 68, name: 'B5 行政区', open: 1052 }, { k: 6, y: -98, r: 73, name: 'B6 研究设施', open: 453 }, { k: 7, y: -110, r: 80, name: 'B7 加工中心', open: 643 },
-];
-/** 每层墙面下部的漆色和高度（米），远看就能认出楼层：B1 避难所蓝、B2 暖赭、B3 灰绿、B4 深棕、B5 褪色的青灰、B6 不刷漆、B7 深灰 */
-export const DADO: [number, number, number, number][] = [[.24, .37, .54, 1.15], [.68, .52, .37, 1.15], [.42, .53, .43, 1.15], [.36, .3, .26, 1.15], [.47, .54, .52, 1.15], [.8, .83, .83, 0], [.38, .41, .43, 1.6]];
-/** 每层俯视遮蔽图的范围：[楼层, x0, z0, 边长]。最后一张是 B3 东侧的功能区 */
-export const MAPS: [number, number, number, number][] = [[1, -54, -30, 108], [2, -60, -70, 140], [3, -63, -63, 126], [4, -66, -66, 132], [5, -70, -70, 140], [6, -75, -75, 150], [7, -82, -82, 164], [3, 58, -60, 120]];
 /** 灯色：冷白、中性白、暖白 */
 const COOL: RGB = [.93, .97, 1], NEUT: RGB = [1, .96, .89], WARM: RGB = [1, .88, .72];
-/** 地表入口相对避难所中心的位置，避难所中心 = 入口 + (0, -46) */
-export const ENTRY: [number, number] = [0, 46];
 const PI = Math.PI, D = PI / 180, H = 5, P = (r: number, a: number): [number, number] => [r * Math.sin(a * D), -r * Math.cos(a * D)];
 const GREY: RGB = [.8, .82, .83], SILVER: RGB = [.86, .88, .9];
 const NAME = ['ne', 'se', 'sw', 'nw'];
@@ -85,34 +79,6 @@ function areaA(k: Kit, R: number) {
 /** 东侧通道尽头的仓库（第 98、100 章） */
 function store2(k: Kit, R: number) { k.at('x'); k.m(M.Concrete, .9); k.floor(R + 9, 0, 20, 20); k.m(M.Panel, GREY); k.floor(R + 9, 0, 20, 20, H, false); k.m(M.Concrete, .85); k.wall(R - .4, -10, R + 19, -10, { h: H, t: .5 }); k.wall(R + 19, -10, R + 19, 10, { h: H, t: .5 }); k.wall(R + 19, 10, R - .4, 10, { h: H, t: .5 }); k.wall(R - .4, 10, R - .4, 2, { h: H, t: .4 }); k.wall(R - .4, -2, R - .4, -10, { h: H, t: .4 }); k.m(M.Concrete, .7); k.floor(R + 9, 0, 20, 20, -.5, false, 9); for (const x of [4, 10, 16]) for (const z of [-6, 0, 6]) k.lamp(R + x, H - .1, z, { i: 6, w: .2, d: 2 }); k.at('x', 1); k.m(M.Metal, [.6, .56, .4]); k.box(R - .3, 0, 0, .3, 3.4, 4, {}); for (let i = 0; i < 5; i++) for (const z of [-6, 6]) shelf(k, R + 3 + i * 3.4, z, PI / 2, { w: 6, h: 3.4, d: 1, tiers: 5 }); for (let i = 0; i < 9; i++) crate(k, R + 4 + k.rnd() * 13, (k.rnd() - .5) * 3, .8 + k.rnd() * .3, k.rnd() * 3); }
 
-function b1(k: Kit) {
-  const rect = (x: number, z: number, w: number, d: number, m = M.Tile, t: RGB | number = .92, h = H) => { k.m(m, t); k.floor(x, z, w, d); k.m(M.Concrete, .7); k.floor(x, z, w, d, -.5, false, 8); k.m(M.Panel, GREY); k.floor(x, z, w, d, h, false); };
-  k.at('hall'); rect(0, -1, 30, 30); k.at('w'); rect(-33.5, -1, 37, 30); k.at('e'); rect(33.5, -1, 37, 30); k.at('in'); rect(0, 20.5, 18, 13); rect(0, 31, 18, 8, M.Panel, .8); rect(0, 42.5, 18, 15, M.Worn, .8, 7);
-  // 地面分区
-  const mat2 = (z: string, x: number, zz: number, w: number, d: number, m: M, t: RGB | number) => { k.at(z); k.m(m, t); k.floor(x, zz, w, d, .012); }; mat2('hall', 0, -1, 29.6, 29.6, M.Floor, [.74, .74, .72]); for (const [z, x] of [['w', -33.6], ['e', 33.6]] as const) { for (const [a, b] of [[-16, -9.9], [-7.3, 4.9], [7.5, 13.6]]) mat2(z, x, (a + b) / 2, 36.6, b - a, M.Floor, [.66, .67, .66]); for (const zz of [-8.6, 6.2]) mat2(z, x, zz, 36.6, 2.4, M.Floor, [.76, .76, .73]); } mat2('in', 0, 21.5, 17.4, 10.8, M.Metal, [.6, .64, .66]); mat2('in', 0, 31, 17.4, 7.6, M.Tile, [.5, .54, .56]);
-  // 居民大厅
-  k.at('hall'); k.m(M.Panel, SILVER); k.wall(-15, -16, 15, -16, { h: H, t: .5 }); k.wall(-15, 14, 15, 14, { h: H, t: .4, doors: [{ at: 15, w: 4.4, h: 3.4 }] }); for (const s of [-1, 1]) k.wall(15 * s, -16, 15 * s, 14, { h: H, t: .25, doors: [{ at: 7.3, w: 2.4, h: 2.8 }, { at: 22, w: 2.4, h: 2.8 }] });
-  for (const x of [-11, 11]) for (const z of [-12, -4, 4, 11]) k.lamp(x, H - .08, z, { w: 2.4, d: .3, i: 10, c: NEUT }); k.m(M.Panel, [.9, .92, .93]); k.wall(8, -16, 8, -8.4, { h: 3.6, t: .15 }); k.wall(8, -8.4, 15, -8.4, { h: 3.6, t: .15, doors: [{ at: 1.6, w: 1.1, leaf: WOOD }] }); k.lamp(11.5, 3.5, -12, { i: 7, c: [1, .9, .74] });
-  k.at('hall', 1); desk(k, -9.5, -12, PI, { w: 2.2 }); k.m(M.Metal, [.42, .43, .44]); for (const e of [-1, 1]) k.box(-1 + e * 1.75, 0, -15.5, .5, 3, .5, { b: .03 }); k.box(-1, 2.5, -15.5, 3, .5, .5, { bottom: true, b: .03 }); k.m(M.Metal, STEEL); for (let i = 0; i < 6; i++) k.box(-1, 1.5 + i * .17, -15.5, 3, .155, .05, { bottom: true, b: .01 }); k.text('出口', -1, 2.75, -15.24, .32, INK); conveyor(k, -1, -13, PI / 2, 4, 1.4, true);
-  // 环形扫描床
-  k.put(-12.4, 0, -3, PI / 2, () => { k.m(M.Plain, WHITE); k.box(.2, 0, 0, 2.3, .62, .62, { b: .05 }); k.m(M.Fabric, [.4, .46, .48]); k.box(.3, .62, 0, 2.2, .09, .62, { b: .035 }); k.m(M.Plain, WHITE); k.sweep(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * PI * 2; return [-.3, .92 + Math.sin(a) * .82, Math.cos(a) * .82]; }), .2, 10); k.box(-.3, 0, 0, .5, .16, 1.5, { b: .04 }); });
-  for (let i = 0; i < 4; i++) shelf(k, -13.9, 3 + i * 2.6, PI / 2, { w: 2.4, h: 2, d: .6 }); for (let i = 0; i < 3; i++) sofa(k, 10 + i * .01, 1 + i * 4, -PI / 2, 2.2, [.35, .42, .46]);
-  k.at('hall', 1, [174, 292]); desk(k, 11.6, -13.4, PI, { w: 2.4, wood: true }); bookshelf(k, 8.4, -11, PI / 2, .4); sofa(k, 13.6, -10.4, -PI / 2, 2, [.42, .28, .2]);
-  // 两翼：四人间（第 6 章）。西翼 24 间加东翼 1 间共 100 台培养舱，第 98 章搬到 B2
-  let n = 0; for (const s of [-1, 1]) { const N = s < 0 ? 'w' : 'e'; k.at(N); k.m(M.Panel, [.84, .87, .88]); for (const [z0, z1, dz] of [[-16, -9.9, -9.9], [-7.3, -1.2, -7.3], [-1.2, 4.9, 4.9], [7.5, 13.6, 7.5]]) { k.m(M.Panel, [.84, .87, .88]); for (let i = 0; i <= 6; i++) { const x = s * (15.6 + i * 6); k.wall(x, z0, x, z1, { h: 3.4, t: .14 }); } for (let i = 0; i < 6; i++) { const x = s * (15.6 + i * 6); k.m(M.Panel, [.84, .87, .88]); k.wall(x, dz, x + s * 6, dz, { h: 3.4, t: .14, doors: [{ at: 3, w: 1.1, leaf: [.36, .46, .58] }] }); const cx = x + s * 3, cz = (z0 + z1) / 2; k.lamp(cx, 3.3, cz, { i: 5, r: 7 }); const has = s < 0 || n === 24; if (has) { k.at(N, 1, [-2, 97]); for (let j = 0; j < 4; j++) pod(k, cx + (j % 2 ? 1.4 : -1.4), cz + (j < 2 ? -1.5 : 1.5), 0, n === 0 && j === 0); } k.at(N, 2); k.m(M.Metal, DARK); k.box(cx, 3.05, cz + 2.7, .7, .2, .16, { bottom: true }); if (!has && n > 26) { k.at(N, 1); bed(k, cx - 2.2, cz - 1.2); desk(k, cx + 1, cz - 2.2, PI, { screen: i % 2 === 0 }); locker(k, cx + 2.4, cz + 2.4, PI, 2); } if (n === 25) { k.at(N, 1, [185, 1074]); surgery(k, cx, cz); labBench(k, cx - 1.4, cz + 2.4, PI, 2.4); labBench(k, cx + 2.5, cz, -PI / 2, 2.4); } k.at(N); n++; }  }
-    k.m(M.Concrete, .85); k.wall(s * 15, -16.2, s * 52, -16.2, { h: H + .2, t: .6 }); k.wall(s * 52, -16.2, s * 52, 14, { h: H + .2, t: .6 }); k.wall(s * 52, 14, s * 15, 14, { h: H + .2, t: .6 }); for (const z of [-8.6, 6.2]) for (let x = 19; x < 52; x += 7) k.lamp(s * x, H - .1, z, { i: 7, w: 2, d: .18, c: NEUT }); k.at(N, 2); k.m(M.Metal, [.66, .69, .71]); for (const z of [-9.2, 5.6]) k.pipe([[s * 15, 4.5, z], [s * 51, 4.5, z]], .18, 7); k.m(M.Metal, [.42, .48, .52]); for (const z of [-8, 6.8]) k.pipe([[s * 15, 4.6, z], [s * 51, 4.6, z]], .07, 5); }
-  // 缓冲室（两道气闸、风淋）→ 整备室 → 齿轮门 → 走廊 → 外部升降梯
-  k.at('in'); k.m(M.Panel, [.88, .9, .9]); for (const s of [-1, 1]) { k.wall(9 * s, 14, 9 * s, 35, { h: H, t: .4 }); k.m(M.Concrete, .8); k.wall(9 * s, 35, 9 * s, 50, { h: 7, t: .5 }); k.m(M.Panel, [.88, .9, .9]); } for (const z of [16, 27]) k.wall(-9, z, 9, z, { h: H, t: .35, doors: [{ at: 9, w: 3, h: 2.9 }] }); k.m(M.Concrete, .8); k.wall(-9, 35, 9, 35, { h: 7, t: .9, doors: [{ at: 9, w: 4.4, h: 4.6 }] }); k.wall(-9, 50, 9, 50, { h: 7, t: .6 }); for (const z of [18.5, 24.5, 31]) for (const x of [-5, 5]) k.lamp(x, H - .1, z, { i: 7, w: 2 }); for (const x of [-6, 6]) k.lamp(x, 6.9, 41, { i: 7, c: WARM, w: .3, d: 1.4 });
-  k.at('in', 1); gearDoor(k, 0, 35.6, 0, 2.5, k.name === 'open' ? 1 : .0); for (const z of [16, 27]) { for (const s of [-1, 1]) { k.m(M.Metal, [.6, .62, .62]); k.box(s * 1.12, 0, z, .76, 2.86, .16, { b: .03 }); k.m(M.Metal, [.42, .43, .44]); k.box(s * 1.7, 0, z, .34, 3.2, .7, { b: .03 }); k.m(M.Metal, STEEL); for (const y of [.6, 1.4, 2.2]) for (const q of [-.1, .1]) k.box(s * 1.12, y, z + q, .6, .05, .04, { bottom: true }); } k.m(M.Metal, [.42, .43, .44]); k.box(0, 2.9, z, 3.06, .34, .7, { bottom: true, b: .03 }); } for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { k.m(M.Metal, STEEL); k.box(8.6 * s, .3, 17.6 + i * 1.5, .16, 2.4, .5); k.m(M.Metal, DARK); for (let j = 0; j < 5; j++) k.pose([8.52 * s, .54 + j * .42, 17.6 + i * 1.5], [0, 0, s * PI / 2], () => k.cyl(0, 0, 0, .05, .06, { n: 8 })); } for (const s of [-1, 1]) { locker(k, 8.4 * s, 31, -s * PI / 2, 12); } exo(k, -4, 29.4, 0, true); exo(k, -2, 29.4, 0); exo(k, 2, 29.4, 0); exo(k, 4, 29.4, 0); // 整备室立柜与外骨骼
-  for (let i = 0; i < 20; i++) for (const e of [-1, 1]) { k.m(M.Plain, i % 2 ? SAFETY : BLACK); k.quad([-2.5 + i * .25, .021, 46 + e * 2.75 + .125], [.25, 0, 0], [.12, 0, -.25]); k.quad([e * 2.75 - .125, .021, 43.75 + i * .225], [.25, 0, -.12], [0, 0, -.225]); } k.m(M.Metal, [.5, .5, .46]); k.box(0, 0, 46, 5, .2, 5); for (const a of [-2.3, 2.3]) for (const b of [43.7, 48.3]) k.box(a, 0, b, .3, 7, .3); k.m(M.Metal, STEEL); k.box(0, .2, 46, 4.4, .12, 4.4); for (const s of [-1, 1]) k.pipe([[s * 2.1, 1.2, 43.9], [s * 2.1, 1.2, 48.1]], .04); for (let i = 0; i < 5; i++) crate(k, 5 + k.rnd() * 3, 38 + k.rnd() * 10, 1, k.rnd() * 3);
-  // 竖井到地表
-  k.at('shaft'); k.m(M.Concrete, .75); k.arc(3.4, 0, 0, {}); k.put(0, 0, 46, 0, () => { for (const [x0, z0, x1, z1] of [[-2.7, -2.7, 2.7, -2.7], [2.7, -2.7, 2.7, 2.7], [2.7, 2.7, -2.7, 2.7], [-2.7, 2.7, -2.7, -2.7]]) k.wall(x0, z0, x1, z1, { y: 7, h: 40.6, t: .4, step: 3 }); k.m(M.Metal, STEEL); for (const s of [-1, 1]) k.pipe([[s * 2.3, 0, 0], [s * 2.3, 47.5, 0]], .1, 6); for (let y = 10; y < 47; y += 6) k.lamp(0, y, -2.4, { w: 1.2, i: 5, c: WARM }); });
-  k.at('core', 2); for (let i = 0; i < 5; i++) stool(k, -6 + i * 1.2, 10);
-  // 层间结构
-  k.at('hall', 1); for (let i = 0; i < 9; i++) { const x = -48 + i * 12; k.m(M.Metal, [.5, .42, .36]); k.pipe([[x, 5.5, -15], [x, 5.5, 13]], .16, 4); } k.m(M.Metal, [.72, .75, .77]); k.pipe([[-50, 6, -5], [50, 6, -5]], .6, 9); k.pipe([[-50, 6, 7], [50, 6, 7]], .5, 9);
-}
-/** B1 的大字：居民大厅的蓝墙和气闸 */
-function b1sign(k: Kit) { k.at('hall'); k.text('404', -8.6, 2.9, -15.72, 2.1, [.3, .42, .58]); k.text('居民大厅', 0, 3.75, 13.78, .62, [.28, .32, .36], PI); k.at('w'); k.text('A', -15.16, 3.9, -8.6, .7, INK, -PI / 2); k.at('e'); k.text('B', 15.16, 3.9, -8.6, .7, INK, PI / 2); k.at('in'); k.text('404', 0, 5.35, 34.52, 1.1, [.8, .81, .79], PI); k.pose([0, .024, 39.4], [-PI / 2, 0, 0], () => k.text('404', 0, 0, 0, 2.2, SAFETY)); }
 function b2(k: Kit) {
   const R = 58; shell(k, R, { gaps: [[88, 92]], lampR: [10.5, 28.5] }); tower(k, H); hall(k, R, [0, 90, 180, 270]); areaA(k, R); for (const a of [135, 225, 315]) mural(k, a === 225 ? '404' : 'B2', R - .5, a, 3.35, 1.35, [.36, .38, .4]); cells(k, 1, R, 'bed'); cells(k, 2, R, 'pod', [98, 1074]); cells(k, 3, R, 'pod', [98, 1074]); store2(k, R);
   k.at('se', 1, [173, 1074]); void 0; // 第 173 章的诊所：B 区靠大厅的一角
@@ -219,29 +185,7 @@ function b7(k: Kit) {
   for (const a of [70, 250, 305]) { quad(a); const p = P(45.5, a); k.put(p[0], 0, p[1], -a * D, () => { k.m(M.Metal, SAFETY); for (const e of [-1, 1]) k.box(e * 1.1, 5.2, 0, .34, .75, 24, { bottom: true, b: .02 }); for (const e of [-1, 1]) k.box(0, 5.15, e * 11.6, 3.4, .5, .6, { bottom: true, b: .04 }); k.m(M.Metal, DARK); k.box(0, 5.75, 2.5, 2.4, .5, 1.7, { bottom: true, b: .05 }); k.m(M.Metal, STEEL); for (const e of [-.3, .3]) k.pipe([[e, 5.8, 2.5], [e, 3.4, 2.5]], .02, 4); k.m(M.Metal, SAFETY); k.box(0, 3, 2.5, .6, .45, .35, { bottom: true, b: .06 }); k.m(M.Metal, DARK); k.sweep([[0, 3, 2.5], [0, 2.75, 2.5], [.16, 2.6, 2.5], [.02, 2.45, 2.5], [-.14, 2.55, 2.5]], .045, 6, { smooth: 2 }); }); }
 }
 export function plan(level: number): Kit {
-  const k = new Kit('B' + level, 404 + level * 13, level === 6 ? [.08, .09, .1] : level === 5 ? [.12, .125, .13] : [.15, .16, .18]);
-  if (level === 1) { tower(k, H, 10, true); b1(k); b1sign(k); } else [b2, b3, b4, b5, b6, b7][level - 2](k); return k;
+  const k = new Kit('B' + level, 404 + level * 13);
+  k.apart = ['tunN', 'tunS', 'shaft', 'ceil']; if (level === 1) { tower404(k, H, 10, true); b1(k); } else [b2, b3, b4, b5, b6, b7][level - 2](k); return k;
 }
-export function build(level: number): { chunks: Chunk[]; maps: Uint8Array[] } { const k = plan(level); return { chunks: k.finish(), maps: MAPS.filter(m => m[0] === level).map(m => plan2(k.foot, k.glow, m.slice(1))) }; }
-/** 房间标注：[名称, x, z, 起始章, 终止章]。坐标与上面的布局一致 */
-export type Room = [string, number, number, number?, number?];
-const at = (n: string, r: number, a: number, from?: number, to?: number): Room => [n, ...P(r, a), from, to];
-export const ROOMS: Record<number, Room[]> = {
-  1: [['居民大厅', 0, -4], ['出货口与传送带', -1, -14], ['管理者办公室', 11.5, -12, 174, 292], ['培养舱四人间', -34, -4, -2, 97], ['西翼房间', -34, -4, 98], ['东翼房间', 36, 3], ['殷方的实验室', 24.6, -13, 185], ['缓冲室', 0, 21.5], ['整备室', 0, 31], ['齿轮门', 0, 36.5], ['外部升降梯', 0, 46]],
-  2: [at('环形大厅', 11, 200), at('卫生间', 21, 27), at('水雾淋浴', 21.5, 63), at('百人食堂', 42, 28), at('后厨（上锁）', 40, 68), at('B 区单间', 38, 135), at('C 区培养舱', 38, 225, 98), at('D 区培养舱', 38, 315, 98), at('诊所', 14, 135, 173), ['仓库', 67, 0]],
-  3: [at('环形大厅', 11, 200), at('A 区食堂', 42, 28), at('B 区单间', 38, 135), at('C 区单间', 38, 225), at('D 区单间', 38, 315), ['医学实验室', 71, -10], ['隔离间', 76, 11], ['种植区（50 座立体种植架）', 100, 0], ['动力室（聚变堆）', 123, -11], ['仓库与两台黑箱', 128, 10], ['缓冲室', 147, 0], ['整备室', 157, 0], ['齿轮门', 164, 0], ['南北向隧道', 171, 40]],
-  4: [['直走廊', 26, 0], at('浏览室', 50, 140, 1, 292), at('办公室与图书馆', 50, 140, 293), at('健身区', 50, 206), at('整备室（外骨骼）', 48, 277), at('圆形终端室', 46, 335)],
-  5: [at('环形接待大厅', 28, 215), at('办事窗口', 39, 300), at('办公室', 56, 27), at('办公室', 56, 207), ['初代管理者办公室', 57.4, 0]],
-  6: [['缓冲车间', 19, 0], at('隔离室', 38, 16), at('实验室', 38, 73), at('样品库', 38, 138), at('隔离室', 38, 195), at('实验室', 38, 223), at('机房（母巢）', 56, 278, 1, 520), at('机房（小羽）', 56, 278, 521), at('动力装甲残骸', 27, 318, 1, 531)],
-  7: [at('食品加工区', 48, 56), at('医疗用品区', 48, 161), at('机械与微电子区', 48, 287), at('熔炼装置', 27, 274), at('输料口', 76, 16), at('出料口', 76, 96), at('终端', 13, 180)],
-};
-/** 楼层说明，自己的转述，括号里是出处章号 */
-export const ABOUT: Record<number, string> = {
-  1: '接待层。居民大厅连着缓冲室、整备室和齿轮门，最外面是升降梯。最早的一百台培养舱也在这一层（第 2、6 章），后来搬到 B2（第 98 章）。',
-  2: '居住层。环形大厅外分四个区，A 区是食堂和淋浴，B、C、D 区各有两百间单间（第 97、98 章）。',
-  3: '布局与 B2 相同，东侧另有医学实验室、种植区、动力室和仓库，尽头的齿轮门通向南北向隧道（第 190–193 章）。',
-  4: '平面像字母 G。走廊侧面通向浏览室，再往里是健身区、存放外骨骼的整备室和圆形终端室（第 284 章）。',
-  5: '没有宿舍，像一座环形接待大厅。走廊尽头是初代管理者的办公室（第 1052–1053 章）。',
-  6: '研究设施。电梯正对缓冲车间，里面有隔离室、实验室和机房，机房曾被母巢占据（第 453–455、521 章）。',
-  7: '圆形加工中心，分食品加工、医疗用品、机械与微电子三个区，设备从中心向四周铺开（第 643–644 章）。',
-};
+export function build(level: number): { chunks: Chunk[]; baked: Baked[] } { const k = plan(level), rs = S404.regions.filter(r => r.level === level); return { chunks: k.finish(rs), baked: rs.map(r => bake(r, k.lights, k.occ, k.glow)) }; }
