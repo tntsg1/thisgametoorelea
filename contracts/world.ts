@@ -44,7 +44,7 @@ export interface CameraState {
   /** 镜头是否在动，用来推迟非紧急上传 */ moving: boolean;
 }
 export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; dispose(): void }
-export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; castShadow?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
+export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
 
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
@@ -63,14 +63,23 @@ export interface Assets {
 export interface TexSet { map: THREE.Texture; normalMap: THREE.Texture; /** R=AO G=粗糙度 B=金属度 */ ormMap: THREE.Texture; /** 贴图一个周期对应的米数 */ metres: number }
 
 /** 剖面：引擎在地面和建筑上挖开一个局部坐标的盒子，露出地下结构。 */
-export interface Cut { siteKey: string; box: [number, number, number, number, number, number]; }
+export interface Cut {
+  siteKey: string; /** [x0, y0, z0, x1, y1, z1]，局部米；y 是海拔，和 SiteFrame.toWorld 一致 */ box: [number, number, number, number, number, number];
+  /** 默认由引擎画坑壁和坑底（土层、岩层）；自己画坑壁时传 false */ walls?: boolean;
+}
+export interface Settings {
+  /** 清泉市地方时 0–24；undefined 表示跟随电脑时间 */ hour?: number;
+  /** 不是 auto 就锁定这种天气 */ weather: 'auto' | 'clear' | 'cloudy' | 'overcast' | 'rain' | 'storm' | 'fog' | 'snow' | 'dust';
+  /** 自然航拍 / 灰黄电影色调 */ look: 'natural' | 'film';
+  /** 照片档：画质全开，适合停下来看 */ photo: boolean; quality: Quality;
+}
 
 export interface Picked { id?: string; siteKey?: string; local?: V3; world: V3; object?: THREE.Object3D }
 
 export type Events = {
   chapter: number; select: string | undefined; hover: string | undefined; ready: void;
   /** 打开图鉴、阅读器等界面 */ open: { panel: string; arg?: string };
-  quality: Quality; cut: Cut | undefined;
+  quality: Quality; cut: Cut | undefined; settings: Readonly<Settings>;
 };
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -80,6 +89,11 @@ export interface World {
   readonly time: number;
   readonly quality: Quality;
   /** 太阳方向（世界坐标，指向太阳）*/ readonly sun: V3;
+  /** 镜头所在处的夜晚程度 0–1，黄昏起升高。灯光、窗户按它点亮；材质设 userData.night = true 时，自发光会逐像素按当地昼夜自动开关 */ readonly night: number;
+  /** 清泉市地方时 0–24 */ readonly hour: number;
+  readonly settings: Readonly<Settings>;
+  /** 改设置，生效后发 settings 事件 */ set(p: Partial<Settings>): void;
+  /** 性能数字：fps p50 p95 p99 calls tris gpuMs cpuMs scale 等 */ stats(): Record<string, number>;
   readonly scene: THREE.Scene;
   readonly renderer: THREE.WebGLRenderer;
   site(key: string): SiteFrame;
@@ -93,7 +107,7 @@ export interface World {
    */
   mount(o: THREE.Object3D, siteKey: string, x: number, y: number, z: number, opt: MountOptions): Mount;
   readonly jobs: Jobs; readonly assets: Assets;
-  /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影和天光。 */
+  /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影、天光、空气透视和剖面挖空，不要再加自己的灯。 */
   tex(name: string): TexSet;
   setCut(c: Cut | undefined): void;
   setChapter(ch: number): void;
