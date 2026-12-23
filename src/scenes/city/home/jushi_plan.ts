@@ -25,16 +25,19 @@ export type LotId = keyof typeof LOTS;
 /** 97 号街：贴着西边的巨壁，从工业区南边一直往南（360） */
 export const WEST: P[] = [[-10586, 9668], [-10606, 9780], [-10634, 9930], [-10646, 10030], [-10630, 10140], [-10600, 10250]];
 /** 补出来的街：半宽、折线、从哪一章起 */
-export const LINKS: { hw: number; p: P[]; from?: number }[] = [
+export const LINKS: { hw: number; p: P[]; from?: number; /** 没有标线的小街 */ lane?: true }[] = [
   { hw: 4.5, p: [[-8006, 9222], [-8190, 9222]] }, { hw: 4, p: [[-8006, 9367], [-8190, 9368]] }, { hw: 3.6, p: [[-8122, 8998], [-8122, 8916]] },
+  { hw: 4, p: [[-9722, 9676], [-9736, 9760], [-9752, 9826]] }, { hw: 4, p: WEST, lane: true }, { hw: 3.6, p: [[-10170, 9800], [-10168, 9720], [-10166, 9654]], from: 550 },
 ];
 const cs = new Map<Lot, [number, number, number]>(), turn = (l: Lot) => { let c = cs.get(l); if (!c) cs.set(l, c = [Math.cos(l.a), Math.sin(l.a), Math.hypot(Math.max(-l.s0, l.s1), Math.max(Math.abs(l.t0), l.t1))]); return c; };
 export const lotAt = (l: Lot, x: number, z: number, g = 0) => { const dx = x - l.o[0], dz = z - l.o[1], [c, d, R] = turn(l); if (Math.abs(dx) > R + g || Math.abs(dz) > R + g) return false; const s = dx * c + dz * d, t = dz * c - dx * d; return s > l.s0 - g && s < l.s1 + g && t > l.t0 - g && t < l.t1 + g; };
-/** 位置定好了、模型还没做的地块：先按普通街区盖满，做好一处从这里去掉一处 */
-const TODO = new Set<string>(['prison', 'depot', 'flats', 'arms']), TODO_WEST = true;
-const ALL = (Object.entries(LOTS) as [string, Lot][]).filter(([k]) => !TODO.has(k)).map(([, l]) => l);
+const ALL = Object.values(LOTS) as Lot[];
 /** 是不是在单独布置的地块、97 号街两侧或补的街上；g 为负时往里缩 */
-export const lotsAt = (ch: number, x: number, z: number, g = 0) => ALL.some(l => ch >= (l.from ?? 0) && lotAt(l, x, z, g)) || !TODO_WEST && x < -10540 + g && z > 9660 && z < 10262 && distLine(WEST, x, z) < 33 + g;
+export const lotsAt = (ch: number, x: number, z: number, g = 0) => ALL.some(l => ch >= (l.from ?? 0) && lotAt(l, x, z, g)) || x < -10540 + g && z > 9660 && z < 10262 && distLine(WEST, x, z) < 33 + g;
+/** 工业区的厂间路，工业区坐标 */
+export const INDR: [number, P[]][] = [[5, [[-268, 306], [396, 306]]], [4.5, [[195, 8], [195, 306]]], [4, [[-135, 10], [-135, 306]]], [4.5, [[108, 312], [108, 545], [112, 640]]], [4, [[-93, 312], [-93, 545]]], [4.5, [[-262, 543], [292, 543]]], [3.5, [[-64, 592], [238, 592]]], [4, [[-268, 312], [-268, 545]]], [3.6, [[293, 312], [293, 545]]]];
+/** 某一章外城楼房要让开的支路，城市坐标 */
+export const sideRoads = (ch: number): { hw: number; p: P[] }[] => [...LINKS.filter(l => ch >= (l.from ?? 0)), ...INDR.map(([hw, p]) => ({ hw, p: p.map(q => inInd(q[0], q[1])) }))];
 export const linkAt = (ch: number, x: number, z: number, g = 0) => LINKS.some(l => ch >= (l.from ?? 0) && distLine(l.p, x, z) < l.hw + g);
 export const siteOf = (e: Era, id: LotId) => new Site(e, LOTS[id].o, LOTS[id].a);
 /** 地块四角，铺地面用 */

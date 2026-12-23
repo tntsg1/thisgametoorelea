@@ -1,4 +1,5 @@
 // 样板区地形：把任何底图改成平原、湖泊、河道和核弹坑，边缘平滑接回周围。Worker 建地块、主线程查高度、区块生成器摆建筑都用这里的 ground()。
+import { garageAt, garageCut } from './home/cut_g.ts';
 import { NMETRO, PODAO, cutDepth, rampCut } from './home/cut_n.ts';
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
@@ -102,6 +103,8 @@ export const extra: TerrainPatch[] = [
   { id: 'scenes:nmetro', siteKey: SITE, bounds: [NMETRO[0] - 52, NMETRO[1] - 52, NMETRO[0] + 52, NMETRO[1] + 52], order: 31, changesAt: [547, 1010], apply(x, z, ch, g) { const d = ch >= 547 && ch < 1010 ? cutDepth(x, z) : 0; if (d > 0) { g.h -= d; g.veg = 0; } } },
   // 曙光城南的隧道坡道
   { id: 'scenes:podao', siteKey: SITE, bounds: [PODAO[0] - 10, PODAO[1] - 106, PODAO[0] + 10, PODAO[1] + 118], order: 31, changesAt: [550], apply(x, z, ch, g) { const d = ch >= 550 ? rampCut(x, z) : 0; if (d > 0) { g.h -= d; g.veg = 0; } } },
+  // 百货大楼下地库的坡道
+  { id: 'scenes:garage', siteKey: SITE, bounds: [garageAt()[0] - 26, garageAt()[1] - 26, garageAt()[0] + 26, garageAt()[1] + 26], order: 31, changesAt: [], apply(x, z, _ch, g) { const d = garageCut(x, z); if (d > 0) { g.h -= d; g.veg = 0; } } },
   // 母巢的井口（外形见 shared/maw.ts）：第 635 章以前是一口井；636–638 章巨口顶出来，四周堆着吐出来的土方，还有战斗机翻滚犁出的沟；639 章起巨口缩回，留下深坑
   { id: 'scenes:pit', siteKey: SITE, bounds: [PIT.x - 160, PIT.z - 160, PIT.x + 160, PIT.z + 160], order: 30, changesAt: [636, 639], apply(x, z, ch, g) {
     const u = x - PIT.x, v = z - PIT.z, r = Math.hypot(u, v), o = ch >= 639 ? DROP.pit : DROP.well, d = ch >= 639 ? r + noise2(x / 14, z / 14, 44) * 2.5 : r + noise2(x / 5, z / 5, 44) * .8;

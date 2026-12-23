@@ -13,6 +13,7 @@ import { LAKE, LAKE_LV } from '../plan.ts';
 import { curve, distLine, sdPoly, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import { LEVEL, creekD, lakeD, marsh } from '../terrain.ts';
+import { guano, inMine, mine } from './guano.ts';
 import { canopy, stone } from './kit.ts';
 
 const E90 = Math.PI / 2, WL = LEVEL + LAKE_LV;
@@ -43,11 +44,6 @@ function jetty(p0: Pen, L: number, seed: number, boats: number, broken = 0) {
   for (let i = 0; i <= n; i++) for (const e of [-w, w]) { const s = i * L / n - 2, lean = broken ? (r() - .5) * .5 : 0; m.bar([s, -2.4, e], [s + lean, H + (i % 2 ? .1 : .7), e + lean * .6], .17); }
   for (const e of [-w, w]) m.bar([-2, H - .08, e], [L - 2, H - .08, e], .1, .16); if (p.lod > 2) { const k = Math.round(L / .3); for (let i = 0; i < k; i++) { if (r() < broken) continue; m.mat('plain', 'bark', jig(T.plank, .75 + r() * .35), { seed: i, wear: .9, green: broken ? .3 : .08 }); m.box(-2 + (i + .5) * L / k, H, (r() - .5) * .08, .13, H + .05, w + .14, { bottom: true }); } } else if (!broken) { m.mat('plain', 'bark', T.plank, { seed, wear: .9 }); m.box(L / 2 - 2, H, 0, L / 2, H + .06, w + .14, { bottom: true }); }
   for (let i = 0; i < boats; i++) boat(p.at(L * (.45 + i * .32) - 2, (i % 2 ? -1 : 1) * 2, (r() - .5) * .3, true), 4.2 + r() * 1.2, jig([T.plank, T.blue, T.olive, T.log][(seed + i) % 4], .9), seed + i);
-}
-/** 结着鸟粪的礁石：灰白一层盖在深色的石头上 */
-function guano(p: Pen, R: number, seed: number) {
-  const r = rng(seed * 7 + 5), n = p.lod > 2 ? 9 : 6; for (let k = 0; k < (p.lod > 1 ? 4 : 2); k++) { const a = r() * 6.283, d = k ? R * (.5 + r() * .5) : 0, q = R * (k ? .3 + r() * .25 : .62), h = q * (.55 + r() * .5), m = p.at(Math.cos(a) * d, Math.sin(a) * d, r() * 6).f(), ringAt = (f: number, s: number): P[] => Array.from({ length: n }, (_, i) => { const w = i / n * 6.283, u = q * f * (1 + .45 * noise2(Math.cos(w) * 1.7 + seed * 3 + k * 9 + s, Math.sin(w) * 1.7, 6)); return [Math.cos(w) * u, Math.sin(w) * u * .75]; });
-    const A = ringAt(1, 0), B = ringAt(.86, .3), C = ringAt(.5, .9); m.mat('plain', 'concrete_worn', jig(T.stone, .62), { seed, wear: 1, green: .1 }); m.loft(A, B, -.7, h * .5, { flat: true }); m.mat('plain', 'plaster', jig(blend(MC.ceramic, MC.sand, .3), .92 + r() * .14), { seed: seed + k, wear: .9 }); m.loft(B, C, h * .5, h, { flat: true }); m.cap(C, h); }
 }
 /** 灌溉渠：两道混凝土矮墙夹着水面，隔一段一座带手轮的小水闸 */
 function canal(S: Site, pts: P[], w: number, seed: number, gates = 9, skip?: (x: number, z: number) => boolean) {
@@ -105,6 +101,7 @@ export function linghu(ch: number, e: Era) {
   // 岸上的林子和灌木：西岸、南岸一直是荒的
   const pts: [number, number, number][] = [], big = [[-3150, -1950], [-60, 1500]]; for (let i = 0; i < 24000 && pts.length < 1300; i++) { const x = big[0][0] + r() * (big[1][0] - big[0][0]), z = big[0][1] + r() * (big[1][1] - big[0][1]), d = lakeD(x, z); if (d < 13 || d > 240) continue; const wild = z > 380 || x < -2200, v = noise2(x / 120, z / 120, 46) + .4 * noise2(x / 34, z / 34, 47); if (v < (wild ? -.12 : .3) + d / 1100 || park(x, z) || brickyard(x, z) || x > -430 || creekD(x, z) < 6 || !free(x, z, 7) || dug && distLine(main, x, z) < 7 || blds.some(b => Math.hypot(b.x - x, b.z - z) < b.a + 5) || pts.some(q => Math.hypot(q[0] - x, q[1] - z) < 4.4)) continue; pts.push([x, z, 6 + r() * 7 + (v > .4 ? 3 : 0)]); } trees(S, pts, 112);
   shoreAt(20, 26).forEach(([x, z], i) => { if (!park(x, z) && !brickyard(x, z) && x < -430 && free(x, z, 10)) bushes(S, x, z, 9, 22, i + 7, .7, 1); });
+  if (quarry) { for (let i = e.items.length; i--;) if (inMine(e.items[i].x, e.items[i].z)) e.items.splice(i, 1); mine(ch, e); }
 }
 /** 提水房：岸边的砖泵房、进水管和电线 */
 function pump(S: Site, o: P, lit: boolean) {
