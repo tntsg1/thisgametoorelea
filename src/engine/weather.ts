@@ -8,7 +8,7 @@ export interface Sky {
 type Kind = Exclude<Settings['weather'], 'auto'>;
 const S = (cover: number, type: number, dens: number, low: number, mist: number, overcast: number, rain = 0, snow = 0, haze = 0, tint: Sky['tint'] = [1, 1, 1]): Sky => ({ cover, type, dens, low, mist, overcast, rain, snow, haze, tint });
 export const KINDS: Record<Kind, Sky> = {
-  clear: S(.34, .15, 1, .40, 3e-5, 0), cloudy: S(.50, .35, 1, .52, 4e-5, .12), overcast: S(1.02, .3, .9, .60, 6e-5, .8), rain: S(1.10, .6, 1.3, .66, 1.3e-4, .9, .7, 0, .08), storm: S(1.22, .9, 1.7, .72, 2e-4, 1, 1, 0, .14),
+  clear: S(.24, .15, 1, .40, 3e-5, 0), cloudy: S(.50, .35, 1, .52, 4e-5, .12), overcast: S(1.02, .3, .9, .60, 6e-5, .8), rain: S(1.10, .6, 1.3, .66, 1.3e-4, .9, .7, 0, .08), storm: S(1.22, .9, 1.7, .72, 2e-4, 1, 1, 0, .14),
   fog: S(.42, .1, .8, .72, 5e-4, .45, 0, 0, .22), snow: S(1.05, .3, .8, .62, 1.6e-4, .85, 0, .8, .05), dust: S(.22, .1, .7, 0, 3e-4, .35, 0, 0, .30, [1, .74, .48]),
 };
 const NOW: Record<Kind, WeatherNow> = { clear: 'clear', cloudy: 'cloudy', overcast: 'cloudy', rain: 'rain', storm: 'rain', fog: 'fog', snow: 'snow', dust: 'fog' };
