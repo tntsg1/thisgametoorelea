@@ -6,7 +6,7 @@ import { SHADOW_GLSL, SU } from './shadows.ts';
 import { COMMON, U } from './shared.ts';
 export const EU = {
   /** 1 / 渲染分辨率 */ uVp: { value: new THREE.Vector2(1, 1) }, uFrame: { value: 0 }, /** 阴影属于月亮时为 1 */ uKeyMoon: { value: 0 }, /** 没有日月时的星光 */ uStar: { value: new THREE.Vector3(.0011, .0013, .0019) },
-  /** 1×1，当前曝光 */ tExpo: { value: null as THREE.Texture | null }, tAO: { value: null as THREE.Texture | null }, uAoM: { value: new THREE.Matrix4() }, uAoOn: { value: 0 }, /** 1 = 正在画阴影图 */ uPass: { value: 0 },
+  tAO: { value: null as THREE.Texture | null }, uAoM: { value: new THREE.Matrix4() }, uAoOn: { value: 0 }, /** 1 = 正在画阴影图 */ uPass: { value: 0 },
   /** 剖面盒：把相对镜头的位置换到盒子坐标（内部为 ±1） */ uCutM: { value: new THREE.Matrix4() }, uCutOn: { value: 0 }, /** 盒子半边长（米），w：地面在盒子坐标里的高度 */ uCutS: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
 export const CUT_GLSL = /* glsl */`
@@ -25,6 +25,8 @@ vec3 skyDif(vec3 N,vec3 up,Sky s,vec3 near){vec3 gb=(s.sun*max(0.,s.mu)+s.moon*m
 vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));return mix(skyRad(R),d,max(uSpace,smoothstep(.15,.6,rgh)));}
 /** 屏幕空间遮蔽，取自上一帧并按镜头位移对齐 */
 float pitV(vec3 rel){if(uCutOn<.5)return 1.;vec3 q=(uCutM*vec4(rel,1.)).xyz;if(max(abs(q.x),abs(q.z))>1.01||q.y>uCutS.w)return 1.;float d=(uCutS.w-q.y)*uCutS.y,w=min(uCutS.x,uCutS.z)*1.6;return max(.12,1.-d/sqrt(d*d+w*w));}
+/** 夜里坑内的弱补光，避免坑壁全黑看不出结构；白天和坑外为 0 */
+vec3 pitL(vec3 rel,vec3 up){if(uCutOn<.5)return vec3(0);return vec3(1.,.92,.82)*.018*(1.-smoothstep(-.12,.02,dot(up,uSun)))*smoothstep(1.,.7,pitV(rel));}
 float aoS(vec3 rel){float pv=pitV(rel);if(uAoOn<.5)return pv;vec4 c=uAoM*vec4(rel,1.);if(c.w<=0.)return pv;vec2 u=c.xy/c.w*.5+.5;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return pv;vec2 a=textureLod(tAO,u,0.).rg;return pv*mix(1.,a.x,1.-smoothstep(.03,.12,abs(a.y-log2(c.w))));}
 vec3 geoN(vec3 rel){vec3 n=normalize(cross(dFdx(rel),dFdy(rel)));return dot(n,rel)>0.?-n:n;}
 float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
@@ -34,7 +36,7 @@ float keySh(vec3 rel,float nl){return nl<=0.?0.:shadow(rel,geoN(rel),nl,jitN());
 /** 不透明表面的完整受光。alb 反照率，N 法线，up 当地天顶，V 指向镜头 */
 vec3 shade(vec3 alb,vec3 N,vec3 up,vec3 V,float rgh,float f0,float ao,vec3 rel){
  Sky s=skyAt(rel,up);float ns=max(0.,dot(N,uSun)),a=rgh*rgh;ao*=aoS(rel);vec3 E=s.sun*ns;if(uKeyMoon<.5&&E.g>0.)E*=keySh(rel,ns);
- vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao)+E*specG(N,V,uSun,ns,a,f0);
+ vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao+pitL(rel,up)*(.7+.3*dot(N,up)))+E*specG(N,V,uSun,ns,a,f0);
  if(s.moon.g>0.){float nm=max(0.,dot(N,uMoon));vec3 M=s.moon*nm;if(uKeyMoon>.5)M*=keySh(rel,nm);c+=M*(alb/PI+specG(N,V,uMoon,nm,a,f0));}
  float g1=1.-rgh,fr=f0+(max(g1*g1,f0)-f0)*pow(1.-max(0.,dot(N,V)),5.);return c+skySpec(reflect(-V,N),up,s,rgh)*fr*ao*(1.-.6*rgh);}
 /** 空气透视：远处叠上散射光。每个不透明片元最后调用一次 */
@@ -58,14 +60,12 @@ const LIT = /* glsl */`
  directLight.visible=true;directLight.direction=normalize((viewMatrix*vec4(uSun,0.)).xyz);directLight.color=es.sun;if(uKeyMoon<.5&&es.sun.g>0.)directLight.color*=e_keySh(eRel,eNs);
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
  if(es.moon.g>0.){float eNm=dot(eN,uMoon);directLight.direction=normalize((viewMatrix*vec4(uMoon,0.)).xyz);directLight.color=es.moon;if(uKeyMoon>.5)directLight.color*=e_keySh(eRel,eNm);RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
- irradiance+=e_skyDif(eN,eUp,es,vec3(.16,.15,.13))*eAo;
+ irradiance+=e_skyDif(eN,eUp,es,vec3(.16,.15,.13))*eAo+e_pitL(eRel,eUp)*(.7+.3*dot(eN,eUp));
 #if defined(RE_IndirectSpecular)&&defined(STANDARD)
  radiance+=e_skySpec(reflect(-eV,eN),eUp,es,material.roughness)*eAo;
 #endif
 }
 `;
-/** 标注、边界线这类叠加物：userData.overlay = true 后除掉曝光，白天夜里在屏幕上一样亮 */
-function overlay(s: { uniforms: any; fragmentShader: string }) { if (!s.fragmentShader.includes('gl_FragColor') && !s.fragmentShader.includes('#include <opaque_fragment>')) return; s.uniforms.tExpo = EU.tExpo; s.fragmentShader = 'uniform highp sampler2D tExpo;\n' + s.fragmentShader.replace(/\}\s*$/, 'gl_FragColor.rgb*=2.2/max(1e-4,texelFetch(tExpo,ivec2(0),0).r);}'); }
 function inject(this: THREE.Material, s: THREE.WebGLProgramParametersWithUniforms) {
   const m = this as any, lit = m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial, depth = m.isMeshDepthMaterial || m.isMeshDistanceMaterial, ud = m.userData; Object.assign(s.uniforms, LU);
   s.vertexShader = s.vertexShader.replace('void main() {', 'varying highp vec3 eRel;\nvoid main() {').replace(/#include <project_vertex>/, '#include <project_vertex>\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
@@ -79,12 +79,12 @@ function inject(this: THREE.Material, s: THREE.WebGLProgramParametersWithUniform
     if (ud.cutFill) f = f.replace('#include <opaque_fragment>', 'if(uCutOn>.5&&!gl_FrontFacing){vec3 eU=normalize(eRel+uCam);e_Sky eS=e_skyAt(eRel,eU);float eH=step(.5,fract(dot(eRel+uCam-floor((eRel+uCam)/64.)*64.,vec3(1.1,1.3,.9))*1.2));outgoingLight=mix(vec3(.17,.085,.06),vec3(.23,.12,.085),eH)*(eS.sun*max(0.,eS.mu)*.45+eS.sky)*.3183;}\n#include <opaque_fragment>');
     if (m.fog !== false) f = f.replace('#include <opaque_fragment>', (m.blending === THREE.AdditiveBlending ? 'outgoingLight*=e_airT(eRel);' : 'outgoingLight=e_air(outgoingLight,eRel);') + '\n#include <opaque_fragment>');
   }
-  s.fragmentShader = f; if (ud.overlay) overlay(s);
+  s.fragmentShader = f;
 }
 const hooks = new WeakMap<THREE.Material, { user?: Function; fn: Function; key: string }>();
 Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
   configurable: true, get(this: THREE.Material) {
-    const m = this as any; if (m.isShaderMaterial || m.isRawShaderMaterial || m.isShadowMaterial) return m.userData?.overlay ? overlay : hooks.get(this)?.user ?? noop; const h = hooks.get(this), key = `${m.userData?.night ? 1 : 0}${m.userData?.noCut ? 1 : 0}${m.userData?.cutFill ? 1 : 0}${m.userData?.cutOn ? 1 : 0}${m.userData?.overlay ? 1 : 0}${m.fog === false ? 1 : 0}${m.blending === THREE.AdditiveBlending ? 1 : 0}${m.alphaTest > 0 || m.alphaHash || m.allowOverride === false ? 1 : 0}`; if (h && h.key === key) return h.fn;
+    const m = this as any; if (m.isShaderMaterial || m.isRawShaderMaterial || m.isShadowMaterial) return hooks.get(this)?.user ?? noop; const h = hooks.get(this), key = `${m.userData?.night ? 1 : 0}${m.userData?.noCut ? 1 : 0}${m.userData?.cutFill ? 1 : 0}${m.userData?.cutOn ? 1 : 0}${m.fog === false ? 1 : 0}${m.blending === THREE.AdditiveBlending ? 1 : 0}${m.alphaTest > 0 || m.alphaHash || m.allowOverride === false ? 1 : 0}`; if (h && h.key === key) return h.fn;
     const user = h?.user, fn = function (this: THREE.Material, s: any, r: any) { inject.call(m, s); user?.call(m, s, r); }; fn.toString = () => 'earth' + key + (user ? user.toString() : ''); hooks.set(this, { user, fn, key }); return fn;
   }, set(this: THREE.Material, user: Function) { hooks.set(this, { user, fn: noop, key: '-' }); },
 });

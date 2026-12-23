@@ -2,23 +2,26 @@
 import * as THREE from 'three';
 import type { World } from '../../contracts/world.ts';
 import { R, llToDir, type V3 } from '../shared/geo.ts';
+import { OVER, OVER_GLSL } from '../shared/overlay.ts';
 import { META, PLACES, byId, ownerOf, provinceOf } from './data.ts';
 import { polygons, spot, spotLL } from './places.ts';
 import type { BorderReq, BorderRes } from './tasks.ts';
 
 const camU = { value: new THREE.Vector3() }, hU = { value: 1 };
 const split = /* glsl */`uniform vec3 uCam;vec3 rel(vec3 p){return p-uCam;}`;
+/** 屏幕上等宽的细线。side 的正负是左右两边，大小是线型：1 省界、2 州界、3 每 30° 经纬线、4 每 10° 经纬线 */
+const ribbon = (a: { value: number }) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, uniforms: { uCam: camU, uH: hU, a, ...OVER }, vertexShader: `${split}attribute vec3 tan;attribute float side;uniform float uH;varying float s,z,f;flat varying float k;void main(){vec3 p=rel(position);k=abs(side);s=sign(side);vec4 c=projectionMatrix*viewMatrix*vec4(p,1.),d=projectionMatrix*viewMatrix*vec4(p+tan*length(p)*.002,1.);vec2 asp=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.),t=normalize((d.xy/d.w-c.xy/c.w)*asp+1e-9);c.xy+=vec2(-t.y,t.x)/asp*s*5./uH*c.w;z=c.w;f=smoothstep(.04,.3,-dot(normalize(position),normalize(p)));gl_Position=c;}`, fragmentShader: `${OVER_GLSL}varying float s,z,f;flat varying float k;uniform float a;void main(){float d=abs(s)*2.5,w=k<1.5?.62:k<2.5?.4:.32,e=1.-smoothstep(w-.35,w+.65,d),g=k<2.5?1.-smoothstep(.4,2.5,d):0.,q=k<1.5?.86:k<2.5?.5:k<3.5?.26:.12;float o=a*f*seen(z*.996);gl_FragColor=vec4(mix(vec3(.03),vec3(.95,.93,.89),e),o*max(e*q,g*.24));if(gl_FragColor.a<.004)discard;}` });
 export class Borders {
-  readonly group = new THREE.Group(); lines?: THREE.Mesh; fill?: THREE.Mesh; showLines = true; showFill = false; showGrid = true; net?: THREE.LineSegments; /** 经纬网当前透明度 */ get grid() { return this.ga.value; } private ga = { value: 0 };
+  readonly group = new THREE.Group(); lines?: THREE.Mesh; fill?: THREE.Mesh; showLines = true; showFill = false; showGrid = true; net?: THREE.Mesh; /** 经纬网当前透明度 */ get grid() { return this.ga.value; } private ga = { value: 0 };
   private a = { value: 0 }; private fa = { value: 0 }; private res?: BorderRes; private seeds: string[] = []; private tex?: THREE.DataTexture; private texCh = NaN; private w!: World;
   readonly info = { points: 0, ms: 0 };
   async init(w: World) {
-    this.w = w; w.scene.add(this.group); const t = performance.now(), S: number[] = [], pi = (id?: string) => id ? META.provinces.indexOf(id) : -1, zhous = PLACES.filter(p => p.parent === 'poluo' && p.kind === 'region' && /州/.test(p.name)).map(p => p.id);
+    this.w = w; w.overlay.add(this.group); const t = performance.now(), S: number[] = [], pi = (id?: string) => id ? META.provinces.indexOf(id) : -1, zhous = PLACES.filter(p => p.parent === 'poluo' && p.kind === 'region' && /州/.test(p.name)).map(p => p.id);
     const zhouOf = (id: string) => { for (let c: string | undefined = id, n = 0; c && n < 9; c = byId.get(c)?.parent, n++) { const z = zhous.indexOf(c); if (z >= 0) return z; } return -1; };
     for (const p of PLACES) { const pr = pi(provinceOf(p.id)); if (pr < 0 || p.same || p.kind === 'virtual' || p.kind === 'ship') continue; const s = spot(p.id, 630); if (!s || s.how === 'parent') continue; const l = spotLL(s), d = llToDir(l.lon, l.lat), self = META.provinces[pr] === p.id; S.push(...d, self ? (META.areas[p.id]?.[0] ?? 0) * 420 : 0, pr, zhouOf(p.id)); this.seeds.push(p.id); }
     const lo = await w.assets.bytes('assets/earth/height_lo.bin'); const seeds = new Float64Array(S);
     let a = 180, b = -180, c = 90, e = -90; for (const id of this.seeds) { const l = spotLL(spot(id, 630)!); a = Math.min(a, l.lon); b = Math.max(b, l.lon); c = Math.min(c, l.lat); e = Math.max(e, l.lat); }
-    const polys = polygons()?.map((q, i) => ({ p: q.id && META.provinces.includes(q.id) ? META.provinces.indexOf(q.id) : 100 + i, pts: q.p })); for (const q of polys ?? []) for (const [x, y] of q.pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); }
+    const polys = polygons().map((q, i) => ({ p: q.id && META.provinces.includes(q.id) ? META.provinces.indexOf(q.id) : 100 + i, pts: q.p })); for (const q of polys) for (const [x, y] of q.pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); }
     const box: BorderReq['box'] = [Math.max(-180, Math.floor(a - 9)), Math.max(-80, Math.floor(c - 8)), Math.min(180, Math.ceil(b + 9)), Math.min(82, Math.ceil(e + 6))];
     this.res = await w.jobs.run<BorderRes>('atlas:borders', { lo, seeds, box, step: .15, reach: 6.5e5, polys } satisfies BorderReq, { priority: 1, transfer: [lo] });
     this.info.ms = Math.round(performance.now() - t); w.jobs.upload(() => { this.buildLines(); this.buildFill(); this.buildGrid(); });
@@ -30,24 +33,22 @@ export class Borders {
         for (const s of [-1, 1]) { pos.push(L[p], L[p + 1], L[p + 2]); tan.push(x, y, z); side.push(s * L[p + 3]); } if (k < i - 1) idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
       start = i + 1; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('tan', new THREE.Float32BufferAttribute(tan, 3)); g.setAttribute('side', new THREE.Float32BufferAttribute(side, 1)); g.setIndex(idx); this.info.points = pos.length / 6;
-    // 往镜头方向收 0.4%，屏幕位置不变，但不会和起伏的地面互相穿插
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCam: camU, uH: hU, a: this.a }, vertexShader: `${split}attribute vec3 tan;attribute float side;uniform float uH;varying float s,k;void main(){vec3 p=rel(position);k=abs(side);s=sign(side);vec4 c=projectionMatrix*viewMatrix*vec4(p,1.),d=projectionMatrix*viewMatrix*vec4(p+tan*length(p)*.002,1.);vec2 asp=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.),t=normalize((d.xy/d.w-c.xy/c.w)*asp+1e-9);vec3 q=p*.996;c=projectionMatrix*viewMatrix*vec4(q,1.);c.xy+=vec2(-t.y,t.x)/asp*s*(k>1.5?4.:6.)/uH*c.w;gl_Position=c;}`, fragmentShader: `varying float s,k;uniform float a;void main(){float d=abs(s),e=1.-smoothstep(.12,.3,d),g=(1.-d)*(1.-d);gl_FragColor=vec4(mix(vec3(.18,.62,.95),vec3(.74,.92,1.),e),a*(e*.85+g*.3)*(k>1.5?.5:1.));}` });
+    const m = ribbon(this.a);
     this.lines = new THREE.Mesh(g, m); this.lines.frustumCulled = false; this.lines.renderOrder = 20; this.lines.visible = false; this.group.add(this.lines);
   }
   /** 经纬网：每 10° 一条，每 30° 加亮。只在高空出现 */
   private buildGrid() {
-    const pos: number[] = [], maj: number[] = [], seg = (a: number, b: number, c: number, d: number, m: number) => { for (const [x, y] of [[a, b], [c, d]]) { const q = llToDir(x, y); pos.push(q[0] * (R + 9000), q[1] * (R + 9000), q[2] * (R + 9000)); maj.push(m); } };
-    for (let lo = -180; lo < 180; lo += 10) for (let la = -80; la < 80; la += 2) seg(lo, la, lo, la + 2, +(lo % 30 === 0)); for (let la = -80; la <= 80; la += 10) for (let lo = -180; lo < 180; lo += 2) seg(lo, la, lo + 2, la, +(la % 30 === 0));
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('m', new THREE.Float32BufferAttribute(maj, 1));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uCam: camU, a: this.ga }, vertexShader: `${split}attribute float m;uniform float a;varying float v;void main(){vec3 p=rel(position);v=a*(m>.5?.26:.11)*smoothstep(.12,.5,-dot(normalize(position),normalize(p)));gl_Position=v<.003?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: `varying float v;void main(){gl_FragColor=vec4(.45,.8,1.,v);}` });
-    this.net = new THREE.LineSegments(g, m); this.net.frustumCulled = false; this.net.renderOrder = 18; this.net.visible = false; this.group.add(this.net);
+    const pos: number[] = [], tan: number[] = [], side: number[] = [], idx: number[] = [], seg = (a: number, b: number, c: number, d: number, m: number) => { const p = llToDir(a, b), q = llToDir(c, d), l = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), v = pos.length / 3; for (const e of [p, q]) for (const s of [-1, 1]) { for (const x of e) pos.push(x * (R + 9000)); tan.push((q[0] - p[0]) / l, (q[1] - p[1]) / l, (q[2] - p[2]) / l); side.push(s * m); } idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); };
+    for (let lo = -180; lo < 180; lo += 10) for (let la = -80; la < 80; la += 4) seg(lo, la, lo, la + 4, lo % 30 ? 4 : 3); for (let la = -80; la <= 80; la += 10) for (let lo = -180; lo < 180; lo += 3) seg(lo, la, lo + 3, la, la % 30 ? 4 : 3);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('tan', new THREE.Float32BufferAttribute(tan, 3)); g.setAttribute('side', new THREE.Float32BufferAttribute(side, 1)); g.setIndex(idx);
+    this.net = new THREE.Mesh(g, ribbon(this.ga)); this.net.frustumCulled = false; this.net.renderOrder = 18; this.net.visible = false; this.group.add(this.net);
   }
   private buildFill() {
     const { w, h, box } = this.res!; this.tex = new THREE.DataTexture(new Uint8Array(w * h * 4), w, h); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.colorSpace = THREE.SRGBColorSpace;
     const nx = 120, ny = 96, pos: number[] = [], uv: number[] = [], idx: number[] = [];
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const d = llToDir(box[0] + (box[2] - box[0]) * i / nx, box[1] + (box[3] - box[1]) * j / ny); pos.push(d[0] * (R + 400), d[1] * (R + 400), d[2] * (R + 400)); uv.push(i / nx, j / ny); if (i < nx && j < ny) { const a = j * (nx + 1) + i; idx.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uCam: camU, a: this.fa, t: { value: this.tex } }, vertexShader: `${split}varying vec2 v;varying float f;void main(){vec3 p=rel(position);v=uv;f=-dot(normalize(position),normalize(p));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: `varying vec2 v;varying float f;uniform float a;uniform sampler2D t;void main(){vec4 c=texture2D(t,v);if(f<.0||c.a<.02)discard;gl_FragColor=vec4(c.rgb*1.1,c.a*a*smoothstep(0.,.12,f));}` });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uCam: camU, a: this.fa, t: { value: this.tex } }, vertexShader: `${split}varying vec2 v;varying float f;void main(){vec3 p=rel(position);v=uv;f=-dot(normalize(position),normalize(p));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: `varying vec2 v;varying float f;uniform float a;uniform sampler2D t;void main(){vec4 c=texture2D(t,v);if(f<.0||c.a<.02)discard;c.rgb=pow(c.rgb,vec3(.4545));float l=dot(c.rgb,vec3(.3,.59,.11));gl_FragColor=vec4(mix(vec3(l),c.rgb,.62),c.a*a*smoothstep(0.,.12,f));}` });
     this.fill = new THREE.Mesh(g, m); this.fill.frustumCulled = false; this.fill.renderOrder = 19; this.fill.visible = false; this.group.add(this.fill);
   }
   private paint(ch: number) {
@@ -75,8 +76,8 @@ export class Areas {
     const big = PLACES.filter(p => p.kind === 'city' && !p.same && p.n > 25).map(p => ({ n: Math.min(3, p.n / 60), s: spot(p.id, 630) })).filter(b => b.s).map(b => ({ n: b.n, w: b.s!.site.toWorld(b.s!.x, 0, b.s!.z) }));
     ids.slice(0, 32).forEach((pid, n) => {
       const [span, ang, kind, lo, la] = META.areas[pid], name = byId.get(pid)!.name.replace(/[（(／/].*$/, ''), l = lo === undefined ? spotLL(spot(pid, 630)!) : { lon: lo, lat: la! }, x0 = (n & 1) * 1024, y0 = (n >> 1) * row; let size = 84; const gap = .42;
-      const wide = (s: number) => name.length * s + (name.length - 1) * s * gap; while (wide(size) > 980) size -= 2; const W = wide(size), H = size * 1.5; c.font = `${kind === 'water' ? 'italic 400' : '400'} ${size}px "Microsoft YaHei","PingFang SC",sans-serif`;
-      [...name].forEach((ch, i) => { const x = x0 + 16 + i * size * (1 + gap); c.lineWidth = size * .1; c.strokeStyle = kind === 'water' ? 'rgba(3,18,34,.7)' : 'rgba(4,13,22,.7)'; c.strokeText(ch, x, y0 + row / 2); c.fillStyle = kind === 'water' ? '#8fcdf2' : kind === 'mount' ? '#e8dcc0' : '#eaf6fd'; c.fillText(ch, x, y0 + row / 2); });
+      const wide = (s: number) => name.length * s + (name.length - 1) * s * gap; while (wide(size) > 980) size -= 2; const W = wide(size), H = size * 1.5; c.font = `${kind === 'water' ? 'italic 300' : '300'} ${size}px "Noto Sans SC","Microsoft YaHei Light","PingFang SC",sans-serif`;
+      [...name].forEach((ch, i) => { const x = x0 + 16 + i * size * (1 + gap); c.shadowColor = 'rgba(8,9,10,.7)'; c.shadowBlur = size * .16; c.fillStyle = '#f2efe8'; c.fillText(ch, x, y0 + row / 2); });
       let sf = w.site(`ll:${l.lon},${l.lat}`);
       // 上下挪一点，避开主要城市的标注
       if (kind === 'land') { let bz = 0, bs = 1e9; for (const o of [0, -.1, .1, -.2, .2, -.28, .28]) { const z0 = o * span * 1e3; let c = Math.abs(o) * 1.2; for (const b of big) { const q = sf.toLocal(b.w); if (Math.abs(q[0]) < span * 500) c += b.n * Math.max(0, 1 - Math.abs(q[2] - z0) / (span * 130)); } if (c < bs) { bs = c; bz = z0; } } if (bz) { const m = sf.toLL(0, bz); sf = w.site(`ll:${m.lon},${m.lat}`); } }
@@ -86,8 +87,8 @@ export class Areas {
     });
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('id', new THREE.Float32BufferAttribute(id, 1)); g.setIndex(idx);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, uniforms: { uCam: camU, t: { value: t }, al: this.alpha }, vertexShader: `${split}attribute float id;uniform float al[32];varying vec2 v;varying float a;void main(){v=uv;vec3 p=rel(position);float f=-dot(normalize(position),normalize(p));a=al[int(id+.5)]*smoothstep(.02,.2,f);gl_Position=a<.004?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: `varying vec2 v;varying float a;uniform sampler2D t;void main(){vec4 c=texture2D(t,v);if(c.a<.01)discard;gl_FragColor=vec4(c.rgb*1.05,c.a*a);}` });
-    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 21; w.scene.add(this.mesh);
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, uniforms: { uCam: camU, t: { value: t }, al: this.alpha }, vertexShader: `${split}attribute float id;uniform float al[32];varying vec2 v;varying float a;void main(){v=uv;vec3 p=rel(position);float f=-dot(normalize(position),normalize(p));a=al[int(id+.5)]*smoothstep(.02,.2,f);vec4 q=projectionMatrix*viewMatrix*vec4(p,1.);a*=smoothstep(-.8,-.52,q.y/q.w);gl_Position=q;}`, fragmentShader: `varying vec2 v;varying float a;uniform sampler2D t;void main(){vec4 c=texture2D(t,v);if(c.a*a<.004)discard;gl_FragColor=vec4(pow(c.rgb,vec3(.4545)),c.a*a);}` });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 21; w.overlay.add(this.mesh);
   }
   update(w: World, dt: number) {
     if (!this.mesh) return; const p = w.camera.pos, F = w.camera.forward, k = Math.min(1, dt * 5), px = w.camera.viewH / 2 / Math.tan(w.camera.fovY / 2); let any = false;

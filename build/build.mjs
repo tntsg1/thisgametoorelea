@@ -1,6 +1,6 @@
-// 构建：开发服务器 / 普通构建 / 单 HTML 离线包
+// 构建：开发服务器 / 普通构建 / 离线文件夹
 //   node build/build.mjs --serve [--port=5180]        开发服务器，改完刷新即可
-//   node build/build.mjs --offline [--private]        单 HTML，双击可开；--private 才会带上小说正文和引文库
+//   node build/build.mjs --offline [--private]        离线文件夹，双击里面的 HTML 可开；--private 才会带上小说正文、引文库和录音
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -63,16 +63,13 @@ if (SERVE) {
     }
   }).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}`));
 } else {
-  const js = await bundle({ minify: true });
-  let html = await page(); const dist = join(ROOT, 'dist'); await mkdir(dist, { recursive: true });
-  const parts = [];
-  if (OFFLINE) {
-    // 资源以 base64 放在惰性脚本块里，运行时按名字取。
-    for (const f of await walk(join(ROOT, 'assets'))) parts.push(`<script type="application/octet-stream" data-asset="${relative(ROOT, f).split(sep).join('/')}">${(await readFile(f)).toString('base64')}</script>`);
-    if (PRIVATE) for (const n of ['data.json', 'novel.txt.gz']) { const f = join(ROOT, 'private', n); if (existsSync(f)) parts.push(`<script type="application/octet-stream" data-asset="private/${n}">${(await readFile(f)).toString('base64')}</script>`); else console.warn('缺少私有资料', n); }
-  }
-  html = html.replace('<!--BUNDLE-->', () => parts.join('\n') + `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`);
-  const out = join(dist, OFFLINE ? `废土地球·全书地图${VERSION.split('.')[0]}${PRIVATE ? '' : '·公开版'}.html` : 'index.html');
-  await writeFile(out, html);
-  console.log(out, (Buffer.byteLength(html) / 1e6).toFixed(1) + 'MB', 'sha256 ' + createHash('sha256').update(html).digest('hex').slice(0, 16));
+  const js = await bundle({ minify: true }), dist = join(ROOT, 'dist'), html = await page();
+  if (!OFFLINE) { await mkdir(dist, { recursive: true }); const out = join(dist, 'index.html'); await writeFile(out, html.replace('<!--BUNDLE-->', () => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`)); console.log(out); process.exit(0); }
+  // 离线版是一个文件夹：HTML 双击即可打开，资源各自转成 data/*.js，用到时才读。同名旧文件直接覆盖。
+  const dir = join(dist, `废土地球${VERSION.split('.')[0]}${PRIVATE ? '' : '·公开版'}`), names = (await walk(join(ROOT, 'assets'))).map(f => relative(ROOT, f).split(sep).join('/')); await mkdir(join(dir, 'data'), { recursive: true });
+  if (PRIVATE) { for (const n of ['data.json', 'novel.txt.gz']) if (existsSync(join(ROOT, 'private', n))) names.push('private/' + n); else console.warn('缺少私有资料', n); names.push(...(await walk(join(ROOT, 'private', 'audio'))).map(f => relative(ROOT, f).split(sep).join('/'))); }
+  const pack = {}; let total = 0; const put = async (f, s) => { await writeFile(join(dir, f), s); total += Buffer.byteLength(s); };
+  for (const n of names) { const f = `data/${n.replace(/^assets\//, '').replace(/[^\w.-]/g, '_')}.js`; pack[n] = f; await put(f, `__A(${JSON.stringify(n)},"${(await readFile(join(ROOT, n))).toString('base64')}")`); }
+  await put('data/app.js', js); await put('data/pack.js', `__PACK=${JSON.stringify(pack)}`); const out = join(dir, '废土地球.html'); await put('废土地球.html', html.replace('<!--BUNDLE-->', '<script src="data/pack.js"></script><script src="data/app.js"></script>'));
+  console.log(out, names.length + ' 个资源', (total / 1e6).toFixed(1) + 'MB', 'sha256 ' + createHash('sha256').update(js).digest('hex').slice(0, 16));
 }

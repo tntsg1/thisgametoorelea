@@ -1,0 +1,137 @@
+// 建筑记录 → 几何体。lod：0 远（8 公里块）、1 中（2 公里块）、2 近（512 米块）、3 街道（256 米块）。
+// 各级都从同一份体块（tiers）出发，只增减细节，轮廓不变。
+import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
+import { M, type Bld, type RGB } from './city.ts';
+import { mega, roots, shards } from './mega.ts';
+import type { Mesh } from './mesh.ts';
+import { C, mx } from './pal.ts';
+import type { P } from './poly.ts';
+import { STY, type StyName } from './styles.ts';
+
+interface Tier { s: number; t: number; a: number; b: number; y0: number; y1: number; cut?: number; sty?: StyName; roof?: boolean }
+const dk = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
+
+export function tiers(b: Bld): Tier[] {
+  const r = rng(b.seed * 31 + 7), H = b.h, fh = STY[b.sty].fh, F = (k: number) => Math.max(1, Math.round(H * k / fh)) * fh, A = b.a, B = b.b, t = r();
+  switch (b.m) {
+    case M.Tower: if (t < .3) return [{ s: 0, t: 0, a: A, b: B, y0: 0, y1: H }];
+      if (t < .52) { const y = F(.62 + r() * .22), k = .66 + r() * .16; return [{ s: 0, t: 0, a: A, b: B, y0: 0, y1: y }, { s: A * (r() - .5) * .2, t: 0, a: A * k, b: B * k, y0: y, y1: H }]; }
+      if (t < .76) return [{ s: 0, t: 0, a: A, b: B * .66, y0: 0, y1: H }, { s: 0, t: 0, a: A * .64, b: B, y0: 0, y1: F(.94) }]; // 十字平面，四面采光
+      return [{ s: 0, t: 0, a: A, b: B, y0: 0, y1: H, cut: Math.min(A, B) * (.2 + r() * .22) }];
+    case M.Ell: { const w = B * .42; return [{ s: 0, t: -B + w, a: A, b: w, y0: 0, y1: H }, { s: -A + w, t: w, a: w, b: B - w, y0: 0, y1: F(.8 + r() * .3) }]; }
+    default: return [{ s: 0, t: 0, a: A, b: B, y0: 0, y1: H }];
+  }
+}
+const rect = (q: Tier): P[] => { const { s, t, a, b } = q, c = q.cut ?? 0; return c > .5 ? [[s - a + c, t - b], [s + a - c, t - b], [s + a, t - b + c], [s + a, t + b - c], [s + a - c, t + b], [s - a + c, t + b], [s - a, t + b - c], [s - a, t - b + c]] : [[s - a, t - b], [s + a, t - b], [s + a, t + b], [s - a, t + b]]; };
+
+/** 立面材质 */
+function skin(m: Mesh, b: Bld, sty: StyName = b.sty) { m.mat(sty, b.mat, b.tint, { seed: b.seed, wear: b.wear, green: b.green, soot: b.soot, lit: b.lit, hive: b.hive }); }
+function roofMat(m: Mesh, b: Bld) { m.mat(b.lit > .2 || b.green < .3 ? 'roof' : b.green > .62 ? 'roofGarden' : 'roof', b.roof, b.rtint, { seed: b.seed, wear: b.wear, green: b.green, soot: b.soot, hive: b.hive * .8 }); }
+
+/** far：九公里以外的最远一级，只画分段和一件楼顶 */
+export function build(m: Mesh, b: Bld, y0: number, lod: number, far = false) {
+  const r = rng(b.seed * 131 + 5); m.frame(b.x, y0, b.z, b.ux, b.uz, b.lean, b.dir); const AO = clamp(.78 - b.h / 900, .32, .78); m.aoLo = AO; // 楼越高街谷越暗
+  if (b.fallen) return fallen(m, b, y0, lod, r);
+  switch (b.m) {
+    case M.Rubble: return mound(m, b, lod, b.h, 1, r); case M.House: return house(m, b, lod, r); case M.Shed: return shed(m, b, lod, r); case M.Chimney: return chimney(m, b, lod); case M.Tank: return tank(m, b, lod);
+    case M.Custom: return;
+  }
+  const top = b.h * b.keep; if (b.hive > .12 && lod > 0) roots(m, b, lod);
+  if (b.m === M.Mega || b.m === M.Tower && b.h > 150) mega(m, b, lod, r, AO, broken, far); else {
+  const T = tiers(b);
+  T.forEach((q, i) => {
+    const base = q.y0 > 0 ? q.y0 : -2.5; if (q.y0 >= top) return; // 向下埋 2.5 米，坡地上不悬空
+    if (b.keep < 1 && q.y1 > top - (q.a + q.b) * .5) return broken(m, b, q, top, lod, r, base);
+    const p = rect(lod ? q : { ...q, cut: 0 }), bare = lod < 2, par = bare || b.m === M.Frame ? 0 : b.h > 200 ? 1.6 : 1.05, y1 = q.y1; skin(m, b);
+    for (let k = 0; k < p.length; k++) { const a = p[k], c = p[(k + 1) % p.length]; m.wall(a[0], a[1], c[0], c[1], base, y1 + par, { v0: base, ao0: mix(AO, 1, Math.max(0, base) / b.h), ao1: mix(AO, 1, y1 / b.h) }); }
+    if (par) { m.mat('plain', b.mat, dk(b.tint, .96), { seed: b.seed, wear: b.wear, green: b.green * .6, hive: b.hive }); for (let k = 0; k < p.length; k++) { const a = p[k], c = p[(k + 1) % p.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), nx = (c[1] - a[1]) / L * .32, nz = -(c[0] - a[0]) / L * .32; m.wall(c[0] - nx, c[1] - nz, a[0] - nx, a[1] - nz, y1 - .02, y1 + par, { u1: L, ao0: .7 }); m.quad([[a[0], y1 + par, a[1]], [a[0] - nx, y1 + par, a[1] - nz], [c[0] - nx, y1 + par, c[1] - nz], [c[0], y1 + par, c[1]]], [0, 1, 0], [[0, 0], [0, .3], [L, .3], [L, 0]]); } }
+    roofMat(m, b); m.cap(p, y1); if (lod >= 2) roofKit(m, b, q, y1, lod, r); if (lod >= 2 && i === 0) facadeKit(m, b, q, lod, r, base);
+  }); }
+  if (lod >= 1 && b.keep < .7 && b.h > 14) { const k = Math.min(14, (b.h - top) * .05 + 2.5); m.frame(b.x, y0, b.z, b.ux, b.uz); mound(m, b, lod, k, 1.18 + .1 * (1 - b.keep), r); }
+}
+
+/** 上部坍塌：平面分格，每格按断裂面取层数，内侧断口露出楼板和梁柱 */
+function broken(m: Mesh, b: Bld, q: Tier, top: number, lod: number, r: () => number, base: number) {
+  const S = STY[b.sty], fh = S.fh, cs = lod === 0 ? 1e9 : lod === 1 ? 17 : b.h > 250 ? 12 : 7.5, nx = clamp(Math.round(q.a * 2 / cs), lod ? 2 : 1, lod > 1 ? 7 : 4), nz = clamp(Math.round(q.b * 2 / cs), lod ? 2 : 1, lod > 1 ? 7 : 4), dx = q.a * 2 / nx, dz = q.b * 2 / nz, cd = Math.cos(b.dir), sd = Math.sin(b.dir), slope = Math.min(b.h * .22, (q.a + q.b) * (1.1 + (b.seed % 7) * .22));
+  const H = (i: number, j: number) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return base; const s = -1 + (i + .5) * 2 / nx, t = -1 + (j + .5) * 2 / nz, e = (s * cd + t * sd) * .5, n = noise2(s * 1.7 + b.seed, t * 1.7, 3) * .5 + (lod ? noise2(s * 4 + b.seed, t * 4, 4) * .3 : 0), y = top + slope * (e + n - .12); return clamp(Math.round(clamp(y, base + fh, q.y1) / fh) * fh, base + .5, q.y1); };
+  const sec: StyName = b.h > 380 ? 'sectionBig' : 'section', U = Math.max(1, Math.round(q.a * 2 / S.bay)) * S.bay, V = Math.max(1, Math.round(q.b * 2 / S.bay)) * S.bay, ao = (y: number) => mix(m.aoLo, 1, clamp(y / b.h));
+  const secMat = () => m.mat(sec, 'concrete_worn', dk(b.tint, .8), { seed: b.seed, wear: 1, green: b.green, soot: b.soot, hive: b.hive });
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const h = H(i, j), s0 = q.s - q.a + i * dx, t0 = q.t - q.b + j * dz, s1 = s0 + dx, t1 = t0 + dz;
+    for (const [di, dj, a0, b0, a1, b1, u0, u1] of [[0, -1, s0, t0, s1, t0, (nx - i - 1) / nx * U, (nx - i) / nx * U], [1, 0, s1, t0, s1, t1, (nz - j - 1) / nz * V, (nz - j) / nz * V], [0, 1, s1, t1, s0, t1, i / nx * U, (i + 1) / nx * U], [-1, 0, s0, t1, s0, t0, j / nz * V, (j + 1) / nz * V]] as number[][]) {
+      const out = i + di < 0 || j + dj < 0 || i + di >= nx || j + dj >= nz, o = H(i + di, j + dj); if (o >= h) continue; if (out) skin(m, b); else secMat();
+      m.wall(a0, b0, a1, b1, out ? base : o, h, { u0: out ? u0 : 0, u1: out ? u1 : Math.max(1, Math.round(Math.hypot(a1 - a0, b1 - b0) / STY[sec].bay)) * STY[sec].bay, v0: out ? base : o, ao0: ao(out ? base : o) * (out ? 1 : .7), ao1: ao(h) });
+    }
+    const full = h >= q.y1 - .1; if (full) roofMat(m, b); else m.mat('plain', b.seed & 1 ? 'rubble' : 'concrete_worn', dk(b.tint, .78), { seed: b.seed + i * 3 + j, wear: 1, green: b.green * .9, soot: b.soot, hive: b.hive }); m.flat(s0, t0, s1, t1, h, full ? 1 : .9);
+    if (lod >= 2 && !full && i * j % 2 === b.seed % 2) debris(m, b, s0, t0, s1, t1, h, lod, r);
+    if (!full && b.h > 90 && (i === 0 || i === nx - 1) && (j === 0 || j === nz - 1)) shards(m, b, (s0 + s1) / 2, (t0 + t1) / 2, dx / 2, dz / 2, h, i * 7 + j, lod);
+    if (lod >= 2) for (const [di, dj, x, z, ux, uz, l] of [[0, -1, (s0 + s1) / 2, t0, 1, 0, dx], [1, 0, s1, (t0 + t1) / 2, 0, 1, dz], [0, 1, (s0 + s1) / 2, t1, 1, 0, dx], [-1, 0, s0, (t0 + t1) / 2, 0, 1, dz]]) { // 断开的楼板悬在缺口外，层层长短不一，边上挂着钢筋和管线
+      const o = H(i + di, j + dj); if (i + di < 0 || j + dj < 0 || i + di >= nx || j + dj >= nz || o >= h - fh) continue; const n = Math.min(lod > 2 ? 14 : 7, Math.floor((h - o) / fh)); for (let k = 0; k < n; k++) { const y = h - k * fh, e = r(), w = l * (.2 + .3 * r()), d = .6 + e * e * (b.h > 250 ? 6.5 : 3.6), off = (r() - .5) * (l - w * 2), px = x + ux * off + di * d / 2, pz = z + uz * off + dj * d / 2; m.mat('plain', 'concrete_worn', mx(b.tint, C.concrete, .6, .9), { seed: b.seed + k, wear: 1, soot: b.soot, green: b.green * .5 }); m.frameBox(px, y - .55, pz, ux || 0, uz || 0, w, .5, d / 2, true);
+        if (lod > 2) { m.mat('plain', 'rust', C.rust, { wear: 1 }); for (let c = 0; c < 4; c++) { const q = (r() - .5) * 2 * w, a = x + ux * (off + q) + di * d, g = z + uz * (off + q) + dj * d, v = .5 + r() * 1.6; m.bar([a, y - .3, g], [a + di * v + (r() - .5), y - .3 - v * r() * 1.3, g + dj * v + (r() - .5)], .05); } }
+        if (k % 4 === 1 && e > .4) { m.mat('metal', 'rust', mx(C.graphite, C.rust, .5), { wear: 1 }); const q = (r() - .5) * l * .8, a = x + ux * q, g = z + uz * q; m.limb([[a - di, y - 1.2, g - dj], [a + di * (d * .7), y - 1.4, g + dj * (d * .7)], [a + di * (d + 1.4), y - 3 - 4 * r(), g + dj * (d + 1.4)]], [.34, .34, .3], 5); } } }
+  }
+}
+/** 断口上的碎块、残墙、露出的钢筋 */
+function debris(m: Mesh, b: Bld, s0: number, t0: number, s1: number, t1: number, y: number, lod: number, r: () => number) {
+  const n = lod > 2 ? 3 : 1; m.mat('plain', 'concrete_worn', dk(b.tint, .85), { seed: b.seed, wear: 1, green: b.green * .5, soot: b.soot, hive: b.hive });
+  for (let k = 0; k < n; k++) { const a = .5 + r() * 2.2, c = .4 + r() * 1.4; m.box(mix(s0 + a, s1 - a, r()), y, mix(t0 + c, t1 - c, r()), a, y + .4 + r() * 2.6, c); }
+  if (lod > 2) { m.mat('plain', 'rust', C.rust, { wear: 1 }); for (let k = 0; k < 7; k++) { const s = mix(s0, s1, r()), t = r() < .5 ? t0 : t1, a = (r() - .5) * 1.4; m.bar([s, y, t], [s + a, y + 1 + r() * 2.2, t + (r() - .5) * 1.6], .05); } }
+}
+/** 瓦砾堆 */
+function mound(m: Mesh, b: Bld, lod: number, h: number, k: number, r: () => number) {
+  const n = lod > 1 ? 12 : 7, rings = lod > 1 ? 4 : 2, f = m.n; m.mat('plain', 'rubble', b.m === M.Rubble ? b.tint : dk(b.tint, .82), { seed: b.seed, wear: 1, green: b.green * .85, soot: b.soot * .5, hive: b.hive });
+  for (let i = 0; i <= rings; i++) for (let j = 0; j < n; j++) { const a = j / n * 6.28318, q = 1 - i / rings, c = Math.cos(a), d = Math.sin(a), sq = 1 / Math.max(Math.abs(c), Math.abs(d)) * .5 + .5, e = i === 0 ? 1 : .8 + .4 * noise2(c * 2 + b.seed, d * 2 + i * 3, 5), s = c * b.a * k * q * sq * e, t = d * b.b * k * q * sq * e, y = i === 0 ? -1 : h * (1 - q * q) * (.75 + .5 * noise2(c * 3 + i * 5, d * 3 + b.seed, 6)); m.v(s, y, t, c * .45, .8, d * .45, s, -t, i ? .95 : .7); }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < n; j++) { const a = f + i * n + j, c = f + i * n + (j + 1) % n; m.tri(a, a + n, c + n); m.tri(a, c + n, c); }
+  if (lod > 1) { m.mat('plain', 'concrete_worn', dk(b.tint, .95), { seed: b.seed, wear: 1, green: b.green * .4 }); const c = lod > 2 ? 22 : 7; for (let i = 0; i < c; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * k * 1.05, s = Math.cos(a) * b.a * q, t = Math.sin(a) * b.b * q, y = h * Math.max(0, 1 - q * q) * .7, L = .8 + r() * 4; m.bar([s, y - .3, t], [s + (r() - .5) * L * 2, y + r() * 2.4 - .2, t + (r() - .5) * L * 2], .5 + r() * 1.8, .25 + r() * .3); } }
+}
+/** 整体倒伏：断成几截横在地上 */
+function fallen(m: Mesh, b: Bld, y0: number, lod: number, r: () => number) {
+  const dirs = [[b.ux, b.uz, b.a, b.b], [-b.ux, -b.uz, b.a, b.b], [-b.uz, b.ux, b.b, b.a], [b.uz, -b.ux, b.b, b.a]], [dx, dz, half, side] = dirs.reduce((p, q) => q[0] * Math.cos(b.dir) + q[1] * Math.sin(b.dir) > p[0] * Math.cos(b.dir) + p[1] * Math.sin(b.dir) ? q : p), S = STY[b.sty], n = b.h > 100 ? 3 : 2; let y = 0;
+  for (let k = 0; k < n; k++) { const L = Math.round(b.h / n * (.8 + r() * .3) / S.fh) * S.fh, yaw = (r() - .5) * .16 * k, pit = (r() - .3) * .07, c = Math.cos(yaw), s = Math.sin(yaw), ex = dx * c - dz * s, ez = dz * c + dx * s, cp = Math.cos(pit), sp = Math.sin(pit), Y = [ex * cp, sp, ez * cp], X = [-ez, 0, ex], Z = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]], q = half + y + (k ? 2 + r() * 4 : 0), sink = half * (.75 + r() * .15), o = [b.x + dx * q, y0 + sink - Math.max(0, -sp * L), b.z + dz * q];
+    m.axes(o, X, Y, Z); m.aoLo = .8; skin(m, b); for (const [a0, b0, a1, b1] of [[-side, -half, side, -half], [side, -half, side, half], [side, half, -side, half], [-side, half, -side, -half]]) m.wall(a0, b0, a1, b1, 0, L, { v0: y, ao0: .85, ao1: .95 });
+    m.mat(b.h > 200 ? 'sectionBig' : 'section', 'concrete_worn', dk(b.tint, .75), { seed: b.seed + k, wear: 1, soot: b.soot, green: b.green }); if (lod) { m.flat(-side, -half, side, half, L, .9); m.flat(-side, -half, side, half, 0, .7, true); } y += L + 1; }
+  if (lod) { m.frame(b.x + dx * b.h * .3, y0, b.z + dz * b.h * .3, dx, dz); mound(m, { ...b, a: b.h * .42, b: side * 1.25 }, lod, 3.2, 1, r); }
+}
+function house(m: Mesh, b: Bld, lod: number, r: () => number) {
+  const h = b.h, rh = b.b * (.62 + r() * .2), e = .45; skin(m, b); m.wall(-b.a, -b.b, b.a, -b.b, -1.5, h, { v0: -1.5 }); m.wall(b.a, -b.b, b.a, b.b, -1.5, h, { v0: -1.5 }); m.wall(b.a, b.b, -b.a, b.b, -1.5, h, { v0: -1.5 }); m.wall(-b.a, b.b, -b.a, -b.b, -1.5, h, { v0: -1.5 });
+  m.mat('plain', b.mat, b.tint, { seed: b.seed, wear: b.wear }); for (const s of [1, -1]) { const i = m.v(s * b.a, h, -b.b * s, s, 0, 0, 0, 0), j = m.v(s * b.a, h, b.b * s, s, 0, 0, b.b * 2, 0), k = m.v(s * b.a, h + rh, 0, s, 0, 0, b.b, rh); m.tri(i, k, j); }
+  m.mat('plain', b.roof, b.rtint, { seed: b.seed, wear: b.wear, green: b.green * .7 }); const L = Math.hypot(b.b + e, rh), ny = (b.b + e) / L, nz = rh / L, A = b.a + e, B = b.b + e, dy = rh * e / b.b; m.quad([[-A, h - dy, -B], [-A, h + rh, 0], [A, h + rh, 0], [A, h - dy, -B]], [0, ny, -nz], [[0, 0], [0, L], [A * 2, L], [A * 2, 0]]); m.quad([[A, h - dy, B], [A, h + rh, 0], [-A, h + rh, 0], [-A, h - dy, B]], [0, ny, nz], [[0, 0], [0, L], [A * 2, L], [A * 2, 0]]);
+  if (lod > 1) { m.mat('plain', 'brick', mx(C.rust, C.concrete, .35), { seed: b.seed }); if (r() < .6) m.box(b.a * (r() - .5), h + rh * .3, b.b * .3, .4, h + rh + 1, .4); if (r() < .5) { m.mat('plain', 'corrugated', mx(C.alloy, C.graphite, .4), { wear: .7 }); m.box(b.a * .4, 0, -b.b - 1, b.a * .3, 2.3, 1); } }
+}
+function shed(m: Mesh, b: Bld, lod: number, r: () => number) {
+  const h = b.h, saw = b.a > 26 && b.seed % 3 === 0, cut = b.keep < 1 ? b.keep : 1; skin(m, b, 'shed'); for (const [a0, b0, a1, b1] of [[-b.a, -b.b, b.a, -b.b], [b.a, -b.b, b.a, b.b], [b.a, b.b, -b.a, b.b], [-b.a, b.b, -b.a, -b.b]]) m.wall(a0, b0, a1, b1, -1.5, h, { v0: -1.5, u1: Math.hypot(a1 - a0, b1 - b0) });
+  const roof = () => m.mat('plain', b.roof, b.rtint, { seed: b.seed, wear: b.wear, green: b.green * .5, soot: b.soot }); roof();
+  if (saw) { const n = Math.max(2, Math.round(b.a / 5)), d = b.a * 2 / n; for (let i = 0; i < n; i++) { const s = -b.a + i * d, y = h + d * .42, L = Math.hypot(d, d * .42); if (r() > cut + .25) continue; roof(); m.quad([[s, h, b.b], [s + d, y, b.b], [s + d, y, -b.b], [s, h, -b.b]], [-.39, .92, 0], [[0, 0], [L, 0], [L, b.b * 2], [0, b.b * 2]]); m.mat('plant', 'corrugated', b.tint, { seed: b.seed, wear: b.wear }); m.wall(s + d, -b.b, s + d, b.b, h, y, { v0: 1.2, u1: b.b * 2 }); if (lod > 0) { roof(); for (const q of [1, -1]) { const i0 = m.v(s, h, q * b.b, 0, 0, q, 0, 0), i1 = m.v(s + d, h, q * b.b, 0, 0, q, d, 0), i2 = m.v(s + d, y, q * b.b, 0, 0, q, d, 3); if (q > 0) m.tri(i0, i1, i2); else m.tri(i0, i2, i1); } } } }
+  else { const rh = Math.min(7, b.b * .2), n = lod > 1 ? Math.max(1, Math.round(b.a / 9)) : 1, d = b.a * 2 / n, L = Math.hypot(b.b, rh), ny = b.b / L, nz = rh / L; for (let i = 0; i < n; i++) { const s = -b.a + i * d; for (const q of [-1, 1]) { if (lod > 1 && r() > cut + .3) { continue; } roof(); m.quad(q < 0 ? [[s, h, -b.b], [s, h + rh, 0], [s + d, h + rh, 0], [s + d, h, -b.b]] : [[s + d, h, b.b], [s + d, h + rh, 0], [s, h + rh, 0], [s, h, b.b]], [0, ny, q * nz], [[s, 0], [s, L], [s + d, L], [s + d, 0]]); } }
+    for (const s of [1, -1]) { const i = m.v(s * b.a, h, -b.b * s, s, 0, 0, 0, h), j = m.v(s * b.a, h, b.b * s, s, 0, 0, b.b * 2, h), k = m.v(s * b.a, h + rh, 0, s, 0, 0, b.b, h + rh); m.tri(i, k, j); }
+    if (lod > 1) { m.mat('plain', 'corrugated', dk(b.rtint, .8), { wear: b.wear }); for (let i = 0; i < b.a / 7; i++) m.box(-b.a + (i + .5) * 14 * (b.a / Math.ceil(b.a / 7)) / 7, h + rh - .3, 0, 1.6, h + rh + 1.3, .9); } }
+  if (lod > 1) { m.mat('plain', 'rust', mx(C.rust, C.alloy, .4, .85), { wear: .9 }); const n = Math.round(b.a / 6); for (let i = 0; i <= n; i++) for (const q of [1, -1]) m.box(-b.a + i * b.a * 2 / n, -1, q * (b.b + .15), .18, h, .16, { top: false }); }
+}
+function chimney(m: Mesh, b: Bld, lod: number) { const n = lod > 1 ? 16 : lod ? 9 : 5, H = b.h * b.keep, k = 1 - .42 * b.keep; skin(m, b, 'plain'); m.tube(0, -1.5, 0, b.a, H, b.a * k, n, false); m.mat('plain', 'concrete_worn', mx(C.graphite, C.fleshDark, .3, .5)); m.tube(0, H - .1, 0, b.a * k * .82, H, b.a * k * .8, n, true); if (lod > 1) { m.mat('plain', 'rust', mx(C.rust, C.alloy, .3), { wear: 1 }); for (let y = 12; y < H - 2; y += 14) { const q = b.a * (1 - .42 * y / b.h) + .12; m.tube(0, y, 0, q, y + .5, q, n, true); } m.bar([b.a + .4, 0, 0], [b.a * k + .5, H, 0], .7, .12); } }
+function tank(m: Mesh, b: Bld, lod: number) { const n = lod > 1 ? 22 : 10; skin(m, b, 'plain'); m.tube(0, -1, 0, b.a, b.h, b.a, n, false); m.tube(0, b.h, 0, b.a, b.h + b.a * .22, .2, n, false); if (lod > 1) { m.mat('plain', 'rust', dk(b.tint, .6), { wear: 1 }); for (const y of [b.h * .33, b.h * .66, b.h]) m.tube(0, y - .15, 0, b.a + .12, y + .15, b.a + .12, n, true); m.bar([b.a + .5, 0, 0], [b.a + .5, b.h + 1, 0], .6, .15); } }
+
+/** 屋顶：楼梯间、机房、水箱、冷却塔、管线、天线 */
+function roofKit(m: Mesh, b: Bld, q: Tier, y: number, lod: number, r: () => number) {
+  if (b.m === M.Frame || q.a * q.b < 26) return; const big = q.a * q.b > 420, a = q.a - 2, c = q.b - 1.6; if (a < 2 || c < 1.6) return;
+  m.mat('plain', b.mat, dk(b.tint, .93), { seed: b.seed, wear: b.wear, green: b.green * .4, soot: b.soot, hive: b.hive * .7 }); const units = b.m === M.Slab ? Math.max(1, Math.round(q.a / 14)) : 1;
+  for (let i = 0; i < units; i++) { const s = q.s + (units === 1 ? (r() - .5) * a * .6 : (i - (units - 1) / 2) * q.a * 2 / units), w = big ? 4 + r() * 4 : 1.9, d = big ? 3.5 + r() * 3 : Math.min(2.4, c), h = big ? 4 + r() * 5 : 2.8; m.box(s, y, q.t + (big ? (r() - .5) * c * .5 : c * .3), w, y + h, d); }
+  const n = Math.min(lod > 2 ? 14 : 5, Math.round(q.a * q.b / (big ? 130 : 45))); for (let i = 0; i < n; i++) { const s = q.s + (r() - .5) * 2 * a, t = q.t + (r() - .5) * 2 * c, k = r();
+    if (k < .3) { m.mat('plain', 'rust', mx(C.alloy, C.concrete, .3), { seed: i, wear: .85 }); m.tube(s, y + .5, t, big ? 1.8 : .85, y + (big ? 4 : 2.2), big ? 1.8 : .85, lod > 2 ? 12 : 7); }
+    else if (k < .75) { m.mat('plain', 'corrugated', mx(C.alloy, C.ceramic, .3), { seed: i, wear: .7 }); const w = big ? 1.4 + r() * 1.6 : .7 + r() * .5; m.box(s, y, t, w, y + (big ? 2 : 1.1), w * .7); }
+    else if (lod > 2) { m.mat('plain', 'rust', mx(C.rust, C.alloy, .4, .85), { wear: 1 }); m.bar([s, y + .35, t], [s + (r() - .5) * a, y + .35, t], .22); m.bar([s, y, t], [s, y + 3 + r() * 4, t], .07); } }
+}
+/** 立面附加：阳台、空调外机、落水管、雨棚和招牌、楼梯间凸出 */
+function facadeKit(m: Mesh, b: Bld, q: Tier, lod: number, r: () => number, base: number) {
+  const S = STY[b.sty], sides: [number, number, number, number, number][] = [[q.s - q.a, q.t - q.b, q.s + q.a, q.t - q.b, q.a * 2], [q.s + q.a, q.t + q.b, q.s - q.a, q.t + q.b, q.a * 2], [q.s + q.a, q.t - q.b, q.s + q.a, q.t + q.b, q.b * 2], [q.s - q.a, q.t + q.b, q.s - q.a, q.t - q.b, q.b * 2]];
+  const resi = b.sty.startsWith('flat') || b.sty === 'panel' || b.sty === 'slumflat', n = Math.floor(b.h / S.fh);
+  if (resi && !q.cut) { // 阳台成列，南北两面
+    const e = 1.25, every = 2 + b.seed % 2; for (let k = 0; k < 2; k++) { if (k && b.seed % 5 > 2) break; const [s0, t0, s1, t1, L] = sides[k], nb = Math.max(1, Math.round(L / S.bay)), w = L / nb, dx = (s1 - s0) / L, dz = (t1 - t0) / L, nx = dz, nz = -dx; for (let i = b.seed % every; i < nb; i += every) { const u = i * w + .12, v = (i + 1) * w - .12, a = [s0 + dx * u, t0 + dz * u], c = [s0 + dx * v, t0 + dz * v], y1 = (n - (r() < .1 ? 1 : 0)) * S.fh - .1, y0 = S.fh * (b.sty === 'panel' ? 1 : 1); if (y1 <= y0) continue;
+      m.mat('balc', b.mat, dk(b.tint, 1.03), { seed: b.seed + i * 7, wear: b.wear, green: b.green, soot: b.soot, lit: b.lit, hive: b.hive }); const A = [a[0] + nx * e, a[1] + nz * e], C = [c[0] + nx * e, c[1] + nz * e]; m.wall(a[0], a[1], A[0], A[1], y0, y1, { u1: e }); m.wall(A[0], A[1], C[0], C[1], y0, y1, { u1: STY.balc.bay }); m.wall(C[0], C[1], c[0], c[1], y0, y1, { u1: e }); m.mat('plain', 'concrete_worn', dk(b.tint, .9), { wear: 1 }); m.quad([[A[0], y1, A[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], [C[0], y1, C[1]]], [0, 1, 0], [[0, 0], [0, e], [w, e], [w, 0]]); } } }
+  if (b.m === M.Slab && lod > 1) { const u = Math.max(1, Math.round(q.a / 14)); m.mat('stair', b.mat, dk(b.tint, .97), { seed: b.seed, wear: b.wear, green: b.green, soot: b.soot, lit: b.lit, hive: b.hive }); for (let i = 0; i < u; i++) { const s = q.s + (i - (u - 1) / 2) * q.a * 2 / u; m.wall(s + 1.5, q.t + q.b + 1.1, s - 1.5, q.t + q.b + 1.1, base, b.h + 2.4, { u1: 3, v0: base }); m.wall(s + 1.5, q.t + q.b - .1, s + 1.5, q.t + q.b + 1.1, base, b.h + 2.4, { u1: 1.2, v0: base }); m.wall(s - 1.5, q.t + q.b + 1.1, s - 1.5, q.t + q.b - .1, base, b.h + 2.4, { u1: 1.2, v0: base }); m.flat(s - 1.5, q.t + q.b - .1, s + 1.5, q.t + q.b + 1.1, b.h + 2.4); } }
+  if (lod < 3) return;
+  for (const [s0, t0, s1, t1, L] of sides) { const dx = (s1 - s0) / L, dz = (t1 - t0) / L, nx = dz, nz = -dx, nb = Math.max(1, Math.round(L / S.bay)), w = L / nb;
+    if (S.k === 1 && b.h < 140) { m.mat('plain', 'corrugated', C.ceramic, { wear: .8, seed: b.seed }); const top = Math.min(n, 26); for (let f = 1; f < top; f++) for (let i = 0; i < nb; i++) if (r() < (resi ? .24 : .05)) { const u = (i + .82) * w, y = f * S.fh + .2; m.frameBox(s0 + dx * u + nx * .3, y, t0 + dz * u + nz * .3, dx, dz, .42, .62, .26); } }
+    if (r() < .8) { m.mat('plain', 'rust', mx(C.alloy, C.rust, .3), { wear: 1 }); for (const u of [w * .02 + .2, L - .3]) m.bar([s0 + dx * u + nx * .12, 0, t0 + dz * u + nz * .12], [s0 + dx * u + nx * .12, Math.min(b.h, 120), t0 + dz * u + nz * .12], .13); }
+    if (S.gf > 0 && L > 9) { let u = 1; while (u < L - 4) { const k = 3 + r() * 5; if (u + k > L - .5) break; if (r() < .62) { const y = S.gf - .75, c: RGB = r() < .5 ? mx(C.rust, C.hazard, r() * .3) : r() < .5 ? mx(C.vaultBlue, C.graphite, .5) : mx(C.canvas, C.hazard, .3); m.mat('sign', 'rust', c, { seed: Math.floor(r() * 255), wear: b.wear, lit: b.lit }); const tilt = r() < .25 ? .5 : 0; m.quad([[s0 + dx * (u + k) + nx * .22, y - tilt, t0 + dz * (u + k) + nz * .22], [s0 + dx * u + nx * .22, y, t0 + dz * u + nz * .22], [s0 + dx * u + nx * .22, y + 1, t0 + dz * u + nz * .22], [s0 + dx * (u + k) + nx * .22, y + 1 - tilt, t0 + dz * (u + k) + nz * .22]], [nx, 0, nz], [[0, 0], [k, 0], [k, 1], [0, 1]]); if (r() < .4) { m.mat('plain', 'corrugated', mx(C.rust, C.canvas, r()), { wear: 1 }); const d = 1.3; m.quad([[s0 + dx * (u + k) + nx * d, y - .75, t0 + dz * (u + k) + nz * d], [s0 + dx * u + nx * d, y - .75, t0 + dz * u + nz * d], [s0 + dx * u, y - .1, t0 + dz * u], [s0 + dx * (u + k), y - .1, t0 + dz * (u + k)]], [nx * .45, .89, nz * .45], [[0, 0], [k, 0], [k, d], [0, d]]); } } u += k + .4 + r() * 2; } }
+  }
+}

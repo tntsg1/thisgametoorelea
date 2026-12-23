@@ -1,0 +1,83 @@
+// 合并网格构造器。所有几何体都写进同一种顶点格式，一个区块只需一次绘制。
+// 顶点：position f32×3 | normal i8×4 | uv f32×2（米） | a0 u8×4 层、样式、种子、遮蔽 | a1 u8×4 底色 rgb、磨损 | a2 u8×4 绿化、熏黑、灯光、菌毯
+import type { P } from './poly.ts';
+import { LY, SI, STY, type Layer, type StyName } from './styles.ts';
+import type { RGB } from './city.ts';
+
+export interface Geo { pos: Float32Array; nor: Int8Array; uv: Float32Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array; idx: Uint32Array | Uint16Array }
+const b8 = (v: number) => v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+export class Mesh {
+  pos = new Float32Array(3 * 4096); nor = new Int8Array(4 * 4096); uv = new Float32Array(2 * 4096); a0 = new Uint8Array(4 * 4096); a1 = new Uint8Array(4 * 4096); a2 = new Uint8Array(4 * 4096); idx = new Uint32Array(3 * 8192); n = 0; ni = 0;
+  // 当前局部坐标系：原点 + 三个基向量（s 沿建筑长边，y 向上，t 沿短边）
+  private o = [0, 0, 0]; private X = [1, 0, 0]; private Y = [0, 1, 0]; private Z = [0, 0, 1];
+  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6;
+  /** 区块中心：按地球曲率把离中心远的顶点压低 */ constructor(readonly cx: number, readonly cz: number, readonly cy = 0) {}
+  private grow(v: number, i: number) {
+    if ((this.n + v) * 3 > this.pos.length) { const q = <T extends Float32Array | Int8Array | Uint8Array>(a: T): T => { const b = new (a.constructor as any)(Math.max(a.length * 2, a.length + v * 4)); b.set(a); return b; }; this.pos = q(this.pos); this.nor = q(this.nor); this.uv = q(this.uv); this.a0 = q(this.a0); this.a1 = q(this.a1); this.a2 = q(this.a2); }
+    if (this.ni + i > this.idx.length) { const b = new Uint32Array(Math.max(this.idx.length * 2, this.ni + i * 2)); b.set(this.idx); this.idx = b; }
+  }
+  frame(x: number, y: number, z: number, ux = 1, uz = 0, lean = 0, dir = 0): this {
+    this.o = [x - this.cx, y - this.cy, z - this.cz]; this.X = [ux, 0, uz]; this.Y = [0, 1, 0]; this.Z = [-uz, 0, ux];
+    if (lean) { const ax = -Math.sin(dir), az = Math.cos(dir), c = Math.cos(lean), s = Math.sin(lean), rot = (v: number[]) => { const d = ax * v[0] + az * v[2], q = d * (1 - c); return [v[0] * c + -az * v[1] * s + ax * q, v[1] * c + (az * v[0] - ax * v[2]) * s, v[2] * c + ax * v[1] * s + az * q]; }; this.X = rot(this.X); this.Y = rot(this.Y); this.Z = rot(this.Z); }
+    return this;
+  }
+  /** 直接指定基向量（倒伏的楼、斜梁） */
+  axes(o: number[], X: number[], Y: number[], Z: number[]): this { this.o = [o[0] - this.cx, o[1] - this.cy, o[2] - this.cz]; this.X = X; this.Y = Y; this.Z = Z; return this; }
+  mat(sty: StyName, layer: Layer, tint: RGB | number[], o: { seed?: number; wear?: number; green?: number; soot?: number; lit?: number; hive?: number } = {}): this {
+    this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(o.lit ?? 0); this.m = b8(o.hive ?? 0); return this;
+  }
+  v(s: number, y: number, t: number, nx: number, ny: number, nz: number, u: number, v: number, ao = 1): number {
+    if ((this.n + 1) * 3 > this.pos.length) this.grow(4, 0); const i = this.n++, { o, X, Y, Z } = this, x = o[0] + X[0] * s + Y[0] * y + Z[0] * t, z = o[2] + X[2] * s + Y[2] * y + Z[2] * t;
+    this.pos[i * 3] = x; this.pos[i * 3 + 1] = o[1] + X[1] * s + Y[1] * y + Z[1] * t - (x * x + z * z) / 12742000; this.pos[i * 3 + 2] = z;
+    this.nor[i * 4] = Math.round((X[0] * nx + Y[0] * ny + Z[0] * nz) * 127); this.nor[i * 4 + 1] = Math.round((X[1] * nx + Y[1] * ny + Z[1] * nz) * 127); this.nor[i * 4 + 2] = Math.round((X[2] * nx + Y[2] * ny + Z[2] * nz) * 127);
+    this.uv[i * 2] = u; this.uv[i * 2 + 1] = v; const j = i * 4; this.a0[j] = this.L; this.a0[j + 1] = this.S; this.a0[j + 2] = this.seed; this.a0[j + 3] = b8(ao);
+    this.a1[j] = this.c[0]; this.a1[j + 1] = this.c[1]; this.a1[j + 2] = this.c[2]; this.a1[j + 3] = this.w; this.a2[j] = this.g; this.a2[j + 1] = this.k; this.a2[j + 2] = this.l; this.a2[j + 3] = this.m; return i;
+  }
+  tri(a: number, b: number, c: number) { if (this.ni + 3 > this.idx.length) this.grow(0, 6); this.idx[this.ni++] = a; this.idx[this.ni++] = b; this.idx[this.ni++] = c; }
+  /** 竖直墙面，(s0,t0)→(s1,t1) 沿外轮廓前进，外侧在右手边。u 从墙的一端起按整数开间对齐。 */
+  wall(s0: number, t0: number, s1: number, t1: number, y0: number, y1: number, o: { u0?: number; u1?: number; v0?: number; ao0?: number; ao1?: number } = {}) {
+    if (y1 - y0 < .01) return; const dx = s1 - s0, dz = t1 - t0, L = Math.hypot(dx, dz); if (L < .01) return; const nx = dz / L, nz = -dx / L, bay = STY[this.sty].bay, U = o.u1 !== undefined ? o.u1 : Math.max(1, Math.round(L / bay)) * bay, u0 = o.u0 ?? 0, v0 = o.v0 ?? y0, a0 = o.ao0 ?? this.aoLo, a1 = o.ao1 ?? 1;
+    const A = this.v(s0, y0, t0, nx, 0, nz, U, v0, a0), B = this.v(s1, y0, t1, nx, 0, nz, u0, v0, a0), C = this.v(s1, y1, t1, nx, 0, nz, u0, v0 + y1 - y0, a1), D = this.v(s0, y1, t0, nx, 0, nz, U, v0 + y1 - y0, a1); this.tri(A, C, B); this.tri(A, D, C);
+  }
+  /** 任意四边形；正反面由给定法线决定 */
+  quad(p: number[][], n: number[], uv: number[][], ao: number | number[] = 1) {
+    const k = p.map((q, i) => this.v(q[0], q[1], q[2], n[0], n[1], n[2], uv[i][0], uv[i][1], typeof ao === 'number' ? ao : ao[i])), a = p[0], b = p[1], c = p[2], d = p[3], e = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], f = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
+    if ((e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2] >= 0) { this.tri(k[0], k[1], k[2]); this.tri(k[0], k[2], k[3]); } else { this.tri(k[0], k[2], k[1]); this.tri(k[0], k[3], k[2]); }
+  }
+  /** 水平矩形（朝上；down 时朝下） */
+  flat(s0: number, t0: number, s1: number, t1: number, y: number, ao = 1, down = false) { const n = down ? -1 : 1, A = this.v(s0, y, t0, 0, n, 0, s0, -t0, ao), B = this.v(s1, y, t0, 0, n, 0, s1, -t0, ao), C = this.v(s1, y, t1, 0, n, 0, s1, -t1, ao), D = this.v(s0, y, t1, 0, n, 0, s0, -t1, ao); if (down) { this.tri(A, B, C); this.tri(A, C, D); } else { this.tri(A, C, B); this.tri(A, D, C); } }
+  /** 长方体；bottom 画底面 */
+  box(s: number, y0: number, t: number, a: number, y1: number, b: number, o: { bottom?: boolean; ao?: number; top?: boolean } = {}) { const q = { ao0: o.ao ?? .85, ao1: 1, v0: 0 }; this.wall(s - a, t - b, s + a, t - b, y0, y1, { ...q, u1: a * 2 }); this.wall(s + a, t - b, s + a, t + b, y0, y1, { ...q, u1: b * 2 }); this.wall(s + a, t + b, s - a, t + b, y0, y1, { ...q, u1: a * 2 }); this.wall(s - a, t + b, s - a, t - b, y0, y1, { ...q, u1: b * 2 }); if (o.top !== false) this.flat(s - a, t - b, s + a, t + b, y1); if (o.bottom) this.flat(s - a, t - b, s + a, t + b, y0, .6, true); }
+  /** 沿任意水平方向摆的小盒子（中心 s,t，方向 dx,dz，半长 a、高 h、半深 c） */
+  frameBox(s: number, y: number, t: number, dx: number, dz: number, a: number, h: number, c: number, bottom = false) { const p = (i: number, j: number): P => [s + dx * a * i - dz * c * j, t + dz * a * i + dx * c * j], q = [p(-1, -1), p(1, -1), p(1, 1), p(-1, 1)]; for (let k = 0; k < 4; k++) { const m = q[k], n = q[(k + 1) % 4]; this.wall(m[0], m[1], n[0], n[1], y, y + h, { u1: Math.hypot(n[0] - m[0], n[1] - m[1]), v0: 0, ao0: .85 }); } this.cap(q, y + h); if (bottom) this.poly([...q].reverse().map(e => [e[0], y, e[1]]), [0, -1, 0]); }
+  /** 凸多边形顶面 */
+  cap(p: P[], y: number, ao = 1, dy?: (s: number, t: number) => number) { const f = this.n; for (const [s, t] of p) this.v(s, y + (dy?.(s, t) ?? 0), t, 0, 1, 0, s, -t, ao); for (let i = 1; i < p.length - 1; i++) this.tri(f, f + i + 1, f + i); }
+  /** 上下两个同边数多边形之间的放样墙面；窗格按底边的开间数对齐，收分时窗格随之变窄 */
+  loft(p: P[], q: P[], y0: number, y1: number, o: { v0?: number; ao0?: number; ao1?: number; flat?: boolean } = {}) {
+    if (y1 - y0 < .01) return; const bay = STY[this.sty].bay, H = y1 - y0, v0 = o.v0 ?? y0, a0 = o.ao0 ?? this.aoLo, a1 = o.ao1 ?? 1; for (let k = 0; k < p.length; k++) { const a = p[k], b = p[(k + 1) % p.length], c = q[(k + 1) % p.length], d = q[k], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), L1 = Math.hypot(c[0] - d[0], c[1] - d[1]); if (L < .01 && L1 < .01) continue; const ex = L > .01 ? dx / L : (c[0] - d[0]) / L1, ez = L > .01 ? dz / L : (c[1] - d[1]) / L1, nx = ez, nz = -ex, sl = (((a[0] + b[0]) - (c[0] + d[0])) * nx + ((a[1] + b[1]) - (c[1] + d[1])) * nz) / 2 / H, n = 1 / Math.hypot(1, sl), U = o.flat ? L : Math.max(1, Math.round(Math.max(L, L1) / bay)) * bay;
+      const A = this.v(a[0], y0, a[1], nx * n, sl * n, nz * n, U, v0, a0), B = this.v(b[0], y0, b[1], nx * n, sl * n, nz * n, 0, v0, a0), D = this.v(c[0], y1, c[1], nx * n, sl * n, nz * n, 0, v0 + H, a1), E = this.v(d[0], y1, d[1], nx * n, sl * n, nz * n, U, v0 + H, a1); this.tri(A, D, B); this.tri(A, E, D); }
+  }
+  /** 空间凸多边形，逆时针为正面 */
+  poly(p: number[][], nn?: number[]) { let n = nn; if (!n) { n = [0, 0, 0]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); } const l = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map(v => v / l); } const f = this.n, up = Math.abs(n[1]) > .6; for (const q of p) this.v(q[0], q[1], q[2], n[0], n[1], n[2], up ? q[0] : q[0] * n[2] - q[2] * n[0], up ? -q[2] : q[1]); for (let i = 1; i < p.length - 1; i++) this.tri(f, f + i, f + i + 1); }
+  /** 沿折线的圆管，半径逐点变化：管线、触须、肉索 */
+  limb(pts: number[][], rad: number[], n: number, cap = false) {
+    let R = [0, 0, 0], v = 0; const f = this.n, K = pts.length; for (let i = 0; i < K; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(K - 1, i + 1)], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, e = d.map(q => q / l); if (!i) { R = Math.abs(e[1]) > .9 ? [1, 0, 0] : [-e[2], 0, e[0]]; } const k = R[0] * e[0] + R[1] * e[1] + R[2] * e[2]; R = [R[0] - e[0] * k, R[1] - e[1] * k, R[2] - e[2] * k]; const rl = Math.hypot(R[0], R[1], R[2]) || 1; R = R.map(q => q / rl); const S = [e[1] * R[2] - e[2] * R[1], e[2] * R[0] - e[0] * R[2], e[0] * R[1] - e[1] * R[0]]; if (i) v += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
+      for (let j = 0; j <= n; j++) { const t = j / n * 6.28318, c = Math.cos(t), s = Math.sin(t), nx = R[0] * c + S[0] * s, ny = R[1] * c + S[1] * s, nz = R[2] * c + S[2] * s; this.v(pts[i][0] + nx * rad[i], pts[i][1] + ny * rad[i], pts[i][2] + nz * rad[i], nx, ny, nz, j / n * 6.28 * Math.max(...rad), v, .92); } }
+    for (let i = 0; i < K - 1; i++) for (let j = 0; j < n; j++) { const a = f + i * (n + 1) + j, b = a + n + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b); }
+    if (cap) for (const i of [0, K - 1]) if (rad[i] > .05) { const a = pts[i], b = pts[i ? K - 2 : 1], d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, e = d.map(v => v / l), X = Math.abs(e[1]) > .9 ? [1, 0, 0] : [-e[2], 0, e[0]], k0 = X[0] * e[0] + X[2] * e[2], Y = X.map((v, j) => v - e[j] * k0), yl = Math.hypot(Y[0], Y[1], Y[2]) || 1, U = Y.map(v => v / yl), W = [e[1] * U[2] - e[2] * U[1], e[2] * U[0] - e[0] * U[2], e[0] * U[1] - e[1] * U[0]]; this.poly(Array.from({ length: n }, (_, j) => { const t = j / n * 6.28318, c = Math.cos(t) * rad[i], s = Math.sin(t) * rad[i]; return [a[0] + U[0] * c + W[0] * s, a[1] + U[1] * c + W[1] * s, a[2] + U[2] * c + W[2] * s]; }), e); }
+  }
+  /** 正多边形柱、锥台 */
+  tube(s: number, y0: number, t: number, r0: number, y1: number, r1: number, n: number, cap = true) {
+    const f = this.n, sl = (r0 - r1) / Math.max(.01, y1 - y0), k = 1 / Math.hypot(1, sl), C = Math.PI * 2 * Math.max(r0, r1); for (let i = 0; i <= n; i++) { const a = i / n * 6.28318, c = Math.cos(a), d = Math.sin(a); this.v(s + c * r0, y0, t + d * r0, c * k, sl * k, d * k, (1 - i / n) * C, y0, .8); this.v(s + c * r1, y1, t + d * r1, c * k, sl * k, d * k, (1 - i / n) * C, y1); }
+    for (let i = 0; i < n; i++) { const a = f + i * 2; this.tri(a, a + 1, a + 3); this.tri(a, a + 3, a + 2); }
+    if (cap && r1 > .02) { const p: P[] = []; for (let i = 0; i < n; i++) { const a = i / n * 6.28318; p.push([s + Math.cos(a) * r1, t + Math.sin(a) * r1]); } this.cap(p, y1); }
+  }
+  /** 从 p 到 q 的方截面杆件（管线、钢筋、栏杆、横梁） */
+  bar(p: number[], q: number[], w: number, h = w) {
+    const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(d[0], d[1], d[2]) || 1, e = d.map(v => v / L), up = Math.abs(e[1]) > .95 ? [1, 0, 0] : [0, 1, 0]; let r = [e[1] * up[2] - e[2] * up[1], e[2] * up[0] - e[0] * up[2], e[0] * up[1] - e[1] * up[0]]; const rl = Math.hypot(r[0], r[1], r[2]) || 1; r = r.map(v => v / rl); const u = [r[1] * e[2] - r[2] * e[1], r[2] * e[0] - r[0] * e[2], r[0] * e[1] - r[1] * e[0]];
+    const at = (b: number[], i: number, j: number) => [b[0] + r[0] * w * i / 2 + u[0] * h * j / 2, b[1] + r[1] * w * i / 2 + u[1] * h * j / 2, b[2] + r[2] * w * i / 2 + u[2] * h * j / 2];
+    for (const [i0, j0, i1, j1, n] of [[-1, 1, 1, 1, u], [1, 1, 1, -1, r], [1, -1, -1, -1, u.map(v => -v)], [-1, -1, -1, 1, r.map(v => -v)]] as [number, number, number, number, number[]][]) this.quad([at(p, i0, j0), at(p, i1, j1), at(q, i1, j1), at(q, i0, j0)], n, [[0, 0], [w, 0], [w, L], [0, L]], .95);
+  }
+  done(): Geo { const k = this.n; return { pos: this.pos.slice(0, k * 3), nor: this.nor.slice(0, k * 4), uv: this.uv.slice(0, k * 2), a0: this.a0.slice(0, k * 4), a1: this.a1.slice(0, k * 4), a2: this.a2.slice(0, k * 4), idx: k > 65535 ? this.idx.slice(0, this.ni) : new Uint16Array(this.idx.subarray(0, this.ni)) }; }
+}
+export const buffers = (g: Geo): Transferable[] => [g.pos.buffer, g.nor.buffer, g.uv.buffer, g.a0.buffer, g.a1.buffer, g.a2.buffer, g.idx.buffer] as ArrayBuffer[];
