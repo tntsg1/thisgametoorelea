@@ -1,2 +1,3 @@
 import type { Tasks } from '../../contracts/world.ts';
-export const tasks: Tasks = {};
+import { cityTasks } from './city/chunk.ts';
+export const tasks: Tasks = { ...cityTasks };

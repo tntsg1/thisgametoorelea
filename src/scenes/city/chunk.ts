@@ -1,0 +1,50 @@
+// 分块生成（Worker）。六级边长，每级分成 2×2；细节分四档：0 远景、1 中景、2 近景、3 街道。每级都从同一份建筑记录出发。
+import type { Tasks } from '../../../contracts/world.ts';
+import { blocks, buildings, cellsIn, links, mainRoads, type Bld } from './city.ts';
+import { Mesh, buffers, type Geo } from './mesh.ts';
+import { build } from './mass.ts';
+import { link } from './mega.ts';
+import { places } from './places.ts';
+import { greenery, roadsMesh, slab, type Occ } from './roads.ts';
+import { groundY, regionW } from './terrain.ts';
+import { bbox, hitBox, type Box } from './poly.ts';
+
+export const SIZE = [8192, 4096, 2048, 1024, 512, 256], LOD = [0, 0, 1, 1, 2, 3];
+export interface ChunkReq { lv: number; i: number; j: number; ch: number }
+export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 第 0 级：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; n: number; ms: number }
+
+/** 楼脚标高：取四角和中心的最低处，墙体再向下埋 2.5 米 */
+const footY = (b: Bld) => { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.b, t = b.ux * b.b; return b.y ?? Math.min(groundY(b.x, b.z), groundY(b.x + p + s, b.z + q + t), groundY(b.x - p - s, b.z - q - t), groundY(b.x + p - s, b.z + q - t), groundY(b.x - p + s, b.z - q + t)); };
+class Grid implements Occ { private m = new Map<number, Bld[]>(); constructor(bs: Bld[]) { for (const b of bs) { const R = Math.hypot(b.a, b.b); for (let i = Math.floor((b.x - R) / 40); i <= (b.x + R) / 40; i++) for (let j = Math.floor((b.z - R) / 40); j <= (b.z + R) / 40; j++) { const k = i * 8192 + j; let q = this.m.get(k); if (!q) this.m.set(k, q = []); q.push(b); } } }
+  hit(x: number, z: number, r: number) { for (const b of this.m.get(Math.floor(x / 40) * 8192 + Math.floor(z / 40)) ?? []) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.ux + dz * b.uz) < b.a + r && Math.abs(-dx * b.uz + dz * b.ux) < b.b + r) return true; } return false; } }
+
+export function chunk({ lv: level, i, j, ch }: ChunkReq): ChunkRes {
+  const t0 = performance.now(), S = SIZE[level], lv = LOD[level], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = cellsIn(b), at = new Set<number>(), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
+  const live = (q: Bld) => { if (q.from) at.add(q.from); if (q.to) at.add(q.to); return (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); }, P = places.filter(p => hitBox(p.b, b, 60)); for (const p of P) for (const c of p.changesAt) at.add(c);
+  let bs = cs.flatMap(c => buildings(c)).filter(q => here(q) && live(q) && regionW(q.x, q.z) >= 1); const eras = P.map(p => p.era(ch)); for (const e of eras) bs.push(...e.blds.filter(q => here(q) && live(q))); if (bs.some(q => q.hive > .02)) { at.add(640); at.add(660); if (ch >= 660) bs = bs.map(q => q.hive ? { ...q, hive: 0 } : q); }
+  const m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; let cut: [number, number][] | undefined;
+  const bridges = () => { for (const c of cs) for (const l of links(c)) if (here({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2 }) && regionW(l.p[0], l.p[1]) >= 1) link(m, ch >= 660 ? { ...l, hive: 0 } : l, footY(l.a), footY(l.b), lv); };
+  if (lv === 0) { // 只收 60 米以上的楼，按高度排序；离得越远只画越高的那一段
+    bs = bs.filter(q => q.h * q.keep > 58 && !q.fallen).sort((p, q) => q.h * q.keep - p.h * p.keep); cut = []; for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(m, groundY(it.x, it.z), 0, groundY); cut.push([1e4, m.ni]); let next = 1e9; for (const q of bs) { const h = q.h * q.keep; if (h < next) { cut.push([h, m.ni]); next = h * .9; } build(m, q, footY(q), 0, level === 0); } bridges(); cut.push([58, m.ni]); roadsMesh(m, undefined, box, 0, [], ch); cut.push([26, m.ni]);
+  } else {
+    for (const q of bs) build(m, q, footY(q), lv); bridges(); for (const e of eras) for (const it of e.items) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), lv, groundY);
+    const bl = cs.flatMap(c => blocks(c)).filter(q => hitBox(q.b, b)), occ = new Grid(bs), sts = lv > 1 ? [...cs.flatMap(c => c.streets ?? []), ...mains(b), ...eras.flatMap(e => e.streets)].filter(s => hitBox(boxOf(s.p), b, s.hw)) : []; for (const s of sts) { if (s.from) at.add(s.from); if (s.to) at.add(s.to); }
+    if (lv > 1) for (const q of bl) if (q.c[0] >= b.x0 && q.c[0] < b.x1 && q.c[1] >= b.z0 && q.c[1] < b.z1) slab(m, q, lv); roadsMesh(m, lf, box, lv, sts, ch); for (const q of bl) greenery(m, lf, q, box, lv, occ);
+  }
+  if (cs.length) at.add(286); let r = 0, top = 0; for (let k = 0; k < m.n * 3; k += 3) { const x = m.pos[k], y = m.pos[k + 1], z = m.pos[k + 2]; if (y > top) top = y; const d = x * x + y * y + z * z; if (d > r) r = d; }
+  return { y: cy, geo: m.ni ? m.done() : undefined, leaf: lf?.ni ? lf.done() : undefined, r: Math.sqrt(r) + 1, top, at: [...at], cut, n: bs.length, ms: performance.now() - t0 };
+}
+const mains = (b: Box) => mainRoads(b), memo = new WeakMap<object, Box>(), boxOf = (p: [number, number][]) => { let q = memo.get(p); if (!q) memo.set(p, q = bbox(p)); return q; };
+
+export const cityTasks: Tasks = {
+  'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : [])]]; },
+  /** 解码并缩放一张贴图；叶片拼成枝叶簇 */
+  async 'scenes:tex'({ buf, cut, size }: { buf: ArrayBuffer; cut: string; size: number }) {
+    const im = await createImageBitmap(new Blob([buf])), cv = new OffscreenCanvas(size, size), g = cv.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; if (!cut) g.drawImage(im, 0, 0, size, size);
+    else if (cut === 'foliage') { let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 46; k++) { const c = Math.floor(r() * 9), w = im.width / 9.6; g.save(); g.translate(size * (.5 + (r() - .5) * .55), size); g.rotate((r() - .5) * .95); const h = size * (.5 + r() * .5); g.drawImage(im, im.width * .025 + c * w * 1.03, 0, w, im.height * .92, -size * .035, -h, size * .07, h); g.restore(); } }
+    else { let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647, cols = 3, rows = cut === 'leaf_a' ? 3 : 2, cw = im.width / cols, chh = im.height / rows; for (let k = 0; k < 120; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * size * .40, w = size * (.13 + r() * .06); g.save(); g.translate(size / 2 + Math.cos(a) * q, size / 2 + Math.sin(a) * q); g.rotate(a + 1.57 + (r() - .5) * 1.6); g.filter = `brightness(${(.62 + .5 * k / 120).toFixed(2)})`; g.drawImage(im, Math.floor(r() * cols) * cw, Math.floor(r() * rows) * chh, cw, chh, -w / 2, -w / 2, w, w * chh / cw); g.restore(); } }
+    const px = new Uint8Array(g.getImageData(0, 0, size, size).data.buffer); let avg: number[] | undefined;
+    if (cut) { const s = [0, 0, 0]; let n = 0; for (let k = 0; k < px.length; k += 4) if (px[k + 3] > 128) { n++; for (let c = 0; c < 3; c++) s[c] += px[k + c]; } for (let c = 0; c < 3; c++) s[c] /= n; for (let k = 0; k < px.length; k += 4) if (px[k + 3] < 40) for (let c = 0; c < 3; c++) px[k + c] = s[c]; avg = s.map(v => (v / 255) ** 2.2); }
+    im.close(); return [{ px, avg }, [px.buffer as ArrayBuffer]];
+  },
+};
