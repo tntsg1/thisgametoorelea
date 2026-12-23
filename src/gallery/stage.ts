@@ -12,7 +12,9 @@ const v3s = () => Array.from({ length: LAMPS }, () => new THREE.Vector3()), cutU
 /** 剖开后的舱内光：真实灯具算好的三维受光表（glow.ts）、几盏主灯、从镜头一侧照进剖面的柔光。船壳里面的棚灯环境光同时压低 */
 const INNER = /* glsl */`float inK=0.,exK=1.;vec3 fl=vec3(0.),fr=vec3(0.);
 if(uCutK>0.){vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix),wr=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);inK=.35;
- if(uGn.w>0.){inK=0.;vec3 q=(vWld+wn*uGn.xyz*.8-uGlo)*uGinv;if(all(greaterThan(q,vec3(-.02)))&&all(lessThan(q,vec3(1.02)))){vec4 g=textureLod(tGlow,q,0.);inK=smoothstep(.05,.2,g.a);exK=clamp((max(g.a,textureLod(tGlow,q+normalize(uSoftDir)*uGn.xyz*1.6*uGinv,0.).a*.94)-.25)/.75,0.,1.);fl=g.rgb*g.rgb*uGn.w;vec4 r=textureLod(tGlow,q+wr*uGn.xyz*1.7*uGinv,0.);fr=mix(fl,r.rgb*r.rgb*uGn.w,.75);}}
+ if(uGn.w>0.){inK=0.;vec3 qb=(vWld+wn*uGnB.xyz*.8-uGloB)*uGinvB;bool hb=uGnB.w>0.&&all(greaterThan(qb,vec3(0.)))&&all(lessThan(qb,vec3(1.)));vec3 gh=hb?uGnB.xyz:uGn.xyz,gi=hb?uGinvB:uGinv,q=hb?qb:(vWld+wn*uGn.xyz*.8-uGlo)*uGinv;if(all(greaterThan(q,vec3(-.02)))&&all(lessThan(q,vec3(1.02)))){
+#define TG(p) (hb?textureLod(tGlowB,p,0.):textureLod(tGlow,p,0.))
+  float gk=hb?uGnB.w:uGn.w;vec4 g=TG(q);inK=smoothstep(.05,.2,g.a);exK=clamp((max(g.a,TG(q+normalize(uSoftDir)*gh*1.6*gi).a*.94)-.25)/.75,0.,1.);fl=g.rgb*g.rgb*gk;vec4 r=TG(q+wr*gh*1.7*gi);fr=mix(fl,r.rgb*r.rgb*gk,.75);}}
  inK*=uCutK;float ev=mix(1.,.07+.13*exK,inK);radiance*=ev;iblIrradiance*=ev;
 #ifdef USE_CLEARCOAT
  clearcoatRadiance*=ev;
@@ -26,8 +28,8 @@ if(inK>0.){reflectedLight.indirectDiffuse+=fl*inK*material.diffuseContribution;r
 const CAP = /* glsl */`if(uCut>.5&&!gl_FrontFacing){float hw=length(fwidth(vWld))*9.,hl=-log2(max(hw,1e-9)),hf=exp2(floor(hl)),ht=fract(hl),hs=dot(vWld,vec3(.62,1.,.86));float h1=smoothstep(.16,.05,abs(fract(hs*hf)-.5)),h2=smoothstep(.16,.05,abs(fract(hs*hf*2.)-.5));outgoingLight=capC*(.80-.16*mix(h1,h2,ht*ht));diffuseColor.a=1.;outgoingLight+=totalEmissiveRadiance;}`;
 /** 模型坐标下的细纹：噪声改粗糙度和法线；wear 让凸起处露出底材、凹处积灰 */
 const none = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true;
-export const noGlow = () => ({ tGlow: { value: none as THREE.Data3DTexture }, uGlo: { value: new THREE.Vector3() }, uGinv: { value: new THREE.Vector3(1, 1, 1) }, uGn: { value: new THREE.Vector4(1, 1, 1, 0) } });
-const DETAIL = /* glsl */`varying vec3 vObj,vWld;uniform vec4 uDet;uniform float uCut,uCutK;uniform vec4 uPl;uniform vec3 uFill,uSoft,uSoftDir;vec3 capC;uniform vec4 uLP[LAMPS];uniform vec3 uLC[LAMPS],uLA[LAMPS],uLB[LAMPS];uniform highp sampler3D tGlow;uniform vec3 uGlo,uGinv;uniform vec4 uGn;
+export const noGlow = () => ({ tGlow: { value: none as THREE.Data3DTexture }, uGlo: { value: new THREE.Vector3() }, uGinv: { value: new THREE.Vector3(1, 1, 1) }, uGn: { value: new THREE.Vector4(1, 1, 1, 0) }, tGlowB: { value: none as THREE.Data3DTexture }, uGloB: { value: new THREE.Vector3() }, uGinvB: { value: new THREE.Vector3(1, 1, 1) }, uGnB: { value: new THREE.Vector4(1, 1, 1, 0) } });
+const DETAIL = /* glsl */`varying vec3 vObj,vWld;uniform vec4 uDet;uniform float uCut,uCutK;uniform vec4 uPl;uniform vec3 uFill,uSoft,uSoftDir;vec3 capC;uniform vec4 uLP[LAMPS];uniform vec3 uLC[LAMPS],uLA[LAMPS],uLB[LAMPS];uniform highp sampler3D tGlow;uniform vec3 uGlo,uGinv;uniform vec4 uGn;uniform highp sampler3D tGlowB;uniform vec3 uGloB,uGinvB;uniform vec4 uGnB;
 
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}

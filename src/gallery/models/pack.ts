@@ -29,13 +29,15 @@ export const bins = (m: Pick<Model, 'mats'>, r: Built, cut: readonly number[], n
     const at = new Uint32Array(n + 1); let q = 0; for (let i = 0; i <= n; i++) { at[i] = q; q += L[i].length; } const idx = new Uint32Array(q); q = 0; for (const l of L) { idx.set(l, q); q += l.length; } c.idx = idx; c.bins = { ax: ax as 0 | 1 | 2, lo: lo[ax], h, at };
   } return r;
 };
-/** 走近时最多同时载入几块细节、几个三角 */
+/** 走近时最多同时载入几块细节、几个三角。远看那一档不太满的模型可以在 inner.fine.near 里放宽 */
 export const NEAR = { tiles: 4, tris: 105000 };
 /** 三个状态各画多少三角：合上、剖开、走近每一块舱室（连同旁边的几块，不超过 NEAR） */
-export const load = (r: Built, fine: number[] = [], tiles: { lo: V3; hi: V3 }[] = []) => {
+export const load = (r: Built, fine: number[] = [], tiles: { lo: V3; hi: V3 }[] = [], lim = NEAR) => {
   const T = (c: Chunk) => c.idx.length / 3, many = (c: Chunk) => 1 + (c.also?.length ?? 0), sum = (f: (c: Chunk) => number) => r.chunks.reduce((s, c) => s + f(c), 0), kept = (c: Chunk) => c.bins ? c.bins.at[c.bins.at.length - 1] / 3 : T(c) * many(c);
-  return { shut: sum(c => c.inner ? 0 : T(c) * many(c)), open: sum(kept), near: tiles.map((t, i) => { const mid = t.lo.map((v, j) => (v + t.hi[j]) / 2), L = tiles.map((q, k) => ({ k, d: Math.hypot(...q.lo.map((v, j) => Math.max(0, v - mid[j], mid[j] - q.hi[j]))) })).sort((a, b) => a.d - b.d); let n = 0, m = 0; for (const { k } of L) { if (n >= NEAR.tiles || k !== i && m + fine[k] > NEAR.tris) break; m += fine[k]; n++; }
+  return { shut: sum(c => c.inner ? 0 : T(c) * many(c)), open: sum(kept), near: tiles.map((t, i) => { const mid = t.lo.map((v, j) => (v + t.hi[j]) / 2), L = tiles.map((q, k) => ({ k, d: Math.hypot(...q.lo.map((v, j) => Math.max(0, v - mid[j], mid[j] - q.hi[j]))) })).sort((a, b) => a.d - b.d); let n = 0, m = 0; for (const { k } of L) { if (n >= lim.tiles || k !== i && m + fine[k] > lim.tris) break; m += fine[k]; n++; }
     return m + sum(c => { if (!c.bins) return T(c) * many(c); const b = c.bins, e = b.at.length - 1, w = Math.max(12, t.hi[b.ax] - t.lo[b.ax]), k = (v: number) => Math.min(e, Math.max(0, v)); return (b.at[k(Math.floor((mid[b.ax] + w - b.lo) / b.h) + 2)] - b.at[k(Math.floor((mid[b.ax] - w - b.lo) / b.h) - 1)]) / 3; }); }) };
 };
 /** 绘制调用数：网格块数，喷字合成一张贴图算一次 */
 export const calls = (m: Pick<Model, 'marks'>, r: Built) => r.chunks.length + (m.marks?.length ? 1 : 0);
+/** 剖开时的绘制调用数：整组都在切掉那一侧的重复部件（比如一侧的螺旋桨）不画 */
+export const callsOpen = (m: Pick<Model, 'marks' | 'cut'>, r: Built) => { const c = m.cut; if (!c) return calls(m, r); const off = (q: Chunk) => { let R = 0; for (let i = 0; i < q.pos.length; i += 3) R = Math.max(R, Math.hypot(q.pos[i], q.pos[i + 1], q.pos[i + 2])); return [q.node, ...q.also!].every(n => { const p = r.pivots[n] ?? [0, 0, 0]; return c[0] * p[0] + c[1] * p[1] + c[2] * p[2] + c[3] < -R; }); }; return calls(m, r) - r.chunks.filter(q => q.also && off(q)).length; };
