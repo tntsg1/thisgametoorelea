@@ -24,6 +24,8 @@ export const lampBox = (m: Mesh, s: number, y: number, t: number, a = .3, b = .1
 export const tidy = (e: Era, w = .1) => { for (const b of e.blds) if (b.keep >= 1 && !b.pre) b.wear = Math.min(b.wear, w + (b.seed & 7) * .002); };
 /** 给刚登记的构件加一盏远处看得见的灯；近处由 lamp、glow 面片自己照亮周围（engine/lampmap.ts） */
 export const lit = (S: Site, s: number, t: number, h: number, I: number) => { const q = S.w(s, t), i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(q[0], q[1], h, I, h * 2); };
+/** 给刚登记的构件（最后一个参数里的 S.put）加一个远处的亮点：火堆、挂灯。h 是离当地地面的高度 */
+export const shine = (S: Site, h: number, I: number, _put?: void) => { const i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(i.x, i.z, h, I, Math.max(2.4, h * 2)); };
 export function floodMast(S: Site, s: number, t: number, h = 20, on = true, c: RGB = WARM) {
   S.put(s, t, 0, h * .3, 0, p => { const m = p.f(); m.mat('metal', 'concrete', HUE.zinc, { wear: .4 }); if (p.lod > 0) { m.tube(0, -.4, 0, .34, h, .14, p.lod > 2 ? 8 : 5, false); m.box(0, -.4, 0, .5, .35, .5); m.box(0, h - .25, 0, 1.5, h, .1, { bottom: true }); m.box(0, h - .25, 0, .1, h, 1.5, { bottom: true }); } const k = p.lod > 1 ? .34 : 1.1; m.mat(on ? 'lamp' : 'plain', 'concrete', on ? c : HUE.dark, { lit: 1 }); if (p.lod > 1) for (const [a, b] of [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]]) m.box(a, h - .5, b, k, h - .25, k * .7, { bottom: true }); else m.box(0, h - .7, 0, k, h, k, { bottom: true }); }); if (on) lit(S, s, t, h, h * h * .16);
 }
