@@ -4,12 +4,12 @@ import type { RGB } from '../../city.ts';
 import { folk } from '../../folk.ts';
 import type { Mesh } from '../../mesh.ts';
 import { M } from '../../city.ts';
-import { Occ as Occ0, Pen, Site, T, bagAt, crate, face, jig, log, oil, walk, type Era } from '../../north/kit.ts';
+import { Pen, Site, T, bagAt, crate, face, jig, log, oil, walk, type Era } from '../../north/kit.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
 export { MC, Pen, Site, T, jig, mix, mx, noise2, rng, walk, face, type Era, type Mesh, type P, type RGB };
-/** 占地登记，判断同 north/kit.ts，只是查的时候不产生临时对象：场地里要查几十万次 */
-export class Occ extends Occ0 { override free(s: number, t: number, r: number) { for (const c of this.q) { const x = c[0] - s, y = c[1] - t, R = c[2] + r; if (x * x + y * y < R * R) return false; } return true; } }
+/** 占地登记，和北郊共用 */
+export { Occ } from '../../north/kit.ts';
 /** 登记一间手工屋子的占地：杂物和草不会长进屋里；本身不画。a、b 是半长半宽 */
 export const hold = (S: Site, s: number, t: number, a: number, b: number, h: number, da = 0) => S.bld(s, t, a, b, h, M.Custom, 'plain', 'plaster', T.conc, { lit: 0 }, da);
 export { people } from '../ruigu/lib.ts';
