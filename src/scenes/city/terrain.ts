@@ -2,6 +2,7 @@
 import { NMETRO, PODAO, cutDepth, rampCut } from './home/cut_n.ts';
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
+import { DROP, WELL, WRECK, drop, heap } from '../../shared/maw.ts';
 import { Path, bbox, distLine, inside, sdPoly } from './poly.ts';
 import { northAt, northIn } from './north/polys.ts';
 import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, NORTH_FIELD, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
@@ -87,7 +88,7 @@ const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
 export function groundY(x: number, z: number): number { ground(x, z, tmp); return tmp.h; }
 export function groundInfo(x: number, z: number): Ground { const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; ground(x, z, g); return g; }
 
-export const PIT = { x: -380, z: 18060 };
+export const PIT = WELL;
 /** 平原和城区以外的地形改动；城区本身由 town.ts 按 regionW、ground 接进底图 */
 export const extra: TerrainPatch[] = [
   // 场地边缘的河：两边的地形按 regionW 过渡，河道在这里接顺。再往外是引擎的河网，走向相同（world/corridor.ts）
@@ -100,9 +101,12 @@ export const extra: TerrainPatch[] = [
   { id: 'scenes:nmetro', siteKey: SITE, bounds: [NMETRO[0] - 52, NMETRO[1] - 52, NMETRO[0] + 52, NMETRO[1] + 52], order: 31, changesAt: [547, 1010], apply(x, z, ch, g) { const d = ch >= 547 && ch < 1010 ? cutDepth(x, z) : 0; if (d > 0) { g.h -= d; g.veg = 0; } } },
   // 曙光城南的隧道坡道
   { id: 'scenes:podao', siteKey: SITE, bounds: [PODAO[0] - 10, PODAO[1] - 106, PODAO[0] + 10, PODAO[1] + 118], order: 31, changesAt: [550], apply(x, z, ch, g) { const d = ch >= 550 ? rampCut(x, z) : 0; if (d > 0) { g.h -= d; g.veg = 0; } } },
-  // 母巢的“井”：第 635 章孢子从这里喷出；第 639 章大嘴缩回地下，留下深坑
-  { id: 'scenes:pit', siteKey: SITE, bounds: [PIT.x - 160, PIT.z - 160, PIT.x + 160, PIT.z + 160], order: 30, changesAt: [639], apply(x, z, ch, g) {
-    const d = Math.hypot(x - PIT.x, z - PIT.z) + noise2(x / 14, z / 14, 44) * 5, R = ch >= 639 ? 44 : 13, D = ch >= 639 ? 170 : 46; if (d < R * 2.4) { g.h += R * .1 * smooth(R * 2.4, R, d) - D * (1 - smooth(R * .55, R, d)); g.surf = d < R ? S.Rock : S.Sand; g.surfW = 1; g.veg = 0; }
+  // 母巢的井口（外形见 shared/maw.ts）：第 635 章以前是一口井；636–638 章巨口顶出来，四周堆着吐出来的土方，还有战斗机翻滚犁出的沟；639 章起巨口缩回，留下深坑
+  { id: 'scenes:pit', siteKey: SITE, bounds: [PIT.x - 160, PIT.z - 160, PIT.x + 160, PIT.z + 160], order: 30, changesAt: [636, 639], apply(x, z, ch, g) {
+    const u = x - PIT.x, v = z - PIT.z, r = Math.hypot(u, v), o = ch >= 639 ? DROP.pit : DROP.well, d = ch >= 639 ? r + noise2(x / 14, z / 14, 44) * 2.5 : r + noise2(x / 5, z / 5, 44) * .8;
+    if (ch >= 636) { const n = noise2(x / 7, z / 7, 46), t = distLine(WRECK.trail, u, v) + 1.4 * n + .5 * noise2(x / 1.9, z / 1.9, 46), k = smooth(124, 70, r) * (.72 + .5 * noise2(x / 13, z / 13, 49)); /* 机身是一路弹跳着过来的：沟时深时浅，越远越浅 */ if (t < 5) { g.h += k * (.3 * smooth(5, 2.6, t) - 1.1 * smooth(2.8, .6, t)); g.veg = 0; } }
+    if (ch >= 636 && ch < 639) { if (r < 66) { const h = heap(u, v), k = Math.max(smooth(66, 48, r), smooth(0, .8, h)); g.h += h - 14 * smooth(15.5, 9.5, r); g.surf = noise2(x / 9, z / 9, 45) > .12 ? S.Gravel : S.Dirt; g.surfW = k; g.veg = 0; } return; }
+    if (d < o.R * 2.4) { g.h += drop(d, o); g.surf = d < o.R ? S.Rock : S.Sand; g.surfW = 1; g.veg = 0; }
   } },
 ];
 

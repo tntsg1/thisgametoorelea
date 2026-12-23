@@ -1,7 +1,7 @@
 // 各避难所共用的数据格式：楼层、烘焙范围、剖切方式、取景和说明。主线程和 Worker 都会用到，只放数据，不放几何。
 import type { Region } from './bake.ts';
 import type { Bench, Dig } from './rock.ts';
-export interface Level { /** 楼层编号，从 1 起 */ k: number; /** 地面相对入口地面的高度 */ y: number; /** 净高 */ h: number; /** 大致半径，取景和标注用 */ r: number; name: string; /** 按钮上的字 */ tag: string; /** 从第几章起开放 */ open: number; /** 开放前和开放后的室内亮度倍数，默认 [0.3, 1] */ on?: [number, number]; /** 墙面下部的漆色和高度 */ dado?: [number, number, number, number]; /** 灯光随章节变化：[从第几章起, 按哪一章的样子烘焙]，从早到晚；不给就只有第 630 章一份 */ lit?: [number, number][]; /** 说明里代替“第几章起可以进入”的话 */ say?: string; /** 只在这些章号之间存在，界面里也只在这段时间列出 */ era?: [number, number]; /** 竖井：内容和灯光每隔多少米重复一次（一层的高度） */ rep?: number; /** 竖井顶上的大面积光源：y 高度，r 半径，ri 环廊边缘的半径（往里走逐渐变暗）；c 是颜色和亮度，不给就是露天，跟随外面的天光和太阳 */ sky?: { y: number; r: number; ri: number; /** 顶上的投光灯，昼夜都亮 */ lamp?: [number, number, number]; c?: [number, number, number] }; /** 地下城市：楼按方格排开，天光按街道的宽深比往下减弱，楼里和窗户的灯按房间各自亮灭（比例用 lamps）。roof 高楼楼顶，drop 矮楼矮多少，pitch 楼距，half 半宽，rc、top 中央圆楼的半径和楼顶，fh 层高 */ city?: { roof: number; drop: number; pitch: number; half: number; rc: number; top: number; fh: number; /** 这一层嵌在楼里：楼内的灯按烘焙来，只有外立面吃天光 */ inner?: boolean }; /** 竖井里还亮着的灯的比例：[从第几章起, 比例] */ lamps?: [number, number][] }
+export interface Level { /** 楼层编号，从 1 起 */ k: number; /** 地面相对入口地面的高度 */ y: number; /** 净高 */ h: number; /** 大致半径，取景和标注用 */ r: number; name: string; /** 按钮上的字 */ tag: string; /** 从第几章起开放 */ open: number; /** 开放前和开放后的室内亮度倍数，默认 [0.3, 1] */ on?: [number, number]; /** 墙面下部的漆色和高度 */ dado?: [number, number, number, number]; /** 灯光随章节变化：[从第几章起, 按哪一章的样子烘焙]，从早到晚；不给就只有第 630 章一份 */ lit?: [number, number][]; /** 说明里代替“第几章起可以进入”的话 */ say?: string; /** 只在这些章号之间存在，界面里也只在这段时间列出 */ era?: [number, number]; /** 竖井：内容和灯光每隔多少米重复一次（一层的高度） */ rep?: number; /** 竖井顶上的大面积光源：y 高度，r 半径，ri 环廊边缘的半径（往里走逐渐变暗）；c 是颜色和亮度，不给就是露天，跟随外面的天光和太阳 */ sky?: { y: number; r: number; ri: number; /** 顶上的投光灯，昼夜都亮 */ lamp?: [number, number, number]; c?: [number, number, number] }; /** 地下城市：楼按方格排开，天光按街道的宽深比往下减弱，楼里和窗户的灯按房间各自亮灭（比例用 lamps）。roof 高楼楼顶，drop 矮楼矮多少，pitch 楼距，half 半宽，rc、top 中央圆楼的半径和楼顶，fh 层高 */ city?: { roof: number; drop: number; pitch: number; half: number; rc: number; top: number; fh: number; /** 这一层嵌在楼里：楼内的灯按烘焙来，只有外立面吃天光 */ inner?: boolean }; /** 竖井里还亮着的灯的比例：[从第几章起, 比例] */ lamps?: [number, number][]; /** 单独看这一层时也从侧面竖着剖，不揭顶 */ side?: boolean }
 /** 这一层在第 ch 章是否存在 */
 export const alive = (l: Level, ch: number) => !l.era || ch >= l.era[0] && ch <= l.era[1];
 /** 这一层要烘焙几份灯光 */
@@ -12,7 +12,8 @@ export interface Frame { x: number; y: number; z: number; d: number; tilt: numbe
 /** 投影用的简单外壳：圆柱 [x, z, 半径] 或长方体 [x0, z0, x1, z1]，lv 是它属于哪一层（0 表示只在全貌里出现） */
 export interface Solid { lv: number; y0: number; y1: number; c?: [number, number, number]; b?: [number, number, number, number] }
 export interface Spec {
-  id: string; /** 坐标表里的编号 */ anchor: string; /** 坐标表里的锚点会随章节挪动时，固定按这一章取：避难所本身不动 */ when?: number; title: string; /** 副标题，如“地下七层” */ sub: string;
+  id: string; /** 坐标表里的编号 */ anchor: string; /** 坐标表里的锚点会随章节挪动时，固定按这一章取：避难所本身不动 */ when?: number; title: string; /** 副标题，如“地下七层” */ sub: string; /** 面板上怎么称呼一层，默认“楼层” */ noun?: string;
+  /** 不在锚点正下方时写明入口的城市坐标；ground 是量入口地面高度的点（入口本身是个坑、高度随章节变时用） */ at?: { x: number; z: number; ground: [number, number] }; /** 菌体的状态随章节变：[枯死的程度, 变成淡红色的比例]。给了它，断面就画成岩层和菌肉 */ bio?(ch: number): [number, number];
   /** 入口相对避难所中心的位置，避难所中心 = 入口 − entry */ entry: [number, number];
   levels: Level[]; regions: Region[]; /** 全貌里各层保留到朝镜头方向多少米；不给就不剖 */ step: number[]; /** 楼板以上（吊顶和层间管廊）按多少米剖，默认跟上一层一样 */ up?: Record<number, number>;
   /** 不参与阶梯剖切、但在全貌里揭掉顶板的分区 */ open: string[]; /** 只在走进去时才画的分区 */ hidden: string[]; /** 只在全貌或室内才画、单层时不画的分区 */ tall: string[]; /** 只在单层显示的分区 */ apron: string[]; /** 从不剖切的分区 */ core: string[];

@@ -28,7 +28,7 @@
  {"type":"interior","text":"校内有一座遗弃的军营，留着幸存者住过的痕迹。","ch":175,"basis":"原文"},
  {"type":"appearance","text":"校内出现过学院的标志。","ch":176,"basis":"原文"},
  {"type":"history","text":"全息录像带在这里找到；原理博士当年也在这里苏醒。","ch":179,"basis":"原文"},
- {"type":"location","text":"离长久农庄多远原文没写，图上放在正北约2.5公里。","ch":175,"basis":"推演"}]},
+ {"type":"location","text":"离长久农庄多远原文没写，图上放在正北约2.7公里。","ch":175,"basis":"推演"}]},
 {"id":"xifan_church","name":"银月教堂（西帆港）","aliases":["银月教派教堂","银月女神教堂"],"kind":"building","parent":"xifan_portdist","region":"r07","first_ch":761,"last_ch":849,"in":[761,821,831,832,833,834,843,844,849],"facts":[
  {"type":"location","text":"在西帆港的港口区。","ch":761,"basis":"原文"},
  {"type":"interior","text":"有阁楼、小隔间和杂物间；杂物间不到15平方米，摆着四张床。","ch":831,"basis":"原文"},
