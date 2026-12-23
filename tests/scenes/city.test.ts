@@ -48,7 +48,7 @@ test('街区互不重叠、面积为正', () => {
 });
 test('菌毯只在市中心一带，坑底没有', () => { assert.equal(hiveAt(0, 3000), 0); assert.equal(hiveAt(-9120, 9920), 0); assert.ok(hiveAt(CENTER[0] - 1800, CENTER[1] - 900) > 0); });
 test('区块三角形不超预算', () => {
-  const cap = [20e3, 160e3, 90e3, 90e3, 60e3, 60e3, 60e3, 60e3], busy: typeof spots = [['巨石城集市', -8064, 9088], ['曙光城中心', 1400, -10275], ['曙光城南', -1152, -9088]]; for (const [n, x, z] of [...spots, ...busy]) for (const lv of busy.some(q => q[0] === n) ? [6, 7] : [2, 4, 5, 6, 7]) { const S = SIZE[lv], r = chunk({ lv, i: Math.floor(x / S), j: Math.floor(z / S), ch: 630 }), t = ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3; assert.ok(t <= cap[lv], `${n} 第 ${lv} 级（细节 ${LOD[lv]}）${t}`); if (r.geo) assert.ok(r.geo.pos.every(Number.isFinite)); }
+  const cap = [20e3, 160e3, 90e3, 90e3, 60e3, 60e3, 60e3, 60e3], busy: typeof spots = [['巨石城集市', -8064, 9088], ['曙光城中心', 1400, -10275], ['曙光城南', -1152, -9088]]; for (const [n, x, z] of [...spots, ...busy]) for (const lv of busy.some(q => q[0] === n) ? [5, 6, 7] : [2, 4, 5, 6, 7]) { const S = SIZE[lv], r = chunk({ lv, i: Math.floor(x / S), j: Math.floor(z / S), ch: 630 }), t = ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3; assert.ok(t <= cap[lv], `${n} 第 ${lv} 级（细节 ${LOD[lv]}）${t}`); if (r.geo) assert.ok(r.geo.pos.every(Number.isFinite)); }
 });
 test('巨石大厦在第 544 章倒塌，区块会重新生成', () => {
   const S = SIZE[5], q = { lv: 5, i: Math.floor(-9120 / S), j: Math.floor(9920 / S) }, a = chunk({ ...q, ch: 543 }), b = chunk({ ...q, ch: 545 }); assert.ok(a.at.includes(544)); assert.ok(a.top > b.top + 100, `${a.top} → ${b.top}`);
