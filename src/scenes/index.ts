@@ -12,7 +12,7 @@ const mod: WorldModule = {
   id: 'scenes',
   init(w) {
     city = new CityStream(w); land = new LandStream(w, city.mat); fx = new Fx(w); const g = (x: number, z: number) => w.groundAt(SITE, x, z);
-    fx.cloud(sporeTree(), CENTER[0], g(CENTER[0], CENTER[1]), CENTER[1], 7600, blend(MAT.graphite, MAT.fleshDark, .45, 1.3), blend(MAT.concrete, MAT.soil, .45, .8), 1, 640); // 第 640 章母巢被消灭，云散去
+    fx.cloud(sporeTree(), CENTER[0], g(CENTER[0], CENTER[1]), CENTER[1], 7600, blend(MAT.graphite, MAT.olive, .5, 1.25), blend(MAT.concrete, MAT.olive, .38, .85), 1, 640); // 灰绿色（629）；第 640 章母巢被消灭，云散去
     fx.plumes(STACKS.filter(q => q[3]).map(([x, z, h], i) => [x, z, h, 130 + i * 47 % 110]).map(([x, z, h, H]) => ({ x, y: g(x, z) + h, z, r: 6, h: H, c: smoke, k: .5 })), -10200, g(-10200, 9400), 9400, 1900);
     fx.plumes([[4, 26], [-24, -2], [26, 4]].map(([x, z], i) => ({ x: 32 + x, y: g(32, 5530) + 152, z: 5530 + z, r: 5, h: 150 + i * 40, c: blend(MAT.graphite, MAT.soil, .2, .9), k: .75 })), 32, g(32, 5530) + 150, 5530, 260, 265, 266); // 第 265 章新时代数据中心 41 层炸开以后的浓烟
     fx.burn(SITES, w.chapter, [smoke, soot]);

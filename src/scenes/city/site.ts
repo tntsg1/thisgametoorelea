@@ -2,7 +2,7 @@
 // 这里的函数在主线程和 Worker 里都会执行，必须是坐标的纯函数：不碰 DOM、不碰 Three.js、不用 Math.random。
 import type { Ground, TerrainPatch } from '../../../contracts/world.ts';
 import { noise2 } from '../../shared/noise.ts';
-import type { Ctx } from './city.ts';
+import type { Bld, Ctx } from './city.ts';
 import type { Fire } from './fx.ts';
 import type { Pic, View } from './paper.ts';
 import type { Place } from './kit.ts';
@@ -57,6 +57,7 @@ export interface Site {
   /** 院子、空地长草的程度 0–1，只改地面颜色，不多种树；不写按 wild。荒了很久、又不想把树加得太密时用 */ turf?(x: number, z: number): number;
   /** 路面标线还剩多少 0–1，不写是 1，也就是只按路面磨损淡化。两百年没人管的城写 .2–.4。有人维护的路（损毁低于 .15，或联盟新修的）不受影响 */ marks?(x: number, z: number): number;
   /** 自动切出来的街道的损毁程度 0–1，默认 .5。低于 .15 的街有人维护：有路灯、没有弃车 */ worn?(x: number, z: number): number;
+  /** 某一章起有一片街区的旧楼变样（清泉市东区第 646 章）：在 b 范围里、到了 from 章，逐栋楼改一遍 */ turn?: { b: Box; from: number; run(q: Bld): void };
   /** 菌毯覆盖程度 0–1，只有清泉市有 */ hive?(x: number, z: number): number;
   /** 每种用地的目标面积（平方米）：[大街区, 街坊] */ sizes?: Partial<Record<Z, [number, number]>>;
   /** 自己盖某些街坊：往 c.out 里加楼（add、fit、lots 等见 city.ts），盖了返回 true；返回 false 就交给通用生成器 */ build?(c: Ctx): boolean;
