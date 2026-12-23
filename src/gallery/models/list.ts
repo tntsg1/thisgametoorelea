@@ -32,6 +32,8 @@ import { hammer } from './hammer.ts';
 import { tianting } from './tianting.ts';
 import { kv1 } from './kv1.ts';
 import { police } from './police.ts';
+import { orders } from './order.ts';
+import { tyrants } from './tyrant.ts';
 import { vm } from './vm.ts';
 import type { Model } from './skin.ts';
 import { tanks } from './tanks.ts';
@@ -75,4 +77,6 @@ export const MODELS: Record<string, Model> = {
   ...vm,
   ...kv1,
   ...police,
+  ...orders,
+  ...tyrants,
 };
