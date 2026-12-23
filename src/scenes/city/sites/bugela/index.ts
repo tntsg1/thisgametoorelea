@@ -122,7 +122,9 @@ function open(): Site {
       const [x, z] = c.bl.c, e = out(x, z), r = c.r; if (areaOf(c.bl.lot) < 90) return false; // 高楼和老居民区按小街坊犬牙交错，不沿大街区的直边分
       const old = c.bl.z === Z.OldRes, core = e + .12 * wn(x, z, 560, 34) + .1 * wn(x, z, 210, 35); if ((old || c.bl.z === Z.Urban) && core < (old ? .52 : .6)) { patchwork(c, 58 + 130 * (1 - smooth(.18, .56, e)) + r() * 30); return true; }
       if (old || c.bl.z === Z.Urban) { const edge = smooth(.84, .98, e + .08 * wn(x, z, 600, 24)); if (r() < .16 * (1 - edge)) { patchwork(c, 62); thin(c); return true; }
-        if (r() < edge) stuff(Object.assign(c, { kept: true, lit: .1 + .35 * r() }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .45 * smooth(.98, 1.14, e), h: () => 5.4 }); else stuff(Object.assign(c, { kept: true, lit: .15 + .4 * r() }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * Math.max(.25, 1.35 - e) }); thin(c); return true; } return false;
+        if (r() < edge) stuff(Object.assign(c, { kept: true, lit: .1 + .35 * r() }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .45 * smooth(.98, 1.14, e), h: () => 5.4 }); else stuff(Object.assign(c, { kept: true, lit: .15 + .4 * r() }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * Math.max(.25, 1.35 - e) }); thin(c); return true; }
+      // 小工厂和仓库：通用厂区里两百多米的工艺塔是巨楼城市的尺度，这里压到三四十米，颜色也旧一些（推测）
+      if (c.bl.z === Z.Industry) { stuff(Object.assign(c, { kept: true, lit: .3 }), 'ind', { t: 0, hw: 2, seed: 1 }); for (const b of c.out) { if (b.m === M.Chimney) b.h *= .55; else if (b.h > 40) { b.h = 24 + b.h * .14; if (b.m === M.Tower) b.m = M.Box; } b.tint = mx(b.tint, mx(MC.rust, MC.graphite, .5), .12 + .3 * hash3(b.seed, 3, 5)); } thin(c); return true; } return false;
     },
     places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south),
       // 街面陈设：不占地，只登记构件。南区打仗和重建期间没有摊子
