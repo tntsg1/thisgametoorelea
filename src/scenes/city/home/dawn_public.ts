@@ -23,7 +23,8 @@ const NEW = { wear: .05, green: 0, soot: .02 };
 /** 各处占的地 [x0, z0, x1, z1]、哪一章起 */
 export const PUBLIC: { id: string; from: number; r: R4 }[] = [
   { id: 'court', from: 600, r: [-74, -8877, 40, -8783] }, { id: 'tv', from: 550, r: [272, -8798, 452, -8662] }, { id: 'museum', from: 532, r: [272, -8576, 452, -8424] }, { id: 'zoo', from: 532, r: [1004, -8726, 1262, -8486] },
-  { id: 'bio', from: 560, r: [846, -8866, 966, -8738] }, { id: 'social', from: 700, r: [566, -8504, 676, -8411] }, { id: 'home', from: 212, r: [-446, -10248, -314, -10112] } ];
+  { id: 'bio', from: 560, r: [846, -8866, 966, -8738] }, { id: 'social', from: 700, r: [566, -8504, 676, -8411] }, { id: 'home', from: 212, r: [-446, -10248, -314, -10112] },
+  { id: 'range', from: 382, r: [-334, -11966, -146, -11796] }, { id: 'merc', from: 401, r: [108, -8104, 196, -8030] }, { id: 'pact', from: 726, r: [508, -8350, 700, -8206] } ];
 export const publicLots = (ch: number): R4[] => PUBLIC.filter(q => ch >= q.from).map(q => q.r);
 const inside = ([x, z]: P, [x0, z0, x1, z1]: R4, g = 0) => x > x0 - g && x < x1 + g && z > z0 - g && z < z1 + g;
 const rect = ([x0, z0, x1, z1]: R4, g = 0): P[] => [[x0 - g, z0 - g], [x1 + g, z0 - g], [x1 + g, z1 + g], [x0 - g, z1 + g]];
