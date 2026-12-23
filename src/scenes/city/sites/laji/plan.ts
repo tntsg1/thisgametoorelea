@@ -81,7 +81,10 @@ export const drawn = (): Line[] => LINES.map(l => { if (l.closed || l.id.startsW
 export const slices = (): Line[] => {
   const of = (id: string) => LINES.find(l => l.id === id)!, out = (a: P, b: P, d: number): P => { const k = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + (a[0] - b[0]) / k * d, a[1] + (a[1] - b[1]) / k * d]; }, ends = (p: P[], d: number, e: number): P[] => [out(p[0], p[1], d), ...p, out(p[p.length - 1], p[p.length - 2], e)];
   const main = (id: string, a: string, b: string): Line => ({ ...of(a), id, raw: true, pts: ends([...of(a).pts, [0, 0], ...of(b).pts], 3600, 3600) });
-  return [main('ns', 'beidalu', 'nandalu'), main('we', 'xidalu', 'dongdalu'), of('qianggen'), of('neihuan'), of('huancheng'), ...LINES.slice(6).filter(l => !l.id.startsWith('d_') && l.id !== 'qianggen').map(l => { const p = l.pts, far = (q: P) => wallAt(q[0], q[1]) > -330 ? 1900 : 150; return { ...l, raw: true, pts: ends(p, far(p[0]), far(p[p.length - 1])) }; })];
+  // 路口正好落在两条线共用的点上时，舍入误差会漏掉交点，整片就切不开：后切的线去掉和前面重合的点。环路拆成四段弧，每段两头各多伸一点，跨过大路
+  const seen: P[] = [], apart = (l: Line): Line => { const pts = l.pts.filter(p => !seen.some(q => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < 4)); seen.push(...l.pts); return { ...l, pts }; };
+  const arcs = (l: Line): Line[] => { const p = apart(l).pts, n = p.length, at = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([u, v]) => p.reduce((k, q, i) => { const c = (a: P) => (a[0] * u + a[1] * v) / Math.sqrt(a[0] * a[0] + a[1] * a[1]); return c(q) > c(p[k]) ? i : k; }, 0)), cw = (at[1] - at[0] + n) % n < n / 2; return at.map((a, k) => { const b = at[(k + 1) % 4], m = cw ? (b - a + n) % n : (a - b + n) % n, e = Math.min(3, m >> 1), pts: P[] = []; for (let i = -e; i <= m + e; i++) pts.push(p[((cw ? a + i : a - i) % n + n) % n]); return { ...l, id: l.id + k, closed: false, raw: true, pts }; }); };
+  return [apart(main('ns', 'beidalu', 'nandalu')), apart(main('we', 'xidalu', 'dongdalu')), of('qianggen'), ...arcs(of('neihuan')), ...arcs(of('huancheng')), ...LINES.slice(6).filter(l => !l.id.startsWith('d_') && l.id !== 'qianggen').map(l => { const p = l.pts, far = (q: P) => wallAt(q[0], q[1]) > -330 ? 1900 : 150, q = apart(l).pts; return { ...l, raw: true, pts: [out(p[0], p[1], far(p[0])), ...q, out(p[p.length - 1], p[p.length - 2], far(p[p.length - 1]))] }; })];
 };
 
 // ───────── 手工场地 ─────────

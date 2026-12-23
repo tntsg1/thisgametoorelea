@@ -93,8 +93,10 @@ export const wn = (x: number, z: number, s: number, k: number) => { const a = (x
 export function relief(o: { x0: number; z0: number; step: number; nx: number; data: string }) {
   const s = atob(o.data), n = s.length >> 1, H = new Float32Array(n), nx = o.nx, nz = n / nx; for (let i = 0; i < n; i++) H[i] = (s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8) << 16 >> 18; // 单位四分之一米，高 14 位是整米
   for (let i = 0; i < n; i++) H[i] += (s.charCodeAt(i * 2) & 3) / 4;
-  const at = (i: number, j: number) => H[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))], c = (a: number, b: number, d: number, e: number, t: number) => b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
-  return (x: number, z: number): number => { const u = Math.max(0, Math.min(nx - 1, (x - o.x0) / o.step)), v = Math.max(0, Math.min(nz - 1, (z - o.z0) / o.step)), i = Math.floor(u), j = Math.floor(v), r = (k: number) => c(at(i - 1, j + k), at(i, j + k), at(i + 1, j + k), at(i + 2, j + k), u - i); return c(r(-1), r(0), r(1), r(2), v - j); };
+  const c = (a: number, b: number, d: number, e: number, t: number) => b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
+  // 每个点都要算，不在里面建函数和数组：原来一座城一次加载要多分配一吉多的临时内存
+  return (x: number, z: number): number => { const u = Math.max(0, Math.min(nx - 1, (x - o.x0) / o.step)), v = Math.max(0, Math.min(nz - 1, (z - o.z0) / o.step)), i = Math.floor(u), j = Math.floor(v), t = u - i, i0 = i > 0 ? i - 1 : 0, i2 = i < nx - 1 ? i + 1 : nx - 1, i3 = i < nx - 2 ? i + 2 : nx - 1, a = (j > 0 ? j - 1 : 0) * nx, b = j * nx, d = (j < nz - 1 ? j + 1 : nz - 1) * nx, e = (j < nz - 2 ? j + 2 : nz - 1) * nx;
+    return c(c(H[a + i0], H[a + i], H[a + i2], H[a + i3], t), c(H[b + i0], H[b + i], H[b + i2], H[b + i3], t), c(H[d + i0], H[d + i], H[d + i2], H[d + i3], t), c(H[e + i0], H[e + i], H[e + i2], H[e + i3], t), v - j); };
 }
 /** 由一组多边形做出 Site.place */
 export function within(list: [string, P[]][]) {
