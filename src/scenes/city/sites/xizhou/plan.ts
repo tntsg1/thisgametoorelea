@@ -49,7 +49,7 @@ export const AIRBASE: P[] = [[1750, -9160], [4850, -9130], [4980, -8500], [4700,
 export const PORT: P = [800, -9487];
 /** 青石县：没有高楼，花园排屋和别墅；东西两侧是山，北边一条公路（303–309） */
 export const QINGSHI: P[] = [[-1150, 22400], [-300, 22150], [700, 22250], [1300, 22900], [1420, 23700], [1150, 24600], [400, 25050], [-600, 25000], [-1300, 24400], [-1500, 23500]];
-/** TS 市（天水市）：沿一条缓坡谷地从支流南岸向南拉长，北坡工业区在南郊的公路边上（217、343、356；形状是推测） */
+/** 天水市：沿一条缓坡谷地从支流南岸向南拉长，北坡工业区在南郊的公路边上（217、343、356；形状是推测） */
 export const TS: P[] = [[15250, -8700], [16100, -9250], [17400, -9330], [18450, -8950], [18950, -8050], [18800, -7050], [18420, -6250], [18330, -5300], [18150, -4350], [17750, -3750], [17150, -3780], [16780, -4650], [16420, -5600], [15950, -6250], [15300, -6500], [15080, -7600]], TSC: P = [16985, -7265], BEIPO: P = [17612, -1629];
 export const SNAKE: P = [16000, -7350], XIONGYA: P = [196, 9000], SONGLIN = { n: [196, 13000] as P, v: [196, 14000] as P, s: [196, 15000] as P };
 /** 旧城里的小山，长满树：x, z, 高, 长半轴, 短半轴, 朝向 */
@@ -79,7 +79,7 @@ export const CITY_LINES: Line[] = [
   L('cn', [[-4680, -1900], [-2900, -1500], [-1450, -1150], [90, -1100], [1880, -1200], [3640, -1000], [5000, -1300]], 7, RoadCls.St, { ruin: .5 }),
   L('cs', [[-4600, 900], [-2620, 1000], [-1330, 900], [70, 900], [1880, 1050], [3400, 1200], [4870, 1500], [6100, 1900], [7850, 1900]], 7, RoadCls.St, { ruin: .5 }),
 ];
-/** TS 市的大街，也用来切街坊 */
+/** 天水市的大街，也用来切街坊 */
 export const TS_LINES: Line[] = [
   L('tsN', [[17030, -9560], [17060, -9000], [16960, -8200], [16985, -7265], [17140, -6250], [17400, -5250], [17430, -4300], [17380, -3700]], 10, RoadCls.Art, { ruin: .55 }),
   L('tsE', [[15560, -6900], [16250, -6930], [16985, -7265], [17900, -7420], [18760, -7300]], 9, RoadCls.Art, { ruin: .55 }),
@@ -150,7 +150,7 @@ export const TSSQ: P[] = rect(17112, -7128, 88, 92, -.08);
 export interface Lot { id: string; p: P[]; b: Box; from?: number }
 const lot = (id: string, p: P[], from?: number): Lot => ({ id, p, b: bbox(p), from });
 export const LOTS: Lot[] = [lot('univ', UNIV), lot('well', rect(-4000, -500, 214, 206, GRID)), lot('square', rect(-3979, 1504, 190, 260, GRID)), lot('villa', rect(-5300, 850, 330, 260, GRID)), lot('tv', rect(0, 3010, 130, 110, .08)), lot('metro', rect(4000, 1000, 95, 75, .2)), lot('v101', rect(5000, 120, 60, 60)), lot('hosp', rect(-3400, -620, 150, 130, GRID)), lot('hq', rect(-4036, -770, 84, 66, .12)),
-  lot('dawn', DAWN2), lot('industry', INDUSTRY), lot('industry2', INDUSTRY2), lot('airbase', AIRBASE), lot('port', rect(PORT[0], PORT[1] + 10, 230, 130)), lot('dam', [[-7850, -3280], [-8250, -3080], [-9430, -4130], [-9330, -4880], [-8700, -4900], [-7560, -3860]]), lot('xiongya', rect(196, 9150, 420, 260)), lot('snake', rect(16000, -7360, 380, 300)), /** TS 市中心的长途车站和站前广场 */ lot('ts', TSSQ), /** 北坡工业区：黑蛇部的兵工厂 */ lot('beipo', rect(BEIPO[0], BEIPO[1], 118, 142)), lot('songlinN', rect(150, 12960, 1450, 420)), lot('songlinS', rect(300, 15050, 1150, 460)), lot('qsmall', rect(-820, 23640, 95, 85, .1)), lot('qsprint', rect(980, 24300, 130, 90, .3)), lot('qsmine', rect(-2150, 23080, 330, 260, -.3)), lot('qscamp', rect(250, 25550, 420, 260)),
+  lot('dawn', DAWN2), lot('industry', INDUSTRY), lot('industry2', INDUSTRY2), lot('airbase', AIRBASE), lot('port', rect(PORT[0], PORT[1] + 10, 230, 130)), lot('dam', [[-7850, -3280], [-8250, -3080], [-9430, -4130], [-9330, -4880], [-8700, -4900], [-7560, -3860]]), lot('xiongya', rect(196, 9150, 420, 260)), lot('snake', rect(16000, -7360, 380, 300)), /** 天水市中心的长途车站和站前广场 */ lot('ts', TSSQ), /** 北坡工业区：黑蛇部的兵工厂 */ lot('beipo', rect(BEIPO[0], BEIPO[1], 118, 142)), lot('songlinN', rect(150, 12960, 1450, 420)), lot('songlinS', rect(300, 15050, 1150, 460)), lot('qsmall', rect(-820, 23640, 95, 85, .1)), lot('qsprint', rect(980, 24300, 130, 90, .3)), lot('qsmine', rect(-2150, 23080, 330, 260, -.3)), lot('qscamp', rect(250, 25550, 420, 260)),
   /** 青石磁悬浮车站：县城东边，挨着老高速路（位置是推测） */ lot('maglev', rect(1500, 23640, 172, 52, 1.5)), /** 青石地质研究所：地质公园边上 */ lot('geology', rect(-1600, 22985, 108, 84, .04)),
   /** 好天气合作社：旧城东南坡脚的村子（321，位置是推测） */ lot('haotian', HAOTIAN.map(([s, t]) => [7500 + s * .995 - t * .0998, 4455 + s * .0998 + t * .995] as P)),
   ...Object.entries(TOWN).map(([k, v]) => lot(k, wide(v.curb as P[], .8)))];
@@ -164,7 +164,7 @@ export const onDeck = (x: number, z: number, ux: number, uz: number, a: number, 
 export const lotAt = (x: number, z: number, m = 0): Lot | undefined => { for (const q of LOTS) if (x > q.b.x0 - m && x < q.b.x1 + m && z > q.b.z0 - m && z < q.b.z1 + m && (inside(q.p, x, z) || m > 0 && sdPoly(q.p, x, z) < m)) return q; return undefined; };
 /** 青石县：山间小县，花园排屋和别墅，没有高楼（303–309） */
 const qsD = (x: number, z: number) => Math.abs(x) > 2600 || z < 21000 || z > 26500 ? 1e4 : sdPoly(QINGSHI, x, z) + 90 * wn(x, z, 420, 67);
-/** TS 市：到城边的距离，城内为负。城边参差 */
+/** 天水市：到城边的距离，城内为负。城边参差 */
 export const tsD = (x: number, z: number) => x < 14300 || x > 19800 || z < -10200 || z > -2900 ? 1e4 : sdPoly(TS, x, z) + 150 * wn(x, z, 460, 201) + 60 * wn(x, z, 170, 202);
 /** 建筑密度 0–1：旧城中心和东区略密，边缘和山脚疏，处处留着树（265、618） */
 export const dense = (x: number, z: number) => { if (z > 21000) return 1 - smooth(-60, 160, qsD(x, z)); if (x > 14000 && z < -2900) { const d = tsD(x, z); return Math.max(0, Math.min(1, (.98 - Math.hypot(x - TSC[0], (z - TSC[1]) * .6) / 4200 + .2 * wn(x, z, 700, 203)) * (1 - smooth(-500, 220, d)))); } const d = cityD(x, z); if (d > 700) return 0; const c = Math.max(1 - Math.hypot(x, z) / 2600, .92 - Math.hypot(x - 6100, z - 1000) / 3000, inSixin(x, z) ? .55 : 0, .34); return Math.max(0, Math.min(1, (c + .22 * wn(x, z, 900, 61)) * (1 - smooth(-900, 500, d)) * (1 - smooth(.16, .42, wooded(x, z))))); };
