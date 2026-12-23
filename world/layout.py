@@ -70,5 +70,5 @@ if __name__ == '__main__':
         i, dx, dy = near.get(k, (v['origin'], 0, 0)); q = (round(POS[i][0] + dx, 4), round(POS[i][1] + dy, 4))
         if dist(q, tuple(v['lonLat'])) > 6: ov[k] = q
     json.dump(dict(sites=ov, places={p[0]: [p[2], p[3]] for p in P if p[0] not in reg['anchors']}), open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sites.json'), 'w', encoding='utf8'), indent=1); print('平移的坐标系', len(ov), list(ov))
-    out = dict(version=1, status='draft', terrain='real', isles=ISLES, rivers=RIVERS, provinces=PROVINCES, checks=rows, places=[dict(id=p[0], name=p[1], lon=p[2], lat=p[3], rank=p[4]) for p in P])
+    out = dict(version=1, status='final', terrain='real', isles=ISLES, rivers=RIVERS, provinces=PROVINCES, checks=rows, places=[dict(id=p[0], name=p[1], lon=p[2], lat=p[3], rank=p[4]) for p in P])
     json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'layout.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
