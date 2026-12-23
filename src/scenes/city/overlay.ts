@@ -63,7 +63,8 @@ const roadOn = (s: Street, ch: number) => (s.from === undefined || ch >= s.from)
 export function roads(g: Ctx, S: Street[], v: View) {
   const px = v.pxPerM, min = .9 / px; g.lineJoin = 'round'; g.lineCap = 'butt'; const by = new Map<string, Street[]>();
   for (const s of S) if (roadOn(s, v.chapter) && (px > .045 || s.hw > 5 || s.cls === RoadCls.New)) { const k = s.cls + '_' + Math.round(s.hw * 2); let q = by.get(k); if (!q) by.set(k, q = []); q.push(s); }
-  const order = [RoadCls.Dirt, RoadCls.Lane, RoadCls.St, RoadCls.Hwy, RoadCls.Art, RoadCls.Exp, RoadCls.New, RoadCls.Rail], ks = [...by.entries()].sort((a, b) => order.indexOf(a[1][0].cls) - order.indexOf(b[1][0].cls));
+  // 同一类里窄的先画，宽的压在上面：相邻两张贴图各自取街，次序也必须一样
+  const order = [RoadCls.Dirt, RoadCls.Lane, RoadCls.St, RoadCls.Hwy, RoadCls.Art, RoadCls.Exp, RoadCls.New, RoadCls.Rail], ks = [...by.entries()].sort((a, b) => order.indexOf(a[1][0].cls) - order.indexOf(b[1][0].cls) || a[1][0].hw - b[1][0].hw);
   for (const [, q] of ks) { const s = q[0], ps = q.map(e => e.p), c = ROAD[s.cls], w = Math.max(s.hw * 2, s.cls === RoadCls.Dirt ? min * .7 : min), exp = s.cls === RoadCls.Exp;
     if (px > .2 && s.cls !== RoadCls.Dirt && s.cls !== RoadCls.Rail) strokes(g, ps, w + 1.2, css([c[0] * .7, c[1] * .7, c[2] * .68], .8)); strokes(g, ps, w, css(exp && px > .02 ? blend(MC.asphalt, MC.ceramic, .15, .94) : c, s.cls === RoadCls.Dirt ? .85 : 1)); }
   if (px > .12) for (const [, q] of ks) { const s = q[0], ps = q.map(e => e.p); if (s.cls === RoadCls.Dirt) { if (px > .5) for (const d of [-.85, .85]) strokes(g, q.map(e => offsetLine(e.p, d)), .55, css(blend(MC.soil, MC.olive, .1, 1.02), .6)); continue; }
@@ -79,17 +80,17 @@ function rows(g: Ctx, { p, rows: q }: Area, v: View) {
   const S = s * k; g.beginPath(); for (let t = (Math.ceil(t0 / S - .5) + .5) * S; t < t1; t += S) { g.moveTo(o[0] + u[0] * s0 - u[1] * t, o[1] + u[1] * s0 + u[0] * t); g.lineTo(o[0] + u[0] * s1 - u[1] * t, o[1] + u[1] * s1 + u[0] * t); } g.lineWidth = S * .42; g.strokeStyle = css(c, k > 1 ? .5 / k ** .5 : .72); g.stroke();
 }
 /** 手工场地：地面色块 → 道路 → 屋顶 */
-function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter); for (const a of e.areas) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } roads(g, e.streets, v); if (v.pxPerM >= .015) roofs(g, B, [e.recs], v); }
+function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter); for (const a of e.areas) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } roads(g, e.near({ x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, 3 + 1 / v.pxPerM), v); if (v.pxPerM >= .015) roofs(g, B, [e.recs], v); }
 
 /** 每个场地一层贴图，只在镜头附近的地块上画 */
 export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingquan' ? 'scenes:city' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 20, changesAt: d.changesAt,
   draw(g: Ctx, v: View) {
     sweep(); const T = town(d.id), s = T.s, px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, B = new Batch(), cs = T.cellsIn(vb); s.under?.(g, v);
     if (px < .0075) { for (const c of cs) { if (isBuilt(c.z)) { const e = rim(T, c.c); B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - e ** 1.3); } else if (c.z === Z.Field) { const k = s.farm(c.c[0], c.c[1], v.chapter); if (k === 'crop') B.poly(c.poly.p, CROP[c.i % 4], .8); else if (k === 'idle') B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } } B.flush(g); s.water?.(g, v); roads(g, T.mainRoads(vb), v); for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v); return; }
-    const hold = cs.length <= 60, st: Street[] = []; // 大地块要扫过几百格，逐格画、画完就丢
+    const st: Street[] = [];
     // 街坊之间露出来的就是街道，先铺一层路面色；野地留空，交给引擎的地表
     if (px >= .02) { for (const c of cs) if (isBuilt(c.z)) { const e = rim(T, c.c); B.poly(c.poly.p, mix3(ROAD[RoadCls.St], GREEN, .2 + .5 * e), .9 * (1 - e)); } B.flush(g); }
-    for (const c of cs) { const q = T.net(c, hold); for (const b of q.blocks) if (hitBox(b.b, vb)) ground(T, g, B, b, px, v.chapter); if (px > .02) for (const e of q.streets(vb, 3 + 1 / px)) st.push(e); } B.flush(g); s.water?.(g, v); roads(g, [...st, ...T.mainRoads(vb)], v);
+    for (const c of cs) { const q = T.net(c); for (const b of q.blocks(vb)) ground(T, g, B, b, px, v.chapter); if (px > .02) for (const e of q.streets(vb, 3 + 1 / px)) st.push(e); } B.flush(g); s.water?.(g, v); roads(g, [...st, ...T.mainRoads(vb)], v);
     if (px > .07) { for (const c of cs) for (const b of T.blocks(c, vb)) if (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park) patches2(B, b, v); B.flush(g); } s.over?.(g, v);
     if (px >= .03) roofs(g, B, cs.map(c => T.records(c)), v);
     for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v);

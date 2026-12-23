@@ -2,6 +2,7 @@
 import { C as MC, mx as blend } from './pal.ts';
 import { mix, noise2, rng } from '../../shared/noise.ts';
 import { M, PAL, Use, add, fit, industryBlock, jit, lots, pick, type Bld, type Block, type Ctx, type RGB, type Street } from './city.ts';
+import { retire, revive, type Kept } from './mem.ts';
 import type { Mesh } from './mesh.ts';
 import { areaOf, bbox, centroid, inset, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Net, Recs } from './recs.ts';
@@ -11,14 +12,19 @@ import type { Layer, StyName } from './styles.ts';
 export interface Area { p: P[]; c: RGB; a?: number; /** 田垄：方向、垄距、垄沟颜色、起算点 */ rows?: { u: P; s: number; c: RGB; o: P } }
 /** 专门构件。r 为水平半径，min/max 为出现的 LOD 范围（0 远 … 3 近） */
 export interface Item { x: number; z: number; r: number; min: number; max?: number; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void }
-export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[] }
+export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[]; /** 排完一大片以后调一次：把 blds 里的楼压成紧凑记录、清空 blds，次序不变。上万栋楼都写成对象攒到最后会一下占掉十几兆 */ pack(): void; /** 已经压好的 */ packed: Recs }
 /** 建好以后的场地。楼只留紧凑记录，blds 每次现解 */
-export interface Built extends Readonly<Era> { recs: Recs }
+export interface Built extends Readonly<Omit<Era, 'pack' | 'packed'>> { recs: Recs; /** 只还原碰得到范围的街，逐块、逐张贴图取用时用它；streets 会把整个场地的街全部还原一遍 */ near(v: Box, m?: number): Street[] }
 export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Built; blds(ch: number): Bld[] }
 
 export const DIRT: RGB = blend(MC.sand, MC.asphalt, .3, .69), YARD: RGB = blend(MC.graphite, MC.sand, .5, 1.11), CONC: RGB = blend(MC.concrete, MC.alloy, 0, 1.01), GRASS: RGB = blend(MC.olive, MC.straw, .15, .98), PLOT: RGB = blend(MC.asphalt, MC.soil, .5, .95);
 export function place(id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void): Place {
-  const memo = new Map<number, Built>(), era = (ch: number) => { const k = changesAt.filter(c => ch >= c).length; let e = memo.get(k); if (!e) { const q: Era = { blds: [], streets: [], areas: [], items: [] }; make(k ? changesAt[k - 1] : 0, q); const recs = new Recs(q.blds), net = new Net([], q.streets); memo.set(k, e = { recs, get blds() { return recs.all(); }, get streets() { return [...net.streets()]; }, areas: q.areas, items: q.items }); q.blds = []; q.streets = []; /* 构件的闭包会拖住整个 q */ } return e; }; const b = bbox(poly); return { id, b, changesAt, era, blds: ch => era(ch).blds };
+  const memo = new Map<number, { e: Built } & Kept>(), b = bbox(poly); let cur = -1;
+  const make1 = (n: number): Built => {
+    const packed = new Recs([], 64), q: Era = { blds: [], streets: [], areas: [], items: [], packed, pack() { for (const b of q.blds) packed.push(b); q.blds.length = 0; /* 调用处可能把 blds 解构出去接着 push，只能原地清空 */ } }; make(n ? changesAt[n - 1] : 0, q); q.pack(); const recs = packed.copy(), net = new Net([], q.streets); packed.free(); q.streets = []; // 构件的闭包会拖住整个 q
+    const e: Built = { recs, get blds() { return recs.all(); }, get streets() { return [...net.streets()]; }, near: (v, m = 0) => [...net.streets(v, m)], areas: q.areas, items: q.items }; memo.set(n, { e, at: 0, drop() { memo.delete(n); recs.free(); net.free(); } }); return e;
+  }, era = (ch: number): Built => { const n = changesAt.filter(c => ch >= c).length, had = memo.get(n); if (n !== cur) { const old = memo.get(cur); if (old) retire(old); if (had) revive(had); cur = n; } return had?.e ?? make1(n); };
+  return { id, b, changesAt, era, blds: ch => era(ch).blds };
 }
 export type Kind = 'dense' | 'panel' | 'shack' | 'ind' | 'town' | 'house' | 'villa' | 'core' | 'plant' | 'open';
 export interface Opt { t: number; hw: number; seed: number; cls?: RoadCls; lit?: number; h?: (x: number, z: number, r: () => number) => number; dens?: number; walk?: number; keepOut?: (x: number, z: number) => boolean; rot?: boolean }

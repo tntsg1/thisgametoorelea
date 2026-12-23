@@ -8,10 +8,11 @@ import { bagAt, booth, container, crate, face, glow, jig, laundry, log, oil, Pen
 import { C as MC, mx } from './pal.ts';
 import type { Mesh } from './mesh.ts';
 import { hash3, noise2 } from '../../shared/noise.ts';
+import { blank } from './recs.ts';
 import { RoadCls } from './site.ts';
 import { tree } from './roads.ts';
 
-const CELL = 64, key = (x: number, z: number) => (Math.floor(x / CELL) + 32768) * 65536 + Math.floor(z / CELL) + 32768;
+/** 占地索引的格子、登记构件的格子（与街道级区块同边长） */ const CELL = 64, SPAN = 256;
 const CLOTH: RGB[] = [mx(MC.rust, MC.ceramic, .25), mx(MC.vaultBlue, MC.ceramic, .35), mx(MC.canvas, MC.ceramic, .3), mx(MC.olive, MC.canvas, .4), mx(MC.hazard, MC.canvas, .6), mx(MC.sand, MC.ceramic, .5)];
 const GOODS: RGB[] = [mx(MC.rust, MC.hazard, .35), mx(MC.olive, MC.straw, .3), mx(MC.straw, MC.ceramic, .2), mx(MC.rust, MC.ceramic, .5), mx(MC.soil, MC.canvas, .4), mx(MC.olive, MC.canvas, .2, .8)];
 
@@ -68,20 +69,26 @@ function cistern(p: Pen, seed: number) { const m = p.f(); m.mat('metal', 'rust',
 
 /** 把占地抄下来，按格登记构件。必须在这一章的楼和路都排完以后调用 */
 export function life(e: Era, o: Life): void {
-  const B = new Float32Array(e.blds.length * 9), bAt = new Map<number, number[]>(), sAt = new Map<number, number[]>(), seg: number[] = [], add = (m: Map<number, number[]>, k: number, v: number) => { const q = m.get(k); if (q) q.push(v); else m.set(k, [v]); };
-  const over = (x0: number, z0: number, x1: number, z1: number, f: (k: number) => void) => { for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) f((i + 32768) * 65536 + j + 32768); };
-  e.blds.forEach((b, i) => { B.set([b.x, b.z, b.ux, b.uz, b.a, b.b, b.h, b.lit, b.m === M.House ? 1 : b.sty === 'shack' ? 2 : b.m === M.Shed ? 3 : 0], i * 9); const R = Math.hypot(b.a, b.b) + 3; over(b.x - R, b.z - R, b.x + R, b.z + R, k => add(bAt, k, i)); });
-  for (const s of e.streets) { let L = 0; for (let i = 0; i < s.p.length - 1; i++) { const a = s.p[i], b = s.p[i + 1], n = seg.length / 8, l = Math.hypot(b[0] - a[0], b[1] - a[1]), R = s.hw + 4; if (l < .01) continue; seg.push(a[0], a[1], b[0], b[1], s.hw, s.cls, L, s.seed); L += l; over(Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, k => add(sAt, k, n)); } }
-  const S = new Float32Array(seg), cells = new Set([...bAt.keys(), ...sAt.keys()]), none: number[] = [];
-  const hitB = (x: number, z: number, r: number) => { for (const i of bAt.get(key(x, z)) ?? none) { const k = i * 9, dx = x - B[k], dz = z - B[k + 1]; if (Math.abs(dx * B[k + 2] + dz * B[k + 3]) < B[k + 4] + r && Math.abs(-dx * B[k + 3] + dz * B[k + 2]) < B[k + 5] + r) return true; } return false; };
-  const hitS = (x: number, z: number, r: number) => { for (const i of sAt.get(key(x, z)) ?? none) { const k = i * 8, dx = S[k + 2] - S[k], dz = S[k + 3] - S[k + 1], t = clamp(((x - S[k]) * dx + (z - S[k + 1]) * dz) / (dx * dx + dz * dz)); if (Math.hypot(x - S[k] - dx * t, z - S[k + 1] - dz * t) < S[k + 4] + r) return true; } return false; };
+  const B = new Float32Array((e.packed.n + e.blds.length) * 9), seg: number[] = [], bt: [number, number][] = [], st: [number, number][] = []; let i0 = 1e9, j0 = 1e9, i1 = -1e9, j1 = -1e9; const c = (v: number) => Math.floor(v / CELL);
+  const over = (q: [number, number][], n: number, x0: number, z0: number, x1: number, z1: number) => { for (let i = c(x0); i <= c(x1); i++) for (let j = c(z0); j <= c(z1); j++) { if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j; q.push([i * 65536 + j + 32768, n]); } };
+  e.pack(); const Q = e.packed, one = blank(); for (let i = 0; i < Q.n; i++) { const b = Q.read(i, one); B.set([b.x, b.z, b.ux, b.uz, b.a, b.b, b.h, b.lit, b.m === M.House ? 1 : b.sty === 'shack' ? 2 : b.m === M.Shed ? 3 : 0], i * 9); const R = Math.hypot(b.a, b.b) + 3; over(bt, i, b.x - R, b.z - R, b.x + R, b.z + R); }
+  for (const s of e.streets) { let L = 0; for (let i = 0; i < s.p.length - 1; i++) { const a = s.p[i], b = s.p[i + 1], n = seg.length / 8, l = Math.hypot(b[0] - a[0], b[1] - a[1]), R = s.hw + 4; if (l < .01) continue; seg.push(a[0], a[1], b[0], b[1], s.hw, s.cls, L, s.seed); L += l; over(st, n, Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R); } }
+  // 每格碰得到的楼和路段：前缀和加一条编号表，全是紧凑数组
+  const S = new Float32Array(seg), W = i1 - i0 + 1, H = j1 - j0 + 1, none = new Uint16Array(0), index = (q: [number, number][]) => { const at = new Uint32Array(W * H + 1), cell = (k: number) => (Math.floor(k / 65536) - i0) * H + (k & 65535) - 32768 - j0; for (const [k] of q) at[cell(k) + 1]++; for (let i = 0; i < W * H; i++) at[i + 1] += at[i]; const li = new Uint16Array(q.length), n = at.slice(); for (const [k, v] of q) li[n[cell(k)]++] = v; return (i: number, j: number) => i < i0 || i > i1 || j < j0 || j > j1 ? none : li.subarray(at[(i - i0) * H + j - j0], at[(i - i0) * H + j - j0 + 1]); }; if (e.packed.n > 65535 || S.length > 524280) throw new Error('这处场地的楼或路段超过 65535，索引要换成 32 位');
+  const bAt = index(bt), sAt = index(st); bt.length = st.length = seg.length = 0;
+  const hitB = (x: number, z: number, r: number) => { for (const i of bAt(c(x), c(z))) { const k = i * 9, dx = x - B[k], dz = z - B[k + 1]; if (Math.abs(dx * B[k + 2] + dz * B[k + 3]) < B[k + 4] + r && Math.abs(-dx * B[k + 3] + dz * B[k + 2]) < B[k + 5] + r) return true; } return false; };
+  const hitS = (x: number, z: number, r: number) => { for (const i of sAt(c(x), c(z))) { const k = i * 8, dx = S[k + 2] - S[k], dz = S[k + 3] - S[k + 1], t = clamp(((x - S[k]) * dx + (z - S[k + 1]) * dz) / (dx * dx + dz * dz)); if (Math.hypot(x - S[k] - dx * t, z - S[k + 1] - dz * t) < S[k + 4] + r) return true; } return false; };
   const { keep, cars = .5, yards = 1, trees = .3 } = o;
-  for (const id of cells) {
-    const ci = Math.floor(id / 65536) - 32768, cj = id % 65536 - 32768, x0 = ci * CELL, z0 = cj * CELL, here = (x: number, z: number) => x >= x0 && x < x0 + CELL && z >= z0 && z < z0 + CELL; if (o.busy(x0 + 32, z0 + 32) <= 0 && o.busy(x0, z0) <= 0 && o.busy(x0 + 64, z0 + 64) <= 0) continue;
-    e.items.push({ x: x0 + 32, z: z0 + 32, r: 48, min: 2, build(m: Mesh, _y: number, lod: number, gy: GY, lf?: Mesh) {
+  const K = SPAN / CELL, calm = (x: number, z: number) => o.busy(x + 32, z + 32) <= 0 && o.busy(x, z) <= 0 && o.busy(x + 64, z + 64) <= 0;
+  for (let I = Math.floor(i0 / K); I <= Math.floor(i1 / K); I++) for (let J = Math.floor(j0 / K); J <= Math.floor(j1 / K); J++) {
+    const each = (f: (i: number, j: number) => void) => { for (let i = I * K; i < I * K + K; i++) for (let j = J * K; j < J * K + K; j++) if ((bAt(i, j).length || sAt(i, j).length) && !calm(i * CELL, j * CELL)) f(i, j); }; let any = false; each(() => any = true); if (!any) continue;
+    e.items.push({ x: (I + .5) * SPAN, z: (J + .5) * SPAN, r: 182, min: 2, build: (m, _y, lod, gy, lf) => each((i, j) => cell(i, j, m, lod, gy, lf)) });
+  }
+  function cell(ci: number, cj: number, m: Mesh, lod: number, gy: GY, lf?: Mesh) {
+      const x0 = ci * CELL, z0 = cj * CELL, here = (x: number, z: number) => x >= x0 && x < x0 + CELL && z >= z0 && z < z0 + CELL;
       const took: number[] = [], near = lod > 2, pen = (x: number, z: number, a: number) => new Pen(m, lf, lod, gy, x, z, a), clear = (x: number, z: number, r: number) => { for (let i = 0; i < took.length; i += 3) if (Math.hypot(took[i] - x, took[i + 1] - z) < took[i + 2] + r) return false; return true; }, take = (x: number, z: number, r: number, road = false) => { if (keep?.(x, z) || hitB(x, z, r * .8) || !road && hitS(x, z, r * .7) || !clear(x, z, r)) return false; took.push(x, z, r); return true; };
       // ── 路边和路面 ──
-      for (const i of sAt.get(id) ?? none) {
+      for (const i of sAt(ci, cj)) {
         const k = i * 8, ax = S[k], az = S[k + 1], l = Math.hypot(S[k + 2] - ax, S[k + 3] - az), dx = (S[k + 2] - ax) / l, dz = (S[k + 3] - az) / l, hw = S[k + 4], cls = S[k + 5] as RoadCls, dirt = cls === RoadCls.Dirt, a = Math.atan2(dz, dx), step = 5.5;
         for (let j = Math.ceil(S[k + 6] / step); j * step < S[k + 6] + l; j++) { const d = j * step - S[k + 6], px = ax + dx * d, pz = az + dz * d; if (!here(px, pz)) continue; const w = o.busy(px, pz); if (w <= 0 || keep?.(px, pz)) continue; const lift = dirt ? .05 : .1;
           for (const e of [-1, 1]) { const r = rng(hash3(j, e + 5, S[k + 7]) * 1e9 | 0), t = r(), v = r(), sd = r() * 65535 | 0, u = (q: number): [number, number] => [px - dz * q * e, pz + dx * q * e], face = e > 0 ? a : a + Math.PI; // 朝路的一面是 −t
@@ -93,17 +100,16 @@ export function life(e: Era, o: Life): void {
           } }
       }
       // ── 房前屋后 ──
-      for (const i of bAt.get(id) ?? none) {
+      for (const i of bAt(ci, cj)) {
         const k = i * 9, x = B[k], z = B[k + 1]; if (!here(x, z) || B[k + 7] < .05) continue; const w = o.busy(x, z); if (w <= 0) continue; const ux = B[k + 2], uz = B[k + 3], A = B[k + 4], D = B[k + 5], kind = B[k + 8], a = Math.atan2(uz, ux), r = rng(hash3(Math.round(x * 3), Math.round(z * 3), o.seed) * 1e9 | 0), at = (s: number, t: number): [number, number] => [x + ux * s - uz * t, z + uz * s + ux * t], sd = r() * 65535 | 0;
         for (const e of [-1, 1]) { const t = r(), v = r(), s = (v * 1.4 - .7) * A, L = Math.min(A * .8, 1.2 + r() * 2.4), q = at(s, e * (D + .55)); if (t < .55 && !hitS(q[0], q[1], .5) && !keep?.(q[0], q[1]) && Math.abs(Math.abs(s) - A * .5) > L * .5 + .8 && clear(q[0], q[1], L * .5)) { took.push(q[0], q[1], L * .5 + .3); const g = pen(q[0], q[1], e > 0 ? a + Math.PI : a); if (kind === 1 && v > .5) woodpile(g, L, .8 + r() * .6, sd & 255); else goods(g, L, sd & 255); } }
         if (kind === 3) { const q = at(-A * .4, -(D + 6.5)); if (r() < .5 * w + .3 && take(q[0], q[1], 3.6)) { if (sd % 3) truck(pen(q[0], q[1], a), { c: CLOTH[sd % 5].map(c => c * .75) as RGB, load: sd % 2 ? 'crates' : 'canvas', seed: sd & 255 }); else container(pen(q[0], q[1], a), { c: jig(CLOTH[sd % 5], .7), seed: sd & 255 }); } continue; }
         if (!yards || kind === 0 && A > 12) continue; const M0 = 2.6 + r() * 3.4;
         // 院子：先看后院放不放得下，放得下就围篱笆、种菜、晾衣服
-        const p = pen(x, z, a), e = r() < .5 ? -1 : 1, X = A + .9, Y0 = D, Y1 = D + M0 + 2; let ok = r() < yards * (kind === 1 ? .85 : kind === 2 ? .3 : .45); for (let s = -X; ok && s <= X + .01; s += X / 3) for (let t = Y0 + 1.2; ok && t <= Y1 + .01; t += (Y1 - Y0 - 1.2) / 2) { const q = at(s, e * t); if (hitS(q[0], q[1], .4) || keep?.(q[0], q[1]) || !clear(q[0], q[1], .4)) ok = false; for (const j of bAt.get(key(q[0], q[1])) ?? none) if (j !== i) { const h = j * 9, ex = q[0] - B[h], ez = q[1] - B[h + 1]; if (Math.abs(ex * B[h + 2] + ez * B[h + 3]) < B[h + 4] + .5 && Math.abs(-ex * B[h + 3] + ez * B[h + 2]) < B[h + 5] + .5) ok = false; } }
+        const p = pen(x, z, a), e = r() < .5 ? -1 : 1, X = A + .9, Y0 = D, Y1 = D + M0 + 2; let ok = r() < yards * (kind === 1 ? .85 : kind === 2 ? .3 : .45); for (let s = -X; ok && s <= X + .01; s += X / 3) for (let t = Y0 + 1.2; ok && t <= Y1 + .01; t += (Y1 - Y0 - 1.2) / 2) { const q = at(s, e * t); if (hitS(q[0], q[1], .4) || keep?.(q[0], q[1]) || !clear(q[0], q[1], .4)) ok = false; for (const j of bAt(c(q[0]), c(q[1]))) if (j !== i) { const h = j * 9, ex = q[0] - B[h], ez = q[1] - B[h + 1]; if (Math.abs(ex * B[h + 2] + ez * B[h + 3]) < B[h + 4] + .5 && Math.abs(-ex * B[h + 3] + ez * B[h + 2]) < B[h + 5] + .5) ok = false; } }
         if (ok) { const c = at(0, e * (Y0 + Y1) / 2); took.push(c[0], c[1], Math.min(X, (Y1 - Y0) / 2)); const f = 1 + (sd & 3) * .12; fenceTo(p, [-X, e * Y0], [-X, e * Y1], f, sd); fenceTo(p, [-X, e * Y1], [X, e * Y1], f, sd, .3 + r() * .4); fenceTo(p, [X, e * Y1], [X, e * Y0], f, sd); const half = X * .48, mid = (Y0 + Y1) / 2 + .4; if (near && r() < .7) plot(p.at(half * (sd & 1 ? 1 : -1), e * mid), half * .8, (Y1 - Y0) / 2 - .9, sd & 255); if (near && r() < .7) laundry(p.at(-half * (sd & 1 ? 1 : -1), e * mid, 0), Math.min(half * 1.6, 5), sd & 255); else if (r() < .4) cistern(p.at(-half * (sd & 1 ? 1 : -1), e * mid), sd & 255); }
         else if (near && r() < .4 && kind !== 0) { const q = at(X + 1.4, 0); if (take(q[0], q[1], 1.6)) laundry(pen(q[0], q[1], a + 1.571), Math.min(D * 1.5, 4), sd & 255); }
       }
-    } });
   }
 }
 export { booth, cistern, trike, bench, bikes, goods, plot, patch, fenceTo, face, log, noise2 };

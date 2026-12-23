@@ -3,12 +3,13 @@ export function hash3(x: number, y: number, z: number): number {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647) | 0;
   h = Math.imul(h ^ h >>> 13, 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296;
 }
-/** 三维值噪声，返回 -1..1 */
+/** 三维值噪声，返回 -1..1。八个角的哈希就地展开成整数加法：函数每返回一次小数都要在堆上装箱，城市线程一个视角要调几千万次。结果与逐角调 hash3 逐位相同 */
 export function noise3(x: number, y: number, z: number): number {
-  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); let a = x - X, b = y - Y, c = z - Z;
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), I = 374761393, J = 668265263, K = 2147483647, M = 1274126177, D = 4294967296; let a = x - X, b = y - Y, c = z - Z;
   a = a * a * a * (a * (a * 6 - 15) + 10); b = b * b * b * (b * (b * 6 - 15) + 10); c = c * c * c * (c * (c * 6 - 15) + 10);
-  const L = (p: number, q: number, t: number) => p + (q - p) * t, h = (i: number, j: number, k: number) => hash3(X + i, Y + j, Z + k);
-  return L(L(L(h(0, 0, 0), h(1, 0, 0), a), L(h(0, 1, 0), h(1, 1, 0), a), b), L(L(h(0, 0, 1), h(1, 0, 1), a), L(h(0, 1, 1), h(1, 1, 1), a), b), c) * 2 - 1;
+  let q = Math.imul(X, I) + Math.imul(Y, J) + Math.imul(Z, K) | 0, h = Math.imul(q ^ q >>> 13, M); const n0 = ((h ^ h >>> 16) >>> 0) / D; q = q + I | 0; h = Math.imul(q ^ q >>> 13, M); const n1 = ((h ^ h >>> 16) >>> 0) / D; q = q + J | 0; h = Math.imul(q ^ q >>> 13, M); const n3 = ((h ^ h >>> 16) >>> 0) / D; q = q - I | 0; h = Math.imul(q ^ q >>> 13, M); const n2 = ((h ^ h >>> 16) >>> 0) / D;
+  q = q + K | 0; h = Math.imul(q ^ q >>> 13, M); const n6 = ((h ^ h >>> 16) >>> 0) / D; q = q + I | 0; h = Math.imul(q ^ q >>> 13, M); const n7 = ((h ^ h >>> 16) >>> 0) / D; q = q - J | 0; h = Math.imul(q ^ q >>> 13, M); const n5 = ((h ^ h >>> 16) >>> 0) / D; q = q - I | 0; h = Math.imul(q ^ q >>> 13, M); const n4 = ((h ^ h >>> 16) >>> 0) / D;
+  const e0 = n0 + (n1 - n0) * a, e1 = n2 + (n3 - n2) * a, e2 = n4 + (n5 - n4) * a, e3 = n6 + (n7 - n6) * a, f0 = e0 + (e1 - e0) * b, f1 = e2 + (e3 - e2) * b; return (f0 + (f1 - f0) * c) * 2 - 1;
 }
 export const noise2 = (x: number, y: number, seed = 0) => noise3(x, y, seed * 17.31 + .5);
 /** 带种子的随机数发生器（mulberry32） */
