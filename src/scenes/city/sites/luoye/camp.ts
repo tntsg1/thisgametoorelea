@@ -14,7 +14,7 @@ import { shine } from '../xizhou/lib.ts';
 import { gun100 } from '../ruigu/wreck.ts';
 import { beast } from '../ruigu/kating.ts';
 import { clamp } from '../../../../shared/noise.ts';
-import { DUST, HUE, MC, MUD, Pen, Site, T, WARM, captive, container, goods, hearth, jig, legion, mix, mx, noise2, person, rifle, rng, stakes, truck, type Era, type P, type RGB } from './lib.ts';
+import { face, DUST, HUE, MC, MUD, Pen, Site, T, WARM, captive, container, goods, hearth, jig, legion, mix, mx, noise2, person, rifle, rng, stakes, truck, type Era, type P, type RGB } from './lib.ts';
 import { CENTER, FENCE, GATE_E, GATE_S, GATE_W, T as C } from './plan.ts';
 
 const L0 = (p: P): P => [p[0] - CENTER[0], p[1] - CENTER[1]], WALL = FENCE.map(L0), GS = L0(GATE_S), GE = L0(GATE_E), GW = L0(GATE_W);
@@ -39,7 +39,7 @@ export function crowd(S: Site, n: number, seed: number, at: (r: () => number) =>
 const bunk = (p: Pen, L: number, seed: number, lit: number) => cabin(p, { w: L, d: 3.3, h: 2.6, seed, roof: seed % 3 ? 'tin' : 'plank', wall: 'plank', lit });
 /** 弹药库：半埋的土掩体，木料撑着的门洞，外面码着箱子（405） */
 function magazine(p: Pen, seed: number, open: boolean) {
-  const m = p.f(), n = p.lod > 2 ? 9 : 4; m.mat('plain', 'grass', mx(MC.olive, MC.soil, .6, .85), { seed, wear: .8, green: .3 }); const W = 8, D = 6.5, H = 2.9; for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n, q = (g: number, s: number, k = 1): number[] => [s, Math.sin(g) * H * k + noise2(g * 3 + seed, s * .4, 4) * .14 - .1, Math.cos(g) * D * k], A = q(a, -W + 1), B = q(b, -W + 1), E = q(b, W), F = q(a, W), h = (a + b) / 2; m.quad([A, F, E, B], [0, Math.sin(h), Math.cos(h)], [[0, i], [W * 2, i], [W * 2, i + 1], [0, i + 1]], .95); m.poly([q(a, -W + 1), q(b, -W + 1), [-W + 1, -.3, 0]].reverse(), [-1, .2, 0]); m.poly([q(a, W), q(b, W), [W + 2.4, -.3, 0]], [.8, .6, 0]); }
+  const m = p.f(), n = p.lod > 2 ? 9 : 4; m.mat('plain', 'grass', mx(MC.olive, MC.soil, .6, .85), { seed, wear: .8, green: .3 }); const W = 8, D = 6.5, H = 2.9; for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n, q = (g: number, s: number, k = 1): number[] => [s, Math.sin(g) * H * k + noise2(g * 3 + seed, s * .4, 4) * .14 - .1, Math.cos(g) * D * k], A = q(a, -W + 1), B = q(b, -W + 1), E = q(b, W), F = q(a, W), h = (a + b) / 2; m.quad([A, F, E, B], [0, Math.sin(h), Math.cos(h)], [[0, i], [W * 2, i], [W * 2, i + 1], [0, i + 1]], .95); face(m, [q(a, -W + 1), q(b, -W + 1), [-W + 1, -.3, 0]].reverse(), [-1, .2, 0]); face(m, [q(a, W), q(b, W), [W + 2.4, -.3, 0]], [.8, .6, 0]); }
   m.mat('plain', 'bark', T.log, { seed, wear: .8 }); for (const e of [-1, 1]) m.box(-W - .4, -.4, e * 1.5, 1.5, 2.5, .16); m.box(-W - .4, 2.4, 0, 1.6, 2.65, 1.8, { bottom: true }); m.mat('plain', 'bark', open ? T.dark : T.plank, { seed, wear: .7 }); m.box(-W + .7, -.2, 0, .1, 2.35, 1.35); if (p.lod < 2) return; for (const e of [-1, 1]) sandbags(p.at(-W - 2, e * 2.6), [[-1.6, 0], [1.6, 0]], 4, seed + e); for (let i = 0; i < 5; i++) crate(m, -W - 4 + (i % 3) * 1.1, 5.2 + (i >> 1) * .6, .5, .34, .24, T.olive, i > 3 ? .36 : 0, i + seed);
 }
 /** 临时厂房：木柱、铁皮顶，一面敞着；车床、枪管架、弹壳堆，和没装药的 100 毫米炮弹（405） */

@@ -28,6 +28,7 @@ import { HIVE } from './hive.ts';
 import { north } from './north/index.ts';
 import { airfield } from './home/airfield.ts';
 import { out } from './out/index.ts';
+import { ruins } from './ruins/index.ts';
 import { AIRPORT, BEITE, BROWN, FACTORY, GONGLU, JUSHI_AREA, JUSHI_WALL, PARK, RoadCls, SHUGUANG, YUANXI } from './plan.ts';
 import { areaOf, centroid, curve, distLine, inset, inside, offsetLine, sdPoly, split, splitLoop, type P, type Poly } from './poly.ts';
 import type { Layer, StyName } from './styles.ts';
@@ -110,7 +111,7 @@ function greatWall(items: Item[]) {
 /** 四边形，按给定法线自动选择绕向 */
 function wind(m: Mesh, p: number[][], n: number[], uv: number[][], ao: number[]) { const e1 = p[1].map((v, i) => v - p[0][i]), e2 = p[2].map((v, i) => v - p[0][i]), c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; if (c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < 0) { p = [p[0], p[3], p[2], p[1]]; uv = [uv[0], uv[3], uv[2], uv[1]]; ao = [ao[0], ao[3], ao[2], ao[1]]; } m.quad(p, n, uv, ao); }
 
-const shuguang = place('shuguang', SHUGUANG, [138, 142, 164, 168, 175, 212, 241, 247, 255, 260, 276, 286, 287, 290, 300, 304, 310, 330, 368, 397, 401, 409, 411, 413, 416, 420, 432, 440, 444, 453, 455, 468, 480, 492, 500, 517, 522, 525, 530, 532, 545, 550, 560, 600, 618, 640, 700, 760, 870, 880, 895, 913], dawn);
+const shuguang = place('shuguang', SHUGUANG, [138, 142, 164, 168, 175, 212, 241, 247, 255, 260, 276, 286, 287, 290, 300, 304, 310, 330, 368, 382, 397, 401, 409, 411, 413, 416, 420, 432, 440, 444, 453, 455, 468, 480, 492, 500, 517, 522, 525, 530, 532, 545, 550, 560, 600, 618, 640, 700, 726, 760, 780, 870, 880, 895, 913], dawn);
 
 // ───────── 菱湖湿地公园与前哨基地 ─────────
 const park = place('park', PARK, [16, 47, 57, 83, 106, 117, 170, 208, 215, 221, 237, 262, 283, 286, 401, 427, 524, 1037], outpost);
@@ -126,5 +127,5 @@ const brown = place('brown', BROWN, [288, 526], farm);
 const airport = place('airport', AIRPORT, [286, 300, 322, 406, 411, 500, 559, 640, 662], airfield);
 const yuanxi1 = place('yuanxi', YUANXI, [217, 240, 260, 300], yuanxi);
 const gonglu1 = place('gonglu', GONGLU, [201, 213, 1053], gonglu);
-export const places: Place[] = [HIVE, { ...jushi, whole: true }, shuguang, park, factory, beite1, lake, rim, brown, airport, yuanxi1, gonglu1, ...out.map(q => place(...q)), ...north.map(q => q[0] === 'huayuan' || q[0] === 'baohuyuan' ? { ...place(...q), trim: true } : place(...q))];
+export const places: Place[] = [HIVE, { ...jushi, whole: true }, shuguang, park, factory, beite1, lake, rim, brown, airport, yuanxi1, gonglu1, ...out.map(q => place(...q)), ...ruins.map(q => place(...q)), ...north.map(q => q[0] === 'huayuan' || q[0] === 'baohuyuan' ? { ...place(...q), trim: true } : place(...q))];
 export { offsetLine };

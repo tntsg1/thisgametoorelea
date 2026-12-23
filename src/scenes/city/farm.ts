@@ -88,13 +88,13 @@ function gate(m: Mesh, y: number, lod: number, freed: boolean) {
 // ───────── 院里的东西 ─────────
 const wheel = (m: Mesh, s: number, t: number, R: number, w: number, n = 12) => m.limb([[s, R, t - w / 2], [s, R, t + w / 2]], [R, R], n, true);
 /** 双头牛（128） */
-function cow(m: Mesh, s: number, t: number, a: number, seed: number) {
+export function cow(m: Mesh, s: number, t: number, a: number, seed: number) {
   const p = [s, t], ca = Math.cos(a), sa = Math.sin(a), q = (x: number, h: number, z: number) => [p[0] + ca * x - sa * z, h, p[1] + sa * x + ca * z]; m.mat('plain', 'mud', jig(seed % 3 ? mx(MC.soil, MC.graphite, .35, .9) : mx(MC.canvas, MC.concrete, .5, 1.1), 1), { seed, wear: .4 });
   m.limb([q(-1.15, 1.12, 0), q(-.7, 1.18, 0), q(.1, 1.12, 0), q(.75, 1.24, 0), q(1.05, 1.22, 0)], [.2, .45, .5, .44, .2], 9, true); for (const [x, z] of [[-.85, .26], [-.85, -.26], [.7, .24], [.7, -.24]]) m.limb([q(x, 1, z), q(x + .04, .5, z), q(x, 0, z)], [.17, .09, .08], 6, true); m.limb([q(-1.2, 1.35, 0), q(-1.38, .7, 0)], [.05, .03], 4);
   for (const e of [1, -1]) { m.limb([q(.9, 1.3, e * .12), q(1.3, 1.5, e * .3), q(1.45, 1.52, e * .36), q(1.85, 1.28, e * .42)], [.24, .19, .2, .1], 7, true); m.mat('plain', 'plaster', mx(MC.sand, MC.ceramic, .4), { seed, wear: .6 }); for (const f of [1, -1]) m.limb([q(1.42, 1.66, e * .36 + f * .12), q(1.5, 1.86, e * .36 + f * .24)], [.035, .012], 4); m.mat('plain', 'mud', mx(MC.soil, MC.graphite, .4, .85), { seed, wear: .4 }); }
 }
 /** 篷车（128） */
-function wagon(m: Mesh, lod: number, seed: number) {
+export function wagon(m: Mesh, lod: number, seed: number) {
   m.mat('plain', 'bark', mx(MC.soil, MC.canvas, .35), { seed, wear: .8 }); m.box(0, .85, 0, 2, 1.45, .95, { bottom: true }); m.bar([2, .95, 0], [4.1, .7, 0], .12); m.mat('plain', 'plaster', mx(MC.canvas, MC.ceramic, .35, 1.05), { seed, wear: .6 }); const n = 8, f = (i: number): P => { const a = Math.PI * i / n; return [Math.cos(a) * .98, 1.45 + Math.sin(a) * 1.15]; };
   for (let i = 0; i < n; i++) { const [z0, y0] = f(i), [z1, y1] = f(i + 1), a = Math.PI * (i + .5) / n; m.quad([[-2, y0, z0], [1.9, y0, z0], [1.9, y1, z1], [-2, y1, z1]], [0, Math.sin(a), Math.cos(a)], [[0, i * .4], [4, i * .4], [4, i * .4 + .4], [0, i * .4 + .4]]); m.quad([[-2, y0 - .03, z0 * .97], [1.9, y0 - .03, z0 * .97], [1.9, y1 - .03, z1 * .97], [-2, y1 - .03, z1 * .97]], [0, -Math.sin(a), -Math.cos(a)], [[0, 0], [4, 0], [4, .4], [0, .4]], .4); }
   m.mat('plain', 'bark', mx(MC.soil, MC.graphite, .3), { seed, wear: .9 }); for (const s of [-1.25, 1.25]) for (const t of [-1.08, 1.08]) wheel(m, s, t, .6, .12, lod > 2 ? 14 : 8);
