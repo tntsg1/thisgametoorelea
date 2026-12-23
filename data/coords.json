@@ -410,7 +410,7 @@
 "ruigu_valley":{"from":"ruigu","e":13.5,"n":1},
 "lab_town":{"from":"v404","e":72,"n":-22},
 "beipo":{"from":"ts_city","e":0.5,"n":-5.5},
-"huishouzhan":{"from":"daliegu","e":-75,"n":-55},
+"huishouzhan":{"lon":109.8,"lat":38.86},
 "tengteng":{"from":"v404","e":0.034,"n":10.55},
 "beijie":{"from":"v404","e":0.05,"n":10.42}
 }

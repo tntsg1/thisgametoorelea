@@ -58,7 +58,7 @@ export class Site {
   /** 不规则的圆块 */
   spot(s: number, t: number, r: number, c: RGB, a = .8, k = .28, seed = 1, sq = 1) {
     const n = Math.max(12, Math.min(34, Math.round(r * 1.8)));
-    for (const [g, h] of r > 2.4 ? [[1.12, .3], [.92, .42], [.68, .5]] : [[1.08, .45], [.8, .7]]) this.patch(Array.from({ length: n }, (_, i) => { const w = i / n * 6.28318, q = r * g * (1 + k * noise2(Math.cos(w) * 1.4 + seed * 3.1, Math.sin(w) * 1.4 + s * .13, 27)); return [s + Math.cos(w) * q, t + Math.sin(w) * q * sq] as P; }), c, a * h);
+    for (const [g, h] of r > 12 ? [[1.22, .13], [1.12, .16], [1.01, .18], [.9, .2], [.78, .22], [.64, .25]] : r > 2.4 ? [[1.12, .3], [.92, .42], [.68, .5]] : [[1.08, .45], [.8, .7]]) this.patch(Array.from({ length: n }, (_, i) => { const w = i / n * 6.28318, q = r * g * (1 + k * noise2(Math.cos(w) * 1.4 + seed * 3.1, Math.sin(w) * 1.4 + s * .13, 27)); return [s + Math.cos(w) * q, t + Math.sin(w) * q * sq] as P; }), c, a * h);
   }
   street(p: P[], hw: number, cls: number, o: Partial<Street> = {}) { const q = p.map(v => this.w(v[0], v[1])); this.e.streets.push({ p: q, hw, cls, seed: Math.abs(Math.round(q[0][0] * 7 + q[0][1])), ruin: 0, ...o } as Street); }
   bld(s: number, t: number, a: number, b: number, h: number, m: number, sty: StyName, mat: Layer, tint: RGB, o: Partial<Bld> = {}, da = 0) {

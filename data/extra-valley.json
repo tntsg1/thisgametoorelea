@@ -59,5 +59,6 @@
 {"add": "neizheng_dasha", "facts": [{"type": "function", "text": "外交、财政这些部门的中高层都在这一带办公；哪个部门在哪栋楼是推测。", "ch": 447, "basis": "推演"}]},
 {"add": "lister", "facts": [{"type": "other", "text": "李斯特在南方还和人合伙经营一座卡姆树种植园，原文没写在哪里。", "ch": 242, "basis": "原文"}]},
 {"add": "luoye", "region": "r03", "facts": []},
-{"add": "qq_datacenter", "coord": {"from": "v404", "e": 0.03, "n": -5.53}, "facts": [{"type": "appearance", "text": "百层高楼，第 41 层外墙绕着一圈暗红色的痕迹，是突变的孵化室。", "ch": 264, "basis": "原文"}, {"type": "history", "text": "玩家从电梯井上到 43 层，炸塌 42 层楼板，倒燃料烧掉孵化室；正东边大厦的四十层附近架了四挺反坦克步枪。", "ch": 265, "basis": "原文"}, {"type": "location", "text": "原文只说在五环线到四环线一带，具体街坊、楼的外形和楼前广场是推测。", "ch": 263, "basis": "推演"}]}
+{"add": "qq_datacenter", "coord": {"from": "v404", "e": 0.03, "n": -5.53}, "facts": [{"type": "appearance", "text": "百层高楼，第 41 层外墙绕着一圈暗红色的痕迹，是突变的孵化室。", "ch": 264, "basis": "原文"}, {"type": "history", "text": "玩家从电梯井上到 43 层，炸塌 42 层楼板，倒燃料烧掉孵化室；正东边大厦的四十层附近架了四挺反坦克步枪。", "ch": 265, "basis": "原文"}, {"type": "location", "text": "原文只说在五环线到四环线一带，具体街坊、楼的外形和楼前广场是推测。", "ch": 263, "basis": "推演"}]},
+{"add": "huishouzhan", "coord": {"lon": 109.8, "lat": 38.86}, "facts": [{"type": "appearance", "text": "行商卖焊了铁管步枪的安保机器人、废料拼的仿生人苦力，还有标价 60 万 Cr 的假动力装甲。", "ch": 438, "basis": "原文"}, {"type": "function", "text": "营地跟着战场走，附近的废品挖完就会搬。收货的是布格拉自由邦的人，也卖粮食给过路的队伍。", "ch": 438, "basis": "原文"}, {"type": "location", "text": "东边一公里外是军团和大裂谷交手的旧战场：两条战壕被弹坑截断，满地烂泥；北边的松林全枯了。具体位置是推测。", "ch": 438, "basis": "推演"}]}
 ]
