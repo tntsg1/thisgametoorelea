@@ -24,21 +24,21 @@ const NEW = { wear: .06, green: 0, soot: .02 }, METAL = blend(MC.alloy, MC.graph
 
 const plaza = blend(MC.concrete, MC.asphalt, .16, .93);
 /** 院子和广场：石板分缝、路缘石、沿边的树池和路灯。skip 里返回真的地方不铺 */
-function court2(S: Site, [x0, z0, x1, z1]: R4, seed: number, skip: (x: number, z: number) => boolean, rim = true) {
+export function court2(S: Site, [x0, z0, x1, z1]: R4, seed: number, skip: (x: number, z: number) => boolean, rim = true) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = (x1 - x0) / 2, b = (z1 - z0) / 2; S.put(cx, cz, 0, Math.max(a, b), 2, p => joints(p, a, b, (s, t) => skip(cx + s, cz + t)));
   if (!rim) return; const go = (u0: number, v0: number, u1: number, v1: number, k: number) => { const L = Math.hypot(u1 - u0, v1 - v0), w = Math.atan2(v1 - v0, u1 - u0), n = Math.max(1, Math.round(L / 13)); for (let i = 0; i < n; i++) { const f = (i + .5) / n, x = u0 + (u1 - u0) * f, z = v0 + (v1 - v0) * f; if (skip(x, z)) continue; S.put(x, z, w, L / n / 2 + 1, 1, p => { const m = p.f(), l = L / n / 2; m.mat('plain', 'concrete', stone, { seed: seed + i, wear: .15 }); m.box(0, p.h(0, 0) - .4, 0, l - .02, p.h(0, 0) + .15, .15); if (p.lod > 1 && (i + k) % 3) { m.mat('metal', 'rust', T.dark, { wear: .2 }); const c = 1.9 * (k & 1 ? 1 : -1); for (const e of [-.8, .8]) { m.box(e, -.05, c, .05, .03, .85); m.box(0, -.05, c + e, .85, .03, .05); } } }); if ((i + k) % 3) trees(S, [[x - Math.sin(w) * 1.9 * (k & 1 ? 1 : -1), z + Math.cos(w) * 1.9 * (k & 1 ? 1 : -1), 5.6 + ((i * 7 + k + seed) % 5) * .5]], seed + i * 3 + k); else S.put(x - Math.sin(w) * 1.6 * (k & 1 ? 1 : -1), z + Math.cos(w) * 1.6 * (k & 1 ? 1 : -1), 0, 3, 1, p => lampPost(p, 6, true)); } };
   go(x0, z0, x1, z0, 1); go(x1, z0, x1, z1, 3); go(x1, z1, x0, z1, 5); go(x0, z1, x0, z0, 7);
 }
 /** 停车位：画线，停着几辆车。沿 a 方向排，车头朝 +t */
-function bays(S: Site, x: number, z: number, a: number, n: number, seed: number, full = .6) {
+export function bays(S: Site, x: number, z: number, a: number, n: number, seed: number, full = .6) {
   const w = 2.9, r = rng(seed * 17 + 3); S.put(x, z, a, n * w / 2 + 3, 1, p => { const m = p.f(); m.mat('plain', 'plaster', T.white, { wear: .4 }); for (let i = 0; i <= n; i++) { const s = (i - n / 2) * w, y = p.h(s, 0); m.box(s, y - .1, 0, .06, y + .025, 2.6); } }); const c = Math.cos(a), d = Math.sin(a); for (let i = 0; i < n; i++) { if (r() > full) continue; const s = (i + .5 - n / 2) * w, k = r(); S.put(x + c * s, z + d * s, a + (r() < .5 ? 1.5708 : -1.5708) + (r() - .5) * .05, 4, 1, p => truck(p, { kind: k < .75 ? 'pickup' : 'cargo', c: jig([T.dark, T.white, T.blue, T.olive, T.red, T.khaki][(i * 5 + seed) % 6], .85 + k * .1), load: k < .75 ? 'none' : 'canvas', seed: seed * 7 + i })); }
 }
 
 /** 一栋讲究些的楼：勒脚、腰线、檐口、转角石、门斗，屋顶平顶带女儿墙或者坡顶带老虎窗。正面朝 +t */
-interface Fine { a: number; b: number; n: number; sty: StyName; wall: RGB; trim: RGB; mat?: 'plaster' | 'brick' | 'concrete'; roof?: 'flat' | 'hip'; tile?: RGB; seed: number; quoin?: boolean; bands?: boolean; dorm?: number; bal?: boolean; porch?: number; lit?: number }
+export interface Fine { a: number; b: number; n: number; sty: StyName; wall: RGB; trim: RGB; mat?: 'plaster' | 'brick' | 'concrete'; roof?: 'flat' | 'hip'; tile?: RGB; seed: number; quoin?: boolean; bands?: boolean; dorm?: number; bal?: boolean; porch?: number; lit?: number }
 const FH: Partial<Record<StyName, [number, number]>> = { hotel: [3.4, 6], office: [3.9, 5.2], shop: [3.4, 4], house: [3, 0], panel: [2.8, 0], ribbon: [3.8, 5.5], grid: [4.2, 6], curtain: [4, 6] };
-const high = (o: { sty: StyName; n: number }) => { const [f, g] = FH[o.sty] ?? [3, 0]; return .6 + (g || f) + (o.n - 1) * f; };
-function fine(p: Pen, o: Fine) {
+export const high = (o: { sty: StyName; n: number }) => { const [f, g] = FH[o.sty] ?? [3, 0]; return .6 + (g || f) + (o.n - 1) * f; };
+export function fine(p: Pen, o: Fine) {
   const m = p.f(), { a, b, seed } = o, H = high(o), L = p.lod, [f, g] = FH[o.sty] ?? [3, 0]; m.aoLo = .82; m.mat('plain', 'concrete', blend(stone, MC.graphite, .12), { seed, wear: .2 }); m.box(0, -1.6, 0, a + .18, .6, b + .18);
   m.mat(o.sty, o.mat ?? 'plaster', o.wall, { seed, lit: o.lit ?? .85, ...NEW }); m.box(0, .6, 0, a, H, b); const trim = () => m.mat('plain', 'plaster', o.trim, { seed: seed + 1, ...NEW });
   trim(); m.box(0, H - .15, 0, a + .45, H + .3, b + .45, { bottom: true }); if (L > 0) { if (g || o.bands) m.box(0, .6 + (g || f) - .22, 0, a + .16, .6 + (g || f) + .08, b + .16, { bottom: true }); if (o.bands) for (let i = 2; i < o.n; i++) m.box(0, .6 + (g || f) + (i - 1) * f - .12, 0, a + .1, .6 + (g || f) + (i - 1) * f + .06, b + .1, { bottom: true }); }
@@ -53,7 +53,7 @@ function fine(p: Pen, o: Fine) {
   if (o.bal && o.n > 1) { const y = .6 + (g || f); trim(); m.box(0, y - .1, b + .7, w + .3, y + .08, .75, { bottom: true }); m.mat('metal', 'rust', T.dark, { wear: .1 }); m.bar([-w - .2, y + 1.1, b + 1.4], [w + .2, y + 1.1, b + 1.4], .07); for (let i = 0; i <= 14; i++) { const s = -w - .2 + i * (2 * w + .4) / 14; m.bar([s, y + .08, b + 1.4], [s, y + 1.1, b + 1.4], .035); } }
 }
 /** 院墙：矮墙上立铁栅栏，正面留门，两根门柱带灯。a、b 半长半宽，g 门的半宽，c 中心的 t */
-function court(p: Pen, a: number, b: number, g: number, c: number, wall: RGB) {
+export function court(p: Pen, a: number, b: number, g: number, c: number, wall: RGB) {
   const run = (s0: number, t0: number, s1: number, t1: number) => { const m = p.f(), l = Math.hypot(s1 - s0, t1 - t0), n = Math.max(1, Math.round(l / (p.lod > 2 ? .32 : 1.4))), y = (k: number) => p.h(s0 + (s1 - s0) * k, t0 + (t1 - t0) * k), h = Math.abs(s1 - s0) > Math.abs(t1 - t0); m.mat('plain', 'plaster', wall, { wear: .15 }); m.box((s0 + s1) / 2, y(.5) - .8, (t0 + t1) / 2, h ? l / 2 : .16, y(.5) + .62, h ? .16 : l / 2); if (p.lod < 2) return; m.mat('metal', 'rust', T.dark, { wear: .15 }); for (const d of [.8, 1.85]) m.bar([s0, y(0) + d, t0], [s1, y(1) + d, t1], .045); for (let i = 0; i <= n; i++) { const k = i / n; m.bar([s0 + (s1 - s0) * k, y(k) + .6, t0 + (t1 - t0) * k], [s0 + (s1 - s0) * k, y(k) + 2.02, t0 + (t1 - t0) * k], .028); } };
   run(-a, c - b, a, c - b); run(-a, c - b, -a, c + b); run(a, c - b, a, c + b); run(-a, c + b, -g, c + b); run(g, c + b, a, c + b); const m = p.f(); m.mat('plain', 'plaster', wall, { wear: .15 }); for (const e of [-1, 1]) { const y = p.h(e * g, c + b); m.box(e * (g + .35), y - .6, c + b, .36, y + 2.5, .36); m.box(e * (g + .35), y + 2.5, c + b, .48, y + 2.66, .48, { bottom: true }); } for (const e of [-1, 1]) glow(m, e * (g + .35), p.h(e * g, c + b) + 2.66, c + b, .16, .32, .16, .9);
 }
