@@ -11,24 +11,25 @@ import { C as MC, hexRGB, mx as blend } from '../pal.ts';
 import { distLine, sdPoly, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import { LOOK } from '../../../shared/style.ts';
+import { HOTEL, hotel } from './hotel.ts';
 import { canopy } from './kit.ts';
 
 type R4 = [number, number, number, number]; const inR = (x: number, z: number, [x0, z0, x1, z1]: R4, g = 0) => x > x0 - g && x < x1 + g && z > z0 - g && z < z1 + g, rect = ([x0, z0, x1, z1]: R4): P[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 /** 东门内侧，进城大路两边：北边是棚场，南边是露天摊位（546 起一半腾给救助站） */
 const HALLS: R4 = [-8118, 9006, -8010, 9070], OPEN: R4 = [-8118, 9124, -8010, 9186];
-/** 东门外的广场：北半边货车卸货，南半边是排队进城的人和旅馆街 */
+/** 东门外的广场：北半边货车卸货，南半边是排队进城的人；再往南是远方之风大酒店（hotel.ts） */
 const PLAZA: R4 = [-7950, 8992, -7772, 9124], TOWER: P = [-9120, 9920], YARD_R = 132;
 const jx = blend(MC.asphalt, MC.sand, .3, 1.02), main = hexRGB(LOOK.jushi.main), trim = hexRGB(LOOK.jushi.trim);
 /** 外城楼房不许占的地方 */
-export const marketAt = (x: number, z: number, g = 0) => inR(x, z, HALLS, g) || inR(x, z, OPEN, g), siteAt = (x: number, z: number, g = 0) => Math.hypot(x - TOWER[0], z - TOWER[1]) < YARD_R + g, plazaAt = (x: number, z: number, g = 0) => inR(x, z, PLAZA, g);
+export const marketAt = (x: number, z: number, g = 0) => inR(x, z, HALLS, g) || inR(x, z, OPEN, g), siteAt = (x: number, z: number, g = 0) => Math.hypot(x - TOWER[0], z - TOWER[1]) < YARD_R + g, plazaAt = (x: number, z: number, g = 0) => inR(x, z, PLAZA, g) || inR(x, z, HOTEL, g);
 /** 排好的小街从单独布置的地块里剪掉 */
 export function carve(e: Era, s0: number, mask: (x: number, z: number) => boolean) { const cut = e.streets.slice(s0).flatMap(t => clip(t.p, mask, 4).filter(p => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) > 10).map(p => ({ ...t, p }))); e.streets.length = s0; for (const t of cut) e.streets.push(t); }
 
 export function jushiNear(ch: number, e: Era, o: { wall: P[]; inner: P[]; avenues: { p: P[]; hw: number }[]; rings: P[][] }) {
-  const S = new Site(e, [0, 0]), after = ch >= 544; market(S, e, after); outside(S, e); if (after) works(S, e, ch >= 550);
+  const S = new Site(e, [0, 0]), after = ch >= 544; market(S, e, after); outside(S, e); hotel(ch, e); if (after) works(S, e, ch >= 550);
   e.yard = [blend(MC.concrete, MC.asphalt, .4, .95), blend(MC.concrete, MC.sand, .4, .82), blend(MC.asphalt, MC.sand, .35, 1.02), blend(MC.soil, MC.concrete, .5, .88), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.rust, MC.concrete, .7, .72)];
   const [A] = o.avenues, gate = A.p[0];
-  life(e, { seed: 2480 + (after ? 1 : 0), cars: .55, trees: .12, yards: .35, walls: .9, infill: .5, keep: (x, z) => marketAt(x, z, 1) || inR(x, z, PLAZA, 4) || after && siteAt(x, z, 4) || Math.hypot(x - gate[0], z - gate[1]) < 34 || !after && sdPoly(o.inner, x, z) < 0,
+  life(e, { seed: 2480 + (after ? 1 : 0), cars: .55, trees: .12, yards: .35, walls: .9, infill: .5, keep: (x, z) => marketAt(x, z, 1) || plazaAt(x, z, 4) || after && siteAt(x, z, 4) || Math.hypot(x - gate[0], z - gate[1]) < 34 || !after && sdPoly(o.inner, x, z) < 0,
     busy: (x, z) => { const d = sdPoly(o.wall, x, z); if (d > 0) return x > -7960 && Math.abs(z - 9090) < 420 ? .5 : .3; if (d > -40) return .16; if (after && sdPoly(o.inner, x, z) < 0) return noise2(x / 34, z / 34, 77) > .02 ? .14 : 0; /* 内城住的人少：杂物一片一片地有 */ const a = distLine(A.p, x, z), b = Math.min(...o.rings.map(q => distLine(q, x, z))), g = Math.hypot(x - gate[0], z - gate[1]); return Math.min(1, .3 + .55 * Math.max(0, 1 - a / 60) + .3 * Math.max(0, 1 - b / 50) + .35 * Math.max(0, 1 - g / 420)); } });
 }
 /** 集市 */
@@ -63,7 +64,7 @@ function outside(S: Site, e: Era) {
   for (let i = 0; i < 9; i++) for (const z of [9034, 9041]) { const x = -7930 + i * 16 + (z & 3); S.put(x, z, i % 2 ? 0 : .08, 6, 1, p => { const g = rng(i * 13 + z), m = p.f(); if (g() < .22) return; if (g() < .4) { m.mat('plain', 'plaster', jig([T.tarp, T.khaki, T.blue, T.hay][i % 4], .8), { seed: i, wear: .8 }); m.loft([[-3.2, -1.3], [3.2, -1.3], [3.2, 1.3], [-3.2, 1.3]], [[-2.6, -.8], [2.6, -.8], [2.6, .8], [-2.6, .8]], 0, 1.5); m.cap([[-2.6, -.8], [2.6, -.8], [2.6, .8], [-2.6, .8]], 1.5); return; } for (let k = 0; k < (p.lod > 1 ? 12 : 4); k++) { const h = .6 + g() * .4, s = -3 + (k % 6) * 1.15, t = k > 5 ? .6 : -.5; crate(m, s, t, .5, h, .45, k % 4 ? T.plank : T.olive, 0, k); if (g() < .6) crate(m, s, t, .46, .55, .42, T.plank, h, k + 5); } }); }
   for (let i = 0; i < 8; i++) S.put(-7888 + i * 11.5, 9056 + (i % 3), (i % 2 ? .06 : -.05) + (i % 4 === 3 ? Math.PI : 0), 5, 1, p => truck(p, { c: jig([T.khaki, T.olive, T.rust, T.blue][i % 4], .8), load: (['crates', 'canvas', 'none', 'logs'] as const)[i % 4], seed: 50 + i }));
   // 南边：等着进城的人搭的棚子和帐篷，卖吃食的摊，牲口车
-  for (let i = 0; i < 12; i++) S.put(-7912 + i * 5.2, 9104.5, Math.PI, 3, 2, p => stall(p, { w: 1.5, seed: 70 + i, lit: i % 3 ? .6 : 0 })); for (let i = 0; i < 6; i++) S.put(-7836 + i * 9.5, 9113, 1.571 + (i % 2) * .12, 5, 1, p => tent(p, { w: 3.6, d: 5.4, c: i % 2 ? T.tarp : T.khaki, seed: i, lit: i % 3 ? 0 : .5 })); for (const [i, x] of [-7826, -7806, -7788].entries()) S.put(x, 9104, 0, 2, 2, p => fire(p, true, i === 1, i + 4)); for (let i = 0; i < 5; i++) S.put(-7830 + i * 12, 9100.5, .2 * (i - 2), 2, 2, p => trike(p, i + 7));
+  for (let i = 0; i < 12; i++) S.put(-7912 + i * 5.2, 9104.5, Math.PI, 3, 2, p => stall(p, { w: 1.5, seed: 70 + i, lit: i % 3 ? .6 : 0 })); for (let i = 0; i < 6; i++) S.put(-7940 + i * 9.5, 9193, 1.571 + (i % 2) * .12, 5, 1, p => tent(p, { w: 3.6, d: 5.4, c: i % 2 ? T.tarp : T.khaki, seed: i, lit: i % 3 ? 0 : .5 })); for (const [i, x] of [-7936, -7916, -7898].entries()) S.put(x, 9183, 0, 2, 2, p => fire(p, true, i === 1, i + 4)); for (let i = 0; i < 5; i++) S.put(-7830 + i * 12, 9100.5, .2 * (i - 2), 2, 2, p => trike(p, i + 7));
 }
 /** 内城废墟：一圈围挡里分拣碎料、装车，550 起一边盖预制板楼 */
 function works(S: Site, e: Era, build: boolean) {

@@ -53,8 +53,11 @@ const posts = [post('shao_bei', NORTH_O, -1.758, 82, 15), post('shao_xi', WEST_O
 /** 花园街站：站口、街区和南面的防线 */
 export const HUAYUAN_O: P = [2147, 3190];
 const huayuan = site('huayuan', rect(HUAYUAN_O, 1.7, -152, 332, -132, 148), (x, z) => .12 + .2 * smooth(.1, .6, noise2(x / 40, z / 40, 88)));
+/** 新世界百货和 7 号线地铁站：占满路口的一个街坊 */
+export const MALL_O: P = [2955, 2001], MALL_A = .038;
+const mall = site('xinshijie', [[3028.6, 1966.3], [3024.8, 2044.5], [2882, 2039.1], [2883.8, 1958.1]], () => .04);
 
-export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan];
+export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);
