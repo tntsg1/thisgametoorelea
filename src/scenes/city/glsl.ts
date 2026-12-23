@@ -98,7 +98,7 @@ export const FRAG = /* glsl */`
   if(K==3){float rib=pul(q.x*.25,.0,.11,w.x*.25);col*=mix(1.,.78,rib);col*=1.-.4*pul(q.y,.0,.05,w.y)*(1.-smoothstep(.2,.8,w.y));}
   if(!sec&&S==SI_PANEL)col*=1.-.45*(1.-(1.-pul(q.x,.0,.012,w.x))*(1.-pul(q.y,.0,.014,w.y)));
   if(mech>0.){col=mix(col,tint*.34*(.7+.5*pul(vM.y*2.,.0,.5,w.y*fh*2.)),.85);if(lit>0.){float wq=max(length(vec2(dx.x,dy.x))/5.,.002);cEm+=TECH*lit*(1.-uDay)*step(h1(vec3(floor(vM.x/5.),id.y,seed)),lit*.22)*pul(vM.x/5.,.3,.62,wq)*pul(q.y,.36,.52,w.y)*NG*2.4;}}
-  float f0=K==2||K==3?.19:.05,fres=f0+(1.-f0)*pow(1.-clamp(dot(V,N),0.,1.),5.);float brkP=T4.x*clamp(wear*1.5-.1,.02,1.6);
+  float f0=K==2||K==3?.19:.05,fres=f0+(1.-f0)*pow(1.-clamp(dot(V,N),0.,1.),5.);float brkP=T4.x*clamp(wear*1.5-.1,wear<.08?0.:.02,1.6);/* 磨损不到 .08 的是新楼，没有破窗 */
   // 远处：平均玻璃色
   vec3 cIn=vec3(0.),eIn=vec3(0.),nIn=N;float roIn=.35,aoIn=1.;if(M>0.){T2=ST(2);T3=ST(3);
   float bAvg=clamp(brkP*(.6+.8*grp),0.,.95);vec3 Rf=reflect(-V,N);vec3 dark=mix(vec3(.035,.04,.045),T2.rgb*.25,.25)*(sec?1.3:1.);vec3 farC=mix(dark,vec3(.02),bAvg*.5)+T2.rgb*.03;float gr=(1.-bAvg)*T3.w*(sec?0.:1.);
@@ -119,7 +119,7 @@ export const FRAG = /* glsl */`
     vec3 inn=mix(ic*.55,cc*.55,cv);il=mix(il,il*cc,cv);
     if(bro){ // 残留的玻璃尖角
      c2=inn;e2=il;float sh=vn(vec2(atan(ps.y-.5,ps.x-.5)*3.5+ph*40.,1.))*.5+.05;float ed=min(min(ps.x*nm-ix,1.-(ps.x*nm-ix)),min(ps.y,1.-ps.y)*1.4);if(!sec&&ed<sh*.42){vec3 Rg=reflect(-V,N);c2=mix(c2,vec3(.12),.3);e2+=sky(Rg)*(fres+.05)*.8;ro=.12;}ao=sec?.75:.8;}
-    else{vec3 Ng=normalize(N+(Tg*(h1(vec3(id,ix+seed))-.5)+Bg*(h1(vec3(id.yx,ix+seed+4.))-.5))*.035+Tg*(vn(p*1.7+ph*9.)-.5)*.02);vec3 Rg=reflect(-V,Ng);float dirt=clamp(wear*.75*(.25+vn(vec2(p.x*3.+ph*31.,p.y*.8))),0.,.8);c2=mix(inn*(.45+T3.rgb*4.),vec3(.30,.29,.26),dirt*.55);e2=il*(1.-dirt*.4)+sky(Rg)*min(1.,fres+.06)*T3.w*(1.-dirt*.7);cN2=Ng;ro=.08+.4*dirt;glassy=1.;}
+    else{vec3 Ng=normalize(N+(Tg*(h1(vec3(id,ix+seed))-.5)+Bg*(h1(vec3(id.yx,ix+seed+4.))-.5))*.035+Tg*(vn(p*1.7+ph*9.)-.5)*.006/* 再大的话，映出的楼影会扭成破洞的样子 */);vec3 Rg=reflect(-V,Ng);float dirt=clamp(wear*.75*(.25+vn(vec2(p.x*3.+ph*31.,p.y*.8))),0.,.8);c2=mix(inn*(.45+T3.rgb*4.),vec3(.30,.29,.26),dirt*.55);e2=il*(1.-dirt*.4)+sky(Rg)*min(1.,fres+.06)*T3.w*(1.-dirt*.7);cN2=Ng;ro=.08+.4*dirt;glassy=1.;}
     if(fr>0.){c2=mix(c2,T2.rgb*.7*(.7+.4*md(mg*.43+seed*1.7,px)),fr);e2*=1.-fr;ro=mix(ro,.6,fr);cN2=normalize(mix(cN2,N,fr));}
     ao*=.55+.45*smoothstep(0.,rec*1.2+.02,min(e.x,e.y)+(B.y-p.y)*.3);
    }
