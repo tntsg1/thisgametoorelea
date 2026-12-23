@@ -7,6 +7,7 @@ import type { Era } from './kit.ts';
 import { lab } from './lab.ts';
 import { mall } from './mall.ts';
 import { niuma } from './niuma.ts';
+import { podao } from '../home/podao.ts';
 import { NORTH } from './polys.ts';
 import { postE, postN, postS, postW } from './posts.ts';
 import { st76 } from './st76.ts';
@@ -33,4 +34,5 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['shao_dong', at('shao_dong'), [286], postE],
   ['huayuan', at('huayuan'), [183, 267, 284, 420], huayuan],
   ['xinshijie', at('xinshijie'), [], mall],
+  ['podao', at('podao'), [550, 600, 634, 641], podao],
 ];

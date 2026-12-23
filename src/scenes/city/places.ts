@@ -38,7 +38,7 @@ const between = (k: number, n = 44): P[] => { const c = centroid(INNER), hit = (
 const RINGS2 = [between(.34), between(.69)];
 /** 烟囱：工业区一片，外城零散（535：几乎和巨壁一样高）。x, z, 高, 是否冒烟 */
 export const STACKS: [number, number, number, boolean][] = [[-10204, 9445, 57, true], [-10160, 9400, 52, true], [-10250, 9300, 48, true], [-10330, 9120, 58, true], [-10090, 9180, 50, false], [-9990, 8980, 55, true], [-10420, 9380, 46, false], [-9930, 9300, 53, true], [-10120, 8860, 47, false], [-8420, 10620, 51, true], [-8620, 9080, 49, false], [-9840, 10780, 54, true], [-8260, 9560, 47, true], [-9300, 11060, 52, false], [-10010, 10240, 50, true], [-9280, 8860, 46, true]];
-const jushi = place('jushi', JUSHI_AREA, [544, 546, 550], (ch, e) => {
+const jushi = place('jushi', JUSHI_AREA, [544, 546, 547, 550, 1010], (ch, e) => {
   const { items, blds, areas, streets } = e, ring = inset({ p: JUSHI_WALL, e: JUSHI_WALL.map(() => 0) }, 34)!; areas.push({ p: JUSHI_AREA, c: blend(MC.asphalt, MC.sand, .25, 1.01) }, { p: JUSHI_WALL, c: blend(MC.asphalt, MC.concrete, .35, .97) }, { p: INNER, c: ch >= 544 ? blend(MC.concrete, MC.asphalt, .42) : blend(MC.concrete, MC.asphalt, .2) });
   let ps: Poly[] = splitLoop(ring, INNER, 11).filter(q => !inside(INNER, ...centroid(q.p))); if (ps.length > 1) ps = ps.sort((a, b) => areaOf(b.p) - areaOf(a.p));
   const outer: Poly = { p: ring.p, e: ring.p.map(() => 0) }; let parts: Poly[] = [outer]; for (const l of jushiRoads) { const a = l.p[0], b = l.p[1], y = l.p[l.p.length - 1], x = l.p[l.p.length - 2], k = 90, u = Math.hypot(a[0] - b[0], a[1] - b[1]), v = Math.hypot(y[0] - x[0], y[1] - x[1]), L: P[] = [[a[0] + (a[0] - b[0]) / u * k, a[1] + (a[1] - b[1]) / u * k], ...l.p, [y[0] + (y[0] - x[0]) / v * k, y[1] + (y[1] - x[1]) / v * k]]; parts = parts.flatMap(q => split(q, L, l.hw)); streets.push(street(l.p, l.hw, RoadCls.New, { lamps: true })); }
@@ -115,7 +115,7 @@ function greatWall(items: Item[]) {
 /** 四边形，按给定法线自动选择绕向 */
 function wind(m: Mesh, p: number[][], n: number[], uv: number[][], ao: number[]) { const e1 = p[1].map((v, i) => v - p[0][i]), e2 = p[2].map((v, i) => v - p[0][i]), c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; if (c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < 0) { p = [p[0], p[3], p[2], p[1]]; uv = [uv[0], uv[3], uv[2], uv[1]]; ao = [ao[0], ao[3], ao[2], ao[1]]; } m.quad(p, n, uv, ao); }
 
-const shuguang = place('shuguang', SHUGUANG, [164, 286, 401, 522, 525, 550, 618, 913], dawn);
+const shuguang = place('shuguang', SHUGUANG, [164, 286, 290, 300, 368, 397, 401, 411, 413, 420, 432, 440, 444, 455, 468, 480, 492, 500, 522, 525, 530, 545, 550, 560, 600, 618, 640, 760, 913], dawn);
 
 // ───────── 菱湖湿地公园与前哨基地 ─────────
 const park = place('park', PARK, [16, 47, 57, 83, 117, 170, 208, 215, 221, 237, 262, 283, 286, 401, 427, 524], outpost);
