@@ -9,7 +9,7 @@ import { cart, life } from '../../life.ts';
 import { shrub, tree } from '../../roads.ts';
 import { RoadCls } from '../../site.ts';
 import { board, booth, carcass, cement, crate, fire, flag, jersey, lampPost, laundry, poles, rebar, tent, trees, barrow, bushes } from '../../north/kit.ts';
-import { dawnO, dawnR, DAWN2, INDUSTRY, LINES, RAILS, STATION, T as CH } from './plan.ts';
+import { blob, dawnO, dawnR, DAWN2, INDUSTRY, LINES, RAILS, STATION, T as CH } from './plan.ts';
 import { people, person } from './folk.ts';
 import { flak } from './bits.ts';
 import { hanzi } from '../../hanzi.ts';
