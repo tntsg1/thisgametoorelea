@@ -106,5 +106,7 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
   }, set(this: THREE.Material, user: Function) { hooks.set(this, { user, fn: noop, key: '-' }); },
 });
 function noop() {}
+/** 自己写 customProgramCacheKey 的材质必须把它接在后面，否则挖开剖面时仍沿用没有挖空的旧着色器，坑口上会飘着没剪掉的东西 */
+export const cutKey = (m: THREE.Material) => { const u = m.userData; return (u.noCut ? 'n' : '') + (u.cutOn ? 'c' : '') + (u.cutFill ? 'f' : ''); };
 /** 场景自己改了顶点的材质要用原着色器画阴影，不能换成统一的深度材质 */
 export const customised = (m: THREE.Material) => !!hooks.get(m)?.user || (m as any).isShaderMaterial;
