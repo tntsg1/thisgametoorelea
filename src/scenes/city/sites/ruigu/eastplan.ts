@@ -1,4 +1,4 @@
-// 城东山里的地面：二十公里外的山谷、爆炸点、风暴兵团营地、山顶小坟、决战指挥所，和五十二个炮位所在的山头。
+// 城东山里和西北山头的地面：二十公里外的山谷、爆炸点、风暴兵团营地、山顶小坟、决战指挥所，和五十二个炮位所在的山头。
 // 每处只管一小圈地，高程就是真实地形；圈外完全是底图。随章节变的（砍掉的树、烧黑的山头、弹坑）写成 patch。
 import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
@@ -6,7 +6,7 @@ import { GUNS, LOBE } from './dem.ts';
 import { EAST_BOX, GUN_BOX, LOBES, SITE } from './lobes.ts';
 
 export interface Spot { id: string; x: number; z: number; /** 完全归规划管的半径，和接回底图的半径 */ r: number; R: number; h: (x: number, z: number) => number }
-const SIZE: Record<string, [number, number]> = { valley: [300, 540], blast: [310, 520], storm: [165, 300], grave: [46, 110], post: [88, 170] };
+const SIZE: Record<string, [number, number]> = { valley: [300, 540], blast: [310, 520], storm: [165, 300], grave: [46, 110], post: [88, 170], balloon: [40, 96] };
 export const SPOTS: Spot[] = [...LOBES.map(l => ({ id: l.id, x: l.x, z: l.z, r: SIZE[l.id][0], R: SIZE[l.id][1], h: LOBE[l.id] })), ...GUNS.map(([x, z], i) => ({ id: 'g' + i, x, z, r: 48, R: 118, h: LOBE['g' + i] }))];
 export const spotOf = (id: string) => SPOTS.find(s => s.id === id)!;
 /** 按 600 米的格子找附近的圈 */
@@ -19,6 +19,7 @@ export function eastGround(x: number, z: number, g: Ground): void {
   const s = near(x, z); g.water = -Infinity; g.surf = Surf.Auto; g.surfW = 0; g.veg = 1; g.h = 0; if (!s) return; g.h = s.h(x, z) + noise2(x / 19, z / 19, 102) * .16; const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz);
   if (s.id === 'valley') { let k = 0; for (const [a, b, R] of GLADES) k = Math.max(k, 1 - smooth(R * .7, R * 1.3, Math.hypot(dx - a, dz - b) + 5 * noise2(x / 9, z / 9, 103))); g.veg = mix(.9, .06, k); if (k > .2) { g.surf = Surf.Grass; g.surfW = .55 * k; } }
   if (s.id === 'grave') { const k = 1 - smooth(9, 21, d + 5 * noise2(x / 8, z / 8, 104)); g.veg = mix(1, .08, k); if (k > .2) { g.surf = Surf.Grass; g.surfW = .6 * k; } }
+  if (s.id === 'balloon') { const k = 1 - smooth(22, 48, d + 11 * noise2(x / 15, z / 15, 110)); g.veg = mix(1, .05, k); if (k > .2) { g.surf = Surf.Grass; g.surfW = .6 * k; } }
   if (s.id === 'post') { const k = 1 - smooth(17, 38, Math.hypot(dx, dz * .8 - 6) + 8 * noise2(x / 14, z / 14, 105)); g.veg = mix(1, .08, k); if (k > .2) { g.surf = Surf.Grass; g.surfW = .6 * k; } }
 }
 /** 云爆弹的弹坑：半径、深（380）。书里只说很大，大小是推测 */

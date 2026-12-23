@@ -9,16 +9,16 @@ import { eastGround, eastPatches, eastWeight } from './eastplan.ts';
 import { creekD, ground as city, plain, riverD } from './terrain.ts';
 import type { Ground } from '../../../../../contracts/world.ts';
 
-/** 7.4 公里以东只有山里几十小块，没有街道和通用的楼 */
-const E = 7400, g0: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, weight = (x: number, z: number) => x > E ? eastWeight(x, z) : weightAt(x, z), ground = (x: number, z: number, g: Ground) => x > E ? eastGround(x, z, g) : city(x, z, g);
+/** 7.4 公里以东和 6.4 公里以北只有山里几十小块，没有街道和通用的楼 */
+const hills = (x: number, z: number) => x > 7400 || z < -6400, g0: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, weight = (x: number, z: number) => hills(x, z) ? eastWeight(x, z) : weightAt(x, z), ground = (x: number, z: number, g: Ground) => hills(x, z) ? eastGround(x, z, g) : city(x, z, g);
 const place = within(LOTS.map(q => [q.id, q.p]));
 /** 切分的范围：比完全归规划管的地方再大一圈，西边和落叶城的交界是一条直线 */
 const REGION = LAND.map(([x, z]) => { const l = Math.hypot(x - 500, z - 1500); return [x + (x - 500) / l * 480, z + (z - 1500) / l * 480] as [number, number]; });
 const open = (): Site => ({
-  center: [600, -600], weight, ground, plain: (x, z) => x > E ? (eastGround(x, z, g0), g0.h) : plain(x, z), river: (x, z) => x > E ? 1e4 : riverD(x, z), creek: (x, z) => x > E ? 1e4 : creekD(x, z), region: REGION, lines: LINES, split: () => slices().reduce(cutBy, [{ p: REGION, e: REGION.map(() => 0) }]),
+  center: [600, -600], weight, ground, plain: (x, z) => hills(x, z) ? (eastGround(x, z, g0), g0.h) : plain(x, z), river: (x, z) => hills(x, z) ? 1e4 : riverD(x, z), creek: (x, z) => hills(x, z) ? 1e4 : creekD(x, z), region: REGION, lines: LINES, split: () => slices().reduce(cutBy, [{ p: REGION, e: REGION.map(() => 0) }]),
   zone: (x, z) => zoneAt(x, z, place(x, z)), dense: denseAt, wild: wildAt, turf: turfAt, ruin: ruinAt, worn: (x, z) => clamp(.42 + .3 * wildAt(x, z)),
   // 引擎问街道时会给 240 米的外扩，那是给高架用的；这里的铁路和公路只要让开几十米
-  keepOut: (x, z, m) => x > E || linkAt(x, z) < 12 + Math.min(m, 24),
+  keepOut: (x, z, m) => hills(x, z) || linkAt(x, z) < 12 + Math.min(m, 24),
   sizes: { [Z.Urban]: [3.4e5, 1.5e4], [Z.OldRes]: [3.2e5, 1.15e4], [Z.Estate]: [4e5, 3e4], [Z.Industry]: [4.4e5, 4.6e4], [Z.Village]: [6e5, 2.2e4], [Z.Place]: [3.4e5, 1.6e4] },
   farm: () => 'idle', build, places, place, lit: () => true,
 });
