@@ -6,14 +6,17 @@ import { SHADOW_GLSL, SU } from './shadows.ts';
 import { COMMON, U } from './shared.ts';
 export const EU = {
   /** 1 / 渲染分辨率 */ uVp: { value: new THREE.Vector2(1, 1) }, uFrame: { value: 0 }, /** 阴影属于月亮时为 1 */ uKeyMoon: { value: 0 }, /** 没有日月时的星光 */ uStar: { value: new THREE.Vector3(.0011, .0013, .0019) },
-  tAO: { value: null as THREE.Texture | null }, uAoM: { value: new THREE.Matrix4() }, uAoOn: { value: 0 }, /** 1 = 正在画阴影图 */ uPass: { value: 0 },
+  tAO: { value: null as THREE.Texture | null }, /** 上一帧的成品画面（没有乘曝光），水面倒影从里面取 */ tPrev: { value: null as THREE.Texture | null }, uAoM: { value: new THREE.Matrix4() }, uAoOn: { value: 0 }, /** 1 = 正在画阴影图 */ uPass: { value: 0 },
   /** 剖面盒：把相对镜头的位置换到盒子坐标（内部为 ±1） */ uCutM: { value: new THREE.Matrix4() }, uCutOn: { value: 0 }, /** 盒子半边长（米），w：地面在盒子坐标里的高度 */ uCutS: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
 /** 云影：随镜头移动的小图，以及阴天时天光变灰的程度。数值由 clouds.ts 每帧写入 */
 export const CSU = { tCSh: { value: null as THREE.Texture | null }, uCShE: { value: new THREE.Vector3() }, uCShN: { value: new THREE.Vector3() }, /** xy 偏移，z 是否启用 */ uCShO: { value: new THREE.Vector4() }, uCOv: { value: 0 } };
-/** 灯光照明贴图（lampmap.ts 写入）：近处一格每边 LAMP_NEAR 米，远处一格每边 LAMP_FAR 米 */
-export const LAMP_NEAR = 128, LAMP_FAR = 1150;
-export const LMU = { tLmp: { value: null as THREE.Texture | null }, /** 世界方向 → 贴图坐标系（东、南、上） */ uLmpM: { value: new THREE.Matrix3() }, uLmpO: { value: new THREE.Vector3() }, /** 夜晚程度，0 为不算 */ uLmp: { value: 0 } };
+/** 灯光照明贴图（lampmap.ts 写入），从左到右三列：近处每边 LAMP_NEAR 米，远处每边 LAMP_FAR 米，更远每边 LAMP_WIDE 米。前两列的灯来自已加载的区块，会被楼挡住；第三列用聚落的全部灯，不算遮挡 */
+export const LAMP_NEAR = 128, LAMP_FAR = 1150, LAMP_WIDE = 6000, /** 第三列一格近 12 米，灯下的尖峰要摊开，否则取样位置一动就闪 */ LAMP_S2 = 120;
+export const LMU = { tLmp: { value: null as THREE.Texture | null }, /** 世界方向 → 贴图坐标系（东、南、上） */ uLmpM: { value: new THREE.Matrix3() }, uLmpO: { value: new THREE.Vector3() }, /** 夜晚程度，0 为不算 */ uLmp: { value: 0 }, /** 第三列自己的坐标系和夜晚程度 */ uLwM: { value: new THREE.Matrix3() }, uLwO: { value: new THREE.Vector3() }, uLw: { value: 0 } };
+/** 第三列管多少：1.4 公里接手，4.5 到 7 公里交给光点。光点的着色器也用它，两边相加不变 */
+export const LAMP_W = /* glsl */`uniform mat3 uLwM;uniform vec3 uLwO;uniform float uLw;
+float lampW(vec3 rel,float D){if(uLw<=0.)return 0.;vec2 g=abs((uLwM*rel+uLwO).xy);return smoothstep(450.,1400.,D)*(1.-smoothstep(4500.,7000.,D))*smoothstep(${LAMP_WIDE}.,${LAMP_WIDE}.*.86,max(g.x,g.y));}`;
 export const CUT_GLSL = /* glsl */`
 uniform mat4 uCutM;uniform float uCutOn;uniform vec4 uCutS;
 bool cutAway(vec3 rel){if(uCutOn<.5)return false;vec3 q=abs((uCutM*vec4(rel,1.)).xyz);return max(q.x,max(q.y,q.z))<1.;}
@@ -40,12 +43,18 @@ vec3 pitL(vec3 rel,vec3 up){if(uCutOn<.5)return vec3(0);return vec3(1.,.92,.82)*
 float aoS(vec3 rel){float pv=pitV(rel);if(uAoOn<.5)return pv;vec4 c=uAoM*vec4(rel,1.);if(c.w<=0.)return pv;vec2 u=c.xy/c.w*.5+.5;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return pv;vec2 a=textureLod(tAO,u,0.).rg;return pv*mix(1.,a.x,1.-smoothstep(.03,.12,abs(a.y-log2(c.w))));}
 vec3 geoN(vec3 rel){vec3 n=normalize(cross(dFdx(rel),dFdy(rel)));return dot(n,rel)>0.?-n:n;}
 uniform highp sampler2D tLmp;uniform mat3 uLmpM;uniform vec3 uLmpO;uniform float uLmp;
-/** 附近的灯照到这里的照度。1.4 公里外交给 nightlights.ts 的光点，两边的淡入淡出相反，总量接得上 */
-vec3 lampE(vec3 rel,vec3 N,vec3 up){if(uLmp<=0.)return vec3(0);float D=length(rel);if(D>1400.)return vec3(0);vec3 q=uLmpM*rel+uLmpO,n=uLmpM*N;vec2 g=q.xy+n.xy*.55;float m=max(abs(g.x),abs(g.y));if(m>${LAMP_FAR}.)return vec3(0);
- bool nr=m<${LAMP_NEAR}.-1.-9.*jitN();vec2 u=(nr?g/${LAMP_NEAR}.:g/${LAMP_FAR}.)*.25+.25;if(!nr)u.x+=.5;vec4 b=textureLod(tLmp,u+vec2(0.,.5),0.);if(b.w<1e-4)return vec3(0);vec4 a=textureLod(tLmp,u,0.);
- /* 同一处有几盏灯时，方位互相抵消的那部分当作散开的光 */ vec3 L=vec3(b.xy/b.w,a.w/b.w-q.z);float r2=b.z/b.w,d2=max(r2+L.z*L.z,1.2),k=clamp(dot(L,L)/d2,0.,1.),nl=max(0.,dot(n,L)/sqrt(dot(L,L)+.02));
- vec3 E=a.rgb*(r2+36.)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.10,1.,smoothstep(-2.2,.4,L.z))+a.rgb*.05*(.7-.5*n.z);
- return E*uLmp*pitV(rel)*(1.-smoothstep(450.,1400.,D))*smoothstep(${LAMP_FAR}.,${LAMP_FAR}.*.86,m);}
+${LAMP_W}
+/** 照明贴图里一点的照度。u 是所在列内的位置（±1），i 第几列，s2 画灯时用的软化半径的平方 */
+vec3 lampS(vec2 u,float i,float z,vec3 n,float s2){u=vec2((u.x*.5+.5+i)/3.,u.y*.25+.25);vec4 b=textureLod(tLmp,u+vec2(0.,.5),0.);if(b.w<1e-4)return vec3(0);vec4 a=textureLod(tLmp,u,0.);
+ /* 同一处有几盏灯时，方位互相抵消的那部分当作散开的光 */ vec3 L=vec3(b.xy/b.w,a.w/b.w-z);float r2=b.z/b.w,d2=max(r2+L.z*L.z,1.2),k=clamp(dot(L,L)/d2,0.,1.),nl=max(0.,dot(n,L)/sqrt(dot(L,L)+.02));
+ vec3 E=a.rgb*(r2+s2)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.16,1.,smoothstep(-5.,.4,L.z))+a.rgb*.05*(.7-.5*n.z);
+ /* 几盏灯叠在一起时逐渐压平，不会顶成一片白 */return E/(1.+dot(E,vec3(.3,.6,.1))/.26);}
+/** 灯照到这里的照度。七公里外交给 nightlights.ts 的光点 */
+vec3 lampE(vec3 rel,vec3 N,vec3 up){if(uLmp<=0.&&uLw<=0.)return vec3(0);float D=length(rel);if(D>7000.)return vec3(0);vec3 E=vec3(0);
+ if(uLmp>0.&&D<1400.){vec3 q=uLmpM*rel+uLmpO,n=uLmpM*N;vec2 g=q.xy+n.xy*.55;float m=max(abs(g.x),abs(g.y));if(m<${LAMP_FAR}.){bool nr=m<${LAMP_NEAR}.-1.-9.*jitN();E=lampS(g/(nr?${LAMP_NEAR}.:${LAMP_FAR}.),nr?0.:1.,q.z,n,36.)*uLmp*(1.-smoothstep(450.,1400.,D))*smoothstep(${LAMP_FAR}.,${LAMP_FAR}.*.86,m);}}
+ float w=lampW(rel,D);if(w>.002){vec3 q=uLwM*rel+uLwO,n=uLwM*N;E+=lampS((q.xy+n.xy*4.)/${LAMP_WIDE}.,2.,q.z,n,${LAMP_S2}.)*uLw*w;}return E*pitV(rel);}
+/** 路灯的光谱很窄，物体在灯下的颜色分不清楚：草是褐色的，不是黄绿色 */
+vec3 lampA(vec3 a){return mix(a,vec3(dot(a,vec3(.3,.6,.1))),.6);}
 float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 float specG(vec3 N,vec3 V,vec3 L,float nl,float a,float f0){vec3 H=normalize(V+L);float nv=max(.05,dot(N,V)),nh=max(0.,dot(N,H)),vh=max(0.,dot(V,H)),k=a*.5;return D_ggx(nh,a)*(f0+(1.-f0)*pow(1.-vh,5.))/(4.*mix(nl,1.,k)*mix(nv,1.,k)+1e-4);}
 /** 主光可见度 */
@@ -53,7 +62,7 @@ float keySh(vec3 rel,float nl){return nl<=0.?0.:shadow(rel,geoN(rel),nl,jitN());
 /** 不透明表面的完整受光。alb 反照率，N 法线，up 当地天顶，V 指向镜头 */
 vec3 shade(vec3 alb,vec3 N,vec3 up,vec3 V,float rgh,float f0,float ao,vec3 rel){
  Sky s=skyAt(rel,up);float ns=max(0.,dot(N,uSun)),a=rgh*rgh;ao*=aoS(rel);vec3 E=s.sun*ns;if(uKeyMoon<.5&&E.g>0.)E*=keySh(rel,ns);
- vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao+pitL(rel,up)*(.7+.3*dot(N,up))+lampE(rel,N,up)*ao)+E*specG(N,V,uSun,ns,a,f0);
+ vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao+pitL(rel,up)*(.7+.3*dot(N,up)))+lampA(alb)/PI*lampE(rel,N,up)*ao+E*specG(N,V,uSun,ns,a,f0);
  if(s.moon.g>0.){float nm=max(0.,dot(N,uMoon));vec3 M=s.moon*nm;if(uKeyMoon>.5)M*=keySh(rel,nm);c+=M*(alb/PI+specG(N,V,uMoon,nm,a,f0));}
  float g1=1.-rgh,fr=f0+(max(g1*g1,f0)-f0)*pow(1.-max(0.,dot(N,V)),5.);return c+skySpec(reflect(-V,N),up,s,rgh)*fr*ao*(1.-.6*rgh);}
 /** 空气透视：远处叠上散射光。每个不透明片元最后调用一次 */
@@ -107,6 +116,11 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
 });
 function noop() {}
 /** 自己写 customProgramCacheKey 的材质必须把它接在后面，否则挖开剖面时仍沿用没有挖空的旧着色器，坑口上会飘着没剪掉的东西 */
+/** 给材质打上或去掉“要挖空”的标记。单面的不透明材质同时改成双面，断口露出的背面填剖面色 */
+export function cutMark(m: THREE.Material, on: boolean): void {
+  const u = m.userData; if (!on) { delete u.cutOn; if (u.cutFill) { delete u.cutFill; m.side = THREE.FrontSide; } return; }
+  u.cutOn = true; if (m.side === THREE.FrontSide && !m.transparent) { m.side = THREE.DoubleSide; u.cutFill = true; }
+}
 export const cutKey = (m: THREE.Material) => { const u = m.userData; return (u.noCut ? 'n' : '') + (u.cutOn ? 'c' : '') + (u.cutFill ? 'f' : ''); };
 /** 场景自己改了顶点的材质要用原着色器画阴影，不能换成统一的深度材质 */
 export const customised = (m: THREE.Material) => !!hooks.get(m)?.user || (m as any).isShaderMaterial;

@@ -35,11 +35,17 @@ function rough(p: P[], k: number, out: number, seed: number): P[] {
   for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.max(1, Math.min(40, Math.round(L / 3.2))), nx = (b[1] - a[1]) / L * w, nz = -(b[0] - a[0]) / L * w; for (let j = 0; j < n; j++) { const s = a[0] + (b[0] - a[0]) * j / n, t = a[1] + (b[1] - a[1]) * j / n, d = out + k * (noise2(s / 4.3 + seed * 7, t / 4.3, 29) + .6 * noise2(s / 1.7, t / 1.7 + seed, 30)); q.push([s + nx * d, t + nz * d]); } }
   return q;
 }
+/** Site.put 登记的一件。几万件共用一个类，每件只记位置和画法，省线程内存 */
+class Part implements Item {
+  lamps?: Item['lamps'];
+  constructor(readonly x: number, readonly z: number, readonly r: number, readonly min: number, readonly max: number | undefined, readonly a: number, readonly f: (p: Pen) => void) {}
+  build(m: Mesh, y: number, lod: number, gy: GY, lf?: Mesh) { this.f(new Pen(m, lf, lod, gy, this.x, this.z, this.a, y)); }
+}
 /** 场地作者：把构件登记进这一章的场景 */
 export class Site {
   constructor(readonly e: Era, readonly o: P, readonly a = 0) {}
   w(s: number, t: number): P { const c = Math.cos(this.a), d = Math.sin(this.a); return [this.o[0] + c * s - d * t, this.o[1] + d * s + c * t]; }
-  put(s: number, t: number, da: number, r: number, min: number, f: (p: Pen) => void, max?: number) { const q = this.w(s, t), a = this.a + da; this.e.items.push({ x: q[0], z: q[1], r, min, max, build(m, y, lod, gy, lf) { f(new Pen(m, lf, lod, gy, q[0], q[1], a, y)); } }); }
+  put(s: number, t: number, da: number, r: number, min: number, f: (p: Pen) => void, max?: number) { const q = this.w(s, t); this.e.items.push(new Part(q[0], q[1], r, min, max, this.a + da, f)); }
   /** 地面色块。边缘按噪声弄毛；a 小于 .9 的当作土和碎石，外面再加一圈淡的过渡 */
   area(p: P[], c: RGB, a?: number, rows?: { u: P; s: number; c: RGB }) {
     if (!rows) { const soft = (a ?? 1) < .9, k = soft ? 1.3 : .3; if (soft) this.patch(rough(p, 2.6, 1.6, 5), c, a! * .42); return this.patch(rough(p, k, 0, 1), c, a); }
@@ -92,14 +98,19 @@ function halfLog(m: Mesh, a: number[], b: number[], R: number, nx: number, nz: n
   for (let i = 0; i < 4; i++) { const w = (A[i] + A[i + 1]) / 2; m.quad([at(a, A[i]), at(b, A[i]), at(b, A[i + 1]), at(a, A[i + 1])], [nx * Math.cos(w), Math.sin(w), nz * Math.cos(w)], [[0, i * .1], [l, i * .1], [l, i * .1 + .1], [0, i * .1 + .1]], w < 0 ? .72 : 1); }
   m.quad([at(a, A[0]), at(b, A[0]), at(b, A[4]), at(a, A[4])], [-nx, 0, -nz], [[0, 0], [l, 0], [l, .2], [0, .2]], .7); m.mat('plain', 'bark', T.cut, { seed, wear: .4 }); for (const [p, e] of [[a, -1], [b, 1]] as [number[], number][]) face(m, A.map(w => at(p, w)), [dx / l * e, 0, dz / l * e]);
 }
+/** 细杆：三棱柱，比方杆省四分之一；桩子、车架、把手用 */
+export const rod = (m: Mesh, a: number[], b: number[], w: number) => m.limb([a, b], [w * .62, w * .62], 3);
+/** 竖着的薄板：只有正反两面。篱笆条、横杆用；n 是朝外的水平法线 */
+export const slat = (m: Mesh, a: number[], b: number[], w: number, up: boolean, n: number[]) => { const d = up ? [-n[1] * w / 2, 0, n[0] * w / 2] : [0, w / 2, 0], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = up ? [[0, 0], [w, 0], [w, L], [0, L]] : [[0, 0], [0, w], [L, w], [L, 0]]; for (const f of [-1, 1]) { const o = [n[0] * f * .012, 0, n[1] * f * .012], q = (p: number[], k: number) => [p[0] + d[0] * k + o[0], p[1] + d[1] * k, p[2] + d[2] * k + o[2]]; m.quad([q(a, -1), q(a, 1), q(b, 1), q(b, -1)], [n[0] * f, 0, n[1] * f], g); } };
 export const wheel = (m: Mesh, s: number, t: number, R: number, w: number, n = 12, y = R) => {
   m.mat('plain', 'asphalt', T.tire, { seed: 3, wear: .7 }); m.limb([[s, y, t - w / 2], [s, y, t + w / 2]], [R, R], n, true);
-  if (n > 9) { m.mat('metal', 'rust', T.steel, { seed: 5, wear: .8 }); m.limb([[s, y, t - w / 2 - .02], [s, y, t + w / 2 + .02]], [R * .55, R * .55], n, true); }
+  if (n > 9) { m.mat('metal', 'rust', T.steel, { seed: 5, wear: .8 }); for (const e of [-1, 1]) face(m, Array.from({ length: 7 }, (_, i) => [s + Math.cos(i * .8976) * R * .55, y + Math.sin(i * .8976) * R * .55, t + e * (w / 2 + .015)]), [0, 0, e]); }
 };
 export const oil = (m: Mesh, s: number, t: number, c: RGB, seed: number, n = 12) => { m.mat('plain', 'rust', c, { seed, wear: .8 }); m.tube(s, 0, t, .29, .88, .29, n); if (n > 9) for (const h of [.02, .29, .58, .85]) m.tube(s, h, t, .305, h + .03, .305, n, false); };
 export const crate = (m: Mesh, s: number, t: number, a: number, h: number, b: number, c: RGB = T.plank, y = 0, seed = 1) => {
   m.mat('plain', 'bark', c, { seed, wear: .6 }); m.box(s, y, t, a, y + h, b); m.mat('plain', 'bark', jig(c, .8), { seed: seed + 1, wear: .6 });
-  for (const e of [-1, 1]) { m.box(s + e * (a - .04), y - .01, t, .045, y + h + .015, b + .015); m.box(s, y + (e > 0 ? h - .09 : .01), t, a + .015, y + (e > 0 ? h : .1), b + .02); }
+  // 包边的木条只有两毫米厚薄，做成贴在两个长面和顶面上的薄片
+  const u = [[0, 0], [.09, 0], [.09, h], [0, h]], v = [[0, 0], [2 * a, 0], [2 * a, .09], [0, .09]]; for (const f of [-1, 1]) { const z = t + f * (b + .015); for (const e of [-1, 1]) { const x = s + e * (a - .04); m.quad([[x - .045, y, z], [x + .045, y, z], [x + .045, y + h + .012, z], [x - .045, y + h + .012, z]], [0, 0, f], u); const y0 = e > 0 ? y + h - .09 : y; m.quad([[s - a, y0, z], [s + a, y0, z], [s + a, y0 + .09, z], [s - a, y0 + .09, z]], [0, 0, f], v); } } for (const e of [-1, 1]) m.flat(s + e * (a - .04) - .045, t - b - .015, s + e * (a - .04) + .045, t + b + .015, y + h + .012);
 };
 export const glow = (m: Mesh, s: number, y: number, t: number, a: number, h: number, b: number, lit = 1, c: RGB = T.warm) => { m.mat('lamp', 'concrete', c, { lit }); m.box(s, y, t, a, y + h, b, { bottom: true }); };
 /** 地上的篝火：石圈、柴、吊锅、坐木 */
@@ -111,20 +122,21 @@ export function fire(p: Pen, on: boolean, pot = false, seed = 1) {
   if (pot) { m.mat('metal', 'rust', T.iron, { seed, wear: .8 }); for (let i = 0; i < 3; i++) m.bar([Math.cos(i * 2.09) * .8, 0, Math.sin(i * 2.09) * .8], [0, 1.45, 0], .035); m.bar([0, 1.45, 0], [0, .85, 0], .02); m.tube(0, .52, 0, .15, .6, .22, 10); m.tube(0, .6, 0, .22, .82, .23, 10); }
   for (const e of [0, 1, 2]) { const a = seed + e * 2.1, c = Math.cos(a), s = Math.sin(a); log(m, [c * 1.7 - s * .7, .19, s * 1.7 + c * .7], [c * 1.7 + s * .7, .19, s * 1.7 - c * .7], .19, 8, T.log, e + seed); }
 }
-/** 柴堆：两头看得见断面 */
-export function woodpile(p: Pen, L: number, H: number, seed = 1) {
-  const m = p.f(), r = rng(seed), d = .19; if (p.lod < 3) { m.mat('plain', 'bark', T.log, { seed, wear: .8 }); m.box(0, 0, 0, L / 2, H, .42); return; }
-  // 里面的木头只看得见两头：中间一个实心垛，两面各贴一片六边形的断口；最上一排才是整根
-  const top = H - d * .87; m.mat('plain', 'bark', jig(T.log, .7), { seed, wear: .8 }); m.box(0, 0, 0, L / 2, top, .36); for (let y = d / 2, row = 0; y < top; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) { const R = d * (.42 + r() * .1), k = r() * .07; m.mat('plain', 'bark', jig(T.cut, .75 + r() * .3), { seed: row * 7 + s * 9 | 0, wear: .6 }); for (const e of [-1, 1]) face(m, Array.from({ length: 6 }, (_, i) => [s + Math.cos(i * 1.047) * R, y + Math.sin(i * 1.047) * R, e * (.44 - k)]), [0, 0, e]); }
-  for (let y = top + d / 2, row = 0; y < H; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) log(m, [s, y, -.42 + r() * .08], [s, y, .42 - r() * .08], d * (.42 + r() * .1), 6, jig(T.log, .85 + r() * .3), row * 7 + s * 9 | 0);
-  m.mat('plain', 'bark', T.log, { seed }); for (const e of [-1, 1]) m.bar([e * (L / 2 + .06), -.2, 0], [e * (L / 2 + .06), H + .25, 0], .09);
+/** 柴堆：劈开的木头，两头的断口有三角、四边、圆的。只有最上一排是整根，下面是实心垛贴断口。wall 为真时背靠着墙，背面看不见，不画断口 */
+export function woodpile(p: Pen, L: number, H: number, seed = 1, wall = false) {
+  const m = p.f(), r = rng(seed), d = .21; if (p.lod < 3) { m.mat('plain', 'bark', T.log, { seed, wear: .8 }); m.box(0, 0, 0, L / 2, H, .42); return; }
+  const top = H - d * .87, end = (s: number, y: number) => { const R = d * (.46 + r() * .1), k = r() * .07, t = r(), n = t < .38 ? 3 : t < .82 ? 4 : 6, w0 = r() * 6.28, q = n === 3 ? 1.12 : 1; m.mat('plain', 'bark', jig(T.cut, .75 + r() * .3), { seed: y * 37 + s * 9 & 255, wear: .6 }); for (const e of wall ? [-1] : [-1, 1]) face(m, Array.from({ length: n }, (_, i) => [s + Math.cos(w0 + i * 6.283 / n) * R * q, y + Math.sin(w0 + i * 6.283 / n) * R * q, e * (.44 - k)]), [0, 0, e]); };
+  m.mat('plain', 'bark', jig(T.log, .7), { seed, wear: .8 }); m.box(0, 0, 0, L / 2, top, .36); for (let y = d / 2, row = 0; y < H; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) end(s, y);
+  for (let y = top + d * .35, s = -L / 2; s < L / 2; s += d) { const R = d * (.46 + r() * .1), c = [[-R, 0], [-R * .55, R * .8], [R * .55, R * .8], [R, 0]]; m.mat('plain', 'bark', jig(T.log, .85 + r() * .3), { seed: s * 9 & 255, wear: .7 }); for (let i = 0; i < 3; i++) { const [u, v] = [c[i], c[i + 1]], nx = v[1] - u[1], ny = u[0] - v[0], l = -Math.hypot(nx, ny); m.quad([[s + u[0], y + u[1], -.43], [s + v[0], y + v[1], -.43], [s + v[0], y + v[1], .43], [s + u[0], y + u[1], .43]], [nx / l, ny / l, 0], [[0, 0], [.1, 0], [.1, .86], [0, .86]]); } }
+  m.mat('plain', 'bark', T.log, { seed }); for (const e of [-1, 1]) rod(m, [e * (L / 2 + .06), -.2, 0], [e * (L / 2 + .06), H + .25, 0], .09);
 }
 /** 一只压扁的麻袋：半长向量 (x, z)、半宽 b、半高 h */
 export function bagAt(m: Mesh, s: number, y: number, t: number, x: number, z: number, b: number, h: number) {
-  const l = Math.hypot(x, z) || 1, u = [x / l, z / l], v = [-u[1], u[0]], sec = [[-l, .55, .5], [-l * .72, 1, 1], [l * .72, 1, 1], [l, .55, .5]], n = 6;
-  const q = (k: number, w: number) => { const [a, f, g] = sec[k], c = w / n * 6.283; return [s + u[0] * a + v[0] * Math.cos(c) * b * f, y + Math.sin(c) * h * g, t + u[1] * a + v[1] * Math.cos(c) * b * f]; };
-  for (let i = 0; i < 3; i++) for (let j = 0; j < n; j++) { const c = (j + .5) / n * 6.283, e = i === 1 ? 0 : i ? .6 : -.6; m.quad([q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)], [v[0] * Math.cos(c) + u[0] * e, Math.sin(c), v[1] * Math.cos(c) + u[1] * e], [[0, j * .1], [.3, j * .1], [.3, j * .1 + .1], [0, j * .1 + .1]], .92); }
-  for (const k of [0, 3]) { const f = k ? 1 : -1; m.quad([q(k, 0), q(k, 1), q(k, 2), q(k, 3)], [u[0] * f, 0, u[1] * f], [[0, 0], [.1, 0], [.1, .1], [0, .1]]); m.quad([q(k, 3), q(k, 4), q(k, 5), q(k, 0)], [u[0] * f, 0, u[1] * f], [[0, 0], [.1, 0], [.1, .1], [0, .1]]); }
+  // 截面是底边朝下的五边形；底面总是压在地上或别的袋子上，不画
+  const l = Math.hypot(x, z) || 1, u = [x / l, z / l], v = [-u[1], u[0]], sec = [[-l, .55, .5], [-l * .72, 1, 1], [l * .72, 1, 1], [l, .55, .5]], n = 5, ang = (w: number) => -.942 + w / n * 6.28318;
+  const q = (k: number, w: number) => { const [a, f, g] = sec[k], c = ang(w); return [s + u[0] * a + v[0] * Math.cos(c) * b * f * 1.06, y + Math.max(-.86, Math.sin(c) * 1.06) * h * g, t + u[1] * a + v[1] * Math.cos(c) * b * f * 1.06]; };
+  for (let i = 0; i < 3; i++) for (let j = 0; j < n - 1; j++) { const c = ang(j + .5), e = i === 1 ? 0 : i ? .6 : -.6; m.quad([q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)], [v[0] * Math.cos(c) + u[0] * e, Math.sin(c), v[1] * Math.cos(c) + u[1] * e], [[0, j * .1], [.3, j * .1], [.3, j * .1 + .1], [0, j * .1 + .1]], .92); }
+  for (const k of [0, 3]) { const f = k ? 1 : -1; m.quad([q(k, 0), q(k, 1), q(k, 3), q(k, 4)], [u[0] * f, 0, u[1] * f], [[0, 0], [.1, 0], [.1, .1], [0, .1]]); }
 }
 /** 沙袋墙：沿局部折线码 k 层，上下错缝 */
 export function sandbags(p: Pen, pts: P[], k: number, seed = 1, c: RGB = T.bag) {
@@ -136,7 +148,7 @@ export function sandbags(p: Pen, pts: P[], k: number, seed = 1, c: RGB = T.bag) 
 }
 /** 堆料：带起伏的圆锥堆 */
 export function pile(p: Pen, R: number, H: number, layer: Layer, c: RGB, seed = 1, sq = 1) {
-  const m = p.f(), n = p.lod > 2 ? 22 : p.lod > 1 ? 14 : 8, k = p.lod > 2 ? 6 : 3;
+  const m = p.f(), n = p.lod > 2 ? 16 : p.lod > 1 ? 10 : 7, k = p.lod > 2 ? 5 : p.lod > 1 ? 3 : 2;
   const at = (i: number, j: number) => { const w = i / n * 6.28318, q = j / k, e = 1 + .22 * noise2(Math.cos(w) * 1.7 + seed * 3, Math.sin(w) * 1.7, 31), s = Math.cos(w) * R * q * e, t = Math.sin(w) * R * q * e * sq; return [s, j === k ? p.h(s, t) - .15 : H * (1 - q) ** 1.12 * (1 + .16 * noise2(s * .9 + seed, t * .9, 33)), t]; };
   m.mat('plain', layer, c, { seed, wear: .6 }); for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const a = at(i, j), b = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1), w = (i + .5) / n * 6.28318, nn = [Math.cos(w) * H, R, Math.sin(w) * H], l = Math.hypot(...nn); m.quad([a, b, d, e], nn.map(v => v / l), [a, b, d, e].map(v => [v[0], v[2]]), j ? .9 : 1); }
 }
@@ -285,7 +297,7 @@ export function hides(p: Pen, n = 3, seed = 1) {
 }
 /** 晾衣绳 */
 export function laundry(p: Pen, L = 6, seed = 1) {
-  const m = p.f(), r = rng(seed); for (const e of [-1, 1]) log(m, [e * L / 2, -.3, 0], [e * L / 2, 2.1, 0], .05, 5, T.old); m.mat('plain', 'plaster', T.cut); m.bar([-L / 2, 1.95, 0], [0, 1.82, 0], .015); m.bar([0, 1.82, 0], [L / 2, 1.95, 0], .015); const C = [T.white, T.blue, T.khaki, mx(rust, canvas, .4), mx(canvas, ceramic, .5), T.olive];
+  const m = p.f(), r = rng(seed); for (const e of [-1, 1]) log(m, [e * L / 2, -.3, 0], [e * L / 2, 2.1, 0], .05, 4, T.old, 1, false); m.mat('plain', 'plaster', T.cut); m.bar([-L / 2, 1.95, 0], [0, 1.82, 0], .015); m.bar([0, 1.82, 0], [L / 2, 1.95, 0], .015); const C = [T.white, T.blue, T.khaki, mx(rust, canvas, .4), mx(canvas, ceramic, .5), T.olive];
   for (let s = -L / 2 + .6; s < L / 2 - .5; s += .55 + r() * .5) { const w = .2 + r() * .22, h = .5 + r() * .5; m.mat('plain', 'plaster', C[r() * C.length | 0], { seed: r() * 99 | 0, wear: .5 }); for (const f of [-1, 1]) m.quad([[s - w, 1.84, f * .01], [s + w, 1.84, f * .01], [s + w * .95, 1.84 - h, f * .01 + .04], [s - w * .95, 1.84 - h, f * .01 + .04]], [0, 0, f], [[0, 1], [.6, 1], [.6, 0], [0, 0]]); }
 }
 
@@ -293,7 +305,7 @@ export function laundry(p: Pen, L = 6, seed = 1) {
 export interface Truck { kind?: 'cargo' | 'pickup'; c?: RGB; burn?: boolean; load?: 'canvas' | 'logs' | 'crates' | 'armor' | 'none'; seed?: number; lights?: boolean }
 /** 六轮卡车、皮卡：车架、驾驶室、挡泥板、货厢。车头朝 +s */
 export function truck(p: Pen, o: Truck = {}) {
-  const m = p.f(), { kind = 'cargo', burn, seed = 1 } = o, pk = kind === 'pickup', n = p.lod > 2 ? 14 : 8, c = burn ? mx(rust, graphite, .62, .75) : o.c ?? T.olive, st = { seed, wear: burn ? 1 : .55, soot: burn ? .8 : .1 }, L = pk ? 2.55 : 3.7, W = pk ? .92 : 1.18, R = pk ? .38 : .5, y0 = R * 1.25;
+  const m = p.f(), { kind = 'cargo', burn, seed = 1 } = o, pk = kind === 'pickup', n = p.lod > 2 ? 11 : 6, c = burn ? mx(rust, graphite, .62, .75) : o.c ?? T.olive, st = { seed, wear: burn ? 1 : .55, soot: burn ? .8 : .1 }, L = pk ? 2.55 : 3.7, W = pk ? .92 : 1.18, R = pk ? .38 : .5, y0 = R * 1.25;
   const paint = (k = 1) => m.mat('plain', burn ? 'rust' : 'concrete', jig(c, k), st), body = (s0: number, s1: number, a: number, b: number, w = W) => m.box((s0 + s1) / 2, a, 0, (s1 - s0) / 2, b, w, { bottom: true }), ax = pk ? [-1.55, 1.6] : [-2.55, -1.3, 2.45];
   if (!burn || seed % 2) for (const s of ax) for (const e of [-1, 1]) wheel(m, s, e * (W - .14), R, pk ? .24 : .34, n); else { m.mat('metal', 'rust', T.rust, { wear: 1 }); for (const s of ax) for (const e of [-1, 1]) m.limb([[s, R * .62, e * (W - .2)], [s, R * .62, e * W]], [R * .6, R * .6], n, true); }
   m.mat('metal', 'rust', burn ? T.rust : T.iron, st); body(-L, L - .2, y0, y0 + .16, W * .5); paint();
@@ -360,8 +372,8 @@ export function lattice(m: Mesh, lod: number, a: number[], d: number[], u: numbe
 }
 /** 塔吊：格构塔身、吊臂、配重、吊索 */
 export function crane(p: Pen, H: number, J: number, slew: number, seed = 1) {
-  const m = p.f(), c = mx(rust, sand, .45, 1.1), st = { seed, wear: .85 }; m.mat('plain', 'concrete_worn', T.conc); m.box(0, -.5, 0, 2.6, .7, 2.6); m.mat('metal', 'rust', c, st); lattice(m, p.lod, [0, .7, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], H - .7, .8, Math.round(H / 1.8), .14);
-  const g = p.at(0, 0, slew, true).f(), hx = J * .55, hy = H * .45; g.mat('metal', 'rust', c, st); g.tube(0, H, 0, 1.2, H + 1, 1.2, 10); lattice(g, p.lod, [0, H + 2, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], J, .6, Math.round(J / 1.7), .11, .35); lattice(g, p.lod, [0, H + 2, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], J * .3, .55, 6, .11); lattice(g, p.lod, [0, H + 1.4, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], 6.5, .45, 4, .1, .1);
+  const m = p.f(), c = mx(rust, sand, .45, 1.1), st = { seed, wear: .85 }; m.mat('plain', 'concrete_worn', T.conc); m.box(0, -.5, 0, 2.6, .7, 2.6); m.mat('metal', 'rust', c, st); lattice(m, p.lod, [0, .7, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], H - .7, .8, Math.round(H / 2.4), .14);
+  const g = p.at(0, 0, slew, true).f(), hx = J * .55, hy = H * .45; g.mat('metal', 'rust', c, st); g.tube(0, H, 0, 1.2, H + 1, 1.2, 10); lattice(g, p.lod, [0, H + 2, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], J, .6, Math.round(J / 2.3), .11, .35); lattice(g, p.lod, [0, H + 2, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], J * .3, .55, 6, .11); lattice(g, p.lod, [0, H + 1.4, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], 6.5, .45, 4, .1, .1);
   g.bar([0, H + 7.8, 0], [J * .62, H + 2.6, 0], .06); g.bar([0, H + 7.8, 0], [-J * .28, H + 2.6, 0], .07); g.mat('plain', 'concrete_worn', T.conc, st); for (let i = 0; i < 4; i++) g.box(-J * .28 + i * .5, H - .1, 0, .2, H + 1.6, .85, { bottom: true }); g.mat('plain', 'corrugated', mx(c, T.white, .4), st); g.box(1.4, H + .2, 1.5, .8, H + 2.2, .65, { bottom: true }); g.mat('plain', 'concrete', T.glass); g.box(2.22, H + .8, 1.5, .02, H + 2, .55);
   g.mat('metal', 'rust', T.iron, st); g.box(hx, H + 1.1, 0, .6, H + 1.35, .5, { bottom: true }); for (const e of [-.14, .14]) g.bar([hx + e, H + 1.1, 0], [hx + e, H - hy + 1, 0], .03); g.box(hx, H - hy + .4, 0, .24, H - hy + 1, .16, { bottom: true });
 }
@@ -380,15 +392,15 @@ export function carcass(p: Pen, o: { nx: number; nz: number; fl: number; seed?: 
     }
   }
   m.mat('panelwall', 'concrete_worn', jig(c, .9), st); m.box(-A + bay * (nx > 3 ? 1.5 : .5), 0, 0, bay * .46, fl * H + 1.6, bay * .42); if (p.lod < 2) return;
-  for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) if (!gone(Math.min(i, nx - 1), Math.min(k, nz - 1), fl)) stubs(m, i * bay - A, fl * H, k * bay - B, r); if (!o.scaf) return;
-  const top = Math.min(fl, 4) * H + 1, E = A * .5, sm = () => m.mat('metal', 'rust', mx(T.rust, alloy, .25), { seed, wear: .9 }); sm(); for (let s = -A; s <= E; s += 1.9) { for (const t of [B + .75, B + 1.75]) m.bar([s, 0, t], [s, top, t], .05); for (let y = 1.8; y < top; y += 1.8) m.bar([s, y, B + .75], [s, y, B + 1.75], .04); }
+  for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) if ((p.lod > 2 || k === 0 || k === nz) && !gone(Math.min(i, nx - 1), Math.min(k, nz - 1), fl)) stubs(m, i * bay - A, fl * H, k * bay - B, r); if (!o.scaf) return;
+  const top = Math.min(fl, 4) * H + 1, E = A * .5, sm = () => m.mat('metal', 'rust', mx(T.rust, alloy, .25), { seed, wear: .9 }); sm(); for (let s = -A; s <= E; s += 2.6) { for (const t of [B + .75, B + 1.75]) m.bar([s, 0, t], [s, top, t], .05); for (let y = 1.8; y < top; y += 1.8) m.bar([s, y, B + .75], [s, y, B + 1.75], .04); }
   for (let y = 1.8; y < top; y += 1.8) { sm(); for (const t of [B + .75, B + 1.75]) m.bar([-A - .3, y, t], [E, y, t], .045); if (r() < .8) { m.mat('plain', 'bark', T.old, { seed: y * 9 | 0, wear: .9 }); m.box(-A * .3 + r() * 2, y + .03, B + 1.25, A * .55, y + .08, .42, { bottom: true }); } } sm(); m.bar([-A, 0, B + 1.8], [A * .2, top, B + 1.8], .045);
   for (let i = 0; i < 5; i++) { const s = -A + r() * A * 1.2, y = 1 + r() * (top - 4), w = 1 + r() * 1.6, h = 1.5 + r() * 2, d = r(); m.mat('plain', 'plaster', jig(mx(olive, concrete, .4), .95 + d * .2), { seed: seed + i, wear: 1 }); for (const f of [-1, 1]) m.quad([[s, y + h, B + 1.8], [s + w, y + h, B + 1.8], [s + w * .9, y + d, B + 1.95], [s + .1, y, B + 1.9]].map(v => [v[0], v[1], v[2] + f * .008]), [0, .1 * f, f], [[0, 1], [1, 1], [1, 0], [0, 0]]); }
 }
 /** 码在托盘上的水泥袋，受潮结成硬块（32） */
 export function cement(p: Pen, k: number, seed = 1, cover = false) {
   const m = p.f(), r = rng(seed * 7 + 1); m.mat('plain', 'bark', T.old, { wear: .9 }); for (const t of [-.5, 0, .5]) m.box(0, 0, t, .62, .12, .06);
-  if (p.lod < 3) { m.mat('plain', 'plaster', mx(concrete, canvas, .35, 1.02), { seed, wear: .8 }); m.box(0, .12, 0, .6, .12 + k * .15, .58); } else for (let y = 0; y < k; y++) for (let i = 0; i < 6; i++) { if (y === k - 1 && r() < .35) continue; const cr = y % 2, a = (i % 3 - 1) * .4, b = i < 3 ? -.3 : .3, w = (cr ? 0 : Math.PI / 2) + (r() - .5) * .16; m.mat('plain', r() < .5 ? 'plaster' : 'concrete_worn', jig(mx(concrete, canvas, r() * .6), .92 + r() * .16), { seed: r() * 255 | 0, wear: .9, green: .08 }); bagAt(m, cr ? b : a, .2 + y * .145, cr ? a : b, Math.cos(w) * .3, Math.sin(w) * .3, .2, .085); }
+  if (p.lod < 3) { m.mat('plain', 'plaster', mx(concrete, canvas, .35, 1.02), { seed, wear: .8 }); m.box(0, .12, 0, .6, .12 + k * .15, .58); } else for (let y = 0; y < k; y++) for (let i = 0; i < 6; i++) { if (y === k - 1 && r() < .35 || y < k - 2 && !(y % 2) && i % 3 === 1) continue; const cr = y % 2, a = (i % 3 - 1) * .4, b = i < 3 ? -.3 : .3, w = (cr ? 0 : Math.PI / 2) + (r() - .5) * .16; m.mat('plain', r() < .5 ? 'plaster' : 'concrete_worn', jig(mx(concrete, canvas, r() * .6), .92 + r() * .16), { seed: r() * 255 | 0, wear: .9, green: .08 }); bagAt(m, cr ? b : a, .2 + y * .145, cr ? a : b, Math.cos(w) * .3, Math.sin(w) * .3, .2, .085); }
   if (cover) { const q: P[] = [[-.68, -.64], [.68, -.64], [.68, .64], [-.68, .64]]; m.mat('plain', 'plaster', T.tarp, { seed, wear: .8, green: .1 }); m.loft([[-.8, -.76], [.8, -.76], [.8, .76], [-.8, .76]], q, .3, .2 + k * .15); m.cap(q, .2 + k * .15); }
 }
 /** 钢筋捆 */
@@ -396,7 +408,7 @@ export function rebar(p: Pen, L = 9, n = 14, seed = 1) { const m = p.f(), r = rn
 /** 手推斗车（32） */
 export function barrow(p: Pen, seed = 1) { const m = p.f(), y = .38; wheel(m, .55, 0, .2, .07, 10); m.mat('plain', 'rust', seed % 2 ? mx(olive, rust, .4) : mx(vaultBlue, rust, .55), { seed, wear: 1 }); m.loft([[-.25, -.2], [.38, -.2], [.38, .2], [-.25, .2]], [[-.48, -.33], [.62, -.33], [.62, .33], [-.48, .33]], y, y + .34); m.mat('plain', 'gravel', T.gravel); m.cap([[-.46, -.31], [.6, -.31], [.6, .31], [-.46, .31]], y + .3); m.mat('metal', 'rust', T.iron, { wear: .9 }); for (const e of [-.24, .24]) { m.bar([.55, .2, e * .4], [-.4, .36, e], .035); m.bar([-.4, .36, e], [-1.05, .62, e], .035); m.bar([-.32, .36, e], [-.36, 0, e], .035); } }
 /** 数字牌：七段数码的笔画，拼楼号、站号。默认朝 −t，face = 1 朝 +t */
-export function digits(m: Mesh, txt: string, s: number, y: number, t: number, h: number, c: RGB, face = -1) {
+export function digits(m: Mesh, txt: string, s: number, y: number, t: number, h: number, c: RGB, /** 画在 −t 一面填 1，+t 一面填 −1，反了字是镜像 */ face = 1) {
   const SEG: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' }, w = h * .5, k = h * .055, V: Record<string, number[]> = { a: [0, h, w / 2, k], b: [w / 2, h * .75, k, h * .25], c: [w / 2, h * .25, k, h * .25], d: [0, 0, w / 2, k], e: [-w / 2, h * .25, k, h * .25], f: [-w / 2, h * .75, k, h * .25], g: [0, h / 2, w / 2, k] };
   m.mat('plain', 'concrete', c, { wear: .5 }); [...txt].forEach((ch, i) => { const x = (i - (txt.length - 1) / 2) * w * 1.75; for (const q of SEG[ch] ?? '') { const v = V[q]; m.box(s - (x + v[0]) * face * -1 * -1, y + v[1] - v[3], t, v[2], y + v[1] + v[3], .03, { bottom: true }); } });
 }

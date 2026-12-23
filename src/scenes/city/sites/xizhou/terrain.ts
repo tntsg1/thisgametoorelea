@@ -3,7 +3,7 @@
 import type { Ground, Surf, TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { Field, inside, sdPoly, type P } from '../../poly.ts';
-import { AIRBASE, CANAL, CLEAR, CREEK, DAM, DAWN2, DIKE, INDUSTRY, INDUSTRY2, LV, NEWRIVER, OLD, PORT, PORTFILL, QINGSHI, RUNWAY, SITE, SNAKE, T, UNIV, dawnO, dawnR, WELL, XIONGYA, digDepth, hill, inSixin, pathOf, wildness, wn } from './plan.ts';
+import { AIRBASE, CANAL, CLEAR, CREEK, DAM, DAWN2, DIKE, INDUSTRY, INDUSTRY2, LV, NEWRIVER, OLD, POND, PORT, PORTFILL, QINGSHI, RUNWAY, SITE, SNAKE, T, UNIV, dawnO, dawnR, WELL, XIONGYA, blob, digDepth, hill, inSixin, pathOf, wildness, wn } from './plan.ts';
 import { TR, trib } from './river.ts';
 
 const S = { Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
@@ -41,17 +41,20 @@ class Lattice { private d: Float32Array; private w: number; private h: number;
   constructor(private x0: number, private z0: number, x1: number, z1: number, private s: number, private f: (x: number, z: number) => number) { this.w = Math.ceil((x1 - x0) / s) + 4; this.h = Math.ceil((z1 - z0) / s) + 4; this.d = new Float32Array(this.w * this.h).fill(NaN); }
   private n(i: number, j: number) { i = i < 0 ? 0 : i >= this.w ? this.w - 1 : i; j = j < 0 ? 0 : j >= this.h ? this.h - 1 : j; const k = j * this.w + i; let v = this.d[k]; if (v !== v) { this.d[k] = this.f(this.x0 + i * this.s, this.z0 + j * this.s); v = this.d[k]; } return v; }
   at(x: number, z: number) { const u = (x - this.x0) / this.s, v = (z - this.z0) / this.s, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, wa = [(1 - a) ** 3 / 6, (3 * a ** 3 - 6 * a * a + 4) / 6, (-3 * a ** 3 + 3 * a * a + 3 * a + 1) / 6, a ** 3 / 6], wb = [(1 - b) ** 3 / 6, (3 * b ** 3 - 6 * b * b + 4) / 6, (-3 * b ** 3 + 3 * b * b + 3 * b + 1) / 6, b ** 3 / 6]; let s = 0; for (let q = 0; q < 4; q++) { let r = 0; for (let p = 0; p < 4; p++) r += wa[p] * this.n(i - 1 + p, j - 1 + q); s += r * wb[q]; } return s; } }
-const smoothBase = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 300, tps), regD = new Field(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 220, (x, z) => sdPoly(REGION, x, z));
+const smoothBase = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 300, tps), regD = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 220, (x, z) => sdPoly(REGION, x, z)); // 要用平滑插值：过渡带两边能差九百米，双线性的格线会变成笔直的棱
 /** 0 = 真实山地，1 = 设计地形。过渡带宽窄不一：走廊两侧窄，盆地四周宽 */
-const plainW = (x: number, z: number): number => { const d = regD.at(x, z); if (d < -580) return 1; if (d > 7600) return 0; const w = mix(6200, 2500, smooth(9500, 13500, z) * (1 - .35 * smooth(24500, 28000, z))) * (z < -11000 ? .62 : 1) * (1 + .28 * wn(x, z, 5200, 71)); return 1 - smooth(-300, w, d + 260 * wn(x, z, 1500, 72)); };
+const plainW = (x: number, z: number): number => { const d = regD.at(x, z); if (d < -580) return 1; if (d > 7600) return 0; const w = mix(6200, 2500, smooth(9500, 13500, z) * (1 - .35 * smooth(24500, 28000, z))) * mix(1, .62, smooth(-9600, -12400, z)) * (1 + .28 * wn(x, z, 5200, 71)); return 1 - smooth(-300, w, d + 260 * wn(x, z, 1500, 72)); };
 const rim = (v: number, a: number, b: number) => smooth(a, a + 900, v) * smooth(b, b - 900, v);
 /** 引擎用的权重：过渡带切出山脊和沟谷，不然四周是一圈光滑的碗壁 */
-export const regionW = (x: number, z: number): number => { let w = plainW(x, z); if (w <= 0 || w >= 1) return w; const e = 4 * w * (1 - w), r = (s: number, k: number) => 1 - Math.abs(wn(x, z, s, k)) * 2.1; w = clamp(w + e * (.17 * r(2600, 86) + .12 * noise2(x / 900, z / 900, 87) + .06 * noise2(x / 380, z / 380, 88) - .06)); return w * rim(x, BOUNDS[0], BOUNDS[2]) * rim(z, BOUNDS[1], BOUNDS[3]); };
+export const regionW = (x: number, z: number): number => { let w = plainW(x, z); if (w <= 0 || w >= 1) return w; const e = 4 * w * (1 - w), r = (s: number, k: number) => 1 - Math.sqrt(wn(x, z, s, k) ** 2 + .006) * 2.1 /* 脊顶磨圆，否则是一条刀刃 */; w = clamp(w + e * (.17 * r(2600, 86) + .12 * noise2(x / 900, z / 900, 87) + .06 * noise2(x / 380, z / 380, 88) - .06)); return w * rim(x, BOUNDS[0], BOUNDS[2]) * rim(z, BOUNDS[1], BOUNDS[3]); };
 const canal = pathOf(CANAL, 420), nriver = pathOf(NEWRIVER, 420), creek = pathOf(CREEK, 320), dike = pathOf(DIKE, 700);
 /** 沿线高程：从起点到终点单调下降 */
 const fall = (p: P[], f: (t: number, x: number, z: number) => number) => p.map(([x, z], i) => f(i / (p.length - 1), x, z));
-const canalV = fall(CANAL, t => t < .12 ? mix(491.2, 490.6, t / .12) : mix(490.6, 463, ((t - .12) / .88) ** 1.25)), nrV = fall(NEWRIVER, t => t < .16 ? 509.2 : mix(509.2, 463, ((t - .16) / .84) ** 1.1)); let cv = 1e9; const creekV = fall(CREEK, (_t, x, z) => cv = Math.min(cv - .02, tps(x, z) - 3.5));
-const canalH = pathOf(CANAL, 420, canalV), nrH = pathOf(NEWRIVER, 420, nrV), creekH = pathOf(CREEK, 320, creekV);
+const canalV = fall(CANAL, t => t < .12 ? mix(491.2, 490.6, t / .12) : mix(490.6, 463, ((t - .12) / .88) ** 1.25));
+/** 离汇入支流的地方还有多远，每米最多高出 k 米：河口和支流的水面接平，不留跌水 */
+const mouth = (p: P[], v: number[], k: number) => { let s = 0; for (let i = p.length - 1; i >= 0; i--) { const [x, z] = p[i]; if (i < p.length - 1 && !(trib(x, z) && TR.d + 26 * wn(x, z, 420, 83) < 0)) s += Math.hypot(p[i + 1][0] - x, p[i + 1][1] - z); v[i] = Math.min(v[i], 461.4 + k * s); } return v; };
+const nrV = mouth(NEWRIVER, fall(NEWRIVER, (_t, _x, z) => z > -5200 ? 509.2 - Math.max(0, -3700 - z) * .00587 : 500.4 - (-5200 - z) * .0012), .035);
+const canalH = pathOf(CANAL, 420, mouth(CANAL, canalV, .02)), nrH = pathOf(NEWRIVER, 420, nrV);
 const damU = (() => { const [a, b] = [DAM.a, DAM.b], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return { x: dx / l, z: dz / l, l }; })();
 /** 坝轴坐标：s 沿坝轴（0 在东南坝肩），t 为离坝轴的距离，正数在上游湖里 */
 export const damST = (x: number, z: number): P => { const px = x - DAM.a[0], pz = z - DAM.a[1]; return [px * damU.x + pz * damU.z, px * damU.z - pz * damU.x]; };
@@ -59,7 +62,7 @@ export const DAM_L = damU.l, damAt = (s: number, t: number): P => [DAM.a[0] + da
 /** 坝下的消力池、尾水渠（坝轴坐标，t 朝下游为正），开关站场坪 */
 const POOL: P[] = [[632, 18], [1044, 18], [1044, 104], [960, 150], [830, 225], [715, 225], [636, 150]], YARD: P[] = ([[1112, 34], [1262, 34], [1262, 182], [1112, 182]] as P[]).map(q => damAt(q[0], -q[1]));
 /** 平整过的场地：多边形、标高、放坡宽度、起始章 */
-const PADS: { p: P[]; h: number; e: number; from: number }[] = [{ p: AIRBASE, h: 478.6, e: 90, from: 0 }, { p: YARD, h: 499.4, e: 60, from: 0 }, { p: [[PORT[0] - 260, -9390], [PORT[0] + 260, -9390], [PORT[0] + 240, -9170], [PORT[0] - 240, -9170]], h: 470.5, e: 60, from: 0 }, { p: [[15650, -7650], [16350, -7650], [16400, -7100], [15600, -7100]], h: 489.5, e: 120, from: 0 }];
+const PADS: { p: P[]; h: number; e: number; from: number }[] = [{ p: AIRBASE, h: 478.6, e: 90, from: 0 }, { p: YARD, h: 499.4, e: 60, from: 0 }, { p: blob(SNAKE[0], SNAKE[1], 236, 194, 343), h: 489.5, e: 120, from: 0 }];
 /** 这里要不要压平小起伏：城镇和营地 0，野地 1 */
 const rough = new Field(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 120, (x, z) => { let k = 1; for (const [p, e] of [[DAWN2, 700], [INDUSTRY, 500], [INDUSTRY2, 350], [AIRBASE, 500], [QINGSHI, 450]] as [P[], number][]) k = Math.min(k, mix(p === QINGSHI ? .4 : p === DAWN2 ? .22 : .06, 1, smooth(-60, e, sdPoly(p, x, z)))); const c = sdPoly(OLD, x, z); k = Math.min(k, mix(.7, 1, smooth(-100, 900, c))); k = Math.min(k, .14 + .86 * smooth(-150, 900, basinD.at(x, z))); return Math.max(k, .05); });
 const segD = (x: number, z: number, a: P, b: P) => { const s = b[0] - a[0], t = b[1] - a[1], k = clamp(((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t)); return Math.hypot(x - a[0] - s * k, z - a[1] - t * k); };
@@ -69,13 +72,15 @@ const KNOLL: { a: P; b: P; h: number; r: number }[] = [{ a: damAt(-70, 0), b: da
 export function base(x: number, z: number): number {
   const k = rough.at(x, z), sm = smoothBase.at(x, z), up = smooth(560, 760, sm); let h = sm + hill(x + 170 * wn(x, z, 620, 91), z + 170 * wn(x, z, 620, 92)) * (1 + .3 * noise2(x / 170, z / 170, 93));
   if (sm > 524) { const q = wn(x, z, 1700, 94) + .3 * wn(x, z, 640, 95) - .3; if (q > 0) h += k * smooth(524, 542, sm) * q * q * mix(150, 210, up); } // 零散的小山丘
-  if (x < -9600 && z > -9000 && z < 9500) { const q = smooth(-9600, -11200, x); h += q * (wn(x, z, 2300, 101) * 8 + wn(x, z, 820, 102) * 4.5 + wn(x, z, 300, 103) * 1.6); } // 湖岸的湾和岬
+  if (x < -9600 && z > -9000 && z < 9500) { const q = smooth(-9600, -11200, x) * smooth(-9000, -7600, z) * smooth(9500, 8100, z); h += q * (wn(x, z, 2300, 101) * 8 + wn(x, z, 820, 102) * 4.5 + wn(x, z, 300, 103) * 1.6); } // 湖岸的湾和岬
   if (x < -7400 && x > -10600 && z < -2700 && z > -5700) for (const q of KNOLL) { const d = segD(x, z, q.a, q.b) + 40 * wn(x, z, 260, 104); if (d < q.r * 3) h += Math.max(0, q.h + 5 * wn(x, z, 300, 105) - h) * Math.exp(-((Math.max(0, d) / q.r) ** 2)); }
-  if (x < -4800 && x > -5850 && z > 380 && z < 1240) h -= 4.4 * (1 - smooth(.66, 1.2, Math.hypot((x + 5330) / 350, (z - 790) / 270))); // 别墅区低洼，只有南边入口露在水面上（334）
+  if (x < -4800 && x > -5850 && z > 380 && z < 1240) h -= 4.4 * (1 - smooth(.6, 1.24, Math.hypot((x + 5330) / 350, (z - 790) / 270) + .24 * noise2(x / 120, z / 120, 91) + .1 * noise2(x / 42, z / 42, 92))); // 别墅区低洼，只有南边入口露在水面上（334）
   // 松林峪：东西向的坡谷夹在两道高地之间，北边、南边各有一个豁口走公路和铁路（310–327）
   if (z > 11900 && z < 16400 && Math.abs(x) < 5200) { const w = wn(x, z, 900, 96) * 90, gn = 1 - Math.exp(-(((x - 1840) / 300) ** 2)) * .9, gw = 1 - Math.exp(-(((x + 2420) / 260) ** 2)) * .95, gs = 1 - Math.exp(-(((x + 1080) / 290) ** 2)) * .92, r = (c: number, s: number) => Math.exp(-(((z + w - c) / s) ** 2)); const f = 1 - smooth(3300, 5100, Math.abs(x - 200)); h += f * 62 * r(12960, 330) * gn * gw * (.8 + .5 * wn(x, z, 700, 97)) + f * 74 * r(15040, 360) * gs * (.8 + .5 * wn(x, z, 800, 98)) - f * 14 * r(14020, 260); }
   h += k * (noise2(x / 1900, z / 1900, 73) * (17 + 30 * up) + noise2(x / 640, z / 640, 74) * (8 + 14 * up)) + (.35 + .65 * k) * (noise2(x / 210, z / 210, 75) * (1.3 + 5 * up * k) + noise2(x / 70, z / 70, 76) * (.35 + 1.4 * up * k)); return h;
 }
+/** 小河的水面比谷底低一米多，只降不升 */
+let cv = 1e9; const creekH = pathOf(CREEK, 320, fall(CREEK, (_t, x, z) => cv = Math.max(POND, Math.min(cv - .02, base(x, z) - 1.4))));
 /** 井壁外沿的地面 */
 const wellH = 507.5, TOPY = LV.crest - .1;
 const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
@@ -86,35 +91,39 @@ function lakeSide(x: number, z: number): number { if (z < -3350) { const [s, t] 
 export function ground(x: number, z: number, ch: number, g: Ground): void {
   let h = base(x, z); g.water = -Infinity; g.veg = 1; g.surf = 0; g.surfW = 0; const lake = x < -1200 && x > -23500 && z < 8000 && z > -10600, built = ch >= T.dam1;
   for (const q of PADS) if (ch >= q.from) { const b = q.p, d = Math.abs(x - b[0][0]) > 4200 || Math.abs(z - b[0][1]) > 2600 ? 1e4 : sdPoly(b, x, z); if (d < q.e) { h = mix(q.h, h, smooth(0, q.e, d)); if (d < q.e * .5) g.veg = Math.min(g.veg, .15 + smooth(0, q.e * .5, d) * .6); } }
-  const cr = creekH.near(x, z); if (cr) { const w = 5.5 + 2 * noise2(x / 60, z / 60, 77), d = cr.d - w; if (d < 120) { h = d < 0 ? cr.v - .15 - Math.min(1.1, -d * .3) : Math.min(h, mix(cr.v + .2, h, smooth(0, 70 + 40 * noise2(x / 300, z / 300, 78), d))); if (d < 1.2) { g.water = cr.v; g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else if (d < 9) { g.surf = S.Grass; g.surfW = .6; } } }
+  const cr = creekH.near(x, z); if (cr) { const w = 5.5 + 2 * noise2(x / 60, z / 60, 77), d = cr.d - w; if (d < 120) { h = d < 0 ? cr.v - .15 - Math.min(1.1, -d * .3) : Math.min(h, mix(cr.v + .2, h, smooth(0, 70 + 40 * noise2(x / 300, z / 300, 78), d))); if (d < 1.2) { g.water = cr.v; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } /* 河床是湿泥：几公里外看不到水面时，剩下的也是一条深色的水线，不是沙黄的路 */ else { if (d < 16 && h > cr.v) g.water = cr.v; /* 水面伸到岸坡下面，水边线由坡面切出来，不会是锯齿 */ /* 岸上不另铺材质：草和腐叶那两层在真实引擎里都偏黄，远看小溪会变成一条土路 */ } } }
+  if (x > -4500 && x < -3200 && z > 2950 && z < 4300 && h < POND + 1.6) { if (h < POND + .8 && !(g.water > POND)) g.water = POND; const k = 1 - smooth(.2, 1.6, h - POND); g.surf = S.Mud; g.surfW = Math.max(g.surfW, k); g.veg *= 1 - k; } // 洼地积水塘
   if (lake) {
     // 溢流河：竣工前是一条四十来米宽的急流，之后只剩溪沟
-    const nr = nrH.near(x, z); if (nr) { const w = (built ? 7 : 24) + 5 * wn(x, z, 260, 79), d = nr.d - w, v = nr.v - (built ? 2.2 : 0); if (d < 160) { const bank = d < 0 ? v - Math.min(built ? 1 : 3.2, .3 - d * .14) : Math.min(h, mix(v + .4, h, smooth(0, 90 + 30 * wn(x, z, 400, 80), d))); h = bank; if (d < 2.5) { g.water = v; g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else if (d < 26) { g.surf = S.Mud; g.surfW = 1 - smooth(6, 26, d); g.veg *= smooth(8, 40, d); } } }
+    const nr = nrH.near(x, z); if (nr) { const w = (built ? 7 : 24) + 5 * wn(x, z, 260, 79), d = nr.d - w, v = nr.v - (built ? 2.2 : 0); if (d < 160) { const bank = d < 0 ? v - Math.min(built ? 1 : 3.2, .3 - d * .14) : Math.min(h, mix(v + .4, h, smooth(0, 90 + 30 * wn(x, z, 400, 80), d))); h = bank; if (d < 2.5) { g.water = v; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else if (d < 26) { if (d < 18 && h > v) g.water = v; g.surf = S.Mud; g.surfW = 1 - smooth(6, 26, d); g.veg *= smooth(8, 40, d); } } }
     // 泄水渠：竣工后把坝后的积水排进支流
     if (ch >= T.dam1 - 30) { const c = canalH.near(x, z); if (c) { const d = c.d - 34; if (d < 90) { h = d < 0 ? c.v - 2.6 - Math.min(1.2, -d * .1) : Math.min(h, d < 12 ? c.v - 2.6 + d * .62 : Math.max(c.v + 4.8, mix(c.v + 4.8, h, smooth(12, 90, d)))); if (d < 5) { g.water = c.v; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else if (d < 14) { g.surf = S.Concrete; g.surfW = 1; g.veg = 0; } } } }
     if (x < -7600 && x > -9600 && z < -3100 && z > -5100 && ch >= T.dam0) { const [ds, u] = damST(x, z), t = -u;
       if (ch >= T.dam1) { if (ds > 560 && ds < 1120 && t > -10 && t < 300) { const d = sdPoly(POOL, ds, t); if (d < 26) { const was = g.water > -1e8 ? h : 1e9; h = Math.min(was, d < 0 ? Math.max(487.6, 491.6 + d * .8) : Math.min(h, 491.6 + d * .42)); if (d < 1) { g.water = 491.2; g.surf = S.Concrete; g.surfW = 1; g.veg = 0; } else if (d < 16) { g.surf = S.Concrete; g.surfW = 1; g.veg = 0; } } } }
-      if (ds < 12 && ds > -80 || ds > DAM_L - 12 && ds < DAM_L + 80) { const q = smooth(9, 40, Math.abs(t)) + smooth(30, 80, ds < 100 ? -ds : ds - DAM_L); if (q < 1) { h = mix(TOPY, h, q); g.veg *= q; } } }
+      if (ds > -70 && ds < DAM_L + 70) h = Math.min(h, TOPY + Math.max(0, Math.abs(t) - 9) * .6); // 坝肩的山坡挖到坝顶以下，两侧留边坡
+      { const o = Math.max(-ds, ds - DAM_L), q = smooth(9, 40, Math.abs(t)) + (o > 0 ? smooth(30, 80, o) : smooth(8, 70, -o)); if (q < 1) { h = mix(TOPY, h, q); g.veg *= q; } } }
     // 东岸土堤：梯形断面，迎水面抛石
     let side = 1; if (x < -6300 && x > -9900) { side = lakeSide(x, z); const q = dike.near(x, z), top = LV.dike * smooth(T.dike, T.dike + 45, ch) + 505 * (1 - smooth(T.dike, T.dike + 45, ch)); if (q && ch >= T.dike && z > -3560) { const e = Math.max(0, q.d - 4.5), H = top - e / (side > 0 ? 3 : 2.4); if (H > h) { h = H; g.veg = side > 0 ? 0 : Math.min(g.veg, e < 1 ? 0 : .25); g.surf = side > 0 ? S.Gravel : e < 1 ? S.Dirt : S.Grass; g.surfW = 1; } } }
     // 水面：湖一侧随坝抬高；坝后的一侧竣工前和湖连成一片，竣工后只在最低处留几片水洼
     const inLake = x < -9900 || side > 0 && x < -6300, lv = inLake && built ? LV.full : LV.flood; if (basinD.at(x, z) < 0) {
       if (inLake || !built) { if (h < lv) { g.water = lv; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else if (h < lv + 1.4) { g.surf = S.Mud; g.surfW = 1 - smooth(.3, 1.4, h - lv); g.veg *= smooth(.2, 1.4, h - lv); } }
       else if (h < LV.flood + .6) { // 露出来的湖底：黑土，低洼处还有水
-        const n = wn(x, z, 520, 81) * .6 + noise2(x / 130, z / 130, 82) * .3, city = inSixin(x, z), low = (city ? .72 : .55) + n; if (low > .92) { h -= (low - .92) * 3.2; const w = h + (low - .92) * 3.2 - .32; if (w > h) { g.water = Math.max(g.water, w); } } if (g.surfW < .9) { g.surf = S.Mud; g.surfW = city ? .85 : 1; } g.veg = city ? .22 : g.water > h ? 0 : ch >= 900 ? .05 : .1 + .1 * n; }
+        const n = wn(x, z, 520, 81) * .6 + noise2(x / 130, z / 130, 82) * .3, city = inSixin(x, z), low = (city ? ch >= 900 ? .4 : .72 : ch >= 900 ? .46 : .55) + n; /* 过了大半年，城里的积水大多干了 */ if (low > .92) { h -= (low - .92) * 3.2; const w = h + (low - .92) * 3.2 - .32; if (w > h) { g.water = Math.max(g.water, w); } } if (g.surfW < .9) { g.surf = S.Mud; g.surfW = city ? .85 : 1; } g.veg = city ? .22 : g.water > h ? 0 : ch >= 900 ? .05 : .1 + .1 * n; }
     }
     // 建坝期间：上下游各一道土石围堰，基坑里抽干（推测）
     if (ch >= T.dam0 && ch < T.dam1 && x < -7600 && x > -9600 && z < -3100 && z > -5100) { const [ds, u] = damST(x, z), q = Math.abs(u), e = smooth(-40, 30, ds) * smooth(DAM_L + 40, DAM_L - 30, ds); if (e > 0 && q < 135) { if (q < 104) { g.water = -Infinity; h = Math.max(base(x, z), 488); g.surf = S.Dirt; g.surfW = 1; g.veg = 0; } const H = 513.6 - Math.max(0, Math.abs(q - 104) - 4) / 2; if (H > h) { h = mix(h, H, e); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; if (h > g.water) g.water = g.water > -1e8 && h > g.water ? -Infinity : g.water; } } }
     if (ch >= T.well - 25 && ch < T.well) { const r = Math.hypot(x - WELL.x, z - WELL.z), R = WELL.r; if (r < R + 60) { h = mix(wellH, h, smooth(R + 10, R + 60, r)) - digDepth(x - WELL.x, z - WELL.z); g.water = -Infinity; g.surf = S.Dirt; g.surfW = 1 - smooth(R + 10, R + 55, r); g.veg = 0; } }
-    if (ch >= T.well) { const r = Math.hypot(x - WELL.x, z - WELL.z), R = WELL.r; if (r < R + 260) { h = r < R + 6 ? wellH - WELL.depth : mix(wellH, h, smooth(R + 60, R + 260, r)); g.water = -Infinity; g.surf = S.Concrete; g.surfW = 1 - smooth(R + 90, R + 200, r); g.veg = 0; } }
+    if (ch >= T.well) { const r = Math.hypot(x - WELL.x, z - WELL.z), R = WELL.r; if (r < R + 260) { h = r < R + 12 /* 地面在井台底下断开，粗网格的斜面才不会露进井里；再往外人会站不住 */ ? wellH - WELL.depth : mix(wellH, h, smooth(R + 60, R + 260, r)); g.water = -Infinity; g.surf = S.Concrete; g.surfW = 1 - smooth(R + 90, R + 200, r); g.veg = 0; } }
   }
   // 天水支流：和引擎画的河接在一起
-  if (z < -6200 && trib(x, z)) { const d = TR.d + 26 * wn(x, z, 420, 83), lv = TR.lv; if (d < 1500) { if (d < 0) { h = lv - .4 - Math.min(9, -d / 13); g.surf = S.Mud; g.surfW = 1; g.veg = 0; g.water = lv; } else { const port = Math.abs(x - PORT[0]) < 330 ? 1 : 0; h = TR.north ? Math.min(Math.max(h, lv + .5), mix(lv + .6, h, smooth(0, 520 + 200 * wn(x, z, 900, 84), d))) : Math.min(h, mix(lv + .7, h, smooth(port ? 8 : 0, port ? 34 : 150 + 90 * wn(x, z, 700, 85), d))); h = Math.max(h, lv + Math.min(.6, d * .05)); if (d < 3) g.water = lv; if (d < 40) { g.surf = d < 22 ? S.Gravel : S.Grass; g.surfW = 1 - smooth(20, 40, d); g.veg *= smooth(8, 50, d); } } } }
-  if (ch >= T.boom && Math.abs(x - PORT[0]) < 230 && z > -9360 && z < -9080) { const d = sdPoly(PORTFILL, x, z); if (d < 34) { const k = smooth(0, 34, Math.max(0, z < -9276 ? d * 8 : d)); if (k < 1) { h = mix(463.6, h, k); if (d < 1.5) { g.water = -Infinity; g.surf = S.Gravel; g.surfW = 1; } else if (h > g.water && g.water > -1e8 && h > g.water + .3) g.water = -Infinity; } } } // 河港填岸
+  if (z < -6200 && trib(x, z)) { const d = TR.d + 26 * wn(x, z, 420, 83), lv = TR.lv; if (d < 1500) { if (d < 0) { h = lv - .4 - Math.min(9, -d / 13); g.surf = S.Mud; g.surfW = 1; g.veg = 0; g.water = lv; } else { const port = 1 - smooth(200, 680, Math.abs(x - PORT[0])); h = TR.north ? Math.min(Math.max(h, lv + .5), mix(lv + .6, h, smooth(0, 520 + 200 * wn(x, z, 900, 84), d))) : Math.min(h, mix(lv + .7, h, smooth(8 * port, mix(150 + 90 * wn(x, z, 700, 85), 40, port), d))); h = Math.max(h, lv + Math.min(.6, d * .05)); if (d < 3) g.water = lv; if (d < 40) { g.surf = d < 22 ? S.Gravel : S.Grass; g.surfW = 1 - smooth(20, 40, d); g.veg *= smooth(8, 50, d); } } } }
+  if (ch >= T.boom && Math.abs(x - PORT[0]) < 280 && z > PORT[1] - 60 && z < PORT[1] + 290) { const d = sdPoly(PORTFILL, x, z), D = 62 + 26 * noise2(x / 70, z / 70, 355); if (d < D) { const k = smooth(0, D, Math.max(0, z < PORT[1] + 24 ? d * 16 : d)); if (k < 1) { h = mix(463.6, h, k); if (d < 1.5) { g.water = -Infinity; const o = Math.max(Math.abs(x - PORT[0]) - 134, z - PORT[1] - 112) + 7 * noise2(x / 18, z / 18, 356); g.surf = S.Gravel; g.surfW = 1 - smooth(-4, 9, o); /* 碎石只铺在围网里，外面是土坡 */ } else if (h > g.water && g.water > -1e8 && h > g.water + .3) g.water = -Infinity; } } } // 河港填岸
   g.h = h;
   // 场地清出来的空地
   for (const q of CLEAR) if (ch >= q.from && ch < q.to && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) { const d = sdPoly(q.p, x, z); if (d < q.e) { g.veg = Math.min(g.veg, mix(q.v, 1, smooth(0, q.e, d))); } }
-  if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z), dawnO(x, z) - dawnR(ch) - 60 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k)); if (g.surfW < .5 && ch < T.big) { g.surf = S.Dirt; g.surfW = .8 * (1 - k); } } }
+  if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z) - 20, dawnO(x, z, 190) - dawnR(ch) - 150 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k));
+    // 露土的只有街坊周围和被车碾过的地方，外圈砍掉树以后是草和树桩
+    if (g.surfW < .5 && ch < T.big) { const e = Math.max(d, dawnO(x, z, 60) - dawnR(ch) + 70 * wn(x, z, 150, 107) + 30 * wn(x, z, 46, 108)), w = .62 * (1 - smooth(-90, 50, e)) * (.7 + .5 * wn(x, z, 70, 109)); if (w > .05) { g.surf = S.Dirt; g.surfW = Math.min(.7, w); } } } }
   // 街区里长多少草木
   if (g.surfW < .5 && x > -6700 && x < 9600 && z > -3500 && z < 3900) g.veg = Math.min(g.veg, .25 + .75 * wildness(x, z));
 }

@@ -3,20 +3,21 @@
 import * as THREE from 'three';
 import type { LightGroup, Mount, World } from '../../../contracts/world.ts';
 import type { V3 } from '../../shared/geo.ts';
-import { CUBE, type Boxes } from './boxes.ts';
-import { LOD, SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
+import { BoxMesh, boxTexture } from './boxmesh.ts';
+import { LOD, NEAR, SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
 import { lampMaterial } from './fx.ts';
 import { Governor } from './govern.ts';
 import { Horizon } from './horizon.ts';
-import { CityMaterial } from './material.ts';
-import type { Geo, Shell } from './mesh.ts';
+import { CityMaterial, type BoxMat } from './material.ts';
+import { PART, type Geo, type Shell } from './mesh.ts';
+import { Ridge } from './ridge.ts';
 import type { SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
 
 /** 每级换到下一级的距离（米） */
-const NEAR = [14000, 6800, 3100, 1250, 850, 250], FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
+const FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
 /** 没在画的区块最多留这么多字节，超出时先扔掉最久没用的 */
-const SPARE = 120e6;
+const SPARE = 260e6;
 /** 打开图鉴时几何最多留多少：刚打开、停留超过 20 秒。平时最多约 480 MB（在画的 360 加 SPARE），先缩到三分之一 */
 const KEEP = [0, 160e6, 40e6];
 /** 一个场地看不见多少秒以后，把它的区块全部丢掉 */
@@ -26,27 +27,43 @@ const FLIGHT = 7;
 /** 投影网格的材质：普通材质，引擎会换成统一的深度材质，不跑立面着色器 */
 const CAST = new THREE.MeshBasicMaterial();
 /** 网格传到显卡以后，内存里的副本不再需要，立刻释放；整座城能省几百兆 */
-const lean = (g: THREE.BufferGeometry, sent: (bytes: number) => void, extra: THREE.BufferAttribute[] = []) => { for (const a of new Set([...Object.values(g.attributes), g.index, ...extra])) if (a instanceof THREE.BufferAttribute) a.onUpload(function (this: THREE.BufferAttribute) { sent(this.array.byteLength); this.array = new (this.array.constructor as new (n: number) => typeof this.array)(0); }); };
+const lean = (g: THREE.BufferGeometry) => { for (const a of new Set([...Object.values(g.attributes), g.index])) if (a instanceof THREE.BufferAttribute) a.onUpload(function (this: THREE.BufferAttribute) { this.array = new (this.array.constructor as new (n: number) => typeof this.array)(0); }); };
+/** 一块要交给显卡的东西 */
+interface Packed { geo?: THREE.BufferGeometry; leaf?: THREE.BufferGeometry; shade?: THREE.BufferGeometry; lamps?: THREE.BufferGeometry; tex?: THREE.DataTexture; bytes: number }
+/** 近处网格这一帧画到哪里：预绘、正式 */
+interface Part { big: number; end: number }
 const size = (o?: object) => o ? Object.values(o).reduce((t: number, a) => t + (ArrayBuffer.isView(a) ? a.byteLength : 0), 0) : 0;
+/** 把算好的数组包成几何和贴图。数组交给显卡后各处都断开引用，才会真正回收 */
+function pack(r: ChunkRes, S: number, far: boolean): Packed {
+  const ball = (q: Shell) => new THREE.Sphere(new THREE.Vector3(), r.r / Math.max(q.sx, q.sy)), shell = (q: Shell) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(q.pos, 4, true)); e.setIndex(new THREE.BufferAttribute(q.idx, 1)); e.boundingSphere = ball(q); return e; };
+  const full = (q: Geo) => { const e = shell(q), nor = new THREE.BufferAttribute(q.nor, 4, true); e.setAttribute('normal', nor); e.setAttribute('aN', nor); e.setAttribute('aU', new THREE.BufferAttribute(q.uv, 2, true)); e.setAttribute('aA', new THREE.BufferAttribute(q.a0, 4, true)); e.setAttribute('aB', new THREE.BufferAttribute(q.a1, 4, true)); e.setAttribute('aC', new THREE.BufferAttribute(q.a2, 4, true)); lean(e); return e; };
+  const p: Packed = { bytes: size(r.geo) + size(r.leaf) + size(r.sh) + size(r.box) + (r.lamps?.byteLength ?? 0) };
+  if (r.geo) { p.geo = full(r.geo); if (r.sh) { p.shade = shell(r.sh); lean(p.shade); } else if (r.cast !== undefined && far) { const e = p.shade = new THREE.BufferGeometry(); e.setAttribute('position', p.geo.getAttribute('position')); e.setIndex(p.geo.index); e.setDrawRange(0, r.cast); e.boundingSphere = p.geo.boundingSphere; } }
+  if (r.leaf) p.leaf = full(r.leaf);
+  if (r.box) { const t = p.tex = boxTexture(r.box); t.onUpdate = () => { t.onUpdate = null; t.image = { data: null, width: t.image.width, height: t.image.height } as unknown as typeof t.image; }; }
+  if (r.lamps) { const e = p.lamps = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(r.lamps, 4); e.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); e.setAttribute('aI', new THREE.InterleavedBufferAttribute(b, 1, 3)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), S); }
+  for (const q of [r.geo, r.leaf, r.sh, r.box]) if (q) for (const k of Object.keys(q)) if (ArrayBuffer.isView((q as unknown as Record<string, unknown>)[k])) delete (q as unknown as Record<string, unknown>)[k];
+  return p;
+}
 /** 一个场地：自己的坐标系、四叉树的根、天际线遮挡。能看见的才有根，离远了整个丢掉 */
 interface Field {
-  def: SiteDef; roots: Node[]; hz: Horizon; /** 上次算遮挡时的镜头 */ hp: V3; /** 镜头朝向 */ view: V3; /** 看得见天际线的距离 */ see: number; /** 当地地面的大致海拔 */ y: number; /** 镜头到场地的距离 */ d: number; /** 有多久没看见（秒） */ idle: number;
+  def: SiteDef; roots: Node[]; hz: Horizon; /** 从城外看时，中间的山挡到多高 */ rg: Ridge; /** 上次算遮挡时的镜头 */ hp: V3; /** 镜头朝向 */ view: V3; /** 看得见天际线的距离 */ see: number; /** 当地地面的大致海拔 */ y: number; /** 镜头到场地的距离 */ d: number; /** 有多久没看见（秒） */ idle: number;
 }
 interface Node {
   t: Field; lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; ac?: AbortController; ch: number; stale?: boolean; empty?: boolean;
-  mesh?: THREE.Mesh; leaf?: THREE.Mesh; box?: THREE.InstancedMesh; /** 只画进阴影 */ shade?: THREE.Mesh; boxShade?: THREE.InstancedMesh; lamps?: THREE.Points; /** 照亮周围的灯 */ lights?: LightGroup; mount?: Mount;
-  /** 显存和脚本里的总字节；还没上传的部分 */ bytes: number; held: number;
+  mesh?: THREE.Mesh; leaf?: THREE.Mesh; box?: BoxMesh; /** 方块楼的数据和材质 */ boxTex?: THREE.Texture; boxMat?: BoxMat; /** 只画进阴影 */ shade?: THREE.Mesh; boxShade?: BoxMesh; lamps?: THREE.Points; /** 照亮周围的灯 */ lights?: LightGroup; mount?: Mount;
+  /** 占的显存（字节） */ bytes: number;
   /** 淡入程度、要不要显示、是不是被别的级替换掉 */ f: number; on: boolean; out: boolean; /** 离镜头的距离 */ d: number; /** 该换成子块了；子块能不能盖满 */ sub: boolean; full: boolean; /** 最近一次走到、最近一次需要 */ seen: number; used: number;
 }
-const mk = (t: Field, lv: number, i: number, j: number): Node => ({ t, lv, i, j, f: 0, on: false, out: false, used: 0, seen: 0, ch: -1, d: 0, bytes: 0, held: 0, sub: false, full: false });
+const mk = (t: Field, lv: number, i: number, j: number): Node => ({ t, lv, i, j, f: 0, on: false, out: false, used: 0, seen: 0, ch: -1, d: 0, bytes: 0, sub: false, full: false });
 export class CityStream {
   tris = 0; calls = 0; failed = 0; genMs: number[] = [];
-  private mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); private sv = new THREE.Vector3();
+  /** 城际线路也用这一份，贴图不用再占一遍显存 */ readonly mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); private sv = new THREE.Vector3();
   private fields: Field[]; private all = new Set<Node>(); private want: Node[] = []; private flight = 0; private frame = 0; private bytes = 0; private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0);
   private restore = () => { for (const n of [...this.all]) this.drop(n); this.mat.again(); }; // 显卡上下文恢复后，副本已释放，区块和贴图重新生成
   constructor(private w: World) {
     this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore);
-    this.fields = SITES.map(def => ({ def, roots: [], hz: new Horizon(), hp: [1e9, 0, 0], view: [0, 0, 1], see: Math.max(5e4, Math.min(2.4e5, def.top * 160)), y: NaN, d: Infinity, idle: 0 }));
+    this.fields = SITES.map(def => ({ def, roots: [], hz: new Horizon(), rg: new Ridge(), hp: [1e9, 0, 0], view: [0, 0, 1], see: Math.max(5e4, Math.min(2.4e5, def.top * 160)), y: NaN, d: Infinity, idle: 0 }));
   }
 
   // ───────── 加载 ─────────
@@ -56,40 +73,34 @@ export class CityStream {
   private load(n: Node) { n.used = this.frame; if (!n.ac && (!n.res || n.stale)) this.want.push(n); }
   private start(n: Node, pri: number) {
     this.flight++; const ac = n.ac = new AbortController(), ch = this.w.chapter, q: ChunkReq = { site: n.t.def.id, lv: n.lv, i: n.i, j: n.j, ch };
-    this.w.jobs.run<ChunkRes>('scenes:chunk', q, { priority: pri, signal: ac.signal }).then(r => this.w.jobs.upload(() => {
-      this.flight--; if (n.ac !== ac) return; n.ac = undefined; const was = n.f, on = n.on; this.drop(n); n.res = r; n.ch = ch; n.stale = false; n.empty = !r.geo && !r.leaf && !r.box; n.f = was; n.on = on; this.genMs.push(r.ms); if (this.genMs.length > 400) this.genMs.shift(); this.all.add(n); if (!n.empty) this.make(n, r);
-    }, 40 - n.lv * 5)).catch(e => { this.flight--; if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') { this.failed++; n.empty = true; n.res = { y: 0, r: 0, top: 0, at: [], n: 0, ms: 0 }; this.all.add(n); console.error('城市区块', n.t.def.id, n.lv, n.i, n.j, e); } });
+    let over = false; const done = () => { if (!over) { over = true; this.flight--; } if (n.ac !== ac) return false; n.ac = undefined; return true; };
+    this.w.jobs.run<ChunkRes>('scenes:chunk', q, { priority: pri, signal: ac.signal }).then(async r => {
+      const p = pack(r, SIZE[n.lv], LOD[n.lv] < 1), sent = await this.w.send([p.geo, p.leaf, p.shade, p.lamps, p.tex], ac.signal); // 传完之前旧的那份照常画
+      if (!done() || !sent) { if (sent) { for (const g of [p.shade, p.geo, p.leaf, p.lamps]) g?.dispose(); p.tex?.dispose(); } return; }
+      const was = n.f, on = n.on; this.drop(n); n.res = r; n.ch = ch; n.stale = false; n.empty = !p.geo && !p.leaf && !p.tex; n.f = was; n.on = on; this.genMs.push(r.ms); if (this.genMs.length > 400) this.genMs.shift(); this.all.add(n); if (!n.empty) this.make(n, r, p);
+    }).catch(e => { if (e?.name === 'AbortError') { done(); return; } done(); this.failed++; n.empty = true; n.res = { y: 0, r: 0, top: 0, at: [], n: 0, ms: 0 }; this.all.add(n); console.error('城市区块', n.t.def.id, n.lv, n.i, n.j, e); });
   }
-  /** 建网格。r 里的数组交给显卡后就断开引用，真正回收 */
-  private make(n: Node, r: ChunkRes) {
-    const g = new THREE.Group(), S = SIZE[n.lv], sent = (b: number) => { n.held -= b; }, far = LOD[n.lv] < 1, ball = new THREE.Sphere(new THREE.Vector3(), r.r);
-    const fit = (m: THREE.Mesh, q: Shell) => { m.scale.set(q.sx, q.sy, q.sx); m.updateMatrix(); m.matrixAutoUpdate = false; }, shell = (q: Shell) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(q.pos, 4, true)); e.setIndex(new THREE.BufferAttribute(q.idx, 1)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), r.r / Math.max(q.sx, q.sy)); return e; };
-    const count = (m: THREE.Mesh, f: (G: THREE.BufferGeometry) => number) => { m.onBeforeRender = (_r, _s, _c, G, mat) => { if (mat === m.material) this.drawn += f(G); }; }, shadow = <T extends THREE.Mesh>(c: T): T => { c.layers.set(2); c.castShadow = true; g.add(c); return c; };
-    const add = (q: Geo, leaf: boolean) => {
-      const e = shell(q), nor = new THREE.BufferAttribute(q.nor, 4, true); e.setAttribute('normal', nor); e.setAttribute('aN', nor); e.setAttribute('aU', new THREE.BufferAttribute(q.uv, 2, true)); e.setAttribute('aA', new THREE.BufferAttribute(q.a0, 4, true)); e.setAttribute('aB', new THREE.BufferAttribute(q.a1, 4, true)); e.setAttribute('aC', new THREE.BufferAttribute(q.a2, 4, true)); lean(e, sent);
-      const m = new THREE.Mesh(e, this.mat.get(1, leaf ? 'leaf' : far ? 'far' : 'solid')); count(m, G => Math.min(G.drawRange.count, G.index!.count) / 3); m.receiveShadow = true; m.castShadow = leaf; if (!leaf) m.userData.noShadow = true; fit(m, q); g.add(m); return m;
+  /** 建网格。数据已经全在显卡上 */
+  private make(n: Node, r: ChunkRes, p: Packed) {
+    const g = new THREE.Group(), S = SIZE[n.lv], far = LOD[n.lv] < 1, ball = new THREE.Sphere(new THREE.Vector3(), r.r);
+    const fit = (m: THREE.Mesh, q: Shell) => { m.scale.set(q.sx, q.sy, q.sx); m.updateMatrix(); m.matrixAutoUpdate = false; }, shadow = <T extends THREE.Mesh>(c: T): T => { c.layers.set(2); c.castShadow = true; g.add(c); return c; };
+    const add = (e: THREE.BufferGeometry, q: Geo, leaf: boolean) => {
+      const m = new THREE.Mesh(e, this.mat.get(1, leaf ? 'leaf' : far ? 'far' : 'solid')); m.onBeforeRender = (_r, _s, _c, G, mat) => { const p = m.userData.part as Part | undefined, main = mat === m.material; if (p) G.setDrawRange(0, main ? p.end : p.big) /* 深度预绘只画大的三角形 */; if (main) this.drawn += Math.min(G.drawRange.count, G.index!.count) / 3; };
+      m.receiveShadow = true; m.castShadow = leaf; if (!leaf) m.userData.noShadow = true; fit(m, q); g.add(m); return m;
     };
-    if (r.geo) {
-      n.mesh = add(r.geo, false); let e = n.mesh.geometry; if (r.sh) { e = shell(r.sh); lean(e, sent); } else if (r.cast !== undefined && far) { e = new THREE.BufferGeometry(); e.setAttribute('position', n.mesh.geometry.getAttribute('position')); e.setIndex(n.mesh.geometry.index); e.setDrawRange(0, r.cast); e.boundingSphere = n.mesh.geometry.boundingSphere; }
-      fit(n.shade = shadow(new THREE.Mesh(e, CAST)), r.sh ?? r.geo);
+    if (p.geo) { const q = r.geo!; n.mesh = add(p.geo, q, false); n.res!.part = q.part; if (q.part) n.mesh.userData.part = { big: q.part[0], end: q.part[PART.length] } satisfies Part; fit(n.shade = shadow(new THREE.Mesh(p.shade ?? p.geo, CAST)), r.sh ?? q); }
+    if (p.leaf) n.leaf = add(p.leaf, r.leaf!, true);
+    if (p.tex) {
+      const N = r.box!.n, t = n.boxTex = p.tex; n.boxMat = this.mat.box(t); const m = n.box = new BoxMesh(t, N, ball, n.boxMat.m, k => { this.drawn += k; }); m.receiveShadow = true; m.userData.noShadow = true; g.add(m); n.boxShade = shadow(new BoxMesh(t, N, ball));
     }
-    if (r.leaf) n.leaf = add(r.leaf, true);
-    if (r.box) {
-      const q: Boxes = r.box, e = new THREE.BufferGeometry(), im = new THREE.InstancedBufferAttribute(q.mat, 16), N = q.mat.length / 16, at = (k: string, a: Float32Array, s: number) => e.setAttribute(k, new THREE.BufferAttribute(a, s)); at('position', CUBE.pos, 3); at('normal', CUBE.nor, 3); at('aU', CUBE.uv, 2); e.setIndex(new THREE.BufferAttribute(CUBE.idx, 1));
-      const own = (['a', 'b', 'c', 'd'] as const).map(k => { const a = new THREE.InstancedBufferAttribute(q[k], 4, true); e.setAttribute('a' + k.toUpperCase(), a); return a; }); e.setAttribute('iM', im); /* 着色器不读它，只为和别的数据一起提前上传：否则要等第一次画到才传，没画到的块一直占着内存 */ const inst = (mat: THREE.Material) => { const m = new THREE.InstancedMesh(e, mat, 0); m.instanceMatrix = im; m.count = N; m.boundingSphere = ball; return m; };
-      for (const a of [...own, im]) a.onUpload(function (this: THREE.BufferAttribute) { sent(this.array.byteLength); this.array = new (this.array.constructor as new (n: number) => typeof this.array)(0); });
-      const m = n.box = inst(this.mat.get(1, 'box')); m.receiveShadow = true; m.userData.noShadow = true; count(m, () => m.count * 10); g.add(m); n.boxShade = shadow(inst(CAST));
-    }
-    if (r.lamps) { const e = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(r.lamps, 4); e.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); e.setAttribute('aI', new THREE.InterleavedBufferAttribute(b, 1, 3)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), S); const m = n.lamps = new THREE.Points(e, this.lampMat); m.renderOrder = 10; m.castShadow = false; m.userData.noShadow = true; m.visible = false; g.add(m); }
+    if (p.lamps) { const m = n.lamps = new THREE.Points(p.lamps, this.lampMat); m.renderOrder = 10; m.castShadow = false; m.userData.noShadow = true; m.visible = false; g.add(m); }
     if (r.lights) n.lights = this.w.lights(r.lights, n.t.def.siteKey, (n.i + .5) * S, r.y, (n.j + .5) * S);
     n.mount = this.w.mount(g, n.t.def.siteKey, (n.i + .5) * S, r.y, (n.j + .5) * S, { radius: r.r, castShadow: true, minPx: 2 }); n.mount.visible = false;
-    n.held = size(r.geo) + size(r.leaf) + size(r.sh) + size(r.box); n.bytes = n.held + (r.lamps?.byteLength ?? 0); this.bytes += n.bytes;
-    this.w.prime(n.mesh?.geometry, n.leaf?.geometry, n.shade?.geometry, n.box?.geometry, n.lamps?.geometry);
-    if (r.box) n.res!.cutBox = r.box.cut; r.geo = r.leaf = r.sh = r.lamps = r.lights = r.box = undefined;
+    n.bytes = p.bytes; this.bytes += n.bytes; if (r.box) n.res!.cutBox = r.box.cut; r.geo = r.leaf = r.sh = r.lamps = r.lights = r.box = undefined;
   }
   private drop(n: Node) {
-    n.lights?.dispose(); n.lights = undefined; n.mount?.dispose(); for (const m of [n.shade, n.mesh, n.leaf, n.lamps, n.box]) m?.geometry.dispose(); n.box?.dispose(); n.boxShade?.dispose(); n.mount = n.mesh = n.leaf = n.shade = n.lamps = n.box = n.boxShade = undefined;
-    n.res = undefined; n.f = 0; n.on = false; this.bytes -= n.bytes; n.bytes = n.held = 0; this.all.delete(n);
+    n.lights?.dispose(); n.lights = undefined; n.mount?.dispose(); for (const m of [n.shade, n.mesh, n.leaf, n.lamps]) m?.geometry.dispose(); n.boxTex?.dispose(); if (n.boxMat) this.mat.back(n.boxMat); n.mount = n.mesh = n.leaf = n.shade = n.lamps = n.box = n.boxShade = n.boxTex = n.boxMat = undefined;
+    n.res = undefined; n.f = 0; n.on = false; this.bytes -= n.bytes; n.bytes = 0; this.all.delete(n);
   }
 
   // ───────── 选级 ─────────
@@ -116,6 +127,7 @@ export class CityStream {
     // 相机在切平面上的位置会随高度外移，换算成脚下的地面坐标
     const F = c.forward, q = f.toLocal([c.pos[0] + F[0] * 999, c.pos[1] + F[1] * 999, c.pos[2] + F[2] * 999]); t.view = [(q[0] - p[0]) / 999, (q[1] - p[1]) / 999, (q[2] - p[2]) / 999];
     if (this.frame % 12 === 0 || Math.hypot(p[0] - t.hp[0], p[1] - t.hp[1], p[2] - t.hp[2]) > .4) { t.hp = [p[0], p[1], p[2]]; t.hz.begin(p[0], p[1], p[2]); for (const n of this.all) if (n.t === t && n.on && n.d < 2800 && n.res?.occ && n.f >= 1) t.hz.add(n.res.occ); }
+    t.rg.step(p, t.def.bounds, Math.hypot(Math.max(x0 - p[0], p[0] - x1, 0), Math.max(z0 - p[2], p[2] - z1, 0)), (x, z) => w.groundAt(t.def.siteKey, x, z));
     for (const r of t.roots) { const S = SIZE[0], d = Math.hypot(Math.max(r.i * S - p[0], p[0] - (r.i + 1) * S, 0), p[1], Math.max(r.j * S - p[2], p[2] - (r.j + 1) * S, 0)); if (d > t.see) { r.sub = false; if (r.on) this.show(r, false, false); this.hide(r); } else { this.plan(r, p[0], p[1], p[2]); this.apply(r); } }
   }
   /** 把一个场地的区块全部丢掉，包括正在算的 */
@@ -133,11 +145,11 @@ export class CityStream {
   }
   /** 正在画的一块：换淡入材质，按距离截断，被近楼完全挡住的不画。k 是一米外一米对应的像素数 */
   private pose(n: Node, k: number) {
-    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? n.t.hz.below(n.i * S, n.j * S, S) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y, px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
+    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? Math.max(n.t.hz.below(n.i * S, n.j * S, S), n.t.rg.below(n.i * S, n.j * S, S)) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y, px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
     const upto = (cut: [number, number][], h: number) => { let e = 0; for (const [q, i] of cut) { if (q < h) return i; e = i; } return e; };
-    if (n.mesh) { n.mesh.material = this.mat.get(v, far ? 'far' : 'solid'); let e = 1; if (n.res!.cut) { e = upto(n.res!.cut, Math.max((n.lv === 1 ? 5.5 : 2) * px, Y)); n.mesh.geometry.setDrawRange(0, e); } n.mesh.visible = e > 0 && !hid; }
+    if (n.mesh) { n.mesh.material = this.mat.get(v, far ? 'far' : 'solid'); let e = 1; if (n.res!.cut) { e = upto(n.res!.cut, Math.max((n.lv === 1 ? 5.5 : 2) * px, Y)); n.mesh.geometry.setDrawRange(0, e); } const p = n.res!.part; if (p) { const tiny = (n.d / k) ** 2; let i: number = PART.length; while (i && PART[i - 1] < tiny) i--; (n.mesh.userData.part as Part).end = p[i]; n.mesh.geometry.setDrawRange(0, p[i]); } /* 占不到一个像素的三角形整档不画，它们只会带来闪烁 */ n.mesh.visible = e > 0 && !hid; }
     // 方块矮于半个像素就不画；影子只给高过一个像素的
-    if (n.box) { const m = n.box, c = n.res!.cutBox!; m.material = this.mat.get(v, 'box'); m.count = upto(c, Math.max(.5 * px, Y)); m.visible = m.count > 0 && !hid; const s = n.boxShade!; s.count = upto(c, px); s.visible = cast && s.count > 0; }
+    if (n.box) { const m = n.box, c = n.res!.cutBox!; CityMaterial.fade(n.boxMat!, v); m.count = upto(c, Math.max(.5 * px, Y)); m.visible = m.count > 0 && !hid; const s = n.boxShade!; s.count = upto(c, px); s.visible = cast && s.count > 0; }
     if (n.leaf) { n.leaf.material = this.mat.get(v, 'leaf'); n.leaf.visible = !hid; } if (n.shade) n.shade.visible = cast; if (n.lamps) n.lamps.visible = n.on && this.w.night > .02;
     if (!n.mount!.object.visible) return; for (const m of [n.mesh, n.leaf, n.box]) if (m?.visible) { const t = m === n.box ? n.box!.count * 10 : Math.min(m.geometry.drawRange.count, m.geometry.index!.count) / 3; this.calls++; this.tris += t; this.lt[n.lv] += t; }
   }
@@ -155,8 +167,8 @@ export class CityStream {
   setChapter(ch: number) { for (const n of this.all) if (n.res && n.res.at.some(c => (n.ch < c) !== (ch < c))) { n.stale = true; n.ac?.abort(); n.ac = undefined; } else if (n.res) n.ch = ch; }
   /** 几何占用（MB）：mb 总量，vram 已在显卡里，script 还在脚本里等上传，spare 没在画的；blocks、shown、trisByLevel 按级列出 */
   stats() {
-    const g = [...this.genMs].sort((a, b) => a - b), lv = SIZE.map(() => 0), all = SIZE.map(() => 0), M = (v: number) => Math.round(v / 1e6); let held = 0, spare = 0; for (const n of this.all) { held += n.held; if (n.bytes) all[n.lv]++; if (n.f > 0 && !n.empty) lv[n.lv]++; if (n.f <= 0 && !n.on) spare += n.bytes; }
-    return { site: this.fields.filter(t => t.roots.length).map(t => t.def.id).join('/'), chunks: this.all.size, mb: M(this.bytes), vram: M(this.bytes - held), script: M(held), spare: M(spare), flight: this.flight, blocks: all.join('/'), shown: lv.join('/'), trisByLevel: this.lt.map(t => Math.round(t / 1000)).join('/'), calls: this.calls, drawn: Math.round(this.shown), quality: +this.gov.q.toFixed(2), tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed };
+    const g = [...this.genMs].sort((a, b) => a - b), lv = SIZE.map(() => 0), all = SIZE.map(() => 0), M = (v: number) => Math.round(v / 1e6); let spare = 0; for (const n of this.all) { if (n.bytes) all[n.lv]++; if (n.f > 0 && !n.empty) lv[n.lv]++; if (n.f <= 0 && !n.on) spare += n.bytes; }
+    return { site: this.fields.filter(t => t.roots.length).map(t => t.def.id).join('/'), chunks: this.all.size, mb: M(this.bytes), spare: M(spare), flight: this.flight, blocks: all.join('/'), shown: lv.join('/'), trisByLevel: this.lt.map(t => Math.round(t / 1000)).join('/'), calls: this.calls, drawn: Math.round(this.shown), quality: +this.gov.q.toFixed(2), tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed };
   }
   dispose() { this.w.renderer.domElement.removeEventListener('webglcontextrestored', this.restore); for (const n of [...this.all]) this.drop(n); this.lampMat.dispose(); this.mat.dispose(); }
 }

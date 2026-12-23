@@ -42,7 +42,7 @@ export class Net {
   constructor(bs: Block[], ss: Street[]) {
     const o: number[] = [], pts = (p: P[]) => { for (const q of p) o.push(q[0], q[1]); }; this.nb = bs.length; this.ns = ss.length;
     for (const b of bs) { const same = b.lot === b.curb; o.push(b.curb.length, same ? 0 : b.lot.length, b.c[0], b.c[1], b.b.x0, b.b.z0, b.b.x1, b.b.z1, b.z, b.seed, b.wild, b.belt, b.use); pts(b.curb); if (!same) pts(b.lot); } this.s0 = o.length;
-    for (const s of ss) { o.push(s.p.length, s.hw, s.cls, s.seed, s.ruin ?? NaN, s.h0 ?? 0, s.h1 ?? 0, +!!s.lamps); pts(s.p); } this.f = new Float64Array(o);
+    for (const s of ss) { o.push(s.p.length, s.hw, s.cls, s.seed, s.ruin ?? NaN, s.h0 ?? 0, s.h1 ?? 0, +!!s.lamps + (s.flat ? 2 : 0) + (s.lamps === false ? 4 : 0)); pts(s.p); } this.f = new Float64Array(o);
   }
   /** 不再用了，见 mem.ts */ free() { discard(this.f); }
   private pts(i: number, n: number): P[] { const p: P[] = new Array(n); for (let k = 0; k < n; k++) p[k] = [this.f[i + k * 2], this.f[i + k * 2 + 1]]; return p; }
@@ -51,5 +51,5 @@ export class Net {
     const f = this.f; for (let q = 0, i = 0; q < this.nb; q++) { const n = f[i], m = f[i + 1], b: Box = { x0: f[i + 4], z0: f[i + 5], x1: f[i + 6], z1: f[i + 7] }; if (!v || hitBox(b, v)) { const curb = this.pts(i + 13, n); yield { curb, lot: m ? this.pts(i + 13 + n * 2, m) : curb, c: [f[i + 2], f[i + 3]], b, z: f[i + 8] as Z, seed: f[i + 9], wild: f[i + 10], belt: f[i + 11], use: f[i + 12] as Use }; } i += 13 + (n + m) * 2; }
   }
   /** 街道；给了范围就只还原离它不到半宽加 m 米的 */
-  *streets(v?: Box, m = 0): Generator<Street> { const f = this.f; for (let q = 0, i = this.s0; q < this.ns; q++) { const n = f[i], r = f[i + 4]; if (v) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let k = i + 8; k < i + 8 + n * 2; k += 2) { if (f[k] < a) a = f[k]; if (f[k] > c) c = f[k]; if (f[k + 1] < b) b = f[k + 1]; if (f[k + 1] > d) d = f[k + 1]; } if (!hitBox({ x0: a, z0: b, x1: c, z1: d }, v, f[i + 1] + m)) { i += 8 + n * 2; continue; } } yield { p: this.pts(i + 8, n), hw: f[i + 1], cls: f[i + 2] as RoadCls, seed: f[i + 3], ruin: r === r ? r : undefined, h0: f[i + 5], h1: f[i + 6], ...(f[i + 7] ? { lamps: true } : {}) }; i += 8 + n * 2; } }
+  *streets(v?: Box, m = 0): Generator<Street> { const f = this.f; for (let q = 0, i = this.s0; q < this.ns; q++) { const n = f[i], r = f[i + 4]; if (v) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let k = i + 8; k < i + 8 + n * 2; k += 2) { if (f[k] < a) a = f[k]; if (f[k] > c) c = f[k]; if (f[k + 1] < b) b = f[k + 1]; if (f[k + 1] > d) d = f[k + 1]; } if (!hitBox({ x0: a, z0: b, x1: c, z1: d }, v, f[i + 1] + m)) { i += 8 + n * 2; continue; } } yield { p: this.pts(i + 8, n), hw: f[i + 1], cls: f[i + 2] as RoadCls, seed: f[i + 3], ruin: r === r ? r : undefined, h0: f[i + 5], h1: f[i + 6], ...(f[i + 7] & 5 ? { lamps: (f[i + 7] & 1) > 0 } : {}), ...(f[i + 7] & 2 ? { flat: true } : {}) }; i += 8 + n * 2; } }
 }

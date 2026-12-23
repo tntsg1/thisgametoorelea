@@ -38,7 +38,7 @@ float stra(vec3 p,float h,float fp,bool fine){
 float nightK(float mu){return mix(.26,1.,smoothstep(-.18,-.02,mu));}
 float hg(float c,float g){return (1.-g*g)/(4.*PI*pow(max(1e-3,1.+g*g-2.*g*c),1.5));}
 `;
-const COV_FS = /* glsl */`out vec4 o;uniform vec4 V[16];
+const COV_FS = Pass.once(/* glsl */`out vec4 o;uniform vec4 V[16];
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);float a=mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);return a;}
 float fb(vec3 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*n3(p);p=p*2.03+17.1;a*=.52;}return s;}
@@ -49,13 +49,13 @@ void main(){float lon=(v.x-.5)*6.2831853,la=(v.y-.5)*3.14159265,L=la*57.2958;vec
  // 云带里的细丝和碎块：用上一层噪声再扭一次取样位置，太空里的云形主要看这一层
  vec3 w2=vec3(fb(q*8.+w*4.+5.),fb(q*8.+w*4.+27.),fb(q*8.+w*4.+53.))-.5;float dt=fb(q*vec3(13.,21.,13.)+w*7.+w2*7.)-.5,rg=1.-abs(fb(q*17.+w*5.+w2*9.+9.)-.5)*4.;
  float cl=.405+.10*exp(-pow((L-6.)/8.,2.))-.15*exp(-pow((abs(L)-24.)/10.,2.))+.10*exp(-pow((abs(L)-55.)/14.,2.));
- float cv=cl+(f-.5)*1.45+arm+dt*.95+(rg-.55)*.10;o=vec4(clamp(cv,0.,1.),clamp(.35+(fb(q*4.+70.)-.5)*1.6+.3*exp(-pow((L-6.)/9.,2.)),0.,1.),0.,1.);}`;
-const C3_FS = /* glsl */`uniform float uZ;out vec4 o;
+ float cv=cl+(f-.5)*1.45+arm+dt*.95+(rg-.55)*.10;o=vec4(clamp(cv,0.,1.),clamp(.35+(fb(q*4.+70.)-.5)*1.6+.3*exp(-pow((L-6.)/9.,2.)),0.,1.),0.,1.);}`);
+const C3_FS = Pass.once(/* glsl */`uniform float uZ;out vec4 o;
 uvec3 pc(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
 vec3 H(vec3 p,float n){return vec3(pc(uvec3(ivec3(mod(p,n)))+uvec3(uint(n)*7u,3u,11u)))/4294967295.;}
 float pn(vec3 p,float n){p*=n;vec3 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.);float r=0.;for(int k=0;k<8;k++){vec3 c=vec3(k&1,k>>1&1,k>>2&1),g=normalize(H(i+c,n)-.5);vec3 w=mix(1.-u,u,c);r+=w.x*w.y*w.z*dot(g,f-c);}return r;}
 float wo(vec3 p,float n){p*=n;vec3 i=floor(p);float d=9.;for(int z=-1;z<2;z++)for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 c=i+vec3(x,y,z);d=min(d,distance(c+H(c,n),p));}return d;}
-void main(){vec3 p=vec3(v,uZ);float f=0.,a=.62;for(float n=4.;n<20.;n*=2.){f+=a*pn(p,n);a*=.5;}/* 最细一层每格至少跨 8 个像素。再细就成了逐格的随机数，放大后是一块块方形台阶 */float w=1.-(wo(p,5.)*.6+wo(p,10.)*.28+wo(p,20.)*.14),e=wo(p,4.)*.55+wo(p,8.)*.3+wo(p,16.)*.2;o=vec4(clamp(.5+f*.75+(w-.42)*.55,0.,1.),clamp(e,0.,1.),0.,1.);}`;
+void main(){vec3 p=vec3(v,uZ);float f=0.,a=.62;for(float n=4.;n<20.;n*=2.){f+=a*pn(p,n);a*=.5;}/* 最细一层每格至少跨 8 个像素。再细就成了逐格的随机数，放大后是一块块方形台阶 */float w=1.-(wo(p,5.)*.6+wo(p,10.)*.28+wo(p,20.)*.14),e=wo(p,4.)*.55+wo(p,8.)*.3+wo(p,16.)*.2;o=vec4(clamp(.5+f*.75+(w-.42)*.55,0.,1.),clamp(e,0.,1.),0.,1.);}`);
 
 /** 球壳云图：太空和远处 */
 const SHELL_FS = COMMON + /* glsl */`in vec3 d;out vec4 oC;

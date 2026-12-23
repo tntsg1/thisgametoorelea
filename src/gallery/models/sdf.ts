@@ -9,6 +9,8 @@ export interface Shape { pos: number[]; nor: number[]; col: number[]; dirt: numb
 /** 表面点的信息，给上色函数用。open 为 1 表示开阔，0 表示在缝里 */
 export interface Spot { p: V3; n: V3; open: number; col: V3; alt: number }
 
+/** 先出外形时用的粗细：k 是格距放大几倍，1 为成品。粗版不做皮肉这类只在剖面里看得见的体素块 */
+export const pace = { k: 1, /** 粗版从什么时候开始算的；算得越久，剩下的部分越粗，免得几个身子的模型迟迟出不来 */ t: 0 };
 /** Math.hypot 慢一个数量级，热路径用这个 */
 const hy = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -62,8 +64,9 @@ export class Field {
 
   /** 提网格。h 是格距；fine 列出要加密的范围；ao 是遮蔽探测距离；paint 返回颜色乘数，也可以改 s.alt */
   mesh(h: number, o: { lo?: V3; hi?: V3; skip?: [V3, V3][]; ao?: number; paint?: (s: Spot) => V3 | void } = {}): Shape {
+    const h0 = h; if (pace.k > 1) h *= pace.k * (1 + Math.min(1.2, Math.max(0, performance.now() - pace.t - 300) / 700)); if (h !== h0 && o.skip) { const w = (h - h0) * 1.2; o = { ...o, skip: o.skip.map(([a, c]) => [a.map(v => v + w) as V3, c.map(v => v - w) as V3]) }; }
     const pad = this.amp + h * 2, lo = o.lo ? [...o.lo] : [1e9, 1e9, 1e9], hi = o.hi ? [...o.hi] : [-1e9, -1e9, -1e9]; if (!o.lo) for (const q of this.p) if (!q.cut) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q.lo[i] - pad); hi[i] = Math.max(hi[i], q.hi[i] + pad); }
-    const S = 8, n = [0, 1, 2].map(i => Math.ceil((hi[i] - lo[i]) / h / S) * S + 1), [nx, ny, nz] = n, V = new Float32Array(nx * ny * nz).fill(1), at = (i: number, j: number, k: number) => i + nx * (j + ny * k), bx = (nx - 1) / S, by = (ny - 1) / S, bz = (nz - 1) / S, Ls: (Prim[] | undefined)[] = new Array(bx * by * bz), R = h * S * .8661, big = 4, wide: Prim[][] = [];
+    const S = pace.k > 1 ? 4 : 8, n = [0, 1, 2].map(i => Math.ceil((hi[i] - lo[i]) / h / S) * S + 1), [nx, ny, nz] = n, V = new Float32Array(nx * ny * nz).fill(1), at = (i: number, j: number, k: number) => i + nx * (j + ny * k), bx = (nx - 1) / S, by = (ny - 1) / S, bz = (nz - 1) / S, Ls: (Prim[] | undefined)[] = new Array(bx * by * bz), R = h * S * .8661, big = 4, wide: Prim[][] = [];
     // 先用包围盒排掉离得远的图元，再算距离；留下的才可能影响这一块
     const near = (L: Prim[], x: number, y: number, z: number, r: number) => { const G = L.map(q => Math.max(q.lo[0] - x, x - q.hi[0], q.lo[1] - y, y - q.hi[1], q.lo[2] - z, z - q.hi[2])), U: Prim[] = [], W: number[] = []; let d = 1e3; L.forEach((q, i) => { if (q.cut) return; if (G[i] > d + r * 2.6 + q.k) { W.push(1e9); return; } const v = q.f(x, y, z); W.push(v); d = Math.min(d, v - q.k * .25); }); let j = 0; L.forEach((q, i) => { if (q.cut) { if (G[i] < r + q.k) U.push(q); return; } if (W[j++] < d + r * 2.6 + q.k) U.push(q.pick ? { ...q, f: q.pick(x, y, z, r) } : q); }); return [this.ev(U, x, y, z), U] as const; };
     for (let K = 0; K < bz; K += big) for (let J = 0; J < by; J += big) for (let I = 0; I < bx; I += big) {
@@ -91,7 +94,7 @@ export class Field {
     return g;
   }
   /** 分辨率不同的几块一起提：fine 里每项是 [下角, 上角, 格距]，其余部分用 h */
-  parts(b: B, h: number, fine: [V3, V3, number][], o: { ao?: number; paint?: (s: Spot) => V3 | void } = {}) { b.raw(this.mesh(h, { ...o, ao: o.ao ?? h * 6, skip: fine.map(([a, c]) => [a.map(v => v + h * .8) as V3, c.map(v => v - h * .8) as V3]) })); for (const [a, c, k] of fine) b.raw(this.mesh(k, { ...o, ao: o.ao ?? h * 6, lo: a, hi: c })); }
+  parts(b: B, h: number, fine: [V3, V3, number][], o: { ao?: number; paint?: (s: Spot) => V3 | void; /** 粗细两块重叠几格 */ over?: number } = {}) { const w = h * (o.over ?? .8); b.raw(this.mesh(h, { ...o, ao: o.ao ?? h * 6, skip: fine.map(([a, c]) => [a.map(v => v + w) as V3, c.map(v => v - w) as V3]) })); for (const [a, c, k] of fine) b.raw(this.mesh(k, { ...o, ao: o.ao ?? h * 6, lo: a, hi: c })); }
 }
 
 /** 细胞噪声：返回 [最近距离, 次近减最近]，鳞片用 */
@@ -105,7 +108,7 @@ export const eye = (b: B, c: V3, d: V3, r: number, o: { white?: V3; iris: V3; sl
 /** 在网格表面撒短毛。dir 返回毛的倒伏方向；len 返回长度（0 不长毛）；每根是一片尖头三角带 */
 export const fur = (b: B, g: Shape, count: number, o: { dir: (p: V3, n: V3) => V3; len: (p: V3, n: V3) => number; w: number; lift?: number; col?: (p: V3) => V3 | number; curl?: number }) => {
   const A: number[] = []; let s = 0; const at = (a: Float64Array | number[], i: number): V3 => [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]; for (let i = 0; i < g.idx.length; i += 3) { const p = at(g.pos, g.idx[i]); s += len(cross(sub(at(g.pos, g.idx[i + 1]), p), sub(at(g.pos, g.idx[i + 2]), p))); A.push(s); }
-  const out: Shape = { pos: [], nor: [], col: [], dirt: [], alt: [], idx: [] }; const lean = b.fuzz < 1, thick = lean ? 1.12 * b.fuzz ** -.4 : 1; for (let q = 0; q < count * b.fuzz; q++) { const r = b.rnd() * s; let l = 0, h = A.length - 1; while (l < h) { const m = l + h >> 1; if (A[m] < r) l = m + 1; else h = m; } let u = b.rnd(), v = b.rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const I = [g.idx[l * 3], g.idx[l * 3 + 1], g.idx[l * 3 + 2]], W = [1 - u - v, u, v], bl = (a: number[]): V3 => [0, 1, 2].map(k => W[0] * a[I[0] * 3 + k] + W[1] * a[I[1] * 3 + k] + W[2] * a[I[2] * 3 + k]) as V3, p = bl(g.pos), n = norm(bl(g.nor)), L = o.len(p, n) * (.65 + b.rnd() * .7); if (L <= 0) continue;
+  const out: Shape = { pos: [], nor: [], col: [], dirt: [], alt: [], idx: [] }; const lean = b.fuzz < 1, thick = lean ? 1.12 * b.fuzz ** -.4 : 1; if (pace.k > 1) count *= .4; for (let q = 0; q < count * b.fuzz; q++) { const r = b.rnd() * s; let l = 0, h = A.length - 1; while (l < h) { const m = l + h >> 1; if (A[m] < r) l = m + 1; else h = m; } let u = b.rnd(), v = b.rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const I = [g.idx[l * 3], g.idx[l * 3 + 1], g.idx[l * 3 + 2]], W = [1 - u - v, u, v], bl = (a: number[]): V3 => [0, 1, 2].map(k => W[0] * a[I[0] * 3 + k] + W[1] * a[I[1] * 3 + k] + W[2] * a[I[2] * 3 + k]) as V3, p = bl(g.pos), n = norm(bl(g.nor)), L = o.len(p, n) * (.65 + b.rnd() * .7); if (L <= 0) continue;
     let d = o.dir(p, n); d = norm(add(d, [b.rnd() - .5, b.rnd() - .5, b.rnd() - .5], .5)); d = norm(sub(d, mul(n, d[0] * n[0] + d[1] * n[1] + d[2] * n[2]))); const up = o.lift ?? .45, sd = norm(cross(n, d)), c = o.col?.(p) ?? 1, tone = (.72 + b.rnd() * .5), C = mul(typeof c === 'number' ? [c, c, c] : c, tone), base = bl(g.col), w = o.w * thick * (.7 + b.rnd() * .6), i0 = out.pos.length / 3; (lean ? [[0, 1, .52], [1, 0, 1.25]] : [[0, 1, .42], [.5, .8, .85], [1, 0, 1.25]]).forEach(([t, k, m]) => { const e = add(add(p, d, L * t), n, L * up * (t - t * t * .45) - .001), N = norm(add(n, d, .35)); for (const f of k ? [-1, 1] : [0]) { out.pos.push(...add(e, sd, f * w * k)); out.nor.push(...norm(add(N, sd, f * .35))); out.col.push(C[0] * m * base[0], C[1] * m * base[1], C[2] * m * base[2]); out.dirt.push(0); out.alt.push(0); } }); if (lean) out.idx.push(i0, i0 + 2, i0 + 1); else out.idx.push(i0, i0 + 3, i0 + 1, i0, i0 + 2, i0 + 3, i0 + 2, i0 + 4, i0 + 3); }
   b.raw(out, true);
 };

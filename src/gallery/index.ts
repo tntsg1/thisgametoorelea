@@ -8,18 +8,20 @@ import { Studio } from './stage.ts';
 import type { Exhibit } from './types.ts';
 
 const CSS = `#ui.has-stage>:not(.rail):not(.side):not(.stage):not(.sheet):not(.toast):not(.reader){visibility:hidden}#ui.has-stage{background:none}
-.stage{position:absolute;inset:0 var(--sheet,400px) 0 var(--l);cursor:grab;touch-action:none;overflow:hidden}.stage:active{cursor:grabbing}.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.stage line{stroke:${UI.text};stroke-width:1}.stage .pt{position:absolute;left:0;top:0;font-size:13px;line-height:20px;white-space:nowrap;pointer-events:none;color:var(--fg);will-change:transform}.stage .pt.go{pointer-events:auto;cursor:pointer}.stage .pt.go:hover{text-decoration:underline;text-underline-offset:5px}.stage .cap{position:absolute;left:28px;bottom:24px;display:flex;gap:22px;align-items:baseline;font-size:22px}.stage .cap .btn{font-size:14px;height:28px}.stage .note{position:absolute;left:28px;top:50%;margin:0;color:var(--fg)}.stage .pt i{font-style:normal;color:var(--dim);margin-left:8px;font-family:var(--num)}
+.stage{position:absolute;inset:0 var(--sheet,400px) 0 var(--l);cursor:grab;touch-action:none;overflow:hidden}.stage:active{cursor:grabbing}.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.stage line{stroke:${UI.text};stroke-width:1}.stage .pt{position:absolute;left:0;top:0;font-size:13px;line-height:20px;white-space:nowrap;pointer-events:none;color:var(--fg);will-change:transform}.stage .pt.go{pointer-events:auto;cursor:pointer}.stage .pt.go:hover{text-decoration:underline;text-underline-offset:5px}.stage .fold{position:absolute;left:28px;top:22px;font-size:14px;height:28px}#ui.has-stage.slim{--l:72px}#ui.has-stage.slim .side{display:none}.stage .cap{position:absolute;left:28px;bottom:24px;display:flex;gap:22px;align-items:baseline;font-size:22px}.stage .cap .btn{font-size:14px;height:28px}.stage .note{position:absolute;left:28px;top:50%;margin:0;color:var(--fg)}.stage .wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;font-size:16px;line-height:24px;color:var(--fg);white-space:nowrap;pointer-events:none}.stage .wait.low{left:28px;top:auto;bottom:60px;transform:none;font-size:13px;color:var(--dim)}.stage .pt i{font-style:normal;color:var(--dim);margin-left:8px;font-family:var(--num)}
 .sheet{position:absolute;right:0;top:0;bottom:0;width:400px;padding:26px 36px 28px 28px;overflow:auto;scrollbar-width:none;background:var(--ink)}.sheet .x{position:absolute;right:20px;top:18px}.sheet .k{color:var(--dim);font-size:13px}.sheet h2{margin:4px 30px 0 0;font-size:36px;line-height:1.28;font-weight:600;overflow-wrap:anywhere}.sheet .sub{margin:12px 0 0;color:var(--fg);line-height:1.75}.sheet dl{margin:26px 0 0;display:grid;grid-template-columns:auto 1fr}.sheet dt,.sheet dd{margin:0;padding:10px 0;border-top:1px solid var(--line);line-height:26px}.sheet dt{color:var(--dim);font-size:13px;padding-right:20px}.sheet dd{text-align:right;font:300 21px/28px var(--num),"Noto Sans SC",sans-serif}.sheet dd small{display:block;font-size:12px;line-height:16px;color:var(--dim)}.sheet h3{font-size:13px;font-weight:400;color:var(--dim);margin:28px 0 8px}
 @media(max-width:1180px){#ui{--sheet:320px}.sheet{width:320px;padding:26px 24px 28px 22px}.sheet h2{font-size:28px}}`;
 
 type Part = NonNullable<Exhibit['parts']>[number]; interface Line { l: SVGLineElement; e: HTMLElement; p: Part; w: number; /** 标签现在的位置，缓慢跟随目标 */ x: number; y: number; on: boolean }
-let world: World, studio: Studio | undefined, root: HTMLElement, stage: HTMLElement | undefined, sheet: HTMLElement | undefined, cap: HTMLElement | undefined, note: HTMLElement | undefined, cutBtn: HTMLElement | undefined, at = '', cur: string | undefined, lines: Line[] = [], turn = 0;
+let world: World, studio: Studio | undefined, root: HTMLElement, stage: HTMLElement | undefined, sheet: HTMLElement | undefined, cap: HTMLElement | undefined, note: HTMLElement | undefined, wait: HTMLElement | undefined, cutBtn: HTMLElement | undefined, fold: HTMLElement | undefined, at = '', cur: string | undefined, lines: Line[] = [], turn = 0;
 const NS = 'http://www.w3.org/2000/svg';
 export const has = (id: string) => id in EXHIBITS;
 export const current = () => cur;
 
-/** 剖开或合上 */
-const open = (on: boolean) => { studio!.open(on); if (cutBtn) cutBtn.textContent = studio!.cutOn ? '合上' : '剖开'; };
+/** 收起或展开左边的列表，把地方让给模型 */
+const slim = (on: boolean) => { root.classList.toggle('slim', on); if (fold) fold.textContent = on ? '展开列表' : '收起列表'; };
+/** 剖开或合上。长条形的展品剖开时先收起列表，合上再放回来 */
+const open = (on: boolean) => { studio!.open(on); if (cutBtn) cutBtn.textContent = studio!.cutOn ? '合上' : '剖开'; if (studio!.wide) slim(studio!.cutOn); };
 /** 走近一处 */
 const go = (p: Part) => { if (p.inner && !studio!.cutOn) open(true); at = p.name; studio!.focus(p.at, p.r ?? studio!.radius * .16); };
 const fill = (it: GalleryItem, e: Exhibit | undefined, read: (ch: number) => void, close: () => void) => {
@@ -32,15 +34,16 @@ const fill = (it: GalleryItem, e: Exhibit | undefined, read: (ch: number) => voi
 export async function show(id: string, read: (ch: number) => void, close: () => void) {
   const it = GALLERY.find(g => g.id === id); if (!it) return; cur = id; const n = ++turn; studio ??= new Studio(world);
   if (!stage) { stage = h('div', { class: 'stage' }); sheet = h('div', { class: 'sheet' }); root.append(stage, sheet); root.classList.add('has-stage'); bind(stage); world.setStage(studio); }
-  await studio.show(undefined); let e: Exhibit | undefined; try { e = await EXHIBITS[id]?.(); } catch (x) { console.error('图鉴模型', id, x); } if (n !== turn || !stage) return; fill(it, e, read, close); stage.replaceChildren(); lines = []; note = undefined; at = '';
-  if (!e) return; let ok = false; try { ok = await studio.show(e); } catch (x) { console.error('图鉴模型', id, x); if (n === turn) say(); return; } if (!ok || n !== turn || !stage) return;
-  const svg = document.createElementNS(NS, 'svg'); cap = h('div', { class: 'cap', style: 'visibility:hidden' }, h('span'), h('button', { class: 'btn', onclick: () => studio!.focus() }, '看全景')); stage.append(svg, cap);
+  await studio.show(undefined); let e: Exhibit | undefined; try { e = await EXHIBITS[id]?.(); } catch (x) { console.error('图鉴模型', id, x); } if (n !== turn || !stage) return; fill(it, e, read, close); stage.replaceChildren(); lines = []; note = wait = undefined; at = ''; slim(false);
+  // 名称和资料已经在右边了；模型出来以前，画面中间写着算到哪一步，出来以后移到左下角
+  if (!e) return; stage.append(wait = h('p', { class: 'wait' }, '正在读取')); studio.tell = s => { if (n !== turn || !wait) return; if (s) wait.textContent = s; else { wait.remove(); wait = undefined; } }; let ok = false; try { ok = await studio.show(e); } catch (x) { console.error('图鉴模型', id, x); if (n === turn) { wait?.remove(); wait = undefined; say(); } return; } if (!ok || n !== turn || !stage) return; wait?.classList.add('low');
+  const svg = document.createElementNS(NS, 'svg'); cap = h('div', { class: 'cap', style: 'visibility:hidden' }, h('span'), h('button', { class: 'btn', onclick: () => studio!.focus() }, '看全景')); fold = h('button', { class: 'btn fold', onclick: () => slim(!root.classList.contains('slim')) }); slim(false); stage.append(svg, cap, fold);
   for (const p of e.parts ?? []) { const l = document.createElementNS(NS, 'line') as SVGLineElement, t = h('div', { class: 'pt go', title: `走近${p.name}`, onclick: () => go(p) }, p.name, p.guess ? h('i', null, '推测') : p.ch !== undefined ? h('i', null, String(p.ch)) : ''); svg.append(l); stage.append(t); lines.push({ l, e: t, p, w: t.offsetWidth, x: NaN, y: 0, on: false }); }
   const W = Math.max(0, ...lines.map(q => q.w)); studio.margin = lines.length ? studio.wide ? { x: 40, y: 150 } : { x: W + 56, y: 44 } : { x: 48, y: 44 };
 }
 /** 没画出来时在画面里说明，不留空白 */
 const say = () => { if (stage && !note) stage.append(note = h('p', { class: 'note' }, '这件模型在这台电脑上没有画出来。回到地图再打开一次试试。')); };
-export function hide() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet!.remove(); stage = sheet = cap = note = cutBtn = undefined; lines = []; root.classList.remove('has-stage'); void studio!.show(undefined); world.setStage(undefined); }
+export function hide() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet!.remove(); stage = sheet = cap = note = wait = cutBtn = fold = undefined; lines = []; root.classList.remove('has-stage', 'slim'); void studio!.show(undefined); world.setStage(undefined); }
 
 /** 引线和标签。长条形的展品：标签像小旗一样排在上下两侧，引线竖直；其余排成左右两列。标签之间、标签和模型之间都不重叠。走近看时只留左下角的名字 */
 const lay = () => {
@@ -67,6 +70,6 @@ const bind = (el: HTMLElement) => {
 
 const mod: WorldModule = {
   id: 'gallery', init(w) { world = w; root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); },
-  update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.free = v - b.width; studio.shift = (b.left + b.right) / 2 - v / 2; if (studio.fault) say(); lay(); },
+  update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.place(v - b.width, (b.left + b.right) / 2 - v / 2); if (studio.fault) say(); lay(); },
 };
 export default mod;

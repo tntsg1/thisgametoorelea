@@ -1,13 +1,14 @@
 // 花园街站：贝特街和布朗农庄之间的地铁站，往下通 117 号避难所（183、184、187、267）。括号里的数字是章号。
 // 原文写到的：佣兵驻扎在站口，后来被北郊的人赶进站里（183）；南边环线出入口有一片开阔地，在那里构筑防线，五百人以上和重火力，多道纵深（267）；坐车从站南上公路去 76 号街（274）。
-// 推测的：站口的样子，风亭，街区，防线的具体布置。地下部分由避难所场景负责，这里只做地面。
-import { rng } from '../../../shared/noise.ts';
+// 推测的：站口的样子，风亭，街区，防线的具体布置，开阔地原来是田径场和小公园（见 park.ts）。地下部分由避难所场景负责，这里只做地面。
+import { noise2, rng } from '../../../shared/noise.ts';
 import { M } from '../city.ts';
 import { C as MC, mx } from '../pal.ts';
 import { RoadCls } from '../plan.ts';
 import type { P } from '../poly.ts';
 import { car } from '../roads.ts';
 import { Occ, Site, T, bushes, crate, crater, face, fire, flag, glow, jersey, jig, junk, lampPost, oil, razor, rubble, ruin, sandbags, tent, tower, trees, truck, walk, type Era, type Pen } from './kit.ts';
+import { garden, stadium } from './park.ts';
 import { HUAYUAN_O } from './polys.ts';
 import { hog } from './posts.ts';
 import { trench } from './yumu.ts';
@@ -30,9 +31,17 @@ const vent = (p: Pen, h: number, seed: number) => { const m = p.f(); m.mat('plai
 /** 迫击炮位 */
 const mortar = (p: Pen, seed: number) => { sandbags(p, Array.from({ length: 15 }, (_, k) => { const w = -2.7 + k * .386; return [Math.cos(w) * 1.9, Math.sin(w) * 1.9] as P; }), 4, seed); const m = p.f(); m.mat('metal', 'rust', T.iron, { wear: .5 }); m.limb([[-.25, .12, 0], [.55, 1.45, 0]], [.09, .08], 9, true); m.box(-.3, .02, 0, .3, .12, .3); for (const e of [-1, 1]) m.bar([.3, 1, 0], [.8, .05, e * .45], .04); for (let k = 0; k < 4; k++) crate(m, -.9, -.9 + k * .6, .34, .24, .22, T.olive, 0, seed + k); };
 
+/** 防线的壕沟：前六条是三道防线（路西、路东各三段），后面是交通壕 */
+const TR: P[][] = [
+  [[300, 15], [307, 27], [303, 40], [311, 56], [315, 78], [309, 97], [300, 111], [303, 124], [291, 136]], [[303, -15], [297, -27], [306, -39], [299, -53], [287, -61], [292, -76], [281, -88], [284, -101]],
+  [[236, 41], [229, 52], [240, 61], [234, 73], [219, 80], [225, 93], [211, 102], [215, 114], [203, 127]], [[236, -15], [242, -26], [232, -37], [239, -49], [232, -61], [227, -76], [217, -87], [221, -103]],
+  [[123, 15], [118, 28], [125, 39], [119, 54], [123, 66], [114, 78], [120, 95], [131, 107], [127, 124]], [[152, -15], [147, -28], [157, -41], [161, -56], [154, -69], [160, -83], [148, -93], [151, -107]],
+  [[240, 61], [253, 66], [261, 60], [274, 67], [287, 63], [296, 70], [311, 68]], [[232, -37], [220, -34], [209, -39], [195, -33], [181, -38], [170, -34], [157, -41]], [[239, -49], [254, -52], [262, -46], [275, -55], [287, -61]], [[211, 102], [196, 96], [186, 103], [171, 95], [157, 101], [146, 97], [131, 107]],
+];
+
 export function huayuan(ch: number, e: Era) {
   const S = new Site(e, HUAYUAN_O, 1.7), r = rng(183), occ = new Occ(), merc = ch < 183, ours = ch >= 183, line = ch >= 267, fight = ch >= 267 && ch < 284, calm = ch >= 284, hw = 9, old = ch < 284 ? 0 : ch < 420 ? .5 : .85;
-  S.area([[-150, -128], [118, -120], [120, 128], [-150, 132]], mx(MC.concrete, T.grass, .62), .8); S.area([[112, -118], [330, -92], [322, 146], [112, 132]], mx(T.dirt, T.grass, .45), .75); occ.line([[-150, 0], [330, 0]], hw + 4.5);
+  S.area([[-150, -128], [118, -120], [120, 128], [-150, 132]], mx(MC.concrete, T.grass, .62), .8); occ.line([[-150, 0], [330, 0]], hw + 4.5);
   for (const [a, b] of [[[-62, -128], [-62, 130]], [[104, -124], [104, 130]], [[-146, -70], [104, -70]], [[-146, 74], [104, 74]]] as [P, P][]) { S.street([a, b], 4.6, RoadCls.St, { ruin: .92 }); occ.line([a, b], 6.4); }
   // 站前广场、两个站口、风亭、站房
   S.area([[-22, -34], [44, -34], [44, -11], [-22, -11]], mx(MC.concrete, MC.graphite, .12), .92); S.area([[-24, 11], [48, 11], [48, 52], [-24, 52]], mx(MC.concrete, MC.graphite, .12), .92); for (let i = 0; i < 44; i++) S.spot(-22 + r() * 66, (r() < .4 ? -1 : 1) * (12 + r() * (i % 2 ? 20 : 38)), 1 + r() * 2.6, r() < .6 ? T.grass : T.mud, .6, .6, i);
@@ -44,14 +53,22 @@ export function huayuan(ch: number, e: Era) {
   // 佣兵的营地（183 以前），之后是联盟的站口守卫
   if (merc) { for (let i = 0; i < 5; i++) S.put(26 + (i % 3) * 7, 14 + Math.floor(i / 3) * 8, .2 * i, 4, 1, p => tent(p, { seed: i, c: mx(MC.graphite, MC.olive, .5), lit: .8 })); S.put(20, 24, 0, 3, 2, p => fire(p, true, true, 2)); S.put(-14, 12.5, -.6, 4, 1, p => sandbags(p, [[-3, 0], [0, -1], [3, 0]], 6, 3)); S.put(-20, 24, 0, 4, 2, p => junk(p, 1.8, 4)); }
   else { S.put(-12, 14, 2.6, 4, 1, p => sandbags(p, [[-3, 0], [0, -1.2], [3, 0]], 6, 3)); S.put(-12, 23, -2.6, 4, 1, p => sandbags(p, [[-3, 0], [0, 1.2], [3, 0]], 6, 5)); for (const [s, t, a] of [[-13, 28, 3.4], [26, 14, -.2], [24, 30, 1.2]]) S.put(s, t, a, 4, 1, p => lampPost(p, 5.6, true, true)); S.put(-18, 30, 0, 3, 2, p => flag(p, 7, T.blue, T.white)); S.put(28, 12.5, 0, 6, 1, p => truck(p, { load: 'crates', seed: 2 })); if (calm) S.put(40, 14, .1, 6, 1, p => truck(p, { load: 'canvas', seed: 5, c: T.blue })); for (let i = 0; i < 6; i++) S.put(20 + i * 1.3, 26 + (i % 2), 0, 2, 2, p => crate(p.f(), 0, 0, .5, .8, .5, i % 2 ? T.olive : T.plank, 0, i)); }
-  // 南面开阔地上的三道防线（267）
+  // 南面的开阔地：西边田径场，东边小公园。底色用大小不一的草斑、土斑叠出来，外缘越过场地边界，看不出直边
+  { const g = mx(T.grass, T.dirt, .48), d = mx(T.dirt, T.grass, .3), dry = mx(mx(MC.straw, MC.olive, .3), T.dirt, .45, .92), q = rng(419); for (let i = 0; i < 74; i++) { const s = 116 + q() * 210, e2 = i % 2 ? 1 : -1, t = e2 > 0 ? 18 + q() * 122 : -16 - q() * 100; S.spot(s, t, 11 + q() * 17, i % 4 === 0 ? dry : i % 4 === 1 ? d : g, .62, .5, i + 300, .6 + q() * .4); } for (let i = 0; i < 40; i++) { const k = i / 40, c = i % 3 === 0 ? d : i % 3 === 1 ? g : mx(MC.olive, T.grass, .4), at: P = k < .36 ? [112 + k / .36 * 215, 139 + q() * 8] : k < .64 ? [322 + q() * 10, 140 - (k - .36) / .28 * 240] : [326 - (k - .64) / .36 * 214, -104 - q() * 14]; S.spot(at[0], at[1], 6 + q() * 13, c, .6, .7, i + 380, .5 + q() * .5); } }
+  for (let i = 0; i < 170; i++) { const s = 114 + r() * 212, t = i % 2 ? 14 + r() * 122 : -14 - r() * 92, k = r(); S.spot(s, t, 1.2 + r() * r() * 6, k < .4 ? mx(mx(MC.straw, MC.olive, .3), T.dirt, .3) : k < .7 ? T.dirt : mx(MC.olive, T.grass, .5), .5, .7, i + 520, .5 + r() * .5); }
+  stadium(S, occ, 217, 80, old); garden(S, occ, 215, -62, old);
+  // 沿场地边长起来的树：一丛一丛，把外面的街坊和场地隔开
+  { const q = rng(733), clump: [number, number, number][] = []; for (const [s, t] of [[120, 134], [146, 139], [171, 133], [205, 140], [252, 137], [281, 141], [318, 60], [321, 112], [118, -108], [139, -116], [163, -112], [196, -119], [246, -113], [312, -30], [314, -60], [300, -98], [129, -20], [276, -22], [196, -26]] as P[]) for (let i = 0, n = 3 + q() * 5; i < n; i++) { const a = s + (q() - .5) * 17, b = t + (q() - .5) * 13; if (occ.free(a, b, 1.6)) { clump.push([a, b, 5.5 + q() * 7]); occ.add(a, b, 1.6); } } trees(S, clump, 47); }
+  // 开阔地上的三道防线（267）
   if (line) {
-    const ln = (s: number, a: number, b: number, k: number): P[] => Array.from({ length: 13 }, (_, i) => { const t = a + (b - a) * i / 12; return [s + ((i + k) % 3 - 1) * 4, t] as P; }).filter(q => Math.abs(q[1]) > hw + 5);
-    for (const [s, a, b, k] of [[292, -84, -14, 0], [288, 15, 132, 1], [226, -96, -15, 2], [222, 15, 130, 0], [160, -104, -15, 1], [156, 15, 124, 2]]) trench(S, ln(s, a, b, k), s + k, old);
-    for (const s of [268, 204, 140]) for (const e2 of [-1, 1]) { S.put(s, e2 * hw * .5, 1.571, 6, 1, p => jersey(p, 3, s)); for (let i = 0; i < 3; i++) { const t = e2 * (20 + i * 27), L = r() * 9; occ.add(s, t, 4); S.put(s + 7, t, 0, 3, 1, p => { sandbags(p, Array.from({ length: 11 }, (_, q) => { const w = -1.75 + q * .35; return [Math.cos(w) * 2.4, Math.sin(w) * 2.4] as P; }), fight ? 6 : 4, s + i, mx(T.bag, T.grass, old * .35)); if (fight) { const m = p.f(.9); m.mat('metal', 'rust', T.iron); m.limb([[-.5, .3, 0], [1.3, .34, 0]], [.075, .03], 7, true); for (const w of [0, 2.4, -2.4]) m.bar([0, .2, 0], [Math.cos(w) * .7, -.9, Math.sin(w) * .7], .05); } }); if (fight && i < 2) S.put(s - 12, t + L, .4, 3, 1, p => mortar(p, s + i)); } }
-    for (let i = 0; i < 46; i++) { const t = -88 + i * 4.7; if (Math.abs(t) > hw) { const s = 310 + (i % 2) * 5, a = r() * 3; if (r() < 1 - old * .45) S.put(s, t, a, 1.5, 2, p => hog(p, i)); } } for (const s of [303, 238]) for (const [a, b] of [[-88, -14], [14, 128]]) walk([[s, a], [s, b]], 6.2, (u, t, w, i) => { if ((i * 7 % 10) / 10 > old * .6) S.put(u, t, w, 4, 2, p => razor(p, 6, i)); });
-    for (let i = 0; i < 40; i++) { const s = 236 + r() * 90, t = -84 + r() * 214; if (Math.abs(t) > hw + 2) crater(S, s, t, 1 + r() * 2.2, i + 9, .9 - old * .8); } for (let i = 0; i < 26; i++) S.spot(240 + r() * 84, -84 + r() * 212, 3 + r() * 7, mx(T.char, T.dirt, .45 + old * .4), .42 - old * .2, .6, i);
+    // 壕沟顺着地形和旧建筑走：南面一道贴着跑道弯和池塘外侧，中间一道斜穿球场，北面一道挡在街区前；几条交通壕把它们连起来
+    for (const l of TR) { trench(S, l, Math.round(l[0][0] + l[0][1]), old); occ.line(l, 4.5); }
+    for (const s of [268, 204, 140]) for (const e2 of [-1, 1]) S.put(s, e2 * hw * .5, 1.571, 6, 1, p => jersey(p, 3, s));
+    TR.slice(0, 6).forEach((l, n) => { for (const i of [1, 3, 5]) { const [s, t] = l[i], k = n * 7 + i, L = r() * 9; S.put(s + 5.4, t, (r() - .5) * .7, 3, 1, p => { sandbags(p, Array.from({ length: 11 }, (_, q) => { const w = -1.75 + q * .35; return [Math.cos(w) * 2.4, Math.sin(w) * 2.4] as P; }), fight ? 6 : 4, k, mx(T.bag, T.grass, old * .35)); if (fight) { const m = p.f(.9); m.mat('metal', 'rust', T.iron); m.limb([[-.5, .3, 0], [1.3, .34, 0]], [.075, .03], 7, true); for (const w of [0, 2.4, -2.4]) m.bar([0, .2, 0], [Math.cos(w) * .7, -.9, Math.sin(w) * .7], .05); } }); if (fight && i < 5) S.put(s - 9, t + L, .4, 3, 1, p => mortar(p, k)); } });
+    for (let i = 0; i < 46; i++) { const t = -88 + i * 4.7; if (Math.abs(t) > hw) { const s = 320 + 7 * noise2(t / 34, 3, 5) + (i % 2) * 4.5, a = r() * 3; if (r() < 1 - old * .45) S.put(s, t, a, 1.5, 2, p => hog(p, i)); } }
+    for (const l of [[[323, 14], [327, 38], [321, 66], [326, 98], [317, 128]], [[316, -14], [321, -34], [313, -55], [315, -74], [303, -92]], [[246, 42], [251, 58], [245, 76], [233, 92], [229, 110], [218, 126]], [[252, -15], [256, -30], [249, -45]]] as P[][]) walk(l, 6.2, (u, t, w, i) => { if ((i * 7 % 10) / 10 > old * .6) S.put(u, t, w, 4, 2, p => razor(p, 6, i)); });
+    for (let i = 0; i < 60; i++) { const s = 226 + r() * 100, t = -100 + r() * 236, R = 1 + r() * 2.2; if (Math.abs(t) > hw + 4 && occ.free(s, t, R + .6)) crater(S, s, t, R, i + 9, .9 - old * .8); } for (let i = 0; i < 26; i++) S.spot(240 + r() * 84, -96 + r() * 226, 3 + r() * 7, mx(T.char, T.dirt, .45 + old * .4), .42 - old * .2, .6, i);
     if (fight) { for (const [s, t] of [[128, -24], [130, 26]]) S.put(s, t, 0, 5, 1, p => tower(p, { h: 9, steel: true, lit: true, seed: s })); for (let i = 0; i < 4; i++) S.put(120, 34 + i * 9, 0, 4, 1, p => tent(p, { c: T.tarp, lit: .7, seed: i, wallH: 1 })); S.put(124, -34, 1.4, 6, 1, p => truck(p, { load: 'crates', seed: 6 })); for (let i = 0; i < 9; i++) S.put(118 + (i % 3), -46 - Math.floor(i / 3), 0, 1, 2, p => oil(p.f(), 0, 0, i % 2 ? T.rust : T.blue, i)); }
   }
-  const tr: [number, number, number][] = []; for (let i = 0; i < 700; i++) { const s = -148 + r() * 474, t = -124 + r() * 254, open = s > 112; if (!occ.free(s, t, 1.4) || Math.abs(t) < hw + 3) continue; if (r() < (open ? .05 + old * .04 : .2) && tr.length < 130) tr.push([s, t, 5 + r() * 7]); else if (r() < .4) bushes(S, s, t, 1.4 + r() * 2.2, 6, i, .7, .8); } trees(S, tr, 71);
+  const tr: [number, number, number][] = []; for (let i = 0; i < 700; i++) { const s = -148 + r() * 474, t = -124 + r() * 254, open = s > 112; if (!occ.free(s, t, 1.4) || Math.abs(t) < hw + 3) continue; if (open && s > 129 && s < 305 && t > 34 && t < 127 && r() < .8) continue; if (r() < (open ? .16 + old * .1 : .2) && tr.length < 170) tr.push([s, t, 5 + r() * 7]); else if (r() < .4) bushes(S, s, t, 1.4 + r() * 2.2, 6, i, .7, .8); } trees(S, tr, 71);
 }

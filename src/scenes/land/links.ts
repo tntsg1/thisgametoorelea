@@ -1,0 +1,33 @@
+// 城际线路：铁路、公路、战前高速公路、输电线。数据由 world/routes.ts 按 world/links.json 选线生成。
+// 主线程和 Worker 都用，纯函数。高程是设计高程（路面、轨底）；类型 0 贴地 1 桥 2 隧道。
+import { clamp, noise2, smooth } from '../../shared/noise.ts';
+import { D2R, R, site, type SiteFrame } from '../../shared/geo.ts';
+import { B64, LINKS } from './data.ts';
+
+export type LinkKind = 'rail' | 'road' | 'exp' | 'power';
+export interface Link { id: string; kind: LinkKind; name: string; /** 半宽（米） */ hw: number; /** 出现的章号 */ from: number; /** 损毁程度 0–1 */ ruin: number; n: number; lon: Float64Array; lat: Float64Array; y: Float32Array; /** 地面比设计高程高多少 */ dg: Float32Array; t: Uint8Array; /** 从起点算的里程（米） */ s: Float64Array; len: number; seed: number }
+function decode(): Link[] {
+  const bin = atob(B64), out: Link[] = []; LINKS.forEach((l, q) => {
+    let i = l.at, a = 0, b = 0, c = 0; const vi = () => { let u = 0, m = 1, v = 0; do { v = bin.charCodeAt(i++); u += (v & 127) * m; m *= 128; } while (v & 128); return u % 2 ? -(u + 1) / 2 : u / 2; }, n = l.n, L: Link = { id: l.id, kind: l.kind as LinkKind, name: l.name, hw: l.hw, from: l.from, ruin: l.ruin, n, lon: new Float64Array(n), lat: new Float64Array(n), y: new Float32Array(n), dg: new Float32Array(n), t: new Uint8Array(n), s: new Float64Array(n), len: 0, seed: q * 101 + 7 };
+    for (let k = 0; k < n; k++) { a += vi(); b += vi(); c += vi(); L.lon[k] = a / 1e6; L.lat[k] = b / 1e6; L.y[k] = c / 10; L.dg[k] = vi() / 5; L.t[k] = bin.charCodeAt(i++); if (k) L.s[k] = L.s[k - 1] + Math.hypot((L.lon[k] - L.lon[k - 1]) * Math.cos(L.lat[k] * D2R), L.lat[k] - L.lat[k - 1]) * D2R * R; }
+    L.len = L.s[n - 1]; out.push(L);
+  }); return out;
+}
+let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= decode();
+export const link = (id: string): Link => links().find(l => l.id === id)!;
+
+/** 里程 s 处在第几段 */
+export function seg(l: Link, s: number): number { let a = 0, b = l.n - 2; while (a < b) { const m = a + b + 1 >> 1; if (l.s[m] <= s) a = m; else b = m - 1; } return a; }
+/** 一段线路换到局部坐标：第 i0 到 i1 个点 */
+export interface Local { l: Link; i0: number; key: string; f: SiteFrame; x: Float64Array; z: Float64Array; box: [number, number, number, number] }
+export function local(l: Link, i0: number, i1: number, key: string): Local { const f = site(key), n = i1 - i0 + 1, x = new Float64Array(n), z = new Float64Array(n), box: Local['box'] = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) { const p = f.fromLL(l.lon[i0 + i], l.lat[i0 + i]); x[i] = p[0]; z[i] = p[1]; box[0] = Math.min(box[0], p[0]); box[1] = Math.min(box[1], p[1]); box[2] = Math.max(box[2], p[0]); box[3] = Math.max(box[3], p[1]); } return { l, i0, key, f, x, z, box }; }
+const keyAt = (l: Link, i: number) => `ll:${l.lon[i].toFixed(3)},${l.lat[i].toFixed(3)}`;
+/** 把整条线切成约 len 米一段 */
+export function cut(l: Link, len: number): [number, number][] { const o: [number, number][] = []; let a = 0; for (let i = 1; i < l.n; i++) if (l.s[i] - l.s[a] >= len || i === l.n - 1) { o.push([a, i]); a = i; } return o; }
+export const chunk = (l: Link, a: number, b: number): Local => local(l, a, b, keyAt(l, a + b >> 1));
+
+/** 0–1 的平滑噪声 */
+export const nz = (x: number, y: number, s: number): number => .5 + .5 * noise2(x, y, s);
+/** 路面被泥土和草盖住的程度 0–1：s 里程，u 离中线（向右为正）。地面、贴图、近处的路面都按它来，三者对得上 */
+export function buried(l: Link, s: number, u: number): number { const r = l.ruin; if (r < .1 || l.kind === 'rail') return 0; const e = Math.abs(u) / l.hw, big = nz(s / 210, l.seed, 41), mid = nz(s / 26, u / 9 + l.seed * 3, 42), fine = nz(s / 6.5, u / 4 + l.seed, 43); return clamp(smooth(1.04 - r * .74, 1.26 - r * .74, big * .75 + mid * .42 + fine * .14 + e * e * .3)); }
+/** 高速公路中间的隔离带半宽 */ export const MED = 1.3;

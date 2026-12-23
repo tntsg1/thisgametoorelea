@@ -33,9 +33,16 @@ export class Pass {
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: 'precision highp float;precision highp sampler2DArray;precision highp sampler3D;in vec2 v;\n' + fs, uniforms: u, depthTest: false, depthWrite: false, defines: defines as any, ...opt });
     const m = new THREE.Mesh(tri, this.mat); m.frustumCulled = false; this.scene.add(m); Pass.all.push(this);
   }
+  private static list: string[] = [];
+  /** 登记启动时就要当场算完的着色器，返回原样。ahead() 会把它们一起提交编译；逐个当场编译的话，主线程要干等好几秒 */
+  static once(fs: string) { Pass.list.push(fs); return fs; }
+  /** 一起提交，全部编译好才完成。返回的函数在用完以后释放。程序按源码共用，之后用同样源码建的通道不用再编译 */
+  static ahead(r: THREE.WebGLRenderer): Promise<() => void> { const t = target(4, 4), old = r.getRenderTarget(); r.setRenderTarget(t); const ps = Pass.list.map(s => new Pass(s, {})), all = Pass.warm(r); r.setRenderTarget(old); return all.then(() => () => { for (const p of ps) p.dispose(); t.dispose(); }); }
   /** 只用一次的通道用完后释放，也不再参加预编译 */
   dispose() { this.mat.dispose(); const i = Pass.all.indexOf(this); if (i >= 0) Pass.all.splice(i, 1); }
-  /** 全屏通道的结果会被别的步骤用到，必须当场画出来，不走闸门 */ static gate?: { on: boolean };
+  /** 全屏通道的结果会被别的步骤用到，必须当场画出来，不走闸门 */ static gate?: { on: boolean; waiting: number };
+  /** 一次性的计算（环境光、预算贴图）必须当场画完：闸门开着会把还没编译好的那一步跳过去，结果是全黑，而且不会再算第二次 */
+  static now<T>(f: () => T): T { const g = Pass.gate, on = g?.on; if (g) g.on = false; try { return f(); } finally { if (g) g.on = on!; } }
   run(r: THREE.WebGLRenderer, to: THREE.WebGLRenderTarget | null, layer = 0, level = 0) { const g = Pass.gate, on = g?.on; if (g) g.on = false; r.setRenderTarget(to, layer, level); r.render(this.scene, cam); if (g) g.on = on!; }
 }
 /** 建一个 2D 渲染目标，默认半浮点、线性、不带深度 */

@@ -10,13 +10,15 @@ import { G, clamp, gnoise3, mix, noise2, rng, smooth } from '../../shared/noise.
 export const SITE = 'daliegu:';
 /** 门前台地、谷底城区、坡顶的海拔 */
 export const YARD = 214, Y0 = 220, RIM = 780;
+/** 半山腰的海拔：以下的路灯昼夜常亮，偏离正午就没有直射的太阳 */
+export const MID = 520;
 /** 阶地：从谷底两侧 A0 起，每级高 TH、宽 TW，共 TN 级；再往上是幕墙，立在 WALL 处 */
 export const A0 = 330, TH = 26, TW = 31, TN = 18, WALL = 930, YWALL = Y0 + TH * TN;
 /** 第 k 级阶地（1…TN）的路面海拔和靠谷底一侧的边 */
 export const tierY = (k: number) => Y0 + TH * k, tierA = (k: number) => A0 + (k - 1) * TW;
 /** 滑坡：旧伤疤，房子和阶地被带走一片 */
-const SCARS: [number, number, number, number, number][] = [[1, 3300, 3560, 4, 13], [-1, 4480, 4700, 7, 17], [1, 1290, 1390, 11, 16]];
-export const scar = (side: number, x: number, k: number): number => { let m = 0; for (const [s, x0, x1, k0, k1] of SCARS) if (s === side && k >= k0 - 1 && k <= k1 + 1) { const c = (k - (k0 + k1) / 2) / ((k1 - k0) / 2 + .6), w = (1 - c * c) * 1.25 + .1 * noise2(k * 1.7, x0, 3), d = Math.abs(x - (x0 + x1) / 2) / ((x1 - x0) / 2); m = Math.max(m, smooth(w + .12, w - .12, d)); } return m; };
+export const SCARS: [number, number, number, number, number][] = [[1, 3352, 3520, 5, 12], [-1, 4505, 4660, 8, 16], [1, 1295, 1390, 11, 16]];
+export const scar = (side: number, x: number, k: number): number => { let m = 0; for (const [s, x0, x1, k0, k1] of SCARS) if (s === side && k >= k0 - 1 && k <= k1 + 1) { const c = (k - (k0 + k1) / 2) / ((k1 - k0) / 2 + .6), /* 上头窄、下头摊开，每一级左右错开，不成方块 */ w = (1 - c * c) * (1.3 - .28 * c) + .34 * noise2(k * 1.7, x0, 3), d = Math.abs(x - (x0 + x1) / 2 - (x1 - x0) * .2 * noise2(k * 1.3, x0, 5)) / ((x1 - x0) / 2); m = Math.max(m, smooth(w + .12, w - .12, d)); } return m; };
 /** 深渊：城区段半宽、谷底、起止（沿谷轴的里程） */
 export const ABYSS = 130, DEEP = -1280, AB0 = 620, AB1 = 10800;
 /** 城区段到 CITY 为止，之后是天然岩壁；谷尾 END 处升到塬面 */
@@ -111,7 +113,7 @@ export const front1 = (z: number) => profile(Math.abs(z), z < 0 ? -3 : 3, frontW
 /** 黄河在门前往西让出一片台地：河心、半宽、水位 */
 const RVR: [number, number, number][] = [[-3600, -700, 260], [-2500, -740, 290], [-1500, -930, 175], [-500, -1010, 135], [800, -1000, 135], [2000, -830, 190], [3000, -560, 270], [3700, -490, 262]];
 export const riverAt = (z: number): [number, number] => { let i = 1; while (i < RVR.length - 1 && RVR[i][0] < z) i++; const a = RVR[i - 1], b = RVR[i], t = smooth(a[0], b[0], z); return [mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
-export const riverLv = (z: number) => 190.05 - z * .00155;
+export const riverLv = (z: number) => 189.9 - z * .00129;
 /** 河谷改动的范围和权重 */
 export const yardW = (x: number, z: number) => smooth(-3500, -2900, z) * (1 - smooth(2900, 3500, z)) * smooth(-2700, -1700, x);
 
@@ -121,7 +123,7 @@ export const BOUNDS: [number, number, number, number] = [-2700, -17600, 15200, 3
 export function height(x: number, z: number, base: number, e = 0): number {
   toAxis(x, z); const { s, d } = AX, a = Math.abs(d), side = d < 0 ? -1 : 1, far = s < 0 ? Math.abs(z) : s > END ? Math.hypot(a, s - END) : a;
   if (far > 3300) return base; const near = 1 - smooth(200, 900, s), wp = (1 - smooth(1800 + 250 * near, 3300, far)) * (s < 0 ? 1 : 1 - smooth(END - 2600, END + 900, s)), top = mix(RIM, RIM + .4 * (base - 690), smooth(1260 + 700 * near, 1800 + 800 * near, a)); let h = mix(base, Math.max(base, top), wp);
-  const f = frontX(z), o = f - x + e * (1 - endFront(z)); if (o > -150) { const w = frontW(z), k = riseAt(front1(z), w - o); if (k < 1) { const id = z < 0 ? -3 : 3, low = Math.min(h, mix(base, YARD, yardW(Math.min(x, -900), z))) + (o > w - 60 && o < w + 120 ? talus(Math.abs(z), Math.max(0, o - w), id) * yardW(-900, z) : 0); h = Math.max(low, low + (h - low) * k - (k > .02 && k < .985 ? 2 * (1 - endFront(z)) : 0)); } }
+  const f = frontX(z), o = f - x + e * (1 - endFront(z)); if (o > -150) { const w = frontW(z), k = riseAt(front1(z), w - o); if (k < 1) { const id = z < 0 ? -3 : 3, low = Math.min(h, mix(base, YARD, yardW(Math.min(x, -900), z))) + (f - x > w - 60 && f - x < w + 120 ? talus(Math.abs(z), Math.max(0, f - x - w), id) * yardW(-900, z) : 0); h = Math.max(low, low + (h - low) * k - (k > .02 && k < .985 ? 2 * (1 - endFront(z)) : 0)); } }
   if (z < -WALL - 20 && z > -2300) { const f2 = smooth(1330, 1530, x) * (1 - smooth(2900, 3100, x)) * (1 - smooth(1990, 2250, -z)); if (f2 > 0) h = mix(h, RIM, f2); } // 大厅和停机坪的平台
   if (s > -260 && s < END && a < 1400) h = Math.min(h, valley(s, a - e * (1 - endWall(s)), side, top)); return h;
 }

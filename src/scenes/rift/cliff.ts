@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { World } from '../../../contracts/world.ts';
 import { MAT, lin } from '../../shared/style.ts';
 import { cutKey } from '../../engine/lighting.ts';
+import type { Vale } from './vale.ts';
 
 export const STEPS = 12;
 const v3 = (a: readonly number[], k = 1) => `vec3(${a.map(v => (v * k).toFixed(4)).join(',')})`, mixc = (a: string, b: string, t: number) => { const p = lin(a), q = lin(b); return p.map((v, i) => v + (q[i] - v) * t); };
@@ -35,7 +36,8 @@ const MAIN = /* glsl */`
  // 塬顶几十米是黄土：没有层理，颜色均匀，被雨水冲出一道道竖沟
  float lo=smoothstep(674.,694.,p.y+wob*.4)*smoothstep(300.,400.,p.y);col=mix(col,${v3(LOESS)}*(.86+.22*rvn(vec2(u/9.,p.y/120.))),lo*.9);
  // 软层凹进去的缝更暗
- float seam=smoothstep(.10,.0,abs(fract(h/4.7)-.03))*f1*(1.-lo);col*=1.-.42*seam*(1.-w.y);
+ // 层厚有大有小，缝断断续续；朝上的坡面上没有缝
+ float hs=h/6.1+1.35*rvn(vec2(h/19.,7.3))+.5*rvn(vec2(h/7.3,2.1)),sb=floor(hs),sg=smoothstep(.45,.85,rvn(vec2(u/46.+sb*17.3,sb*3.7)))*smoothstep(.2,.7,rvn(vec2(sb*5.1,1.7)));float seam=smoothstep(.13,.0,abs(fract(hs)-.06))*sg*f1*(1.-lo)*(1.-smoothstep(.18,.5,n.y));col*=1.-.36*seam;
  // 竖向水渍和盐碱痕
  float st=rvn(vec2(u/3.2,p.y/64.))*.6+rvn(vec2(u/1.1+40.,p.y/32.))*.4,sk=smoothstep(.58,.86,st)*(1.-w.y)*(1.-smoothstep(1.,5.,px));col=mix(col,col*vec3(.42,.40,.40),sk*.6);
  float sl=smoothstep(.86,.97,rvn(vec2(u/5.+90.,p.y/42.)))*(1.-w.y);col=mix(col,${v3(lin(MAT.concrete))},sl*.22);
@@ -49,16 +51,16 @@ const MAIN = /* glsl */`
 export class CliffMaterial {
   private set: THREE.MeshStandardMaterial[] = []; private U: Record<string, THREE.IUniform>; ready = false; private begun = false;
   /** like：和另一套共用贴图和朝向（剖面里的岩层不能被剖面盒挖掉，要单独一套材质） */
-  constructor(private w: World, like?: CliffMaterial) {
-    if (like) { this.U = like.U; this.ready = this.begun = true; this.set[STEPS * 2] = this.make(); return; }
+  constructor(private w: World, like?: CliffMaterial, private vale?: Vale) {
+    if (like) { this.U = like.U; this.vale = like.vale; this.ready = this.begun = true; this.set[STEPS * 2] = this.make(); return; }
     this.U = { uRC: { value: null }, uRN: { value: null }, uRO: { value: null }, uRG: { value: null }, uRE: { value: new THREE.Vector3(1, 0, 0) }, uRU: { value: new THREE.Vector3(0, 1, 0) }, uRS: { value: new THREE.Vector3(0, 0, 1) } };
     for (let i = 0; i <= STEPS * 2; i++) this.set.push(this.make(i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1)));
   }
   private make(fade?: number) {
     const m = new THREE.MeshStandardMaterial({ metalness: 0 }), U = this.U, f = { value: fade ?? 1 }; m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { uFadeR: f });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRN;varying vec3 vRP,vRN;varying float vRA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRP=position;vRN=aRN.xyz;vRA=aRN.w;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRE,uRU,uRS;\n' + PARS).replace('#include <color_fragment>', MAIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rRough;').replace('#include <normal_fragment_maps>', 'normal=rNv;').replace('outgoingLight=e_air(outgoingLight,eRel);', '{vec3 a0=e_air(vec3(0.),eRel);outgoingLight=max(e_air(outgoingLight*(1.-rSunk),eRel)-a0*rDeep,vec3(0.))+a0*rSunk*.02;}').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=rAO;reflectedLight.indirectSpecular*=rAO*rAO;'); };
-    if (fade === undefined) m.userData.solid = true; m.customProgramCacheKey = () => 'riftcliff' + cutKey(m); return m;
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRE,uRU,uRS;\n' + PARS).replace('#include <color_fragment>', MAIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rRough;').replace('#include <normal_fragment_maps>', 'normal=rNv;').replace('outgoingLight=e_air(outgoingLight,eRel);', '{vec3 a0=e_air(vec3(0.),eRel);outgoingLight=max(e_air(outgoingLight*(1.-rSunk),eRel)-a0*rDeep,vec3(0.))+a0*rSunk*.02;}').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=rAO;reflectedLight.indirectSpecular*=rAO*rAO;'); this.vale?.patch(s); };
+    if (fade === undefined) m.userData.solid = true; else m.userData.fade = fade; m.customProgramCacheKey = () => 'riftcliff' + (this.vale?.key ?? '') + cutKey(m); return m;
   }
   /** 镜头靠近才读贴图、编译。basis 是当地的东、上、南 */
   near(basis: ArrayLike<number>) {

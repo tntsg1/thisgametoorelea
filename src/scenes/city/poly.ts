@@ -4,6 +4,13 @@ export type P = [number, number];
 export interface Poly { p: P[]; e: number[] }
 export interface Box { x0: number; z0: number; x1: number; z1: number }
 
+// 切地块每秒新建几十万个点和小多边形，用完就丢。V8 按“写字面量的位置”统计存活率：建城时同一处的数据活得久，之后这里写的 [x, z]、{ p, e } 就全部直接放进老年代，
+// 一个视角攒出一百多兆垃圾，要等完整回收才归还（关掉 --allocation-site-pretenuring 就没有）。下面三个写法不带这种统计，切分和内缩里新建东西都用它们。
+const P2 = [.5, .5], NIL: unknown[] = [{}]; NIL.length = 0;
+const pt = (x: number, z: number): P => { P2[0] = x; P2[1] = z; return P2.slice() as P; }, list = <T>(): T[] => NIL.slice() as T[], only = <T>(q: T): T[] => { const l = list<T>(); l.push(q); return l; };
+class Shape implements Poly { constructor(public p: P[], public e: number[]) {} }
+class Chord implements Cut { constructor(public p: P[], public hw: number, public h0: number, public h1: number) {} }
+
 export const area2 = (p: P[]) => { let s = 0; for (let i = 0, n = p.length; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
 export const areaOf = (p: P[]) => Math.abs(area2(p));
 export function centroid(p: P[]): P {
@@ -52,42 +59,48 @@ export function obb(p: P[]): { cx: number; cz: number; ux: number; uz: number; a
 /** 切出来的路段；h0/h1 为两端所接道路的半宽 */
 export interface Cut { p: P[]; hw: number; h0: number; h1: number }
 export function split(poly: Poly, line: P[], hw: number, cuts?: Cut[]): Poly[] {
-  const bb = bbox(poly.p), lb = bbox(line); if (!hitBox(bb, lb)) return [poly];
-  return splitFrom(poly, line, hw, 0, cuts, 0);
+  span(poly.p); const x0 = BB[0], z0 = BB[1], x1 = BB[2], z1 = BB[3]; span(line); if (!(x0 < BB[2] && x1 > BB[0] && z0 < BB[3] && z1 > BB[1])) return only(poly);
+  const out = list<Poly>(); splitFrom(poly, line, hw, 0, cuts, 0, out); return out;
 }
-function splitFrom(poly: Poly, L: P[], hw: number, s0: number, cuts: Cut[] | undefined, depth: number): Poly[] {
-  if (depth > 60) return [poly];
-  const { p, e } = poly, n = p.length, bb = bbox(p), hits: { s: number; i: number; q: P }[] = [];
-  for (let k = Math.floor(s0); k < L.length - 1; k++) {
-    const a = L[k], b = L[k + 1]; if (Math.max(a[0], b[0]) < bb.x0 || Math.min(a[0], b[0]) > bb.x1 || Math.max(a[1], b[1]) < bb.z0 || Math.min(a[1], b[1]) > bb.z1) continue;
+/** splitFrom 的交点缓冲：沿线位置、所在边、坐标 */
+let HS = new Float64Array(64), HI = new Int32Array(64), HX = new Float64Array(64), HZ = new Float64Array(64);
+/** 包围盒写进 BB，不产生对象 */
+const BB = new Float64Array(4), span = (p: P[]) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (let i = 0; i < p.length; i++) { const x = p[i][0], z = p[i][1]; if (x < a) a = x; if (x > c) c = x; if (z < b) b = z; if (z > d) d = z; } BB[0] = a; BB[1] = b; BB[2] = c; BB[3] = d; };
+const wider = () => { const n = HS.length * 2, s = new Float64Array(n), i = new Int32Array(n), x = new Float64Array(n), z = new Float64Array(n); s.set(HS); i.set(HI); x.set(HX); z.set(HZ); HS = s; HI = i; HX = x; HZ = z; };
+function splitFrom(poly: Poly, L: P[], hw: number, from: number, cuts: Cut[] | undefined, depth: number, out: Poly[]): void {
+  if (depth > 60) { out.push(poly); return; }
+  const { p, e } = poly, n = p.length, n1 = n - 1; span(p); const x0 = BB[0], z0 = BB[1], x1 = BB[2], z1 = BB[3]; let m = 0;
+  for (let k = Math.floor(from); k < L.length - 1; k++) {
+    const a = L[k], b = L[k + 1]; if (Math.max(a[0], b[0]) < x0 || Math.min(a[0], b[0]) > x1 || Math.max(a[1], b[1]) < z0 || Math.min(a[1], b[1]) > z1) continue;
     const dx = b[0] - a[0], dz = b[1] - a[1];
     for (let i = 0; i < n; i++) {
-      const c = p[i], d = p[(i + 1) % n], ex = d[0] - c[0], ez = d[1] - c[1], det = dx * ez - dz * ex; if (Math.abs(det) < 1e-9) continue;
+      const c = p[i], d = p[i === n1 ? 0 : i + 1], ex = d[0] - c[0], ez = d[1] - c[1], det = dx * ez - dz * ex; if (Math.abs(det) < 1e-9) continue;
       const t = ((c[0] - a[0]) * ez - (c[1] - a[1]) * ex) / det, u = ((c[0] - a[0]) * dz - (c[1] - a[1]) * dx) / det;
-      if (t >= 0 && t < 1 && u >= 0 && u < 1 && k + t > s0 + 1e-6) hits.push({ s: k + t, i, q: [a[0] + dx * t, a[1] + dz * t] });
+      if (!(t >= 0 && t < 1 && u >= 0 && u < 1 && k + t > from + 1e-6)) continue; if (m === HS.length) wider();
+      const v = k + t; let j = m++; while (j > 0 && HS[j - 1] > v) { HS[j] = HS[j - 1]; HI[j] = HI[j - 1]; HX[j] = HX[j - 1]; HZ[j] = HZ[j - 1]; j--; } HS[j] = v; HI[j] = i; HX[j] = a[0] + dx * t; HZ[j] = a[1] + dz * t; // 边插边排，位置相同的保持先后
     }
   }
-  hits.sort((a, b) => a.s - b.s);
-  for (let h = 0; h + 1 < hits.length; h++) {
-    const A = hits[h], B = hits[h + 1]; if (B.s - A.s < 1e-6) continue;
-    const mid = at(L, (A.s + B.s) / 2); if (!inside(p, mid[0], mid[1])) continue;
-    const inner: P[] = []; for (let k = Math.floor(A.s) + 1; k <= Math.floor(B.s); k++) if (k > A.s + 1e-6 && k < B.s - 1e-6) inner.push(L[k]);
-    const chord = [A.q, ...inner, B.q];
-    if (A.i === B.i && !inner.length) continue;
-    const walk = (from: { i: number; q: P }, to: { i: number; q: P }, back: P[]): Poly => { // from.q 沿多边形走到 to.q，再沿弦返回
-      const pts: P[] = [from.q], ed: number[] = [e[from.i]]; let i = (from.i + 1) % n, g = 0;
-      const same = from.i === to.i && Math.hypot(to.q[0] - p[from.i][0], to.q[1] - p[from.i][1]) > Math.hypot(from.q[0] - p[from.i][0], from.q[1] - p[from.i][1]);
-      if (!same) while (g++ <= n) { pts.push(p[i]); ed.push(e[i]); if (i === to.i) break; i = (i + 1) % n; }
-      pts.push(to.q); ed.push(hw); for (const q of back) { pts.push(q); ed.push(hw); } return clean({ p: pts, e: ed });
-    };
-    const X = walk(A, B, inner.slice().reverse()), Y = walk(B, A, inner);
+  for (let h = 0; h + 1 < m; h++) {
+    const sa = HS[h], sb = HS[h + 1]; if (sb - sa < 1e-6) continue; const mid = (sa + sb) / 2, km = Math.min(L.length - 2, Math.floor(mid)), t = mid - km;
+    if (!inside(p, L[km][0] + (L[km + 1][0] - L[km][0]) * t, L[km][1] + (L[km + 1][1] - L[km][1]) * t)) continue;
+    const ia = HI[h], ib = HI[h + 1]; let k0 = Math.floor(sa) + 1, k1 = Math.floor(sb); while (k0 <= k1 && !(k0 > sa + 1e-6 && k0 < sb - 1e-6)) k0++; while (k1 >= k0 && !(k1 > sa + 1e-6 && k1 < sb - 1e-6)) k1--; // 弦中间经过 L 的第 k0–k1 个点
+    if (ia === ib && k1 < k0) continue; const qa = pt(HX[h], HZ[h]), qb = pt(HX[h + 1], HZ[h + 1]);
+    const X = walk(poly, ia, qa, ib, qb, L, k1, -1, k1 - k0 + 1, hw), Y = walk(poly, ib, qb, ia, qa, L, k0, 1, k1 - k0 + 1, hw);
     if (X.p.length < 3 || Y.p.length < 3 || areaOf(X.p) < 1 || areaOf(Y.p) < 1) continue;
-    cuts?.push({ p: chord, hw, h0: e[A.i], h1: e[B.i] }); const s1 = B.s; return [...splitFrom(X, L, hw, s1, cuts, depth + 1), ...splitFrom(Y, L, hw, s1, cuts, depth + 1)];
+    if (cuts) { const c = only(qa); for (let k = k0; k <= k1; k++) c.push(L[k]); c.push(qb); cuts.push(new Chord(c, hw, e[ia], e[ib])); } splitFrom(X, L, hw, sb, cuts, depth + 1, out); splitFrom(Y, L, hw, sb, cuts, depth + 1, out); return;
   }
-  return [poly];
+  out.push(poly);
 }
-const at = (L: P[], s: number): P => { const k = Math.min(L.length - 2, Math.floor(s)), t = s - k; return [L[k][0] + (L[k + 1][0] - L[k][0]) * t, L[k][1] + (L[k + 1][1] - L[k][1]) * t]; };
-function clean(q: Poly): Poly { const p: P[] = [], e: number[] = []; for (let i = 0; i < q.p.length; i++) { const a = q.p[i], b = q.p[(i + 1) % q.p.length]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < .05) continue; p.push(a); e.push(q.e[i]); } return { p, e }; }
+const SP: P[] = [], SE: number[] = [];
+/** 从第 i 条边上的 a 沿多边形走到第 to 条边上的 b，再沿弦返回：弦中间经过 L 的 count 个点，从第 k 个起，每次走 step。先在 SP、SE 里拼好，并掉挨得太近的点，再按准确长度截出来 */
+function walk(poly: Poly, i: number, a: P, to: number, b: P, L: P[], k: number, step: number, count: number, hw: number): Poly {
+  const { p, e } = poly, n = p.length, c = p[i]; let m = 1; SP[0] = a; SE[0] = e[i];
+  const same = i === to && Math.hypot(b[0] - c[0], b[1] - c[1]) > Math.hypot(a[0] - c[0], a[1] - c[1]);
+  if (!same) { let g = 0; i = (i + 1) % n; while (g++ <= n) { SP[m] = p[i]; SE[m++] = e[i]; if (i === to) break; i = (i + 1) % n; } }
+  SP[m] = b; SE[m++] = hw; for (; count > 0; count--, k += step) { SP[m] = L[k]; SE[m++] = hw; }
+  const first = SP[0]; let w = 0; for (let q = 0; q < m; q++) { const s = SP[q], t = q + 1 < m ? SP[q + 1] : first; if (Math.hypot(s[0] - t[0], s[1] - t[1]) < .05) continue; SP[w] = s; SE[w++] = SE[q]; }
+  return new Shape(SP.slice(0, w), SE.slice(0, w));
+}
 /** 用闭合曲线切：从与多边形的交点处断开，再当作开口折线处理 */
 export function splitLoop(poly: Poly, loop: P[], hw: number, cuts?: Cut[]): Poly[] {
   const { p } = poly, n = p.length, m = loop.length; if (!hitBox(bbox(p), bbox(loop))) return [poly];
@@ -103,11 +116,11 @@ export function splitLoop(poly: Poly, loop: P[], hw: number, cuts?: Cut[]): Poly
 }
 
 /** 沿最长方向递归切分，直到面积小于 target(中心点)。相邻街坊自然大小不一、方向随边界走。 */
-export function subdivide(poly: Poly, target: (c: P) => number, hw: (area: number) => number, rnd: () => number, cuts: Cut[], depth = 0): Poly[] {
-  const A = areaOf(poly.p), c = centroid(poly.p), T = target(c); if (A < T * (.75 + rnd() * .55) || depth > 12) return [poly];
-  const o = obb(poly.p); if (o.b < 9) return [poly];
+export function subdivide(poly: Poly, target: (c: P, poly: P[]) => number, hw: (area: number) => number, rnd: () => number, cuts: Cut[], depth = 0): Poly[] {
+  const A = areaOf(poly.p), c = centroid(poly.p), T = target(c, poly.p); if (A < T * (.75 + rnd() * .55) || depth > 12) return only(poly);
+  const o = obb(poly.p); if (o.b < 9) return only(poly);
   const t = (rnd() - .5) * .34 * o.a, skew = o.a > o.b * 1.25 ? (rnd() - .5) * .05 : (rnd() - .5) * .02, vx = -o.uz + o.ux * skew, vz = o.ux + o.uz * skew, r = o.b * 2.2, q: P = [o.cx + o.ux * t, o.cz + o.uz * t], w = hw(A);
-  const parts = split(poly, [[q[0] - vx * r, q[1] - vz * r], [q[0] + vx * r, q[1] + vz * r]], w, cuts); if (parts.length < 2) return [poly];
+  const line = only(pt(q[0] - vx * r, q[1] - vz * r)); line.push(pt(q[0] + vx * r, q[1] + vz * r)); const parts = split(poly, line, w, cuts); if (parts.length < 2) return only(poly);
   return parts.flatMap(k => subdivide(k, target, hw, rnd, cuts, depth + 1));
 }
 
@@ -116,17 +129,17 @@ export function inset(poly: Poly, extra = 0, scale = 1): Poly | undefined {
   let { p, e } = poly; const sgn = Math.sign(area2(p)) || 1; const A0 = areaOf(p);
   for (let pass = 0; pass < 4; pass++) {
     const n = p.length; if (n < 3) return undefined;
-    const dir = p.map((a, i) => { const b = p[(i + 1) % n], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1; return [x / l, z / l] as P; });
+    const dir = p.map((a, i) => { const b = p[(i + 1) % n], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1; return pt(x / l, z / l); });
     const q: P[] = p.map((v, i) => {
       const j = (i + n - 1) % n, a = dir[j], b = dir[i], da = e[j] * scale + extra, db = e[i] * scale + extra, na: P = [-a[1] * sgn, a[0] * sgn], nb: P = [-b[1] * sgn, b[0] * sgn], det = a[0] * b[1] - a[1] * b[0];
-      if (Math.abs(det) < .12) { const d = Math.max(da, db), x = na[0] + nb[0], z = na[1] + nb[1], l = Math.hypot(x, z) || 1; return [v[0] + x / l * d, v[1] + z / l * d]; }
-      const ax = v[0] + na[0] * da, az = v[1] + na[1] * da, bx = v[0] + nb[0] * db, bz = v[1] + nb[1] * db, t = ((bx - ax) * b[1] - (bz - az) * b[0]) / det; return [ax + a[0] * t, az + a[1] * t];
+      if (Math.abs(det) < .12) { const d = Math.max(da, db), x = na[0] + nb[0], z = na[1] + nb[1], l = Math.hypot(x, z) || 1; return pt(v[0] + x / l * d, v[1] + z / l * d); }
+      const ax = v[0] + na[0] * da, az = v[1] + na[1] * da, bx = v[0] + nb[0] * db, bz = v[1] + nb[1] * db, t = ((bx - ax) * b[1] - (bz - az) * b[0]) / det; return pt(ax + a[0] * t, az + a[1] * t);
     });
-    const keep: number[] = []; for (let i = 0; i < n; i++) { const b = q[(i + 1) % n]; if ((b[0] - q[i][0]) * dir[i][0] + (b[1] - q[i][1]) * dir[i][1] > .3) keep.push(i); }
-    if (keep.length === n) { const A = area2(q) * sgn; return A > 4 && A < A0 ? { p: q, e: e.map(() => 0) } : undefined; }
+    const keep = list<number>(); for (let i = 0; i < n; i++) { const b = q[(i + 1) % n]; if ((b[0] - q[i][0]) * dir[i][0] + (b[1] - q[i][1]) * dir[i][1] > .3) keep.push(i); }
+    if (keep.length === n) { const A = area2(q) * sgn; return A > 4 && A < A0 ? new Shape(q, e.map(() => 0)) : undefined; }
     if (keep.length < 3) return undefined;
     // 去掉缩反了的边，让相邻两边直接相交
-    const np: P[] = [], ne: number[] = []; for (let k = 0; k < keep.length; k++) { const i = keep[(k + keep.length - 1) % keep.length], j = keep[k]; if ((i + 1) % n === j) np.push(p[j]); else { const a = p[i], b = p[j], da = dir[i], db = dir[j], det = da[0] * db[1] - da[1] * db[0]; if (Math.abs(det) < .05) np.push(p[j]); else { const t = ((b[0] - a[0]) * db[1] - (b[1] - a[1]) * db[0]) / det; np.push([a[0] + da[0] * t, a[1] + da[1] * t]); } } ne.push(e[j]); }
+    const np = list<P>(), ne = list<number>(); for (let k = 0; k < keep.length; k++) { const i = keep[(k + keep.length - 1) % keep.length], j = keep[k]; if ((i + 1) % n === j) np.push(p[j]); else { const a = p[i], b = p[j], da = dir[i], db = dir[j], det = da[0] * db[1] - da[1] * db[0]; if (Math.abs(det) < .05) np.push(p[j]); else { const t = ((b[0] - a[0]) * db[1] - (b[1] - a[1]) * db[0]) / det; np.push(pt(a[0] + da[0] * t, a[1] + da[1] * t)); } } ne.push(e[j]); }
     p = np; e = ne;
   }
   return undefined;

@@ -8,9 +8,9 @@
 | `earth/height_hi.bin` | 东经 66–136°、南纬 2° 到北纬 54°，1 角分（约 1.85 公里） | 同上 |
 | `earth/color_lo.webp` | 全球地表颜色 8192×4096 | NASA Blue Marble Next Generation 2004-07，公有领域 |
 | `earth/color_hi.webp` | 同高程高清区，4200×3360 | 同上 |
-| `earth/province.bin` | 河谷行省高程，东经 103.2–114.7°、北纬 29.1–45.7°，每度 300 格（约 370 米） | NOAA ETOPO 2022 15 角秒，公有领域；经 `world/dem.py`、`world/province.ts` 加河流侵蚀 |
+| `earth/province.bin` | 河谷行省高程，东经 103.2–114.7°、北纬 29.1–45.7°，每度 300 格（约 370 米） | NOAA ETOPO 2022 15 角秒，公有领域；经 `world/dem.py`、`world/province.ts` 加河流侵蚀；南部平原带由 `world/corridor.ts` 改成平原 |
 | `earth/streams.bin` | 同一范围的河网，由 `world/province.ts` 算出 | 同上 |
-| `earth/color_pv.webp` | 同一范围的地表颜色，15 角秒（约 500 米），2760×3984 | NASA Blue Marble Next Generation 2004-07，公有领域 |
+| `earth/color_pv.webp` | 同一范围的地表颜色，15 角秒（约 500 米），2760×3984 | NASA Blue Marble Next Generation 2004-07，公有领域；南部平原带由 `world/corridor_color.py` 换成真实平原的纹理 |
 | `tex/<名>_c / _n / _o / _h.webp` | 颜色、法线（OpenGL 方向）、ORM（R=遮蔽 G=粗糙 B=金属）、高度 | ambientCG，CC0 |
 | `tex/tex.json` | 每套材质的来源、周期米数、线性平均色 | |
 

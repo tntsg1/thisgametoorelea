@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Rig, type View } from '../../src/engine/camera.ts';
+import { Rig, aimH, type View } from '../../src/engine/camera.ts';
 import { D2R, R, llToDir, type V3 } from '../../src/shared/geo.ts';
 import { dot, len, norm, sub } from '../../src/shared/vec.ts';
 
@@ -24,3 +24,10 @@ test('从街区拉远到太空，光标在任何位置都没有突然的转动',
 test('光标在屏幕中心时，拉远以后中心仍是原来的地方', () => { const r = flat(); r.set(view({ dist: 12000, tilt: .8 })); run(r, 1.03, 400, 800, 450); close(Math.acos(dot(norm(r.pos), view().dir)) / D2R, 0, .5); });
 test('光标在星空上滚动只改变高度，不会飞离地球', () => { const r = flat(); r.set(view({ dist: 2.2e7, tilt: 0 })); r.collide(); const u = norm(r.pos), a = r.agl; assert.equal(r.cast(r.ray(1550, 40)), undefined); run(r, .97, 60, 1550, 40); close(dot(u, norm(r.pos)), 1, 1e-9); assert.ok(r.agl < a * .2); });
 test('拖到地球边缘和外面，转动速度也有上限', () => { const r = flat(); r.set(view({ dist: 2.2e7, tilt: 0 })); let x = 900; const y = 450, g = r.grab(x, y, r.cast(r.ray(x, y)))!; let u = norm(r.pos); while (x < 1500) { x += 5; r.drag(g, x, y, 5, 0); const v = norm(r.pos), t = Math.acos(Math.min(1, dot(u, v))) / D2R / 5; assert.ok(t < .5, `x=${x} 每像素 ${t}°`); u = v; } });
+test('飞到竖井上方时以井口为准，山谷和远景照旧', () => {
+  const c = llToDir(110, 33), off = (d: V3) => len(sub(d, c)) * R;
+  const well = (d: V3) => off(d) < 130 ? -1300 : 220 + off(d) * .1; const h = aimH(well, c, 900); assert.ok(h > 220 && h < 300, '' + h);
+  assert.equal(aimH(well, c, 60000), -1300); assert.equal(aimH(well, c, 200), -1300);
+  const valley = (d: V3) => 100 + off(d) * .7; close(aimH(valley, c, 900), 100, .01);
+});
+test('镜头在地下的剖面坑里时，视点离镜头有一段距离，飞去别处不会变成无效值', () => { const r = flat(); r.set(view({ h: -500, dist: 60, tilt: .8 })); assert.ok(len(r.pos) < R + 100, '在地面以下'); const v = r.view(); assert.ok(v.dist >= 20, `${v.dist}`); for (const q of [v.dist, v.h, v.heading, v.tilt, ...v.dir]) assert.ok(Number.isFinite(q)); });

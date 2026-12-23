@@ -4,7 +4,7 @@ import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
 import { decodeHeights, mipChain, prominence, Terrain, waterTop, type GroundX, type HeightGrid } from '../shared/terrain.ts';
 import { Rivers, type RiverData } from '../shared/water.ts';
 import { overlays, patches } from '../scenes/ground.ts';
-import { lampsAll } from './lamps.ts';
+import { lampsAt } from './lamps.ts';
 import { faceDir, GUT, MAP, MAPW, MESH, OVL } from './cube.ts';
 
 let terrain: Terrain | undefined, rivers: Rivers | undefined;
@@ -45,7 +45,9 @@ function drawOverlay(q: TileReq, u0: number, v0: number, size: number): Uint8Arr
 }
 let CV: OffscreenCanvas | undefined, ORD: typeof overlays | undefined;
 
-const N = MAPW + 0, H = new Float64Array(N * N), P = new Float64Array(N * N * 3), WAT = new Float64Array(N * N);
+const N = MAPW + 0, H = new Float64Array(N * N), P = new Float64Array(N * N * 3), WAT = new Float64Array(N * N), /** 河的水深：按到岸线的距离算，格子比河粗时用 */ SD = new Float64Array(N * N), SK = new Float64Array(N * N);
+/** 水下的点把流向和急缓塞进沟脊那一路：8 + 方向（一圈 256 份，从地块的 u 轴起算）+ 256 × 急缓（0–6），半宽不到 22 米的溪流再加 1792。着色器逐格取出来再插值 */
+const flowCode = (F: ArrayLike<number>, d: V3, f: { x: number; y: number; z: number; fall: number; hw: number }) => { const k = F[0] * d[0] + F[1] * d[1] + F[2] * d[2], x = F[0] - d[0] * k, y = F[1] - d[1] * k, z = F[2] - d[2] * k, bx = d[1] * z - d[2] * y, by = d[2] * x - d[0] * z, bz = d[0] * y - d[1] * x; return 8 + (Math.round(Math.atan2(f.x * bx + f.y * by + f.z * bz, f.x * x + f.y * y + f.z * z) * 128 / Math.PI) + 256) % 256 + 256 * Math.min(6, Math.round(f.fall * 130)) + (f.hw < 22 ? 1792 : 0); };
 export const tasks: Tasks = {
   /** 解压高程并做好分级缩小，结果整个转交主线程 */
   async 'earth:decode'(b: ArrayBuffer) { const m = mipChain(await decodeHeights(b)); return [m, m.map(g => g.data.buffer as ArrayBuffer)]; },
@@ -53,17 +55,19 @@ export const tasks: Tasks = {
   async 'earth:province'(b: ArrayBuffer) { const g = await decodeHeights(b), pv = mipChain(g), tp = mipChain(prominence(g)); return [{ pv, tp }, [...pv, ...tp].map(g => g.data.buffer as ArrayBuffer)]; },
   /** 每个 Worker 启动时装一次河道 */
   /** 有人住的聚落夜里的灯 */
-  'earth:lamps'(ch: number) { const r = lampsAll(ch); return [r, r.map(q => q.data.buffer as ArrayBuffer)]; },
+  'earth:lamps'(q: { ch: number; city: string }) { const r = lampsAt(q.ch, q.city); return [r, r.map(q => q.data.buffer as ArrayBuffer)]; },
   'earth:rivers'(q: RiverData) { rivers = new Rivers(q); if (terrain) terrain.rivers = rivers; return [rivers.count]; },
   'earth:tile'(q: TileReq) {
     const t = T(q), size = 2 / 2 ** q.level, u0 = -1 + q.x * size, v0 = -1 + q.y * size, st = size / MAP, step = st * R, cd = faceDir(q.face, u0 + size / 2, v0 + size / 2), sel = t.near(cd, size * .75);
-    const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, d: V3 = [0, 0, 0], a = new Uint16Array(N * N * 4), b = new Uint8Array(N * N * 4), det = step * 1.4;
+    const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0, flow: { x: 0, y: 0, z: 0, fall: -1, lv: 0, hw: 0, d: 1e9 } }, fl = g.flow!, d: V3 = [0, 0, 0], a = new Uint16Array(N * N * 4), b = new Uint8Array(N * N * 4), det = step * 1.4;
     const c = t.sample(cd, q.chapter, sel, g, det).h, center: V3 = [cd[0] * (R + c), cd[1] * (R + c), cd[2] * (R + c)]; let minH = 1e9, maxH = -1e9, maxW = -1e9, water = false, dry = false;
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
-      faceDir(q.face, u0 + (i - 1) * st, v0 + (j - 1) * st, d); g.ridge = 0; g.wet = .5; t.sample(d, q.chapter, sel, g, det); const h = g.h; H[k] = h; P[k * 3] = d[0]; P[k * 3 + 1] = d[1]; P[k * 3 + 2] = d[2];
+      faceDir(q.face, u0 + (i - 1) * st, v0 + (j - 1) * st, d); g.ridge = 0; g.wet = .5; fl.fall = -1; fl.d = 1e9; t.sample(d, q.chapter, sel, g, det); const h = g.h; H[k] = h; P[k * 3] = d[0]; P[k * 3 + 1] = d[1]; P[k * 3 + 2] = d[2];
       WAT[k] = waterTop(g); if (WAT[k] > h) { water = true; if (WAT[k] > maxW) maxW = WAT[k]; } else dry = true; if (h < minH) minH = h; if (h > maxH) maxH = h;
-      a[k * 4 + 2] = half(g.ridge!); b[k * 4] = g.surf; b[k * 4 + 1] = Math.max(0, Math.min(1, g.surfW)) * 255; b[k * 4 + 2] = Math.max(0, Math.min(1, g.veg)) * 255; b[k * 4 + 3] = Math.max(0, Math.min(1, g.wet!)) * 255;
+      if (fl.fall >= 0 && fl.d < 1e8) { const x = Math.max(0, Math.min(1, (step / fl.hw - .35) / .35)); SK[k] = x; SD[k] = Math.max(-30, Math.min(1.7 + fl.hw * .03, -fl.d / (8 + fl.hw * .035))); } else SK[k] = SD[k] = 0;
+      a[k * 4 + 2] = half(WAT[k] > h && fl.fall >= 0 && Math.abs(WAT[k] - fl.lv) < .8 ? flowCode(AX[q.face], d, fl) : g.ridge!); b[k * 4] = g.surf; b[k * 4 + 1] = Math.max(0, Math.min(1, g.surfW)) * 255; b[k * 4 + 2] = Math.max(0, Math.min(1, g.veg)) * 255; b[k * 4 + 3] = Math.max(0, Math.min(1, g.wet!)) * 255;
     }
+    // 远处的格子比河宽：旁边一格的地面可能高出几十米，按真实水深插值岸线会缩到河心，河变成一串菱形
     // 水面向岸里延伸两格，岸线才能由水面和地面的交线决定，而不是锯齿状的格子边
     if (water && dry) for (let r = 0; r < 3; r++) { const W2 = WAT.slice(); for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) if (W2[k] < -1e8) { let s = 0, n = 0; for (const e of [i > 0 ? k - 1 : -1, i < N - 1 ? k + 1 : -1, j > 0 ? k - N : -1, j < N - 1 ? k + N : -1]) if (e >= 0 && W2[e] > -1e8) { s += W2[e]; n++; } if (n) WAT[k] = Math.min(s / n, H[k]); } }
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
@@ -72,7 +76,7 @@ export const tasks: Tasks = {
       let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const s = Math.sqrt(x * x + y * y + z * z) || 1; x /= s; y /= s; z /= s; NX[k] = x; NY[k] = y; NZ[k] = z;
     }
     // 法线存成相对当地竖直方向的 u/v 分量；基底由着色器按同一公式还原，父子两级在同一点用同一基底
-    const F = AX[q.face]; for (let k = 0; k < N * N; k++) { const X = P[k * 3], Y = P[k * 3 + 1], Z = P[k * 3 + 2], dt = F[0] * X + F[1] * Y + F[2] * Z; let tx = F[0] - X * dt, ty = F[1] - Y * dt, tz = F[2] - Z * dt; const l = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz); tx *= l; ty *= l; tz *= l; const bx = Y * tz - Z * ty, by = Z * tx - X * tz, bz = X * ty - Y * tx; a[k * 4] = half(NX[k] * tx + NY[k] * ty + NZ[k] * tz); a[k * 4 + 1] = half(NX[k] * bx + NY[k] * by + NZ[k] * bz); a[k * 4 + 3] = half(WAT[k] > -1e8 ? WAT[k] - H[k] : -50); }
+    const F = AX[q.face]; for (let k = 0; k < N * N; k++) { const X = P[k * 3], Y = P[k * 3 + 1], Z = P[k * 3 + 2], dt = F[0] * X + F[1] * Y + F[2] * Z; let tx = F[0] - X * dt, ty = F[1] - Y * dt, tz = F[2] - Z * dt; const l = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz); tx *= l; ty *= l; tz *= l; const bx = Y * tz - Z * ty, by = Z * tx - X * tz, bz = X * ty - Y * tx; a[k * 4] = half(NX[k] * tx + NY[k] * ty + NZ[k] * tz); a[k * 4 + 1] = half(NX[k] * bx + NY[k] * by + NZ[k] * bz); a[k * 4 + 3] = half(SK[k] >= 1 ? SD[k] : (WAT[k] > -1e8 ? WAT[k] - H[k] : -50) * (1 - SK[k]) + SD[k] * SK[k]); }
     const M = MESH + 1, pos = new Float32Array(M * M * 4); for (let j = 0, k = 0; j < M; j++) for (let i = 0; i < M; i++, k += 4) { const e = (j * 2 + 1) * N + i * 2 + 1, r = R + H[e]; pos[k] = P[e * 3] * r - center[0]; pos[k + 1] = P[e * 3 + 1] * r - center[1]; pos[k + 2] = P[e * 3 + 2] * r - center[2]; pos[k + 3] = H[e]; }
     const ov = drawOverlay(q, u0, v0, size), res: TileRes = { center, pos, a, b, minH, maxH, maxW, water, ov }; return [res, [pos.buffer, a.buffer, b.buffer, ...(ov ?? []).map(x => x.buffer as ArrayBuffer)]];
   },

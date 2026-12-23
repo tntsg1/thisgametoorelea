@@ -1,7 +1,8 @@
 // 大裂谷的区块表：四级，从整片到一百六十米一块。主线程按距离选级，Worker 按编号生成。两边用同一张表。
-import { darken, out, type Out, type Rock } from './kit.ts';
+import type { LampSet } from '../../../contracts/world.ts';
+import { COL, blend, darken, out, seeded, type Out, type Rock } from './kit.ts';
 import type { Geo } from '../city/mesh.ts';
-import { AB0, AB1, CITY, GATE, HALL, PAD, RIM, TN, TW, Y0, YARD, fromAxis, tierA, tierY } from './plan.ts';
+import { AB0, AB1, CITY, GATE, HALL, PAD, RIM, SCARS, TN, TW, Y0, YARD, fromAxis, tierA, tierY } from './plan.ts';
 import { CROSS, HUB, ISLE, TOWERS, ending, glass, hub, isle, lift, links, span, tower } from './crown.ts';
 import { BOX, DECKS, energy } from './energy.ts';
 import { gate } from './gate.ts';
@@ -13,13 +14,22 @@ import { CELL, LIFTS, NC, ground, lower, scar, tiers } from './town.ts';
 
 /** box：[x0,y0,z0,x1,y1,z1]；near：镜头进到这个距离就换成下一级 */
 export interface Node { id: string; box: [number, number, number, number, number, number]; near: number; lod: number; kids: Node[]; gen(o: Out): void }
-export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; ms: number }
+export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; /** 照亮周围的灯和会挡光的楼，在 Worker 里合成 set（tasks.ts） */ lights?: number[]; walls?: number[]; set?: LampSet; ms: number }
 export const NEAR = [6500, 1250, 330];
 
-/** 滑坡面：阶地的平均坡面往里凹一点 */
+/** 滑坡面：阶地的平均坡面往里凹一点；坡上是滑下来的楼、断板和碎块，越往下堆得越厚 */
+const slip = (side: number, x: number, A: number): number => { const k = (A - tierA(1)) / TW + 1, m = scar(side, x, Math.round(k)); return (tierY(k) - 13) * m + (1 - m) * (tierY(Math.floor(k)) - 5) - 7 * m; };
 function scars(o: Out, side: number, c0: number, c1: number, k0: number, k1: number) {
-  for (const [s, x0, x1, a, b] of [[1, 3280, 3580, 3, 14], [-1, 4460, 4720, 6, 18], [1, 1280, 1400, 10, 17]] as const) { if (s !== side) continue; const p = Math.max(x0, c0 * CELL), q = Math.min(x1, c1 * CELL), i = Math.max(a, k0), j = Math.min(b, k1 + 1); if (q <= p || j <= i) continue;
-    slide(o, side, p, q, tierA(i), tierA(j) + (j === TN ? TW : 0), (x, A) => { const k = (A - tierA(1)) / TW + 1, f = k - Math.floor(k), y = tierY(k) - 26 * .5, m = scar(side, x, Math.round(k)); return y * m + (1 - m) * (tierY(Math.floor(k)) - 5) - 7 * m + (f - f); }); }
+  for (const [s, l, h, a0, b0] of SCARS) { const x0 = l - 74, x1 = h + 74, a = a0 - 1, b = b0 + 1; if (s !== side) continue; const p = Math.max(x0, c0 * CELL), q = Math.min(x1, c1 * CELL), i = Math.max(a, k0), j = Math.min(b, k1 + 1); if (q <= p || j <= i) continue;
+    slide(o, side, p, q, tierA(i), tierA(j) + (j === TN ? TW : 0), (x, A) => slip(side, x, A));
+    if (!o.lod) continue; const r = seeded('滑坡', side, l), lo = tierA(a0), hi = tierA(b0) + TW, N = Math.round((h - l) * (hi - lo) / 85), m = o.m;
+    for (let n = 0; n < N; n++) { const u = r(), v = r(), x = l - 40 + (h - l + 80) * u, A = lo + (hi - lo) * v ** 1.5, kind = r(), size = r(), t1 = (r() - .5) * 1.5, t2 = (r() - .5) * 1.3, yaw = r() * 6.283, tone = r(), sd = r() * 255; if (x < p || x >= q || A < tierA(i) || A >= tierA(j) || scar(side, x, Math.round((A - tierA(1)) / TW + 1)) < .5 || o.lod < 2 && (n % 3 || kind > .62)) continue;
+      const c = Math.cos(yaw), e = Math.sin(yaw), cx = Math.cos(t1), sx = Math.sin(t1), cz = Math.cos(t2), sz = Math.sin(t2), Y = [sx * c - sz * cx * e, cx * cz, sx * e + sz * cx * c], L = Math.hypot(...Y), W = Y.map(k => k / L); let X = [c, 0, e]; const d = X[0] * W[0] + X[2] * W[2]; X = X.map((k, z) => k - d * W[z]); const M = Math.hypot(...X); X = X.map(k => k / M); const Z = [X[1] * W[2] - X[2] * W[1], X[2] * W[0] - X[0] * W[2], X[0] * W[1] - X[1] * W[0]];
+      m.axes([x, slip(side, x, A) + .9, A * side], X, W, Z); const g = blend(COL.concrete, tone < .3 ? COL.rust : COL.sand, .12 + tone * .3, .62 + size * .3);
+      if (kind < .2) { const w = 3.4 + size * 5.5, h1 = 2.6 * (1 + Math.floor(size * 3.6)); m.mat(tone < .5 ? 'slumflat' : 'flatOld', 'concrete_worn', g, { seed: sd, wear: 1, lit: 0, soot: .25 + tone * .4 }); m.box(0, -1.6, 0, w, h1, 3 + tone * 3, { top: false }); m.mat('plain', 'rubble', g, { seed: sd, wear: 1 }); m.box(0, h1 - .5, 0, w * .98, h1, 2.9 + tone * 3); }
+      else if (kind < .62) { m.mat('plain', 'concrete_worn', g, { seed: sd, wear: 1, soot: .15 }); m.box(0, .1, 0, 1.6 + size * 4.6, .5, 1.2 + tone * 3, { bottom: true }); if (o.lod > 2) { m.mat('metal', 'rust', blend(COL.rust, COL.graphite, .4), { wear: 1 }); for (let k = 0; k < 3; k++) { const z = (k - 1) * .6, w = 1.4 + size * 3.6; m.bar([w - .1, .26, z], [w + .8 + tone, .3 + (tone - .4) * k * .5, z * 1.3], .05); } } }
+      else { m.mat('plain', 'rubble', g, { seed: sd, wear: 1 }); m.box(0, -.4, 0, .6 + size * size * 2.8, .5 + size * 1.8, .5 + tone * 1.7); }
+    } }
 }
 const node = (id: string, lod: number, box: Node['box'], gen: Node['gen'], kids: Node[] = []): Node => ({ id, lod, box, near: NEAR[lod] ?? 0, kids, gen });
 const DEEPTOP = -200;
@@ -39,7 +49,7 @@ function build(): Node[] {
   const whole = (id: string, lod: number, box: Node['box'], gen: Node['gen']): Node => node(id + lod, lod, box, gen, lod < 3 ? [whole(id, lod + 1, box, gen)] : []);
   roots.push(whole('hall', 0, [HALL[0] - 500, RIM - 40, HALL[1] - 205, HALL[0] + 500, RIM + 135, -900], hall), whole('pad', 0, [PAD[0] - 360, RIM - 4, PAD[1] - 215, PAD[0] + 440, RIM + 70, PAD[1] + 330], pad), whole('pyl', 0, [250, RIM - 6, -1130, 4850, RIM + 80, 1130], pylons));
   // 天然段和主峡谷崖面
-  const cliff = (id: string, side: number, a: number, b: number, lod: number): Node => { const n = lod === 0 ? 3 : lod === 1 ? 4 : 2, kids: Node[] = []; if (lod < 3) for (let i = 0; i < n; i++) kids.push(cliff(`${id}.${i}`, side, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, lod + 1)); return node(id, lod, bound(a, b, side), o => { wall(o, side, a, b); trail(o, side, a, b); if (a < AB1) { shaft(o, side, a, Math.min(b, AB1)); if (side > 0) bottom(o, a, Math.min(b, AB1)); } }, kids); };
+  const cliff = (id: string, side: number, a: number, b: number, lod: number): Node => { const n = lod === 0 ? 3 : lod === 1 ? 4 : 2, kids: Node[] = []; if (lod < 3) for (let i = 0; i < n; i++) kids.push(cliff(`${id}.${i}`, side, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, lod + 1)); const q = node(id, lod, bound(a, b, side), o => { wall(o, side, a, b); trail(o, side, a, b); if (a < AB1) { shaft(o, side, a, Math.min(b, AB1)); if (side > 0) bottom(o, a, Math.min(b, AB1)); } }, kids); if (lod === 2) q.near = 220; /* 一块崖面最细要十万三角，走近了才换 */ return q; };
   for (const s of [1, -1]) roots.push(cliff(`w${s}`, s, CITY - 8, 12400, 0));
   const face = (id: string, side: number, a: number, b: number, lod: number): Node => { const n = lod === 0 ? 1 : lod === 1 ? 3 : 2, kids: Node[] = []; if (lod < 3) for (let i = 0; i < n; i++) kids.push(face(`${id}.${i}`, side, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, lod + 1)); return node(id, lod, [-560, 190, side > 0 ? a : -b, 260, RIM + 10, side > 0 ? b : -a], o => front(o, side, a, b), kids); };
   for (const s of [1, -1]) roots.push(face(`e${s}`, s, GATE.long - 8, 1850, 0)); return roots;
@@ -58,5 +68,5 @@ export function make(n: Node, shade = false): Made {
   const t = performance.now(), b = n.box, x = Math.round((b[0] + b[3]) / 2), z = Math.round((b[2] + b[5]) / 2), y = Math.round((b[1] + b[4]) / 2), o = out(x, z, y, n.lod); n.gen(o); const geo = o.m.ni ? darken(o.m.done(), y, Y0, 260) : undefined; o.m.free(); let r = 0; if (geo) for (let i = 0; i < geo.pos.length; i += 4) r = Math.max(r, (geo.pos[i] / 32767 * geo.sx) ** 2 + (geo.pos[i + 1] / 32767 * geo.sy) ** 2 + (geo.pos[i + 2] / 32767 * geo.sx) ** 2); const rr = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + 30;
   let sh: Shade | undefined, rs: Rock | undefined; if (shade && n.lod) { const q = out(x, z, y, n.lod - 1); q.inset = 2.2; n.gen(q); if (q.m.ni) { const g = q.m.done(); sh = { pos: g.pos, idx: g.idx, sx: g.sx, sy: g.sy }; } q.m.free(); rs = join(q.rock); }
   const rel = (a: number[], s: number) => a.length ? Float32Array.from(a, (v, i) => i % s === 0 ? v - x : i % s === 1 ? v - y : i % s === 2 ? v - z : v) : undefined, rock = join(o.rock);
-  return { x, y, z, r: Math.max(Math.sqrt(r), rock ? rr : 0) + 1, geo, rock, sh, rs, lamps: rel(o.lamps, 4), pools: rel(o.pools, 5), ms: performance.now() - t };
+  return { x, y, z, r: Math.max(Math.sqrt(r), rock ? rr : 0) + 1, geo, rock, sh, rs, lamps: rel(o.lamps, 4), pools: n.id.startsWith('store') ? rel(o.pools, 5) : undefined, lights: n.id.startsWith('store') || !o.lights.length ? undefined : o.lights.map((v, i) => i % 7 === 0 ? v - x : i % 7 === 1 ? v - y : i % 7 === 2 ? v - z : v), walls: o.walls.map((v, i) => i % 8 === 0 ? v - x : i % 8 === 1 ? v - z : i % 8 > 5 ? v - y : v), ms: performance.now() - t };
 }

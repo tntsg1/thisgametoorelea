@@ -17,6 +17,13 @@ const SPOT = .42;
 /** 拉远时倾角保留多少：两百公里以下全部保留，两万公里以上归零。只由高度决定，所以快滚慢滚走的是同一条路线 */
 const keepTilt = (alt: number) => 1 - ramp(Math.log(Math.max(alt, 1)), Math.log(2e5), Math.log(2e7));
 
+/** 飞行目标的海拔。目标落在竖井、深渊里时改用井口的高度，不然镜头会钻进井壁；井口离得比视距近、又明显高出井底才算井，山谷不算 */
+export function aimH(ground: (d: V3) => number, d: V3, dist: number): number {
+  const h = ground(d), r = Math.min(dist * .3, 350), [e, n] = eastNorth(d), top: number[] = [];
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = ground(norm(add(add(scale(d, R), e, Math.cos(a) * r), n, Math.sin(a) * r))); if (q - h > 250 && q - h > dist * .12) top.push(q); }
+  return top.length < 4 ? h : top.sort((a, b) => a - b)[0];
+}
+
 export class Rig {
   pos: V3 = [0, 0, R * 3.5]; F: V3 = [0, 0, -1]; Up: V3 = [0, 1, 0]; fovY = 50 * D2R; w = 1; h = 1; agl = 1e7;
   /** 地下模式：由 flyTo 的负高度打开，回到地面以上自动关闭 */ under = false; private heading = 0;
@@ -36,7 +43,7 @@ export class Rig {
   level() { const a = this.angles(); this.orient(a.heading, a.tilt); }
   set(v: View) { const f = this.orient; f.call(this, v.heading, v.tilt, v.dir); this.pos = add(scale(v.dir, R + v.h), this.F, -v.dist); this.level(); }
   /** 当前视角换算成以屏幕中心地面点为目标的描述；中心是天空时取前方一段距离 */
-  view(target?: V3): View { let p = target ?? this.cast(this.F); if (!p) p = add(this.pos, this.F, Math.max(20, Math.min(this.agl * 4, 2e7))); const L = len(p), dir = scale(p, 1 / L), d = sub(this.pos, p), dist = len(d), u = dir, [e, n] = eastNorth(u), t = Math.acos(Math.max(-1, Math.min(1, -dot(this.F, u)))), f = add(scale(this.F, Math.sin(t)), this.Up, Math.cos(t)); return { dir, h: L - R, dist, heading: Math.atan2(dot(f, e), dot(f, n)), tilt: t }; }
+  view(target?: V3): View { let p = target ?? this.cast(this.F); if (!p || !target && len(sub(p, this.pos)) < 1) /* 镜头在剖面坑里、低于地面时，求交会得到镜头自己，距离为 0，飞行时取对数就成了无效值 */ p = add(this.pos, this.F, Math.max(20, Math.min(this.agl * 4, 2e7))); const L = len(p), dir = scale(p, 1 / L), d = sub(this.pos, p), dist = len(d), u = dir, [e, n] = eastNorth(u), t = Math.acos(Math.max(-1, Math.min(1, -dot(this.F, u)))), f = add(scale(this.F, Math.sin(t)), this.Up, Math.cos(t)); return { dir, h: L - R, dist, heading: Math.atan2(dot(f, e), dot(f, n)), tilt: t }; }
   private turn(k: V3, t: number) { this.pos = rotate(this.pos, k, t); this.F = rotate(this.F, k, t); this.Up = rotate(this.Up, k, t); }
   /** 相机坐标里的一个方向（右、上、前）换算成：与正下方的夹角 gam，相对正前方的方位 az。只和倾角有关。 */
   private aim(a: number, b: number, c: number, tilt: number): { gam: number; az: number } { const s = Math.sin(tilt), k = Math.cos(tilt), f = b * k + c * s, u = b * s - c * k; return { gam: Math.atan2(Math.hypot(a, f), -u), az: Math.atan2(a, f) }; }
