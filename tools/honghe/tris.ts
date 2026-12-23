@@ -1,0 +1,8 @@
+// 数三角：node tools/honghe/cli.mjs tris 场地 x0,z0,x1,z1 [章号] [f]。每一级区块里最重的几块，和各类构件在各级细节下一共占多少。加 f 时按构件函数的源码片段分组
+import { SIZE, chunk } from '../../src/scenes/city/chunk.ts';
+import { Mesh } from '../../src/scenes/city/mesh.ts';
+import { town } from '../../src/scenes/city/town.ts';
+const [id, bx, c = '630'] = process.argv.slice(2), ch = +c, [x0, z0, x1, z1] = bx.split(',').map(Number), T = town(id);
+for (const lv of [4, 5, 6, 7]) { const S = SIZE[lv], o: [number, string][] = []; for (let i = Math.floor(x0 / S); i * S < x1; i++) for (let j = Math.floor(z0 / S); j * S < z1; j++) { const r = chunk({ site: id, lv, i, j, ch }); o.push([((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3, `(${i * S + S / 2},${j * S + S / 2})`]); } o.sort((a, b) => b[0] - a[0]); console.log(`第 ${lv} 级（${S} 米）`, o.slice(0, 5).map(v => (v[0] / 1e4).toFixed(1) + ' 万 ' + v[1]).join('，')); }
+const cost = new Map<string, number[]>(); for (const p of T.s.places) { if (p.b.x1 < x0 || p.b.x0 > x1 || p.b.z1 < z0 || p.b.z0 > z1) continue; for (const it of p.era(ch).items) { const f = (it as unknown as { f?: () => void }).f, src = String(f ?? it.build), k = (src.match(/=> \{?\s*(?:const [^;]{0,40}; )?(\w+)\(/)?.[1] ?? '') + '｜' + src.replace(/\s+/g, ' ').slice(0, 70), a = cost.get(k) ?? [0, 0, 0, 0, 0]; a[0]++; for (let l = 1; l < 4; l++) if (l >= it.min && l <= (it.max ?? 3)) { const m = new Mesh(it.x, it.z), lf = new Mesh(it.x, it.z); m.far = l < 3; it.build(m, T.y(it.x, it.z), l, T.y, lf); a[l] += (m.ni + lf.ni) / 3; } cost.set(k, a); } }
+console.log('件数   中(1)   近(2)   街道(3)'); for (const [k, a] of [...cost].sort((a, b) => b[1][3] - a[1][3]).slice(0, 26)) console.log(String(a[0]).padStart(4), ...a.slice(1, 4).map(v => String(Math.round(v)).padStart(8)), k);
