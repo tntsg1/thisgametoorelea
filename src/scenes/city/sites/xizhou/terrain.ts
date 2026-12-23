@@ -50,8 +50,11 @@ export const regionW = (x: number, z: number): number => { let w = plainW(x, z);
 const canal = pathOf(CANAL, 420), nriver = pathOf(NEWRIVER, 420), creek = pathOf(CREEK, 320), dike = pathOf(DIKE, 700);
 /** 沿线高程：从起点到终点单调下降 */
 const fall = (p: P[], f: (t: number, x: number, z: number) => number) => p.map(([x, z], i) => f(i / (p.length - 1), x, z));
-const canalV = fall(CANAL, t => t < .12 ? mix(491.2, 490.6, t / .12) : mix(490.6, 463, ((t - .12) / .88) ** 1.25)), nrV = fall(NEWRIVER, t => t < .16 ? 509.2 : mix(509.2, 463, ((t - .16) / .84) ** 1.1));
-const canalH = pathOf(CANAL, 420, canalV), nrH = pathOf(NEWRIVER, 420, nrV);
+const canalV = fall(CANAL, t => t < .12 ? mix(491.2, 490.6, t / .12) : mix(490.6, 463, ((t - .12) / .88) ** 1.25));
+/** 离汇入支流的地方还有多远，每米最多高出 k 米：河口和支流的水面接平，不留跌水 */
+const mouth = (p: P[], v: number[], k: number) => { let s = 0; for (let i = p.length - 1; i >= 0; i--) { const [x, z] = p[i]; if (i < p.length - 1 && !(trib(x, z) && TR.d + 26 * wn(x, z, 420, 83) < 0)) s += Math.hypot(p[i + 1][0] - x, p[i + 1][1] - z); v[i] = Math.min(v[i], 461.4 + k * s); } return v; };
+const nrV = mouth(NEWRIVER, fall(NEWRIVER, (_t, _x, z) => z > -5200 ? 509.2 - Math.max(0, -3700 - z) * .00587 : 500.4 - (-5200 - z) * .0012), .035);
+const canalH = pathOf(CANAL, 420, mouth(CANAL, canalV, .02)), nrH = pathOf(NEWRIVER, 420, nrV);
 const damU = (() => { const [a, b] = [DAM.a, DAM.b], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return { x: dx / l, z: dz / l, l }; })();
 /** 坝轴坐标：s 沿坝轴（0 在东南坝肩），t 为离坝轴的距离，正数在上游湖里 */
 export const damST = (x: number, z: number): P => { const px = x - DAM.a[0], pz = z - DAM.a[1]; return [px * damU.x + pz * damU.z, px * damU.z - pz * damU.x]; };
