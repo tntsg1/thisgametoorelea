@@ -5,6 +5,7 @@ import { M } from '../../city.ts';
 import { place, type Place } from '../../kit.ts';
 import { RoadCls } from '../../site.ts';
 import { wetTag } from '../../wet.ts';
+import { floats } from './float.ts';
 import { board, booth, boom, bushes, container, digger, fire, flag, jersey, junk, laundry, log, razor, rubble, ruin, sandbags, tent, tower } from '../../north/kit.ts';
 import { HOSP, LOTS, LV, SIXIN, SQUARE, T as CH, TV, VILLA, WELL, digDepth } from './plan.ts';
 import { groundY } from './terrain.ts';
@@ -97,6 +98,7 @@ export const tv: Place = place('xz:tv', at('tv'), [318, 331], (ch, e) => {
 /** 主栈道：连着各处断楼。海拔比湖面高八十厘米 */
 const DECK: P[][] = [[[-4900, -1180], [-4700, -1060], [-4400, -960], [-4160, -820], [-4040, -780]], [[-4040, -780], [-3860, -700], [-3640, -660], [-3520, -640]], [[-4040, -780], [-4020, -560], [-3960, -300], [-3980, 60], [-4010, 420], [-4000, 800], [-3990, 1130]], [[-4160, -820], [-4240, -1100], [-4100, -1500], [-3950, -1900], [-3800, -2300], [-3700, -2560]]];
 export const yashi: Place = place('xz:yashi', SIXIN, [331, 420, CH.dam1, 760], (ch, e) => {
+  if (under(ch)) floats(e, ch);
   const live = held(ch), y = LV.flood + .8; if (ch >= 760) return; DECK.forEach((p, i) => walkway(e, p, y, 31 + i, live ? .05 : ch < 420 ? .3 : .72)); const S = new Site(e, [-4040, -780], .12);
   const post: [number, number, number][] = [[-4420, -930, 13], [-4210, -1130, 11], [-3990, -270, 12], [-4040, 430, 12], [-3770, -2330, 14], [-4880, -1200, 11]]; post.forEach(([x, z, h], i) => lookout(new Site(e, [x + 9, z - 7], 0), 0, 0, LV.flood, i + 11, live, h));
   if (!live) return; // 本帐：在混凝土加固过的废墟里（331）
