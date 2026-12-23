@@ -46,6 +46,10 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
 #endif
  r-=up*sk*iE.w;vUV=uv;vP=(uv+qd)*.5;vR=r;vH=h;vL=ivec3(int(iA.w),int(iB.w),int(mod(iC.w,8.)));vF=iF;vG=iG;
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
+#ifdef WATER
+ // 远处一格比河还宽，网格把谷底抹平，地面反而高过水面，河会断成一截一截。岸线由贴图逐像素裁，所以把水面朝镜头挪一点就行，画面上的位置不变
+ {float c=iC.z*RE/${MESH}.,D=length(r);r*=1.-min(c*.7*smoothstep(30.,90.,c),D*.03)/D;}
+#endif
  gl_Position=projectionMatrix*viewMatrix*vec4(r,1.);}`;
 
 /** 地面几何属性：法线、沟脊、水深、材质，供地面和水面共用 */
