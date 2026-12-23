@@ -19,7 +19,7 @@ async function main() {
   stubs(); const L = await import(pathToFileURL(join(OUT, 'lib.mjs')).href + '?' + Date.now()), ch = +arg('ch', 630), SID = arg('site', 'qingquan'), DEF = L.SITES.find(d => d.id === SID); if (!DEF) throw new Error('没有登记的场地 ' + SID); const groundY = (x, z) => L.town(SID).y(x, z), f = L.site(DEF.siteKey), src = readFileSync('src/scenes/city/stream.ts', 'utf8'), NEAR = L.NEAR, HOLD = JSON.parse(/HOLD = (\[[^\]]+\])/.exec(src)[1]), LAST = L.SIZE.length - 1;
   // 机位：镜头对准的地面点、距离、倾角（0 为正下方）、朝向（0 为北，顺时针）
   const [CX, CZ] = L.town(SID).s.center, VIEWS = SID !== 'qingquan' ? { '42公里': [CX, CZ, 42000, 62, 20], '10公里': [CX, CZ, 10000, 62, 20], '3公里': [CX, CZ, 3600, 74, 160], '街道': [CX, CZ, 160, 80, 170] } : { '42公里': [0, 0, 42000, 62, 20], '10公里': [4000, 9000, 10000, 62, 20], '3公里': [-2500, 12500, 3600, 74, 160], '街道': [-2500, 9000, 160, 80, 170] }, at = arg('at')?.split(',').map(Number), only = arg('views'), D = Math.PI / 180; if (at) VIEWS['街道'] = [at[0], at[1], at[2] ?? 160, 70, at[3] ?? 170];
-  const Y0 = SID === 'qingquan' ? 640 : groundY(CX, CZ); const camera = ([x, z, d, t, h]) => { const F = [Math.sin(h * D) * Math.sin(t * D), -Math.cos(t * D), -Math.cos(h * D) * Math.sin(t * D)]; return { p: [x - F[0] * d, groundY(x, z) - F[1] * d, z - F[2] * d], F }; };
+  const Y0 = groundY(CX, CZ); const camera = ([x, z, d, t, h]) => { const F = [Math.sin(h * D) * Math.sin(t * D), -Math.cos(t * D), -Math.cos(h * D) * Math.sin(t * D)]; return { p: [x - F[0] * d, groundY(x, z) - F[1] * d, z - F[2] * d], F }; };
   /** 与 stream.ts 的 plan() 同一套规则：该显示的那一级，加上没到齐时占位的两级；按画面里占的大小排先后 */
   const chunks = ({ p, F }) => {
     const out = [], S0 = L.SIZE[0], [x0, z0, x1, z1] = DEF.bounds, visit = (lv, i, j) => {
