@@ -26,9 +26,10 @@ export function carLights(kind: CarKind): LampSet | undefined {
 export function shuttle(i: number, n: number, len: number, w: number): [number, 1 | -1] | undefined {
   const gap = len / n, half = len + (n - 1) * gap, u = ((w % (2 * half)) + 2 * half) % (2 * half), back = u >= half, s = u - (back ? half : 0) - i * gap; return s < 0 || s > len ? undefined : back ? [len - s, -1] : [s, 1];
 }
-export function vehicle(kind: CarKind, lod: number): Mesh {
-  const m = new Mesh(0, 0, 0); if (kind.startsWith('truck')) { const i = +kind.slice(5); truck(new Pen(m, undefined, lod, () => 0, 0, 0, 0, 0), { c: [K.olive, UNION, K.khaki, WHITE][i % 4], load: TRUCKS[i % 4] as never, seed: 11 + i * 7, lights: true }); return m; }
-  const L = LENGTH[kind] / 2 - .55, r = rng(kind), n = lod > 2 ? 16 : 8, y0 = 1.12, bog = kind === 'loco' ? [-L + 2.9, L - 2.9] : [-L + 2.2, L - 2.2], ax = kind === 'loco' ? [-1.7, 0, 1.7] : [-.95, .95]; m.frame(0, 0, 0); m.aoLo = .6;
+/** into：画进别的网格里，用那个网格当前的坐标架 */
+export function vehicle(kind: CarKind, lod: number, into?: Mesh): Mesh {
+  const m = into ?? new Mesh(0, 0, 0); if (kind.startsWith('truck')) { const i = +kind.slice(5); truck(new Pen(m, undefined, lod, () => 0, 0, 0, 0, 0), { c: [K.olive, UNION, K.khaki, WHITE][i % 4], load: TRUCKS[i % 4] as never, seed: 11 + i * 7, lights: true }); return m; }
+  const L = LENGTH[kind] / 2 - .55, r = rng(kind), n = lod > 2 ? 16 : 8, y0 = 1.12, bog = kind === 'loco' ? [-L + 2.9, L - 2.9] : [-L + 2.2, L - 2.2], ax = kind === 'loco' ? [-1.7, 0, 1.7] : [-.95, .95]; if (!into) m.frame(0, 0, 0); m.aoLo = .6;
   const box = (s: number, a: number, t: number, w: number, b: number, d: number) => m.box(s, a, t, w, b, d, { bottom: true });
   // 车架、转向架、车轮、车钩、制动缸
   m.mat('metal', 'rust', DARK, { wear: .7, seed: 5 }); box(0, y0 - .3, 0, L, y0, 1.3); for (const e of [-1, 1]) { box(e * (L + .28), y0 - .28, 0, .3, y0 - .05, .13); box(e * L, y0 - .34, 0, .08, y0 + .04, 1.32); }

@@ -7,6 +7,7 @@ import { clamp, noise2, rng, smooth } from '../../../shared/noise.ts';
 import { M, PAL, clip, jit, pick, type Bld, type RGB, type Street } from '../city.ts';
 import { CONC, GRASS, PAINT, TILE, bunker, bx, ell, fill, street, wallLine, type Era } from '../kit.ts';
 import { alliance } from './alliance.ts';
+import { changjiu } from './changjiu.ts';
 import { civic, civicAll, inn } from './dawn_civic.ts';
 import { who } from './shopkit.ts';
 import { sign } from './jushi_kit.ts';
@@ -16,7 +17,7 @@ import { mainRoad, onStreet, streets as shopStreets } from './dawn_street.ts';
 import { built, gapTo, lively, mend, parkAt, quarters, streetsOf } from './dawn_plan.ts';
 import { bench, bikes, cart, cistern, goods, life, stall } from '../life.ts';
 import { bollard, fountain, gate, joints, pave, planter, portico, spill, stone, white, yardFloor } from './kit.ts';
-import { bushes, barrow, board, booth, container, crate, flag, glow, jig, lampPost, pile, Pen, rebar, Site, T, tent, trees, truck, walk } from '../north/kit.ts';
+import { bushes, barrow, board, booth, container, crate, flag, glow, jig, lampPost, pile, Pen, rebar, Site, T, trees, truck } from '../north/kit.ts';
 import { C as MC, mx as blend } from '../pal.ts';
 import { SHUGUANG } from '../plan.ts';
 import { areaOf, bbox, centroid, curve, distLine, inside, sdPoly, split, type P, type Poly } from '../poly.ts';
@@ -68,7 +69,7 @@ function open(S: Site, e: Era, p: P[], bs: Bld[], st: Street[], off: (x: number,
 }
 
 export function dawn(ch: number, e: Era) {
-  const { items, blds, areas, streets } = e, S = new Site(e, [0, 0]), city = ch >= 286; if (!city) for (const p of HWY) e.streets.push(street(p, 14, RoadCls.Hwy, { lamps: false })); if (ch < 164) return;
+  const { items, blds, areas, streets } = e, S = new Site(e, [0, 0]), city = ch >= 286; if (!city) { for (const p of HWY) e.streets.push(street(p, 14, RoadCls.Hwy, { lamps: false })); changjiu(ch, e); return; }
   for (const q of CORE) items.push(bunker(q[0], q[1]));
   // 围墙在大路经过的地方开门：北门、南门、西门、东门
   const G = city ? 13 : 6.5, gates: [P, number][] = [[[nx(-10099), -10099], 0], [[nx(-9540), -9540], Math.PI], [[-240, ez(-240)], -Math.PI / 2], [[250, ez(250)], Math.PI / 2]], tint = blend(MC.concrete, MC.alloy, 0, 1.21), run = (p: P[]) => wallLine(items, p, 3, .5, { tint, wire: !city });
@@ -83,8 +84,8 @@ export function dawn(ch: number, e: Era) {
   if (city) {
     quarters(ch, e, S, { off, lot: busyLot, core: CORE, roads: live, all: [...roads, ...QUARTER], poly: SHUGUANG }, (p, bs, st, no) => open(S, e, p, bs, st, no));
     core(ch, e, S, carve); square(ch, S, e); triumph(ch, S, e); trade(ch, S, e); tradeBits(ch, S); hallBits(ch, S);
-  } else farm(ch, e, S);
-  if (ch >= 212) publics(ch, S); if (city) { works(ch, S); civicAll(ch, S, e); const other = gapTo(live.filter(l => l.p !== NS), bbox(SHUGUANG)); shopStreets(ch, S, e, (x, z) => other(x, z) > 1.5 && ![...civic(ch), ...publicLots(ch), ...worksLots(ch)].some(q => inR(x, z, q)) && !pt.some(([q, r]) => Math.hypot(x - q[0], z - q[1]) < r)); }
+  }
+  if (city) { publics(ch, S); works(ch, S); civicAll(ch, S, e); const other = gapTo(live.filter(l => l.p !== NS), bbox(SHUGUANG)); shopStreets(ch, S, e, (x, z) => other(x, z) > 1.5 && ![...civic(ch), ...publicLots(ch), ...worksLots(ch)].some(q => inR(x, z, q)) && !pt.some(([q, r]) => Math.hypot(x - q[0], z - q[1]) < r)); }
   alliance(ch, e, S, TOWER, SQ); e.pack(); if (city) mend(e, main, (x, z) => sdPoly(CORE, x, z) < 8 || busyLot(x, z, 5) || parkAt(ch, x, z, 4));
   if (city) e.yard = [blend(MC.soil, MC.concrete, .35, .9), blend(MC.concrete, MC.sand, .4, .82), blend(MC.soil, MC.olive, .3, .9), blend(MC.rust, MC.concrete, .65, .75), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.sand, MC.soil, .5, .85)];
   const own = city ? LOTS : [[-240, -10110, 260, -9540]]; life(e, { seed: 1640 + ch, cars: ch >= 401 ? .7 : .35, trees: 1.2, yards: 1, walls: .55, infill: .75, keep: (x, z) => own.some(q => inR(x, z, q)) || city && busyLot(x, z, 0) || gates.some(([q]) => Math.hypot(x - q[0], z - q[1]) < G + 12), busy: (x, z) => { if (city) return lively(ch, x, z); if (!near(x, z)) return 0; const c = Math.hypot(x - 40, z + 9800), n = Math.hypot((x - 60) * 1.6, z + 10400), t = Math.hypot(x - 2560, z + 9560); return clamp(.26 + .8 * (1 - smooth(120, 900, Math.min(c, n))) + .4 * (1 - smooth(100, 500, t))); } });
@@ -173,13 +174,4 @@ function tradeBits(ch: number, S: Site) {
 function hallBits(ch: number, S: Site) {
   const [hx, hz] = HALL, [fx, fz] = FEAST; S.put(hx, hz - 11, PI, 12, 1, p => sign(p, '市政厅', { y: 12.35, t: 3, h: 2.3, c: white, ink: T.red, step: 3.2 })); S.put(fx, fz + 12, 0, 12, 1, p => sign(p, '宴会厅', { y: 6.5, t: 2.6, h: 1.8, c: T.red, ink: white, step: 2.4 })); S.put(hx, hz - 22, PI, 12, 1, p => { if (ch >= 532) for (const s of [-6.4, 6.4]) { const m = p.f(); m.mat('plain', 'plaster', T.red, { wear: .1 }); m.box(s, .1, 0, .42, 1.35, .32); m.mat('plain', 'plaster', T.dark); m.box(s, 1.08, .33, .26, 1.13, .01); m.mat('plain', 'plaster', T.white); m.box(s, .5, .33, .3, .92, .01); sign(p, '投票', { s, y: 1.4, t: .1, h: .5, c: T.white, ink: T.red }); if (p.lod > 1) for (let i = 0; i < 3; i++) who(p, s + i * .1, 1 + i * .7, -E90, 532 + i + (s > 0 ? 4 : 0), { step: .06 }); } });
   for (const e of [-1, 1]) S.put(fx + e * 25, fz + 20.5, 0, 8, 1, p => { const m = p.f(); m.mat('plain', 'plaster', T.red, { wear: .05 }); m.box(0, .3, 0, 6.6, .8, .5); m.mat('plain', 'plaster', T.white, { wear: .05 }); m.box(0, .8, 0, 6.7, .83, .3); if (p.lod < 2) return; for (let i = 0; i < 9; i++) for (const t of [-1, 1]) who(p, -6 + i * 1.5, t * .95, -t * E90, 341 + i + (t > 0 ? 20 : 0) + (e > 0 ? 40 : 0), { sit: .46 }); m.mat('plain', 'plaster', T.white, { wear: 0 }); p.f(); for (let i = 0; i < 12; i++) m.tube(-6 + i * 1.08, .83, i % 2 ? .16 : -.16, .12, .87, .16, 7); });
-}
-/** 长久农庄时期（164–285）：墙里是指挥所、仓库、宿舍工地、帐篷 */
-function farm(ch: number, e: Era, S: Site) {
-  const { blds, areas } = e; areas.push({ p: CORE.map(([x, z]) => [x * .96, z] as P), c: blend(MC.sand, MC.asphalt, .3, .86) }, { p: rect(-10, -9860, 52, -9740), c: CONC });
-  blds.push(bx(-75, -9730, 22, 9, 9.6, 'office', 'concrete', blend(MC.ceramic, MC.sand, .5, 1.03)), bx(110, -9700, 24, 8, 6.4, 'house', 'brick', blend(MC.rust, MC.concrete, .1, 1.19), { m: M.House, roof: 'roof_tile', rtint: TILE[0] }), bx(-160, -9960, 34, 12, 8, 'shed', 'corrugated', blend(MC.canvas, MC.vaultBlue, .35, 1.12), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.sand, MC.vaultBlue, .3, 1.05) }), bx(110, -9880, 30, 7, 9, 'panel', 'concrete', blend(MC.alloy, MC.sand, .45, 1.19), { m: M.Slab }), bx(-160, -9640, 16, 7, 6, 'house', 'brick', blend(MC.rust, MC.canvas, .3), { m: M.House, roof: 'roof_tile', rtint: TILE[1] }));
-  // 粮仓：四座圆筒仓；北门里的宿舍楼工地
-  for (let i = 0; i < 4; i++) blds.push(bx(-200 + i * 13, -10040, 5, 5, 12, 'plain', 'corrugated', blend(MC.alloy, MC.ceramic, .3), { m: M.Tank })); blds.push(bx(130, -10030, 32, 8, 9.6, 'frame', 'concrete', T.conc, { m: M.Frame, lit: 0 })); S.put(130, -10000, 0, 40, 1, p => { pile(p.at(-24, 6), 4, 2, 'gravel', blend(MC.asphalt, MC.sand, .5, 1.1), 3); pile(p.at(-14, 8), 3.4, 1.7, 'dirt', blend(MC.sand, MC.canvas, .3), 5); if (p.lod > 1) { rebar(p.at(4, 5), 9, 16, 2); rebar(p.at(6, 8), 9, 12, 4); barrow(p.at(-8, 3, .6), 1); } });
-  walk([[70, -9620], [215, -9620]], 9, (x, z, _a, i) => S.put(x, z, 1.571, 4, 1, p => tent(p, { seed: i, lit: i % 3 ? .4 : 0 }))); S.put(-160, -9925, 0, 40, 1, p => { for (let i = 0; i < 5; i++) truck(p.at(-24 + i * 9, 0, 1.571), { c: jig(i % 2 ? T.olive : T.khaki, .85), load: i % 2 ? 'crates' : 'canvas', seed: i }); });
-  for (const [x, z] of [[-40, -9770], [70, -9770], [-60, -9900], [70, -9930], [-180, -9880], [190, -9760]]) S.put(x, z, 0, 3, 1, p => lampPost(p, 6, true));
 }

@@ -25,6 +25,8 @@ export function sporeTree(): Puff[] {
   for (let i = 0; i < 150; i++) { const a = r() * TAU, q = r() ** .7, R = craterR(a) * (.1 + 1.95 * q), n = noise2(Math.cos(a) * R / 700, Math.sin(a) * R / 700, 92); if (n < -.25) continue; add(Math.cos(a) * R, 20 + 70 * r() + 70 * smooth(.8, 0, q), Math.sin(a) * R, 170 + 190 * r(), .2 * smooth(-.25, .3, n) * (1 - .5 * q), .1 + .15 * r(), .5); }
   return o;
 }
+/** 场地里冒烟的地方：每处 [x, z, 烟柱高, 浓淡]，第 from 章起、第 to 章以前。同一条里的几处共用一次绘制，彼此别超过 R 米 */
+export interface Fire { at: [number, number, number, number?][]; from: number; to: number; /** 烧油的黑烟，不写是灰烟 */ black?: boolean; R?: number }
 /** 烟柱：粒子沿风向上升、变大、变淡，循环不断 */
 export interface Plume { x: number; y: number; z: number; r: number; h: number; c: [number, number, number]; k: number }
 
@@ -72,13 +74,16 @@ interface Cloud { mount: Mount; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; bas
 export class Fx {
   private list: Cloud[] = []; private tex = puffTex(); private tick = 0;
   constructor(private w: World) {}
-  private make(n: number, P: Float32Array, Q: Float32Array, plume: boolean, a: number[], b: number[], x: number, y: number, z: number, R: number, from: number, to: number, sq = 1) {
+  private make(n: number, P: Float32Array, Q: Float32Array, plume: boolean, a: number[], b: number[], x: number, y: number, z: number, R: number, from: number, to: number, sq = 1, site = SITE) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aP', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R);
     const u: Record<string, THREE.IUniform> = { ...LU, uPuff: { value: this.tex }, uColA: { value: new THREE.Vector3(...a) }, uColB: { value: new THREE.Vector3(...b) }, uTime2: { value: 0 }, uGrow: { value: 1 }, uPlume: { value: plume ? 1 : 0 }, uSq: { value: sq } };
-    const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, premultipliedAlpha: false }), mesh = new THREE.Mesh(g, mat); mesh.renderOrder = plume ? 12 : 11; mesh.castShadow = mesh.receiveShadow = false; const mount = this.w.mount(mesh, SITE, x, y, z, { radius: R, castShadow: false, minPx: 6 }); this.list.push({ mount, mesh, mat, base: plume ? undefined : P.slice(), from, to, dir: [0, 0, 0], ox: x, oy: y, oz: z, f: this.w.chapter >= from && this.w.chapter < to ? 1 : 0 });
+    const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, premultipliedAlpha: false }), mesh = new THREE.Mesh(g, mat); mesh.renderOrder = plume ? 12 : 11; mesh.castShadow = mesh.receiveShadow = false; const mount = this.w.mount(mesh, site, x, y, z, { radius: R, castShadow: false, minPx: 6 }); this.list.push({ mount, mesh, mat, base: plume ? undefined : P.slice(), from, to, dir: [0, 0, 0], ox: x, oy: y, oz: z, f: this.w.chapter >= from && this.w.chapter < to ? 1 : 0 });
   }
   cloud(ps: Puff[], x: number, y: number, z: number, R: number, a: number[], b: number[], from = 1, to = 1e9, sq = 1) { const n = ps.length, P = new Float32Array(n * 4), Q = new Float32Array(n * 4); ps.forEach((p, i) => { P.set([p.x, p.y, p.z, p.r], i * 4); Q.set([p.d, p.c, p.s, p.sway], i * 4); }); this.make(n, P, Q, false, a, b, x, y, z, R, from, to, sq); }
-  plumes(ps: Plume[], x: number, y: number, z: number, R: number, from = 1, to = 1e9) { const K = 26, P = new Float32Array(ps.length * K * 4), Q = new Float32Array(ps.length * K * 4), r = rng(77); ps.forEach((p, i) => { const s = r(); for (let k = 0; k < K; k++) { P.set([p.x - x, p.y - y, p.z - z, p.h], (i * K + k) * 4); Q.set([p.k, .3 + r() * .5, (k + s) / K, 1 / 46], (i * K + k) * 4); } }); this.make(ps.length * K, P, Q, true, ps[0].c.map(v => v * .7), ps[0].c, x, y, z, R, from, to); }
+  plumes(ps: Plume[], x: number, y: number, z: number, R: number, from = 1, to = 1e9, site = SITE) { const K = 26, P = new Float32Array(ps.length * K * 4), Q = new Float32Array(ps.length * K * 4), r = rng(77); ps.forEach((p, i) => { const s = r(); for (let k = 0; k < K; k++) { P.set([p.x - x, p.y - y, p.z - z, p.h], (i * K + k) * 4); Q.set([p.k, .3 + r() * .5, (k + s) / K, 1 / 46], (i * K + k) * 4); } }); this.make(ps.length * K, P, Q, true, ps[0].c.map(v => v * .7), ps[0].c, x, y, z, R, from, to, 1, site); }
+  /** 各场地自己写的烟（SiteDef.smoke）。到了那几章才建，别的章没有开销 */
+  private lit = new Set<object>();
+  burn(defs: readonly { siteKey: string; smoke?: readonly Fire[] }[], ch: number, c: [number, number, number][]) { for (const d of defs) for (const q of d.smoke ?? []) { if (this.lit.has(q) || ch < q.from || ch >= q.to) continue; this.lit.add(q); const y = this.w.groundAt(d.siteKey, q.at[0][0], q.at[0][1]), [x, z] = q.at[0]; this.plumes(q.at.map(([a, b, h, k = .55]) => ({ x: a, y: this.w.groundAt(d.siteKey, a, b) + .5, z: b, r: 1, h, c: c[q.black ? 1 : 0], k })), x, y, z, q.R ?? 400, q.from, q.to, d.siteKey); } }
   update(dt: number) {
     const w = this.w, p = w.site(SITE).toLocal(w.camera.pos); this.tick++;
     for (const q of this.list) { const on = w.chapter >= q.from && w.chapter < q.to; q.f = Math.max(0, Math.min(1, q.f + dt / 1.6 * (on ? 1 : -1))); q.mount.visible = q.f > 0; if (q.f <= 0) continue; q.mat.uniforms.uTime2.value = w.time; q.mat.uniforms.uGrow.value = .4 + .6 * q.f;
