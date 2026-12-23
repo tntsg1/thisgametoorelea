@@ -25,6 +25,6 @@ for (const part of [0, 1, 2]) test(`西洲：手工场地的构件都能建出�
 });
 test('西洲夜里有灯：建城前黎明城全黑，618 章街灯成片；每盏灯都在场地里、高出地面', () => {
   const at = (ch: number) => lampsAll(ch).filter(q => q.site === 'xizhou:'), n = (ch: number, id: string) => (at(ch).find(q => q.id === id)?.data.length ?? 0) / 5;
-  assert.equal(n(334, 'xz:dawn'), 0); assert.ok(n(618, 'xz:dawn') > 1500, '黎明城灯数 ' + n(618, 'xz:dawn')); assert.ok(n(618, 'xz:airbase') > 10); assert.ok(at(618).reduce((s, q) => s + q.data.length / 5, 0) < 40000);
-  for (const q of at(618)) for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite) && Math.abs(I) <= 200 && R > 2 && R < 90, q.id); const h = q.y + y + (x * x + z * z) / 12742000 - groundY(q.x + x, q.z + z, 630); assert.ok(h > .5 && h < 60, `${q.id} 灯离地 ${h.toFixed(1)}`); }
+  assert.equal(n(334, 'xz:dawn'), 0); assert.ok(n(618, 'xz:dawn') > 1500, '黎明城灯数 ' + n(618, 'xz:dawn')); assert.ok(n(618, 'xz:airbase') > 10); const air = at(618).find(q => q.id === 'xz:airbase')!; let cool = 0; for (let i = 4; i < air.data.length; i += 5) if (air.data[i] < 0) cool++; assert.ok(cool >= 36, '冷白灯 ' + cool); assert.ok(at(618).reduce((s, q) => s + q.data.length / 5, 0) < 40000);
+  for (const q of at(618)) for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite) && Math.abs(I) <= 200 && Math.abs(R) > 2 && Math.abs(R) < 90, q.id); assert.ok(R > 0 || I < 0, q.id + ' 窗光不能记成冷白灯'); const h = q.y + y + (x * x + z * z) / 12742000 - groundY(q.x + x, q.z + z, 630); assert.ok(h > .5 && h < 60, `${q.id} 灯离地 ${h.toFixed(1)}`); }
 });
