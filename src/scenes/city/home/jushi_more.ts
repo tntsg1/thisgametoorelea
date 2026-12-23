@@ -26,21 +26,13 @@ export const greyLane = (e: Era) => { const S = new Site(e, GREY.o, GREY.a); for
 export function outskirts(ch: number, e: Era) { greyHouse(new Site(e, GREY.o, GREY.a), ch); willow(new Site(e, WILLOW.o, WILLOW.a), ch); if (ch >= 545) graves(new Site(e, GRAVES.o, GRAVES.a), ch); if (ch === 553) blockade(e); }
 
 // ───────── 工业区的棚屋 ─────────
-/** 矿渣场围墙外的狭长空地，三排拼凑起来的棚屋夹着两条泥巷（546）。墙上补着木板和铁皮，窗上钉塑料布 */
+/** 矿渣场旁边的狭长空地，三排铁皮和木板拼的棚屋夹着两条泥巷（546），做法和城外的窝棚一样 */
 function hovels(S: Site) {
   const MUD = blend(MC.soil, SOOT, .35, .8), r = rng(546), WALL: RGB[] = [jig(T.tin, .72), jig(T.rust, .78), blend(MC.rust, MC.graphite, .45, .85), jig(T.old, .85), blend(MC.canvas, MC.soil, .5, .75), blend(MC.vaultBlue, MC.rust, .55, .7)];
   S.area(lotPoly('hovel'), blend(MUD, MC.concrete, .25), .95); for (const [s, w] of [[-247.6, 1.5], [-255.6, 1]]) S.area([[s - w, 176], [s + w, 176], [s + w, 260], [s - w, 260]], jig(MUD, .78), .9); S.area([[-262, 216], [-247, 216], [-247, 219.6], [-262, 219.6]], jig(MUD, .8), .9);
   for (const [k, [c, da]] of ([[-243.7, E90], [-251.6, -E90], [-258.9, -E90]] as const).entries()) for (let t = 176 + r() * 2; t < 258;) {
-    const a = 1.7 + r() * 1.3, b = 1.75 + r() * .45, u = t + a; t += a * 2 + (r() < .25 ? 1.2 + r() * 1.4 : .12); const at = S.w(c, u), sd = 5460 + k * 40 + Math.round(u); if (k && Math.abs(u - 217.8) < a + 2.1 || lotAt(LOTS.depot, at[0], at[1], 4)) continue; const h = 2.25 + r() * .5, two = r() < .14, i = Math.floor(r() * 6), q = r();
-    S.bld(c, u, a, b, two ? h * 2 : h, M.Box, 'shack', i > 2 && i < 5 ? 'bark' : 'corrugated', WALL[i], { tag: 'civic', roof: r() < .6 ? 'corrugated' : 'rust', rtint: jig([T.tin, T.rust, T.old, T.blue][Math.floor(r() * 4)], .6 + r() * .25), seed: sd, wear: .95, soot: .45, green: .03, lit: .12 }, da + (r() - .5) * .07);
-    S.put(c, u, da, a + 1, 1, p => {
-      const m = p.f(), L = p.lod, F = b + .05, top = two ? h * 2 : h; // 单坡铁皮顶，前高后低，四边挑出来，上面压着一块颜色不同的旧铁皮
-      const lid = (s0: number, s1: number, t0: number, t1: number, up: number) => { const y = (t: number) => top + .62 + t / b * .16 + up; m.quad([[s0, y(t1), t1], [s1, y(t1), t1], [s1, y(t0), t0], [s0, y(t0), t0]], [0, 1, -.1], [[0, 0], [s1 - s0, 0], [s1 - s0, t1 - t0], [0, t1 - t0]]); m.quad([[s0, y(t1) - .07, t1], [s1, y(t1) - .07, t1], [s1, y(t1), t1], [s0, y(t1), t1]], [0, 0, 1], [[0, 0], [s1 - s0, 0], [s1 - s0, .07], [0, .07]]); };
-      m.mat('plain', 'corrugated', jig([T.tin, T.rust, T.old, T.tin][sd % 4], .62 + q * .25), { seed: sd, wear: 1 }); lid(-a - .22, a + .22, -b - .25, b + .4, 0); m.mat('plain', 'corrugated', jig(WALL[(i + 2) % 6], .8), { seed: sd + 1, wear: 1 }); lid(-a * .75, a * .15, -b * .5, b * .7, .06); m.mat('metal', 'rust', T.iron, { wear: 1 }); const x = a * .55, e = -b * .5; m.tube(x, top, e, .09, top + 1.5, .09, 7); m.tube(x, top + 1.5, e, .17, top + 1.63, .05, 7); if (L < 2) return;
-      for (let n = 0; n < 4; n++) { const s = -a + .4 + (n * .37 + q) % 1 * (2 * a - .8), y = .25 + (n * .53 + q) % 1 * (h - 1), pl = n % 2; m.mat('plain', pl ? 'bark' : 'corrugated', pl ? jig(T.plank, .6 + n * .06) : jig(T.tin, .7), { seed: sd + n, wear: 1 }); m.box(s, y, F + .02, pl ? .42 : .3, y + (pl ? .2 : .55), .025, { bottom: true }); }
-      m.mat('plain', 'plaster', blend(MC.ceramic, MC.vaultBlue, .3, .6), { wear: .6 }); m.box(a * .42, 1.05, F + .03, .36, 1.65, .02, { bottom: true }); m.mat('plain', 'bark', jig(T.old, .7), { wear: 1 }); for (const f of [-.38, .38]) m.box(a * .42 + f, 1, F + .05, .04, 1.7, .03, { bottom: true });
-      m.mat('plain', 'rust', jig(T.rust, .6), { wear: 1 }); for (const f of [-1, 1]) m.box(f * a * .6, top + .6, b * .3 * f, .14, top + .85, .1, { bottom: true });
-    });
+    const a = 1.7 + r() * 1.3, b = 1.75 + r() * .45, u = t + a; t += a * 2 + (r() < .25 ? 1.2 + r() * 1.4 : .12); const at = S.w(c, u), sd = 5460 + k * 40 + Math.round(u); if (k && Math.abs(u - 217.8) < a + 2.1 || lotAt(LOTS.depot, at[0], at[1], 4)) continue; const h = 2.6, two = r() < .14, i = Math.floor(r() * 6), q = r();
+    S.bld(c, u, a, b, two ? h * 2 : h, M.Box, 'shack', i > 2 && i < 5 ? 'bark' : 'corrugated', WALL[i], { tag: 'slum', roof: r() < .6 ? 'corrugated' : 'rust', rtint: jig([T.tin, T.rust, T.old, T.blue][Math.floor(r() * 4)], .6 + r() * .25), seed: sd, wear: .95, soot: .45, green: .03, lit: .12 }, da + PI + (r() - .5) * .07); // 和城外的窝棚同一种做法，门开在 -t 那面
     if (q < .3) S.put(c, u, da, a + 1, 2, p => goods(p.at(-a * .4, b + .55), 1, sd)); else if (q > .82) S.put(c, u, da, a + 1, 2, p => junk(p.at(a * .3, b + .6), .7, sd));
   }
   for (const [t, L] of [[186, 2.6], [205, 2.4], [233, 2.6], [250, 2.4]]) S.put(-247.6, t, 0, 3, 2, p => laundry(p, L, t)); S.put(-259.6, 214.6, 0, 3, 1, p => lampPost(p, 4.6, true)); // 巷口一盏灯
