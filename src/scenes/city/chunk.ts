@@ -12,7 +12,7 @@ import { bbox, hitBox, type Box } from './poly.ts';
 export const SIZE = [8192, 4096, 2048, 1024, 512, 256], LOD = [0, 0, 1, 1, 2, 3];
 export interface ChunkReq { lv: number; i: number; j: number; ch: number }
 /** 投影用的外轮廓：第 1–3 级单独生成；第 0 级借用主网格里较高的那一段（cast 为索引数）；第 4、5 级直接用主网格 */
-export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; sh?: { pos: Float32Array; idx: Uint32Array | Uint16Array }; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 第 0 级：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; n: number; ms: number }
+export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; sh?: { pos: Float32Array; idx: Uint32Array | Uint16Array }; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 第 0 级：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; /** 第 0 级：没画出来的矮楼夜里的窗光，x、y、z、强度 */ lamps?: Float32Array; n: number; ms: number }
 
 /** 楼脚标高：取四角和中心的最低处，墙体再向下埋 2.5 米 */
 const footY = (b: Bld) => { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.b, t = b.ux * b.b; return b.y ?? Math.min(groundY(b.x, b.z), groundY(b.x + p + s, b.z + q + t), groundY(b.x - p - s, b.z - q - t), groundY(b.x + p - s, b.z + q - t), groundY(b.x - p + s, b.z - q + t)); };
@@ -25,6 +25,7 @@ export function chunk({ lv: level, i, j, ch }: ChunkReq): ChunkRes {
   let bs = cs.flatMap(c => buildings(c)).filter(q => here(q) && live(q) && regionW(q.x, q.z) >= 1); const eras = P.map(p => p.era(ch)); for (const e of eras) bs.push(...e.blds.filter(q => here(q) && live(q))); if (bs.some(q => q.hive > .02)) { at.add(640); at.add(660); if (ch >= 660) bs = bs.map(q => q.hive ? { ...q, hive: 0 } : q); }
   let cast: number | undefined; const sh = level > 0 && level < 4 ? new Mesh(cx, cz, cy) : undefined, m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; let cut: [number, number][] | undefined;
   const bridges = () => { for (const c of cs) for (const l of links(c)) if (here({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2 }) && regionW(l.p[0], l.p[1]) >= 1) link(m, ch >= 660 ? { ...l, hive: 0 } : l, footY(l.a), footY(l.b), lv); };
+  const la: number[] = []; if (level === 0) for (const q of bs) { const H = q.h * q.keep; if (H <= 58 && q.lit > .02 && !q.fallen) la.push(q.x - cx, footY(q) + H * .7 - cy, q.z - cz, Math.min(q.lit * (q.a + q.b) * H * .05, 14) * (.03 + .34 * ((q.seed >>> 3) % 97 / 97) ** 3)); }
   if (lv === 0) { // 只收 60 米以上的楼，按高度排序；离得越远只画越高的那一段
     bs = bs.filter(q => q.h * q.keep > 58 && !q.fallen).sort((p, q) => q.h * q.keep - p.h * p.keep); cut = []; for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(m, groundY(it.x, it.z), 0, groundY); cut.push([1e4, m.ni]); let next = 1e9; for (const q of bs) { const h = q.h * q.keep; if (h < 130 && cast === undefined) cast = m.ni; if (h < next) { cut.push([h, m.ni]); next = h * .9; } build(m, q, footY(q), 0, level === 0 || q.h < 280); } bridges(); cut.push([58, m.ni]); roadsMesh(m, undefined, box, 0, [], ch); cut.push([26, m.ni]);
   } else {
@@ -34,12 +35,12 @@ export function chunk({ lv: level, i, j, ch }: ChunkReq): ChunkRes {
   }
   if (cs.length) at.add(286); let r = 0, top = 0; for (let k = 0; k < m.n * 3; k += 3) { const x = m.pos[k], y = m.pos[k + 1], z = m.pos[k + 2]; if (y > top) top = y; const d = x * x + y * y + z * z; if (d > r) r = d; }
   const oc: number[] = []; if (level > 1) for (const q of bs) { const k = q.m === M.Mega || q.m === M.Tower && q.h > 150 ? kindOf(q) : -1, H = q.h * (q.keep < 1 ? q.keep * .6 : 1); if (q.fallen || q.lean > .01 || H < 24 || q.m === M.Frame || q.m === M.Custom || q.m === M.Rubble || q.m === M.Chimney || k === 1 || k === 2 || k === 4 || k === 5) continue; oc.push(q.x, q.z, Math.min(q.a, q.b) * (k < 0 ? .94 : .6), footY(q) + H * (k < 0 ? .96 : .72)); }
-  const sg = sh?.ni ? sh.done() : undefined; return { y: cy, geo: m.ni ? m.done() : undefined, leaf: lf?.ni ? lf.done() : undefined, sh: sg && { pos: sg.pos, idx: sg.idx }, cast: cast ?? m.ni, r: Math.sqrt(r) + 1, top, at: [...at], cut, occ: oc.length ? new Float32Array(oc) : undefined, n: bs.length, ms: performance.now() - t0 };
+  const sg = sh?.ni ? sh.done() : undefined; return { y: cy, geo: m.ni ? m.done() : undefined, leaf: lf?.ni ? lf.done() : undefined, sh: sg && { pos: sg.pos, idx: sg.idx }, cast: cast ?? m.ni, r: Math.sqrt(r) + 1, top, at: [...at], cut, occ: oc.length ? new Float32Array(oc) : undefined, lamps: la.length ? new Float32Array(la) : undefined, n: bs.length, ms: performance.now() - t0 };
 }
 const mains = (b: Box) => mainRoads(b), memo = new WeakMap<object, Box>(), boxOf = (p: [number, number][]) => { let q = memo.get(p); if (!q) memo.set(p, q = bbox(p)); return q; };
 
 export const cityTasks: Tasks = {
-  'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : []), ...(r.sh ? [r.sh.pos.buffer as ArrayBuffer, r.sh.idx.buffer as ArrayBuffer] : []), ...(r.occ ? [r.occ.buffer as ArrayBuffer] : [])]]; },
+  'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : []), ...(r.sh ? [r.sh.pos.buffer as ArrayBuffer, r.sh.idx.buffer as ArrayBuffer] : []), ...(r.occ ? [r.occ.buffer as ArrayBuffer] : []), ...(r.lamps ? [r.lamps.buffer as ArrayBuffer] : [])]]; },
   /** 解码并缩放一张贴图；叶片拼成枝叶簇 */
   async 'scenes:tex'({ buf, cut, size }: { buf: ArrayBuffer; cut: string; size: number }) {
     const im = await createImageBitmap(new Blob([buf])), cv = new OffscreenCanvas(size, size), g = cv.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; if (!cut) g.drawImage(im, 0, 0, size, size);

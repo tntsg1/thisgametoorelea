@@ -4,6 +4,7 @@ import type { Mount, World } from '../../../contracts/world.ts';
 import { LU } from '../../engine/lighting.ts';
 import { COMMON } from '../../engine/shared.ts';
 import { rng, noise2, smooth } from '../../shared/noise.ts';
+import { EMIT } from '../../shared/style.ts';
 import { CENTER, SITE } from './plan.ts';
 import { PIT, craterR } from './terrain.ts';
 
@@ -26,7 +27,11 @@ export function sporeTree(): Puff[] {
 }
 /** 城区上空的低云和谷雾（264、382：巨楼钻进云层）。云底在楼腰以上，分成高低两层，成片漂着，片与片之间留空 */
 export function lowCloud(): Puff[] {
-  const r = rng(0x264), o: Puff[] = []; for (let i = 0; i < 1500 && o.length < 230; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 11500, x = Math.cos(a) * d, z = Math.sin(a) * d * .86, n = noise2(x / 2600, z / 2600, 264) + .35 * noise2(x / 900, z / 900, 265), hi = r() < .7; if (n < (hi ? .06 : .16) || Math.hypot(x, z) < 1500) continue; const k = smooth(.05, .5, n) * smooth(11500, 7500, d); if (k < .05) continue; o.push({ x, y: (hi ? 560 : 170) + 130 * noise2(x / 1900, z / 1900, 266) + r() * 60, z, r: (hi ? 520 : 380) + r() * 480, d: (hi ? .34 : .2) * k, c: .35 + r() * .6, s: r(), sway: .8 }); }
+  const r = rng(0x264), o: Puff[] = [];
+  for (let i = 0; i < 2600 && o.length < 340; i++) {
+    const a = r() * TAU, d = Math.sqrt(r()) * 17500, x = Math.cos(a) * d, z = Math.sin(a) * d, hi = o.length < 250, n = noise2(x / 5200, z / 5200, 264) + .4 * noise2(x / 1700, z / 1700, 265), k = smooth(hi ? -.12 : .05, .55, n) * smooth(17500, 12500, d); if (k < .08 || Math.hypot(x, z) < 1700) continue; // 母巢上方留给孢子云
+    o.push(hi ? { x, y: 540 + 150 * noise2(x / 3800, z / 3800, 266) + r() * 50, z, r: 900 + r() * 1100, d: .36 * k, c: .4 + r() * .6, s: r(), sway: .5 } : { x, y: 110 + r() * 60, z, r: 700 + r() * 700, d: .15 * k, c: .3 + r() * .4, s: r(), sway: .5 });
+  }
   return o;
 }
 /** 烟柱：粒子沿风向上升、变大、变淡，循环不断 */
@@ -50,7 +55,7 @@ void main(){
  float l=dot(vQ,vQ);if(l>1.)discard;mat2 R=mat2(cos(vN),sin(vN),-sin(vN),cos(vN));vec4 t=texture2D(uPuff,(R*vQ)*.5+.5);float a=uPlume>.5?t.a*vS.x*smoothstep(1.,.45,l):mix(.55,1.,t.a)*(.45+.55*t.b)*vS.x*pow(max(1.-l,0.),1.35);if(a<.004)discard;
  vec3 nv=normalize(vec3(vQ*.9+(t.rg-.5)*1.5*R,.75));vec3 N=normalize(nv*mat3(viewMatrix));if(uPlume<.5)N=normalize(mix(N,normalize(vG),.68));vec3 alb=mix(uColA,uColB,vS.y);
  vec3 up=normalize(eRel+uCam),V=-normalize(eRel);Sky s=skyAt(eRel,up);float w=dot(N,uSun)*.42+.5,back=pow(max(0.,dot(-V,uSun)),6.);
- vec3 c=alb/PI*(s.sun*(w*w*(.35+.75*vS.y)+back*.7*(1.-a))+s.sky*(.45+.4*vS.y+.25*N.y)+s.moon*w)*mix(.72,1.12,t.b);if(uPlume<.5){c*=.62+.38*smoothstep(-.75,.6,dot(normalize(vG),up));}c=air(c,eRel);
+ if(uPlume>.5)s.sun*=mix(.10,1.,smoothstep(.10,.5,s.mu));vec3 c=alb/PI*(s.sun*(w*w*(.35+.75*vS.y)+back*.7*(1.-a))+s.sky*(.45+.4*vS.y+.25*N.y)+s.moon*w)*mix(.72,1.12,t.b);if(uPlume<.5){c*=.62+.38*smoothstep(-.75,.6,dot(normalize(vG),up));}c=air(c,eRel);
  gl_FragColor=vec4(c,a);}`;
 
 /** 灰度噪声团：rg 法线、b 明暗、a 密度。128 见方，生成约 6 毫秒，放在空闲时做 */
@@ -58,6 +63,20 @@ function puffTex(): THREE.DataTexture { const N = 128, h = new Float32Array(N * 
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, v = h[k], dx = h[j * N + Math.min(N - 1, i + 1)] - h[j * N + Math.max(0, i - 1)], dy = h[Math.min(N - 1, j + 1) * N + i] - h[Math.max(0, j - 1) * N + i]; px[k * 4] = 128 - Math.max(-1, Math.min(1, dx * 5)) * 127; px[k * 4 + 1] = 128 - Math.max(-1, Math.min(1, dy * 5)) * 127; px[k * 4 + 2] = Math.min(1, v) * 255; px[k * 4 + 3] = smooth(.02, .75, v) * 255; }
   const t = new THREE.DataTexture(px, N, N); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 
+/** 远处矮楼的窗光点：最远一级区块不画矮楼，夜里用一个点代表一栋楼的亮窗。亮度按像素覆盖的面积折算，远近切换时总亮度不变 */
+export function lampMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ uniforms: { ...LU, uPx: { value: 1e-3 }, uOn: { value: 0 }, uTint: { value: new THREE.Vector3(...EMIT.life) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute float aI;uniform float uPx;varying float vI;varying highp vec3 eRel;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(-mv.z,1.),p=uPx*D;vI=min(aI/(p*p),6.);mv.z+=min(D*.02,60.);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=2.2;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: /* glsl */`
+uniform vec3 uTint;uniform float uOn;varying float vI;varying highp vec3 eRel;
+${COMMON}
+#include <lighting>
+void main(){vec2 q=gl_PointCoord*2.-1.;gl_FragColor=vec4(uTint*vI*uOn*nightF(normalize(eRel+uCam))*exp(-dot(q,q)*1.6)*airT(eRel),1.);}` });
+}
 interface Cloud { mount: Mount; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; base?: Float32Array; from: number; to: number; dir: number[]; ox: number; oy: number; oz: number; f: number }
 export class Fx {
   private list: Cloud[] = []; private tex = puffTex(); private tick = 0;
