@@ -2,14 +2,14 @@
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
 import { Field, Path, bbox, inside, sdPoly } from './poly.ts';
-import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, farmed, flatD, placeAt, treeD, wildness, wn, zoneAt } from './plan.ts';
+import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
 
 /** 平原基准海拔，城区约 LEVEL + 105 = 645 米。取城市周围真实山谷高程的下四分位，低处接河谷、高处接山坡，填挖最少 */
 export const LEVEL = 540;
 const S = { Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
 
 /** 0 = 完全用底图，1 = 完全用本文件的地形 */
-export const regionW = (x: number, z: number) => { const d = flatD(x, z); if (d < -900) return 1; if (d > 9500) return 0; const e = d + wn(x, z, 3600, 3) * 1300 + wn(x, z, 1150, 4) * 520; return 1 - smooth(260, 3300 + 1900 * wn(x, z, 6400, 9), e); }; // 过渡带宽窄不一，边界随噪声进退，看不出平台边
+export const regionW = (x: number, z: number) => { const d = flatD(x, z); if (d < -900) return 1; if (d > 9500) return 0; return 1 - smooth(1500, 4600 + 1900 * wn(x, z, 6400, 9), rimD(x, z)); }; // 过渡带宽窄不一，边界随噪声进退，看不出平台边
 export const cityW = (x: number, z: number) => 1 - smooth(-300, 3800, sdRing5(x, z));
 
 const gauss = (x: number, z: number, cx: number, cz: number, rx: number, rz: number, a: number) => { const u = (x - cx) / rx, v = (z - cz) / rz, c = Math.cos(a), s = Math.sin(a), p = u * c + v * s, q = -u * s + v * c, e = p * p + q * q; return e > 9 ? 0 : Math.exp(-e); };
@@ -54,7 +54,7 @@ export function ground(x: number, z: number, g: Ground): void {
     const zn = zoneCell(x + wn(x, z, 300, 45) * 170, z + wn(x, z, 300, 46) * 170); g.veg = .5 + .5 * treeD(x, z);
     if (farmed(x, z) || zn === Z.Place && inside(BROWN, x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else if (zn === Z.Field) g.veg *= .72; else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ } else if (zn === Z.Village) g.veg *= .6;
     else if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { g.surf = S.Grass; g.surfW = .8; g.veg = 0; } else if (zn === Z.Place) g.veg = .12;
-    else g.veg = Math.min(1, .1 + Math.max(0, wildness(x, z) - .3) * 1.3 + .5 * smooth(-900, 900, flatD(x, z)));
+    else g.veg = Math.min(1, .1 + Math.max(0, wildness(x, z) - .3) * 1.3 + .8 * (1 - dense(x, z)));
     const f = flood(x, z); if (f > 0) { h -= f * 1.7; if (f > .25) g.water = base - .75; }
   }
   const lk = lakeD(x, z);

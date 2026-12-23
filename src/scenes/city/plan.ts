@@ -122,6 +122,13 @@ const subs = SUBURBS.map(q => ({ ...q, b: bbox(q.p) }));
 /** 到需要平地的范围（五环、卫星城区、近郊农田、据点、湖）的距离，负数在内 */
 const flatF = new Field(-46000, -50000, 47000, 58000, 400, (x, z) => { let d = sdRing5(x, z); const near = (p: P[], b: Box, k = 0) => { const e = Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)); if (e - k < d) d = Math.min(d, sdPoly(p, x, z) - k); }; for (const q of subs) near(q.p, q.b, 700); for (const q of POLYS) near(q.p, q.b, 500); near(NORTH_FIELD, FB, 300); near(LAKE, LB, 500); return d; }), FB = bbox(NORTH_FIELD), LB = bbox(LAKE);
 export const flatD = (x: number, z: number) => flatF.at(x, z);
+/** 到平整区边缘的距离，边线随噪声进退 */
+export const rimD = (x: number, z: number) => flatD(x, z) + wn(x, z, 3600, 3) * 1300 + wn(x, z, 1150, 4) * 520;
+/** 建成密度 0–1：城缘先变矮变稀，再剩零星房子，最后是荒地。楼、街道、地面图层都按它来，1500 米以外的地形才开始接回真实山地 */
+export const dense = (x: number, z: number) => {
+  const d = flatD(x, z); if (d < -3000) return 1; const n = noise2(x / 330, z / 330, 73), e = 1 - smooth(-900, 1080, rimD(x, z) + n * 420), out = sdRing5(x, z); if (out < 0 || e <= 0) return e;
+  return Math.min(e, Math.max(smooth(.7, 1.35, sprawl(x, z, out, wn(x, z, 3700, 14) + .35 * noise2(x / 900, z / 900, 16), wn(x, z, 1100, 12)) + n * .16), 1 - smooth(0, 500, out)));
+};
 /** 树林密度 0–1，边界随噪声走 */
 export function treeD(x: number, z: number): number {
   let t = .42 + .75 * noise2(x / 2300, z / 2300, 11) + .4 * noise2(x / 640, z / 640, 13) + .2 * noise2(x / 190, z / 190, 15); if (z < -8000) { t += .95 * (1 - smooth(-500, 900, sdF.yumu.at(x, z))) + .95 * (1 - smooth(-400, 800, sdF.pines.at(x, z))); } return t < 0 ? 0 : t > 1 ? 1 : t;
@@ -134,6 +141,10 @@ const hwyP = new Path(LINES.filter(l => l.cls === RoadCls.Hwy || l.cls === RoadC
 export const hwyDist = (x: number, z: number) => hwyF.at(x, z);
 /** 有人耕种的田：北郊农田、布朗农庄周边；其余的田荒了两百年 */
 export const farmed = (x: number, z: number) => z > -12000 && z < -1500 && inside(NORTH_FIELD, x, z);
+/** 五环外的城区强度：高于 0.78 是城区，边缘随噪声进退 */
+function sprawl(x: number, z: number, out: number, green: number, m: number): number {
+  let k = 1.55 - out / (1700 + 1500 * wn(x, z, 5200, 18)) + .5 * m - Math.max(0, green - .1) * 2.2; for (const q of subs) if (x > q.b.x0 - 900 && x < q.b.x1 + 900 && z > q.b.z0 - 900 && z < q.b.z1 + 900) { const e = sdPoly(q.p, x, z) + 620 * wn(x, z, 1900, 19) + 260 * noise2(x / 600, z / 600, 20); if (e < 900) k = Math.max(k, q.d + .5 - smooth(-900, 900, e) * 1.1 + m * .35 - Math.max(0, green - .35)); } return k;
+}
 export function zoneAt(x: number, z: number): Z {
   if (placeAt(x, z)) return Z.Place; const b = beltAt(x, z), r = Math.hypot(x - CENTER[0], z - CENTER[1]), n = wn(x, z, 2600, 11), m = wn(x, z, 1100, 12);
   if (r < 1720) return Z.Crater; if (b <= 1 && r < 3300) return Z.Blast;
@@ -141,7 +152,7 @@ export function zoneAt(x: number, z: number): Z {
   const out = sdRing5(x, z), green = wn(x, z, 3700, 14) + .35 * noise2(x / 900, z / 900, 16); // 森林从五环外楔进城区
   if (b === 5) return green > .5 && out > -4200 ? Z.Wild : m < -.62 ? Z.OldRes : n < -.3 && m > .1 ? Z.Estate : Z.Urban;
   if (z > -12000 && z < -1500 && inside(NORTH_FIELD, x, z)) return Z.Field;
-  let k = 1.55 - out / (1700 + 1500 * wn(x, z, 5200, 18)) + .5 * m - Math.max(0, green - .1) * 2.2; for (const q of subs) if (x > q.b.x0 - 900 && x < q.b.x1 + 900 && z > q.b.z0 - 900 && z < q.b.z1 + 900) { const e = sdPoly(q.p, x, z) + 620 * wn(x, z, 1900, 19) + 260 * noise2(x / 600, z / 600, 20); if (e < 900) k = Math.max(k, q.d + .5 - smooth(-900, 900, e) * 1.1 + m * .35 - Math.max(0, green - .35)); }
+  const k = sprawl(x, z, out, green, m);
   const hw = hwyDist(x, z);
   if (k > .78) return m > .42 ? Z.Unfinished : m < -.18 ? Z.OldRes : k > 1.25 && m < .2 && n > -.15 ? Z.Urban : Z.Estate; if (k > .5) return m > .2 ? Z.Village : m < -.3 ? Z.OldRes : Z.Wild;
   const t = treeD(x, z); if (flatD(x, z) > 900) return Z.Wild; if (m > .24 && t < .55 && z < 30000) return Z.Field; return hw < 520 && m > .02 && t < .7 ? Z.Village : Z.Wild; // 平地以外是真实山地，不种田不建村

@@ -3,11 +3,26 @@ import { EMIT, MAT, lin } from '../../shared/style.ts';
 const v3 = (c: readonly number[], k = 1) => `vec3(${c.map(v => (v * k).toFixed(4)).join(',')})`;
 // 城市着色器。一份程序画全部建筑、道路、车辆和树：窗格按样式表解析计算，远处自动滤成平均色，近处有窗洞进深、室内、破窗和天空反射。
 export const VERT_PARS = /* glsl */`
-attribute vec4 aA,aB,aC;attribute vec2 aU;
+attribute vec4 aN,aA,aB,aC,aD;attribute vec2 aU;
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
+vec3 cityS(){return vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));}
+`;
+/** 网格矩阵带着量化的缩放，法线要先乘上它，标准流程里的逆转置才会抵消。实例方块没有这层缩放 */
+export const VERT_N = /* glsl */`
+#ifndef USE_INSTANCING
+objectNormal*=cityS();
+#endif
 `;
 export const VERT = /* glsl */`
-vS=aA.xyz;vAO=aA.w/255.;vM=aU;vT=vec4(pow(aB.rgb,vec3(2.2)),aB.a);vW=aC;vO=position;vUp=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);
+#ifdef USE_INSTANCING
+{vec3 e=vec3(length(instanceMatrix[0].xyz),instanceMatrix[1].y,length(instanceMatrix[2].xyz));bool top=normal.y>.5;vec3 a=floor(aA.xyz*255.+.5);float rf=floor(aD.w*255.+.5);
+vM=top?vec2(position.x*e.x,-position.z*e.z):vec2(aU.x*2.*(abs(normal.x)>.5?e.z:e.x),position.y*e.y-2.5);vS=top?vec3(mod(rf,128.),rf>127.5?float(SI_ROOFG):float(SI_ROOF),a.z):a;vAO=top?1.:mix(aA.w,1.,position.y);
+vT=vec4(pow(top?aD.rgb:aB.rgb,vec3(2.2)),aB.a);vW=vec4(aC.xyz,aC.w*(top?.8:1.));vO=(instanceMatrix*vec4(position,1.)).xyz;}
+#else
+{float k=floor(aN.w*127.+.5),v=floor(k/11.);vM=aU*32767.*exp2(-vec2(k-11.*v,v)-2.);}
+vS=floor(aA.xyz*255.+.5);vAO=aA.w;vT=vec4(pow(aB.rgb,vec3(2.2)),aB.a);vW=aC;vO=transformed*cityS();
+#endif
+vUp=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);
 `;
 export const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
@@ -35,9 +50,7 @@ vec4 T0,T1,T2,T3,T4;
 /** 替换 color_fragment：算出反照率、法线、粗糙度、遮蔽、自发光 */
 export const FRAG = /* glsl */`
 {
-#ifdef CITY_FADE
- float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFade>0.?ig>=uFade:ig<1.+uFade)discard;
-#endif
+{float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFade>0.?ig>=uFade:ig<1.+uFade)discard;}
  int L=int(vS.x+.5),S=int(vS.y+.5);float seed=vS.z;T0=texelFetch(uSty,ivec2(0,S),0);T1=texelFetch(uSty,ivec2(1,S),0);T2=texelFetch(uSty,ivec2(2,S),0);T3=texelFetch(uSty,ivec2(3,S),0);T4=texelFetch(uSty,ivec2(4,S),0);
  int K=int(T0.x+.5);vec3 N=normalize(vNormal),V=normalize(vViewPosition);vec3 tint=vT.rgb;float wear=vT.a,green=vW.x,soot=vW.y,lit=vW.z,hive=vW.w;
  vec2 dx=dFdx(vM),dy=dFdy(vM);float px=max(length(dx),length(dy));float up=dot(N,vUp);cRough=.88;cMetal=0.;cAO=vAO;cEm=vec3(0.);cN=N;
