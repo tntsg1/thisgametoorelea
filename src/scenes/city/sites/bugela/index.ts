@@ -72,11 +72,14 @@ function south(ch: number, e: Era) {
 }
 const crane = (x: number, z: number, h: number, ang: number): Item => ({ x, z, r: 48, min: 0, build(m, y, lod) { m.frame(x, y, z, Math.cos(ang), Math.sin(ang)); m.mat('plain', 'rust', mx(MC.hazard, MC.concrete, .25), { wear: .5 }); if (lod < 1) { m.box(0, 0, 0, .9, h, .9); m.box(14, h, 0, 28, h + 1.4, .7); return; } for (const [a, b] of [[-.9, -.9], [.9, -.9], [.9, .9], [-.9, .9]]) m.bar([a, 0, b], [a, h, b], .2); for (let k = 0, n = Math.round(h / 3); k < n; k++) { const s = k & 1 ? 1 : -1; m.bar([-.9 * s, k * 3, .9], [.9 * s, k * 3 + 3, .9], .12); m.bar([-.9 * s, k * 3, -.9], [.9 * s, k * 3 + 3, -.9], .12); } for (const e of [-.7, .7]) m.bar([-14, h, e], [44, h, e], .22); m.bar([-14, h + 2.4, 0], [40, h + 1.6, 0], .22); for (let k = 0; k < 19; k++) m.bar([-14 + k * 3, h, k & 1 ? .7 : -.7], [-12.5 + k * 3, h + 2.2, 0], .1); m.box(-12, h - 2.4, 0, 2, h, 1); m.box(1.8, h - 2.4, 0, 1, h - .2, 1); m.bar([28, h, 0], [28, h * .4, 0], .06); } });
 
+/** 通用厂区里两百多米的工艺塔是巨楼城市的尺度，这里压到三十米上下，颜色也旧一些（推测） */
+const low = (b: Bld) => { if (b.m === M.Chimney) b.h *= .55; else if (b.h > 34) { b.h = 18 + b.h * .1; if (b.m === M.Tower) b.m = M.Box; } b.tint = mx(b.tint, mx(MC.rust, MC.graphite, .5), .12 + .3 * hash3(b.seed, 3, 5)); };
 function works(_ch: number, e: Era) {
   const r = rng(31); e.areas.push({ p: WORKS, c: YARD }); for (const z of [-960, -500, -40, 380]) e.streets.push(street([[2730, z], [3970, z]], 7)); for (const x of [2745, 3340, 3955]) e.streets.push(street([[x, -990], [x, 410]], 7));
   // 六块厂区，每块四座装配厂房，其余地方是配套车间、储罐和堆场
   const at: P[] = []; for (const x0 of [2752, 3347]) for (const z0 of [-953, -493, -33]) for (let k = 0; k < 4; k++) at.push([x0 + 150 + (k & 1) * 285, z0 + 105 + (k >> 1) * 205]); at.forEach(([x, z], i) => e.items.push(plant(x, z, 1, 0, 60 + i)));
   for (const [i, x0] of [2752, 3347].entries()) for (const [j, z0] of [-953, -493, -33].entries()) fill(e, { p: rect(x0, z0, x0 + 580, z0 + (j === 2 ? 405 : 446)), e: [0, 0, 0, 0] }, 'ind', { t: 26000, hw: 5, seed: 300 + i * 9 + j, cls: RoadCls.St, lit: .6, keepOut: (x, z) => at.some(q => Math.abs(q[0] - x) < 104 && Math.abs(q[1] - z) < 52) });
+  e.blds.forEach(low);
   for (const [x, z] of at) for (let k = 0; k < 9; k++) if (r() < .8) e.blds.push(bx(x - 62 + k * 15.5, z + 42 + r() * 5, 6.1, 2.5, 2.6 * (1 + Math.floor(r() * 3)), 'plain', 'corrugated', jit(r, pick(r, [MC.rust, MC.vaultBlue, MC.olive, MC.alloy, MC.canvas]), .1), { roof: 'corrugated', lit: 0 }));
   for (const z of [-615, -155]) e.items.push(...pipeRack(2760, z, 3940, z, 7, z)); for (let i = 0; i < 4; i++) e.blds.push(bx(3060 + i * 230, -520 + (i & 1) * 460, 3.4, 3.4, 78 + r() * 30, 'plain', 'concrete_worn', MC.concrete, { m: M.Chimney, lit: 0 })); lampRow(e.items, [[2740, -512], [3960, -512]], 48); lampRow(e.items, [[2740, -52], [3960, -52]], 48);
 }
@@ -123,8 +126,8 @@ function open(): Site {
       const old = c.bl.z === Z.OldRes, core = e + .12 * wn(x, z, 560, 34) + .1 * wn(x, z, 210, 35); if ((old || c.bl.z === Z.Urban) && core < (old ? .52 : .6)) { patchwork(c, 58 + 130 * (1 - smooth(.18, .56, e)) + r() * 30); return true; }
       if (old || c.bl.z === Z.Urban) { const edge = smooth(.84, .98, e + .08 * wn(x, z, 600, 24)); if (r() < .16 * (1 - edge)) { patchwork(c, 62); thin(c); return true; }
         if (r() < edge) stuff(Object.assign(c, { kept: true, lit: .1 + .35 * r() }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .45 * smooth(.98, 1.14, e), h: () => 5.4 }); else stuff(Object.assign(c, { kept: true, lit: .15 + .4 * r() }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * Math.max(.25, 1.35 - e) }); thin(c); return true; }
-      // 小工厂和仓库：通用厂区里两百多米的工艺塔是巨楼城市的尺度，这里压到三四十米，颜色也旧一些（推测）
-      if (c.bl.z === Z.Industry) { stuff(Object.assign(c, { kept: true, lit: .3 }), 'ind', { t: 0, hw: 2, seed: 1 }); for (const b of c.out) { if (b.m === M.Chimney) b.h *= .55; else if (b.h > 40) { b.h = 24 + b.h * .14; if (b.m === M.Tower) b.m = M.Box; } b.tint = mx(b.tint, mx(MC.rust, MC.graphite, .5), .12 + .3 * hash3(b.seed, 3, 5)); } thin(c); return true; } return false;
+      // 小工厂和仓库
+      if (c.bl.z === Z.Industry) { stuff(Object.assign(c, { kept: true, lit: .3 }), 'ind', { t: 0, hw: 2, seed: 1 }); c.out.forEach(low); thin(c); return true; } return false;
     },
     places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south),
       // 街面陈设：不占地，只登记构件。南区打仗和重建期间没有摊子
