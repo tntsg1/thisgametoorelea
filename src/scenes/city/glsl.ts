@@ -81,12 +81,17 @@ export const FRAG = /* glsl */`
 #endif
   skin=M<.998||side||sec||wall<.3;
  }
- float g1=.5;vec3 col=tint;
+ float g1=.5;vec3 col=tint;bool tin=L==${LY.corrugated}||L==${LY.rust};float rf=L==${LY.rust}?.5:.36;
  if(skin){
 #ifndef CITY_FAR
-  if(uReady>.5&&px<.9){vec3 c=textureGrad(uC,vec3(tuv,float(L)),dx/LI.w,dy/LI.w).rgb;det=clamp(c/max(LI.rgb,.02),0.,3.);det=mix(mix(vec3(dot(det,vec3(.333))),det,.6),vec3(1.),smoothstep(.45,.9,px));}
+  if(uReady>.5&&px<.9){vec3 c=textureGrad(uC,vec3(tuv,float(L)),dx/LI.w,dy/LI.w).rgb;float k=L==${LY.rubble}?smoothstep(.05,.22,px):smoothstep(.45,.9,px);det=clamp(c/max(LI.rgb,.02),0.,3.);
+   if(tin){rf=mix(L==${LY.rust}?smoothstep(.08,.26,c.r-c.b):smoothstep(-.18,.05,c.r-c.b),rf,k);det=vec3(mix(clamp(dot(c,vec3(.45)),.45,1.25),.8,k));}
+   else det=mix(mix(vec3(dot(det,vec3(.333))),det,.6),vec3(1.),k);}
 #endif
-  g1=fb(mg*.07+seed);col=tint*mix(vec3(1.),det,L==${LY.corrugated}||L==${LY.rust}?.6:.85)*(.8+.4*g1);
+  g1=fb(mg*.07+seed);
+  // 铁皮：贴图只用来分漆面和锈斑，漆用自己的颜色，锈就是锈色。直接相乘的话，浅色漆会乘出一格格粉红。锈多锈少看新旧和大片的深浅，不跟着贴图重复
+  if(tin){float sh=mix(h1(vec3(floor(vM.x/.96),floor(vM.y/2.6),seed)),.5,smoothstep(.4,1.2,px)),rv=rf*.22+smoothstep(.36,.64,fb(mg*vec2(.33,.19)+seed*1.7))*.5+smoothstep(.36,.64,g1)*.2+(sh-.5)*.26,rt=1.04-.52*wear,ra=smoothstep(rt-.07,rt+.12,rv);col=mix(tint*(.74+.3*g1+.22*sh),RUST*(.45+.6*det.r),ra*.88);det=vec3(1.);}
+  else{col=tint*mix(vec3(1.),det,.85)*(.8+.4*g1);if(L==${LY.rubble})col*=.62+.5*fb(mg*.19+seed*.7)+.26*fb(mg*.83);}
  }
  float vines=0.;vec2 gn=vec2(0.);float glassy=0.;
  if(K==7){vec4 t=vec4(LI.rgb,1.);if(uReady>.5)t=textureGrad(uC,vec3(vM,float(L)),dx,dy);float mip=max(0.,log2(max(px*512.,1.)));if(t.a*(1.+mip*.25)<.42)discard;col=tint*clamp(t.rgb/max(LI.rgb,.02),.3,2.2)*(.75+.5*h1(vec3(seed,floor(vM*2.))));if(!gl_FrontFacing)col*=.85;cRough=.72;float bk=max(0.,dot(-N,uSunV));cEm+=col*vec3(.9,1.,.35)*bk*.16*uDay*vAO;}
@@ -138,7 +143,7 @@ export const FRAG = /* glsl */`
  else if(K==5){ // 路面：u 为到中线的距离，v 沿路
   float lw=T0.y,n=T0.z,st=T0.w,u=vM.x,v=vM.y,au=abs(u),wu=max(length(vec2(dx.x,dy.x)),.01),wv=max(length(vec2(dx.y,dy.y)),.01);float hw=lw*n;vec3 wh=vec3(.62,.61,.57),ye=vec3(.55,.40,.10);
   float tr=1.-.10*(ln(mod(au,lw),lw*.27,.35,wu+.2)+ln(mod(au,lw),lw*.73,.35,wu+.2));col*=tr;col*=.82+.36*fb(vM*.13+3.);
-  if(st==6.){float rut=ln(au,.85,.4,wu+.3);col=mix(col,col*.62,rut*.8);col=mix(col,vec3(.10,.12,.045),(1.-smoothstep(.0,.35,au))*.45*green+smoothstep(1.7,2.6,au+md(mg*.43+seed*1.7,px))*.5);}
+  if(st==6.){float rut=ln(au,.85,.4,wu+.3);float rn=fb(vM*vec2(.5,.17)+seed);col=mix(col,col*.7,rut*smoothstep(.3,.62,rn)*.85);col*=.86+.3*fb(vM*.45+seed*2.3);col=mix(col,vec3(.10,.115,.05),min(1.,((1.-smoothstep(.0,.4,au))*.55+smoothstep(1.5,2.7,au+(rn-.5)*2.4))*(.05+.8*green)));}
   else if(st==3.){float sl=pul(v/.62,.0,.42,wv/.62)*step(au,1.3);if(sl>0.)col=mix(col,vec3(.105,.085,.07)*(.7+.6*md(mg*.43+seed*1.7,px)),sl);}
   else if(st==4.){float z=pul(u/1.,.0,.5,wu)*step(au,hw+3.);if(z>0.)col=mix(col,wh,z*KEEP*.85);}
   else if(st!=5.&&st!=1.){
@@ -175,6 +180,7 @@ export const FRAG = /* glsl */`
   float ed=pul(q.x,.018,.034,w)+pul(q.y,.022,.04,w);col*=1.+.5*clamp(ed,0.,1.)*(1.-smoothstep(.05,.3,px));if(ar){vec2 c=abs(fract(q)-vec2(.76,.62));float v=step(max(c.x*T0.z,c.y*T0.y*1.6),1.5)*step(.6,hh)*step(hh,.8);col=mix(col,GRAPH*(.5+.8*pul(vM.y*2.2,.0,.5,px*2.2)),v*.85*(1.-smoothstep(.3,1.2,px)));}
   cRough=.52;vec3 R2=reflect(-V,N);cEm+=sky(R2)*(.03+.35*pow(1.-clamp(dot(N,V),0.,1.),4.))*(1.-.6*wear);}
  else if(T4.w>.5){vec2 q=vM/vec2(T0.z,T0.y);float w=max(px/T0.y,.002);float j=max(pul(q.x,.0,.012,w),pul(q.y,.0,.016,w));col*=1.-.4*j;vec2 hq=abs(fract(q*vec2(2.,1.)+.25)-.5);float ho=1.-smoothstep(.012,.02+w,length(hq*vec2(T0.z*.5,T0.y)*.35));col*=1.-.6*ho*(1.-smoothstep(.03,.12,px));col*=.86+.28*h1(vec3(floor(q),seed));}}
+ if(K==0&&T0.w>8.5&&uDay<.6)cEm+=col*vec3(1.,.74,.42)*NG*lit*LAMP_POOL*.0037*(.55+.45*clamp(dot(N,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)),0.,1.)); // 路灯下的车、货、摊子，和路面同一个亮度
  // ── 共用的老化：雨痕、泛碱、墙脚潮气、苔藓藤蔓、熏黑
  if(K!=7&&K!=12&&K!=8&&K!=5&&K!=13&&K!=10&&K!=14){
   if(wall>.3){float s1=.5,s2=.5,wf=smoothstep(.12,.8,px);if(wf<1.&&wear>0.){s1=mix(vn(vec2(vM.x*1.35+seed*3.,vM.y*.035)),.5,wf);s2=mix(vn(vec2(vM.x*5.3+seed,vM.y*.09)),.5,wf);}float st=smoothstep(.42,.95,s1*.65+s2*.45)*wear;col*=1.-.42*st*(1.-glassy*.6);col=mix(col,col*vec3(1.10,.94,.80),smoothstep(.6,.9,s2)*wear*.35);float ft=exp(-max(vM.y,0.)*.55);col*=1.-.32*ft*(.4+wear);}

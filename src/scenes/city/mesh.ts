@@ -21,7 +21,7 @@ export class Mesh {
   n = 0; ni = 0; private P: Float32Array[] = []; private A: Att[] = []; private I: Uint32Array[] = []; private p!: Float32Array; private t!: Att; private x!: Uint32Array;
   // 当前局部坐标系：原点 + 三个基向量（s 沿建筑长边，y 向上，t 沿短边）
   private o = [0, 0, 0]; private X = [1, 0, 0]; private Y = [0, 1, 0]; private Z = [0, 0, 1];
-  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6;
+  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6; /** 大于 0 时，之后写的普通构件都算在路灯下，值是灯光强弱 */ amb = 0;
   /** 区块中心：按地球曲率把离中心远的顶点压低。bare：只要外形，不记颜色和贴图坐标 */ constructor(readonly cx: number, readonly cz: number, readonly cy = 0, private bare = false) {}
   /** 用完归还工作数组；之后不能再写 */ free() { back(POS, this.P, p => p); back(ATT, this.A, p => p.nor); back(IDX, this.I, p => p); this.n = this.ni = 0; }
   frame(x: number, y: number, z: number, ux = 1, uz = 0, lean = 0, dir = 0): this {
@@ -32,7 +32,7 @@ export class Mesh {
   /** 直接指定基向量（倒伏的楼、斜梁） */
   axes(o: number[], X: number[], Y: number[], Z: number[]): this { this.o = [o[0] - this.cx, o[1] - this.cy, o[2] - this.cz]; this.X = X; this.Y = Y; this.Z = Z; return this; }
   mat(sty: StyName, layer: Layer, tint: RGB | number[], o: { seed?: number; wear?: number; green?: number; soot?: number; lit?: number; hive?: number } = {}): this {
-    this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(o.lit ?? 0); this.m = b8(o.hive ?? 0); return this;
+    const lamp = this.amb > 0 && o.lit === undefined && (sty === 'plain' || sty === 'metal'); if (lamp) sty = 'plainL'; this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(lamp ? this.amb : o.lit ?? 0); this.m = b8(o.hive ?? 0); return this;
   }
   v(s: number, y: number, t: number, nx: number, ny: number, nz: number, u: number, v: number, ao = 1): number {
     const i = this.n++, q = i & MASK; if (!q) { this.P.push(this.p = POS.pop() ?? new Float32Array(PG * 3)); if (!this.bare) this.A.push(this.t = ATT.pop() ?? newAtt()); } const { o, X, Y, Z, p } = this, x = o[0] + X[0] * s + Y[0] * y + Z[0] * t, z = o[2] + X[2] * s + Y[2] * y + Z[2] * t;
