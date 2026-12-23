@@ -139,7 +139,7 @@ function camp(S: Site, e: Era, full: boolean) {
   // 大门：岗亭、道闸、隔离墩；门外是看守的营房和停车的地方
   put(A + 2, -5, E90, 7, 1, p => boom(p, 9)); put(A + 4, -9, -E90, 3, 0, p => booth(p, { c: T.white, lit: true, seed: 4 })); for (const e of [-1, 1]) put(A + 11, e * 5.4, 0, 5, 1, p => jersey(p, 3, e + 5)); put(A + 4, 9.5, E90, 3, 1, p => { board(p, { w: 1.9, h: 1.2, c: T.white, ink: T.red, lines: 3, seed: 5 }); }); put(A + 8, -15, 0, 3, 0, p => flag(p, 11, T.blue, T.white)); S.area(P4(A + 4, -44, A + 42, -5), blend(MC.soil, MC.concrete, .4, .92), .9);
   if (full) e.blds.push(bx(x + A + 24, z - 34, 13, 4.6, 3.6, 'house', 'brick', WALLS[1], { m: M.House, roof: 'roof_tile', rtint: TILE[1], lit: .85, wear: .4, seed: 300 })); else for (let i = 0; i < 3; i++) put(A + 14 + i * 8, -34, E90, 4, 0, p => tent(p, { w: 3.2, d: 2.2, c: T.khaki, lit: .5, seed: i }));
-  put(A + 20, -14, 0, 5, 1, p => truck(p, { c: T.olive, load: 'canvas', seed: 6 })); put(A + 30, -13, .12, 5, 1, p => truck(p, { c: jig(T.khaki, .9), load: 'logs', seed: 8 })); put(A + 34, -24, 0, 3, 2, p => { bench(p, 1); goods(p.at(3, 0), 4, 3); });
+  put(A + 20, -14, 0, 5, 1, p => truck(p, { c: T.olive, load: 'canvas', seed: 6 })); put(A + 33, -13, .12, 5, 1, p => truck(p, { c: jig(T.khaki, .9), load: 'logs', seed: 8 })); put(A + 34, -24, 0, 3, 2, p => { bench(p, 1); goods(p.at(3, 0), 4, 3); });
   poles(S, [L(A + 40, 30), L(A + 14, -20), L(4, -B + 6), L(-A + 8, -B + 6)], 7.5, 34); for (const [s, t] of [[-60, -22], [-28, -22], [2, -22], [-60, 22], [-28, 22], [2, 22], [40, 5], [A + 14, 6]]) if (full || t < 7) put(s, t, 0, 2, 1, p => lampPost(p, 5.5, true));
 }
 /** 300 起的谷场：晒场、粮囤、农具库，在劳改营东边 */
