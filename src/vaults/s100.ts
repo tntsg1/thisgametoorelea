@@ -48,6 +48,6 @@ export const S100: Spec = {
   },
   view(k) { const l = LEVELS[k - 1]; switch (k) { case 0: return { x: 34, y: -246, z: 24, d: 590, tilt: 66, heading: 35 }; case 1: return { x: 162, y: l.y, z: 58, d: 122, tilt: 46, heading: 84 }; case 2: case 4: return { x: 0, y: l.y, z: -92, d: 92, tilt: 40, heading: 0 }; case 3: return { x: 0, y: -240, z: 0, d: 590, tilt: 68, heading: 90 }; case 5: return { x: 100, y: l.y, z: 0, d: 64, tilt: 42, heading: 90 }; case 6: return { x: 0, y: l.y, z: 6, d: 208, tilt: 40, heading: 32 }; default: return { x: 0, y: -226, z: 0, d: 600, tilt: 68, heading: 90 }; } },
   hole(k) { const l = k ? LEVELS[k - 1] : undefined, b = l ? l.y - 2.1 : Y100 - 2.1; switch (k) { case 0: return [-134, -136, 208, 166, b]; case 1: return [92, -66, 222, 208, b]; case 2: case 4: return [-86, -134, 86, -54, b]; case 5: return [66, -62, 134, 62, b]; default: return [-134, -134, 134, 134, b]; } }, reach: 300, dig: { h: 122, south: 176, east: 200, extra: 304, deep: 492, bed: Y100 - 2.1 },
-  solids: [{ lv: 0, y0: Y100, y1: -12, c: [0, 0, RO] }, { lv: 1, y0: -49, y1: -40, b: [168, -32, 192, 151] }, { lv: 6, y0: Y100, y1: Y100 + 19, c: [0, 0, RO] }],
+  label: { 1: [180, 100], 2: [0, -92], 4: [0, -92], 5: [92, 0] }, solids: [{ lv: 0, y0: Y100, y1: -12, c: [0, 0, RO] }, { lv: 1, y0: -49, y1: -40, b: [168, -32, 192, 151] }, { lv: 6, y0: Y100, y1: Y100 + 19, c: [0, 0, RO] }],
   rooms: ROOMS, about: ABOUT, note: '格局按第 618–626 章和第 985、986 章；层高、直径、深度和各层的具体布置是推测。',
 };
