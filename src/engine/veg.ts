@@ -46,7 +46,7 @@ const MESH_FS = COMMON + /* glsl */`in vec4 vU;in vec3 vR,vN,vC;in float vF,vY;o
 #include <lighting>
 ${LEAF}
 void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588);if(vF<=j||length(vR)<1.5+4.5*j)discard;vec4 t=texture(tAt,vU.xy);vec2 px=fwidth(vU.xy)*vec2(${COLS * 512}.,${ROWS * 512}.);
- if(vU.z>.5){if(cut(t.a,px,log2(max(1e-3,max(px.x,px.y))))<.5)discard;}vec3 N=normalize(vN);if(vU.z<.5&&!gl_FrontFacing)N=-N;vec3 a=vU.z>.5?vC*uTint*t.rgb*4.2:mix(vec3(lum(t.rgb)),t.rgb,.45)*vec3(.27,.25,.22);
+ if(vU.z>.5){if(cut(t.a,px,log2(max(1e-3,max(px.x,px.y))))<.5)discard;}vec3 N=normalize(vN);if(vU.z<.5&&!gl_FrontFacing)N=-N;vec3 a=vU.z>.5?vC*uTint*mix(vec3(lum(t.rgb)),t.rgb,.5)*vec3(4.5,4.6,4.9):mix(vec3(lum(t.rgb)),t.rgb,.45)*vec3(.27,.25,.22);
  float low=mix(.72,1.,smoothstep(.12,.55,vY));oC=vec4(air(leaf(a,N,vR,vU.w*mix(.78,1.,vY),low,vU.z*uTr),vR),1.);}`;
 /** 视角编码：半球八面体展开 */
 const OCT = /* glsl */`
@@ -84,7 +84,7 @@ void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588),j2=
  if(t.a<.30)discard;
 #else
  if(vF<=j||t.a*(1.+lod*.25)<.28+.34*fract(j*3.1+.17))discard;vec4 n=textureLod(tIN,p,lod);vec3 N=n.xyz*2.-1.;float c=cos(vI.y),s=sin(vI.y);vec3 S=-uN;N=normalize((uE*c+S*s)*N.x+uA*N.y+(S*c-uE*s)*N.z+1e-4);
- int k=int(vI.x);vec3 a=vC*uTi[k]*t.rgb*4.2;float low=mix(.62,1.,smoothstep(.12,.62,vY));oC=vec4(air(leaf(a,N,vR,n.a*mix(.78,1.,vY),low,k==2?.3:k==3?.1:.75),vR),1.);
+ int k=int(vI.x);vec3 a=vC*uTi[k]*mix(vec3(lum(t.rgb)),t.rgb,.5)*vec3(4.5,4.6,4.9);float low=mix(.62,1.,smoothstep(.12,.62,vY));oC=vec4(air(leaf(a,N,vR,n.a*mix(.78,1.,vY),low,k==2?.3:k==3?.1:.75),vR),1.);
 #endif
 }`;
 /** 草：一块 16×16 丛，每丛两片交叉的面片 */

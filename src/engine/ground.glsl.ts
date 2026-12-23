@@ -130,6 +130,8 @@ void main(){
  float tw=max(.001,wS*nw+wR*nw+wF*nw+wG*nw+wD*nw+sw*(1.-oa*.999)+oa*.999);gAlb/=tw;gNrm/=tw;gRgh/=tw;gAO/=tw;
  // 树冠：远看是一颗颗圆顶，补上底图没有的中尺度质感
  float cf=wF*nw*(1.-smoothstep(3.,18.,fp))*smoothstep(.02,.12,fp)*(uVeg.x>0.?mix(1.,smoothstep(.7,1.,dist/uVeg.x),uVeg.y):1.);if(cf>.01){vec4 c=texture(tCan,p/128.),c2=texture(tCan,p.yx/93.0909+.37);c=mix(c,c2,smoothstep(.4,.6,n3.w));gNrm.xy+=(c.xy*2.-1.)*cf*1.5;float o=.42+.95*c.z;gAlb*=mix(1.,o*(.72+.56*c.w),cf);}
+ // 斜着看林地时，看到的多是树冠背光面和空隙，所以比正上方看暗；与立体的树对齐，太空里不加
+ {float cz=1.-abs(dot(normalize(vR),up)),fk=wF*nw*cz*cz*(1.-smoothstep(60.,400.,fp));gAlb*=mix(vec3(1.),vec3(.27,.29,.20),fk);}
  // 水下和岸边变湿
  float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);gRgh=mix(gRgh,.35,wet*.8);}
  gRgh=mix(max(gRgh,.45),1.,clamp(wF+wG+wS*.6+.35*wD,0.,1.)*.75*(1.-oa)*(1.-wet));
@@ -137,6 +139,8 @@ void main(){
  vec2 mic=-(rl.xy*2.-1.)*(.05+.62*rug)*(1.-.5*wS)*(1.-oa);gNrm.xy*=1.-.45*clamp(wG+wF,0.,1.);
  float ds=sandF*wD*(1.-rug)*(1.-sw)*(1.-oa);if(ds>.01){vec4 d=dune(p,m,fp);vec2 g=d.xy*2.-1.;mic=mix(mic,-vec2(g.x+g.y,g.x-g.y)*.42,ds);gAlb*=mix(1.,(.86+.26*d.z)*(1.-.10*d.a),ds);}gAlb*=max(.3,1.+cav*(.20+.36*rug)*(1.-oa));
  vec3 nn=normalize(vec3(nl.xy+gNrm.xy*nl.z+mic,nl.z));vec3 N=normalize(T*nn.x+B*nn.y+up*nn.z);
+ // 树冠是立体的，太阳低时仍有迎光的一面
+ {vec3 K=uSun;float mu=dot(K,up),k=wF*nw*(1.-smoothstep(60.,400.,fp))*smoothstep(-.02,.06,mu)*(1.-smoothstep(.35,.8,mu))*(1.-oa);if(k>.01)N=normalize(mix(N,normalize(up*.8+K),k*.75));}
  vec3 col=shade(gAlb,N,up,V,clamp(gRgh,.2,1.),.04,gAO,vR);
  oC=vec4(air(col,vR),1.);
 #ifdef DEBUG

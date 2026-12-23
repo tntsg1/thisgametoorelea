@@ -24,7 +24,7 @@ float c3(vec3 p,float s,float fp){return textureLod(tC3,p/s,log2(max(1e-3,fp*64.
 /** 大尺度覆盖 0–1。fp 为像素对应的米数 */
 float macro(vec3 p,float fp,out float ty){
  vec3 d=normalize(p),q=(d-uCL)*RE;vec4 c=textureLod(tCov,covUV(d),log2(max(1.,fp/19500.)));float cv=mix(c.r,uCW.x,uCW.y*exp(-dot(q,q)/6.4e10));ty=mix(c.g,max(c.g,uCW.w),uCW.y);
- vec3 w=p-uCWind;float n=c3(w,410e3,fp)*.36+c3(w+7e4,103e3,fp)*.29+c3(w,26e3,fp)*.22+c3(w-9e3,8.6e3,fp)*.13;float far=smoothstep(300.,4000.,fp);return smoothstep(mix(.50,.40,far),mix(.80,.92,far),cv+(n-.5)*mix(2.3,1.0,far));}
+ vec3 w=p-uCWind;float n=c3(w,410e3,fp)*.36+c3(w+7e4,103e3,fp)*.29+c3(w,26e3,fp)*.22+c3(w-9e3,8.6e3,fp)*.13;float far=smoothstep(300.,4000.,fp);return smoothstep(mix(.50,.40,far),mix(.80,.92,far),cv+(n-.5)*mix(2.3,.45,far));}
 /** 主云层密度（0–1）。h 海拔，m 覆盖，fine 是否加细部侵蚀 */
 float cumu(vec3 p,float h,float m,float ty,float fp,bool fine){
  if(m<=.001)return 0.;float hn=(h-CB)/(mix(1500.,3200.,ty)*(.45+.55*m));if(hn<=0.||hn>=1.)return 0.;vec3 w=p-uCWind;float pr=smoothstep(0.,.09,hn)*(1.-smoothstep(.38,1.,hn)),k=m*pr,b=min(1.,c3(w,4700.,fp)*1.32),x=sat((b-(1.-k))/max(k,.02));
@@ -44,8 +44,10 @@ void main(){float lon=(v.x-.5)*6.2831853,la=(v.y-.5)*3.14159265,L=la*57.2958;vec
  // 气旋：绕中心按距离旋转取样位置，噪声就被拧成螺旋云带
  for(int i=0;i<16;i++){vec3 c=V[i].xyz;float r=abs(V[i].w),a=acos(clamp(dot(d,c),-1.,1.))/r;if(a<5.){float s=sign(V[i].w)*4.2*exp(-a*.95),C=cos(s),S=sin(s);p=p*C+cross(c,p)*S+c*dot(c,p)*(1.-C);arm+=.24*exp(-a*a*.35)-.20*exp(-pow((a-2.6)/.9,2.));}}
  vec3 q=p*vec3(1.,1.7,1.);vec3 w=vec3(fb(q*2.3+3.),fb(q*2.3+19.),fb(q*2.3+41.))-.5;float f=fb(q*3.1+w*2.2)*.62+fb(q*9.+w*3.)*.38;
+ // 云带里的细丝和碎块：用上一层噪声再扭一次取样位置，太空里的云形主要看这一层
+ vec3 w2=vec3(fb(q*8.+w*4.+5.),fb(q*8.+w*4.+27.),fb(q*8.+w*4.+53.))-.5;float dt=fb(q*vec3(13.,21.,13.)+w*7.+w2*7.)-.5,rg=1.-abs(fb(q*17.+w*5.+w2*9.+9.)-.5)*4.;
  float cl=.405+.10*exp(-pow((L-6.)/8.,2.))-.15*exp(-pow((abs(L)-24.)/10.,2.))+.10*exp(-pow((abs(L)-55.)/14.,2.));
- float cv=cl+(f-.5)*1.5+arm;o=vec4(clamp(cv,0.,1.),clamp(.35+(fb(q*4.+70.)-.5)*1.6+.3*exp(-pow((L-6.)/9.,2.)),0.,1.),0.,1.);}`;
+ float cv=cl+(f-.5)*1.45+arm+dt*.95+(rg-.55)*.10;o=vec4(clamp(cv,0.,1.),clamp(.35+(fb(q*4.+70.)-.5)*1.6+.3*exp(-pow((L-6.)/9.,2.)),0.,1.),0.,1.);}`;
 const C3_FS = /* glsl */`uniform float uZ;out vec4 o;
 uvec3 pc(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
 vec3 H(vec3 p,float n){return vec3(pc(uvec3(ivec3(mod(p,n)))+uvec3(uint(n)*7u,3u,11u)))/4294967295.;}
