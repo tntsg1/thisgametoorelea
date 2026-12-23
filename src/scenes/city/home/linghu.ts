@@ -29,7 +29,7 @@ const onWater = (p: Pen, dy = 0): Pen => p.at(0, 0, 0, true, WL + dy - p.y);
 function reeds(S: Site, x: number, z: number, R: number, n: number, seed: number) {
   S.put(x, z, 0, R + 2, 2, p => { if (!p.lf) return; const r = rng(seed * 53 + 7), lf = p.lf, N = p.lod > 2 ? n : Math.ceil(n * .55); for (let i = 0; i < N; i++) {
     const a = r() * 6.283, d = R * Math.sqrt(r()), u = x + Math.cos(a) * d, v = z + Math.sin(a) * d, h = (1.5 + r() * 1.3) * (1.15 - d / R * .4), w = .7 + r() * .6, t = r() * 3.1416, y = Math.max(p.gy(u, v), WL - .5), c = Math.cos(t), s = Math.sin(t), k = (r() - .5) * .35;
-    lf.frame(u, y, v, c, s); lf.mat('leaf', 'foliage', jig(blend(MC.olive, blend(MC.straw, MC.soil, .35), .25 + r() * .5), .62 + r() * .22), { seed: r() * 255 | 0 }); for (const [g, b] of [[1, 0], [0, 1]]) lf.quad([[-w * g, -.1, -w * b], [w * g, -.1, w * b], [w * g + k, h, w * b], [-w * g + k, h, -w * b]], [b * .5, .7, g * .5], [[0, 1], [1, 1], [1, 0], [0, 0]], [.55, .55, 1, 1]); } });
+    lf.frame(u, y, v, c, s); lf.mat('leaf', 'foliage', jig(blend(MC.olive, blend(MC.straw, MC.soil, .22), .25 + r() * .55), .86 + r() * .26), { seed: r() * 255 | 0 }); for (const [g, b] of [[1, 0], [0, 1]]) lf.quad([[-w * g, -.1, -w * b], [w * g, -.1, w * b], [w * g + k, h, w * b], [-w * g + k, h, -w * b]], [b * .5, .7, g * .5], [[0, 1], [1, 1], [1, 0], [0, 0]], [.55, .55, 1, 1]); } });
 }
 /** 小木船：两头翘的船壳、横座、桨。原点在水面 */
 function boat(p: Pen, L: number, c: RGB, seed: number) {
