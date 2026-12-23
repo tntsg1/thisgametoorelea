@@ -64,15 +64,20 @@ export function prefab(S: Site, s: number, t: number, da: number, n: number, o: 
 /** 物料堆场：托盘、钢管、箱子 */
 export function stacks(S: Site, s: number, t: number, a: number, b: number, seed: number, n = 14) { S.put(s, t, 0, Math.hypot(a, b), 2, p => { const r = rng(seed), m = p.f(); for (let i = 0; i < n; i++) { const x = (r() * 2 - 1) * a, z = (r() * 2 - 1) * b, k = r(), y = p.h(x, z); if (k < .4) { m.mat('plain', 'bark', K.plank, { seed: i, wear: .8 }); m.box(x, y, z, .6, y + .14, .5); m.mat('plain', 'concrete', [HUE.concOld, K.tarp, HUE.white, K.bag][i % 4], { seed: i, wear: .5 }); m.box(x, y + .14, z, .55, y + .5 + r() * .9, .46); } else if (k < .7) { m.mat('metal', 'rust', i % 2 ? HUE.rust : HUE.steel, { seed: i, wear: .8 }); for (let j = 0; j < 9; j++) { const u = j % 5 - (j > 4 ? 1.5 : 2), v = j > 4 ? .3 : .12; m.limb([[x - 3, y + v, z + u * .24], [x + 3, y + v, z + u * .24]], [.11, .11], p.lod > 2 ? 7 : 4, true); } } else { m.mat('plain', 'corrugated', jig(i % 2 ? HUE.union : K.olive, .9 + r() * .2), { seed: i, wear: .6 }); m.box(x, y, z, 1 + r() * .6, y + 1 + r(), .8); } } }); }
 export { mix, noise2, rng };
-/** 场坪上的油漆线：按格子合成贴地薄面。涂进地面（area）的话颜色按网格插值，窄线会成楔形、看着发糊。只能用在平整过的场地上 */
+/** 地上的油漆线、板缝：按格子合成贴地薄面。涂进地面（area）的话颜色按网格插值，窄线会成楔形、看着发糊。follow：跟着坡面起伏，每 8 米取一次高 */
 export class Marks {
-  private q = new Map<RGB, number[]>();
-  /** 局部坐标的矩形 */ add(c: RGB, ...r: number[]) { const a = this.q.get(c); if (a) a.push(...r); else this.q.set(c, [...r]); }
+  private q = new Map<RGB, P[][]>(); private L: number;
+  /** skip：不画线的地方，比如花坛 */ constructor(private follow = false, private skip?: (s: number, t: number) => boolean) { this.L = follow ? 8 : 160; }
+  quad(c: RGB, ...p: P[]) { if (this.skip?.((p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2)) return; const a = this.q.get(c); if (a) a.push(p); else this.q.set(c, [p]); }
+  /** 局部坐标的矩形，四个数一个 */
+  add(c: RGB, ...r: number[]) { const L = this.L; for (let k = 0; k < r.length; k += 4) { const s0 = Math.min(r[k], r[k + 2]), s1 = Math.max(r[k], r[k + 2]), t0 = Math.min(r[k + 1], r[k + 3]), t1 = Math.max(r[k + 1], r[k + 3]); for (let i = Math.floor(s0 / L); i * L < s1; i++) for (let j = Math.floor(t0 / L); j * L < t1; j++) { const a = Math.max(s0, i * L), b = Math.max(t0, j * L), u = Math.min(s1, i * L + L), v = Math.min(t1, j * L + L); this.quad(c, [a, b], [a, v], [u, v], [u, b]); } } }
+  /** 折线，w 是线宽 */
+  path(c: RGB, p: P[], w: number) { for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z), n = Math.max(1, Math.ceil(l / this.L)), u = z / l * w / 2, v = -x / l * w / 2; for (let k = 0; k < n; k++) { const s = a[0] + x * k / n, t = a[1] + z * k / n, e = a[0] + x * (k + 1) / n, f = a[1] + z * (k + 1) / n; this.quad(c, [s - u, t - v], [e - u, f - v], [e + u, f + v], [s + u, t + v]); } } }
   /** fine：只在近处画的细线（分缝） */
   put(S: Site, fine?: RGB, cell = 160) {
-    const by = new Map<string, { i: number; j: number; v: Map<RGB, number[]> }>();
-    for (const [c, r] of this.q) for (let k = 0; k < r.length; k += 4) { const s0 = Math.min(r[k], r[k + 2]), s1 = Math.max(r[k], r[k + 2]), t0 = Math.min(r[k + 1], r[k + 3]), t1 = Math.max(r[k + 1], r[k + 3]); for (let i = Math.floor(s0 / cell); i * cell < s1; i++) for (let j = Math.floor(t0 / cell); j * cell < t1; j++) { const id = i + ',' + j; let e = by.get(id); if (!e) by.set(id, e = { i, j, v: new Map() }); const a = e.v.get(c) ?? []; a.push(Math.max(s0, i * cell), Math.max(t0, j * cell), Math.min(s1, i * cell + cell), Math.min(t1, j * cell + cell)); e.v.set(c, a); } }
-    for (const { i, j, v } of by.values()) { const s = (i + .5) * cell, t = (j + .5) * cell; S.put(s, t, 0, cell * .72, 0, p => { const m = p.f(); let y = p.lod > 1 ? .03 : p.lod ? .07 : .16; for (const [c, r] of v) { y += .006; if (c === fine && p.lod < 1) continue; m.mat('plain', 'concrete', c, { wear: .3 }); for (let k = 0; k < r.length; k += 4) m.poly([[r[k] - s, y, r[k + 1] - t], [r[k] - s, y, r[k + 3] - t], [r[k + 2] - s, y, r[k + 3] - t], [r[k + 2] - s, y, r[k + 1] - t]], [0, 1, 0]); } }); }
+    const by = new Map<string, { i: number; j: number; v: Map<RGB, P[][]> }>();
+    for (const [c, r] of this.q) for (const p of r) { const i = Math.floor((p[0][0] + p[2][0]) / 2 / cell), j = Math.floor((p[0][1] + p[2][1]) / 2 / cell), id = i + ',' + j; let e = by.get(id); if (!e) by.set(id, e = { i, j, v: new Map() }); const a = e.v.get(c); if (a) a.push(p); else e.v.set(c, [p]); }
+    for (const { i, j, v } of by.values()) { const s = (i + .5) * cell, t = (j + .5) * cell; S.put(s, t, 0, cell * .72, 0, p => { const m = p.f(), h = this.follow ? (x: number, z: number) => p.h(x, z) : () => 0; let y = this.follow ? p.lod > 1 ? .045 : p.lod ? .1 : .25 : p.lod > 1 ? .03 : p.lod ? .07 : .16; for (const [c, r] of v) { y += .006; if (c === fine && p.lod < 1) continue; m.mat('plain', 'concrete', c, { wear: .3 }); for (const q of r) m.poly(q.map(([a, b]) => [a - s, h(a - s, b - t) + y, b - t]), [0, 1, 0]); } }); }
   }
 }
 /** 七段数字，贴在地面上。u 是字的大小（半宽约 0.9u，半高 1.7u），x、z 是第一个字的中心 */

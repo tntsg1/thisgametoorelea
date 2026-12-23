@@ -10,7 +10,7 @@ import { board, booth, boom, bushes, container, digger, fire, flag, jersey, junk
 import { DECK, HOSP, LOTS, LV, POSTS, SIXIN, SQUARE, T as CH, TV, VILLA, WELL, digDepth } from './plan.ts';
 import { groundY } from './terrain.ts';
 import { tankVeh } from './industry.ts';
-import { AMBER, COOL, HUE, K, MC, Pen, Site, WARM, crane, floodMast, jig, lampBox, mesh, mx, stacks, trees, truck, type Era, type Mesh, type P, type RGB, shine } from './lib.ts';
+import { AMBER, COOL, HUE, K, MC, Pen, Site, WARM, crane, floodMast, jig, lampBox, mesh, mx, stacks, trees, truck, type Era, type Mesh, type P, type RGB, shine, Marks } from './lib.ts';
 
 const at = (id: string) => LOTS.find(l => l.id === id)!.p, box = (a: number, b: number, c: number, d: number): P[] => [[a, b], [c, b], [c, d], [a, d]];
 const PAVE: RGB = mx(MC.concrete, MC.sand, .3, .82), MUD: RGB = mx(MC.soil, MC.asphalt, .4, .78), TILE: RGB = mx(MC.ceramic, MC.sand, .45, .8), OLDC: RGB = mx(MC.concrete, MC.canvas, .28, .86), WOOD: RGB = mx(MC.soil, MC.concrete, .5, .8);
@@ -46,7 +46,7 @@ function theatre(p: Pen) { const m = p.f(), c = mx(MC.ceramic, MC.sand, .3, .82)
   m.mat('plain', 'concrete', HUE.dark); for (let i = -3; i <= 3; i++) m.box(i * 7.4, 1.2, 9.05, 2.4, 8.4, .1); if (p.lod > 1) { m.mat('metal', 'rust', K.rust, { wear: 1 }); for (let i = -3; i <= 3; i++) for (const e of [-2.4, 0, 2.4]) m.box(i * 7.4 + e, 1.2, 9.2, .09, 8.4, .09); } // 没了玻璃的大门
   m.mat('plain', 'concrete', mx(MC.rust, MC.sand, .5, .8), { wear: 1 }); for (let i = -2; i <= 2; i++) if (i !== 1) m.box(i * 3.4, 13.1, 20.1, 1.15, 15.1, .12); }
 export const square: Place = place('xz:square', at('square'), [331, 345, CH.dam1, 900], (ch, e) => {
-  const S = new Site(e, [SQUARE.x, SQUARE.z], 0), wet = under(ch); S.area(box(-150, -190, 150, 170), PAVE, .95); for (let i = -7; i <= 7; i++) S.area(box(i * 20 - .35, -170, i * 20 + .35, 165), TILE, .5); for (let i = -8; i <= 8; i++) S.area(box(-148, i * 20 - .35, 148, i * 20 + .35), TILE, .5); S.area(box(-14, -168, 14, 165), jig(TILE, .9), .55); S.spot(0, 10, 26, jig(TILE, .85), .8, .02, 1);
+  const S = new Site(e, [SQUARE.x, SQUARE.z], 0), wet = under(ch); S.area(box(-150, -190, 150, 170), PAVE, .95); { const K2 = new Marks(true, (u, v) => Math.hypot(u, v - 10) < 17), J: RGB = mx(TILE, MC.graphite, .3), JF: RGB = mx(TILE, MC.graphite, .35); for (let i = -7; i <= 7; i++) K2.add(J, i * 20 - .16, -170, i * 20 + .16, 165); for (let i = -8; i <= 8; i++) K2.add(J, -148, i * 20 - .16, 148, i * 20 + .16); for (let i = -36; i <= 36; i++) if (i % 5) K2.add(JF, i * 4 - .025, -170, i * 4 + .025, 165); for (let i = -42; i <= 41; i++) if (i % 5) K2.add(JF, -148, i * 4 - .025, 148, i * 4 + .025); for (const q of [17.2, 21]) K2.path(J, Array.from({ length: 49 }, (_, i): P => [Math.cos(i * .1309) * q, 10 + Math.sin(i * .1309) * q]), .22); K2.put(S, JF); } // 广场石板的缝，雕像外一圈环形铺装 S.area(box(-14, -168, 14, 165), jig(TILE, .9), .55); S.spot(0, 10, 26, jig(TILE, .85), .8, .02, 1);
   // 剧院在正北，舞台塔在后面
   S.put(0, -218, 0, 36, 0, p => theatre(p)); S.bld(0, -236, 32, 14, 15.4, M.Box, 'bigwall', 'concrete_worn', mx(MC.ceramic, MC.sand, .3, .82), { wear: 1, green: .12, keep: .97, tag: wetAt(S, 0, -236) }); S.bld(0, -244, 17, 9, 25, M.Box, 'bigwall', 'concrete_worn', mx(MC.ceramic, MC.concrete, .5, .8), { wear: 1, green: .1 });
   // 旱喷泉、雕像座、花坛、断灯柱
