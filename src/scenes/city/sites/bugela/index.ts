@@ -31,7 +31,7 @@ export function rows(): Spot[][] {
   const r = rng(1062); return ROWS.map((x, i) => { const o: Spot[] = []; for (let j = 0; j < N; j++) { const z = -2632 + j * STEP + (r() - .5) * 14, c = ((z + 2700) % 408 + 408) % 408; if (z > -440 || Math.min(c, 408 - c) < 34 || Math.hypot(x - HQ[0], z - HQ[1]) < 170) continue; const near = 1 - Math.min(1, Math.hypot(x - HQ[0], z + 1900) / 2000); o.push({ x: x + (r() - .5) * 14, z, h: 96 + near * 96 + r() * r() * 110, a: 27 + r() * 15, b: 24 + r() * 14, seed: 1000 + i * 50 + j, turn: r() < .5 ? 1 : -1 }); } return o; });
 }
 function steel(_ch: number, e: Era) {
-  const r = rng(1063), at = rows(); e.areas.push({ p: STEEL, c: mx(CONC, MC.graphite, .35) }); e.items.push(huoshi(...HQ));
+  const r = rng(1063), at = rows(); e.areas.push({ p: STEEL, c: mx(CONC, MC.asphalt, .75) }); e.items.push(huoshi(...HQ));
   // 大街、行间街、横街
   e.streets.push(street([[260, -2130], [260, -380]], 24, RoadCls.Art, { h1: 24 })); for (const x of [-736, -472, -208, 728, 992, 1256]) e.streets.push(street([[x, -2700], [x, -390]], 6)); for (let i = 0; i <= 6; i++) { const z = CROSS(i); if (z > -400 || z < -2690) continue; e.streets.push(street([[-990, z], [i === 1 ? 130 : 1510, z]], 6)); if (i === 1) e.streets.push(street([[390, z], [1510, z]], 6)); }
   for (const w of at) for (const q of w) e.items.push(tower(q.x, q.z, q.a, q.b, q.h, q.seed, q.turn, 0));
@@ -59,7 +59,7 @@ function signage(e: Era, seed: number, much: (b: Bld) => number) { const r = rng
 
 /** 南区。1061 起：楼打穿、烧黑、灯灭；1066 起：清出空地，搭起框架和塔吊（章号按“内战后重建”估的，推测） */
 function south(ch: number, e: Era) {
-  const r = rng(77); e.areas.push({ p: SOUTH, c: ch >= 1061 ? mx(CONC, MC.soil, .5) : mx(mx(MC.alloy, MC.sand, .5), MC.asphalt, .4) }); /* 贫民区一半的街没人修，路灯是黑的；打仗时全黑 */ const dark = (on: boolean) => ({ ruin: ch >= 1061 && ch < 1066 ? .45 : on ? 0 : .24 }); for (const [i, x] of [120, 760, 1380].entries()) e.streets.push(street([[x, 1960], [x, 3640]], 7, undefined, dark(i !== 1))); for (const [i, z] of [2380, 2800, 3220].entries()) e.streets.push(street([[-550, z], [1950, z]], 7, undefined, dark(i === 0)));
+  const r = rng(77); e.areas.push({ p: SOUTH, c: ch >= 1061 ? mx(CONC, MC.soil, .5) : mx(CONC, MC.asphalt, .75) }); /* 贫民区一半的街没人修，路灯是黑的；打仗时全黑 */ const dark = (on: boolean) => ({ ruin: ch >= 1061 && ch < 1066 ? .45 : on ? 0 : .24 }); for (const [i, x] of [120, 760, 1380].entries()) e.streets.push(street([[x, 1960], [x, 3640]], 7, undefined, dark(i !== 1))); for (const [i, z] of [2380, 2800, 3220].entries()) e.streets.push(street([[-550, z], [1950, z]], 7, undefined, dark(i === 0)));
   const xs = [-560, 120, 760, 1380, 1960], zs = [1950, 2380, 2800, 3220, 3650]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const n = e.streets.length; fill(e, { p: rect(xs[i] + 9, zs[j] + 9, xs[i + 1] - 9, zs[j + 1] - 9), e: [0, 0, 0, 0] }, 'dense', { t: 9000, hw: 3, seed: 900 + i * 7 + j, cls: RoadCls.Lane, lit: .14 + .46 * hash3(i, j, 61), dens: .9, h: (_x, _z, q) => 12 + q() * q() * 46 }); /* 巷子的路灯多半坏了 */ for (const s of e.streets.slice(n)) if (hash3(s.seed, i, j) < .7) s.ruin = .24; }
   const T: [number, number, number][] = []; for (let i = 0; i < 9; i++) T.push([-300 + (i % 3) * 860 + r() * 200, 2150 + Math.floor(i / 3) * 520 + r() * 160, 70 + r() * 70]); e.blds = e.blds.filter(b => !T.some(t => Math.abs(b.x - t[0]) < 46 && Math.abs(b.z - t[1]) < 42));
   if (ch < 1061) { signage(e, 89, () => .05); T.forEach((t, i) => e.items.push(tower(t[0], t[1], 26, 24, t[2], 5000 + i))); return; }
