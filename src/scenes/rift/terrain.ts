@@ -23,7 +23,7 @@ const LAYER = 74;
 const strata: TerrainPatch = {
   id: 'rift:strata', siteKey: P.SITE, order: 1, bounds: box!,
   apply(x, z, _c, g) {
-    const q = g as GroundX, near = off(x, z); if (near > WIDE - 1500 || g.water > -1e8) return;
+    const q = g as GroundX, near = off(x, z); if (near > WIDE - 1500 || g.water > -1e8) return; g.veg *= .26 + .74 * smooth(4500, WIDE - 1500, near); // 裂谷两边是荒芜的黄土地（652 章，转述），草木很少
     // 谷坡收陡：河面以上几十米内直接立起来，往上接到原来的塬面，谷就从平缓的河谷变成峡谷
     const rel = g.h - level(z), dip0 = near / 900; gnoise3(x / 2600, dip0, z / 2600); const lift = (150 + 90 * G.v) * smooth(10, 74, rel) * (1 - smooth(380, 900, rel)) * (1 - smooth(6500, 12500, near)); g.h += lift;
     const w = (1 - smooth(8500, WIDE - 1500, near)) * smooth(14, 60, (q.relief ?? 0) + lift * .3); if (w <= 0) return;
@@ -58,10 +58,10 @@ const core: TerrainPatch = {
     if (P.pit(x, z, e)) { H = P.DEEP - 30; q.sea = -1e5; water = -Infinity; }
     const inner = s > -120 && s < P.END && a < 1000, on = H !== base; g.h = H; g.water = water;
     if (!on) return; q.ridge = (q.ridge ?? 0) * .5; // 越往谷里切得深，越没有草；塬面上不变，免得留下直边
-    const cut = s < P.CITY ? (inner ? 1 : 0) : smooth(3, 45, P.RIM - H) * (1 - smooth(900, 1500, a)); g.veg *= mix(mix(1, .35, 1 - smooth(1500, 3200, Math.max(a, s < 0 ? Math.abs(z) : 0))), .04, cut);
+    const cut = s < P.CITY ? smooth(-420, -40, s) * (1 - smooth(930, 1400, a)) : smooth(3, 45, P.RIM - H) * (1 - smooth(900, 1500, a)); g.veg *= mix(mix(1, .35, 1 - smooth(1500, 3200, Math.max(a, s < 0 ? Math.abs(z) : 0))), .04, cut);
     // 崖脚的碎石坡
     if (x < 0 && s < 200) { const d = P.frontX(z) - P.frontW(z) - x; if (d > -30 && d < 130 && Math.abs(z) > 620 && Math.abs(z) < 2700) { const t = P.talus(Math.abs(z), Math.max(0, d), z < 0 ? -3 : 3); if (t > .6) { g.surf = Surf.Rubble; g.surfW = .75 * smooth(.6, 4, t); g.veg *= .3; return; } } }
-    if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 700 && x > -800) { g.surf = Surf.Gravel; g.surfW = .55; } else if (cut > .02) { g.surf = Surf.Rock; g.surfW = .5 * cut; }
+    if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 900 && x > -1000) { g.surf = Surf.Gravel; g.surfW = .55 * (1 - smooth(420, 880, a)) * smooth(-1000, -600, x); } else if (cut > .02) { g.surf = Surf.Rock; g.surfW = .5 * cut; }
   },
 };
 import { craterPatch } from './crater.ts';
