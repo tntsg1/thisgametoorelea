@@ -2,10 +2,11 @@
 import { aircraft } from './aircraft.ts';
 import { ships } from './ships.ts';
 import { beasts } from './beasts.ts';
+import { money } from './money.ts';
 import { mutants } from './mutants.ts';
 import { fauna } from './fauna.ts';
 import type { Model } from './skin.ts';
 import { tanks } from './tanks.ts';
 import { trains } from './train.ts';
 import { weapons } from './weapons.ts';
-export const MODELS: Record<string, Model> = { ...weapons, ...tanks, ...aircraft, ...trains, ...ships, ...beasts, ...mutants, ...fauna };
+export const MODELS: Record<string, Model> = { ...weapons, ...tanks, ...aircraft, ...trains, ...ships, ...beasts, ...mutants, ...fauna, ...money };

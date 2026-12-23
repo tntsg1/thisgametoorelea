@@ -67,7 +67,7 @@ const mix = (a: number, c: number, t: number) => a + (c - a) * t;
 
 /** 双头牛。第 59、60 章：长了两个脑袋、体型宽大，体重常在一吨以上，载重 700–900 公斤，背上驮着皮包裹 */
 const cow: Model = {
-  view: [40, 9, 1], cut: [-1, 0, 0, 0],
+  tol: .001, view: [40, 9, 1], cut: [-1, 0, 0, 0],
   mats: { ...WILD, hide: ['skin', { color: '#47301f', rough: .62, dust: .3, dustColor: '#6b5a41', alt: '#8f6a58', sheen: '#6a5038', fiber: [0, .35, .94, .004] }], fur: ['cloth', { color: '#47301f', double: true, dust: 0 }], pack: ['leather', { color: '#5a3d26', dust: .3 }], canvas: ['cloth', { color: '#4c4a3a', dust: .3 }], rope: ['cloth', { color: '#66573d' }], brass: ['copper', { color: '#9a7b45' }], bottle: ['glass', { color: '#1d3a2a' }], wood: ['wood', { color: '#6a5036' }] },
   make(b) {
     const f = new Field(), spine: V3[] = [[0, 1.22, -.86], [0, 1.24, -.40], [0, 1.20, .10], [0, 1.24, .56]], legs: Leg4[] = [{ p: [[.24, 1.06, .52], [.27, .74, .44], [.26, .40, .54], [.26, .16, .52], [.26, .10, .55]], r: [.185, .098, .066, .050, .060], foot: 'hoof', fs: .085 }, { p: [[-.24, 1.06, .52], [-.27, .74, .54], [-.26, .41, .72], [-.26, .17, .73], [-.26, .10, .78]], r: [.185, .098, .066, .050, .060], foot: 'hoof', fs: .085 }, { p: [[.23, 1.06, -.70], [.27, .76, -.58], [.25, .48, -.84], [.25, .18, -.80], [.25, .10, -.76]], r: [.215, .125, .066, .050, .060], foot: 'hoof', fs: .085 }, { p: [[-.23, 1.06, -.70], [-.27, .76, -.68], [-.25, .48, -.98], [-.25, .18, -1.00], [-.25, .10, -.97]], r: [.215, .125, .066, .050, .060], foot: 'hoof', fs: .085 }], tail: V3[] = [[0, 1.36, -1.08], [.02, 1.24, -1.21], [.05, .92, -1.24], [.03, .62, -1.20]];
@@ -103,7 +103,7 @@ const bear = (b: B, k: number, o: { fur: string; claw: string; pose: number; hea
 
 /** 北郊四种兽。第 4、44 章：毛皮当货币，变异驯鹿一百多公斤、体形接近一匹马；第 146 章：变异棕熊超过 1000 公斤；第 157、167 章：成群的变异雪狼，皮毛值 4 银币 */
 const north: Model = {
-  view: [22, 11, 1],
+  fuzz: .86, tol: .001, view: [22, 11, 1],
   mats: { ...WILD, brown: ['cloth', { color: '#3d2818', double: true, dust: 0 }], grey: ['cloth', { color: '#4a443d', double: true, dust: 0 }], snow: ['cloth', { color: '#6f6c66', double: true, dust: 0 }], deer: ['cloth', { color: '#5b4a39', double: true, dust: 0 }], claw: ['bone', { color: '#2f2a25', rough: .35 }], pale: ['bone', { color: '#8a7a5c', rough: .4 }], horn: ['bone', { color: '#6f5c45', rough: .55, dust: .1 }] },
   make(b) {
     b.at([-1.25, 0, -.55], .22, () => bear(b, 1.10, { fur: 'brown', claw: 'pale', pose: .6, head: [.10, 1.18, 1.18], hd: [.25, -.18, 1], open: .42, tone: p => .85 + .45 * ss(.95, 1.5, p[1]), count: 30000 }));
@@ -121,7 +121,7 @@ const north: Model = {
 
 /** 老鼠与蟑螂。第 69、73 章：变异蟑螂有小狗那么大，见人不躲；第 93 章：鞋子大的老鼠；第 224、384 章：一米高、毛茸茸的大老鼠是玩家“强人所难”的异种序列 */
 const vermin: Model = {
-  view: [30, 12, 1],
+  fuzz: .98, tol: .0005, view: [30, 12, 1],
   mats: { ...WILD, fur: ['cloth', { color: '#37302a', double: true, dust: 0 }], furB: ['cloth', { color: '#4a4037', double: true, dust: 0 }], bare: ['skin', { color: '#7a544c', rough: .5, sheen: '', hide: [.006, .3, .14, 1] }], shell: ['chitin', { color: '#3a2013', rough: .22, chip: 0, dust: .25, alt: '#6b4526' }], leg: ['chitin', { color: '#4a2a18', rough: .3, chip: 0, dust: .2 }], wing: ['chitin', { color: '#4c2c18', rough: .25, chip: 0, dust: .2 }], strap: ['leather', { color: '#4b3524' }], steel: ['steel', { color: '#7b8084' }], cloth: ['cloth', { color: '#2c4a63', dust: .3 }] },
   make(b) {
     const spec = (e = 1): HeadSpec => ({ c: [.052, .050, .066], L: .132, sw: .031, sh: .033, tw: .014, th: .014, drop: -.022, jaw: .8, ear: { p: [.034, .040, -.022], d: [.62, 1, -.25], len: .050 * e, w: .044, tip: .8 }, eye: [.034, .018, .058], er: .0088, nose: .0085, brow: .7 });

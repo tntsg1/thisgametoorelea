@@ -3,12 +3,9 @@ import * as THREE from 'three';
 import type { Stage, World } from '../../contracts/world.ts';
 import { Pass, target } from '../engine/gl.ts';
 import { GRADE_GLSL, lin } from '../shared/style.ts';
+import { FINISH } from './finish.ts';
 import type { Exhibit, Finish, Kit, MatOpt } from './types.ts';
 
-const F: Record<Finish, [color: string, rough: number, metal: number, grain: number, bump: number]> = {
-  steel: ['#8b9095', .42, 1, .012, .35], alloy: ['#a4abb0', .34, 1, .01, .25], paint: ['#5b6168', .48, 0, .02, .2], ceramic: ['#cfd3d2', .3, 0, .02, .1], gold: ['#d0a860', .26, 1, .004, .2], silver: ['#d3d1cb', .22, 1, .004, .2], copper: ['#b0714f', .34, 1, .006, .3],
-  rubber: ['#1c1d1e', .82, 0, .004, .6], plastic: ['#33373a', .5, 0, .003, .3], glass: ['#0f1a20', .05, 0, 1, 0], cloth: ['#6b6a5c', .92, 0, .0025, 1], leather: ['#4a3527', .62, 0, .004, .9], skin: ['#6d5b50', .58, 0, .006, .8], bone: ['#cbbfa5', .55, 0, .01, .5], chitin: ['#3d2f2a', .36, 0, .012, .5], wood: ['#6d4f35', .7, 0, .01, .6], paper: ['#c9c3b2', .9, 0, .002, .3], lamp: ['#ffffff', .4, 0, 1, 0],
-};
 const cutU = { uCut: { value: 0 }, uFill: { value: new THREE.Vector3(...lin('#8c8a83')) } }, planes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6)];
 /** 模型坐标下的细纹：噪声改粗糙度和法线；wear 让凸起处露出底材、凹处积灰 */
 const DETAIL = /* glsl */`varying vec3 vObj;uniform vec4 uDet;uniform float uCut;uniform vec3 uFill;
@@ -16,10 +13,10 @@ float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float grain(vec3 p,float fade){return n3(p)*.5+n3(p*2.17+7.)*.3+n3(p*4.6+3.)*.2*fade;}`;
 export function material(f: Finish, o: MatOpt = {}): THREE.MeshPhysicalMaterial {
-  const [c, r, me, gr, bu] = F[f], m = new THREE.MeshPhysicalMaterial({ color: o.color ?? c, roughness: o.rough ?? r, metalness: o.metal ?? me, vertexColors: !!o.vertex, side: o.double ? THREE.DoubleSide : THREE.FrontSide, clippingPlanes: planes, clipShadows: true });
+  const [c, r, me, gr, bu] = FINISH[f], m = new THREE.MeshPhysicalMaterial({ color: o.color ?? c, roughness: o.rough ?? r, metalness: o.metal ?? me, vertexColors: !!o.vertex, side: o.double ? THREE.DoubleSide : THREE.FrontSide, clippingPlanes: planes, clipShadows: true });
   if (f === 'paint' || f === 'chitin' || f === 'ceramic') { m.clearcoat = f === 'chitin' ? .6 : .35; m.clearcoatRoughness = .28; } if (f === 'cloth') { m.sheen = .5; m.sheenRoughness = .6; m.sheenColor.set('#8d8a80'); } if (f === 'skin') { m.sheen = .25; m.sheenColor.set('#8a5a4c'); } if (f === 'glass') { m.transparent = true; m.opacity = .55; m.envMapIntensity = 1.6; }
   if (f === 'lamp') { m.emissive.set(o.color ?? '#ffe9c8'); m.emissiveIntensity = o.glow ?? 3; m.color.set('#000'); }
-  m.userData.studio = true; m.userData.double = !!o.double; const det = { value: new THREE.Vector4(1 / (o.grain ?? gr), o.bump ?? bu, o.wear ?? .15, 0) };
+  m.userData.studio = true; m.userData.double = !!o.double; const det = { value: new THREE.Vector4(1 / (o.grain ?? gr), o.bump ?? bu, o.wear ?? .15, 0) }; m.userData.det = det.value;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, cutU, { uDet: det }); s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vObj;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n vObj=position;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', DETAIL + '\nvoid main() {')
