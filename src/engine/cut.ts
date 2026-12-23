@@ -49,6 +49,8 @@ export class CutAway {
   hold(p: V3): V3 | undefined { if (!this.cut) return; const f = this.f!, q = f.toLocal(p, this.q), [cx, cy, cz] = this.c, [hx, hy, hz] = this.h, m = Math.min(.5, hx * .2, hz * .2), x = q[0] - cx, z = q[2] - cz, pad = 6; if (!(Math.abs(x) < hx + pad && Math.abs(z) < hz + pad) || q[1] > cy + this.surf - .5 || q[1] < cy - hy - 40) return; const X = Math.max(m - hx, Math.min(hx - m, x)), Z = Math.max(m - hz, Math.min(hz - m, z)), Y = Math.max(q[1], cy - hy + 1.2); return X === x && Z === z && Y === q[1] ? [...p] : f.toWorld(cx + X, Y, cz + Z); }
   /** 世界坐标是否被挖掉 */
   inside(p: V3) { if (!this.cut) return false; const q = this.f!.toLocal(p, this.q); return Math.abs(q[0] - this.c[0]) < this.h[0] && Math.abs(q[1] - this.c[1]) < this.h[1] && Math.abs(q[2] - this.c[2]) < this.h[2]; }
+  /** 以世界坐标 w 为中心、水平半径 r、海拔 lo 到 hi 的一块是否整个在盒子里 */
+  holds(w: V3, r: number, lo: number, hi: number) { if (!this.cut) return false; const q = this.f!.toLocal(w, this.q), [cx, cy, cz] = this.c, [hx, hy, hz] = this.h; return Math.abs(q[0] - cx) + r < hx && Math.abs(q[2] - cz) + r < hz && lo > cy - hy && hi < cy + hy; }
   /** 包围球是否碰到盒子 */
   near(w: V3, r: number) { return !!this.cut && len([w[0] - this.w[0], w[1] - this.w[1], w[2] - this.w[2]]) < r + Math.hypot(...this.h); }
 }

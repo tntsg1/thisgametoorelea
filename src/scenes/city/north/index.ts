@@ -4,19 +4,25 @@ import { apts } from './apts.ts';
 import { battery } from './battery.ts';
 import { camp } from './camp.ts';
 import { eco } from './eco.ts';
+import { bridge67, st68 } from './front.ts';
+import { gym } from './gym.ts';
+import { gypsum } from './gypsum.ts';
+import { hillpost } from './hillposts.ts';
 import { huayuan } from './huayuan.ts';
 import type { Era } from './kit.ts';
 import { lab } from './lab.ts';
 import { co2 } from './co2.ts';
 import { lab7 } from './lab7.ts';
 import { mall } from './mall.ts';
+import { mall11 } from './mall1101.ts';
 import { lot } from './lot.ts';
 import { niuma } from './niuma.ts';
 import { podao } from '../home/podao.ts';
-import { NORTH } from './polys.ts';
+import { HILL, NORTH } from './polys.ts';
 import { postE, postN, postS, postW } from './posts.ts';
 import { bell, college, gas } from './relics.ts';
 import { st76 } from './st76.ts';
+import { town } from './town.ts';
 import { tribe, tribe0 } from './tribe.ts';
 import { yard } from './yard.ts';
 import { lin, pao, yumu } from './yumu.ts';
@@ -49,4 +55,11 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['xinwu', at('xinwu'), [176, 286, 420], college],
   ['baohuyuan', at('baohuyuan'), [292, 300, 642, 646], eco],
   ['podao', at('podao'), [550, 600, 634, 641], podao],
+  ['tiyuguan', at('tiyuguan'), [], gym],
+  ['jie1101', at('jie1101'), [258, 260], mall11],
+  ['jie68', at('jie68'), [268, 280], st68],
+  ['jie67', at('jie67'), [275, 279], bridge67],
+  ['shigao', at('shigao'), [44], gypsum],
+  ...HILL.map((_, k): [string, P[], number[], (ch: number, e: Era) => void] => [`qiu${k + 1}`, at(`qiu${k + 1}`), [241], hillpost(k)]),
+  ['beizhen', at('beizhen'), [142, 164], town],
 ];

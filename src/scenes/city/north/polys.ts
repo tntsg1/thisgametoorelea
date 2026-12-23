@@ -1,6 +1,7 @@
 // 北郊手工场地的范围、林草和挖土。只有数据，不引用 plan.ts（plan.ts 和 terrain.ts 都要用它）。
 import { noise2, smooth } from '../../../shared/noise.ts';
 import { PA, PODAO } from '../home/cut_n.ts';
+import { OUT } from '../out/polys.ts';
 import { bbox, inside, sdPoly, type Box, type P } from '../poly.ts';
 
 export interface NorthSite { id: string; p: P[]; b: Box; /** 林草多少 0–1，引擎按它长树 */ veg(x: number, z: number): number; /** 相对原地面的挖填，米 */ dig?(x: number, z: number): number }
@@ -107,7 +108,34 @@ const college = site('xinwu', rect(XINWU_O, .06, -126, 126, -78, 132), (x, z) =>
 export const ECO_O: P = [19730, 8670];
 const eco = site('baohuyuan', ([[-140, -100.3], [142, -129.9], [157, 25], [159, 40], [170, 155], [-36, 175], [-47, 70], [-67.7, 70], [-71.5, 27], [-75, 9], [-140, 15.9]] as P[]).map(q => [q[0] + ECO_O[0], q[1] + ECO_O[1]]), (x, z) => { const s = x - ECO_O[0], t = z - ECO_O[1], d = Math.hypot((s - 70) / 80, (t + 12) / 68); return t > 40 && s > 0 ? .12 : .85 * smooth(1, 1.12, d) * (s < -44 && s > -80 ? .35 : 1); });
 
-export const NORTH: NorthSite[] = [apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot];
+/** 开拓者号停驻地北边的废弃城镇（142、144）：东边挨着公路，医院在西头。坡道朝北伸进主楼底下，数值是相对街面的 t */
+export const TOWN_O: P = [1180, -13630], TOWN_RAMP = { s: -254, t0: -14, t1: -42, t2: -52, b: 3.3, d: 4.2 };
+export const townRamp = (t: number) => TOWN_RAMP.d * Math.max(0, Math.min(1, (TOWN_RAMP.t0 - t) / (TOWN_RAMP.t0 - TOWN_RAMP.t1)));
+const town = site('beizhen', ([[-300, -200], [366, -200], [560, 200], [-300, 200]] as P[]).map(q => [q[0] + TOWN_O[0], q[1] + TOWN_O[1]]), (x, z) => { const s = x - TOWN_O[0], t = z - TOWN_O[1]; return .5 * smooth(16, 40, Math.abs(t)) * (s < -136 && t > -104 && t < -4 ? .15 : 1); }, (x, z) => { const s = x - TOWN_O[0], t = z - TOWN_O[1], e = Math.max(Math.abs(s - TOWN_RAMP.s) - TOWN_RAMP.b, TOWN_RAMP.t2 - t), D = townRamp(t); return e > 1.8 || D < .12 ? 0 : -(D + .4) * Math.min(1, (1.8 - e) / 1.6); });
+
+/** 北郊体育馆（96）：占一个空街坊，大门朝南；东墙外有下到地下室的小院，数值相对 GYM_O */
+export const GYM_O: P = [2946, -3112], GYM_PIT = { s: 53.6, t: -14, a: 7, b: 4.2, d: 4.1 };
+const gym = site('tiyuguan', [[2831, -3224], [3058, -3228], [3060, -2992], [2833, -2988]], (x, z) => { const s = x - GYM_O[0], t = z - GYM_O[1]; return .6 * smooth(0, 8, Math.max(Math.abs(s) - 106, Math.abs(t) - 116)); }, (x, z) => { const s = x - GYM_O[0], t = z - GYM_O[1], e = Math.max(Math.abs(s - GYM_PIT.s) - GYM_PIT.a, Math.abs(t - GYM_PIT.t) - GYM_PIT.b); return e > 1.5 ? 0 : -(GYM_PIT.d + .4) * Math.min(1, (1.5 - e) / 1.3); });
+
+/** 1101 号街的商业综合体（258）：商场临南面的街，东边断楼的上半截倒过街去 */
+export const M11_O: P = [-1395, 4200], M11_A = -.0873;
+const m11 = site('jie1101', ([[-79, -91], [204, -91], [204, 190], [164, 190], [164, 119], [-79, 119]] as P[]).map(([s, t]) => [M11_O[0] + Math.cos(M11_A) * s - Math.sin(M11_A) * t, M11_O[1] + Math.sin(M11_A) * s + Math.cos(M11_A) * t] as P), () => .05);
+
+/** 68 号街的第一道防线（268–279），和它南面八百米、67 号街的天桥（278）：都在长菱高架西边 */
+export const F68_O: P = [1322, 4750], B67_O: P = [1310, 5500], B67_A = -.02;
+const f68 = site('jie68', ([[-132, -110], [133, -110], [133, -14], [180, -14], [180, 14], [133, 14], [133, 130], [-132, 130]] as P[]).map(q => [q[0] + F68_O[0], q[1] + F68_O[1]]), () => .06);
+const b67 = site('jie67', rect(B67_O, B67_A, -95, 58, -80, 66), () => .06);
+
+/** 溪边的石膏矿（44）：s 顺着溪水，−t 是东北岸。岸坡在 t = −12 到 2 之间落下去四米，两级台阶挖进坡里 */
+export const GYP_O: P = [-260, -680], GYP_A = .675;
+const bank = (t: number) => { const Y = [0, -.2, -.7, -1.4, -2.2, -2.9, -3.6], i = Math.max(0, Math.min(5.999, (t + 12) / 2)), k = Math.floor(i); return Y[k] + (Y[k + 1] - Y[k]) * (i - k); };
+const gyp = site('shigao', rect(GYP_O, GYP_A, -40, 40, -52, 24), (x, z) => { const dx = x - GYP_O[0], dz = z - GYP_O[1], s = Math.cos(GYP_A) * dx + Math.sin(GYP_A) * dz, t = Math.cos(GYP_A) * dz - Math.sin(GYP_A) * dx; return t > -2 ? 0 : .7 * smooth(13, 24, Math.max(Math.abs(s), Math.abs(t + 13) * 1.05)); }, (x, z) => { const dx = x - GYP_O[0], dz = z - GYP_O[1], s = Math.abs(Math.cos(GYP_A) * dx + Math.sin(GYP_A) * dz), t = Math.cos(GYP_A) * dz - Math.sin(GYP_A) * dx; if (s > 15 || t < -21 || t > -1) return 0; const g = t > -14.6 ? s < 13.6 ? -2.9 : -2.9 + 2.9 * (s - 13.6) / 1.4 : s < 10.6 ? -1.5 * smooth(-21, -20.2, t) : 0; return Math.min(0, g - bank(t)); });
+
+/** 远溪镇北面丘陵上的八座哨所（240）：第三个数 1 是旁边立着高压电塔，2 是塔折了半截。山头比四周高出十来米；场地的 +s 朝北 */
+export const HILL: [number, number, number][] = [[-6050, -28600, 0], [-5380, -28980, 1], [-4780, -28560, 0], [-4180, -28840, 1], [-3580, -28620, 2], [-2960, -28980, 0], [-2380, -28560, 1], [-1820, -28120, 0]], HILL_A = -Math.PI / 2;
+const hills = HILL.map(([x, z], k) => site('qiu' + (k + 1), Array.from({ length: 16 }, (_, i) => [x + Math.cos(i * .3927) * 92, z + Math.sin(i * .3927) * 92] as P), (u, v) => .8 * smooth(26, 60, Math.hypot(u - x, v - z)), (u, v) => { const d = Math.hypot(u - x, v - z); return (9 + k % 3 * 1.6) * (1 - smooth(16, 90, d)); }));
+
+export const NORTH: NorthSite[] = [...OUT, apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot, town, gym, m11, f68, b67, gyp, ...hills];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);
