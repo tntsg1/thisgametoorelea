@@ -31,12 +31,18 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
   }}
  vec3 up=normalize(iA.xyz+uCam);
 #ifdef WATER
- r+=up*wl;vD=wl;
+ // 水深是半精度的，五千米深处差两米，相邻地块的海面会错开一道缝。海（和里海）的水面高度是已知的，直接拉平；深水要沿自己脚下的竖直方向抬
+ {float e=.05+abs(wl)*.0012;if(abs(h+wl)<e)wl=-h;else if(abs(h+wl+28.)<e)wl=-28.-h;}
+ r+=normalize(r+uCam)*wl;vD=wl;
 #endif
  float sk=g.z;
 #ifdef SHADOW
  // 远级阴影的网格隔一个点取一次（g.z 加了 2），会从小洼地顶上跨过去，把洼地当成背阴处。顶点按跨空的高度降下来
  if(sk>1.5){sk-=2.;r-=up*max(0.,max(max(max(gap(ivec2(1,0),p.w),gap(ivec2(-1,0),p.w)),max(gap(ivec2(0,1),p.w),gap(ivec2(0,-1),p.w))),max(gap(ivec2(1,-1),p.w),gap(ivec2(-1,1),p.w))))*(1.-vM);}
+#endif
+#ifdef WATER
+ // 近处的水是半透明的，裙边会从邻块的水面底下透出来
+ sk*=smoothstep(4e3,9e3,length(r));
 #endif
  r-=up*sk*iE.w;vUV=uv;vP=(uv+qd)*.5;vR=r;vH=h;vL=ivec3(int(iA.w),int(iB.w),int(mod(iC.w,8.)));vF=iF;vG=iG;
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
@@ -100,7 +106,7 @@ void main(){
  if(cutAway(vR))discard;
 #endif
  vec3 up=normalize(vR+uCam),T=normalize(FU[vL.z]-up*dot(FU[vL.z],up)),B=cross(up,T);float dist=length(vR);vec3 V=-vR/dist;vec4 a=tileA();
- vec3 nl=vec3(a.xy,sqrt(max(.02,1.-dot(a.xy,a.xy))));float ridge=a.z,dep=a.w;
+ vec3 nl=vec3(a.xy,sqrt(max(.02,1.-dot(a.xy,a.xy))));float ridge=a.z>1.05?0.:a.z,dep=a.w;
  vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float fp=max(length(dx),length(dy)),fpm=max(1e-3,sqrt(abs(dx.x*dy.y-dx.y*dy.x)));
  // 多尺度噪声：周期都能整除坐标周期，跨地块连续
  float lf=log2(max(fp*.7,1e-4));vec4 n0=.5+(nq(m/262144.,lf-9.)-.5)*1.2,n1=nr(m,16384.,lf),n2=nr(m,2048.,lf),n3=nr(p,256.,lf);
@@ -181,7 +187,7 @@ void main(){
  // 斜着看林地时，看到的多是树冠背光面和空隙，所以比正上方看暗；与立体的树对齐，太空里不加
  {float cz=1.-abs(dot(normalize(vR),up)),fk=wF*nw*cz*cz*(1.-smoothstep(60.,400.,fp));gAlb*=mix(vec3(1.),vec3(.42,.44,.36),fk);gAlb*=mix(1.,.76,wF*nw*smoothstep(1.5,6.,fp)*(1.-smoothstep(120.,900.,fp)));}
  // 水下和岸边变湿
- float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);gRgh=mix(gRgh,.35,wet*.8);}
+ float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);/* 透过水看到的底：红光先被吸收，越深越暗越绿 */if(dep>0.)gAlb*=mix(exp(-dep*vec3(1.15,.62,.70))*mix(1.,.72,smoothstep(0.,.25,dep)),vec3(1.),/* 远处岸边总有几个像素没被水面盖住，不能是黑的 */smoothstep(15.,120.,fp));gRgh=mix(gRgh,.35,wet*.8);}
  gRgh=mix(max(gRgh,.45),1.,clamp(wF+wG+wS*.6+.35*wD,0.,1.)*.75*(1.-oa)*(1.-wet));
  // 法线：地块法线 + 材质法线 + 一层坡面细碎起伏
  vec2 mic=-(rl.xy*2.-1.)*(.05+.62*rug+.55*wR)*(1.-.5*wS)*(1.-oa);gNrm.xy*=1.-.45*clamp(wG+wF,0.,1.);

@@ -8,6 +8,7 @@ import { LOD, SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
 import { lampMaterial } from './fx.ts';
 import { Governor } from './govern.ts';
 import { Horizon } from './horizon.ts';
+import { Ridge } from './ridge.ts';
 import { CityMaterial } from './material.ts';
 import type { Geo, Shell } from './mesh.ts';
 import type { SiteDef } from './site.ts';
@@ -30,7 +31,7 @@ const lean = (g: THREE.BufferGeometry, sent: (bytes: number) => void, extra: THR
 const size = (o?: object) => o ? Object.values(o).reduce((t: number, a) => t + (ArrayBuffer.isView(a) ? a.byteLength : 0), 0) : 0;
 /** 一个场地：自己的坐标系、四叉树的根、天际线遮挡。能看见的才有根，离远了整个丢掉 */
 interface Field {
-  def: SiteDef; roots: Node[]; hz: Horizon; /** 上次算遮挡时的镜头 */ hp: V3; /** 镜头朝向 */ view: V3; /** 看得见天际线的距离 */ see: number; /** 当地地面的大致海拔 */ y: number; /** 镜头到场地的距离 */ d: number; /** 有多久没看见（秒） */ idle: number;
+  def: SiteDef; roots: Node[]; hz: Horizon; /** 从城外看时，中间的山挡到多高 */ rg: Ridge; /** 上次算遮挡时的镜头 */ hp: V3; /** 镜头朝向 */ view: V3; /** 看得见天际线的距离 */ see: number; /** 当地地面的大致海拔 */ y: number; /** 镜头到场地的距离 */ d: number; /** 有多久没看见（秒） */ idle: number;
 }
 interface Node {
   t: Field; lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; ac?: AbortController; ch: number; stale?: boolean; empty?: boolean;
@@ -46,7 +47,7 @@ export class CityStream {
   private restore = () => { for (const n of [...this.all]) this.drop(n); this.mat.again(); }; // 显卡上下文恢复后，副本已释放，区块和贴图重新生成
   constructor(private w: World) {
     this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore);
-    this.fields = SITES.map(def => ({ def, roots: [], hz: new Horizon(), hp: [1e9, 0, 0], view: [0, 0, 1], see: Math.max(5e4, Math.min(2.4e5, def.top * 160)), y: NaN, d: Infinity, idle: 0 }));
+    this.fields = SITES.map(def => ({ def, roots: [], hz: new Horizon(), rg: new Ridge(), hp: [1e9, 0, 0], view: [0, 0, 1], see: Math.max(5e4, Math.min(2.4e5, def.top * 160)), y: NaN, d: Infinity, idle: 0 }));
   }
 
   // ───────── 加载 ─────────
@@ -116,6 +117,7 @@ export class CityStream {
     // 相机在切平面上的位置会随高度外移，换算成脚下的地面坐标
     const F = c.forward, q = f.toLocal([c.pos[0] + F[0] * 999, c.pos[1] + F[1] * 999, c.pos[2] + F[2] * 999]); t.view = [(q[0] - p[0]) / 999, (q[1] - p[1]) / 999, (q[2] - p[2]) / 999];
     if (this.frame % 12 === 0 || Math.hypot(p[0] - t.hp[0], p[1] - t.hp[1], p[2] - t.hp[2]) > .4) { t.hp = [p[0], p[1], p[2]]; t.hz.begin(p[0], p[1], p[2]); for (const n of this.all) if (n.t === t && n.on && n.d < 2800 && n.res?.occ && n.f >= 1) t.hz.add(n.res.occ); }
+    t.rg.step(p, t.def.bounds, Math.hypot(Math.max(x0 - p[0], p[0] - x1, 0), Math.max(z0 - p[2], p[2] - z1, 0)), (x, z) => w.groundAt(t.def.siteKey, x, z));
     for (const r of t.roots) { const S = SIZE[0], d = Math.hypot(Math.max(r.i * S - p[0], p[0] - (r.i + 1) * S, 0), p[1], Math.max(r.j * S - p[2], p[2] - (r.j + 1) * S, 0)); if (d > t.see) { r.sub = false; if (r.on) this.show(r, false, false); this.hide(r); } else { this.plan(r, p[0], p[1], p[2]); this.apply(r); } }
   }
   /** 把一个场地的区块全部丢掉，包括正在算的 */
@@ -133,7 +135,7 @@ export class CityStream {
   }
   /** 正在画的一块：换淡入材质，按距离截断，被近楼完全挡住的不画。k 是一米外一米对应的像素数 */
   private pose(n: Node, k: number) {
-    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? n.t.hz.below(n.i * S, n.j * S, S) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y, px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
+    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? Math.max(n.t.hz.below(n.i * S, n.j * S, S), n.t.rg.below(n.i * S, n.j * S, S)) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y, px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
     const upto = (cut: [number, number][], h: number) => { let e = 0; for (const [q, i] of cut) { if (q < h) return i; e = i; } return e; };
     if (n.mesh) { n.mesh.material = this.mat.get(v, far ? 'far' : 'solid'); let e = 1; if (n.res!.cut) { e = upto(n.res!.cut, Math.max((n.lv === 1 ? 5.5 : 2) * px, Y)); n.mesh.geometry.setDrawRange(0, e); } n.mesh.visible = e > 0 && !hid; }
     // 方块矮于半个像素就不画；影子只给高过一个像素的
