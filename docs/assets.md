@@ -24,3 +24,7 @@
 ## 地球底图会更换
 
 `earth/` 下的四个文件现在是真实地球，之后会换成按小说重画的版本，格式和文件名不变，经纬度范围以文件头为准。引擎不要依赖真实地球的任何具体地形。
+
+## 改动过的地球数据
+
+`assets/earth` 由两步生成：`tools/assets.py earth` 从 NOAA、NASA 原始数据打包，再由 `world/edit.py height|color|rivers` 做少量改动（东海岸、海涯南海岸、漩涡海西口、大裂谷）并给河流寻路。未改动的底稿放在本机 `assets_src/earth_base`。`world/peek.py` 可以并排查看改动前后。

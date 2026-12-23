@@ -100,7 +100,7 @@ def sheet(name, box, width, scale, ranks, title, big=1.0):
     e = np.asarray(Image.fromarray(lab).crop((int(X(x0)), int(Y(y1)), int(X(x1)), int(Y(y0)))).resize((width, height), Image.NEAREST)); a = np.zeros(e.shape, bool); a[:, 1:] |= (e[:, 1:] != e[:, :-1]) & (e[:, 1:] > 0) & (e[:, :-1] > 0); a[1:] |= (e[1:] != e[:-1]) & (e[1:] > 0) & (e[:-1] > 0)
     im.paste(Image.new('RGB', im.size, (255, 236, 190)), (0, 0), Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1)).point(lambda v: int(v * .75)))
     d = ImageDraw.Draw(im, 'RGBA')
-    for key, (pts, w, sure) in L.RIVERS.items(): d.line([fx(p) for p in smooth(pts, 14)], fill=(88, 160, 196, 235), width=max(1, int(w * scale)), joint='curve')
+    for pts, w in RIV: d.line([fx((X(a), Y(b))) for a, b in pts], fill=(88, 160, 196, 235), width=max(1, int(w * scale)), joint='curve')
     used = []
     def text(x, y, s, f, fill, anchor='mm', force=False):
         b = d.textbbox((x, y), s, font=f, anchor=anchor); b = (b[0] - 3, b[1] - 1, b[2] + 3, b[3] + 1)
@@ -121,9 +121,10 @@ def sheet(name, box, width, scale, ranks, title, big=1.0):
             else: print(name, '放不下', n)
     d.rectangle((0, height - 44, width, height), fill=(8, 14, 18, 190)); d.text((18, height - 22), title, font=F(21), fill=(230, 236, 232, 255), anchor='lm'); im.save(os.path.join(OUT, name), quality=90); print(name, im.size)
 PC, SC, MC = (255, 232, 176, 255), (150, 206, 226, 255), (232, 220, 200, 255)
+RIV = [(q_['pts'], q_['width']) for q_ in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rivers.json')))]
 LABELS = [('河谷行省', 108.4, 36.6, 30, PC), ('落霞行省', 88, 37.6, 34, PC), ('云间行省', 119.6, 29.0, 26, PC), ('跃马行省', 115.2, 34.2, 24, PC), ('锦川行省', 109.4, 28.6, 24, PC), ('海涯行省', 111.2, 23.7, 22, PC), ('百越行省', 101.6, 17.6, 28, PC), ('婆罗行省', 78, 23.4, 32, PC), ('大荒漠', 12, 22, 40, PC), ('巴托亚行省', 0, 32.6, 22, PC), ('威兰特行省', 1.4, 45.6, 26, PC), ('东帝国', 42, 54.6, 36, PC), ('北帝国', 38, 66, 26, PC), ('彷徨沼泽', 84, 56.6, 32, PC),
  ('卓巴尔山脉', 86.6, 28.4, 22, MC), ('西部工业区遗址', -3, 14, 20, MC), ('北部工业区遗址', 26, 15.4, 20, MC), ('东部工业区遗址', 41.6, 11.6, 20, MC), ('南部工业区遗址', 24, -14, 20, MC), ('天水', 115.9, 30.7, 20, SC), ('永流河', 78.0, 18.3, 18, SC),
  ('西海', -21, 30, 28, SC), ('漩涡海', 18, 35.2, 24, SC), ('西婆罗海', 63, 15, 26, SC), ('婆罗海', 88, 11, 26, SC), ('南部海域', 112.6, 12.8, 26, SC), ('百越海峡', 100.2, 4.0, 18, SC), ('银月湾', 90.4, 20.6, 16, SC), ('新大陆', -98, 42, 34, PC)]
-SHEETS = [('draft_world.jpg', (-170, 178, 80, -60), 2600, 1, (1,), '全图草图：海岸、山脉、河流是真实地球原样。', .82), ('draft_zhongzhou.jpg', (-20, 145, 77, -38), 2600, 1.2, (1, 2), '中洲大陆草图：地形是真实地球原样；白点为主要城市，黄点为城镇，细线为行省边界。', .9),
+SHEETS = [('draft_world.jpg', (-170, 178, 80, -60), 2600, 1, (1,), '全图：以真实地球为底，少数海岸按小说略作改动。', .82), ('draft_zhongzhou.jpg', (-20, 145, 77, -38), 2600, 1.2, (1, 2), '中洲大陆：以真实地球为底；白点为主要城市，黄点为城镇，细线为行省边界。', .9),
  ('draft_east.jpg', (82, 126, 45, 19), 2600, 2.0, (1, 2, 3), '东部细图：天水走丹江、汉江、长江的真实河道；大裂谷在黄河晋陕峡谷。', 1.0), ('draft_south.jpg', (64, 120, 30, -7), 2600, 2.0, (1, 2, 3), '南部细图：永流河走哥达瓦里河的真实河道；百越海峡是真实的马六甲海峡。', 1.0)]
 for a in SHEETS: sheet(*a)

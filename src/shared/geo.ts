@@ -1,6 +1,7 @@
 // 坐标：全程只有一套世界坐标（米，地心为原点，双精度）。主线程和 Worker 共用，纯函数，不依赖 Three.js。
 // 约定与 reference/anchors.json 一致：lon/lat 度；局部 X 向东、Y 向上、Z 向南，单位米。
 import registry from '../../reference/anchors.json';
+import moved from '../../world/sites.json'; // 由 world/layout.py 生成：挪到新位置的坐标系，以及没有旧锚点的地点
 
 export const R = 6_371_000;
 export const D2R = Math.PI / 180;
@@ -56,15 +57,20 @@ export class SiteFrame {
 
 type Reg = { sites: Record<string, { origin: string; lonLat: number[]; localToWorld: number[] }>; anchors: Record<string, [number, string, number, number][]> };
 export const REG = registry as unknown as Reg;
+export const MOVED = moved as unknown as { sites: Record<string, number[]>; places: Record<string, number[]> };
 const frames = new Map<string, SiteFrame>();
 /** 取场景坐标系。键见 reference/anchors.json，例如 'qingquan:'。没登记的地点用 'll:经度,纬度' 临时建一个。 */
 export function site(key: string): SiteFrame {
   let f = frames.get(key); if (f) return f;
   if (key.startsWith('ll:')) { const [lon, lat] = key.slice(3).split(',').map(Number); f = new SiteFrame(key, lon, lat); }
-  else { const s = REG.sites[key]; if (!s) throw new Error('未登记的场景坐标系 ' + key); f = new SiteFrame(key, s.lonLat[0], s.lonLat[1], s.localToWorld); }
+  else {
+    const s = REG.sites[key], m = MOVED.sites[key]; if (!s) throw new Error('未登记的场景坐标系 ' + key);
+    f = m ? new SiteFrame(key, m[0], m[1]) : new SiteFrame(key, s.lonLat[0], s.lonLat[1], s.localToWorld);
+  }
   frames.set(key, f); return f;
 }
 /** 地点在某一章的位置：取最后一条起始章不晚于 chapter 的锚点。 */
 export function anchorAt(id: string, chapter: number): { site: SiteFrame; x: number; z: number } | undefined {
-  const row = REG.anchors[id]?.filter(r => r[0] <= chapter).at(-1); return row && { site: site(row[1]), x: row[2], z: row[3] };
+  const row = REG.anchors[id]?.filter(r => r[0] <= chapter).at(-1); if (row) return { site: site(row[1]), x: row[2], z: row[3] };
+  const p = MOVED.places[id]; return p && { site: site('ll:' + p.join(',')), x: 0, z: 0 };
 }
