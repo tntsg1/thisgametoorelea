@@ -19,7 +19,7 @@ interface Node { bytes: number; shade?: THREE.Mesh; lamps?: THREE.Points; lv: nu
 const mk = (lv: number, i: number, j: number): Node => ({ lv, i, j, f: 0, on: false, out: false, used: 0, ch: -1, d: 0, bytes: 0 });
 export class CityStream {
   private lampMat = lampMaterial(); private gov = new Governor(); private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0); private hz = new Horizon(); private hp = [1e9, 0, 0]; private roots: Node[] = []; private all = new Set<Node>(); private frame = 0; private bytes = 0; private mat: CityMaterial; private sv = new THREE.Vector3(); tris = 0; calls = 0; genMs: number[] = []; failed = 0;
-  private restore = () => { for (const n of [...this.all]) this.drop(n); }; // 显卡上下文恢复后，副本已释放，区块重新生成
+  private restore = () => { for (const n of [...this.all]) this.drop(n); void this.mat.load(); }; // 显卡上下文恢复后，副本已释放，区块和贴图重新生成
   constructor(private w: World) { this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); const [x0, z0, x1, z1] = REGION_BOUNDS; for (let i = Math.floor(x0 / SIZE[0]); i * SIZE[0] < x1; i++) for (let j = Math.floor(z0 / SIZE[0]); j * SIZE[0] < z1; j++) this.roots.push(mk(0, i, j)); }
   private load(n: Node) {
     if (n.ac || n.res && !n.stale) return; const ac = n.ac = new AbortController(), ch = this.w.chapter, q: ChunkReq = { lv: n.lv, i: n.i, j: n.j, ch };

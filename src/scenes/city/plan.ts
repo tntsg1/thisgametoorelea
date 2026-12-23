@@ -95,7 +95,7 @@ export const BEITE: P[] = [[-390, 2700], [-330, 3310], [160, 3330], [250, 3050],
 export const BROWN: P[] = [[1420, 1980], [1650, 1560], [2300, 1420], [2820, 1750], [2850, 2420], [2380, 2660], [1750, 2520]];
 export const AIRPORT: P[] = [[2500, -13900], [2700, -12500], [5200, -11500], [5650, -12600], [3000, -14200]];
 export const YUANXI: P[] = [[-4500, -27700], [-4550, -26650], [-3600, -26350], [-3000, -26900], [-3150, -27700]];
-export const NIUMA: P[] = [[-810, -870], [-590, -880], [-520, -760], [-650, -640], [-830, -690]];
+export const NIUMA: P[] = [[-640, -790], [-620, -915], [-500, -850], [-410, -745], [-400, -560], [-520, -660]];
 const POLYS: { id: string; p: P[]; b: Box }[] = ([['park', PARK], ['jushi', JUSHI_AREA], ['shuguang', SHUGUANG], ['factory', FACTORY], ['beite', BEITE], ['brown', BROWN], ['airport', AIRPORT], ['yuanxi', YUANXI], ['niuma', NIUMA]] as [string, P[]][]).map(([id, p]) => ({ id, p, b: bbox(p) }));
 /** 是否落在手工场地里（m 为外扩距离） */
 export function placeAt(x: number, z: number, m = 0): string | undefined { for (const q of POLYS) { const b = q.b; if (x < b.x0 - m || x > b.x1 + m || z < b.z0 - m || z > b.z1 + m) continue; if (inside(q.p, x, z) || m > 0 && distLine(q.p, x, z, true) < m) return q.id; } return undefined; }
