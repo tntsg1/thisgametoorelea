@@ -9,6 +9,8 @@ export const EU = {
   tAO: { value: null as THREE.Texture | null }, uAoM: { value: new THREE.Matrix4() }, uAoOn: { value: 0 }, /** 1 = 正在画阴影图 */ uPass: { value: 0 },
   /** 剖面盒：把相对镜头的位置换到盒子坐标（内部为 ±1） */ uCutM: { value: new THREE.Matrix4() }, uCutOn: { value: 0 }, /** 盒子半边长（米），w：地面在盒子坐标里的高度 */ uCutS: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
+/** 云影：随镜头移动的小图，以及阴天时天光变灰的程度。数值由 clouds.ts 每帧写入 */
+export const CSU = { tCSh: { value: null as THREE.Texture | null }, uCShE: { value: new THREE.Vector3() }, uCShN: { value: new THREE.Vector3() }, /** xy 偏移，z 是否启用 */ uCShO: { value: new THREE.Vector4() }, uCOv: { value: 0 } };
 export const CUT_GLSL = /* glsl */`
 uniform mat4 uCutM;uniform float uCutOn;uniform vec4 uCutS;
 bool cutAway(vec3 rel){if(uCutOn<.5)return false;vec3 q=abs((uCutM*vec4(rel,1.)).xyz);return max(q.x,max(q.y,q.z))<1.;}
@@ -18,8 +20,13 @@ uniform vec2 uVp;uniform float uFrame,uKeyMoon,uAoOn,uPass;uniform vec3 uStar;un
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float jitN(){return fract(ign(gl_FragCoord.xy)+uFrame*.61803399);}
 struct Sky{vec3 sun,moon,sky;float r,mu,mm;};
+uniform sampler2D tCSh;uniform vec3 uCShE,uCShN;uniform vec4 uCShO;uniform float uCOv;
+/** 云挡住主光后剩下的比例 */
+float cloudSh(vec3 rel){if(uCShO.z<.5)return 1.;vec2 u=vec2(dot(rel,uCShE),dot(rel,uCShN))+uCShO.xy;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return 1.;return textureLod(tCSh,u,0.).r;}
 /** 某处的阳光、月光（垂直受光面）和水平面天光 */
-Sky skyAt(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.66)*1.4;return s;}
+Sky skyAt0(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.66)*1.4;return s;}
+/** 同上，但计入云影；阴天时天光变灰，云底散下来的光补偿一部分 */
+Sky skyAt(vec3 rel,vec3 up){Sky s=skyAt0(rel,up);float k=cloudSh(rel);s.sky=mix(s.sky,vec3(lum(s.sky)*.62+lum(s.sun)*max(0.,s.mu)*.17),uCOv);s.sun*=k;s.moon*=k;return s;}
 /** 朝向 N 的面收到的天光，下半球换成地面反光 */
 vec3 skyDif(vec3 N,vec3 up,Sky s,vec3 near){vec3 gb=(s.sun*max(0.,s.mu)+s.moon*max(0.,s.mm)+s.sky)*mix(vec3(.15,.14,.12),near,.7);return mix(gb,s.sky,dot(N,up)*.5+.5);}
 vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));return mix(skyRad(R),d,max(uSpace,smoothstep(.15,.6,rgh)));}
@@ -47,7 +54,7 @@ float nightF(vec3 up){return 1.-smoothstep(-.09,.05,dot(up,uSun));}
 `;
 (THREE.ShaderChunk as any).lighting = BODY; (THREE.ShaderChunk as any).cut = CUT_GLSL;
 /** 合并进自写着色器的 uniforms */
-export const LU: Record<string, THREE.IUniform> = { ...U, ...AUM, ...SU, ...EU };
+export const LU: Record<string, THREE.IUniform> = { ...U, ...AUM, ...SU, ...EU, ...CSU };
 
 // ── 让 Three.js 自带的材质自动接入同一套光照。函数名加前缀，避免和场景里自己注入的函数重名
 const names = [...new Set([...(COMMON + BODY).matchAll(/(?:^|[;}\n])\s*(?:vec[234]|float|bool|void|Sky)\s+(\w+)\s*\(/g)].map(m => m[1])), 'Sky', 'RG', 'RT'].filter(n => n !== 'main'), rx = new RegExp(`\\b(${names.join('|')})\\b`, 'g');

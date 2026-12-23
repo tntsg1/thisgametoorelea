@@ -72,7 +72,9 @@ export class CityStream {
     }
     if (r.lamps) { const e = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(r.lamps, 4); e.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); e.setAttribute('aI', new THREE.InterleavedBufferAttribute(b, 1, 3)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), S); const m = n.lamps = new THREE.Points(e, this.lampMat); m.renderOrder = 10; m.castShadow = false; m.userData.noShadow = true; m.visible = false; g.add(m); }
     n.mount = this.w.mount(g, SITE, (n.i + .5) * S, r.y, (n.j + .5) * S, { radius: r.r, castShadow: true, minPx: 2 }); n.mount.visible = false;
-    n.held = size(r.geo) + size(r.leaf) + size(r.sh) + size(r.box); n.bytes = n.held + (r.lamps?.byteLength ?? 0); this.bytes += n.bytes; if (r.box) n.res!.cutBox = r.box.cut; r.geo = r.leaf = r.sh = r.lamps = r.box = undefined;
+    n.held = size(r.geo) + size(r.leaf) + size(r.sh) + size(r.box); n.bytes = n.held + (r.lamps?.byteLength ?? 0); this.bytes += n.bytes;
+    this.w.prime(n.mesh?.geometry, n.leaf?.geometry, n.shade?.geometry, n.box?.geometry, n.lamps?.geometry);
+    if (r.box) n.res!.cutBox = r.box.cut; r.geo = r.leaf = r.sh = r.lamps = r.box = undefined;
   }
   private drop(n: Node) {
     n.mount?.dispose(); for (const m of [n.shade, n.mesh, n.leaf, n.lamps, n.box]) m?.geometry.dispose(); n.box?.dispose(); n.boxShade?.dispose(); n.mount = n.mesh = n.leaf = n.shade = n.lamps = n.box = n.boxShade = undefined;
