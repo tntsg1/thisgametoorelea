@@ -11,6 +11,7 @@ import { town } from './home/jushi_town.ts';
 import { RIM, baoxin } from './home/baoxin.ts';
 import { LINGHU, linghu } from './home/linghu.ts';
 import { outpost } from './home/outpost.ts';
+import { slum } from './home/slum.ts';
 import { steel } from './home/steel.ts';
 import { yuanxi } from './home/yuanxi.ts';
 import { C as MC, hexRGB, mx as blend } from './pal.ts';
@@ -42,9 +43,15 @@ const between = (k: number, n = 44): P[] => { const c = centroid(INNER), hit = (
 /** 外城的两道环街；里面那道沿着一圈旧墙走（推测：原文只写了内墙和巨壁，环街和旧墙按“一层层往外扩建”补） */
 const RINGS2 = [between(.34), between(.69)];
 /** 烟囱：工业区一片，外城零散（535：几乎和巨壁一样高）。x, z, 高, 是否冒烟 */
+<<<<<<< HEAD
 export const STACKS: [number, number, number, boolean][] = [[-8420, 10620, 51, true], [-8620, 9080, 49, false], [-9840, 10780, 54, true], [-8260, 9560, 47, true], [-9300, 11060, 52, false], [-10010, 10240, 50, true], [-9280, 8860, 46, true], ...FSTACKS.map(q => [q.x, q.z, q.h, q.smoke] as [number, number, number, boolean])];
 const jushi = place('jushi', JUSHI_AREA, [253, 353, 360, 401, 526, 544, 546, 547, 550, 556, 558, 1010], (ch, e) => {
   const { items, blds, areas, streets } = e, ring = inset({ p: JUSHI_WALL, e: JUSHI_WALL.map(() => 0) }, 34)!; areas.push({ p: JUSHI_AREA, c: blend(MC.asphalt, MC.sand, .25, 1.01) }, { p: JUSHI_WALL, c: blend(MC.asphalt, MC.concrete, .35, .97) }, { p: INNER, c: ch >= 544 ? blend(MC.concrete, MC.asphalt, .42) : blend(MC.concrete, MC.asphalt, .2) });
+=======
+export const STACKS: [number, number, number, boolean][] = [[-10204, 9445, 57, true], [-10160, 9400, 52, true], [-10250, 9300, 48, true], [-10330, 9120, 58, true], [-10090, 9180, 50, false], [-9990, 8980, 55, true], [-10420, 9380, 46, false], [-9930, 9300, 53, true], [-10120, 8860, 47, false], [-8420, 10620, 51, true], [-8620, 9080, 49, false], [-9840, 10780, 54, true], [-8260, 9560, 47, true], [-9300, 11060, 52, false], [-10010, 10240, 50, true], [-9280, 8860, 46, true]];
+const jushi = place('jushi', JUSHI_AREA, [544, 546, 547, 550, 1010], (ch, e) => {
+  const { items, blds, areas, streets } = e, ring = inset({ p: JUSHI_WALL, e: JUSHI_WALL.map(() => 0) }, 34)!; areas.push({ p: JUSHI_AREA, c: blend(MC.soil, MC.asphalt, .4, .95) }, { p: JUSHI_WALL, c: blend(MC.asphalt, MC.concrete, .35, .97) }, { p: INNER, c: ch >= 544 ? blend(MC.concrete, MC.asphalt, .42) : blend(MC.concrete, MC.asphalt, .2) });
+>>>>>>> origin/claude/gracious-sagan-hhdsyl
   let ps: Poly[] = splitLoop(ring, INNER, 11).filter(q => !inside(INNER, ...centroid(q.p))); if (ps.length > 1) ps = ps.sort((a, b) => areaOf(b.p) - areaOf(a.p));
   const outer: Poly = { p: ring.p, e: ring.p.map(() => 0) }; let parts: Poly[] = [outer]; for (const l of jushiRoads) { const a = l.p[0], b = l.p[1], y = l.p[l.p.length - 1], x = l.p[l.p.length - 2], k = 90, u = Math.hypot(a[0] - b[0], a[1] - b[1]), v = Math.hypot(y[0] - x[0], y[1] - x[1]), L: P[] = [[a[0] + (a[0] - b[0]) / u * k, a[1] + (a[1] - b[1]) / u * k], ...l.p, [y[0] + (y[0] - x[0]) / v * k, y[1] + (y[1] - x[1]) / v * k]]; parts = parts.flatMap(q => split(q, L, l.hw)); streets.push(street(l.p, l.hw, RoadCls.New, { lamps: true })); }
   for (const [i, q] of RINGS2.entries()) { parts = parts.flatMap(u => splitLoop(u, q, i ? 6 : 10)); streets.push(street([...q, q[0]], i ? 6 : 7, RoadCls.New, { lamps: true })); }
@@ -68,9 +75,8 @@ const jushi = place('jushi', JUSHI_AREA, [253, 353, 360, 401, 526, 544, 546, 547
     const s0 = streets.length; if (ch >= 550) fill(e, { p: INNER, e: INNER.map(() => 14) }, 'panel', { t: 9000, hw: 5, seed: 550, lit: .42, cls: RoadCls.St, keepOut: (x, z) => siteAt(x, z, 24) || ringT.some(q => Math.hypot(x - q[0], z - q[1]) < 48) }); carve(e, s0, (x, z) => siteAt(x, z, 4));
   }
   // 墙外：门前广场、旅馆街、货栈、窝棚区（247、248、382）；墙两侧各一栋插进云里的战前大楼，巨壁嵌在它们中间
-  const slum = split({ p: JUSHI_AREA, e: JUSHI_AREA.map(() => 5) }, [[-7500, 9088], [-7700, 9088], [-7960, 9088]], 26), S = clipOut(JUSHI_AREA, JUSHI_WALL); void slum;
-  for (let i = 0; i < S.length; i++) { const s0 = streets.length; fill(e, { p: S[i], e: S[i].map(() => 0) }, 'shack', { t: 2600, hw: 1.7, seed: 8800 + i, cls: RoadCls.Dirt, walk: .5, keepOut: (x, z) => sdPoly(JUSHI_WALL, x, z) < 42 || gates.some(g => { const dx = x - g.p[0], dz = z - g.p[1], u = dx * g.n[0] + dz * g.n[1], v = Math.abs(-dx * g.n[1] + dz * g.n[0]); return u > -20 && v < 24 + u * .08; }) || plazaAt(x, z, 8) || towers.some(t => Math.hypot(x - t[0], z - t[1]) < 78), dens: .95 }); carve(e, s0, (x, z) => plazaAt(x, z, 2) || sdPoly(JUSHI_WALL, x, z) < 36 || gates.some(g => { const dx = x - g.p[0], dz = z - g.p[1], u = dx * g.n[0] + dz * g.n[1]; return u > -20 && u < 160 && Math.abs(-dx * g.n[1] + dz * g.n[0]) < 22; })); e.pack(); }
   for (const [i, t] of towers.entries()) blds.push({ ...bx(t[0], t[1], t[2], t[3], t[4], i ? 'mega' : 'megaB', 'concrete_worn', PAL.off[i], { m: M.Mega, wear: .8, green: .15, lit: .06, keep: i ? .9 : .94, dir: 1 }, t[5]), seed: i ? 17 : 40 });
+  slum(e, { site: 'qingquan', area: JUSHI_AREA, wall: JUSHI_WALL, gates, keep: (x, z) => plazaAt(x, z, 6), seed: 8800 });
   for (const g of gates) streets.push(street([[g.p[0] - g.n[0] * 30, g.p[1] - g.n[1] * 30], [g.p[0] + g.n[0] * 90, g.p[1] + g.n[1] * 90]], g.w, RoadCls.St)); greatWall(items);
   jushiNear(ch, e, { wall: JUSHI_WALL, inner: INNER, avenues: jushiRoads, rings: RINGS2 });
 });
@@ -83,8 +89,6 @@ function castWall(items: Item[], p: P[], h: number, w: number) {
 /** 门洞两侧的战前大楼：x, z, 半长, 半宽, 高, 朝向 */
 const towers: [number, number, number, number, number, number][] = [[-7968, 8806, 46, 38, 690, .06], [-7936, 9428, 40, 44, 640, -.03]];
 function clipTo(p: P[], q: P[]): P[] { return p.map(v => { if (inside(q, v[0], v[1])) return v; const c = centroid(p); let t = 0; for (let k = 0; k < 40 && !inside(q, mix(v[0], c[0], t), mix(v[1], c[1], t)); k++) t += .025; return [mix(v[0], c[0], t), mix(v[1], c[1], t)] as P; }); }
-/** 环形区域（外框减内框）切成四边形段 */
-function clipOut(o: P[], q: P[]): P[][] { const out: P[][] = [], c = centroid(q), n = 22, at = (p: P[], a: number): P => { let lo = 0, hi = 4000; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; inside(p, c[0] + Math.cos(a) * m, c[1] + Math.sin(a) * m) ? lo = m : hi = m; } return [c[0] + Math.cos(a) * lo, c[1] + Math.sin(a) * lo]; }; for (let i = 0; i < n; i++) { const a = i / n * 6.28318, b = (i + 1) / n * 6.28318, m = (a + b) / 2; out.push([at(o, a), at(o, m), at(o, b), at(q, b), at(q, m), at(q, a)]); } return out; }
 
 /** 巨壁：约二十层楼高（247），外侧有扶壁，顶上有炮位、导弹架、雷达和升降机（247、345） */
 function greatWall(items: Item[]) {
@@ -136,5 +140,9 @@ const airport = place('airport', AIRPORT, [286, 456], (ch, e) => { if (ch < 286)
   const g = Math.atan2(uz, ux); for (let i = 0; i < 5; i++) { const p = at(760 + i * 115, 285); e.blds.push(bx(p[0], p[1], 46, 28, 17, 'shed', 'corrugated', blend(MC.alloy, MC.graphite, 0, .91), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.alloy, MC.canvas, .25, 1.02) }, g)); } const t = at(1420, 285); e.blds.push(bx(t[0], t[1], 50, 12, 9.6, 'office', 'concrete', blend(MC.ceramic, MC.sand, .4), {}, g)); const w = at(1500, 262); e.items.push({ x: w[0], z: w[1], r: 8, min: 1, build(m, y) { m.frame(w[0], y, w[1]); m.mat('panelwall', 'concrete', blend(MC.ceramic, MC.sand, .4, 1.02)); m.tube(0, -1, 0, 3, 26, 2.6, 10); m.mat('curtain', 'concrete', blend(MC.alloy, MC.graphite, 0, .91), { lit: .9 }); m.tube(0, 26, 0, 4.4, 30, 5.4, 10); m.mat('plain', 'concrete', blend(MC.concrete, MC.alloy, .15, 1.1)); m.tube(0, 30, 0, 5.8, 30.7, 5.8, 10); } }); });
 const yuanxi1 = place('yuanxi', YUANXI, [217, 240, 260, 300], yuanxi);
 const gonglu1 = place('gonglu', GONGLU, [201, 213, 1053], gonglu);
+<<<<<<< HEAD
 export const places: Place[] = [HIVE, jushi, shuguang, park, factory, beite1, lake, rim, brown, airport, yuanxi1, gonglu1, ...north.map(q => q[0] === 'huayuan' ? { ...place(...q), trim: true } : place(...q))];
+=======
+export const places: Place[] = [{ ...jushi, whole: true }, shuguang, park, factory, beite1, niuma, lake, rim, brown, airport, yuanxi1, gonglu1, ...north.map(q => q[0] === 'huayuan' ? { ...place(...q), trim: true } : place(...q))];
+>>>>>>> origin/claude/gracious-sagan-hhdsyl
 export { offsetLine };
