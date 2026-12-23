@@ -1,47 +1,54 @@
 // 分块生成（Worker）。七级边长，每级分成 2×2；细节分五档：-1 只用实例方块、0 远景（巨楼用网格，矮楼用方块）、1 中景、2 近景、3 街道。每级都从同一份建筑记录出发。
 import type { Tasks } from '../../../contracts/world.ts';
-import { M, blocks, buildings, cellsIn, links, mainRoads, type Bld } from './city.ts';
-import { boxes, boxy, type Boxes } from './boxes.ts';
+import { M, type Bld } from './city.ts';
+import { BoxSet, boxy, type Boxes } from './boxes.ts';
 import { Mesh, buffers, type Geo, type Shell } from './mesh.ts';
 import { build } from './mass.ts';
 import { kindOf, link } from './mega.ts';
-import { places } from './places.ts';
 import { greenery, roadsMesh, slab, type Occ } from './roads.ts';
-import { groundY, regionW } from './terrain.ts';
 import { bbox, hitBox, type Box } from './poly.ts';
+import { sweep } from './mem.ts';
+import { Recs, blank } from './recs.ts';
+import { town } from './town.ts';
 
 export const SIZE = [16384, 8192, 4096, 2048, 1024, 512, 256], LOD = [-1, 0, 0, 1, 1, 2, 3];
-export interface ChunkReq { lv: number; i: number; j: number; ch: number }
+export interface ChunkReq { /** 场地 id，不写是清泉市 */ site?: string; lv: number; i: number; j: number; ch: number }
 /** 投影用的外轮廓：细节 1 单独生成；细节 0 借用主网格里楼的那一段（cast 为索引数）；细节 2、3 直接用主网格 */
 export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; sh?: Shell; box?: Boxes; /** 方块的 [高度, 实例数]，矩阵交给显卡后还要用 */ cutBox?: [number, number][]; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 细节 0：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; /** 最远一级：矮楼夜里的窗光，x、y、z、强度 */ lamps?: Float32Array; n: number; ms: number }
 
 /** 楼脚标高：取四角和中心的最低处，墙体再向下埋 2.5 米 */
-const footY = (b: Bld) => { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.b, t = b.ux * b.b; return b.y ?? Math.min(groundY(b.x, b.z), groundY(b.x + p + s, b.z + q + t), groundY(b.x - p - s, b.z - q - t), groundY(b.x + p - s, b.z + q - t), groundY(b.x - p + s, b.z - q + t)); };
+type Y = (x: number, z: number) => number;
+const foot = (groundY: Y) => (b: Bld) => { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.b, t = b.ux * b.b; return b.y ?? Math.min(groundY(b.x, b.z), groundY(b.x + p + s, b.z + q + t), groundY(b.x - p - s, b.z - q - t), groundY(b.x + p - s, b.z + q - t), groundY(b.x - p + s, b.z - q + t)); };
 class Grid implements Occ { private m = new Map<number, Bld[]>(); constructor(bs: Bld[]) { for (const b of bs) { const R = Math.hypot(b.a, b.b); for (let i = Math.floor((b.x - R) / 40); i <= (b.x + R) / 40; i++) for (let j = Math.floor((b.z - R) / 40); j <= (b.z + R) / 40; j++) { const k = i * 8192 + j; let q = this.m.get(k); if (!q) this.m.set(k, q = []); q.push(b); } } }
   hit(x: number, z: number, r: number) { for (const b of this.m.get(Math.floor(x / 40) * 8192 + Math.floor(z / 40)) ?? []) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.ux + dz * b.uz) < b.a + r && Math.abs(-dx * b.uz + dz * b.ux) < b.b + r) return true; } return false; } }
 
-export function chunk({ lv: level, i, j, ch }: ChunkReq): ChunkRes {
-  const t0 = performance.now(), S = SIZE[level], lv = LOD[level], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = cellsIn(b), at = new Set<number>(), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
+export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): ChunkRes {
+  sweep(); const t0 = performance.now(), T = town(site), { places, weight: regionW, rail = [] } = T.s, groundY = T.y, footY = foot(groundY), S = SIZE[level], lv = LOD[level], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = T.cellsIn(b), at = new Set<number>(), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
   const live = (q: Bld) => { if (q.from) at.add(q.from); if (q.to) at.add(q.to); return (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); }, P = places.filter(p => hitBox(p.b, b, 60)); for (const p of P) for (const c of p.changesAt) at.add(c);
-  let bs = cs.flatMap(c => buildings(c)).filter(q => here(q) && live(q) && regionW(q.x, q.z) >= 1); const eras = P.map(p => p.era(ch)); for (const e of eras) bs.push(...e.blds.filter(q => here(q) && live(q))); if (bs.some(q => q.hive > .02)) { at.add(640); at.add(660); if (ch >= 660) bs = bs.map(q => q.hive ? { ...q, hive: 0 } : q); }
-  let cast: number | undefined; const sh = lv === 1 ? new Mesh(cx, cz, cy) : undefined, m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; let cut: [number, number][] | undefined;
-  const bridges = () => { for (const c of cs) for (const l of links(c)) if (here({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2 }) && regionW(l.p[0], l.p[1]) >= 1) link(m, ch >= 660 ? { ...l, hive: 0 } : l, footY(l.a), footY(l.b), lv); };
-  const glim = (q: Bld) => q.h * q.keep <= 58 && q.lit > .02 && !q.fallen, la: number[] = []; if (level === 0) for (const q of bs) { const H = q.h * q.keep; if (glim(q)) la.push(q.x - cx, footY(q) + H * .7 - cy, q.z - cz, Math.min(q.lit * (q.a + q.b) * H * .05, 14) * (.008 + .11 * ((q.seed >>> 3) % 97 / 97) ** 3)); }
-  const box8 = lv < 1 ? boxes(bs, footY, cx, cy, cz, lv < 0, lv < 0 ? glim : undefined) : undefined;
+  const eras = P.map(p => p.era(ch)); let count = 0, hive = false;
+  /** 逐栋取这一块里的楼。第 0 级一次要扫过几百格，每格的楼算出来、用完就丢，不留在内存里 */
+  const each = function* (one?: Bld): Generator<Bld> { const out = (q: Bld) => { count++; if (q.hive > .02) hive = true; if (ch >= 660) q.hive = 0; return q; }; for (const c of cs) for (const q of T.scan(c, b, level > 0, one)) if (live(q) && regionW(q.x, q.z) >= 1) yield out(q); for (const e of eras) for (const q of e.recs.in(b, one)) if (live(q)) yield out(q); };
+  let cast: number | undefined; const sh = lv === 1 ? new Mesh(cx, cz, cy, true) : undefined, m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; let cut: [number, number][] | undefined;
+  const bridges = () => { for (const c of cs) for (const l of T.links(c)) if (here({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2 }) && regionW(l.p[0], l.p[1]) >= 1) link(m, ch >= 660 ? { ...l, hive: 0 } : l, footY(l.a), footY(l.b), lv); };
+  const glim = (q: Bld) => q.h * q.keep <= 58 && q.lit > .02 && !q.fallen, la: number[] = [], lamp = (q: Bld) => { const H = q.h * q.keep; if (glim(q)) la.push(q.x - cx, footY(q) + H * .7 - cy, q.z - cz, Math.min(q.lit * (q.a + q.b) * H * .05, 14) * (.008 + .11 * ((q.seed >>> 3) % 97 / 97) ** 3)); };
+  // 中景、近景的楼直接留在手里；远景只收方块，手里只留要做成网格的巨楼和断楼
+  let bs: Bld[] = [], box8: Boxes | undefined; const tall = new Recs([]); if (lv < 1) { const bx = new BoxSet(footY, cx, cy, cz, lv < 0, lv < 0 ? glim : undefined); for (const q of each(blank())) { bx.add(q); if (lv < 0) lamp(q); else if (!boxy(q) && q.h * q.keep > 30 && !q.fallen) tall.push(q); } box8 = bx.done(); } else bs = [...each()];
+  if (hive) { at.add(640); at.add(660); }
   if (lv < 0) { for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(m, groundY(it.x, it.z), 0, groundY); }
   else if (lv === 0) { // 网格只收巨楼和形状特别的楼，按高度排序；离得越远只画越高的那一段
-    bs = bs.filter(q => !boxy(q) && q.h * q.keep > 30 && !q.fallen).sort((p, q) => q.h * q.keep - p.h * p.keep); cut = []; for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(m, groundY(it.x, it.z), 0, groundY); cut.push([1e4, m.ni]); let next = 1e9; for (const q of bs) { const h = q.h * q.keep; if (h < next) { cut.push([h, m.ni]); next = h * .9; } build(m, q, footY(q), 0, level === 1 || q.h < 280); } bridges(); cast = m.ni; cut.push([30, m.ni]); roadsMesh(m, undefined, box, 0, [], ch); cut.push([26, m.ni]);
+    const H = Float64Array.from({ length: tall.n }, () => 0), o1 = blank(); for (let k = 0; k < tall.n; k++) { tall.read(k, o1); H[k] = o1.h * o1.keep; } const ord = Array.from(H, (_, k) => k).sort((p, q) => H[q] - H[p]); cut = []; for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(m, groundY(it.x, it.z), 0, groundY); cut.push([1e4, m.ni]); let next = 1e9; for (const k of ord) { const q = tall.at(k), h = H[k]; if (h < next) { cut.push([h, m.ni]); next = h * .9; } build(m, q, footY(q), 0, level === 1 || q.h < 280); } bridges(); cast = m.ni; cut.push([30, m.ni]); roadsMesh(T, m, undefined, box, 0, [], ch); cut.push([26, m.ni]);
   } else {
-    for (const q of bs) build(m, q, footY(q), lv); bridges(); if (sh) { for (const q of bs) if (level > 3 || q.h * q.keep > 12) build(sh, q, footY(q), 0, true); for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(sh, groundY(it.x, it.z), 0, groundY); roadsMesh(sh, undefined, box, 0, [], ch); } for (const e of eras) for (const it of e.items) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), lv, groundY, lf);
-    const bl = cs.flatMap(c => blocks(c)).filter(q => hitBox(q.b, b)), occ = new Grid(bs), sts = lv > 1 ? [...cs.flatMap(c => c.streets ?? []), ...mains(b), ...eras.flatMap(e => e.streets)].filter(s => hitBox(boxOf(s.p), b, s.hw)) : []; for (const s of sts) { if (s.from) at.add(s.from); if (s.to) at.add(s.to); }
-    if (lv > 1) for (const q of bl) if (q.c[0] >= b.x0 && q.c[0] < b.x1 && q.c[1] >= b.z0 && q.c[1] < b.z1) slab(m, q, lv); roadsMesh(m, lf, box, lv, sts, ch); for (const q of bl) greenery(m, lf, q, box, lv, occ, level === 3);
+    for (const q of bs) build(m, q, footY(q), lv); bridges(); if (sh) { for (const q of bs) if (level > 3 || q.h * q.keep > 12) build(sh, q, footY(q), 0, true); for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(sh, groundY(it.x, it.z), 0, groundY); roadsMesh(T, sh, undefined, box, 0, [], ch); } for (const e of eras) for (const it of e.items) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), lv, groundY, lf);
+    const bl = cs.flatMap(c => T.blocks(c, b)), occ = new Grid(bs), sts = lv > 1 ? [...cs.flatMap(c => T.streets(c, b)), ...T.mainRoads(b), ...eras.flatMap(e => e.streets)].filter(s => hitBox(bbox(s.p), b, s.hw)) : []; for (const s of sts) { if (s.from) at.add(s.from); if (s.to) at.add(s.to); }
+    if (lv > 1) for (const q of bl) if (q.c[0] >= b.x0 && q.c[0] < b.x1 && q.c[1] >= b.z0 && q.c[1] < b.z1) slab(T, m, q, lv); roadsMesh(T, m, lf, box, lv, sts, ch); for (const q of bl) greenery(T, m, lf, q, box, lv, occ, level === 3);
   }
-  if (cs.length) at.add(286); let r = 0, top = 0; for (let k = 0; k < m.n * 3; k += 3) { const x = m.pos[k], y = m.pos[k + 1], z = m.pos[k + 2]; if (y > top) top = y; const d = x * x + y * y + z * z; if (d > r) r = d; }
+  if (cs.length) for (const l of rail) if (l.from) at.add(l.from); let { r, top } = m.reach();
   if (box8) for (let k = 0; k < box8.mat.length; k += 16) { const M4 = box8.mat, x = M4[k + 12], z = M4[k + 14], y = M4[k + 13] + M4[k + 5]; if (y > top) top = y; r = Math.max(r, x * x + z * z + Math.max(y * y, M4[k + 13] ** 2)); }
-  const oc: number[] = []; if (lv > 0) for (const q of bs) { const k = q.m === M.Mega || q.m === M.Tower && q.h > 150 ? kindOf(q) : -1, H = q.h * (q.keep < 1 ? q.keep * .6 : 1); if (q.fallen || q.lean > .01 || H < 24 || q.m === M.Frame || q.m === M.Custom || q.m === M.Rubble || q.m === M.Chimney || k === 1 || k === 2 || k === 4 || k === 5) continue; oc.push(q.x, q.z, Math.min(q.a, q.b) * (k < 0 ? .94 : .6), footY(q) + H * (k < 0 ? .96 : .72)); }
-  const res: ChunkRes = { y: cy, geo: m.ni ? m.done() : undefined, leaf: lf?.ni ? lf.done() : undefined, sh: sh?.ni ? sh.outline() : undefined, box: box8, cast: cast ?? m.ni, r: Math.sqrt(r) + 1, top, at: [...at], cut, occ: oc.length ? new Float32Array(oc) : undefined, lamps: la.length ? new Float32Array(la) : undefined, n: bs.length, ms: performance.now() - t0 }; m.free(); lf?.free(); sh?.free(); return res;
+  r = Math.sqrt(r); const oc: number[] = []; if (lv > 0) for (const q of bs) { const k = q.m === M.Mega || q.m === M.Tower && q.h > 150 ? kindOf(q) : -1, H = q.h * (q.keep < 1 ? q.keep * .6 : 1); if (q.fallen || q.lean > .01 || H < 24 || q.m === M.Frame || q.m === M.Custom || q.m === M.Rubble || q.m === M.Chimney || k === 1 || k === 2 || k === 4 || k === 5) continue; oc.push(q.x, q.z, Math.min(q.a, q.b) * (k < 0 ? .94 : .6), footY(q) + H * (k < 0 ? .96 : .72)); }
+  // 一个网格交出成品就归还它的工作页，再做下一个
+  const ni = m.ni, geo = ni ? m.done() : undefined; m.free(); const leaf = lf?.ni ? lf.done() : undefined; lf?.free(); const out = sh?.ni ? sh.outline() : undefined; sh?.free(); tall.free();
+  return { y: cy, geo, leaf, sh: out, box: box8, cast: cast ?? ni, r: r + 1, top, at: [...at], cut, occ: oc.length ? new Float32Array(oc) : undefined, lamps: la.length ? new Float32Array(la) : undefined, n: lv < 0 ? count : lv ? bs.length : tall.n, ms: performance.now() - t0 };
 }
-const mains = (b: Box) => mainRoads(b), memo = new WeakMap<object, Box>(), boxOf = (p: [number, number][]) => { let q = memo.get(p); if (!q) memo.set(p, q = bbox(p)); return q; };
 
 export const cityTasks: Tasks = {
   'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : []), ...(r.sh ? buffers(r.sh) : []), ...(r.box ? buffers(r.box) : []), ...(r.occ ? [r.occ.buffer as ArrayBuffer] : []), ...(r.lamps ? [r.lamps.buffer as ArrayBuffer] : [])]]; },

@@ -1,0 +1,50 @@
+// 北郊手工场地的范围、林草和挖土。只有数据，不引用 plan.ts（plan.ts 和 terrain.ts 都要用它）。
+import { noise2, smooth } from '../../../shared/noise.ts';
+import { bbox, inside, sdPoly, type Box, type P } from '../poly.ts';
+
+export interface NorthSite { id: string; p: P[]; b: Box; /** 林草多少 0–1，引擎按它长树 */ veg(x: number, z: number): number; /** 相对原地面的挖填，米 */ dig?(x: number, z: number): number }
+const site = (id: string, p: P[], veg: NorthSite['veg'], dig?: NorthSite['dig']): NorthSite => ({ id, p, b: bbox(p), veg, dig });
+/** 椭圆的归一化半径：1 在边上 */
+const el = (x: number, z: number, cx: number, cz: number, a: number, b: number) => Math.hypot((x - cx) / a, (z - cz) / b);
+
+/** 冬柳营地：村子空着，外面一圈砍掉的树，再外面是林子 */
+export const CAMP_O: P = [7000, -13000];
+const camp = site('dongliu', [[6790, -13190], [7000, -13250], [7210, -13190], [7270, -13000], [7215, -12790], [7000, -12720], [6800, -12780], [6740, -12990]], (x, z) => { const r = el(x, z, 7000, -13000, 100, 82) + noise2(x / 34, z / 34, 71) * .16, road = Math.abs(x - 7006 - (z + 12915) * .1) < 9 && z > -12920; return road ? 0 : smooth(1.16, 1.5, r) * (.72 + .28 * noise2(x / 50, z / 50, 72)); });
+
+/** 废弃工地：曙光路和长菱高架之间。基坑挖下去三米多 */
+export const YARD_O: P = [365, -1510];
+const yard = site('feigongdi', [[215, -1290], [505, -1300], [512, -1720], [272, -1730]], (x, z) => .1 + .25 * smooth(.1, .6, noise2(x / 40, z / 40, 75)), (x, z) => { const s = x - YARD_O[0] + 49, t = z - YARD_O[1] + 127, d = Math.max(Math.abs(s) - 14, Math.abs(t) - 38); return -3.4 * (1 - smooth(0, 2.4, d)); });
+
+/** 76 号街：公园东门对面到变种人营地，路从中间穿过 */
+export const ST76_O: P = [1950, 0];
+const st76 = site('jie76', [[1470, -230], [2430, -360], [2440, 200], [1470, 170]], (x, z) => (.3 + .4 * smooth(-.1, .6, noise2(x / 55, z / 55, 77))) * smooth(50, 72, Math.hypot(x - 2296, z + 110)) * smooth(18, 32, Math.abs(z)));
+
+/** 超威电池厂：厂区加外面半个镇子 */
+export const BATT_O: P = [13000, -14000];
+const battery = site('dianchichang', [[12700, -14210], [13060, -14290], [13330, -14180], [13350, -13900], [13210, -13720], [12860, -13700], [12680, -13880]], (x, z) => .14 + .4 * smooth(.05, .6, noise2(x / 60, z / 60, 78)) * (Math.abs(x - 13010) < 130 && Math.abs(z + 14040) < 110 ? .4 : 1));
+
+/** 中洲航天生态实验基地：坡上的园区、下坡的路、坡底的小镇 */
+export const LAB_O: P = [5100, -15300];
+const lab = site('zhongzhou', [[4870, -15490], [5270, -15500], [5330, -15410], [5325, -15190], [5240, -15120], [5130, -14960], [5010, -14700], [4985, -14440], [4540, -14430], [4535, -14790], [4760, -14900], [4900, -15100], [4860, -15230]], (x, z) => { const s = x - LAB_O[0], t = z - LAB_O[1], inC = Math.max(Math.abs(s) - 196, Math.abs(t + 8) - 150), inT = Math.max(Math.abs(s + 350) - 200, Math.abs(t - 688) - 158); return Math.max(.16, smooth(2, 14, Math.min(inC, inT + 14))) * (.75 + .25 * noise2(x / 45, z / 45, 84)); });
+
+/** 霜矛部落早期的村子：基地东门外 */
+export const TRIBE0_O: P = [268, 5];
+const tribe0 = site('shuangmao0', [[200, -78], [338, -78], [338, 86], [200, 86]], () => .05);
+/** 霜矛牧场和后来的村镇：曙光城南，砖厂北边 */
+export const TRIBE_O: P = [-350, -1450];
+const tribe = site('shuangmao', [[-790, -1180], [-560, -1070], [-330, -930], [-60, -1000], [90, -1150], [185, -1650], [190, -1900], [-300, -1960], [-760, -1900], [-880, -1560]], (x, z) => .04 + .14 * smooth(.2, .7, noise2(x / 50, z / 50, 85)));
+
+/** 榆木区：埋在林子里的老城区，地势比四周高出一截 */
+export const YUMU_O: P = [-7600, -17600];
+const yumu = site('yumu', [[-7930, -17660], [-7850, -17820], [-7600, -17880], [-7360, -17830], [-7250, -17640], [-7270, -17470], [-7400, -17350], [-7640, -17320], [-7860, -17400]], (x, z) => .4 + .3 * noise2(x / 40, z / 40, 86), (x, z) => 15 * (1 - smooth(.15, 1, el(x, z, -7600, -17600, 330, 270))) + 2.2 * noise2(x / 60, z / 60, 87));
+/** 军团的火炮阵地 */
+export const PAO_O: P = [-6600, -18600];
+const pao = site('yumu_pao', [[-6760, -18660], [-6640, -18750], [-6470, -18720], [-6430, -18600], [-6500, -18480], [-6700, -18460]], (x, z) => { const s = x - PAO_O[0], t = z - PAO_O[1], c = Math.cos(.35), d = Math.sin(.35), u = c * s - d * t, v = d * s + c * t; return .75 * smooth(0, 14, Math.max(Math.abs(u) - 114, Math.abs(v) - 66)) + .04; });
+/** 林场和铁路岔线 */
+export const LIN_O: P = [-2050, -17700];
+const lin = site('yumu_lin', [[-2200, -17850], [-1860, -17850], [-1720, -17800], [-1560, -17720], [-1560, -17560], [-1880, -17550], [-2200, -17560]], (x, z) => { const s = x - LIN_O[0], t = z - LIN_O[1], a = Math.max(Math.abs(s + 40) - 50, Math.abs(t + 40) - 42), b = Math.max(Math.abs(s - 60) - 56, Math.abs(t - 32) - 46), road = Math.abs(t - 14 - Math.max(0, s + 20) * .1) - 7, rl = Math.abs((s - 418) * .934 - (t - 24) * .358) - 26; return .85 * smooth(0, 10, Math.min(a, b, road, rl)); });
+
+export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin];
+export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
+/** 到场地边缘的距离（里面为正），挖填在边上收口 */
+export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);

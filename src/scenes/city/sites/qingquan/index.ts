@@ -1,0 +1,27 @@
+// 清泉市。规划在 ../../plan.ts，地形在 ../../terrain.ts，手工场地在 ../../places.ts（以后搬进本目录）。
+import { clamp, noise2, smooth } from '../../../../shared/noise.ts';
+import { heightAt, hiveAt } from './height.ts';
+import { places } from '../../places.ts';
+import { CENTER, LINES, RAIL, REGION, REGION_BOUNDS, SITE, beltAt, dense, farmed, placeAt, wildness, zoneAt } from '../../plan.ts';
+import type { P } from '../../poly.ts';
+import { RoadCls, cutBy, type Site, type SiteDef } from '../../site.ts';
+import { craterR, creekD, extra, ground, lakeD, plain, regionW, riverD } from '../../terrain.ts';
+import { carpet, crater, water } from './paint.ts';
+
+const away = (x: number, z: number) => Math.hypot(x - CENTER[0], z - CENTER[1]);
+const site: Site = {
+  center: CENTER, weight: regionW, ground, plain, lake: lakeD, river: riverD, creek: creekD,
+  region: REGION, lines: LINES, rail: RAIL,
+  split() { // 先沿南北主轴切开，再按环线从外到内切，最后是其余干道
+    const by = (id: string) => LINES.find(l => l.id === id)!, axis: P[] = [...by('north').pts.slice().reverse(), ...by('changling').pts.slice().reverse(), [60, 18000], ...by('south').pts];
+    let ps = cutBy([{ p: REGION, e: REGION.map(() => 0) }], { id: 'axis', pts: axis, hw: 24, cls: RoadCls.Exp, raw: true }); for (const id of ['ring5', 'ring4', 'ring3', 'ring2', 'ring1', 'ring0']) ps = cutBy(ps, by(id));
+    for (const l of LINES) if (!l.closed && !['north', 'changling', 'south', 'parkroad'].includes(l.id)) ps = cutBy(ps, l); return ps;
+  },
+  cutLine: (l, x, z) => l.cls === RoadCls.Art && away(x, z) < 1750, keepOut: (x, z, m) => away(x, z) < craterR(Math.atan2(z - CENTER[1], x - CENTER[0])) + m,
+  zone: zoneAt, dense, wild: wildness, belt: beltAt, height: heightAt, hive: hiveAt,
+  // 北郊几乎未受战略武器直接打击（31），越往市中心毁得越重
+  ruin(x, z, wild) { const d = away(x, z); return clamp(.3 + wild * .3 + (1 - smooth(3500, 12000, d)) * .3 + noise2(x / 700, z / 700, 91) * .22 + hiveAt(x, z) * .2 - (d > 16000 ? .1 : 0), .1, 1); },
+  farm: (x, z, ch) => z < -1500 && x < 0 && ch < 200 ? 'none' : farmed(x, z) ? 'crop' : 'idle',
+  places, place: placeAt, under: crater, water, over: carpet,
+};
+export const qingquan: SiteDef = { id: 'qingquan', siteKey: SITE, bounds: REGION_BOUNDS, top: 1700, changesAt: [...new Set([200, 213, 242, 286, 415, 640, 660, ...places.flatMap(p => p.changesAt)])].sort((a, b) => a - b), patches: extra, open: () => site };
