@@ -3,7 +3,7 @@ import { Surf, type Ground, type GroundOverlay, type TerrainPatch } from '../../
 import line from '../../../world/rift.json';
 import { site } from '../../shared/geo.ts';
 import { MAT } from '../../shared/style.ts';
-import { G, clamp, gnoise3, mix, smooth } from '../../shared/noise.ts';
+import { G, clamp, gnoise3, mix, rng, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import * as P from './plan.ts';
 
@@ -36,7 +36,11 @@ const strata: TerrainPatch = {
 /** 从高空看，几百公里长的谷壁是一条深褐色的带子：越靠近谷底越深。拉近后淡掉，换成真的岩层 */
 export const gorge: GroundOverlay = { id: 'rift:gorge', siteKey: P.SITE, bounds: box!, order: 28, draw(c, v) {
   const k = 1 - smooth(.012, .035, v.pxPerM); if (k <= 0) return; c.save(); c.lineJoin = c.lineCap = 'round'; const m = 9000, q = pts!, path = () => { let on = false; c.beginPath(); for (let i = 0; i + 1 < q.length; i++) { const [a, b] = q[i], [d, e] = q[i + 1]; if (Math.max(a, d) < v.minX - m || Math.min(a, d) > v.maxX + m || Math.max(b, e) < v.minZ - m || Math.min(b, e) > v.maxZ + m) { on = false; continue; } if (!on) c.moveTo(a, b); c.lineTo(d, e); on = true; } };
-  for (const [w, col, al] of [[11000, MAT.soil, .05], [8600, MAT.soil, .06], [6600, MAT.rust, .05], [5000, MAT.soil, .09], [3600, MAT.graphite, .08], [2400, MAT.graphite, .10]] as const) { path(); c.lineWidth = w; c.strokeStyle = col; c.globalAlpha = al * k; c.stroke(); } c.restore(); } };
+  for (const [w, col, al] of [[11000, MAT.soil, .06], [8600, MAT.soil, .08], [6600, MAT.rust, .08], [5000, MAT.soil, .12], [3600, MAT.graphite, .13], [2400, MAT.graphite, .15]] as const) { path(); c.lineWidth = w; c.strokeStyle = col; c.globalAlpha = al * k; c.stroke(); }
+  for (const g of gullies ??= ravines()) { const [x, z] = g.p[0]; if (x < v.minX - 12000 || x > v.maxX + 12000 || z < v.minZ - 12000 || z > v.maxZ + 12000) continue; c.strokeStyle = MAT.soil; for (let i = 0; i + 1 < g.p.length; i++) { c.globalAlpha = .22 * k * (1 - i / g.p.length); c.lineWidth = g.w * (1 - .8 * i / g.p.length); c.beginPath(); c.moveTo(...g.p[i]); c.lineTo(...g.p[i + 1]); c.stroke(); } } c.restore(); } };
+/** 谷壁两侧的支沟：从谷边往塬上爬，越远越细，隔一两公里一条，只在高空那一级画 */
+let gullies: { w: number; p: [number, number][] }[] | undefined;
+function ravines() { const r = rng('支沟'), q = pts!, o: { w: number; p: [number, number][] }[] = []; for (let i = 0; i + 1 < q.length; i++) { const [a, b] = q[i], [d, e] = q[i + 1], L = Math.hypot(d - a, e - b) || 1, u = (d - a) / L, v = (e - b) / L; for (let s = r() * 1500; s < L; s += 900 + r() * 1700) for (const f of [1, -1]) { if (r() < .25) continue; let x = a + u * s - v * f * 900, z = b + v * s + u * f * 900, h = Math.atan2(u * f, -v * f) + (r() - .5) * .9; const w = 260 + r() * 420, n = 5 + Math.floor(r() * 7), p: [number, number][] = [[x, z]]; for (let j = 0; j < n; j++) { h += (r() - .5) * .8; x += Math.cos(h) * 620; z += Math.sin(h) * 620; p.push([x, z]); } o.push({ w, p }); } } return o; }
 
 // ───────── 支谷、岩柱、门前台地、深渊 ─────────
 const core: TerrainPatch = {

@@ -10,7 +10,7 @@ export const lampPoints = (cut = true) => new THREE.ShaderMaterial({ uniforms: {
   vertexShader: /* glsl */`
 #include <common>
 attribute float aI;uniform float uPx;varying float vI,vD;varying highp vec3 eRel;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(-mv.z,1.),p=uPx*D,s=clamp(mix(.62,1.5,smoothstep(120.,900.,D))/p,2.2,22.);vD=step(0.,aI);vI=min(abs(aI)*.55/(p*p*s*s*.2)*(1.+44.*smoothstep(14000.,55000.,D)/* 从高空看：几万盏灯汇成一片，按长曝光补亮 */),5.);mv.z+=min(D*.012,40.);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=s;gl_Position=projectionMatrix*mv;}`,
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(-mv.z,1.),p=uPx*D,s=clamp(mix(.62,1.5,smoothstep(120.,900.,D))/p,2.2,22.);vD=step(0.,aI);vI=min(abs(aI)*.55/(p*p*s*s*.2)*(1.+9.*smoothstep(14000.,55000.,D)/* 从高空看：几万盏灯汇成一片，按长曝光补亮 */),5.);mv.z+=min(D*.012,40.);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=s;gl_Position=projectionMatrix*mv;}`,
   fragmentShader: /* glsl */`
 uniform vec3 uTint;uniform float uK;varying float vI,vD;varying highp vec3 eRel;
 ${COMMON}
