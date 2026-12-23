@@ -71,6 +71,6 @@ export const LINES: Line[] = [
 /** 战前的几个村子，空了两百年（推测） */
 export const VILLAGES: [number, number, number][] = [[-4700, -2300, 330], [-1300, 3700, 380], [2300, 1700, 300], [6300, 3300, 300], [-5600, 1700, 260], [-300, -2500, 260]];
 export const villageAt = (x: number, z: number) => { let k = 0; for (const [a, b, R] of VILLAGES) k = Math.max(k, 1 - smooth(R * .55, R, Math.hypot(x - a, z - b) + 60 * wn(x, z, 170, 24))); return k; };
-export const zoneAt = (x: number, z: number, place?: string): Z => place ? Z.Place : villageAt(x, z) > .35 ? Z.Village : Z.Wild;
+export const zoneAt = (x: number, z: number, place?: string): Z => place ? Z.Place : Z.Wild;
 /** 沙化的程度：中间最重，边上长回草 */
 export const bareAt = (x: number, z: number) => clamp(1 - smooth(-1500, 500, landAt(x, z) + 420 * wn(x, z, 1300, 25)) + .18 * noise2(x / 340, z / 340, 26));

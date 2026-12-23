@@ -10,12 +10,12 @@ import { RoadCls } from '../../site.ts';
 import { hanzi } from '../../hanzi.ts';
 import type { Layer } from '../../styles.ts';
 import { W, front } from '../ruigu/lib.ts';
-import { CLOTH, LAMP, MC, MUD, Site, T, awning, banner, beast, crowd, jig, mast, merc, mix, mudHouse, mudWall, mx, people, rng, roped, shoe, type Mesh, type P, type Pen, type RGB, type Ware } from './lib.ts';
+import { CLOTH, LAMP, MC, MUD, Site, T, YARD, TRACK, awning, banner, beast, crowd, jig, mast, merc, mix, mudHouse, mudWall, mx, people, rng, roped, shoe, type Mesh, type P, type Pen, type RGB, type Ware } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { bales, heap } from './scrap.ts';
 import { RAG, barrack, fringe, insideOf, manor, strew, taken } from './works.ts';
 
-const { alloy, canvas, ceramic, concrete, graphite, hazard, olive, rust, sand, soil, straw, vaultBlue } = MC, EARTH = mx(mx(T.dirt, sand, .35), canvas, .12), WORN = mx(T.dirt, sand, .15), COPPER: RGB = mx(mx(rust, hazard, .35), sand, .18, 1.15), CHALK = mx(ceramic, sand, .3);
+const { alloy, canvas, ceramic, concrete, graphite, hazard, olive, rust, sand, soil, straw, vaultBlue } = MC, EARTH = YARD, WORN = mx(YARD, TRACK, .5), COPPER: RGB = mx(mx(rust, hazard, .35), sand, .18, 1.15), CHALK = mx(ceramic, sand, .3);
 const bulb = (m: Mesh, s: number, y: number, t: number, lit = .35) => { m.mat('lamp', 'concrete', LAMP, { lit }); m.box(s, y, t, .07, y + .13, .07, { bottom: true }); };
 /** 招牌：木板底、刷白的字。写在朝 −t 的一面，正中在 s */
 function sign(p: Pen, txt: string, s: number, y: number, t: number, h: number, step = 1.36, c: RGB = T.dark, c2: RGB = CHALK) { const m = p.f(), n = txt.length, w = (n - 1) * h * step / 2 + h * .85; m.mat('plain', 'bark', c, { seed: n, wear: .5 }); m.box(s, y - h * .22, t, w, y + h * 1.22, .06, { bottom: true }); m.mat('plain', 'plaster', c2, { wear: .4 }); if (p.lod > 0) hanzi(m, txt, s + (n - 1) * h * step / 2 + h / 2, y, t - .1, h, { step: h * step, back: true, flat: p.lod < 3 }); }

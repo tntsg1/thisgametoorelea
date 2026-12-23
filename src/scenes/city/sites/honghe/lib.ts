@@ -3,16 +3,20 @@ import { mix, noise2, rng } from '../../../../shared/noise.ts';
 import type { RGB } from '../../city.ts';
 import { folk } from '../../folk.ts';
 import type { Mesh } from '../../mesh.ts';
+import { M } from '../../city.ts';
 import { Occ, Pen, Site, T, bagAt, crate, face, jig, log, oil, walk, type Era } from '../../north/kit.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
 export { MC, Occ, Pen, Site, T, jig, mix, mx, noise2, rng, walk, face, type Era, type Mesh, type P, type RGB };
+/** 登记一间手工屋子的占地：杂物和草不会长进屋里；本身不画。a、b 是半长半宽 */
+export const hold = (S: Site, s: number, t: number, a: number, b: number, h: number, da = 0) => S.bld(s, t, a, b, h, M.Custom, 'plain', 'plaster', T.conc, { lit: 0 }, da);
 export { people } from '../ruigu/lib.ts';
 
 const { alloy, asphalt, canvas, ceramic, concrete, graphite, olive, rust, sand, soil, straw, vaultBlue } = MC;
 /** 泥墙的颜色：同一条街上深浅、红黄都不一样 */
 export const MUD: RGB[] = [mx(sand, soil, .22, 1.02), mx(sand, canvas, .5, 1.05), mx(mx(sand, rust, .22), canvas, .2, 1), mx(sand, concrete, .45, 1.04), mx(canvas, soil, .3, 1.02), mx(mx(sand, rust, .34), soil, .2, .98), mx(sand, ceramic, .22, 1)];
 export const CLOTH: RGB[] = [mx(rust, canvas, .35, 1.05), mx(vaultBlue, canvas, .5), mx(canvas, ceramic, .35), mx(olive, canvas, .55, 1.05), mx(sand, ceramic, .4), mx(mx(rust, ceramic, .15), graphite, .12), mx(straw, canvas, .3, 1.05), mx(graphite, canvas, .4)];
+/** 院子里踩实的土、压出来的路面：和周围的沙土一个色系，深一点 */ export const YARD: RGB = mx(sand, soil, .3, .9), TRACK: RGB = mx(sand, soil, .5, .78);
 /** 夜里屋里的油灯和低瓦数灯泡 */ export const LAMP: RGB = [1, .74, .42];
 
 // ───────── 夯土围墙 ─────────

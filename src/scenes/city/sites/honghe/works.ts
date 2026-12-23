@@ -5,7 +5,7 @@ import { barrow, crate, digger, digits, drum, face, flag, junk, laundry, log, oi
 import type { Layer } from '../../styles.ts';
 import { W, front, toLine, truss } from '../ruigu/lib.ts';
 import { mesh } from '../xizhou/lib.ts';
-import { LAMP, MC, MUD, Occ, Pen, Site, T, crowd, jig, merc, mix, mudHouse, mudWall, mx, noise2, rng, type P } from './lib.ts';
+import { LAMP, MC, MUD, Occ, Pen, Site, T, TRACK, crowd, jig, merc, mix, mudHouse, mudWall, mx, noise2, rng, type P } from './lib.ts';
 import { bales, heap, piece, pickKind, type Kind } from './scrap.ts';
 
 const { alloy, asphalt, canvas, ceramic, concrete, graphite, rust, sand, soil } = MC;
@@ -56,7 +56,7 @@ export function barrack(p: Pen, A: number, seed: number, lit: number, old = fals
 }
 /** 铁丝网围起来的营地：几排工棚、一口水槽、一座岗楼、门口的看守房。a、b 半长半深；门朝 −t */
 export function camp(S: Site, s: number, t: number, da: number, a: number, b: number, seed: number, o: { heads: number; live: boolean; lit?: number }) {
-  const Q = new Site(S.e, S.w(s, t), S.a + da), r = rng(seed), gate = -a * .4, w = ([[gate - 3, -b], [-a, -b], [-a, b], [a, b], [a, -b], [gate + 3, -b]] as P[]), rows = Math.max(1, Math.floor((b * 2 - 14) / 11)); Q.area([[-a, -b], [a, -b], [a, b], [-a, b]], mx(T.mud, T.dirt, .4), .8); for (let i = 0; i < 12; i++) Q.spot((r() * 2 - 1) * a * .85, (r() * 2 - 1) * b * .85, 2 + r() * 5, jig(T.mud, .7 + r() * .3), .5, .5, i);
+  const Q = new Site(S.e, S.w(s, t), S.a + da), r = rng(seed), gate = -a * .4, w = ([[gate - 3, -b], [-a, -b], [-a, b], [a, b], [a, -b], [gate + 3, -b]] as P[]), rows = Math.max(1, Math.floor((b * 2 - 14) / 11)); Q.area([[-a, -b], [a, -b], [a, b], [-a, b]], mx(TRACK, T.mud, .4), .7); for (let i = 0; i < 12; i++) Q.spot((r() * 2 - 1) * a * .85, (r() * 2 - 1) * b * .85, 2 + r() * 5, jig(T.mud, .7 + r() * .3), .5, .5, i);
   if (o.live) { mesh(S.e, w.map(v => Q.w(v[0], v[1])), 3, { razor: true, c: mx(concrete, soil, .3) }); }
   for (let k = 0; k < rows; k++) { const cnt = a > 34 ? 2 : 1; for (let i = 0; i < cnt; i++) { const L = (a - 7) / cnt - 1.5, x = (i - (cnt - 1) / 2) * (a - 4) * 1.02 + (r() - .5) * 2, y = -b + 15 + k * 11 + (r() - .5); Q.put(x, y, (r() - .5) * .05, L, 0, p => barrack(p, L - r() * 1.5 * 0, seed * 10 + k * 3 + i, o.live ? o.lit ?? .6 : 0, !o.live)); } }
   Q.put(gate, -b + 5, 0, 2.4, 1, p => { const m = p.f(); m.mat('plain', 'concrete_worn', T.conc, { wear: .9 }); m.box(6, 0, 0, 3, .7, .5); m.mat('curtain', 'concrete', mx(MC.vaultBlue, graphite, .6)); m.box(6, .62, 0, 2.8, .64, .36); }); Q.put(gate - 6.5, -b - 5, 0, 4, 0, p => mudHouse(p, { w: 3.2, d: 2.4, seed, lit: o.live ? .8 : 0 })); if (!o.live) return; Q.put(a - 3, -b + 3, Math.PI * .75, 5, 0, p => tower(p, { h: 6.4, lit: true, seed })); if (a > 30) Q.put(-a + 3, b - 3, -Math.PI * .25, 5, 0, p => tower(p, { h: 6.9, lit: true, seed: seed + 1 }));
@@ -77,7 +77,7 @@ export function strew(S: Site, [s0, t0, s1, t1]: [number, number, number, number
   const r = rng(seed * 131 + 7), Q = new Occ(); for (const l of lines) Q.line(l, 5.5); for (const k of keep) Q.add(...k); for (let i = 0, c = 0; i < n * 9 && c < n; i++) {
     const s = mix(s0, s1, r()), t = mix(t0, t1, r()), v = r(), a = r() * 6.283, k = seed * 100 + i; if (o.ok && !o.ok(s, t)) continue; if (noise2(s / 46 + seed, t / 46, 91) < -.12 + r() * .1) continue; const R = v < .34 ? 2.2 + r() * 3.6 : v < .5 ? 5 : v < .62 ? 2.4 : v < .72 ? 3 : v < .72 + (o.shed ?? .1) ? 6 : 3; if (!Q.take(s, t, R + 1)) continue; c++;
     if (v < .34) S.put(s, t, a, R + 1, 0, p => heap(p, R, R * (.3 + (k % 5) * .05), k, { kinds: SORT[k % 6], n: Math.round(R * 4) })); else if (v < .43) S.put(s, t, a, 6, 1, p => haul(p, k, false, true)); else if (v < .5) S.put(s, t, a, 6, 1, p => digger(p, { dead: k % 2 === 0, slew: r() * 0 + (k % 7) * .4, seed: k })); else if (v < .56) S.put(s, t, a, 3, 2, p => { const m = p.f(); for (let j = 0; j < 4 + k % 6; j++) oil(m, (j % 4) * .72 - 1, Math.floor(j / 4) * .75, [T.blue, T.rust, T.olive, T.red][(j + k) % 4], j); }); else if (v < .62) S.put(s, t, a, 3, 2, p => woodpile(p, 3.4, 1.2, k)); else if (v < .72) S.put(s, t, a, 4, 1, p => bales(p, 3, 2, 1.4 + (k % 3) * .8, k)); else if (v < .72 + (o.shed ?? .1)) S.put(s, t, a, 7, 0, p => barrack(p, 3.4 + k % 3, k, .3)); else if (v < .9) S.put(s, t, a, 3.5, 2, p => junk(p, 2.8, k)); else S.put(s, t, a, 3, 2, p => { barrow(p, k); drum(p.at(1.8, .8, 1), .55, k); });
-    S.spot(s, t, R + 1.5, jig(mx(T.mud, rust, .15), .8 + r() * .3), .26, .5, i);
+    S.spot(s, t, R + 1.5, jig(mx(TRACK, rust, .15), .7 + r() * .3), .32, .5, i);
   }
 }
 /** 场地里已经放下的东西各占多大一圈，换成 S 的坐标 */
@@ -87,7 +87,7 @@ export const insideOf = (R: P[], s: number, t: number) => { let c = false; for (
 export function fringe(S: Site, R: P[], [A, B]: [number, number], n: number, seed: number, lines: P[][], lit = .5) {
   const r = rng(seed * 71 + 5), Q = new Occ(), loop = [...R, R[0]]; for (const l of lines) Q.line(l, 5); for (const k of taken(S)) Q.add(...k); for (let i = 0, c = 0; i < n * 14 && c < n; i++) {
     const s = (r() * 2 - 1) * (A - 7), t = (r() * 2 - 1) * (B - 7), d = toLine(loop, s, t), dl = Math.min(99, ...lines.map(l => toLine(l, s, t))); if (d < 5.5 || insideOf(R, s, t) || noise2(s / 38 + seed, t / 38, 92) + .5 * Math.exp(-dl / 30) < .02 + r() * .3) continue; const v = r(), k = seed * 100 + i, w = 2.6 + r() * 2, a = Math.round(noise2(s / 50, t / 50, 93) * 4) * .3 + Math.floor(r() * 4) * 1.571 + r() * .2;
-    if (v < .62) { if (!Q.take(s, t, w + 1.2)) continue; S.put(s, t, a, w + 2, 0, p => mudHouse(p, { w, d: 2.2 + (k % 5) * .25, seed: k, lit: k % 3 ? lit : 0, c: MUD[k % 7], fl: k % 9 === 0 ? 2 : 1, shop: k % 7 === 0 })); } else if (v < .78) { if (!Q.take(s, t, 5)) continue; S.put(s, t, a, 5, 0, p => barrack(p, 3 + k % 3 * .6, k, lit)); } else if (v < .9) { if (!Q.take(s, t, 3)) continue; S.put(s, t, a, 3, 1, p => tent(p, { w: 2.2, d: 1.7, wallH: .9, h: 2.1, c: jig([T.khaki, T.bag, T.tarp][k % 3], .9), seed: k, lit: k % 2 ? lit : 0 })); } else { if (!Q.take(s, t, 3)) continue; S.put(s, t, a, 3, 2, p => { if (k % 2) laundry(p, 4.6, k); else junk(p, 2, k); }); } c++; S.spot(s, t, w + 2, jig(mx(T.dirt, sand, .3), .85 + r() * .25), .3, .5, i);
+    if (v < .62) { if (!Q.take(s, t, w + 1.2)) continue; S.put(s, t, a, w + 2, 0, p => mudHouse(p, { w, d: 2.2 + (k % 5) * .25, seed: k, lit: k % 3 ? lit : 0, c: MUD[k % 7], fl: k % 9 === 0 ? 2 : 1, shop: k % 7 === 0 })); } else if (v < .78) { if (!Q.take(s, t, 5)) continue; S.put(s, t, a, 5, 0, p => barrack(p, 3 + k % 3 * .6, k, lit)); } else if (v < .9) { if (!Q.take(s, t, 3)) continue; S.put(s, t, a, 3, 1, p => tent(p, { w: 2.2, d: 1.7, wallH: .9, h: 2.1, c: jig([T.khaki, T.bag, T.tarp][k % 3], .9), seed: k, lit: k % 2 ? lit : 0 })); } else { if (!Q.take(s, t, 3)) continue; S.put(s, t, a, 3, 2, p => { if (k % 2) laundry(p, 4.6, k); else junk(p, 2, k); }); } c++; S.spot(s, t, w + 2, jig(TRACK, .9 + r() * .25), .3, .5, i);
   }
 }
 export { crate, flag, mudWall, noise2, oil };
