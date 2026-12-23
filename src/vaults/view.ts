@@ -13,9 +13,10 @@ import { S117 } from './s117.ts';
 import { S101 } from './s101.ts';
 import { alive, around, lits, type Level, type Spec } from './spec.ts';
 import { S404 } from './s404.ts';
+import { S401 } from './s401.ts';
 import { S79 } from './s79.ts';
 import { SMALL } from './kit.ts';
-export const SPECS: Spec[] = [S404, S101, S100, S117, S79];
+export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401];
 
 /** off 地面；all 阶梯剖面；数字是单层俯视 */
 export type Mode = 'off' | 'all' | number;
