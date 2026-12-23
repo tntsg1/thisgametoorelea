@@ -1,4 +1,5 @@
 // 样板区地形：把任何底图改成平原、湖泊、河道和核弹坑，边缘平滑接回周围。Worker 建地块、主线程查高度、区块生成器摆建筑都用这里的 ground()。
+import { NMETRO, PODAO, cutDepth, rampCut } from './home/cut_n.ts';
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
 import { Path, bbox, distLine, inside, sdPoly } from './poly.ts';
@@ -95,6 +96,10 @@ export const extra: TerrainPatch[] = [
     if (d < 0) { g.h = lv - .5 - Math.min(5, -d / 9); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else { const top = lv + .4 + d * (.3 + .22 * wn(x, z, 900, 27)) + d * d * .0006; if (g.h > top) g.h = mix(top, g.h, smooth(260, 700, d)); else if (d < 40) g.h = Math.max(g.h, lv + .3); if (d < 7) { g.surf = S.Gravel; g.surfW = .6; g.veg *= .3; } }
     g.water = d < 6 ? lv : g.water;
   } },
+  // 巨石城外地铁站的明挖口
+  { id: 'scenes:nmetro', siteKey: SITE, bounds: [NMETRO[0] - 52, NMETRO[1] - 52, NMETRO[0] + 52, NMETRO[1] + 52], order: 31, changesAt: [547, 1010], apply(x, z, ch, g) { const d = ch >= 547 && ch < 1010 ? cutDepth(x, z) : 0; if (d > 0) { g.h -= d; g.veg = 0; } } },
+  // 曙光城南的隧道坡道
+  { id: 'scenes:podao', siteKey: SITE, bounds: [PODAO[0] - 10, PODAO[1] - 106, PODAO[0] + 10, PODAO[1] + 118], order: 31, changesAt: [550], apply(x, z, ch, g) { const d = ch >= 550 ? rampCut(x, z) : 0; if (d > 0) { g.h -= d; g.veg = 0; } } },
   // 母巢的“井”：第 635 章孢子从这里喷出；第 639 章大嘴缩回地下，留下深坑
   { id: 'scenes:pit', siteKey: SITE, bounds: [PIT.x - 160, PIT.z - 160, PIT.x + 160, PIT.z + 160], order: 30, changesAt: [639], apply(x, z, ch, g) {
     const d = Math.hypot(x - PIT.x, z - PIT.z) + noise2(x / 14, z / 14, 44) * 5, R = ch >= 639 ? 44 : 13, D = ch >= 639 ? 170 : 46; if (d < R * 2.4) { g.h += R * .1 * smooth(R * 2.4, R, d) - D * (1 - smooth(R * .55, R, d)); g.surf = d < R ? S.Rock : S.Sand; g.surfW = 1; g.veg = 0; }

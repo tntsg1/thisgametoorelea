@@ -6,6 +6,7 @@
 import os, sys, struct
 import numpy as np
 from PIL import Image, ImageFilter
+from color_seam import seam
 Image.MAX_IMAGE_PIXELS = None
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); K = 240; LON0, LAT1, W, H = 103.2, 45.7, 2760, 3984
 src = Image.open(os.path.join(sys.argv[1], 'bmng_july_500m_E75-130_N16-54.jpg')).convert('RGB'); x0, y0 = round((LON0 - 75) * K), round((54 - LAT1) * K); im = src.crop((x0, y0, x0 + W, y0 + H))
@@ -35,4 +36,5 @@ f = sm(-1.5, 1.5, f + .25 + 1.1 * np.exp(-riv / 520) + 1.0 * hill - .75 * east);
 open_ = lush * (1 - d) + dry * d; wood = np.array([33, 50, 17], np.float32) * (1 - d * .3) + np.array([50, 58, 26], np.float32) * d * .3; c = open_ * (1 - f[..., None]) + wood * f[..., None]
 tone = blur(a, 26); c = c * (.65 + .35 * tone / np.maximum(1, blur(c, 26))) * (1 + (tex - 1) * .85)
 q = pw[..., None] ** .8; res = a * (1 - q) + c * q; im.paste(Image.fromarray(np.clip(res + .5, 0, 255).astype(np.uint8)), box)
+im = seam(im)
 out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'assets', 'earth', 'color_pv.webp'); im.save(out, quality=86, method=6); print(out, os.path.getsize(out))

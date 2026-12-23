@@ -40,10 +40,17 @@ export function roller(m: Mesh, s: number, t: number, w: number, h: number, seed
 export function sign(p: Pen, txt: string, o: { s?: number; y: number; t: number; h: number; c?: RGB; ink?: RGB; lit?: number; step?: number; board?: boolean; post?: boolean; down?: boolean; pad?: number }) {
   const m = p.f(), n = [...txt].length, { s = 0, y, t, h, c = T.dark, ink = T.white, lit = 0, board = true, down } = o, k = h * .68, st = o.step ?? k * 1.24, w = down ? h / 2 : (n * st) / 2 + (o.pad ?? .3), H = down ? n * st + h * .3 : h;
   if (board) { m.mat('plain', 'plaster', c, { seed: n, wear: .5 }); m.box(s, y, t, w, y + H, .1, { bottom: true }); if (p.lod > 1) { m.mat('metal', 'rust', jig(ink, .6), { wear: .6 }); for (const e of [-1, 1]) { m.box(s + e * w, y - .05, t + .04, .06, y + H + .05, .12, { bottom: true }); m.box(s, y + (e > 0 ? H : -.05), t + .04, w, y + (e > 0 ? H + .06 : .01), .12, { bottom: true }); } } }
-  if (p.lod < 1) return; m.mat(lit ? 'lamp' : 'plain', lit ? 'concrete' : 'plaster', ink, { lit, wear: .4 }); hanzi(m, txt, down ? s - k / 2 : s - (n - 1) * st / 2 - k / 2, down ? y + H - k - h * .16 : y + (h - k) / 2, t + .16, k, { step: st, w: k * .11, d: k * .06, down, flat: p.lod < 3 });
+  if (p.lod < 1) return; m.mat(lit ? 'sign' : 'plain', lit ? 'concrete' : 'plaster', ink, { lit, wear: .4 }); hanzi(m, txt, down ? s - k / 2 : s - (n - 1) * st / 2 - k / 2, down ? y + H - k - h * .16 : y + (h - k) / 2, t + .16, k, { step: st, w: lit ? Math.min(k * .11, .15) : k * .11, d: k * .06, down, flat: p.lod < 3 });
 }
+const UV0 = [[0, 0], [0, 0], [0, 0], [0, 0]];
+/** 带颜色的发光面，朝 +t：白天看得出颜色，夜里按自己的颜色发光（lamp 样式一律是白的）。贴图坐标归零，免得招牌样式画出字纹 */
+export const plate = (m: Mesh, s0: number, y0: number, s1: number, y1: number, t: number, c: RGB, lit: number) => { m.mat('sign', 'concrete', c, { lit }); m.quad([[s0, y0, t], [s1, y0, t], [s1, y1, t], [s0, y1, t]], [0, 0, 1], UV0); };
+/** 烧红的铁：外面一层红的，里面藏一条灯，夜里照得亮周围 */
+export const hot = (m: Mesh, s: number, y: number, t: number, a: number, h: number, b: number, lit = 1) => { m.mat('lamp', 'concrete', HOT, { lit }); m.box(s, y, t, a - .03, h - .03, b - .03); m.mat('sign', 'concrete', HOT, { lit }); m.quad([[s - a, h, t - b], [s + a, h, t - b], [s + a, h, t + b], [s - a, h, t + b]], [0, 1, 0], UV0); for (const e of [-1, 1]) { m.quad([[s - a, y, t + e * b], [s + a, y, t + e * b], [s + a, h, t + e * b], [s - a, h, t + e * b]], [0, 0, e], UV0); m.quad([[s + e * a, y, t - b], [s + e * a, y, t + b], [s + e * a, h, t + b], [s + e * a, h, t - b]], [e, 0, 0], UV0); } };
+/** 铁水面：一个朝上的圆 */
+export const pool = (m: Mesh, s: number, y: number, t: number, R: number, n = 12) => { m.mat('lamp', 'concrete', HOT, { lit: 1 }); m.box(s, y - .1, t, R * .5, y - .02, R * .5); m.mat('sign', 'concrete', HOT, { lit: 1 }); const q = (i: number) => [s + Math.cos(i / n * 6.283) * R, y, t + Math.sin(i / n * 6.283) * R]; for (let i = 0; i < n; i += 2) m.quad([[s, y, t], q(i), q(i + 1), q(i + 2)], [0, 1, 0], UV0); };
 /** 霓虹管：一条折线，点是 [s, y] */
-export const neon = (m: Mesh, pts: P[], t: number, c: RGB, w = .09, lit = .8) => { m.mat('lamp', 'concrete', c, { lit }); for (let i = 0; i < pts.length - 1; i++) m.bar([pts[i][0], pts[i][1], t], [pts[i + 1][0], pts[i + 1][1], t], w); };
+export const neon = (m: Mesh, pts: P[], t: number, c: RGB, w = .09, lit = .8) => { m.mat('sign', 'concrete', c, { lit }); for (let i = 0; i < pts.length - 1; i++) m.bar([pts[i][0], pts[i][1], t], [pts[i + 1][0], pts[i + 1][1], t], Math.min(w, .15)); };
 export interface Front { w: number; h?: number; c?: RGB; lit?: number; awn?: RGB; seed?: number; door?: number; glass?: RGB; step?: number; blank?: boolean }
 /** 临街一层：橱窗、门、雨篷、台阶。贴在 t = 0 的墙面上 */
 export function front(p: Pen, o: Front) {

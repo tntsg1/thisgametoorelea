@@ -7,12 +7,17 @@
 | 检查 | 检查.md | src/engine 里的天空、大气、云、天气、光照、后期、夜间灯光；全局巡检 |
 | 地图 | 地图.md | src/engine 里的地形、地面材质、植被、树、水面；src/scenes/ground.ts；城际道路、铁路、河流、村落 |
 | 城市 | 城市.md | src/scenes/city 引擎本身和清泉市 |
-| 西洲 | 西洲.md | src/scenes/city/sites/xizhou |
-| 裂谷 | 裂谷.md | src/scenes/rift、src/scenes/bugela |
+| 西洲 | 西洲.md | src/scenes/city/sites/xizhou；TS 市和北坡工业区 |
+| 裂谷 | 裂谷.md | src/scenes/rift、src/scenes/bugela；落叶城和钢铁之心号 src/scenes/city/sites/luoye |
 | 避难所 | 避难所.md | src/vaults |
 | 图鉴 | 图鉴.md | src/gallery 的展台、内核和舰站、载具、飞机、列车、装备、物品 |
 | 图鉴二 | 图鉴二.md | src/gallery/models 里新建的生物、外骨骼与动力装甲、武器文件 |
+| 瑞谷市 | 瑞谷市.md | src/scenes/city/sites/ruigu |
+| 红河镇 | 红河镇.md | src/scenes/city/sites/honghe |
+| 垃圾城 | 垃圾城.md | src/scenes/city/sites/laji |
 | 主会话 | — | 合并、查原文、北郊新场地 src/scenes/city/north*.ts、音频、本机测速 |
+
+**同时在跑的子对话最多 6 个，本地和云端合计（用户 2026-12-23 的要求）。** 现在轮到：图鉴、城市、瑞谷市，加上本地三个。暂停：西洲、避难所、地图、垃圾城、图鉴二、裂谷、检查；红河镇还没开。暂停的会话看到这一条就收尾：把能通过检查的部分推送到自己的分支，在进度文件里写清停在哪一步，然后结束，等主会话再发消息。
 
 需要改别人负责的文件时，只做最小改动，并在进度里写明。
 

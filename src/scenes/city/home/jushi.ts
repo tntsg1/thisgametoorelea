@@ -15,6 +15,7 @@ import { HOTEL, hotel } from './hotel.ts';
 import { lotsAt } from './jushi_plan.ts';
 import { canopy } from './kit.ts';
 import { dim } from './jushi_kit.ts';
+import { nmetro, nmetroAt } from './metro_n.ts';
 
 type R4 = [number, number, number, number]; const inR = (x: number, z: number, [x0, z0, x1, z1]: R4, g = 0) => x > x0 - g && x < x1 + g && z > z0 - g && z < z1 + g, rect = ([x0, z0, x1, z1]: R4): P[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 /** 东门内侧，进城大路两边：北边是棚场，南边是露天摊位（546 起一半腾给救助站） */
@@ -23,12 +24,12 @@ const HALLS: R4 = [-8118, 9006, -8010, 9070], OPEN: R4 = [-8118, 9124, -8010, 91
 const PLAZA: R4 = [-7950, 8992, -7772, 9124], TOWER: P = [-9120, 9920], YARD_R = 132;
 const jx = blend(MC.asphalt, MC.sand, .3, 1.02), main = hexRGB(LOOK.jushi.main), trim = hexRGB(LOOK.jushi.trim);
 /** 外城楼房不许占的地方 */
-export const marketAt = (x: number, z: number, g = 0) => inR(x, z, HALLS, g) || inR(x, z, OPEN, g), siteAt = (x: number, z: number, g = 0) => Math.hypot(x - TOWER[0], z - TOWER[1]) < YARD_R + g, plazaAt = (x: number, z: number, g = 0) => inR(x, z, PLAZA, g) || inR(x, z, HOTEL, g);
+export const marketAt = (x: number, z: number, g = 0) => inR(x, z, HALLS, g) || inR(x, z, OPEN, g), siteAt = (x: number, z: number, g = 0) => Math.hypot(x - TOWER[0], z - TOWER[1]) < YARD_R + g, plazaAt = (x: number, z: number, g = 0) => inR(x, z, PLAZA, g) || inR(x, z, HOTEL, g) || nmetroAt(x, z, g);
 /** 排好的小街从单独布置的地块里剪掉 */
 export function carve(e: Era, s0: number, mask: (x: number, z: number) => boolean) { const cut = e.streets.slice(s0).flatMap(t => clip(t.p, mask, 4).filter(p => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) > 10).map(p => ({ ...t, p }))); e.streets.length = s0; for (const t of cut) e.streets.push(t); }
 
 export function jushiNear(ch: number, e: Era, o: { wall: P[]; inner: P[]; avenues: { p: P[]; hw: number }[]; rings: P[][] }) {
-  const S = new Site(e, [0, 0]), after = ch >= 544; market(S, e, after); outside(S, e); hotel(ch, e); if (after) works(S, e, ch >= 550);
+  const S = new Site(e, [0, 0]), after = ch >= 544; market(S, e, after); outside(S, e); hotel(ch, e); nmetro(ch, e); if (after) works(S, e, ch >= 550);
   e.yard = [blend(MC.concrete, MC.asphalt, .4, .95), blend(MC.concrete, MC.sand, .4, .82), blend(MC.asphalt, MC.sand, .35, 1.02), blend(MC.soil, MC.concrete, .5, .88), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.rust, MC.concrete, .7, .72)];
   const [A] = o.avenues, gate = A.p[0];
   life(e, { seed: 2480 + (after ? 1 : 0), cars: .55, trees: .12, yards: .35, walls: .9, infill: .5, keep: (x, z) => marketAt(x, z, 1) || lotsAt(ch, x, z, 1) || plazaAt(x, z, 4) || after && siteAt(x, z, 4) || Math.hypot(x - gate[0], z - gate[1]) < 34 || !after && sdPoly(o.inner, x, z) < 0,

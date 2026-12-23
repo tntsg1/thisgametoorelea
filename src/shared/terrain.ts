@@ -152,10 +152,10 @@ export class Terrain {
     h += SL; g.h = h; g.sea = SL; g.water = -Infinity; g.veg = 1; g.surf = 0; g.surfW = 0; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const t = this.tp && pw > 0 ? bilinear(this.tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
     // 6 河道：和海岸线用同一套扭曲，所以河弯和山谷对得上。远处按格距加宽到能看见，格距超过一公里就不画
-    if (!sea && detail < 1100 && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { const w = g.flow; if (w) { w.x = RV.tx; w.y = RV.ty; w.z = RV.tz; w.fall = RV.fall; w.lv = RV.lv; w.hw = RV.hw; w.d = RV.d; } if (RV.wf > 0) {
+    if (!sea && detail < (pw > .5 ? 6500 : 1100) /* 省里的大河有一两公里宽，两百公里高也看得见；按河宽淡出，在 river() 里 */ && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { const w = g.flow; if (w) { w.x = RV.tx; w.y = RV.ty; w.z = RV.tz; w.fall = RV.fall; w.lv = RV.lv; w.hw = RV.hw; w.d = RV.d; } if (RV.wf > 0) {
       this.river(g, h, detail, RV); const band = 70 + RV.hw, gap = RV2.d - RV.d;
       if (RV2.wf > 0 && RV2.d < 1e8) { const b = .5 * (1 - smooth(0, band, gap)), e1 = reach(RV.hw, RV.wf), e2 = reach(RV2.hw, RV2.wf), a1 = 1 - smooth(e1 * .5, e1, RV.d), a2 = 1 - smooth(e2 * .5, e2, RV2.d), n = (1 - b) * a1, m = b * a2 + (1 - a1) * a2 * (1 - 2 * b), k = m > 0 ? m / (n + m) * smooth(-RV.hw * .3 - 2, 0, RV.d) : 0; if (k > .002) { const o = J; o.water = -Infinity; o.wet = g.wet; o.veg = 1; o.surf = 0; o.surfW = 0; o.h = h; this.river(o, h, detail, RV2); g.h += (o.h - g.h) * k; g.veg += (o.veg - g.veg) * k; } } // 两条河之间：两边的河岸按远近混合；近的那条快到影响范围的边上时，让给还管得着的那条
-    } else {
+    } else if (detail < 1100) {
       const f = 1 - smooth(500, 1100, detail), d = RV.d - Math.max(0, detail * .4 - RV.hw), lv = RV.lv; if (w) w.d = d;
       if (d < 0) { g.h = Math.min(h, lv - (.5 + Math.min(9, -d / 14)) * f); g.water = lv; g.surfW = 0; g.veg = 0; g.ridge = 0; }
       else if (f > 0) { const top = lv + .5 + d * .16 + d * d * .0009; if (h > top) h += (top - h) * (1 - smooth(300, 2200, d)) * f; g.h = Math.max(h, lv + .4 - Math.max(0, d - 60) * .08); g.veg = smooth(4, 60, d); }
