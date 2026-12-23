@@ -4,10 +4,10 @@ import { clamp, noise2 as raw, rng, smooth } from '../shared/noise.ts';
 /** 共享噪声的范围是 -1 到 1，这里换成 0 到 1，中值 0.5 */
 const noise2 = (x: number, y: number, seed: number) => clamp(raw(x, y, seed) * .8 + .5);
 /** 坑壁一侧能覆盖的范围：避难所两侧的余量加上朝镜头放宽的最大值 */
-export interface Dig { /** 西、北、南三侧离中心多远 */ h: number; east: number; extra: number; deep: number; /** 全貌坑底的高度 */ bed: number }
+export interface Dig { /** 西、北、南三侧离中心多远 */ h: number; /** 南侧另算时的距离 */ south?: number; east: number; extra: number; deep: number; /** 全貌坑底的高度 */ bed: number }
 export const REACH: Dig = { h: 94, east: 184, extra: 165, deep: 132, bed: -114.5 };
 /** 分段：贴图名、上下界（米） */
-export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean }
+export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean; /** 很高的岩台单独成一块，镜头转到这个 x 以东时不画，免得挡住后面的竖井 */ ledge?: number }
 const SOIL = 11, WEATH = 27, BENCHES = [11.5, 36, 63, 90, 131, 175, 222, 270, 318, 366, 414, 462];
 type C3 = [number, number, number]; const lerp = (a: C3, b: C3, t: number): C3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** 基岩的层序：厚薄不一，硬层突出，软层凹进 */
@@ -50,11 +50,21 @@ export function rockWall(side: number, dig = REACH): Part[] {
 export const BED = REACH.bed;
 /** 岩台：[x0, z0, x1, z1, 高出坑底多少米] */
 export type Bench = [number, number, number, number, number];
-export function rockFloor(all: boolean, bench: Bench[] = [], clear = 0, dig = REACH): Part[] {
+/** 很高的岩台：西侧是一面和坑壁同样层理的崖，顶上是凿平的岩面。坑底的高度网格画不了几百米高的陡壁，所以单独做 */
+function ledge([a, , , , H]: Bench, dig: Dig): Part {
+  const w = rockWall(2, dig).find(p => p.tex === 'cliff')!, top = dig.bed + H, r = parts(), n = w.pos.length / 3, map = new Int32Array(n).fill(-1); let rim: number[] = [];
+  for (let i = 0; i < n; i++) { const y = w.pos[i * 3 + 1]; if (y > top - .4) continue; map[i] = r.pos.length / 3; r.pos.push(a + 10 + w.pos[i * 3] + (top - y) * .035, y, w.pos[i * 3 + 2]); for (let e = 0; e < 3; e++) r.nor.push(w.nor[i * 4 + e] / 127); r.nor.push(0); r.uv.push(w.uv[i * 2], w.uv[i * 2 + 1]); for (let e = 0; e < 3; e++) r.col.push(w.col[i * 4 + e] / 510); r.col.push(.5); }
+  for (let i = 0; i < w.idx.length; i += 3) { const q = [0, 1, 2].map(e => map[w.idx[i + e]]); if (q.every(v => v >= 0)) r.idx.push(...q); }
+  const y1 = r.pos[1]; for (let i = 0; i < r.pos.length / 3 && r.pos[i * 3 + 1] === y1; i++) rim.push(i);
+  let last = rim; for (const [e, dx] of [0, .8, 3, 6, 10, 15, 21, 28, 36, 46, 60, 80, 120, 200, 700].entries()) { const row = rim.map(i => { const x = r.pos[i * 3] + dx, z = r.pos[i * 3 + 2], q = noise2(x / 21, z / 21, 61), b = noise2(Math.floor(x / 5 + q * 2) * 3.1, Math.floor(z / 6 + q) * 4.3, 62), d = [.195, .176, .15].map((v, j) => (v + ([.15, .14, .127][j] - v) * q) * (e ? 1 : .8)), o = r.pos.length / 3; r.pos.push(x, e ? top + (q - .5) * .5 + (b - .5) * .9 - .4 : y1, z); r.nor.push(e ? 0 : -.6, e ? 1 : .8, 0, 0); r.uv.push(x / 13, z / 13); r.col.push(d[0], d[1], d[2], .5); return o; }); if (e) for (let i = 0; i + 1 < row.length; i++) r.idx.push(last[i], last[i + 1], row[i], row[i], last[i + 1], row[i + 1]); last = row; }
+  return { ...pack('cliff', r), ledge: a };
+}
+export function rockFloor(all: boolean, benches: Bench[] = [], clear = 0, dig = REACH): Part[] {
+  const bench = benches.filter(b => b[4] <= 200);
   const REACH = dig, BED = dig.bed;
   const S = dig.extra > 200 ? 3.8 : 2.8, X = REACH.extra + 4, x0 = -REACH.h - X, x1 = REACH.east + X, z1 = REACH.h + X, nx = Math.round((x1 - x0) / S), nz = Math.round(z1 * 2 / S), W = nx + 1, r = parts(), r2 = rng(5), step = 7;
   const hgt = (x: number, z: number) => {
-    const q = noise2(x / 21, z / 21, 61), b = noise2(Math.floor(x / 5 + q * 2) * 3.1, Math.floor(z / 6 + q) * 4.3, 62), rough = (q - .5) * .5 + (b - .5) * .95 + (noise2(Math.floor(x / 2.7 + b * 3) * 2.3, Math.floor(z / 3.3 + q * 4) * 3.9, 63) - .5) * .5, out = Math.max(-REACH.h + 2 - x, x - REACH.east + 2, Math.abs(z) - REACH.h + 2) + (noise2(x / 34, z / 34, 66) - .5) * 9; let y = 0;
+    const q = noise2(x / 21, z / 21, 61), b = noise2(Math.floor(x / 5 + q * 2) * 3.1, Math.floor(z / 6 + q) * 4.3, 62), rough = (q - .5) * .5 + (b - .5) * .95 + (noise2(Math.floor(x / 2.7 + b * 3) * 2.3, Math.floor(z / 3.3 + q * 4) * 3.9, 63) - .5) * .5, out = Math.max(-REACH.h + 2 - x, x - REACH.east + 2, -z - REACH.h + 2, z - (REACH.south ?? REACH.h) + 2) + (noise2(x / 34, z / 34, 66) - .5) * 9; let y = 0;
     if (out > 0) { const t = out * .62 / step, f = Math.floor(t); y = Math.min(BED * -1 - 12, (f + smooth(.62, .96, t - f)) * step); }
     if (all) for (const [a, c, d, f, H] of bench) { const n = (q - .5) * 2, e = clear ? Math.max(0, Math.min(1, (Math.hypot(x, z) - clear - n) / 2.4)) : 1, k = smooth(a, a + 3, x + n * .5) * smooth(c, c + 3, z) * (1 - smooth(d - 3, d, x)) * (1 - smooth(f - 3, f, z)) * e; y = Math.max(y, k * H - (k > .5 ? .5 - rough * .4 : 0)); }
     return y + rough; };
@@ -62,5 +72,5 @@ export function rockFloor(all: boolean, bench: Bench[] = [], clear = 0, dig = RE
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * S, z = -z1 + j * S, h = g[j * W + i], a = (g[j * W + Math.min(nx, i + 1)] - g[j * W + Math.max(0, i - 1)]) / S / 2, b = (g[Math.min(nz, j + 1) * W + i] - g[Math.max(0, j - 1) * W + i]) / S / 2, l = Math.hypot(a, 1, b), flat = smooth(.55, .85, 1 / l), n = noise2(x / 24, z / 24, 64), d = -(h + (all ? BED : -90)), be = BEDS[bed(d + x * .03 + (noise2(x / 50, z / 50, 67) - .5) * 8)].c, dust = lerp([.195, .176, .15], [.15, .14, .127], n), c = lerp(be, dust, flat * .7).map(v => v * (.88 + .24 * noise2(x / 5, z / 5, 65)) * (1 - .3 * flat * smooth(.86, 1, noise2(x / 13, z / 13, 68)))); r.pos.push(x, h + O, z); r.nor.push(-a / l, 1 / l, -b / l, 0); r.uv.push((x + h * Math.sign(a) * -1) / 13, (z + h * Math.sign(b) * -1) / 13); r.col.push(c[0], c[1], c[2], .5); if (i < nx && j < nz) { const q = j * W + i; r.idx.push(q, q + W, q + 1, q + 1, q + W, q + W + 1); } }
   // 碎块：成堆落在台阶脚下
   const s = parts(); for (let k = 0; k < 230; k++) { const px = -REACH.h - 60 + r2() * (REACH.h + REACH.east + 120), pz = (r2() - .5) * (REACH.h * 2 + 120), n = 3 + r2() * 12 | 0; if (Math.hypot(px, pz) < REACH.h * .915 || all && bench.some(b => px > b[0] - 3 && px < b[2] + 3 && pz > b[1] - 3 && pz < b[3] + 3)) continue; for (let i = 0; i < n; i++) { const a = r2() * 6.283, d = r2() * r2() * 5, R = .25 + r2() * r2() * 1.15, x = px + Math.cos(a) * d, z = pz + Math.sin(a) * d, y = hgt(x, z) + R * .3 + O, q = r2() * 6.283, cs = Math.cos(q), sn = Math.sin(q), V = [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, .75, 0], [.6, .55, .6], [-.6, .5, .5]].map(v => { const j = .75 + r2() * .5, vx = v[0] * j * 1.2, vz = v[2] * j; return [x + (vx * cs - vz * sn) * R, y + v[1] * R * (.6 + r2() * .6), z + (vx * sn + vz * cs) * R]; }), t = .16 + r2() * .12; for (const [i0, i1, i2] of [[0, 5, 1], [1, 5, 4], [0, 4, 5], [1, 6, 2], [1, 4, 6], [2, 6, 4], [2, 4, 3], [3, 4, 0]]) { const A = V[i0], B = V[i1], C = V[i2], u = B.map((v, e) => v - A[e]), w = C.map((v, e) => v - A[e]); let N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = Math.hypot(...N) || 1, up = N[1] < 0; N = N.map(v => v / l * (up ? -1 : 1)); const o = s.pos.length / 3; for (const p of [A, B, C]) { s.pos.push(p[0], p[1], p[2]); s.nor.push(N[0], N[1], N[2], 0); s.uv.push((p[0] + p[2]) / 6, (p[1] * 2 + p[2]) / 6); s.col.push(t * 1.05, t, t * .88, .5); } up ? s.idx.push(o, o + 2, o + 1) : s.idx.push(o, o + 1, o + 2); } } }
-  return [pack('cliff', r), pack('cliff', s)];
+  return [pack('cliff', r), pack('cliff', s), ...all ? benches.filter(b => b[4] > 200).map(b => ledge(b, dig)) : []];
 }
