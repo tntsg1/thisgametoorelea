@@ -9,9 +9,8 @@ import { plot, stall } from '../../life.ts';
 import { container, crate, crater, fire, junk, lampPost, laundry, oil, pile, rubble, sandbags, tent, trees, truck, ruin, Occ, booth } from '../../north/kit.ts';
 import { car, shrub } from '../../roads.ts';
 import { Marks, floodMast, shine } from '../xizhou/lib.ts';
-import { people } from '../xizhou/folk.ts';
 import { M } from '../../city.ts';
-import { MC, Pen, Site, T, W, claw, front, hovel, ivy, jig, mx, noise2, patchWall, rng, roofBits, roofSkin, shelf, trolley, truss, type Era, type P, type RGB, bushes } from './lib.ts';
+import { MC, Pen, Site, T, W, claw, front, hovel, ivy, jig, mx, noise2, patchWall, rng, roofBits, roofSkin, shelf, trolley, truss, type Era, type P, type RGB, bushes, people } from './lib.ts';
 import { LIFT, TURN, lotOf } from './plan.ts';
 
 /** 外墙的四边、一翼的进深、走廊宽、各层楼面（离平场地面） */
@@ -53,10 +52,10 @@ function portal(p: Pen, E: Era1) {
 }
 /** 中庭顶上交错的钢骨架。两个方向的桁架，断了几段，塌下来一榀挂着 */
 function roof(p: Pen) {
-  const m = p.f(), a = (S1 - S0) / 2 - D, b = (T1 - T0) / 2 - D, y = Y[3] + .3, h = 2.3, w = p.lod < 1 ? .5 : .26, g = p.m.far ? 7 : 3; m.mat('metal', 'rust', mx(T.steel, MC.rust, .55), { seed: 3, wear: 1, green: .06 }); const ns = p.lod < 1 ? 4 : 8, nt = p.lod < 1 ? 5 : 9;
+  const m = p.f(), a = (S1 - S0) / 2 - D, b = (T1 - T0) / 2 - D, y = Y[3] + .3, h = 2.3, w = p.lod < 1 ? .5 : .26, g = p.m.far ? 10 : 3; m.mat('metal', 'rust', mx(T.steel, MC.rust, .55), { seed: 3, wear: 1, green: .06 }); const ns = p.lod < 1 ? 4 : 8, nt = p.lod < 1 ? 5 : 9;
   for (let i = 0; i < ns; i++) { const s = -a + (i + .5) * 2 * a / ns; if (i === 5 && p.lod > 0) { truss(m, p.lod, [s, y, -b - .5], [s, y, b * .12], h, g, w); truss(m, p.lod, [s + .3, y - .4, b * .14], [s + 1.6, y - 7.4, b * .52], h, g, w); continue; } truss(m, p.lod, [s, y, -b - .5], [s, y, b + .5], h, g, w); }
   for (let j = 0; j < nt; j++) { const t = -b + (j + .5) * 2 * b / nt; if (j === 6 && p.lod > 0) { truss(m, p.lod, [-a - .5, y, t], [a * .42, y, t], h, g, w); continue; } truss(m, p.lod, [-a - .5, y, t], [a + .5, y, t], h, g, w); }
-  if (p.lod > 1) { const r = rng(5); for (let i = 0; i < (p.m.far ? 24 : 60); i++) { const s = (r() - .5) * 2 * a, t = -b + Math.floor(r() * nt) * 2 * b / nt + b / nt; m.bar([s, y + h, t], [s, y + h, t + 2 * b / nt * (r() < .7 ? 1 : .4)], .1); } }
+  if (p.lod > 1) { const r = rng(5); for (let i = 0; i < (p.m.far ? 14 : 60); i++) { const s = (r() - .5) * 2 * a, t = -b + Math.floor(r() * nt) * 2 * b / nt + b / nt; m.bar([s, y + h, t], [s, y + h, t + 2 * b / nt * (r() < .7 ? 1 : .4)], .1); } }
 }
 /** 升降梯厅：西翼二楼。朝中庭的墙打通一段，看得见铁栅门的轿厢 */
 function liftHall(p: Pen, E: Era1) {

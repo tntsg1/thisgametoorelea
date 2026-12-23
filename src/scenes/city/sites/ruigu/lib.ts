@@ -7,6 +7,7 @@ import type { P } from '../../poly.ts';
 import { Occ, Pen, Site, T, jig, rod, ruin, trees, type Era } from '../../north/kit.ts';
 import { shrub } from '../../roads.ts';
 import type { Layer } from '../../styles.ts';
+import { people as folk } from '../xizhou/folk.ts';
 export { MC, Pen, Site, T, jig, mix, mx, noise2, rng, type Era, type Mesh, type P, type RGB };
 
 /** 窗洞的样子 */
@@ -43,7 +44,7 @@ export function truss(m: Mesh, lod: number, a: number[], b: number[], h: number,
 }
 /** 一段爬满墙的藤：叶片贴着墙往上长，越高越稀。沿局部 s 方向，外侧是 −t */
 export function ivy(p: Pen, L: number, H: number, n: number, seed: number, t = -.25) {
-  if (!p.lf) return; const r = rng(seed * 57 + 3), near = p.lod > 2 && !p.m.far, N = near ? n : n * .18, big = near ? 1 : 2; for (let i = 0; i < N; i++) { const s = (r() - .5) * L, top = H * (.45 + .55 * (.5 + .5 * noise2(s / 2.6 + seed, seed * .7, 61))), y = top * r() ** .8, q = p.w(s, t - r() * .2); shrub(p.lf, q[0], p.y + y - .4, q[1], (.42 + r() * .5) * big, r, false); }
+  if (!p.lf) return; const r = rng(seed * 57 + 3), near = p.lod > 2 && !p.m.far, N = near ? n : n * .11, big = near ? 1 : 2.5; for (let i = 0; i < N; i++) { const s = (r() - .5) * L, top = H * (.45 + .55 * (.5 + .5 * noise2(s / 2.6 + seed, seed * .7, 61))), y = top * r() ** .8, q = p.w(s, t - r() * .2); shrub(p.lf, q[0], p.y + y - .4, q[1], (.42 + r() * .5) * big, r, false); }
 }
 /** 加固过的围墙：下半是旧的混凝土墙，上半是钢条、木板和铁皮，里侧有斜撑。每 5 米一段；gone(s, t) 大于 r 的地方已经炸塌 */
 export function patchWall(S: Site, pts: P[], h: number, seed: number, gone: (s: number, t: number) => number = () => 0) {
@@ -91,7 +92,7 @@ export function claw(p: Pen, o: { k?: number; dead?: boolean; seed?: number; hea
 export function roofBits(p: Pen, L: number, D: number, seed: number, wild = .5) {
   const m = p.f(), r = rng(seed * 83 + 1); if (p.lod < 1) return; m.mat('plain', 'concrete_worn', jig(T.conc, .95), { seed, wear: .95, green: .35 }); const h = -L * .3 + r() * L * .2; m.box(h, 0, 0, 2.2, 2.6, 1.7); m.box(h, 2.6, 0, 2.5, 2.8, 2, { bottom: true }); m.mat('plain', 'bark', T.dark); m.box(h + 2.22, 0, .2, .02, 2, .45);
   for (let i = 0; i < L / 14; i++) { const s = (r() - .5) * L * .9, t = (r() - .5) * D * .5, k = r(); if (Math.abs(s - h) < 5) continue; if (k < .3) { m.mat('metal', 'rust', mx(T.tin, MC.rust, .2 + r() * .5), { seed: i, wear: 1 }); for (const e of [-.6, .6]) m.box(s + e, 0, t, .08, .7, .7); m.tube(s, .7, t, .95, 2.3, .95, p.lod > 2 ? 12 : 6); } else { m.mat('metal', 'rust', mx(T.steel, MC.rust, .4), { seed: i, wear: 1 }); m.box(s, 0, t, .5, .6 + r() * .5, .5); if (k > .8) m.bar([s, 1, t], [s + .3, 4 + r() * 2, t], .06); } }
-  if (p.lf) for (let i = 0; i < L * wild * (p.lod > 2 ? 1.2 : .5); i++) { const q = p.w((r() - .5) * L, (r() - .5) * D); shrub(p.lf, q[0], p.y - .1, q[1], .3 + r() * .5, r, r() < .7); }
+  if (p.lf) for (let i = 0; i < L * wild * (p.lod > 2 ? 1.2 : .2); i++) { const q = p.w((r() - .5) * L, (r() - .5) * D); shrub(p.lf, q[0], p.y - .1, q[1], .3 + r() * .5, r, r() < .7); }
 }
 /** 一排书架：铝合金框、层板、一格格的书。full 是还剩多少书 */
 export function shelf(m: Mesh, lod: number, s: number, y: number, t: number, L: number, full: number, seed: number, back = 1) {
@@ -130,3 +131,5 @@ export function rowsAlong(S: Site, occ: Occ, l: P[], hw: number, seed: number, o
 
 /** 一丛灌木和草。近处一棵棵画，两百米以外换成少而大的几片 */
 export function bushes(S: Site, s: number, t: number, R: number, n: number, seed = 1, grass = .5, size = 1) { S.put(s, t, 0, R + 1, 2, p => { if (!p.lf) return; const r = rng(seed * 37 + 11), near = p.lod > 2 && !p.m.far, N = near ? n : Math.max(2, n * .26), big = near ? 1 : 1.7; for (let i = 0; i < N; i++) { const a = r() * 6.283, d = R * Math.sqrt(r()), q = p.w(Math.cos(a) * d, Math.sin(a) * d), g = r() < grass; shrub(p.lf, q[0], p.gy(q[0], q[1]), q[1], (g ? .5 + r() * .5 : .8 + r() * 1.1) * size * big, r, g); } }); }
+/** 人群：近处用细的，两百多米外只有几个像素，换成两截方块 */
+export const people: typeof folk = (S, groups, seed) => folk(Object.create(S, { put: { value: (s: number, t: number, da: number, r: number, min: number, make: (p: Pen) => void) => S.put(s, t, da, r, min, p => { if (p.lod > 2) return make(p); const m = p.f(), k = Math.abs(Math.round(s * 13 + t * 7)) % 5; m.mat('plain', 'concrete', mx(MC.graphite, MC.soil, k * .2), { wear: .4 }); m.box(0, 0, 0, .15, .85, .13); m.mat('plain', 'concrete', [T.khaki, T.olive, T.bag, MC.graphite, T.plank][k], { wear: .4 }); m.box(0, .85, 0, .2, 1.7, .14); }) } }) as Site, groups, seed);

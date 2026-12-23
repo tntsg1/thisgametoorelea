@@ -5,11 +5,10 @@ import { place, type Place } from '../../kit.ts';
 import { trench } from '../../home/kit.ts';
 import { Occ, crate, crater, face as flat, fire, log, oil, sandbags, stump, tent, trees, truck, wheel, woodpile } from '../../north/kit.ts';
 import { shrub } from '../../roads.ts';
-import { people } from '../xizhou/folk.ts';
 import { shine } from '../xizhou/lib.ts';
 import { relics } from './cottage.ts';
 import { GLADES, PIT, SPOTS, spotOf } from './eastplan.ts';
-import { MC, Site, T, bushes, jig, mix, mx, noise2, rng, type Era, type P, type Pen, type RGB } from './lib.ts';
+import { MC, Site, T, bushes, jig, mix, mx, noise2, rng, type Era, type P, type Pen, type RGB, people } from './lib.ts';
 import { gun100, launcher, mg } from './wreck.ts';
 
 /** 平面的法线按顶点算，n 只说明朝哪一侧，不用是单位长 */

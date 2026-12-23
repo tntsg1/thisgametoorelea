@@ -3,9 +3,8 @@
 // 落点按飞艇的位置和风向推的，都在离飞艇一到两公里内。
 import { place, type Place } from '../../kit.ts';
 import { Occ, crane, crater, fire, junk, pile, rubble, ruin, tent, trees, truck } from '../../north/kit.ts';
-import { people } from '../xizhou/folk.ts';
 import { shine } from '../xizhou/lib.ts';
-import { MC, Site, T, jig, lane, mx, overgrown, rng, rowsAlong, toLine, type Era, type P, type RGB, bushes } from './lib.ts';
+import { MC, Site, T, jig, lane, mx, overgrown, rng, rowsAlong, toLine, type Era, type P, type RGB, bushes, people } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { barrel, nacelle, wing } from './wreck.ts';
 

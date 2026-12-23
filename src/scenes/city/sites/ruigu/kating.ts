@@ -4,10 +4,9 @@ import { place, type Place } from '../../kit.ts';
 import { stall } from '../../life.ts';
 import { Occ, boom, booth, cabin, container, crate, face, fence, fire, flag, hides, jersey, laundry, log, logGate, oil, palisade, pile, sandbags, stump, tent, tower, trees, truck, wheel, well, woodpile } from '../../north/kit.ts';
 import { shrub } from '../../roads.ts';
-import { people } from '../xizhou/folk.ts';
 import { shine } from '../xizhou/lib.ts';
 import { cottage, relics, wreckHouse } from './cottage.ts';
-import { MC, Site, T, bushes, hovel, jig, mix, mx, noise2, rng, toLine, type Era, type P, type Pen, type RGB } from './lib.ts';
+import { MC, Site, T, bushes, hovel, jig, mix, mx, noise2, rng, toLine, type Era, type P, type Pen, type RGB, people } from './lib.ts';
 import { LINES, lotOf } from './plan.ts';
 
 const open = (id: string, e: Era) => { const L = lotOf(id); return { L, S: new Site(e, [L.x, L.z], L.r) }; };
@@ -16,7 +15,7 @@ const puddle = (S: Site, s: number, t: number, R: number, seed: number) => S.spo
 /** 牛和羊：头朝 +s */
 export function beast(p: Pen, sheep: boolean, seed: number) {
   const m = p.f(), r = rng(seed * 31 + 7), k = sheep ? .56 : .92 + r() * .16, n = p.lod > 2 ? 8 : 5, c = sheep ? jig(mx(MC.canvas, MC.concrete, .3), .9 + r() * .2) : [mx(MC.soil, MC.rust, .3, .9), mx(MC.graphite, MC.soil, .3), mx(MC.canvas, MC.soil, .3)][seed % 3], eat = r() < .55; const v = (s: number, y: number, t: number) => [s * k, y * k, t * k]; m.mat('plain', sheep ? 'plaster' : 'mud', c, { seed, wear: .4 });
-  m.limb([v(-1.1, 1.05, 0), v(-.7, 1.14, 0), v(.1, 1.08, 0), v(.7, 1.2, 0), v(1, 1.18, 0)], [.18 * k, (sheep ? .56 : .44) * k, (sheep ? .58 : .5) * k, (sheep ? .52 : .42) * k, .18 * k], n, true); if (sheep) m.mat('plain', 'mud', mx(MC.graphite, MC.soil, .4), { seed }); m.limb(eat ? [v(.85, 1.25, 0), v(1.35, .75, .05), v(1.62, .16, .05)] : [v(.85, 1.25, 0), v(1.25, 1.6, .05), v(1.72, 1.4, .1)], [.24 * k, .17 * k, .11 * k], 6, true); for (const [x, z, g] of [[-.8, .24, .1], [-.8, -.24, -.1], [.68, .22, -.08], [.68, -.22, .12]]) m.limb([v(x, 1, z), v(x + g, .5, z), v(x + g * 1.4, 0, z)], [.16 * k, .085 * k, .07 * k], 5, true);
+  m.limb([v(-1.1, 1.05, 0), v(-.7, 1.14, 0), v(.1, 1.08, 0), v(.7, 1.2, 0), v(1, 1.18, 0)], [.18 * k, (sheep ? .56 : .44) * k, (sheep ? .58 : .5) * k, (sheep ? .52 : .42) * k, .18 * k], n, true); if (sheep) m.mat('plain', 'mud', mx(MC.graphite, MC.soil, .4), { seed }); m.limb(eat ? [v(.85, 1.25, 0), v(1.35, .75, .05), v(1.62, .16, .05)] : [v(.85, 1.25, 0), v(1.25, 1.6, .05), v(1.72, 1.4, .1)], [.24 * k, .17 * k, .11 * k], 6, true); for (const [x, z, g] of [[-.8, .24, .1], [-.8, -.24, -.1], [.68, .22, -.08], [.68, -.22, .12]]) if (p.lod < 3) m.bar(v(x, 1, z), v(x + g * 1.4, 0, z), .17 * k); else m.limb([v(x, 1, z), v(x + g, .5, z), v(x + g * 1.4, 0, z)], [.16 * k, .085 * k, .07 * k], 5, true);
 }
 /** 只剩架子的帐篷：几根歪杆、压在地上的布；burnt 是烧过的 */
 function frame(p: Pen, w: number, d: number, seed: number, burnt: number, c: RGB) {

@@ -6,11 +6,10 @@ import { hanzi } from '../../hanzi.ts';
 import { planter } from '../../home/kit.ts';
 import { Occ, crater, face, fire, oil, ruin, rubble, sandbags, trees, truck } from '../../north/kit.ts';
 import { car, shrub } from '../../roads.ts';
-import { people } from '../xizhou/folk.ts';
 import { tankVeh } from '../xizhou/industry.ts';
 import { shine } from '../xizhou/lib.ts';
 import { cottage, relics, stub, vines, wreckHouse, type House } from './cottage.ts';
-import { MC, Site, T, W, bushes, front, jig, lane, mix, mx, noise2, rng, roofBits, roofSkin, toLine, type Era, type P, type Pen } from './lib.ts';
+import { MC, Site, T, W, bushes, front, jig, lane, mix, mx, noise2, rng, roofBits, roofSkin, toLine, type Era, type P, type Pen, people } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { ifv, mg } from './wreck.ts';
 

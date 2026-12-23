@@ -6,9 +6,8 @@ import { cheval, trench } from '../../home/kit.ts';
 import { Occ, booth, crate, crater, fire, jersey, junk, oil, pile, razor, rubble, ruin, sandbags, tent, trees, truck, lattice } from '../../north/kit.ts';
 import { car } from '../../roads.ts';
 
-import { people } from '../xizhou/folk.ts';
 import { shine } from '../xizhou/lib.ts';
-import { MC, Site, T, claw, ivy, jig, lane, mix, mx, noise2, overgrown, patchWall, rng, rowsAlong, toLine, trolley, type Era, type P, type RGB, bushes } from './lib.ts';
+import { MC, Site, T, claw, ivy, jig, lane, mix, mx, noise2, overgrown, patchWall, rng, rowsAlong, toLine, trolley, type Era, type P, type RGB, bushes, people } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { attacker, chain, holed, ifv, mg, slabs, wing } from './wreck.ts';
 
