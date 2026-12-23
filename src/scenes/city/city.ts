@@ -45,7 +45,13 @@ export function cells(): Cell[] {
   for (const c of CELLS) for (let i = Math.floor(c.b.x0 / G); i <= Math.floor(c.b.x1 / G); i++) for (let j = Math.floor(c.b.z0 / G); j <= Math.floor(c.b.z1 / G); j++) { const k = gk(i, j); let q = grid.get(k); if (!q) grid.set(k, q = []); q.push(c.i); }
   return CELLS;
 }
-export function cellsIn(b: Box): Cell[] { const C = cells(), s = new Set<number>(); for (let i = Math.floor(b.x0 / G); i <= Math.floor(b.x1 / G); i++) for (let j = Math.floor(b.z0 / G); j <= Math.floor(b.z1 / G); j++) for (const k of grid.get(gk(i, j)) ?? []) s.add(k); return [...s].map(i => C[i]).filter(c => hitBox(c.b, b)); }
+/** 最近用过的街区格。整座城的楼有十七万多栋，每个 Worker 都全留着要 150 多兆；结果是确定的，久不用的扔掉，要用再算 */
+const HOT = new Map<number, Cell>(), HOT_MAX = 300;
+function keep(cs: Cell[]): Cell[] {
+  for (const c of cs) { HOT.delete(c.i); HOT.set(c.i, c); } let over = HOT.size - Math.max(HOT_MAX, cs.length);
+  for (const [i, c] of HOT) { if (over-- <= 0) break; c.blocks = c.streets = c.blds = c.links = undefined; HOT.delete(i); } return cs;
+}
+export function cellsIn(b: Box): Cell[] { const C = cells(), s = new Set<number>(); for (let i = Math.floor(b.x0 / G); i <= Math.floor(b.x1 / G); i++) for (let j = Math.floor(b.z0 / G); j <= Math.floor(b.z1 / G); j++) for (const k of grid.get(gk(i, j)) ?? []) s.add(k); return keep([...s].map(i => C[i]).filter(c => hitBox(c.b, b))); }
 /** 折线去掉落在 mask 内的部分 */
 export function clip(p: P[], mask: (x: number, z: number) => boolean, step = 14): P[][] {
   const out: P[][] = []; let cur: P[] = []; const push = () => { if (cur.length > 1) out.push(cur); cur = []; };
