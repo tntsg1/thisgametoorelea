@@ -85,6 +85,14 @@ function songlin(x: number, z: number): number {
   if (A > 0) for (let o = 0, L = 340, m = 36; o < 3; o++, L *= .44, m *= .4) { const c = rill(x / L, z / L, gx, gz, o + (n ? 0 : 9)), t = m * RL.k; e += t * (c - .72); const d = -t * RL.s * .25 / c * 6.28 / L; gx += d * RL.x; gz += d * RL.z; if (o < 2) G = Math.max(G, RL.k * (1 - smooth(.14, .5, c)) * (o ? .7 : 1)); }
   h = f * g * ((n ? 88 : 98) * r * top + A * (e + 3 + 1.2 * noise2(x / 27, z / 27, 113))); SQ.crest = f * g * smooth(.72, .97, r); SQ.gully = f * g * A * G; return h - f * 14 * Math.exp(-(((z + w - 14020) / 260) ** 2));
 }
+/** 青石地质公园的老矿坑（303、310）：一圈圈盘旋下去的台阶，每圈降八米，台阶面就是车道；西半边只挖到第二层就停了。坑的大小、深度和方向是推测。QP 记下这一点是不是陡坎、在坑里多深 */
+export const QSPIT = { o: [-2150, 23080] as P, a: -.3, s: -150, t: -150, A: 134, B: 96 };
+const QP = { d: 0, face: 0 }, qc = Math.cos(QSPIT.a), qd = Math.sin(QSPIT.a);
+export function minePit(x: number, z: number): number {
+  const X = x - QSPIT.o[0], Z = z - QSPIT.o[1], s = qc * X + qd * Z - QSPIT.s, t = qc * Z - qd * X - QSPIT.t; QP.d = QP.face = 0; const q = Math.hypot(s / QSPIT.A, t / QSPIT.B); if (q > 1.2) return 0;
+  const v = (1 - q * (1 + .13 * noise2(x / 52, z / 52, 114) + .04 * noise2(x / 17, z / 17, 115))) * QSPIT.B / 13, w = (Math.atan2(t, s) - .2) / 6.28318, f = w - Math.floor(w), u = v + f, k = Math.floor(u), e = smooth(0, .34, u - k), d = 8 * (k - 1 + e - f);
+  const cap = mix(31, 14.6, smooth(-4, 34, -s - 6 + 14 * noise2(t / 30, 5, 116))) + .5 * noise2(x / 9, z / 9, 117); if (d <= 0) return 0; QP.d = Math.min(d, cap); QP.face = d < cap && k > 0 ? 1 - smooth(.6, 1, e) : 0; return QP.d;
+}
 /** 不随章节变化的地面，不含河道、土堤和铸造井 */
 export function base(x: number, z: number): number {
   const k = rough.at(x, z), sm = smoothBase.at(x, z), up = smooth(560, 760, sm); let h = sm + hill(x + 170 * wn(x, z, 620, 91), z + 170 * wn(x, z, 620, 92)) * (1 + .3 * noise2(x / 170, z / 170, 93));
@@ -136,9 +144,10 @@ export function ground(x: number, z: number, ch: number, g: Ground): void {
   if (z < -6200 && trib(x, z)) { const d = TR.d + 26 * wn(x, z, 420, 83), lv = TR.lv; if (d < 1500) { if (d < 0) { h = lv - .4 - Math.min(9, -d / 13); g.surf = S.Mud; g.surfW = 1; g.veg = 0; g.water = lv; } else { const port = 1 - smooth(200, 680, Math.abs(x - PORT[0])); h = TR.north ? Math.min(Math.max(h, lv + .5), mix(lv + .6, h, smooth(0, 520 + 200 * wn(x, z, 900, 84), d))) : Math.min(h, mix(lv + .7, h, smooth(8 * port, mix(150 + 90 * wn(x, z, 700, 85), 40, port), d))); h = Math.max(h, lv + Math.min(.6, d * .05)); if (d < 3) g.water = lv; if (d < 40) { g.surf = d < 22 ? S.Gravel : S.Grass; g.surfW = 1 - smooth(20, 40, d); g.veg *= smooth(8, 50, d); } } } }
   if (ch >= T.boom && Math.abs(x - PORT[0]) < 280 && z > PORT[1] - 60 && z < PORT[1] + 290) { const d = sdPoly(PORTFILL, x, z), D = 62 + 26 * noise2(x / 70, z / 70, 355); if (d < D) { const k = smooth(0, D, Math.max(0, z < PORT[1] + 24 ? d * 16 : d)); if (k < 1) { h = mix(463.6, h, k); if (d < 1.5) { g.water = -Infinity; const o = Math.max(Math.abs(x - PORT[0]) - 134, z - PORT[1] - 112) + 7 * noise2(x / 18, z / 18, 356); g.surf = S.Gravel; g.surfW = 1 - smooth(-4, 9, o); /* 碎石只铺在围网里，外面是土坡 */ } else if (h > g.water && g.water > -1e8 && h > g.water + .3) g.water = -Infinity; } } } // 河港填岸
   if (z > 200 && z < 4600 && x > -2600 && x < 6400 || z > 23150 && z < 23260 && x > 170 && x < 330 || x > 17480 && x < 17740 && z > -1700 && z < -1480) { const d = pitCut(x, z); if (d > 0) { h -= d; g.veg = 0; } } // 地下车库坡道、地铁口、学校的地下避难设施
+  if (x > -2480 && x < -2080 && z > 22780 && z < 23140) { const d = minePit(x, z); if (d > 0) { h -= d; const k = smooth(0, 2.5, d); g.veg = Math.min(g.veg, 1 - .94 * k); g.surf = QP.face > .3 ? S.Rock : S.Gravel; g.surfW = k; } }
   g.h = h;
   // 松林峪：梁顶是草和矮灌木，沟里露着石头，松林长在坡下（311）
-  if (z > 11900 && z < 16400 && Math.abs(x) < 5200) { songlin(x, z); const c = SQ.crest * (.75 + .5 * noise2(x / 60, z / 60, 108)), k = SQ.gully * (.62 + 1.1 * noise2(x / 34, z / 34, 109)); if (c > .08) { g.veg = Math.min(g.veg, 1 - .8 * Math.min(1, c)); if (g.surfW < .5) { g.surf = S.DryGrass; g.surfW = Math.min(.8, c); } } if (k > .55 && g.surfW < .6 && h > g.water + 1) { g.surf = S.Rock; g.surfW = Math.min(.6, (k - .55) * 1.6); } }
+  if (z > 11900 && z < 16400 && Math.abs(x) < 5200) { songlin(x, z); const c = SQ.crest * (.75 + .5 * noise2(x / 60, z / 60, 108)), k = SQ.gully * (.62 + 1.1 * noise2(x / 34, z / 34, 109)); if (c > .08) g.veg = Math.min(g.veg, 1 - .8 * Math.min(1, c)); /* 不另铺干草：真实引擎里那层是亮黄绿色，梁顶会像刷了漆 */ if (k > .55 && g.surfW < .6 && h > g.water + 1) { g.surf = S.Rock; g.surfW = Math.min(.6, (k - .55) * 1.6); } }
   // 场地清出来的空地
   for (const q of CLEAR) if (ch >= q.from && ch < q.to && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) { const d = sdPoly(q.p, x, z); if (d < q.e) { g.veg = Math.min(g.veg, mix(q.v, 1, smooth(0, q.e, d))); } }
   if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z) - 20, dawnO(x, z, 190) - dawnR(ch) - 150 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k));
