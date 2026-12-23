@@ -1,19 +1,20 @@
 // 开挖面的显示：四面岩壁和坑底。用引擎的标准材质受光；坑的边界移动时整面平移，只重算坑沿一圈的高度。
 import * as THREE from 'three';
 import type { Mount, World } from '../../contracts/world.ts';
-import { BED, REACH, type Bench, type Part } from './rock.ts';
-const STEP = 2.5, X0 = -REACH.h - REACH.extra - 15, X1 = REACH.east + REACH.extra + 15, Z1 = REACH.h + REACH.extra + 15, NX = Math.ceil((X1 - X0) / STEP) + 1, NZ = Math.ceil(Z1 * 2 / STEP) + 1;
+import { REACH, type Bench, type Dig, type Part } from './rock.ts';
 export class Pit {
+  private dig: Dig; /** 坑周围地面高度网格的格距、起点和格数 */ private G: { s: number; x0: number; z1: number; nx: number; nz: number };
   private group = new THREE.Group(); private mount?: Mount; private sides: { g: THREE.Group; rim: { a: THREE.BufferAttribute; y0: Float32Array; u: number[]; w: number }[]; at: number; /** 已按精确高度校正过的位置 */ exact: number }[] = []; private floors = [new THREE.Group(), new THREE.Group()]; /** 岩壁之间互相反射的阳光，背阴面靠它看清 */ readonly fill = { value: new THREE.Vector3() }; private box = { value: new THREE.Vector4() }; private deep = { value: 0 }; private mats = new Map<string, THREE.MeshStandardMaterial>(); private avg: Record<string, { avg: number[] }> = {};
-  constructor(private w: World, private key: string, private cx: number, private base: number, private cz: number, spec?: { bench?: Bench[]; clear?: number }) {
-    for (let i = 0; i < 4; i++) { const g = new THREE.Group(); g.visible = false; this.sides.push({ g, rim: [], at: 1e9, exact: 1e9 }); this.group.add(g); } for (const f of this.floors) { f.visible = false; this.group.add(f); } this.mount = w.mount(this.group, key, cx, base, cz, { radius: 620, castShadow: false, cut: false });
-    this.refresh(); void (async () => { this.avg = await w.assets.json<Record<string, { avg: number[] }>>('assets/tex/tex.json') ?? {}; for (let s = 0; s < 6; s++) w.jobs.run<Part[]>('vault:rock', { side: s, bench: s === 4 ? spec?.bench : undefined, clear: spec?.clear }, { priority: 60 - s }).then(ps => { for (const p of ps) w.jobs.upload(() => this.add(s, p), 30); w.jobs.upload(() => { this.left--; }, 30); }).catch(e => console.error('岩壁生成失败', e)); })();
+  constructor(private w: World, private key: string, private cx: number, private base: number, private cz: number, spec?: { bench?: Bench[]; clear?: number; dig?: Dig }) {
+    const D = this.dig = spec?.dig ?? REACH, s0 = D.extra > 200 ? 4 : 2.5, x0 = -D.h - D.extra - 15, z1 = D.h + D.extra + 15; this.G = { s: s0, x0, z1, nx: Math.ceil((D.east + D.extra + 15 - x0) / s0) + 1, nz: Math.ceil(z1 * 2 / s0) + 1 };
+    for (let i = 0; i < 4; i++) { const g = new THREE.Group(); g.visible = false; this.sides.push({ g, rim: [], at: 1e9, exact: 1e9 }); this.group.add(g); } for (const f of this.floors) { f.visible = false; this.group.add(f); } this.mount = w.mount(this.group, key, cx, base, cz, { radius: D.extra > 200 ? 1100 : 620, castShadow: false, cut: false });
+    this.refresh(); void (async () => { this.avg = await w.assets.json<Record<string, { avg: number[] }>>('assets/tex/tex.json') ?? {}; for (let s = 0; s < 6; s++) w.jobs.run<Part[]>('vault:rock', { side: s, bench: s === 4 ? spec?.bench : undefined, clear: spec?.clear, dig: spec?.dig }, { priority: 60 - s }).then(ps => { for (const p of ps) w.jobs.upload(() => this.add(s, p), 30); w.jobs.upload(() => { this.left--; }, 30); }).catch(e => console.error('岩壁生成失败', e)); })();
   }
   private left = 6; /** 六块都传进显存、地面高度也算好了；在这之前坑壁由引擎代画，不留黑坑 */ get ready() { return !this.left && !!this.land; }
   /** 坑周围的地面高度网格，在 Worker 里一次算好。坑沿移动时插值，停下后再取一行精确值 */ private land?: Float32Array;
   /** 章节变化会改动地形，需要重算 */
-  refresh() { void this.w.groundGrid(this.key, this.cx + X0, this.cz - Z1, STEP, STEP, NX, NZ).then(h => { this.land = h; for (const S of this.sides) S.at = S.exact = 1e9; if (this.last) this.rims(); }).catch(e => console.error('坑沿高度计算失败', e)); }
-  private height(x: number, z: number) { const a = Math.min(NX - 1.001, Math.max(0, (x - X0) / STEP)), b = Math.min(NZ - 1.001, Math.max(0, (z + Z1) / STEP)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i, h = this.land!; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + NX] * (1 - u) + h[k + NX + 1] * u) * v; }
+  refresh() { const { s, x0, z1, nx, nz } = this.G; void this.w.groundGrid(this.key, this.cx + x0, this.cz - z1, s, s, nx, nz).then(h => { this.land = h; for (const S of this.sides) S.at = S.exact = 1e9; if (this.last) this.rims(); }).catch(e => console.error('坑沿高度计算失败', e)); }
+  private height(x: number, z: number) { const { s: STEP, x0: X0, z1: Z1, nx: NX, nz: NZ } = this.G, a = Math.min(NX - 1.001, Math.max(0, (x - X0) / STEP)), b = Math.min(NZ - 1.001, Math.max(0, (z + Z1) / STEP)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i, h = this.land!; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + NX] * (1 - u) + h[k + NX + 1] * u) * v; }
   /** 越深天光越少，坑壁压暗，让室内的灯光成为主角。颜色全由顶点色决定，贴图只提供明暗和凹凸：取两种尺度的亮度，除以平均值后减弱对比。坑界以外的部分裁掉 */
   private mat(t: Part['tex'], clip = false): THREE.MeshStandardMaterial {
     const key = t + +clip; let m = this.mats.get(key); if (m) return m; const g2 = this.w.tex('gravel'), a2 = this.avg.gravel?.avg ?? [.3, .3, .3], l2 = a2[0] * .3 + a2[1] * .6 + a2[2] * .1, x = t === 'steel' ? undefined : this.w.tex(t), a = this.avg[t]?.avg ?? [.3, .3, .3], l = a[0] * .3 + a[1] * .6 + a[2] * .1; m = new THREE.MeshStandardMaterial({ map: x?.map, normalMap: x?.normalMap, roughness: x ? .93 : .55, metalness: x ? 0 : .5, vertexColors: true }); m.color.setScalar(.5); m.normalScale.set(.9, .9);
@@ -27,7 +28,7 @@ export class Pit {
   }
   /** box：相对避难所中心的 [x0, 坑底, z0, x1, 顶, z1]；eye 用来隐藏背对镜头的一侧 */
   set(B: number[], eye: THREE.Vector3, all: boolean) {
-    const at = this.at = [B[0], B[2], B[3], B[5]]; this.mount!.visible = this.ready; this.box.value.set(B[0], B[2], B[3], B[5]); this.floors[0].visible = all; this.floors[1].visible = !all; this.floors[1].position.y = B[1]; this.floors[0].position.y = B[1] - BED; this.deep.value = -B[1]; this.face(eye);
+    const at = this.at = [B[0], B[2], B[3], B[5]]; this.mount!.visible = this.ready; this.box.value.set(B[0], B[2], B[3], B[5]); this.floors[0].visible = all; this.floors[1].visible = !all; this.floors[1].position.y = B[1]; this.floors[0].position.y = B[1] - this.dig.bed; this.deep.value = -B[1]; this.face(eye);
     this.last = true; this.rims();
   }
   private last = false;
