@@ -3,10 +3,10 @@ import { mix, noise2, rng } from '../../../../shared/noise.ts';
 import type { RGB } from '../../city.ts';
 import type { Item } from '../../kit.ts';
 import type { Mesh } from '../../mesh.ts';
-import { Pen, Site, T as K, container, crane, jig, lattice, truck, walk, type Era } from '../../north/kit.ts';
+import { Pen, Site, T as K, container, crane, jig, lattice, trees, truck, walk, type Era } from '../../north/kit.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
-export { K, MC, Pen, Site, container, crane, jig, lattice, mx, truck, walk, type Era, type Item, type Mesh, type P, type RGB };
+export { K, MC, Pen, Site, container, crane, jig, lattice, mx, trees, truck, walk, type Era, type Item, type Mesh, type P, type RGB };
 
 /** 联盟、企业的设备色 */
 export const HUE = { union: mx(MC.vaultBlue, MC.alloy, .25, 1.1), white: mx(MC.ceramic, MC.concrete, .12), corp: mx(MC.ceramic, MC.alloy, .06, 1.03), corpDark: mx(MC.graphite, MC.alloy, .3), conc: mx(MC.concrete, MC.ceramic, .18), concOld: mx(MC.concrete, MC.canvas, .18, .96), steel: mx(MC.alloy, MC.graphite, .3), dark: mx(MC.graphite, MC.asphalt, .3, .9), rust: mx(MC.rust, MC.graphite, .25), zinc: mx(MC.alloy, MC.ceramic, .3), warn: mx(MC.hazard, MC.sand, .35, .95), glass: mx(MC.glass, MC.alloy, .12), foam: mx(MC.ceramic, MC.alloy, .1, 1.08), deep: mx(MC.glass, MC.alloy, .25, 1.1) } as const;
