@@ -15,7 +15,7 @@ export interface Bld {
   /** 顶部坍塌：残留高度比例的下限，1 = 完整 */ keep: number; /** 倾斜角（弧度）与方向 */ lean: number; dir: number; /** 整体倒伏 */ fallen?: boolean;
   wear: number; green: number; soot: number; lit: number; /** 菌毯覆盖 */ hive: number; y?: number; from?: number; to?: number; /** 战前废楼：供电只点亮磁轨带，窗户不亮（琥珀窗灯只属于幸存者） */ pre?: boolean; /** 附加标记，供细节阶段使用 */ tag?: string;
 }
-export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number }
+export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number; /** 路窄也装路灯：聚落的主路 */ lamps?: boolean }
 export interface Block { /** 路缘线 */ curb: P[]; /** 建筑退线 */ lot: P[]; c: P; b: Box; z: Z; seed: number; wild: number; belt: number; use: Use }
 export const enum Use { Built = 0, Park, Plaza, Rubble, Field, Wood, Wild, Lot }
 /** 两栋巨楼之间的连廊。p、q 在两边墙面上，ya、yb 是离各自楼脚的高度；torn：一头断开滑落，斜搭在邻楼上 */

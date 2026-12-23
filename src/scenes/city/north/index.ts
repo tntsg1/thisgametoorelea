@@ -8,6 +8,7 @@ import { NORTH } from './polys.ts';
 import { st76 } from './st76.ts';
 import { tribe, tribe0 } from './tribe.ts';
 import { yard } from './yard.ts';
+import { lin, pao, yumu } from './yumu.ts';
 
 const at = (id: string): P[] => NORTH.find(s => s.id === id)!.p;
 export const north: [id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void][] = [
@@ -18,4 +19,7 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['zhongzhou', at('zhongzhou'), [196, 203, 228], lab],
   ['shuangmao0', at('shuangmao0'), [188, 204, 242, 361, 427], tribe0],
   ['shuangmao', at('shuangmao'), [283, 361, 427, 432, 1027], tribe],
+  ['yumu', at('yumu'), [151, 157, 700], yumu],
+  ['yumu_pao', at('yumu_pao'), [150, 153, 212, 400], pao],
+  ['yumu_lin', at('yumu_lin'), [198, 212, 304], lin],
 ];

@@ -15,7 +15,8 @@ const VS = /* glsl */`
 attribute vec2 aL;uniform vec2 uVp;varying vec4 vS;varying vec2 vA;varying highp vec3 eRel;
 void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(length(mv.xyz),1.),p=2.*uVp.y/projectionMatrix[1][1]*D;vec3 V=mv.xyz/D;float el=max(.12,abs(dot(V,normalize(normalMatrix*vec3(0.,1.,0.))))),I=abs(aL.x);
  float r=aL.y/p,sx=max(r,.75),sy=max(r*el,.75);vS=vec4(clamp(3.6*sx,2.6,110.),sx,sy,0.);
- vA=vec2(min(I*(.3+.7*el)/(PI*sx*sy*p*p),4.),aL.x<0.?min(I*.10/(PI*.6*p*p),2.5):0.)*smoothstep(450.,1400.,D);
+ /* 路灯照亮的是地面，从上往下看最亮；窗户在墙上，从上往下几乎看不到 */
+ vA=vec2(min(I*(aL.x<0.?.3+.7*el:1.-.85*el)/(PI*sx*sy*p*p),4.),aL.x<0.?min(I*.10/(PI*.6*p*p),2.5):0.)*smoothstep(450.,1400.,D);
  /* 朝镜头挪一点，免得被粗一级的地面盖住 */ mv.xyz*=1.-min(D*.015,50.)/D;eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=vS.x;gl_Position=projectionMatrix*mv;}`;
 const FS = /* glsl */`
 uniform vec3 uTint;uniform float uOn;varying vec4 vS;varying vec2 vA;varying highp vec3 eRel;
@@ -35,7 +36,7 @@ export class NightLights {
   private add(q: Lamps) {
     const g = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(q.data, 5), o = new THREE.Points(g, this.mat); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), q.r); o.frustumCulled = false; o.renderOrder = 9; o.userData.noShadow = true; o.raycast = () => {};
     let sum = 0; for (let i = 3; i < q.data.length; i += 5) sum += Math.abs(q.data[i]);
-    this.list.push({ g, glow: new THREE.Vector4(...this.w.site(SITE).toWorld(q.x, q.y + 1800, q.z), Math.min(1.2e-3, sum * 3e-8)), m: this.w.mount(o, SITE, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += q.data.length / 5;
+    this.list.push({ g, glow: new THREE.Vector4(...this.w.site(SITE).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, SITE, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += q.data.length / 5;
   }
   private clear() { for (const { m, g } of this.list) { m.dispose(); g.dispose(); } this.list.length = this.count = 0; }
   /** 每帧调用。白天不算也不画，第一次入夜才生成 */
