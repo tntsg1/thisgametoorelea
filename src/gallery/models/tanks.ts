@@ -10,7 +10,7 @@ const veh = VEH as unknown as Model['mats'];
 
 /** 三号坦克。第 836 章：低趴车身、倾斜装甲炮塔、155 毫米主炮、正压三防 */
 const alliance: Model = {
-  view: [38, 14, .94], cut: [-1, 0, 0, 0], mats: { ...veh, paint: ['paint', { color: '#626a60', rough: .5, wear: .4, chip: .5, bare: '#8f9497', dust: .45, alt: LOOK.union.main }], inner: ['paint', { color: '#8c928d', rough: .6, chip: .2, dust: .1 }], lin: ['plastic', { color: '#3a3f41', rough: .7, chip: 0 }] },
+  tol: .003, view: [38, 14, .94], cut: [-1, 0, 0, 0], mats: { ...veh, paint: ['paint', { color: '#626a60', rough: .5, wear: .4, chip: .5, bare: '#8f9497', dust: .45, alt: LOOK.union.main }], inner: ['paint', { color: '#8c928d', rough: .6, chip: .2, dust: .1 }], lin: ['plastic', { color: '#3a3f41', rough: .7, chip: 0 }] },
   marks: [{ text: '3', at: [1.55, 2.02, -1.38], n: [.9, .4, 0], h: .26, color: '#d9dcd8', worn: .5 }, { text: '3', at: [-1.55, 2.02, -1.38], n: [-.9, .4, 0], h: .26, color: '#d9dcd8', worn: .5 }, { text: '', at: [1.9, .88, 2.5], n: [1, 0, 0], h: .30, ratio: 1, color: '#d9dcd8', worn: .5, draw: gear }, { text: '', at: [-1.9, .88, 2.5], n: [-1, 0, 0], h: .30, ratio: 1, color: '#d9dcd8', worn: .5, draw: gear }],
   make(b) {
     b.seg = 48;
@@ -63,7 +63,7 @@ export function spear(g: CanvasRenderingContext2D, w: number, h: number) { g.tra
 
 /** 征服者十号。第 226 章：重型坦克；第 317 章：两层均质钢夹陶瓷和纤维，底盘最薄；第 318 章：主炮多为 100 毫米；第 423 章：电子化程度低 */
 const conqueror: Model = {
-  view: [36, 13, .94], cut: [-1, 0, 0, 0], mats: { ...veh, paint: ['paint', { color: '#23282a', rough: .44, wear: .4, chip: .5, bare: '#8f9497', dust: .3, dustColor: '#7a6c58', alt: LOOK.legion.main }], cer: ['ceramic', { color: MAT.ceramic, rough: .5, chip: 0, dust: 0 }], fib: ['cloth', { color: '#7d6a45', dust: 0 }], inner: ['paint', { color: '#777c78', rough: .6, chip: .2, dust: .1 }], gold: ['gold', { color: LOOK.legion.trim, rough: .4, chip: 0 }] },
+  tol: .0035, view: [36, 13, .94], cut: [-1, 0, 0, 0], mats: { ...veh, paint: ['paint', { color: '#23282a', rough: .44, wear: .4, chip: .5, bare: '#8f9497', dust: .3, dustColor: '#7a6c58', alt: LOOK.legion.main }], cer: ['ceramic', { color: MAT.ceramic, rough: .5, chip: 0, dust: 0 }], fib: ['cloth', { color: '#7d6a45', dust: 0 }], inner: ['paint', { color: '#777c78', rough: .6, chip: .2, dust: .1 }], gold: ['gold', { color: LOOK.legion.trim, rough: .4, chip: 0 }] },
   marks: [{ text: '', at: [1.735, 2.02, -.15], n: [.93, .37, 0], h: .62, ratio: .5, color: LOOK.legion.trim, worn: .5, draw: spear }, { text: 'X', at: [1.735, 2.02, -.70], n: [.93, .37, 0], h: .36, color: LOOK.legion.trim, worn: .5 }, { text: '', at: [-1.735, 2.02, -.15], n: [-.93, .37, 0], h: .62, ratio: .5, color: LOOK.legion.trim, worn: .5, draw: spear }],
   make(b) {
     b.seg = 48; const X = 1.52, wz = [2.70, 1.88, 1.06, .24, -.58, -1.40, -2.22];
@@ -92,7 +92,7 @@ const conqueror: Model = {
 
 /** ZJC-1“奇美拉”轮式步战车。第 601 章：骷髅兵团和地精科技联合设计；第 602 章：37 毫米速射炮；第 1045 章：另有一挺 .50 机枪 */
 const chimera: Model = {
-  view: [40, 14, .96], cut: [-1, 0, 0, 0], mats: { ...veh, paint: ['paint', { color: '#66695c', rough: .5, wear: .4, chip: .45, bare: '#8f9497', dust: .4, dustColor: '#7f715b', alt: LOOK.union.main }], inner: ['paint', { color: '#9aa09a', rough: .6, chip: .1, dust: .1 }] },
+  tol: .002, view: [40, 14, .96], cut: [-1, 0, 0, 0], mats: { ...veh, paint: ['paint', { color: '#66695c', rough: .5, wear: .4, chip: .45, bare: '#8f9497', dust: .4, dustColor: '#7f715b', alt: LOOK.union.main }], inner: ['paint', { color: '#9aa09a', rough: .6, chip: .1, dust: .1 }] },
   marks: [{ text: 'ZJC-1', at: [1.40, 1.55, -1.43], n: [.92, .386, 0], h: .19, color: '#d9dcd8', worn: .5 }, { text: '', at: [1.40, 1.55, -.41], n: [.92, .386, 0], h: .27, ratio: 1, color: '#d9dcd8', worn: .5, draw: gear }, { text: 'ZJC-1', at: [-1.40, 1.55, -1.43], n: [-.92, .386, 0], h: .19, color: '#d9dcd8', worn: .5 }],
   make(b) {
     b.seg = 48; const wz = [2.42, 1.10, -1.00, -2.32], R = .56;
