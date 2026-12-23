@@ -2,7 +2,7 @@
 //   node tools/shot.mjs --url=http://localhost:5180/ --file=views.json [--size=2000x712] [--name=前缀]
 // xz 是清泉市坐标系（'qingquan:'，末尾有冒号）里的米。没有显卡的机器（云端）加 --soft，用处理器渲染，浏览器取环境变量 CHROME_PATH 或 --chrome=路径：
 //   node tools/shot.mjs --file=views.json --soft [--size=1000x356] [--quality=low] [--wait=180000] [--frames=12]
-// 软件渲染时，等数据的阶段把画面临时缩到一成多、并立刻清空上传队列，到齐后恢复原画质再画几帧，成图不受影响。--weather 固定天气（自动天气每天不同，前后对比要固定）。
+// 软件渲染时，等数据的阶段把画面临时缩小、每八帧才画一次、立刻清空上传队列，后台线程多开两个，到齐后恢复原画质再画几帧，成图不受影响。先跑一次 python tools/bake.py 会快很多。--weather 固定天气（自动天气每天不同，前后对比要固定）。
 // --args="…" 完全自定浏览器参数；--wait 每个机位最多等多少毫秒；--frames 数据到齐后至少再画几帧（软件渲染一帧要几秒，按时间等不够）；--off=scenes,atlas 关掉部分模块。
 // 每张图报耗时、帧时间、三角形和各进程内存（Linux 读 /proc 的实际占用）。显卡上下文丢失时写明是哪个机位、当时的数字，并以退出码 2 结束。
 import { chromium } from 'playwright-core';
@@ -16,15 +16,16 @@ const b = await chromium.launch({ headless: true, ...(exe ? { executablePath: ex
 const cdp = await b.newBrowserCDPSession(), mem = async () => { if (process.platform !== 'linux') return ''; const { processInfo: P } = await cdp.send('SystemInfo.getProcessInfo'), m = {}; for (const p of P) try { const kb = +/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${p.id}/status`, 'utf8'))[1]; m[p.type] = (m[p.type] ?? 0) + kb / 1024; } catch {} return '，内存 ' + Object.entries(m).filter(e => e[1] > 60).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(' ') + ' MB'; };
 try {
   await mkdir('shots', { recursive: true }); const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'reduce' }), errs = []; p.setDefaultTimeout(slow); p.on('pageerror', e => errs.push(String(e).slice(0, 300))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); p.on('crash', () => { lost ||= '页面崩溃'; });
+  if (soft) await p.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 7 })); // 页面按处理器数开后台线程，云端只有 4 核会只开 2 个
   await p.addInitScript(() => addEventListener('webglcontextlost', e => { if (e.target.id === 'view') window.glLost = performance.now(); }, true));
   const t0 = Date.now(); await p.goto(url); await p.waitForFunction(() => window.glLost || window.world && !document.getElementById('boot'), null, { timeout: slow }); await p.evaluate(([quality, weather]) => { document.querySelector('.offer')?.remove(); window.world?.set({ ...(quality && { quality }), ...(weather && { weather }) }); }, [quality, weather]); console.log('启动', ((Date.now() - t0) / 1000).toFixed(1) + ' 秒' + await mem());
   for (const v of V) {
     const t = Date.now(), r = await p.evaluate(async ([v, wait, frames, soft]) => {
       const w = window.world, o = {}, frame = () => new Promise(r => requestAnimationFrame(r)); if (v.hour !== undefined) o.hour = v.hour; if (v.ch !== undefined) o.chapter = v.ch; if (v.weather) o.weather = v.weather; if (Object.keys(o).length) w.set(o);
       const q = v.ll ? { lon: v.ll[0], lat: v.ll[1] } : v.xz ? { siteKey: 'qingquan:', x: v.xz[0], z: v.xz[1], y: v.y } : undefined; if (q) await w.flyTo({ ...q, distance: v.dist, tilt: v.tilt ?? 0, heading: v.heading ?? 0, seconds: .01 }); if (v.js) await (0, eval)(`(async()=>{${v.js}})()`);
-      const g = soft && window.dbg, scale = g?.post.scale; if (g) { g.post.scale = .12; g.weather.first = true; }
-      const s = performance.now(); let calm = 0; while (performance.now() - s < (v.wait ?? wait) && calm < 6 && !window.glLost) { await new Promise(r => setTimeout(r, 250)); g?.pool.flush(400); if (frames) await frame(); const z = w.stats(); calm = !z.pending && !z.inflight ? calm + 1 : 0; }
-      const late = calm < 6; if (g) { g.post.scale = scale; g.post.cut(); g.clouds.cut(); g.times.length = 0; } await new Promise(r => setTimeout(r, 1200)); for (let i = 0; i < frames && !window.glLost; i++) await frame(); return { late, lost: window.glLost };
+      const g = soft && window.dbg, scale = g?.post.scale; if (g) { g.post.scale = .12; g.weather.first = true; if (!g.skip) { const R = g.renderer, draw = R.renderBufferDirect; g.skip = { on: false }; R.renderBufferDirect = (...a) => { if (!(g.skip.on && g.gate.on && g.gate.frame % 8)) draw(...a); }; } g.skip.on = true; }
+      const s = performance.now(); let calm = 0; while (performance.now() - s < (v.wait ?? wait) && calm < 6 && !window.glLost) { if (g) for (const e = performance.now() + 250; performance.now() < e;) { await frame(); g.pool.flush(100); } else { await new Promise(r => setTimeout(r, 250)); if (frames) await frame(); } const z = w.stats(); calm = !z.pending && !z.inflight ? calm + 1 : 0; }
+      const late = calm < 6; if (g) { g.skip.on = false; g.post.scale = scale; g.post.cut(); g.clouds.cut(); g.times.length = 0; } await new Promise(r => setTimeout(r, 1200)); for (let i = 0; i < frames && !window.glLost; i++) await frame(); return { late, lost: window.glLost };
     }, [v, wait, frames, soft]);
     if (v.click) { await p.mouse.click(...v.click); await p.waitForTimeout(1500); }
     if (r.lost) lost = `机位 ${v.n}`; else await p.screenshot({ path: `shots/${name}_${v.n}.jpg`, type: 'jpeg', quality: 88 });
