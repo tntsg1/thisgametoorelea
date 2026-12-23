@@ -80,7 +80,7 @@ export const tasks: Tasks = {
     const M = MESH + 1, pos = new Float32Array(M * M * 4); for (let j = 0, k = 0; j < M; j++) for (let i = 0; i < M; i++, k += 4) { const e = (j * 2 + 1) * N + i * 2 + 1, r = R + H[e]; pos[k] = P[e * 3] * r - center[0]; pos[k + 1] = P[e * 3 + 1] * r - center[1]; pos[k + 2] = P[e * 3 + 2] * r - center[2]; pos[k + 3] = H[e]; }
     // 网格隔一个点取一次时，最多偏离多少米（含地球曲率）。偏得少的地块画粗网格
     let err = 0; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = i & 1, y = j & 1; if (!x && !y) continue; const k = (j * M + i) * 4, d = (x ? -4 : 0) + (y ? M * 4 : 0), e = Math.hypot((pos[k + d] + pos[k - d]) / 2 - pos[k], (pos[k + d + 1] + pos[k - d + 1]) / 2 - pos[k + 1], (pos[k + d + 2] + pos[k - d + 2]) / 2 - pos[k + 2]); if (e > err) err = e; }
-    const ov = drawOverlay(q, u0, v0, size), res: TileRes = { center, pos, a, b, minH, maxH, maxW, water, err, ov }; return [res, [pos.buffer, a.buffer, b.buffer, ...(ov ?? []).map(x => x.buffer as ArrayBuffer)]];
+    const ov = drawOverlay(q, u0, v0, size), res: TileRes = { center, pos, a, b, minH, maxH, maxW, water, err: ov ? err * 5 : err /* 路面网格只比地面高几厘米，地面走样会把路埋住 */, ov }; return [res, [pos.buffer, a.buffer, b.buffer, ...(ov ?? []).map(x => x.buffer as ArrayBuffer)]];
   },
   /** 一片局部网格的地面高度，场景在 Worker 之外也能批量取 */
   'earth:grid'(q: GridReq) { const t = T(q), f = site(q.key), d: V3 = [0, 0, 0], g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, out = new Float32Array(q.nx * q.nz), sel = t.near(f.dir(q.x0 + q.dx * q.nx / 2, q.z0 + q.dz * q.nz / 2), Math.hypot(q.dx * q.nx, q.dz * q.nz) / 2 / R + 1e-7);

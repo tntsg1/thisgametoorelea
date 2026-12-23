@@ -134,7 +134,7 @@ void main(){
  float pat=(n1.x-.5)*1.1+(n2.y-.5)*1.+(n3.x-.5)*.6-ridge*.2-(slope-.1)*.7+(n0.y-.5)*.7-cav*.12;
  float vb=tb.z;pat+=vly*.30+asp*.5;
  // 两百年没人种的田：平地上还认得出田块，有的长草，有的长灌木，田埂和沟渠长成一行行树
- float field=smoothstep(.012,.002,slope)*smoothstep(-.35,.25,vly+.2)*(1.-smoothstep(18.,70.,fp))*smoothstep(.05,.35,vegF+.25*smoothstep(.05,.2,L))*(1.-snowF)*smoothstep(.34,.52,n1.w*.6+n0.w*.4),fRow=0.;vec2 fTone=vec2(0);
+ float field=smoothstep(.012,.002,slope)*smoothstep(-.35,.25,vly+.2)*(1.-smoothstep(18.,70.,fp))*smoothstep(.05,.35,vegF+.25*smoothstep(.05,.2,L))*mix(1.,smoothstep(.12,.28,vegF),smoothstep(.595,.609,abs(l.p.y)))/* 北边的沙地没有田 */*(1.-snowF)*smoothstep(.34,.52,n1.w*.6+n0.w*.4),fRow=0.;vec2 fTone=vec2(0);
  if(field>.01){float r=floor(n0.z*5.+n1.z*4.),a=r*1.9+.4,ca=cos(a),sa=sin(a);vec2 q=vec2(ca*m.x+sa*m.y,ca*m.y-sa*m.x)+(n3.xy-.5)*7.,w=vec2(170.+60.*fract(r*.37),70.+45.*fract(r*.61));float row=floor(q.y/w.y);q.x+=h22(vec2(row,r)).x*w.x;vec2 id=vec2(floor(q.x/w.x),row),e=(.5-abs(fract(q/w)-.5))*w;
   fTone=(h22(id+r*17.)-.5)*field;fRow=field*(1.-smoothstep(2.5,7.+fp,min(e.x,e.y)))*step(.35,h22(id.yx+r).y)*(1.-smoothstep(6.,24.,fp));pat+=fTone.x*.9+fRow*.9-field*.12;}
  // 像素变大时过渡带同步加宽，否则林缘会变成一格一格的锯齿
