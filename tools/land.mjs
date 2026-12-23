@@ -31,6 +31,8 @@ const shots = async (q, say) => {
       const w = window.world, frame = () => new Promise(r => requestAnimationFrame(r)); w.set({ hour: v.hour ?? 15, weather: v.weather ?? 'clear', quality: v.quality ?? q.quality }); dbg.scaler.on = false; if (v.ch !== undefined) w.setChapter(v.ch);
       const f = v.ll ? { lon: v.ll[0], lat: v.ll[1] } : { siteKey: v.site ?? 'qingquan:', x: v.xz[0], z: v.xz[1], y: v.y }; await w.flyTo({ ...f, distance: v.dist, tilt: v.tilt ?? 0, heading: v.heading ?? 0, seconds: .01 }); if (v.js) await (0, eval)(`(async()=>{${v.js}})()`);
       // 等数据期间不真正绘制，只跑选地块和上传；画过几帧让大气查找表先就位，等完再让植被图和阴影重画
+      // 软件渲染一帧要两三秒，风和水按真实时间走会在多帧累积里拖成横条；改成每帧固定走六十分之一秒，和真机一样
+      const T = dbg.ground.uniforms.uTime; if (T && !T.fix) { let n = 0; T.fix = true; Object.defineProperty(T, 'value', { get: () => 100 + n / 60, set: () => { n++; } }); }
       for (let i = 0; i < 3; i++) await frame(); const R = dbg.renderer, draw = R.render; R.render = () => {}; const s = performance.now(); let calm = 0;
       try { while (performance.now() - s < q.wait && calm < 5) { await frame(); const z = w.stats(); calm = !z.pending && !z.inflight && !z.wanted ? calm + 1 : 0; } } finally { R.render = draw; }
       const V = dbg.veg; V.fc = [1e9, 0]; V.nc = [1e9, 0]; V.wc = [1e9, 0]; V.slice = -1; V.ver = V.nver = -1; dbg.shadows.invalidate(); dbg.post.cut(); return { late: calm < 5, ms: performance.now() - s };

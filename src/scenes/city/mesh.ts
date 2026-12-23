@@ -31,6 +31,7 @@ export class Mesh {
     const l = this.lamp; if (!l) return; this.lamp = undefined; let a: number[] | undefined; const put = () => { if (!a) return; const [x, y, z, X, Y, Z] = a, p = X - x, q = Y - y, r = Z - z, S = Math.min(1.7, 2 * (p * q + q * r + p * r)), J = l.J * S; if (J > .25) this.lamps.push((x + X) / 2, (y + Y) / 2, (z + Z) / 2, J, ...(l.warm ? [1, .7, .4].map((v, i) => v * (.55 + .45 * l.c[i])) : [l.c[0], l.c[1], l.c[2]])); };
     for (let i = l.n; i < this.n; i++) { const P = this.P[i >> BIT], j = (i & MASK) * 3, x = P[j], y = P[j + 1], z = P[j + 2]; if (a && Math.max(Math.abs(x - a[0]), Math.abs(y - a[1]), Math.abs(z - a[2]), Math.abs(x - a[3]), Math.abs(y - a[4]), Math.abs(z - a[5])) < 5) { a[0] = Math.min(a[0], x); a[1] = Math.min(a[1], y); a[2] = Math.min(a[2], z); a[3] = Math.max(a[3], x); a[4] = Math.max(a[4], y); a[5] = Math.max(a[5], z); } else { put(); a = [x, y, z, x, y, z]; } } put();
   }
+  /** 只要灯、不要网格时：把最后一段发光构件也折算完 */ close() { this.shut(); }
   /** 用完归还工作数组；之后不能再写 */ free() { back(POS, this.P, p => p); back(ATT, this.A, p => p.nor); back(IDX, this.I, p => p); this.n = this.ni = 0; }
   frame(x: number, y: number, z: number, ux = 1, uz = 0, lean = 0, dir = 0): this {
     this.o = [x - this.cx, y - this.cy, z - this.cz]; this.X = [ux, 0, uz]; this.Y = [0, 1, 0]; this.Z = [-uz, 0, ux];
