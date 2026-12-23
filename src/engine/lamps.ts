@@ -1,8 +1,7 @@
 // 有人住的聚落夜里有哪些灯（在 Worker 里算）。只列位置、强度和照亮的范围，怎么画见 nightlights.ts。
 // 位置取自场景的同一份布局：路灯和近处路边的灯杆是同一批点，窗光按每栋楼亮灯的面积折算，所以远近对得上。
-import { RoadCls } from '../scenes/city/plan.ts';
 import { places } from '../scenes/city/places.ts';
-import { resample } from '../scenes/city/roads.ts';
+import { lamped, resample } from '../scenes/city/roads.ts';
 import { groundY } from '../scenes/city/terrain.ts';
 import type { Street } from '../scenes/city/city.ts';
 
@@ -12,9 +11,9 @@ export const SINCE: Record<string, number> = { jushi: 1, shuguang: 164, park: 16
 export const LAMP = { I: 5, R: 13, H: 6.5 };
 export interface Lamps { id: string; /** 清泉市坐标系里的中心 */ x: number; y: number; z: number; r: number; /** 每盏五个数：相对中心的 x、y、z，强度，半径。路灯强度取负数，和窗光区分 */ data: Float32Array }
 
-/** 一条路上的灯头位置。和 roads.ts 的 furniture 同一算法：每 36 米一盏，左右交替，土路、窄路和荒废的路没有 */
+/** 一条路上的灯头位置。和 roads.ts 的 furniture 同一算法：每 36 米一盏，左右交替；哪些路有灯由 lamped 决定 */
 export function heads(s: Street): [number, number][] {
-  if ((s.ruin ?? .4) >= .15 || s.cls === RoadCls.Dirt || s.cls === RoadCls.Exp || s.hw <= 4.4) return [];
+  if (!lamped(s)) return [];
   const q = resample(s.p, 9), L = q[q.length - 1].s, out: [number, number][] = [];
   for (let i = 0; i < q.length; i += 4) { const e = q[i]; if (e.s < (s.h0 ?? 0) + 5 || e.s > L - (s.h1 ?? 0) - 5) continue; const d = i % 8 ? 1 : -1, u = d * (s.hw - .7); out.push([e.p[0] - e.t[1] * u, e.p[1] + e.t[0] * u]); }
   return out;
