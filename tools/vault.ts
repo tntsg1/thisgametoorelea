@@ -55,6 +55,6 @@ async function shot(v: View) {
   }; let calls = 0, tris = 0;
   step(.1, false); for (let i = 0; i < 4000 && (busy || ups.length); i++) { await new Promise(r => setTimeout(r, 20)); step(.1, false); } for (let i = 0; i < 60; i++) step(.1, false); await new Promise(r => setTimeout(r, 30)); while (busy) await new Promise(r => setTimeout(r, 20));
   for (let i = 0; i < 400 && s.pit && !s.pit.ready; i++) { await new Promise(r => setTimeout(r, 20)); step(.1, false); } while (busy) await new Promise(r => setTimeout(r, 20)); for (let i = 0; i < 40; i++) step(.1, false); post.cut(); const n = v.frames ?? 8, t1 = performance.now(); for (let i = 0; i < n; i++) step(i < 3 ? 1 : .016, true); renderer.getContext().finish(); const err = renderer.getContext().getError(); await post.meter();
-  return { calls, tris, ms: Math.round(performance.now() - t0), frame: Math.round((performance.now() - t1) / n), exp: +post.exposure.toFixed(2), err, info: s.info, cost, geo: renderer.info.memory };
+  return { calls, tris, ms: Math.round(performance.now() - t0), frame: Math.round((performance.now() - t1) / n), exp: +post.exposure.toFixed(2), err, info: { ...s.info, 盒: s.box.map(Math.round), 眼: s.eye.toArray().map(Math.round) }, cost, geo: renderer.info.memory };
 }
 Object.assign(window, { init, shot, world, cost });
