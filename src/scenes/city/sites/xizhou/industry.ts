@@ -9,7 +9,7 @@ import { RoadCls } from '../../site.ts';
 import { board, booth, boom, trees, wheel } from '../../north/kit.ts';
 import { INDUSTRY, INDUSTRY2, POWER, RAILS, T as CH } from './plan.ts';
 import { switchyard } from './dam.ts';
-import { SIX, reach, train } from './dawn.ts';
+import { SIX, join, reach, train } from './dawn.ts';
 import { person } from './folk.ts';
 import { tidy, AMBER, COOL, HUE, K, MC, Site, WARM, container, convoy, crane, floodMast, jig, lampBox, lattice, mesh, mx, powerLine, rail, stacks, truck, type Era, type Mesh, type P, type Pen, type RGB, Marks } from './lib.ts';
 
@@ -111,16 +111,16 @@ const SIXE: P[] = [...SIX, [5000, 7430], [5420, 7390]];
 const segD = (a: P, b: P, x: number, z: number) => { const s = b[0] - a[0], t = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t || 1))); return Math.hypot(x - a[0] - s * k, z - a[1] - t * k); };
 export const industry: Place = place('xz:industry', INDUSTRY, [CH.airbase, 417, CH.boom, 540, CH.big, 800, 973], (ch, e) => {
   if (ch < CH.airbase) return; power(e, ch); const G = parcels(e, INDUSTRY, [[SIXE, 20], [SPUR, 11], [L_POWER, 10], [[[3399, 7600], [3400, 7690], [3408, 8318]], 9]], 98000, 456, [2300, 7700]), /** 规划边线里还空着的地，边上多，外沿就不是一条直线（推测） */ spare = (x: number, z: number) => sdPoly(INDUSTRY, x, z) > -90 - 330 * Math.max(0, noise2(x / 430, z / 430, 457)) && noise2(x / 300, z / 300, 458) > -.22 && ![SIXE, SPUR].some(l => l.some((b, i) => i && segD(l[i - 1], b, x, z) < 230)); const L = G.lots.filter(q => !spare(q.S.o[0], q.S.o[1]) && !inside([[3430, 8340], [5600, 8370], [5600, 9800], [3430, 9800]], q.S.o[0], q.S.o[1])), n = ch < CH.boom ? 3 : ch < 540 ? 6 : ch < CH.big ? 9 : L.length;
-  for (const c of reach(G.cuts, L.slice(0, n).map(q => ({ p: q.p, c: q.S.o, A: areaOf(q.p) })))) { e.streets.push({ p: c.p, hw: 6.5, h0: c.h0, h1: c.h1, cls: RoadCls.New, seed: 7, ruin: 0 }); lampRow(e.items, c.p, 40); }
+  for (const c of join(reach(G.cuts, L.slice(0, n).map(q => ({ p: q.p, c: q.S.o, A: areaOf(q.p) }))), [...(ch >= CH.big ? [[SIXE.filter(p => p[0] > 2200), 13.5] as [P[], number]] : []), [[[3400, 7690], [3408, 8318], [3950, 8325], [4900, 8330]], 6]])) { e.streets.push({ p: c.p, hw: 6.5, h0: c.h0, h1: c.h1, cls: RoadCls.New, seed: 7, ruin: 0 }); lampRow(e.items, c.p, 40); }
   L.slice(0, n).forEach((q, i) => { const S = q.S, spur = SPUR.some(p => Math.hypot(p[0] - S.o[0], p[1] - S.o[1]) < 190); if (i === n - 1 || i === n - 3 && ch < 800) return building(e, q, S); plant(e, q, i === 1 ? 1 : spur && i % 2 ? 3 : i % 5 === 2 ? 2 : i % 5 === 4 ? 4 : 0, S); });
   if (ch >= CH.boom) train(e, SPUR, 900, 14, 3, { lights: true }); lampRow(e.items, L_POWER.slice(1).map(p => [p[0], p[1] - 9] as P), 40); convoy(e, [[2300, 7690], [2900, 7770], [3700, 7630], [4500, 7490]], 70, 6.6, 99, { lights: true }); if (ch >= CH.big) e.streets.push({ p: SIXE.filter(p => p[0] > 2200), hw: 13.5, cls: RoadCls.Art, seed: 3, ruin: 0 });
-  e.streets.push({ p: [[3400, 7690], [3408, 8318], [3950, 8325], [4900, 8330]], hw: 6, cls: RoadCls.New, seed: 9, ruin: 0 });
+  e.streets.push({ p: [[3399, 7673], [3408, 8318], [3950, 8325], [4900, 8330]], hw: 6, cls: RoadCls.New, seed: 9, ruin: 0 });
   powerLine(e, [[4270, 8700], [5450, 8000], [5700, 5900], [7600, 4600], [9900, 2800], [10250, -900], [9500, -3900], [7000, -6500], [4950, -7750]], 36, 380); powerLine(e, [[3800, 8960], [3150, 9350], [1900, 8950], [1150, 8450]], 30, 300);
   tidy(e, .06);
 });
 /** 南边的产业园区（913 起；986 章十字蛛从这里用卡车送去铸造井） */
 export const industry2: Place = place('xz:industry2', INDUSTRY2, [CH.move, 985], (ch, e) => {
-  if (ch < CH.move) return; const G = parcels(e, INDUSTRY2, [[[[850, 9300], [905, 10700], [1500, 11700]], 13]], 120000, 913, [700, 9900]), n = ch < 985 ? Math.ceil(G.lots.length * .7) : G.lots.length; for (const c of G.cuts) { e.streets.push({ p: c.p, hw: 6.5, h0: c.h0, h1: c.h1, cls: RoadCls.New, seed: 7, ruin: 0 }); lampRow(e.items, c.p, 40); }
+  if (ch < CH.move) return; const G = parcels(e, INDUSTRY2, [[[[850, 9300], [905, 10700], [1500, 11700]], 13]], 120000, 913, [700, 9900]), n = ch < 985 ? Math.ceil(G.lots.length * .7) : G.lots.length; for (const c of join(G.cuts, [])) { e.streets.push({ p: c.p, hw: 6.5, h0: c.h0, h1: c.h1, cls: RoadCls.New, seed: 7, ruin: 0 }); lampRow(e.items, c.p, 40); }
   G.lots.slice(0, n).forEach((q, i) => i === n - 1 && ch < 985 ? building(e, q, q.S) : plant(e, q, [0, 0, 4, 0, 3][i % 5], q.S));
   tidy(e, .06);
 });

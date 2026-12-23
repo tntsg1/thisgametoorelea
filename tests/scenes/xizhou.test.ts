@@ -55,3 +55,7 @@ test('西洲：黎明城和工业区的楼不压在路上，公路和铁路把�
     const bad: string[] = []; for (const b of e.blds) for (let I = -1; I < 2; I++) for (let J = -1; J < 2; J++) for (const [x, z, hw] of at.get(`${Math.floor(b.x / G) + I},${Math.floor(b.z / G) + J}`) ?? []) { const u = (x - b.x) * b.ux + (z - b.z) * b.uz, v = (z - b.z) * b.ux - (x - b.x) * b.uz; if (Math.hypot(Math.max(0, Math.abs(u) - b.a), Math.max(0, Math.abs(v) - b.b)) < hw - 1) bad.push(`${b.x | 0},${b.z | 0}`); }
     assert.equal(new Set(bad).size, 0, `${id} ${ch} 压路 ${[...new Set(bad)].slice(0, 5).join(' ')}`); }
 });
+test('西洲：黎明城的街接得上路口，不漏土缝（630）', () => {
+  const R = places.find(p => p.id === 'xz:dawn')!.era(630).streets.filter(s => s.cls !== RoadCls.Rail), d = (p: number[][], x: number, z: number) => { let m = 1e9; for (let i = 0; i + 1 < p.length; i++) { const [a, b] = [p[i], p[i + 1]], s = b[0] - a[0], t = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t || 1))); m = Math.min(m, Math.hypot(x - a[0] - s * k, z - a[1] - t * k)); } return m; };
+  let bad = 0; for (const s of R) for (const q of [s.p[0], s.p[s.p.length - 1]]) { const g = Math.min(...R.filter(o => o !== s).map(o => d(o.p, q[0], q[1]) - o.hw)); if (g > .2 && g < 10) bad++; } assert.ok(bad < R.length * .03, `${bad} 处没接上，共 ${R.length} 条街`);
+});
