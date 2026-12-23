@@ -4,10 +4,11 @@ import { LOOK, SIGNAL } from '../../shared/style.ts';
 import { beite } from './home/beite.ts';
 import { dawn } from './home/dawn.ts';
 import { gonglu } from './home/gonglu.ts';
+import { greyLane, more, outskirts } from './home/jushi_more.ts';
 import { carve, jushiNear, marketAt, plazaAt, siteAt, offRoads } from './home/jushi.ts';
 import { industry } from './home/jushi_ind.ts';
 import { inner, STUBS } from './home/jushi_inner.ts';
-import { FSTACKS, LINKS, inInd, linkAt, lotsAt, sideRoads } from './home/jushi_plan.ts';
+import { FSTACKS, LINKS, slumLots, inInd, linkAt, lotsAt, sideRoads } from './home/jushi_plan.ts';
 import { town } from './home/jushi_town.ts';
 import { bastion, checkpoint, gateway, wallTop } from './home/jushi_wall.ts';
 import { west } from './home/jushi_west.ts';
@@ -47,7 +48,7 @@ const between = (k: number, n = 44): P[] => { const c = centroid(INNER), hit = (
 const RINGS2 = [between(.34), between(.69)];
 /** 烟囱：工业区一片，外城零散（535：几乎和巨壁一样高）。x, z, 高, 是否冒烟 */
 export const STACKS: [number, number, number, boolean][] = [[-8420, 10620, 51, true], [-8620, 9080, 49, false], [-9840, 10780, 54, true], [-8260, 9560, 47, true], [-9300, 11060, 52, false], [-10010, 10240, 50, true], [-9280, 8860, 46, true], ...FSTACKS.map(q => [q.x, q.z, q.h, q.smoke] as [number, number, number, boolean])];
-const jushi = place('jushi', JUSHI_AREA, [253, 353, 360, 401, 526, 538, 541, 544, 546, 547, 550, 556, 557, 558, 620, 1010], (ch, e) => {
+const jushi = place('jushi', JUSHI_AREA, [253, 353, 355, 360, 401, 526, 538, 541, 544, 546, 547, 550, 553, 554, 556, 557, 558, 620, 1010, 1063], (ch, e) => {
   const { items, blds, areas, streets } = e, ring = inset({ p: JUSHI_WALL, e: JUSHI_WALL.map(() => 0) }, 34)!; areas.push({ p: JUSHI_AREA, c: blend(MC.soil, MC.asphalt, .4, .95) }, { p: JUSHI_WALL, c: blend(MC.asphalt, MC.concrete, .35, .97) }, { p: INNER, c: ch >= 544 ? blend(MC.concrete, MC.asphalt, .42) : blend(MC.concrete, MC.asphalt, .2) });
   let ps: Poly[] = splitLoop(ring, INNER, 11).filter(q => !inside(INNER, ...centroid(q.p))); if (ps.length > 1) ps = ps.sort((a, b) => areaOf(b.p) - areaOf(a.p));
   const outer: Poly = { p: ring.p, e: ring.p.map(() => 0) }; let parts: Poly[] = [outer]; for (const l of jushiRoads) { const a = l.p[0], b = l.p[1], y = l.p[l.p.length - 1], x = l.p[l.p.length - 2], k = 90, u = Math.hypot(a[0] - b[0], a[1] - b[1]), v = Math.hypot(y[0] - x[0], y[1] - x[1]), L: P[] = [[a[0] + (a[0] - b[0]) / u * k, a[1] + (a[1] - b[1]) / u * k], ...l.p, [y[0] + (y[0] - x[0]) / v * k, y[1] + (y[1] - x[1]) / v * k]]; parts = parts.flatMap(q => split(q, L, l.hw)); streets.push(street(l.p, l.hw, RoadCls.New, { lamps: true })); }
@@ -57,7 +58,7 @@ const jushi = place('jushi', JUSHI_AREA, [253, 353, 360, 401, 526, 538, 541, 544
   const main = [...jushiRoads, ...RINGS2.map((q, i) => ({ p: [...q, q[0]], hw: i ? 6 : 7 })), { p: [...ring.p, ring.p[0]], hw: 6 }, ...sideRoads(ch), ...STUBS]; parts.forEach((q, i) => { const s0 = e.streets.length, b0 = e.blds.length; fill(e, q, 'dense', { t: 8200, hw: 3.6, seed: 4100 + i, cls: RoadCls.Lane, h: jushiHeight, keepOut: (x, z) => off(x, z) || inside(ZONE, x, z) || STACKS.some(s => Math.hypot(x - s[0], z - s[1]) < 13), walk: .8, lit: .3 }); carve(e, s0, (x, z) => marketAt(x, z, -1) || lotsAt(ch, x, z, 1) || linkAt(ch, x, z, 1) || inside(ZONE, x, z) || sdPoly(INNER, x, z) < 9); offRoads(e.blds, b0, main); e.pack(); });
   for (const [i, R] of RINGS2.entries()) for (const q of clip([...R, R[0]], (x, z) => jushiRoads.some(l => distLine(l.p, x, z) < l.hw + 9) || inside(INDUS, x, z))) castWall(items, q.filter((_, k) => k % 2 === 0 || k === q.length - 1), i ? 30 : 43, i ? 7 : 9);
   // 工业区与钢铁厂：烟囱几乎和巨壁一样高（535）
-  for (const l of LINKS) if (ch >= (l.from ?? 0)) streets.push(l.lane ? street(l.p, l.hw, RoadCls.Lane) : street(l.p, l.hw, RoadCls.New, { lamps: true })); industry(ch, e); town(ch, e); west(ch, e); for (const [i, g] of gates.entries()) if (i) checkpoint(e, ch, g, i - 1);
+  for (const l of LINKS) if (ch >= (l.from ?? 0)) streets.push(l.lane ? street(l.p, l.hw, RoadCls.Lane) : street(l.p, l.hw, RoadCls.New, { lamps: true })); industry(ch, e); town(ch, e); west(ch, e); more(ch, e); for (const [i, g] of gates.entries()) if (i) checkpoint(e, ch, g, i - 1);
   for (const [x, z, h, on] of STACKS.slice(0, -FSTACKS.length)) blds.push(bx(x, z, 3.4 + h % 3 * .4, 3.4 + h % 3 * .4, h, 'plain', h % 2 ? 'brick' : 'concrete_worn', h % 2 ? blend(MC.rust, MC.concrete, .3) : WALL_T, { m: M.Chimney, tag: on ? 'smoke' : undefined, soot: .5 }), bx(x + 9, z + 5, 7, 5, 9, 'plant', 'concrete_worn', WALL_T, { soot: .5, wear: .7, lit: .8 }));
   // 内城：巨石大厦和十余座翻新的战前大楼；第 544 章大厦被炸塌，第 545 章起内城消失；第 550 章起盖预制板公寓楼
   if (ch < 544) blds.push({ ...bx(TOWER[0], TOWER[1], 34, 30, 420, 'curtain', 'concrete_panel', blend(MC.asphalt, MC.alloy, 0, .57), { m: M.Mega, lit: .9, tag: 'tower' }), seed: 6 });
@@ -67,7 +68,7 @@ const jushi = place('jushi', JUSHI_AREA, [253, 353, 360, 401, 526, 538, 541, 544
   inner(ch, e, INNER);
   // 墙外：门前广场、旅馆街、货栈、窝棚区（247、248、382）；墙两侧各一栋插进云里的战前大楼，巨壁嵌在它们中间
   for (const [i, t] of towers.entries()) blds.push({ ...bx(t[0], t[1], t[2], t[3], t[4], i ? 'mega' : 'megaB', 'concrete_worn', PAL.off[i], { m: M.Mega, wear: .8, green: .15, lit: .06, keep: i ? .9 : .94, dir: 1 }, t[5]), seed: i ? 17 : 40 });
-  slum(e, { site: 'qingquan', area: JUSHI_AREA, wall: JUSHI_WALL, gates, keep: (x, z) => plazaAt(x, z, 6), seed: 8800 });
+  greyLane(e); slum(e, { site: 'qingquan', area: JUSHI_AREA, wall: JUSHI_WALL, gates, keep: (x, z) => plazaAt(x, z, 6) || slumLots(x, z, 1), seed: 8800 }); outskirts(ch, e);
   for (const g of gates) streets.push(street([[g.p[0] - g.n[0] * 30, g.p[1] - g.n[1] * 30], [g.p[0] + g.n[0] * 90, g.p[1] + g.n[1] * 90]], g.w, RoadCls.St)); greatWall(items);
   jushiNear(ch, e, { wall: JUSHI_WALL, inner: INNER, avenues: jushiRoads, rings: RINGS2 });
 });
