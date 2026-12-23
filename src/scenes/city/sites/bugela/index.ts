@@ -7,7 +7,7 @@ import { M, PAL, add, fit, jit, lots, pick, type Bld, type Ctx, type RGB } from 
 import { CONC, YARD, bx, fill, lampRow, place, street, stuff, type Era, type Item } from '../../kit.ts';
 import { C as MC, mx } from '../../pal.ts';
 import { areaOf, distLine, inside, type P } from '../../poly.ts';
-import { RoadCls, Z, road, within, wn, type Site, type SiteDef } from '../../site.ts';
+import { RoadCls, Z, cutBy, road, within, wn, type Line, type Site, type SiteDef } from '../../site.ts';
 import type { Layer, StyName } from '../../styles.ts';
 import { streetLife } from '../../../bugela/streetlife.ts';
 import { EGG, egg, grove, huoshi, pipeRack, plant } from '../../../bugela/landmarks.ts';
@@ -102,22 +102,26 @@ function open(): Site {
   const T = { ruin: .07, through: true }, out = (x: number, z: number) => Math.hypot((x - 250) / 5000, (z - 150) / 4700) + .16 * wn(x, z, 2300, 3) + .05 * wn(x, z, 700, 9), base = (x: number, z: number) => 1204 - x * .0058 - z * .0022, flat = (x: number, z: number) => mix(dem(x, z), base(x, z), .55), where = within([['steel', STEEL], ['park', PARK], ['works', WORKS], ['south', SOUTH]]),
     // 城缘：一片片往荒地里伸，有缺口。按楼栋算，不按街块算，所以没有整齐的边
     rag = (x: number, z: number) => out(x, z) + .17 * wn(x, z, 520, 21) + .09 * wn(x, z, 190, 22), thin = (c: Ctx) => { for (let i = c.out.length - 1; i >= 0; i--) { const b = c.out[i]; if (rag(b.x, b.z) + .1 * wn(b.x, b.z, 45, 23) > .98) c.out.splice(i, 1); } };
-  return {
-    center: CENTER, weight: (x, z) => 1 - smooth(1.18, 1.62, out(x, z)), plain: flat,
-    ground(x, z, g) { const e = out(x, z); g.h = flat(x, z) + wn(x, z, 210, 8) * .8 * smooth(.8, 1.1, e); g.water = -Infinity; g.veg = clamp((e - .85) * 1.6) * .45; g.surf = e > 1.02 ? Surf.Auto : Surf.Dirt; g.surfW = e > 1.02 ? .5 : .85; },
-    region: rect(-8600, -8200, 9100, 8500),
-    // 先是贯穿全城的干道，压着手工场地的边走，再是高架环线。城外接口：北 (-300,-8100)、南 (900,8400)、西 (-8500,900)、东 (9000,300)
-    lines: [road('westRow', [[-1500, -8150], [-1250, -5000], [-1000, -3200], [-1000, -2720], [-1000, -1500], [-1000, -380], [-960, 200], [-700, 1300], [-560, 1950], [-560, 2800], [-560, 3650], [-700, 5200], [-900, 8450]], 11, RoadCls.Art, T), road('eastRow', [[1900, -8150], [1700, -5000], [1520, -3200], [1520, -2720], [1520, -1500], [1520, -380], [1600, 300], [1860, 1350], [1960, 1950], [1960, 2800], [1960, 3650], [2100, 5200], [2400, 8450]], 11, RoadCls.Art, T),
+  const REGION = rect(-8600, -8200, 9100, 8500);
+  // 先是贯穿全城的干道，压着手工场地的边走，再是高架环线。城外接口：北 (-300,-8100)、南 (900,8400)、西 (-8500,900)、东 (9000,300)
+  const LINES = [road('westRow', [[-1500, -8150], [-1250, -5000], [-1000, -3200], [-1000, -2720], [-1000, -1500], [-1000, -380], [-960, 200], [-700, 1300], [-560, 1950], [-560, 2800], [-560, 3650], [-700, 5200], [-900, 8450]], 11, RoadCls.Art, T), road('eastRow', [[1900, -8150], [1700, -5000], [1520, -3200], [1520, -2720], [1520, -1500], [1520, -380], [1600, 300], [1860, 1350], [1960, 1950], [1960, 2800], [1960, 3650], [2100, 5200], [2400, 8450]], 11, RoadCls.Art, T),
       road('worksRow', [[3000, -8150], [2800, -3000], [2720, -1500], [2720, -1000], [2720, -300], [2720, 420], [2850, 1500], [3100, 4000], [3500, 8450]], 9, RoadCls.Art, T), road('parkRow', [[-2700, -8150], [-2560, -2700], [-2400, 700], [-2300, 1600], [-2300, 2130], [-2300, 2770], [-2320, 3500], [-2600, 8450]], 9, RoadCls.Art, T),
       road('steelN', [[-8550, -3500], [-3000, -2900], [-1600, -2720], [-1000, -2720], [260, -2720], [1520, -2720], [2100, -2740], [4600, -3000], [9050, -3700]], 10, RoadCls.Art, T), road('steelS', [[-8550, -1100], [-3000, -520], [-1600, -380], [-1000, -380], [260, -380], [1520, -380], [2100, -640], [2720, -1000], [3300, -1000], [3980, -1000], [5000, -1100], [9050, -1800]], 10, RoadCls.Art, T),
       road('skyway', [[-8500, 900], [-4600, 560], [-2000, 150], [300, 60], [1700, 300], [2720, 420], [3980, 420], [5000, 440], [9000, 300]], 15, RoadCls.Exp, { ruin: .05 }), road('mid', [[-8550, 2000], [-4600, 2130], [-3000, 2130], [-2300, 2130], [-1400, 2020], [-560, 1950], [700, 1950], [1960, 1950], [3000, 2060], [9050, 2700]], 10, RoadCls.Art, T), road('low', [[-8550, 3000], [-4600, 2800], [-3000, 2770], [-2300, 2770], [-1400, 3250], [-560, 3650], [700, 3650], [1960, 3650], [3000, 3760], [9050, 4300]], 10, RoadCls.Art, T),
       road('parkW', [[-3000, 2130], [-3000, 2770]], 7, RoadCls.St, T), road('worksE', [[3980, -1000], [3980, 420]], 7, RoadCls.St, T), road('ringA', [[260, -3560], [2300, -3350], [4350, -1700], [4500, 900], [3500, 3600], [900, 4450], [-1700, 4200], [-3800, 3100], [-3950, 400], [-3350, -1900], [-1500, -3400]], 17, RoadCls.Exp, { closed: true, ruin: .04 }),
-      road('north', [[260, -2720], [230, -4200], [-150, -6200], [-300, -8100]], 14, RoadCls.Art, { ruin: .1 }), road('south', [[260, -380], [280, 300], [420, 1150], [700, 1950]], 13, RoadCls.Art, { ruin: .05 }), road('southOut', [[700, 3650], [760, 5200], [900, 8400]], 12, RoadCls.Art, { ruin: .12 })],
+      road('north', [[260, -2720], [230, -4200], [-150, -6200], [-300, -8100]], 14, RoadCls.Art, { ruin: .1 }), road('south', [[260, -380], [280, 300], [420, 1150], [700, 1950]], 13, RoadCls.Art, { ruin: .05 }), road('southOut', [[700, 3650], [760, 5200], [900, 8400]], 12, RoadCls.Art, { ruin: .12 })];
+  /** 干道出了城就没人修：在城缘断成两截，外面那截路面破损、没有灯。切地块仍按整条路切 */
+  const fray = (l: Line): Line[] => { if (l.closed) return [l]; const p = l.pts, far = (i: number) => out(...p[i]) + .06 * wn(p[i][0], p[i][1], 900, 27) > .98; let a = 0, b = p.length - 1; while (a < b && far(a)) a++; while (b > a && far(b)) b--; const o: Line[] = []; if (a > 0) o.push({ ...l, id: l.id + 'A', pts: p.slice(0, a + 1), ruin: .34 }); if (b > a) o.push({ ...l, pts: p.slice(a, b + 1) }); if (b < p.length - 1) o.push({ ...l, id: l.id + 'B', pts: p.slice(b), ruin: .34 }); return o; };
+  return {
+    center: CENTER, weight: (x, z) => 1 - smooth(1.18, 1.62, out(x, z)), plain: flat,
+    ground(x, z, g) { const e = out(x, z); g.h = flat(x, z) + wn(x, z, 210, 8) * .8 * smooth(.8, 1.1, e); g.water = -Infinity; g.veg = clamp((e - .85) * 1.6) * .45; g.surf = e > 1.02 ? Surf.Auto : Surf.Dirt; g.surfW = e > 1.02 ? .5 : .85; },
+    region: REGION, split: () => LINES.reduce(cutBy, [{ p: REGION, e: REGION.map(() => 0) }]), lines: LINES.flatMap(fray),
     zone(x, z) { if (where(x, z)) return Z.Place; const e = out(x, z), j = wn(x, z, 1100, 31), k = wn(x, z, 420, 32); return e > 1.24 || rag(x, z) > 1.2 ? Z.Wild : x > 2500 + 620 * j + 260 * k && z < 1900 + 700 * k && z > -2400 + 700 * j && e > .42 && e < .9 + .1 * k ? Z.Industry : e + .17 * j + .13 * k < .56 ? Z.Urban : Z.OldRes; },
     keepOut: (x, z) => rag(x, z) + .05 * wn(x, z, 90, 25) > 1.02, dense: (x, z) => 1 - smooth(.84, 1.03, rag(x, z)), wild: (x, z) => clamp(.04 + (out(x, z) - .8) * .5), ruin: () => 0, sizes: { [Z.Urban]: [90000, 15000], [Z.OldRes]: [70000, 9500] },
     build(c) {
-      const [x, z] = c.bl.c, e = out(x, z), r = c.r; if (areaOf(c.bl.lot) < 90) return false; if (c.bl.z === Z.Urban) { patchwork(c, 58 + 130 * (1 - smooth(.18, .56, e)) + r() * 30); return true; }
-      if (c.bl.z === Z.OldRes) { const edge = smooth(.84, .98, e + .08 * wn(x, z, 600, 24)); if (r() < .16 * (1 - edge)) { patchwork(c, 62); thin(c); return true; }
+      const [x, z] = c.bl.c, e = out(x, z), r = c.r; if (areaOf(c.bl.lot) < 90) return false; // 高楼和老居民区按小街坊犬牙交错，不沿大街区的直边分
+      const old = c.bl.z === Z.OldRes, core = e + .12 * wn(x, z, 560, 34) + .1 * wn(x, z, 210, 35); if ((old || c.bl.z === Z.Urban) && core < (old ? .52 : .6)) { patchwork(c, 58 + 130 * (1 - smooth(.18, .56, e)) + r() * 30); return true; }
+      if (old || c.bl.z === Z.Urban) { const edge = smooth(.84, .98, e + .08 * wn(x, z, 600, 24)); if (r() < .16 * (1 - edge)) { patchwork(c, 62); thin(c); return true; }
         if (r() < edge) stuff(Object.assign(c, { kept: true, lit: .1 + .35 * r() }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .45 * smooth(.98, 1.14, e), h: () => 5.4 }); else stuff(Object.assign(c, { kept: true, lit: .15 + .4 * r() }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * Math.max(.25, 1.35 - e) }); thin(c); return true; } return false;
     },
     places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south),
