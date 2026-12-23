@@ -13,10 +13,10 @@ export const KINDS: Record<Kind, Sky> = {
 };
 const NOW: Record<Kind, WeatherNow> = { clear: 'clear', cloudy: 'cloudy', overcast: 'cloudy', rain: 'rain', storm: 'rain', fog: 'fog', snow: 'snow', dust: 'fog' };
 const hash = (n: number) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return ((x ^ x >>> 16) >>> 0) / 4294967296; };
-/** 自动天气。day 为日序号，lat 纬度，month 0–11。大多数时候晴或多云，清晨可能有雾，雨约一成 */
+/** 自动天气。day 为日序号，lat 纬度，month 0–11。七成晴、两成多云、一成雨，清晨可能有雾：用户主要是来看地面的 */
 export function autoKind(day: number, hour: number, lat: number, month: number): Kind {
   const slot = Math.floor(hour / 6), r = hash(day * 4 + slot), cold = Math.abs(lat) > 42 && (lat > 0 ? month < 3 || month > 10 : month > 4 && month < 9);
-  if (slot === 1 && r < .10) return 'fog'; if (r > .90) return cold ? 'snow' : 'rain'; return r < .52 ? 'clear' : 'cloudy';
+  if (slot === 1 && r < .10) return 'fog'; if (r > .90) return cold ? 'snow' : 'rain'; return r < .70 ? 'clear' : 'cloudy';
 }
 export class WeatherState {
   readonly sky: Sky = { ...KINDS.clear, tint: [1, 1, 1] }; now: WeatherNow = 'clear'; kind: Kind = 'clear'; private first = true;

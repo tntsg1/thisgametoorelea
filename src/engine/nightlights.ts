@@ -30,7 +30,7 @@ export class NightLights {
   /** 换了时期：重算有人住的地方。旧的画到新的到齐为止；同一时间只算一份，拖动时间轴时不会排成队 */
   private load(ch: number) {
     this.asked = ch; this.busy = true;
-    this.w.jobs.run<Lamps[]>('earth:lamps', ch, { priority: 90 }).then(r => this.w.jobs.upload(() => { this.busy = false; if (this.dead) return; this.clear(); for (const q of r.sort((a, b) => b.data.length - a.data.length)) this.add(q); }, 20)).catch(e => { this.busy = false; console.error('夜间灯光', e); });
+    this.w.jobs.run<Lamps[]>('earth:lamps', ch, { priority: 1e4 /* 只有一份，一秒左右；排在楼房后面的话，楼没铺完之前城镇一直是黑的 */ }).then(r => this.w.jobs.upload(() => { this.busy = false; if (this.dead) return; this.clear(); for (const q of r.sort((a, b) => b.data.length - a.data.length)) this.add(q); }, 20)).catch(e => { this.busy = false; console.error('夜间灯光', e); });
   }
   private add(q: Lamps) {
     const g = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(q.data, 5), o = new THREE.Points(g, this.mat); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), q.r); o.frustumCulled = false; o.renderOrder = 9; o.userData.noShadow = true; o.raycast = () => {};
