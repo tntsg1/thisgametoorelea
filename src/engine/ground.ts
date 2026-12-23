@@ -14,14 +14,16 @@ import { GROUND_DEPTH_FS, GROUND_FS, GROUND_VS, MATS } from './ground.glsl.ts';
 import type { JobPool } from './jobs.ts';
 import { LU } from './lighting.ts';
 import { CASC } from './shadows.ts';
-import type { GridReq, TileReq, TileRes } from './tasks.ts';
+import type { Crops, GridReq, TileReq, TileRes } from './tasks.ts';
 import { WATER_FS, waveTex } from './water.ts';
 
 const mod = (a: number, m: number) => (a % m + m) % m;
 interface Node { f: number; l: number; x: number; y: number; par?: Node; kids?: Node[]; dir: V3; e1: V3; e2: V3; size: number; hu: number; hv: number; /** 地块半张角的余弦和正弦 */ ca: number; sa: number; sag: number; minH: number; maxH: number; center: V3; rad: number; layer: number; ov: number; water: boolean; /** 整块都在很深的水下，地面完全看不见 */ deep: boolean; ac?: AbortController; used: number; shown: number; dirty: boolean; /** 道路贴图被让出去的帧号，0 为没有让出 */ lost: number; pri: number; u0: number; v0: number; du: number; w: [number, number, number, number]; img?: HTMLImageElement }
 const STRIDE = 28, SHN = 400;
+/** 交给 Worker 的高程数据直接移交，不复制 */ const moved = (c: Crops) => [c.lo, c.hi, c.pv, c.tp].flatMap(g => g ? [g.data.buffer as ArrayBuffer] : []);
 
 export class Ground {
+  /** 河谷行省的精细高程和谷地程度，各级缩小 */ pv?: HeightGrid[]; tp?: HeightGrid[];
   readonly group = new THREE.Group(); readonly mesh: THREE.Mesh; readonly water: THREE.Mesh; readonly mat: THREE.ShaderMaterial; readonly uniforms: Record<string, THREE.IUniform>;
   /** 细分系数：镜头离地块小于 K 倍边长就细分。画质档位和分辨率会调它。 */ K = 2.1; maxLevel = 18;
   readonly stat = { tiles: 0, drawn: 0, inflight: 0, wanted: 0, overlays: 0, bytes: 0, /** 这一帧用到的地块，含上级和视野外预备的 */ used: 0, /** 为了放得下而降低的精度，1 为没有降低 */ fit: 1 };
@@ -91,22 +93,22 @@ export class Ground {
   private dist(n: Node, p: ArrayLike<number>) { const a = p[0], b = p[1], c = p[2], e = n.e1, f = n.e2, d = n.dir; let x = Math.abs(a * e[0] + b * e[1] + c * e[2]) - n.hu, y = Math.abs(a * f[0] + b * f[1] + c * f[2]) - n.hv; if (x < 0) x = 0; if (y < 0) y = 0; const z = a * d[0] + b * d[1] + c * d[2] - R, h = Math.max(0, z - n.maxH, n.minH - n.sag - z); return Math.sqrt(x * x + y * y + h * h); }
   private seen(n: Node, p: ArrayLike<number>) { const c = n.center, x = c[0] - p[0], y = c[1] - p[1], z = c[2] - p[2], q = this.planes, r = -n.rad; return q[0] * x + q[1] * y + q[2] * z + q[3] >= r && q[4] * x + q[5] * y + q[6] * z + q[7] >= r && q[8] * x + q[9] * y + q[10] * z + q[11] >= r && q[12] * x + q[13] * y + q[14] * z + q[15] >= r; }
   private request(n: Node, pri: number) { if (n.ac || (n.layer >= 0 && !n.dirty)) return; n.pri = pri; this.want.push(n); }
-  private crops(n: Node): { lo?: HeightGrid; hi?: HeightGrid } {
+  private crops(n: Node): Crops {
     const { lon, lat } = dirToLL(n.dir), ang = Math.hypot(n.hu, n.hv) / R / D2R * 1.02 + .02, a = Math.max(-90, lat - ang), b = Math.min(90, lat + ang), full = Math.abs(lat) + ang > 89.5, dl = full ? 180 : Math.asin(Math.min(1, Math.sin(ang * D2R) / Math.cos(lat * D2R))) / D2R + .02, A = full ? -180 : lon - dl, B = full ? 180 : lon + dl, step = n.hu * 2 / MAP;
-    const pick = (m: HeightGrid[]) => { let k = 0; while (k + 1 < m.length && (m[k + 1].lat1 - m[k + 1].lat0) / m[k + 1].h * D2R * R <= step * 1.4) k++; return m[k]; }; const h = this.hi?.[0]; let hi: HeightGrid | undefined, inside = false;
-    if (h && B > h.lon0 && A < h.lon1 && b > h.lat0 && a < h.lat1) { hi = cropGrid(pick(this.hi!), A, B, a, b); inside = A > h.lon0 + .7 && B < h.lon1 - .7 && a > h.lat0 + .7 && b < h.lat1 - .7; } return { hi, lo: inside ? undefined : cropGrid(pick(this.lo), A, B, a, b) };
+    const pick = (m: HeightGrid[]) => { let k = 0; while (k + 1 < m.length && (m[k + 1].lat1 - m[k + 1].lat0) / m[k + 1].h * D2R * R <= step * 1.4) k++; return m[k]; }; const P = this.pv?.[0], out: Crops = {}; if (P && B > P.lon0 && A < P.lon1 && b > P.lat0 && a < P.lat1) { out.pv = cropGrid(pick(this.pv!), A, B, a, b); out.tp = cropGrid(pick(this.tp!), A, B, a, b); if (A > P.lon0 + .45 && B < P.lon1 - .45 && a > P.lat0 + .45 && b < P.lat1 - .45) return out; } const h = this.hi?.[0]; let hi: HeightGrid | undefined, inside = false;
+    if (h && B > h.lon0 && A < h.lon1 && b > h.lat0 && a < h.lat1) { hi = cropGrid(pick(this.hi!), A, B, a, b); inside = A > h.lon0 + .7 && B < h.lon1 - .7 && a > h.lat0 + .7 && b < h.lat1 - .7; } return { ...out, hi, lo: inside ? undefined : cropGrid(pick(this.lo), A, B, a, b) };
   }
   /** 批量取高：裁一块高程交给 Worker */
-  grid(q: Omit<GridReq, 'lo' | 'hi'>): Promise<Float32Array> {
+  grid(q: Omit<GridReq, keyof Crops>): Promise<Float32Array> {
     const f = site(q.key), c = f.toLL(q.x0 + q.dx * q.nx / 2, q.z0 + q.dz * q.nz / 2), ang = Math.hypot(q.dx * q.nx, q.dz * q.nz) / 2 / R / D2R + .05, full = Math.abs(c.lat) + ang > 89.5, dl = full ? 180 : ang / Math.cos(c.lat * D2R) * 1.1, A = full ? -180 : c.lon - dl, B = full ? 180 : c.lon + dl, a = Math.max(-90, c.lat - ang), b = Math.min(90, c.lat + ang);
-    const lo = cropGrid(this.lo[0], A, B, a, b), hi = this.hi && cropGrid(this.hi[0], A, B, a, b); return this.pool.run<Float32Array>('earth:grid', { ...q, lo, hi }, { priority: 60, transfer: [lo?.data.buffer, hi?.data.buffer].filter(Boolean) as ArrayBuffer[] });
+    const cut = (g?: HeightGrid[]) => g && cropGrid(g[0], A, B, a, b), crop: Crops = { lo: cut(this.lo), hi: cut(this.hi), pv: cut(this.pv), tp: cut(this.tp) }; return this.pool.run<Float32Array>('earth:grid', { ...q, ...crop }, { priority: 60, transfer: moved(crop) });
   }
   /** 会画到城市图层的地块。只有这些地块需要城市规划数据 */
   private city = overlays.map(o => { const f = site(o.siteKey), [a, b, c, d] = o.bounds; return { dir: f.dir((a + c) / 2, (b + d) / 2), ang: Math.hypot(c - a, d - b) / 2 / R }; });
   private inCity(n: Node) { const s = 2 / 2 ** n.l; return s * R < 4e5 && this.city.some(q => q.dir[0] * n.dir[0] + q.dir[1] * n.dir[1] + q.dir[2] * n.dir[2] > Math.cos(q.ang + s * .75)); }
   private build(n: Node, chapter: number) {
     const ac = n.ac = new AbortController(), c = this.crops(n), req: TileReq = { face: n.f, level: n.l, x: n.x, y: n.y, chapter, ...c }, /* 楼群任务的优先级是 0–60：几公里以上的粗地块在它前面，细地块插在近处和远处的楼群之间，视野外的预备地块最后 */ hid = n.pri < 5e4; this.inflight++; if (hid) this.spare++; n.dirty = false;
-    this.pool.run<TileRes>('earth:tile', req, { priority: hid ? -5 : n.l < 12 || n.layer < 0 && n.pri >= 1e6 ? 100 : 52, few: this.inCity(n), signal: ac.signal, transfer: [c.lo?.data.buffer, c.hi?.data.buffer].filter(Boolean) as ArrayBuffer[] }).then(r => this.pool.upload(() => { if (n.ac !== ac) return; n.ac = undefined; this.store(n, r); }, 40)).catch(e => { if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') console.error(e); }).finally(() => { this.inflight--; if (hid) this.spare--; });
+    this.pool.run<TileRes>('earth:tile', req, { priority: hid ? -5 : n.l < 12 || n.layer < 0 && n.pri >= 1e6 ? 100 : 52, few: this.inCity(n), signal: ac.signal, transfer: moved(c) }).then(r => this.pool.upload(() => { if (n.ac !== ac) return; n.ac = undefined; this.store(n, r); }, 40)).catch(e => { if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') console.error(e); }).finally(() => { this.inflight--; if (hid) this.spare--; });
   }
   private store(n: Node, r: TileRes) {
     if (n.layer < 0) { const l = this.free.pop() ?? this.evict(); if (l === undefined) return; n.layer = l; } this.pos.put(n.layer, r.pos); this.ta.put(n.layer, r.a); this.tb.put(n.layer, r.b); n.center = r.center; n.minH = r.minH; n.maxH = Math.max(r.maxH, r.maxW); n.water = r.water; n.deep = r.water && r.maxH < -18; n.rad = Math.hypot(n.hu, n.hv, n.sag + n.maxH - r.minH) * 1.02 + 20; this.live.add(n); this.stat.tiles = this.live.size;

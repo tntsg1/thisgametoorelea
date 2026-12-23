@@ -56,7 +56,7 @@ function bush(h: number, w: number, seed: number, lod: number): TreeMesh {
   const r = rng(seed), b = new Builder(), mid: V = [0, h * .25, 0], n = lod ? 9 : 26; for (let k = 0; k < n; k++) { const a = k * 2.39996, q = Math.sqrt((k + .5) / n), d = nrm([Math.cos(a) * q * 1.1, .95 - .5 * q, Math.sin(a) * q * 1.1]); b.card([Math.cos(a) * q * w * .45, -.05 + (1 - q) * h * .25, Math.sin(a) * q * w * .45], d, side(d, r), h * (lod ? .95 : .72) * (.8 + .5 * r()), k % 3 ? CELL.broadB : CELL.broadA, mid, .5 + .45 * q, .8, r() < .5); } return b.done();
 }
 const span = (m: TreeMesh) => { let lo = 1e9, hi = -1e9; for (let i = 1; i < m.pos.length; i += 3) { lo = Math.min(lo, m.pos[i]); hi = Math.max(hi, m.pos[i]); } const cy = (Math.max(lo, -.2) + hi) / 2; let q = 0; for (let i = 0; i < m.pos.length; i += 3) q = Math.max(q, Math.hypot(m.pos[i], m.pos[i + 1] - cy, m.pos[i + 2])); return { cy, rad: q }; };
-/** 五种：圆冠阔叶、高冠阔叶、松、枯树、灌木 */
+/** 七种：圆冠阔叶、高冠阔叶、松、枯树、灌木、杨、柏 */
 export function species(): Species[] {
   const mk = (name: string, f: (lod: number) => TreeMesh, trans: number, tint: V): Species => { const a = f(0), b = f(1); return { name, lod: [a, b], ...span(a), trans, tint }; };
   return [
@@ -65,10 +65,24 @@ export function species(): Species[] {
     mk('松', l => pine(15, 3.4, 5, l), .3, [.80, .92, .86]),
     mk('枯树', l => broad({ h: 9.5, crown: 2.9, base: .30, squash: 1, limbs: l ? 7 : 11, cell: CELL.twig, leaf: 1.6, lean: .3, dead: true }, 41, l), .1, [1.25, 1.02, .82]),
     mk('灌木', l => bush(2.3, 2.9, 11, l), .7, [1.12, 1.0, .80]),
+    mk('杨', l => broad({ h: 17, crown: 2.1, base: .20, squash: 2.2, limbs: l ? 11 : 16, cell: CELL.broadB, leaf: 1.45, lean: .05 }, 61, l), .85, [1.10, 1.08, .86]),
+    mk('柏', l => pine(9.5, 1.75, 17, l), .3, [.74, .84, .74]),
   ];
 }
-/** 散布表：边长 256 格，循环使用。r、g 格内偏移，b 种类，a 出现门槛；相邻格的种类由低频噪声决定，形成成片的林分 */
+export const KINDS = 7;
+/** 选树种。r、g、b 是散布表里的三个字节，e 是一块地的环境：针叶比例 | 灌木比例 << 8 | 湿润程度 << 16（各 0–255）。veg.ts 里的着色器有一份相同的写法 */
+export function kindOf(r: number, g: number, b: number, e: number): number {
+  const h1 = r * 7 + g * 13 & 255, h2 = r * 31 + g * 5 & 255, wet = e >> 16 & 255; if (h1 < 6) return 3; if (h2 < (e >> 8 & 255)) return 4; if (b < (e & 255)) return wet < 90 ? 6 : 2; if (wet > 150 && (b & 63) < wet - 150) return 5; return (b * 5 & 255) < 128 ? 0 : 1;
+}
+/** 一丛树：把低精度的树按林分摆进边长 W 米的一块，合成一个网格，给远处的树丛图片用 */
+export function clump(kinds: number[], sp: Species[], W: number, seed: number): { mesh: Omit<TreeMesh, 'idx'> & { idx: Uint32Array }; rad: number; cy: number } {
+  const r = rng(seed), n = Math.round(W / 5.4), P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5 + (r() - .5) * 1.1 - n / 2) * W / n, z = (j + .5 + (r() - .5) * 1.1 - n / 2) * W / n; if (Math.hypot(x, z) > W * .62) continue; const m = sp[kinds[Math.floor(r() * kinds.length)]].lod[1], s = .62 + .62 * r() ** 1.3, a = r() * 6.28, c = Math.cos(a) * s, q = Math.sin(a) * s, o = P.length / 3; for (let k = 0; k < m.pos.length; k += 3) { P.push(x + m.pos[k] * c + m.pos[k + 2] * q, m.pos[k + 1] * s, z - m.pos[k] * q + m.pos[k + 2] * c); N.push((m.nor[k] * c + m.nor[k + 2] * q) / s, m.nor[k + 1], (-m.nor[k] * q + m.nor[k + 2] * c) / s); } for (const u of m.uv) U.push(u); for (const t of m.idx) I.push(o + t); }
+  let hi = 0, rad = 0; for (let k = 1; k < P.length; k += 3) hi = Math.max(hi, P[k]); const cy = hi * .5; for (let k = 0; k < P.length; k += 3) rad = Math.max(rad, Math.hypot(P[k], P[k + 1] - cy, P[k + 2])); return { mesh: { pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(I), tris: I.length / 3 }, rad, cy };
+}
+/** 散布表：边长 256 格，循环使用。r、g 格内偏移，b 林分（相邻格相近，成片），a 出现门槛 */
 export function scatter(n = 256): Uint8Array {
-  const r = rng(99), o = new Uint8Array(n * n * 4), G = 16, g = Float32Array.from({ length: G * G * 2 }, () => r()), low = (x: number, y: number, c: number) => { const u = x / n * G, v = y / n * G, i = Math.floor(u), j = Math.floor(v), s = (t: number) => t * t * (3 - 2 * t), a = s(u - i), b = s(v - j), q = (p: number, w: number) => g[((w % G) * G + p % G) * 2 + c]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
-  for (let y = 0, k = 0; y < n; y++) for (let x = 0; x < n; x++, k += 4) { const p = low(x, y, 0) + (r() - .5) * .35, q = r(), sp = q < .045 ? 3 : q < .17 ? 4 : low(x, y, 1) + (r() - .5) * .3 > .60 ? 2 : p > .5 ? 0 : 1; o[k] = r() * 255; o[k + 1] = r() * 255; o[k + 2] = sp; o[k + 3] = 4 + r() * 250; } return o;
+  const r = rng(99), o = new Uint8Array(n * n * 4), G = 16, g = Float32Array.from({ length: G * G }, () => r()), low = (x: number, y: number) => { const u = x / n * G, v = y / n * G, i = Math.floor(u), j = Math.floor(v), s = (t: number) => t * t * (3 - 2 * t), a = s(u - i), b = s(v - j), q = (p: number, w: number) => g[(w % G) * G + p % G]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+  const L = new Float32Array(n * n); for (let y = 0, k = 0; y < n; y++) for (let x = 0; x < n; x++, k++) L[k] = low(x, y) + (r() - .5) * .22; const rank = new Float32Array(n * n); Array.from(L.keys()).sort((a, b) => L[a] - L[b]).forEach((k, i) => { rank[k] = i / (n * n); }); // 换成名次，0–255 分布均匀
+  for (let k = 0; k < n * n; k++) { o[k * 4] = r() * 256; o[k * 4 + 1] = r() * 256; o[k * 4 + 2] = rank[k] * 256; o[k * 4 + 3] = 4 + r() * 250; } return o;
 }
