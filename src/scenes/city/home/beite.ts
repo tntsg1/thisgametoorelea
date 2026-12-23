@@ -44,7 +44,7 @@ export function beite(ch: number, e: Era) {
   } });
   for (const [x, z, R] of [[-150, 2905, 34], [-255, 3255, 26], [150, 3110, 28], [-130, 2740, 26], [60, 2740, 22]]) { areas.push({ p: ell(x, z, R, R * .8, 20, .22, x & 7), c: GRASS, a: .8 }); bushes(S, x, z, R * .8, Math.round(R * 4), x & 31, .8, .8); }
   trees(S, Array.from({ length: 54 }, (_, i) => { const r = rng(i * 131 + 9), x = -350 + r() * 560, z = 2650 + r() * 640; return [x, z, 5 + r() * 5] as [number, number, number]; }).filter(([x, z]) => sdPoly(wallP, x, z) < -6 && !off(x, z) && !blds.some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.a, b.b) + 1.6)), 57);
-  life(e, { seed: 400 + ch, cars: won ? .2 : .06, trees: 0, yards: brick ? .9 : .5, keep: (x, z) => Math.hypot(x - C[0], z - C[1]) < 58 || Math.hypot(x - GATE[0], z - GATE[1]) < 20 || Object.values(RIDES).some(r => Math.hypot(x - r[0], z - r[1]) < r[3]) || Math.hypot(x + 10, z - 2660) < 34, busy: (x, z) => sdPoly(BEITE, x, z) > 0 ? 0 : clamp(.75 - .45 * smooth(60, 330, Math.hypot(x - C[0], z - C[1]))) });
+  life(e, { seed: 400 + ch, cars: won ? .2 : .06, trees: 0, yards: brick ? .9 : .5, walls: brick ? .35 : 0, infill: brick ? .35 : .2, keep: (x, z) => Math.hypot(x - C[0], z - C[1]) < 58 || Math.hypot(x - GATE[0], z - GATE[1]) < 20 || Object.values(RIDES).some(r => Math.hypot(x - r[0], z - r[1]) < r[3]) || Math.hypot(x + 10, z - 2660) < 34, busy: (x, z) => sdPoly(BEITE, x, z) > 0 ? 0 : clamp(.75 - .45 * smooth(60, 330, Math.hypot(x - C[0], z - C[1]))) });
 }
 /** 正门：两座彩漆门柱托着拱形的乐园招牌，掉了漆；铁门用废料补过 */
 function front(p: Pen, won: boolean) {

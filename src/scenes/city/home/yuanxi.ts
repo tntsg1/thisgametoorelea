@@ -33,7 +33,8 @@ export function yuanxi(ch: number, e: Era) {
   // 森林压到镇边，废地里长了草和小树
   const r = rng(3290), pts: [number, number, number][] = []; for (let i = 0; i < 3200 && pts.length < 460; i++) { const x = -4500 + r() * 1480, z = -27690 + r() * 1300, d = Math.hypot(x + 3650, z + 27040), v = noise2(x / 90, z / 90, 12); if (sdPoly(YUANXI, x, z) > -4 || near(x, z, 6) || trackOff(x, z) < 9 || busy.some(b => Math.hypot(x - b[0], z - b[1]) < b[2]) || r() > .1 + Math.max(0, d - 210) / 300 + v * .6 || blds.some(b => Math.hypot(b.x - x, b.z - z) < b.a + 4)) continue; pts.push([x, z, 6 + r() * 7]); } trees(S, pts, 240);
   for (let i = 0; i < 60; i++) { const x = -4300 + r() * 1200, z = -27600 + r() * 1150; if (sdPoly(YUANXI, x, z) < -10 && !near(x, z, 9)) bushes(S, x, z, 16, 46, i + 3, .75, .9); } if (base) for (let i = 0; i < 26; i++) { const x = -3850 + r() * 420, z = -27460 + r() * 90; if (!near(x, z, 5) && trackOff(x, z) > 10) S.put(x, z, r() * 6, 1, 2, p => stump(p, .2 + (i % 3) * .06, i)); }
-  poles(S, MAIN.map(q => [q[0] + 8, q[1]] as P), 7.5, 36); life(e, { seed: 2170 + ch, cars: base ? .15 : 0, trees: 0, yards: base ? .5 : 0, keep: (x, z) => busy.some(b => Math.hypot(x - b[0], z - b[1]) < b[2]) || trackOff(x, z) < 9 || !base, busy: (x, z) => base ? .5 - Math.hypot(x + 3640, z + 27020) / 900 : 0 });
+  if (base) e.yard = [blend(MC.soil, MC.concrete, .3, .9), blend(MC.soil, MC.olive, .35, .9), blend(MC.concrete, MC.sand, .4, .8), blend(MC.sand, MC.soil, .5, .85)];
+  poles(S, MAIN.map(q => [q[0] + 8, q[1]] as P), 7.5, 36); life(e, { seed: 2170 + ch, cars: base ? .15 : 0, trees: 0, yards: base ? .5 : 0, walls: .4, infill: base ? .4 : 0, keep: (x, z) => busy.some(b => Math.hypot(x - b[0], z - b[1]) < b[2]) || trackOff(x, z) < 9 || !base, busy: (x, z) => base ? .5 - Math.hypot(x + 3640, z + 27020) / 900 : 0 });
 }
 /** 镇中心的小广场和钟楼 */
 function square(ch: number, S: Site, e: Era, base: boolean, train: boolean, tooth: boolean) {

@@ -3,7 +3,7 @@
 import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
 import { M, Use, type Bld, type Block, type RGB, type Street } from './city.ts';
-import type { Area, Place } from './kit.ts';
+import type { Area, Built, Place } from './kit.ts';
 import { sweep } from './mem.ts';
 import { C as MC, mx as blend } from './pal.ts';
 import { Batch, DRY, GREEN, HIVE, PAVE, RUB, css, line, strokes, type Pic, type View } from './paper.ts';
@@ -79,8 +79,22 @@ function rows(g: Ctx, { p, rows: q }: Area, v: View) {
   for (const e of P0) { s0 = Math.min(s0, e[0]); s1 = Math.max(s1, e[0]); t0 = Math.min(t0, e[1]); t1 = Math.max(t1, e[1]); } s0 = Math.max(s0, Math.min(...V.map(e => e[0]))); s1 = Math.min(s1, Math.max(...V.map(e => e[0]))); t0 = Math.max(t0, Math.min(...V.map(e => e[1]))); t1 = Math.min(t1, Math.max(...V.map(e => e[1]))); if (s0 >= s1 || t0 >= t1) return;
   const S = s * k; g.beginPath(); for (let t = (Math.ceil(t0 / S - .5) + .5) * S; t < t1; t += S) { g.moveTo(o[0] + u[0] * s0 - u[1] * t, o[1] + u[1] * s0 + u[0] * t); g.lineTo(o[0] + u[0] * s1 - u[1] * t, o[1] + u[1] * s1 + u[0] * t); } g.lineWidth = S * .42; g.strokeStyle = css(c, k > 1 ? .5 / k ** .5 : .72); g.stroke();
 }
+/** 人住的街区：楼脚一圈院地（土、碎石、砖、水泥）、正门通到街上的小路，街两边的人行道和砖缝 */
+function yards(g: Ctx, B: Batch, e: Built, v: View) {
+  const px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, Y = e.yard!, walk = blend(MC.concrete, MC.sand, .35, .86), S = e.near(vb, 9).filter(s => s.cls !== RoadCls.Dirt && s.cls !== RoadCls.Rail && s.hw > 2 && roadOn(s, v.chapter));
+  for (const b of e.recs.near(vb, 14)) { if (b.lit < .05 || b.m === M.Custom || !upTo(b, v.chapter)) continue; const k = b.seed, c = Y[k % Y.length], t = .82 + (k * 7 % 23) / 80, e0 = 1.4 + (k * 13 % 17) / 7, e1 = 1.8 + (k * 5 % 19) / 4.4, c1: RGB = [c[0] * t, c[1] * t, c[2] * t]; const d = (k * 3 % 7) / 3 - 1; B.rect(b.x - b.uz * d + b.ux * d, b.z + b.ux * d + b.uz * d, b.ux, b.uz, b.a + e0, b.b + e1, c1, .82); if (px < .4) continue; const L = 4 + k % 5, s = ((k * 11 % 13) / 13 - .5) * b.a, D = b.b + L; B.rect(b.x + b.ux * s + b.uz * D, b.z + b.uz * s - b.ux * D, b.ux, b.uz, .75, L, blend(MC.concrete, MC.soil, (k % 4) * .2, .9), .8); }
+  B.flush(g); const by = new Map<string, Street[]>(); for (const s of S) { const k = s.hw + '_' + (s.seed & 1), q = by.get(k); if (q) q.push(s); else by.set(k, [s]); }
+  for (const q of [...by.values()].sort((a, b) => a[0].hw - b[0].hw)) { const { hw, seed } = q[0], w = hw > 5 ? 2.6 : 1.6, W = (hw + w) * 2, tile = seed & 1, ps = q.map(s => s.p); strokes(g, ps, W, css(tile ? walk : blend(MC.rust, MC.concrete, .74, .8))); if (px > 1.4) { strokes(g, ps, W, css(MC.graphite, .2), [.07, tile ? 1.13 : .53]); for (const d of [-1, 1]) strokes(g, q.map(s => offsetLine(s.p, d * (hw + w * .5))), .06, css(MC.graphite, .22)); } }
+  if (px > .35) for (const q of by.values()) strokes(g, q.map(s => s.p), q[0].hw * 2 + 1.5, css(blend(MC.concrete, MC.ceramic, .35, .85))); // 路缘石：先画，路面压在上面，路口就不会被它横穿
+}
+/** 路面一块一块地换过：新旧水泥板深浅不一，有的整段铺成沥青，板缝灌了沥青，车轮压出两道深色 */
+function worn(g: Ctx, e: Built, v: View) {
+  const px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }; for (const s of e.near(vb, 3)) { if (s.cls === RoadCls.Dirt || s.cls === RoadCls.Rail || s.hw < 1.8 || !roadOn(s, v.chapter)) continue; const r = rng(s.seed * 31 + 7), W = s.hw * 2, p = [s.p], n = Math.max(1, Math.round(s.hw / 3.4));
+    const tar = r() < (s.hw > 5 ? .55 : .3), c = MC.asphalt; strokes(g, p, W - .1, css(tar ? blend(c, MC.concrete, .25) : blend(MC.concrete, MC.sand, .2, .82), tar ? .8 : .45)); for (let i = 0; i < 4; i++) { const a = 4 + r() * 13, b = 16 + r() * 60, o = (r() * 2 - 1) * s.hw * .5; strokes(g, [offsetLine(s.p, o)], s.hw * (.6 + r() * .4), css(i % 2 ? blend(c, MC.graphite, .3) : blend(MC.concrete, MC.sand, .3, .95), .12 + r() * .22), [a, b], r() * 80); }
+    if (px > .35) { for (let k = -n; k <= n; k++) for (const d of [-.8, .8]) if (k % 2) strokes(g, [offsetLine(s.p, k * s.hw / n / 1.05 + d)], .5, css(MC.graphite, .13)); if (!tar && px > .9) { strokes(g, p, W - .2, css(MC.graphite, .42), [.09, 5.4]); for (let k = 1; k < n * 2; k++) strokes(g, [offsetLine(s.p, -s.hw + k * s.hw / n)], .07, css(MC.graphite, .35)); } if (s.hw > 5) strokes(g, p, .16, css(blend(MC.straw, MC.sand, .4, 1.2), .6), [4, 5]);} }
+}
 /** 手工场地：地面色块 → 道路 → 屋顶 */
-function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter); for (const a of e.areas) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } roads(g, e.near({ x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, 3 + 1 / v.pxPerM), v); if (v.pxPerM >= .015) roofs(g, B, [e.recs], v); }
+function scene(g: Ctx, B: Batch, p: Place, v: View) { const e = p.era(v.chapter); for (const a of e.areas) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } if (e.yard && v.pxPerM > .05) yards(g, B, e, v); roads(g, e.near({ x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, 3 + 1 / v.pxPerM), v); if (e.yard && v.pxPerM > .12) worn(g, e, v); if (v.pxPerM >= .015) roofs(g, B, [e.recs], v); }
 
 /** 每个场地一层贴图，只在镜头附近的地块上画 */
 export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingquan' ? 'scenes:city' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 20, changesAt: d.changesAt,
