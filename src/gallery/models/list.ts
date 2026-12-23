@@ -24,6 +24,7 @@ import { ships } from './ships.ts';
 import { beasts } from './beasts.ts';
 import { money } from './money.ts';
 import { mutants } from './mutants.ts';
+import { orion } from './orion.ts';
 import { pioneer } from './pioneer.ts';
 import { fauna } from './fauna.ts';
 import type { Model } from './skin.ts';
@@ -62,3 +63,4 @@ export const MODELS: Record<string, Model> = {
   ...bugs,
   ...shells,
 };
+export const MODELS: Record<string, Model> = { ...weapons, ...tanks, ...aircraft, ...trains, ...ships, pioneer, orion, ...beasts, ...mutants, ...fauna, ...money, ...armor, ...armor2, ...armor3, ...armor4, ...armor5, ...armor6, ...regalia, ...biosuit, ...drakes };
