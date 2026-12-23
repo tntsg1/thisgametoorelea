@@ -44,7 +44,17 @@ const pao = site('yumu_pao', [[-6760, -18660], [-6640, -18750], [-6470, -18720],
 export const LIN_O: P = [-2050, -17700];
 const lin = site('yumu_lin', [[-2200, -17850], [-1860, -17850], [-1720, -17800], [-1560, -17720], [-1560, -17560], [-1880, -17550], [-2200, -17560]], (x, z) => { const s = x - LIN_O[0], t = z - LIN_O[1], a = Math.max(Math.abs(s + 40) - 50, Math.abs(t + 40) - 42), b = Math.max(Math.abs(s - 60) - 56, Math.abs(t - 32) - 46), road = Math.abs(t - 14 - Math.max(0, s + 20) * .1) - 7, rl = Math.abs((s - 418) * .934 - (t - 24) * .358) - 26; return .85 * smooth(0, 10, Math.min(a, b, road, rl)); });
 
-export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin];
+/** 以 o 为原点、朝向 a 的矩形范围 */
+const rect = (o: P, a: number, s0: number, s1: number, t0: number, t1: number): P[] => ([[s0, t0], [s1, t0], [s1, t1], [s0, t1]] as P[]).map(([s, t]) => [o[0] + Math.cos(a) * s - Math.sin(a) * t, o[1] + Math.sin(a) * s + Math.cos(a) * t]);
+/** 复原区四处边界哨所：场内不长树，界桩一线只留矮草 */
+const post = (id: string, o: P, a: number, wing: number, hw: number) => site(id, rect(o, a, -46, 48, -wing - 6, wing + 6), (x, z) => { const s = Math.cos(a) * (x - o[0]) + Math.sin(a) * (z - o[1]), t = -Math.sin(a) * (x - o[0]) + Math.cos(a) * (z - o[1]); return .7 * smooth(hw + 26, hw + 40, Math.abs(t)) * smooth(8, 20, Math.abs(s - 17)); });
+export const NORTH_O: P = [-3434.3, -25892.6], WEST_O: P = [-9149.7, -12691.9], SOUTH_O: P = [-87.6, 3436.8], EAST_O: P = [8903, -10875.4];
+const posts = [post('shao_bei', NORTH_O, -1.758, 82, 15), post('shao_xi', WEST_O, -2.982, 74, 13), post('shao_nan', SOUTH_O, 1.4276, 66, 11), post('shao_dong', EAST_O, -.1206, 78, 14)];
+/** 花园街站：站口、街区和南面的防线 */
+export const HUAYUAN_O: P = [2147, 3190];
+const huayuan = site('huayuan', rect(HUAYUAN_O, 1.7, -152, 332, -132, 148), (x, z) => .12 + .2 * smooth(.1, .6, noise2(x / 40, z / 40, 88)));
+
+export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);
