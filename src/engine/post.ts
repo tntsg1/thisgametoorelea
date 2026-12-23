@@ -1,6 +1,7 @@
 // 成像：时间抗锯齿（可从较低分辨率放大）、屏幕空间遮蔽、泛光、自动曝光、色调映射、锐化。
 import { GRADE_GLSL } from '../shared/style.ts';
 import * as THREE from 'three';
+import { LEVELS } from './scaler.ts';
 import type { V3 } from '../shared/geo.ts';
 import { sub } from '../shared/vec.ts';
 import { Pass, target } from './gl.ts';
@@ -53,31 +54,38 @@ void main(){float e=texelFetch(x,ivec2(0),0).r;vec3 c=col(v,e);if(uSharp>0.){vec
 const PICK_FS = 'uniform highp sampler2D tD;uniform vec2 uP;out vec4 o;void main(){o=vec4(textureLod(tD,uP,0.).r);}';
 const LV = 6;
 export class Post {
-  readonly rt: THREE.WebGLRenderTarget; private ao = [0, 1].map(() => target(4, 4, { format: THREE.RGFormat })); private h = [0, 1].map(() => target(4, 4)); private bl = Array.from({ length: LV }, () => target(4, 4)); private up = Array.from({ length: LV - 1 }, () => target(4, 4)); private ex = [0, 1].map(() => target(1, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); private pk = target(1, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  /** 主画面目标，每档一套。启动时都分配好，换档只切换引用：换档时重新分配会让那一帧多花约 100 毫秒 */
+  private sets = LEVELS.map(() => ({ rt: new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), ao: [0, 1].map(() => target(4, 4, { format: THREE.RGFormat })) }));
+  /** 当前档 */ level = 0; get rt() { return this.sets[this.level].rt; } /** 正常档的尺寸，云的缓存按它分配 */ get base() { return this.sets[0].rt; } private get ao() { return this.sets[this.level].ao; } private aoTex: THREE.Texture | null = null; private ready = 1; private sized = 0; private h = [0, 1].map(() => target(4, 4)); private bl = Array.from({ length: LV }, () => target(4, 4)); private up = Array.from({ length: LV - 1 }, () => target(4, 4)); private ex = [0, 1].map(() => target(1, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); private pk = target(1, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   private u: Record<string, THREE.IUniform>; private p: Record<string, Pass>; private n = 0; private reset = 3; private prev = { pos: [0, 0, 0] as V3, pv: new THREE.Matrix4(), ok: false }; private still = 0; private tmp = new THREE.Matrix4();
   /** 测光时单点亮度的上限 */ readonly cap = { value: 1e9 };
   readonly jitter = new THREE.Vector2(); /** x：按太阳高度估出的中等地面亮度；y：测光时它占的比重，让雪地保持白、森林保持暗 */ readonly ref = new THREE.Vector2(.1, 0); scale = .8; look = 1; lookT = 1; aoOn = true; exposure = 1; w = 0; hh = 0; bias = 1;
   constructor(private r: THREE.WebGLRenderer) {
-    const d = new THREE.DepthTexture(4, 4, THREE.FloatType); this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    const u = this.u = { tD: { value: d }, tC: { value: this.rt.texture }, tH: { value: null }, uRes: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() }, uJit: { value: this.jitter }, uTan: { value: new THREE.Vector2() }, uPrev: { value: new THREE.Matrix4() }, uCamM: { value: new THREE.Matrix4() }, uReset: { value: 1 }, tX: { value: null }, uStill: { value: 0 }, uFrame: EU.uFrame }, f = (v: unknown) => ({ value: v }), t = () => f(null) as THREE.IUniform, V = () => f(new THREE.Vector2());
+    const u = this.u = { tD: { value: this.rt.depthTexture }, tC: { value: this.rt.texture }, tH: { value: null }, uRes: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() }, uJit: { value: this.jitter }, uTan: { value: new THREE.Vector2() }, uPrev: { value: new THREE.Matrix4() }, uCamM: { value: new THREE.Matrix4() }, uReset: { value: 1 }, tX: { value: null }, uStill: { value: 0 }, uFrame: EU.uFrame }, f = (v: unknown) => ({ value: v }), t = () => f(null) as THREE.IUniform, V = () => f(new THREE.Vector2());
     this.p = { ao: new Pass(AO_FS, u), aob: new Pass(AOB_FS, { t: t(), uPx: V() }), taa: new Pass(TAA_FS, u), down: new Pass(DOWN_FS, { t: t(), uPx: V(), uFirst: f(0), tX: u.tX }), up: new Pass(UP_FS, { t: t(), u: t(), uPx: V(), uK: f(.6) }), exp: new Pass(EXP_FS, { t: t(), p: t(), uDt: f(.016), uReset: f(1), uBias: f(1), uRef: { value: this.ref }, uCap: this.cap }), out: new Pass(OUT_FS, { t: t(), b: t(), x: t(), uPx: V(), uBloom: f(.05), uSharp: f(.35), uLook: f(0), uFrame: EU.uFrame }), pick: new Pass(PICK_FS, { tD: u.tD, uP: V() }) };
   }
   /** 输出分辨率（像素）。渲染分辨率 = 输出 × scale */
   size(w: number, h: number) {
-    const rw = Math.max(4, Math.round(w * this.scale)), rh = Math.max(4, Math.round(h * this.scale)); if (this.w === w && this.hh === h && this.rt.width === rw && this.rt.height === rh) return; const out = this.w !== w || this.hh !== h; this.w = w; this.hh = h; this.rt.setSize(rw, rh); for (const a of this.ao) a.setSize(rw >> 1, rh >> 1); this.prev.ok = false;
-    if (out) { for (const a of this.h) a.setSize(w, h); this.bl.forEach((b, i) => b.setSize(Math.max(1, w >> i + 1), Math.max(1, h >> i + 1))); this.up.forEach((b, i) => b.setSize(Math.max(1, w >> i + 1), Math.max(1, h >> i + 1))); this.reset = 2; }
-    this.u.uRes.value.set(rw, rh); this.u.uOut.value.set(w, h); EU.uVp.value.set(1 / rw, 1 / rh);
+    const rw = Math.max(4, Math.round(w * this.scale)), rh = Math.max(4, Math.round(h * this.scale)), now = performance.now();
+    if (this.w !== w || this.hh !== h || this.base.width !== rw || this.base.height !== rh) {
+      const out = this.w !== w || this.hh !== h; this.w = w; this.hh = h; this.alloc(0); this.ready = 1; this.sized = now; this.level = 0; this.prev.ok = false; this.bindSet();
+      if (out) { for (const a of this.h) a.setSize(w, h); this.bl.forEach((b, i) => b.setSize(Math.max(1, w >> i + 1), Math.max(1, h >> i + 1))); this.up.forEach((b, i) => b.setSize(Math.max(1, w >> i + 1), Math.max(1, h >> i + 1))); this.reset = 2; }
+    } else if (this.ready < LEVELS.length && now - this.sized > 400) { this.alloc(this.ready++); this.sized = now - 300; } // 拖动窗口时尺寸一直在变，停下来再分配其余各档
   }
+  private alloc(l: number) { const { rt, ao } = this.sets[l], k = this.scale * LEVELS[l], w = Math.max(4, Math.round(this.w * k)), h = Math.max(4, Math.round(this.hh * k)); rt.setSize(w, h); for (const a of ao) a.setSize(w >> 1, h >> 1); if (l) for (const t of [rt, ...ao]) { this.r.setRenderTarget(t); this.r.clear(); } }
+  /** 换到某一档；还没分配好就用已有的最低档 */
+  use(l: number) { l = Math.min(l, this.ready - 1); if (l === this.level) return; this.level = l; this.bindSet(); }
+  private bindSet() { const { width: w, height: h } = this.rt; this.u.tC.value = this.rt.texture; this.u.tD.value = this.rt.depthTexture; this.u.uRes.value.set(w, h); this.u.uOut.value.set(this.w, this.hh); EU.uVp.value.set(1 / w, 1 / h); }
   cut() { this.reset = 2; }
   /** 画场景之前：给投影矩阵加亚像素抖动，并算好取上一帧遮蔽用的矩阵 */
   begin(cam: THREE.PerspectiveCamera, pos: V3) {
-    this.n++; EU.uFrame.value = this.n % 1024; const N = Math.max(8, Math.round(8 / this.scale ** 2)), i = this.n % N + 1, { width: W, height: H } = this.rt; this.jitter.set(halton(i, 2) - .5, halton(i, 3) - .5); cam.projectionMatrix.elements[8] = -2 * this.jitter.x / W; cam.projectionMatrix.elements[9] = -2 * this.jitter.y / H;
-    const d = sub(pos, this.prev.pos); EU.uAoOn.value = this.aoOn && this.prev.ok ? 1 : 0; EU.tAO.value = this.ao[1].texture; EU.uAoM.value.copy(this.prev.pv).multiply(this.tmp.makeTranslation(d[0], d[1], d[2])); this.u.uPrev.value.copy(EU.uAoM.value);
+    this.n++; EU.uFrame.value = this.n % 1024; const N = Math.max(8, Math.round(8 / (this.scale * LEVELS[this.level]) ** 2)), i = this.n % N + 1, { width: W, height: H } = this.rt; this.jitter.set(halton(i, 2) - .5, halton(i, 3) - .5); cam.projectionMatrix.elements[8] = -2 * this.jitter.x / W; cam.projectionMatrix.elements[9] = -2 * this.jitter.y / H;
+    const d = sub(pos, this.prev.pos); EU.uAoOn.value = this.aoOn && this.prev.ok ? 1 : 0; EU.tAO.value = this.aoTex ?? this.ao[1].texture; EU.uAoM.value.copy(this.prev.pv).multiply(this.tmp.makeTranslation(d[0], d[1], d[2])); this.u.uPrev.value.copy(EU.uAoM.value);
   }
   /** 画场景之后：出图。pv 为不带抖动的相机相对投影视图矩阵 */
   end(cam: THREE.PerspectiveCamera, pos: V3, pv: THREE.Matrix4, dt: number, moving: boolean, canvas: THREE.WebGLRenderTarget | null = null) {
     const { r, u, p } = this, i = this.n & 1, H = this.h[i], X = this.ex[i], ty = Math.tan(cam.fov * Math.PI / 360); cam.projectionMatrix.elements[8] = cam.projectionMatrix.elements[9] = 0; u.uTan.value.set(ty * cam.aspect, ty); u.uCamM.value.copy(cam.matrixWorld); this.still = moving ? 0 : Math.min(1, this.still + dt * 2); u.uStill.value = this.still; u.uReset.value = this.reset > 0 ? 1 : 0;
-    if (this.aoOn) { p.ao.run(r, this.ao[0]); const a = p.aob.u; a.t.value = this.ao[0].texture; a.uPx.value.set(1 / this.ao[0].width, 1 / this.ao[0].height); p.aob.run(r, this.ao[1]); }
+    if (this.aoOn) { p.ao.run(r, this.ao[0]); const a = p.aob.u; a.t.value = this.ao[0].texture; a.uPx.value.set(1 / this.ao[0].width, 1 / this.ao[0].height); p.aob.run(r, this.ao[1]); this.aoTex = this.ao[1].texture; }
     u.tH.value = this.h[1 - i].texture; u.tX.value = this.ex[1 - i].texture; p.taa.run(r, H); let src = H; const D = p.down.u; this.bl.forEach((b, k) => { D.t.value = src.texture; D.uPx.value.set(1 / src.width, 1 / src.height); D.uFirst.value = k ? 0 : 1; p.down.run(r, b); src = b; });
     const E = p.exp.u; E.t.value = this.bl[4].texture; E.p.value = this.ex[1 - i].texture; E.uDt.value = dt; E.uReset.value = this.reset > 0 ? 1 : 0; E.uBias.value = this.bias; p.exp.run(r, X);
     let s = this.bl[LV - 1].texture; for (let k = LV - 2; k >= 0; k--) { const a = p.up.u; a.t.value = s; a.u.value = this.bl[k].texture; const b = this.bl[k + 1]; a.uPx.value.set(1 / b.width, 1 / b.height); p.up.run(r, this.up[k]); s = this.up[k].texture; }
