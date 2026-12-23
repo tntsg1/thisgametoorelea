@@ -1,0 +1,46 @@
+// 巨石城里单独布置的地块：位置、朝向、范围，和补出来的街。括号里的数字是章号。局部坐标：s 沿地块朝向，t 在它右手边（俯视顺时针 90 度），正面一律朝 +t。
+// 原文写到的方位：库区离正门很近，隔一条街是贸易站，再往后是本地人的集市（251）；联盟办事处在库区边上（353）；报社是库区附近一栋独立的楼（360）；
+// 夜之女王在临近内城、最热闹的街上，市政厅和它隔着好几条街（254、354、517）；工厂主的办公室也在靠内城的街上（535）；内外城交界处有广场（545）；
+// 海盗湾在另一条街、靠城边（255、556）；97 号街在西区、贴着巨壁，胡桃木啤酒馆在它和工业区交界的地方（360）；食品厂和钢铁厂是隔壁（535）；预制板公寓在工业区附近（550）。
+// 没写方位、按功能推测的：市政厅、银行、赌场、电台、医院、学校、监狱、民兵团驻地、军工大厦、人才市场和拍卖行的具体地点。
+import { Site, type Era } from '../north/kit.ts';
+import { distLine, type P } from '../poly.ts';
+
+export interface Lot { o: P; a: number; s0: number; t0: number; s1: number; t1: number; /** 从这一章起才占地，之前是普通街区 */ from?: number }
+const deg = (d: number) => d * Math.PI / 180;
+/** 工业区的坐标轴：s 沿西北段巨壁（向东北），t 朝城里 */
+export const IO: P = [-10413, 9091], IA = -.9156;
+const ind = (s0: number, t0: number, s1: number, t1: number): Lot => ({ o: IO, a: IA, s0, t0, s1, t1 });
+export const LOTS = {
+  steel: ind(-130, 12, 190, 288), food: ind(200, 62, 392, 288), saw: ind(-236, 16, -140, 150), slag: ind(-236, 158, -140, 292), arms2: ind(116, 348, 286, 534), cement: ind(-86, 322, 101, 534), power: ind(-262, 346, -100, 484), shops: ind(-58, 550, 232, 636),
+  prison: { o: [-10550, 9520], a: deg(1), s0: -58, t0: -66, s1: 58, t1: 106 }, depot: { o: [-10412, 9540], a: deg(1), s0: -64, t0: -80, s1: 62, t1: 78 },
+  flats: { o: [-10170, 9890], a: deg(-4), s0: -124, t0: -88, s1: 124, t1: 88, from: 550 }, arms: { o: [-9722, 9602], a: 0, s0: -64, t0: -42, s1: 64, t1: 74 },
+  hall: { o: [-8484, 9167], a: -.629, s0: -56, t0: -34, s1: 56, t1: 62 }, neon: { o: [-8632, 9457], a: 2.156, s0: -118, t0: -46, s1: 120, t1: 46 }, square: { o: [-8632, 9457], a: 2.156, s0: 120, t0: -88, s1: 176, t1: 84 },
+  hosp: { o: [-8580, 9930], a: Math.PI / 2, s0: -46, t0: -40, s1: 46, t1: 60 }, school: { o: [-8590, 10190], a: Math.PI / 2, s0: -42, t0: -50, s1: 42, t1: 50 }, radio: { o: [-8375, 9345], a: deg(-3), s0: -40, t0: -34, s1: 40, t1: 34 },
+  militia: { o: [-8172, 8743], a: .778, s0: -112, t0: 14, s1: 112, t1: 140 }, labor: { o: [-8172, 8950], a: 0, s0: -44, t0: -34, s1: 44, t1: 36 }, auction: { o: [-8066, 8955], a: 0, s0: -44, t0: -29, s1: 46, t1: 34 },
+  depotE: { o: [-8085, 9300], a: 0, s0: -68, t0: -60, s1: 68, t1: 62 }, street: { o: [-8097, 9222], a: 0, s0: -92, t0: -33, s1: 90, t1: 33 }, press: { o: [-8100, 9399], a: Math.PI, s0: -34, t0: -27, s1: 36, t1: 33 },
+  pirate: { o: [-9092, 8640], a: -Math.PI / 2, s0: -66, t0: -34, s1: 30, t1: 38 },
+} satisfies Record<string, Lot>;
+export type LotId = keyof typeof LOTS;
+/** 97 号街：贴着西边的巨壁，从工业区南边一直往南（360） */
+export const WEST: P[] = [[-10586, 9668], [-10606, 9780], [-10634, 9930], [-10646, 10030], [-10630, 10140], [-10600, 10250]];
+/** 补出来的街：半宽、折线、从哪一章起 */
+export const LINKS: { hw: number; p: P[]; from?: number }[] = [
+  { hw: 4.5, p: [[-8006, 9222], [-8190, 9222]] }, { hw: 4, p: [[-8006, 9367], [-8190, 9368]] }, { hw: 3.6, p: [[-8122, 8998], [-8122, 8916]] },
+];
+const cs = new Map<Lot, [number, number, number]>(), turn = (l: Lot) => { let c = cs.get(l); if (!c) cs.set(l, c = [Math.cos(l.a), Math.sin(l.a), Math.hypot(Math.max(-l.s0, l.s1), Math.max(Math.abs(l.t0), l.t1))]); return c; };
+export const lotAt = (l: Lot, x: number, z: number, g = 0) => { const dx = x - l.o[0], dz = z - l.o[1], [c, d, R] = turn(l); if (Math.abs(dx) > R + g || Math.abs(dz) > R + g) return false; const s = dx * c + dz * d, t = dz * c - dx * d; return s > l.s0 - g && s < l.s1 + g && t > l.t0 - g && t < l.t1 + g; };
+/** 位置定好了、模型还没做的地块：先按普通街区盖满，做好一处从这里去掉一处 */
+const TODO = new Set<string>(['prison', 'depot', 'flats', 'arms']), TODO_WEST = true;
+const ALL = (Object.entries(LOTS) as [string, Lot][]).filter(([k]) => !TODO.has(k)).map(([, l]) => l);
+/** 是不是在单独布置的地块、97 号街两侧或补的街上；g 为负时往里缩 */
+export const lotsAt = (ch: number, x: number, z: number, g = 0) => ALL.some(l => ch >= (l.from ?? 0) && lotAt(l, x, z, g)) || !TODO_WEST && x < -10540 + g && z > 9660 && z < 10262 && distLine(WEST, x, z) < 33 + g;
+export const linkAt = (ch: number, x: number, z: number, g = 0) => LINKS.some(l => ch >= (l.from ?? 0) && distLine(l.p, x, z) < l.hw + g);
+export const siteOf = (e: Era, id: LotId) => new Site(e, LOTS[id].o, LOTS[id].a);
+/** 地块四角，铺地面用 */
+export const lotPoly = (id: LotId, g = 0): P[] => { const l = LOTS[id]; return [[l.s0 - g, l.t0 - g], [l.s1 + g, l.t0 - g], [l.s1 + g, l.t1 + g], [l.s0 - g, l.t1 + g]]; };
+/** 工业区坐标换成城市坐标 */
+export const inInd = (s: number, t: number): P => [IO[0] + Math.cos(IA) * s - Math.sin(IA) * t, IO[1] + Math.sin(IA) * s + Math.cos(IA) * t];
+/** 工业区的高烟囱（535：几乎和巨壁一样高）：s, t, 高, 半径, 是否冒烟, 砖砌还是混凝土 */
+const TALL: [number, number, number, number, boolean, boolean][] = [[-36, 48, 58, 3.6, true, true], [-36, 74, 55, 3.2, true, false], [60, 60, 52, 3, true, true], [185, 134, 54, 3.2, false, false], [372, 88, 47, 2.6, true, true], [86, 350, 53, 3, true, false], [-224, 380, 57, 3.2, true, true], [-212, 394, 54, 3.2, true, false]];
+export const FSTACKS = TALL.map(([s, t, h, R, smoke, brick]) => { const [x, z] = inInd(s, t); return { s, t, x, z, h, R, smoke, brick }; });
