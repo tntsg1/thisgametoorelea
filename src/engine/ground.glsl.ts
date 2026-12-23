@@ -144,7 +144,7 @@ void main(){
    float a0=texture(tN,q1/16.).z,a1=texture(tN,(q1+so*.34)/16.).z,b0=texture(tN,q1.yx/5.12+.37).z,b1=texture(tN,(q1+so*.12).yx/5.12+.37).z,ta=smoothstep(r1+w1,r1-w1,a0),tb2=smoothstep(r2+w2,r2-w2,b0),tu=max(ta,tb2*.8)*tf,sd=max(smoothstep(r1+w1,r1-w1,a1),smoothstep(r2+w2,r2-w2,b1)*.7)*tf*(1.-tu);
    vec3 tc=mix(L*mix(vec3(.92,.80,.46),vec3(.52,.54,.32),smoothstep(.35,.65,n4.y)),scr*.95,vegF)*(.75+.5*n3.w);soil=mix(soil,tc,tu*.85)*(1.-.42*sd);grs=mix(grs,mix(grs*vec3(.74,.82,.62),tc,.3),tu*.7)*(1.-.30*sd);}}}
  // 场景指定的材质
- vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9;vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
+ vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9+(vec2(ign(gl_FragCoord.xy+uFrame*5.588),ign(gl_FragCoord.yx+uFrame*5.588+31.7))-.5)*smoothstep(.15,.6,fp);vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
  vec4 ov=overlay();float oa=ov.a;nw*=1.-oa*.999;
 #ifdef VEGMAP
  // 植被图：高度、林地和草地的覆盖、颜色。水里、路上、屋顶上为 0
