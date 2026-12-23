@@ -30,7 +30,7 @@ export const SIXIN: P[] = [[-5900, -1900], [-5000, -2450], [-3700, -2450], [-295
 /** 旧城建成区 */
 export const OLD: P[] = [[-6300, -2350], [-5000, -2750], [-3000, -2850], [-1000, -3150], [900, -3450], [2900, -3300], [5000, -3000], [7200, -2700], [8900, -1750], [9500, -100], [9450, 1700], [8300, 2900], [6200, 3300], [4200, 3500], [2500, 3650], [600, 3750], [-1500, 3500], [-3600, 3000], [-5400, 2500], [-6400, 1500], [-6600, 0]];
 /** 100 号铸造井（985）：四新区中央，井口有好几个足球场大。口径 250 米、深 150 米是推测 */
-export const WELL = { x: -4000, z: -500, r: 125, depth: 150 };
+export const WELL = { x: -4000, z: -500, r: 125, depth: 150 }, /** 四新区北半边街网的走向，场地都跟着它摆 */ GRID = .425;
 /** 铸造井开挖期（985 之前约 25 章，推测）：四级台阶，每级 6 米，东侧留一条出土的坡道 */ export const digDepth = (s: number, t: number) => { const r = Math.hypot(s, t); if (r > WELL.r) return 0; let d = 0; for (let k = 0; k < 4; k++) { const e = (WELL.r - 4 - k * 26 - r) / 8; d += 6 * Math.max(0, Math.min(1, e)); } if (s > -12 && Math.abs(t) < 9) { const w = Math.min(1, (9 - Math.abs(t)) / 2), q = 24 * Math.max(0, Math.min(1, (WELL.r - 3 - s) / 132)); d += (q - d) * w; } return d; };
 export const V100: P = [-3820, -360], SQUARE = { x: -4000, z: 1550 }, VILLA: P = [-5300, 850], HOSP: P = [-3400, -620], TV: P = [0, 3000], METRO: P = [4000, 1000], V101: P = [5000, 120];
 /** 西洲大学旧址、101 号营地：一期三十亩，三期五百亩（365、412） */
@@ -102,8 +102,15 @@ export const inSixin = (x: number, z: number) => x < -2600 && x > -6400 && z > -
 /** 手工布置的场地，街区生成时避开。m 为外扩距离 */
 export interface Lot { id: string; p: P[]; b: Box; from?: number }
 const lot = (id: string, p: P[], from?: number): Lot => ({ id, p, b: bbox(p), from });
-export const LOTS: Lot[] = [lot('univ', UNIV), lot('well', rect(-4000, -500, 330, 310)), lot('square', rect(-4000, 1500, 190, 260)), lot('villa', rect(-5300, 850, 330, 260, .2)), lot('tv', rect(0, 3010, 130, 110, .08)), lot('metro', rect(4000, 1000, 95, 75, .2)), lot('v101', rect(5000, 120, 60, 60)), lot('hosp', rect(-3400, -620, 150, 130)),
+export const LOTS: Lot[] = [lot('univ', UNIV), lot('well', rect(-4000, -500, 214, 206, GRID)), lot('square', rect(-3979, 1504, 190, 260, GRID)), lot('villa', rect(-5300, 850, 330, 260, GRID)), lot('tv', rect(0, 3010, 130, 110, .08)), lot('metro', rect(4000, 1000, 95, 75, .2)), lot('v101', rect(5000, 120, 60, 60)), lot('hosp', rect(-3400, -620, 150, 130, GRID)), lot('hq', rect(-4036, -770, 84, 66, .12)),
   lot('dawn', DAWN2), lot('industry', INDUSTRY), lot('industry2', INDUSTRY2), lot('airbase', AIRBASE), lot('port', rect(800, -9290, 230, 130)), lot('dam', [[-7850, -3280], [-8250, -3080], [-9430, -4130], [-9330, -4880], [-8700, -4900], [-7560, -3860]]), lot('xiongya', rect(196, 9150, 420, 260)), lot('snake', rect(16000, -7360, 380, 300)), lot('songlinN', rect(150, 12960, 1450, 420)), lot('songlinS', rect(300, 15050, 1150, 460)), lot('qsmall', rect(-820, 23640, 95, 85, .1)), lot('qsprint', rect(980, 24300, 130, 90, .3)), lot('qsmine', rect(-2150, 23080, 330, 260, -.3)), lot('qscamp', rect(250, 25550, 420, 260))];
+/** 牙氏族占着四新区时的栈道和瞭望台（331）。街坊楼给它们让开，不然栈道会穿墙 */
+export const DECK: P[][] = [[[-4900, -1180], [-4700, -1060], [-4400, -960], [-4160, -820], [-4040, -780]], [[-4040, -780], [-3860, -700], [-3640, -660], [-3520, -640]], [[-4040, -780], [-4020, -560], [-3960, -300], [-3980, 60], [-4010, 420], [-4000, 800], [-3975, 1130], [-3935, 1235]], [[-4160, -820], [-4240, -1100], [-4100, -1500], [-3950, -1900], [-3800, -2300], [-3700, -2560]]];
+export const POSTS: [number, number, number][] = [[-4420, -930, 13], [-4210, -1130, 11], [-3990, -270, 12], [-4040, 430, 12], [-3770, -2330, 14], [-4880, -1200, 11]];
+const deckPts: P[] = [...DECK.flatMap(d => d.slice(1).flatMap((b, i) => { const a = d[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4); return Array.from({ length: n + 1 }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n] as P); })), ...POSTS.flatMap(([x, z]) => [[x + 9, z - 7], [x + 6, z - 9], [x + 12, z - 4], [x + 6, z - 4], [x + 12, z - 9]] as P[])];
+const deckQ = Float64Array.from(deckPts.flat()), DB = [0, 1, 2, 3].map(i => { let v = i < 2 ? 1e9 : -1e9; for (let k = i & 1; k < deckQ.length; k += 2) v = i < 2 ? Math.min(v, deckQ[k]) : Math.max(v, deckQ[k]); return v; });
+/** 矩形（中心、朝向、半长半宽）压不压得到栈道 */
+export const onDeck = (x: number, z: number, ux: number, uz: number, a: number, b: number): boolean => { const R = Math.hypot(a, b) + 4; if (x < DB[0] - R || x > DB[2] + R || z < DB[1] - R || z > DB[3] + R) return false; for (let k = 0; k < deckQ.length; k += 2) { const dx = deckQ[k] - x, dz = deckQ[k + 1] - z; if (dx > R || dx < -R || dz > R || dz < -R) continue; if (Math.abs(dx * ux + dz * uz) < a + 2.6 && Math.abs(dz * ux - dx * uz) < b + 2.6) return true; } return false; };
 export const lotAt = (x: number, z: number, m = 0): Lot | undefined => { for (const q of LOTS) if (x > q.b.x0 - m && x < q.b.x1 + m && z > q.b.z0 - m && z < q.b.z1 + m && (inside(q.p, x, z) || m > 0 && sdPoly(q.p, x, z) < m)) return q; return undefined; };
 /** 青石县：山间小县，花园排屋和别墅，没有高楼（303–309） */
 const qsD = (x: number, z: number) => Math.abs(x) > 2600 || z < 21000 || z > 26500 ? 1e4 : sdPoly(QINGSHI, x, z) + 90 * wn(x, z, 420, 67);
@@ -111,9 +118,11 @@ const qsD = (x: number, z: number) => Math.abs(x) > 2600 || z < 21000 || z > 265
 export const dense = (x: number, z: number) => { if (z > 21000) return 1 - smooth(-60, 160, qsD(x, z)); const d = cityD(x, z); if (d > 700) return 0; const c = Math.max(1 - Math.hypot(x, z) / 2600, .92 - Math.hypot(x - 6100, z - 1000) / 3000, inSixin(x, z) ? .55 : 0, .34); return Math.max(0, Math.min(1, (c + .22 * wn(x, z, 900, 61)) * (1 - smooth(-900, 500, d)) * (1 - smooth(.16, .42, wooded(x, z))))); };
 /** 草木吞没程度 0–1。四新区泡了一个半世纪，刚退水，没有树 */
 export const wildness = (x: number, z: number) => inSixin(x, z) ? .05 : Math.max(0, Math.min(1, .56 + .3 * wn(x, z, 760, 62) + .35 * smooth(-1200, 300, cityD(x, z)) + .5 * wooded(x, z)));
+/** 场地边上这么宽的一圈仍按街坊铺地，街坊的楼自己会让开；不这样，地块和街坊之间会露出没铺的三角地 */
+const SOFT: Record<string, number> = { well: 70, hosp: 60, square: 70, villa: 12, tv: 45, metro: 35, hq: 45 }, inLot = (x: number, z: number) => { const q = lotAt(x, z); return !!q && (!SOFT[q.id] || sdPoly(q.p, x, z) < -SOFT[q.id]); };
 export function zoneAt(x: number, z: number): Z {
   if (z > 5000 || z < -4200 || x > 11000 || x < -8000) { if (lotAt(x, z)) return Z.Place; const q = qsD(x, z); return q < -420 ? Z.OldRes : q < 60 ? Z.Village : q < 700 && Math.abs(x) < 1500 && wn(x, z, 500, 68) > .1 ? Z.Field : Z.Wild; }
-  const d = cityD(x, z) + 160 * wn(x, z, 520, 63); if (d > 620) return Z.Wild; if (lotAt(x, z)) return Z.Place; if (wooded(x, z) > .3) return Z.Wild; if (d > 60) return !inSixin(x, z) && z > -3600 && wn(x, z, 640, 69) - (d - 60) / 900 > .02 ? Z.Village : Z.Wild; if (inSixin(x, z)) return noise2(x / 700, z / 700, 64) > .1 ? Z.Estate : Z.Urban;
+  const d = cityD(x, z) + 160 * wn(x, z, 520, 63); if (d > 620) return Z.Wild; if (inLot(x, z)) return Z.Place; if (wooded(x, z) > .3) return Z.Wild; if (d > 60) return !inSixin(x, z) && z > -3600 && wn(x, z, 640, 69) - (d - 60) / 900 > .02 ? Z.Village : Z.Wild; if (inSixin(x, z)) return noise2(x / 700, z / 700, 64) > .1 ? Z.Estate : Z.Urban;
   if (x > 6700 && x < 8900 && z > -2300 && z < -350 || x > 1700 && x < 3400 && z > -3300 && z < -2200) return Z.Industry;
   const c = Math.min(Math.hypot(x, z - 100) / 1500, Math.hypot(x - 6100, z - 1000) / 1100, Math.hypot(x - 3300, z - 700) / 700); if (c + .3 * wn(x, z, 480, 65) < 1) return Z.Urban;
   return noise2(x / 620, z / 620, 66) > -.02 ? Z.OldRes : Z.Estate;
@@ -121,11 +130,14 @@ export function zoneAt(x: number, z: number): Z {
 /** 黎明城长到离起点多远（335 → 913）。街坊、清地、修路都用它 */
 const GROW: [number, number][] = [[T.dawn, 385], [345, 640], [T.rail, 980], [417, 1350], [T.boom, 1700], [540, 2150], [T.big, 3000], [800, 3300], [T.move, 9999]];
 export const dawnR = (ch: number) => { let r = 0; for (const [c, v] of GROW) if (ch >= c) r = v; return r; };
-export const dawnO = (x: number, z: number) => Math.hypot((x - 330) * 1.1, z - 5150);
+/** 离市中心多远（越近越早盖）。沿着进出城的大路先长出去，别的方向有快有慢，所以城边参差不齐 */
+export const dawnO = (x: number, z: number, /** 清地时把规划边线往外放这么多，免得树压在边上的房子上 */ slack = 0) => { const d = Math.hypot((x - 330) * 1.1, z - 5150), k = smooth(300, 1100, d), rim = 40 + 620 * Math.max(0, wn(x, z, 620, 133) + .12), e = sdPoly(DAWN2, x, z); if (e > slack - 20 - 420 * Math.max(0, wn(x, z, 430, 134) + .05)) return 1e5; /* 城边一直空着的几块：不然盖满以后从高处看是一条光滑的椭圆 */ return (e > slack - rim ? 3400 : 0) /* 规划边线以内的零星地块留到 913 章以后才盖 */ + d * (1 + k * (.34 * wn(x, z, 900, 131) + .14 * wn(x, z, 330, 132))) - k * 330 * Math.exp(-(((x - 420) / 190) ** 2)) - k * 260 * Math.exp(-(((z - 5650) / 170) ** 2)); };
 /** 河港填出来的平地（推测） */
 export const PORTFILL: P[] = rect(800, -9212, 150, 64);
+/** 边线不规则的一圈，两个半径，用来在林子里清空地 */
+export const blob = (cx: number, cz: number, a: number, b: number, seed: number, k = .16, n = 56): P[] => Array.from({ length: n }, (_, i) => { const w = i / n * 6.283185, c = Math.cos(w), s = Math.sin(w), r = 1 + k * noise2(c * 1.6 + 5, s * 1.6 + 5, seed) + k * .45 * noise2(c * 5, s * 5, seed + 1); return [cx + c * a * r, cz + s * b * r]; });
 /** 各场地清出来的空地：从 from 章到 to 章野草木只剩 v。e 是边上过渡的宽度 */
-export const CLEAR: { p: P[]; b: Box; from: number; to: number; v: number; e: number }[] = ([...LOTS.filter(l => !['dawn', 'well', 'dam', 'songlinN', 'songlinS', 'industry', 'industry2', 'airbase', 'univ', 'port'].includes(l.id)).map(l => [l.p, 0, .14, 14]), [TANKWAY, 324, .12, 16, 700], [rect(260, 14790, 760, 190), 317, .3, 90, 600], [rect(-60, 13060, 760, 110), 317, .34, 80, 600], [INDUSTRY, 417, .06, 40], [INDUSTRY2, T.move, .05, 40], [AIRBASE, T.airbase, .02, 50], [UNIV, T.campUniv, .06, 16], [PORTFILL, T.boom, .05, 30], [rect(-2500, -5186, 42, 68), T.breach, .06, 26, 331], [LOTS.find(l => l.id === 'dam')!.p, T.dam0, .05, 50]] as [P[], number, number, number, number?][]).map(([p, from, v, e, to = 9999]) => ({ p, b: bbox(p), from, to, v, e }));
+export const CLEAR: { p: P[]; b: Box; from: number; to: number; v: number; e: number }[] = ([...LOTS.filter(l => !['dawn', 'well', 'dam', 'songlinN', 'songlinS', 'industry', 'industry2', 'airbase', 'univ', 'port', 'xiongya', 'snake'].includes(l.id)).map(l => [l.p, 0, .14, 14]), [blob(-6, 9140, 216, 226, 317), 0, .1, 46], [blob(196, 9350, 210, 34, 318), 0, .3, 40], [blob(SNAKE[0], SNAKE[1], 236, 194, 343), 0, .1, 46], [TANKWAY, 324, .12, 16, 700], [rect(260, 14790, 760, 190), 317, .3, 90, 600], [rect(-60, 13060, 760, 110), 317, .34, 80, 600], [rect(446, 4850, 118, 118), T.dawn, .04, 34] /* 开工现场：先清出一片空地 */, [INDUSTRY, 417, .06, 40], [INDUSTRY2, T.move, .05, 40], [AIRBASE, T.airbase, .02, 50], [UNIV, T.campUniv, .06, 16], [PORTFILL, T.boom, .05, 30], [rect(-2500, -5186, 42, 68), T.breach, .06, 26, 331], [LOTS.find(l => l.id === 'dam')!.p, T.dam0, .05, 50]] as [P[], number, number, number, number?][]).map(([p, from, v, e, to = 9999]) => ({ p, b: bbox(p), from, to, v, e }));
 export const pathOf = (p: P[], reach: number, v?: number[]) => new Path([p], reach, v);
 export { RoadCls, Z, wn };
 export type { Line };

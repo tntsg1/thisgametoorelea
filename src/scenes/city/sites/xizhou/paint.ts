@@ -4,7 +4,7 @@ import { C as MC, mx } from '../../pal.ts';
 import { Path, type P } from '../../poly.ts';
 import { noise2 } from '../../../../shared/noise.ts';
 import { CANAL, LV, T } from './plan.ts';
-import { base, drained } from './terrain.ts';
+import { DAM_L, base, damST, drained } from './terrain.ts';
 
 /** 等高线：把低于 lv 的格子描成闭合折线（行进方格） */
 function contour(x0: number, z0: number, x1: number, z1: number, s: number, f: (x: number, z: number) => number): P[][] {
@@ -35,6 +35,7 @@ function fields(g: Pic, v: View, clip: Path2D) {
   for (let i = Math.floor(s0 / BW); i <= s1 / BW; i++) for (let j = Math.floor(t0 / BH); j <= t1 / BH; j++) {
     const S0 = i * BW, T0 = j * BH, m = at(S0 + BW / 2, T0 + BH / 2); if (!opened(m[0], m[1], v.chapter)) { if (hash(i, j, 9) < .7) line(S0, T0, S0 + BW, T0, 2.2, css(wet, .45)); continue; }
     const w = (BW - 14) / NX, h = (BH - 12) / NZ; for (let a = 0; a < NX; a++) for (let b = 0; b < NZ; b++) {
+      { /* 坝脚和溢洪道下游是护坦、便道，不种地 */ const q = at(S0 + 7 + (a + .5) * w, T0 + 6 + (b + .5) * h), [ds, u] = damST(q[0], q[1]); if (ds > -260 && ds < DAM_L + 260 && Math.abs(u) < 330) continue; }
       const k = hash(i * NX + a, j * NZ + b), age = (v.chapter - T.dam1) / 200, x0 = S0 + 7 + a * w, y0 = T0 + 6 + b * h, sown = hash(i * NX + a, j * NZ + b, 3) < .28 + age * .5; g.fillStyle = css(sown ? crop[Math.floor(k * 4)] : k < .5 ? soil : dry, sown ? .62 : .5); quad(x0 + 1.2, y0 + 1.2, x0 + w - 1.2, y0 + h - 1.2); g.fill();
       if (px > .35) { const c = css(mx(MC.soil, MC.graphite, .5, .58), sown ? .3 : .22), st = Math.max(1.6, 3 / px); for (let y = y0 + 2; y < y0 + h - 1.5; y += st) line(x0 + 2, y, x0 + w - 2, y, st * .36, c); } line(x0, y0, x0, y0 + h, 1.4, css(wet, .6)); line(x0, y0, x0 + w, y0, .9, css(wet, .45)); }
     line(S0, T0, S0 + BW, T0, 4.2, css(track, .85)); line(S0, T0, S0, T0 + BH, 5, css(track, .9)); line(S0 + 5, T0, S0 + 5, T0 + BH, 2.4, css(wet, .8)); line(S0, T0 + 4.4, S0 + BW, T0 + 4.4, 1.8, css(wet, .7));
