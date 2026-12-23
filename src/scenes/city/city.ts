@@ -4,7 +4,7 @@ import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { areaOf, bbox, centroid, distLine, hitBox, inset, inside, obb, rectIn, split, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { CENTER, LINES, REGION, RINGS, RoadCls, Z, beltAt, dense, placeAt, sdRing4, wildness, zoneAt, type Line } from './plan.ts';
 import { creekD, craterR, flood, lakeD, riverD } from './terrain.ts';
-import { Recs } from './recs.ts';
+import { Net, Recs } from './recs.ts';
 import { STY, type Layer, type StyName } from './styles.ts';
 import { form } from './mega.ts';
 import { C as MC, PAL, mx as blend } from './pal.ts';
@@ -21,7 +21,7 @@ export interface Bld {
 export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number }
 export interface Block { /** 路缘线 */ curb: P[]; /** 建筑退线 */ lot: P[]; c: P; b: Box; z: Z; seed: number; wild: number; belt: number; use: Use }
 export const enum Use { Built = 0, Park, Plaza, Rubble, Field, Wood, Wild, Lot }
-export interface Cell { i: number; poly: Poly; c: P; b: Box; z: Z; /** 街坊和街道、建筑记录、连廊：用到才算，久不用的扔掉 */ net?: { blocks: Block[]; streets: Street[] }; recs?: Recs; links?: Link[] }
+export interface Cell { i: number; poly: Poly; c: P; b: Box; z: Z; /** 街坊和街道、建筑记录、连廊：用到才算，久不用的扔掉 */ net?: Net; recs?: Recs; links?: Link[] }
 /** 两栋巨楼之间的连廊。p、q 在两边墙面上，ya、yb 是离各自楼脚的高度；torn：一头断开滑落，斜搭在邻楼上 */
 export interface Link { a: Bld; b: Bld; p: P; q: P; ya: number; yb: number; w: number; h: number; lit: number; hive: number; torn: boolean; seed: number }
 
@@ -46,8 +46,8 @@ export function cells(): Cell[] {
   for (const c of CELLS) for (let i = Math.floor(c.b.x0 / G); i <= Math.floor(c.b.x1 / G); i++) for (let j = Math.floor(c.b.z0 / G); j <= Math.floor(c.b.z1 / G); j++) { const k = gk(i, j); let q = grid.get(k); if (!q) grid.set(k, q = []); q.push(c.i); }
   return CELLS;
 }
-/** 最近用过的街区格，两份名单：街坊的多边形一格约 18 KB，建筑记录一格约 11 KB。结果是确定的，久不用的扔掉，要用再算（一格不到 1 毫秒） */
-const NETS = new Map<number, Cell>(), RECS = new Map<number, Cell>(), NET_MAX = 90, REC_MAX = 280;
+/** 最近用过的街区格，两份名单：街坊的多边形一格约 4 KB，建筑记录一格约 11 KB。结果是确定的，久不用的扔掉，要用再算（一格不到 1 毫秒） */
+const NETS = new Map<number, Cell>(), RECS = new Map<number, Cell>(), NET_MAX = 300, REC_MAX = 280;
 function hot(m: Map<number, Cell>, max: number, c: Cell, drop: (c: Cell) => void) { m.delete(c.i); m.set(c.i, c); if (m.size > max) { const [i, o] = m.entries().next().value!; m.delete(i); drop(o); } }
 export function cellsIn(b: Box): Cell[] { const C = cells(), s = new Set<number>(); for (let i = Math.floor(b.x0 / G); i <= Math.floor(b.x1 / G); i++) for (let j = Math.floor(b.z0 / G); j <= Math.floor(b.z1 / G); j++) for (const k of grid.get(gk(i, j)) ?? []) s.add(k); return [...s].map(i => C[i]).filter(c => hitBox(c.b, b)); }
 /** 折线去掉落在 mask 内的部分 */
@@ -68,8 +68,10 @@ export function mainRoads(b: Box): Street[] {
 /** 由坐标得到的 0–1 随机数，与生成顺序无关 */
 const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 const T_BLOCK: Partial<Record<Z, number>> = { [Z.Blast]: 15e4, [Z.Core]: 12e4, [Z.Mega]: 10.5e4, [Z.Mega4]: 9.5e4, [Z.Urban]: 6.2e4, [Z.Industry]: 11e4, [Z.Estate]: 7.5e4, [Z.OldRes]: 3.4e4, [Z.Unfinished]: 8e4, [Z.Village]: 4e4, [Z.Field]: 5.2e4 };
-function net(c: Cell): { blocks: Block[]; streets: Street[] } { if (!c.net) c.net = makeNet(c); hot(NETS, NET_MAX, c, o => { o.net = undefined; }); return c.net; }
-export const blocks = (c: Cell): Block[] => net(c).blocks, streets = (c: Cell): Street[] => net(c).streets;
+/** 一格的街坊和街道。hold 为假时算完不留 */
+export function net(c: Cell, hold = true): { blocks: Iterable<Block>; streets: Iterable<Street> } { if (!hold && !c.net) return makeNet(c); if (!c.net) { const q = makeNet(c); c.net = new Net(q.blocks, q.streets); } hot(NETS, NET_MAX, c, o => { o.net = undefined; }); return { blocks: c.net.blocks(), streets: c.net.streets() }; }
+/** 还原街坊、街道。给了范围就只还原碰得到的街坊 */
+export const blocks = (c: Cell, v?: Box): Block[] => { net(c); return [...c.net!.blocks(v)]; }, streets = (c: Cell): Street[] => { net(c); return [...c.net!.streets()]; };
 function makeNet(c: Cell): { blocks: Block[]; streets: Street[] } {
   const rnd = rng(c.i * 7919 + 17), cuts: Cut[] = [], out: Block[] = [], streets: Street[] = [];
   const tz = (q: P) => zoneAt(q[0], q[1]), parts = subdivide(c.poly, q => T_BLOCK[tz(q)] ?? (beltAt(q[0], q[1]) < 6 ? 6e4 : 9e5), A => { const z = c.z; return z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts);
@@ -169,12 +171,12 @@ function unfinishedBlock(c: Ctx) { const before = c.out.length; estateBlock(c, t
 
 /** 某个大街区内的建筑记录 */
 export function records(c: Cell): Recs { c.recs ??= new Recs(makeBlds(c)); hot(RECS, REC_MAX, c, o => { o.recs = o.links = undefined; }); return c.recs; }
-/** 逐栋取大街区里楼心落在范围内的楼。hold 为假时算完就丢，给一次扫过几百格的远景用 */
-export function* scan(c: Cell, b: Box, hold: boolean): Generator<Bld> { if (hold || c.recs) yield* records(c).in(b); else for (const q of makeBlds(c)) if (q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1) yield q; }
+/** 逐栋取大街区里楼心落在范围内的楼。hold 为假时算完就丢，给一次扫过几百格的远景用；one 见 Recs.in */
+export function* scan(c: Cell, b: Box, hold: boolean, one?: Bld): Generator<Bld> { if (hold || c.recs) yield* records(c).in(b, one); else for (const q of makeBlds(c)) if (q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1) yield q; }
 /** 某个大街区内的全部建筑。每次都是新的对象，改了不影响记录 */
 export const buildings = (c: Cell): Bld[] => records(c).all();
 function makeBlds(c: Cell): Bld[] {
-  const out: Bld[] = []; for (const bl of (c.net ?? makeNet(c)).blocks) if (bl.use === Use.Built || bl.use === Use.Rubble) {
+  const out: Bld[] = []; for (const bl of c.net ? c.net.blocks() : makeNet(c).blocks) if (bl.use === Use.Built || bl.use === Use.Rubble) {
     const r = rng(bl.seed ^ 0x5bd1), d = Math.hypot(bl.c[0] - CENTER[0], bl.c[1] - CENTER[1]), hv = hiveAt(bl.c[0], bl.c[1]);
     // 北郊几乎未受战略武器直接打击（31），越往市中心毁得越重
     const ruin = clamp(.3 + bl.wild * .3 + (1 - smooth(3500, 12000, d)) * .3 + noise2(bl.c[0] / 700, bl.c[1] / 700, 91) * .22 + hv * .2 - (d > 16000 ? .1 : 0), .1, 1), x: Ctx = { r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : ruin, hive: hv };
