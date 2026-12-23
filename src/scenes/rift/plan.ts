@@ -10,6 +10,8 @@ import { G, clamp, gnoise3, mix, noise2, rng, smooth } from '../../shared/noise.
 export const SITE = 'daliegu:';
 /** 门前台地、谷底城区、坡顶的海拔 */
 export const YARD = 214, Y0 = 220, RIM = 780;
+/** 半山腰的海拔：以下的路灯昼夜常亮，偏离正午就没有直射的太阳 */
+export const MID = 520;
 /** 阶地：从谷底两侧 A0 起，每级高 TH、宽 TW，共 TN 级；再往上是幕墙，立在 WALL 处 */
 export const A0 = 330, TH = 26, TW = 31, TN = 18, WALL = 930, YWALL = Y0 + TH * TN;
 /** 第 k 级阶地（1…TN）的路面海拔和靠谷底一侧的边 */
@@ -111,7 +113,7 @@ export const front1 = (z: number) => profile(Math.abs(z), z < 0 ? -3 : 3, frontW
 /** 黄河在门前往西让出一片台地：河心、半宽、水位 */
 const RVR: [number, number, number][] = [[-3600, -700, 260], [-2500, -740, 290], [-1500, -930, 175], [-500, -1010, 135], [800, -1000, 135], [2000, -830, 190], [3000, -560, 270], [3700, -490, 262]];
 export const riverAt = (z: number): [number, number] => { let i = 1; while (i < RVR.length - 1 && RVR[i][0] < z) i++; const a = RVR[i - 1], b = RVR[i], t = smooth(a[0], b[0], z); return [mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
-export const riverLv = (z: number) => 190.05 - z * .00155;
+export const riverLv = (z: number) => 189.9 - z * .00129;
 /** 河谷改动的范围和权重 */
 export const yardW = (x: number, z: number) => smooth(-3500, -2900, z) * (1 - smooth(2900, 3500, z)) * smooth(-2700, -1700, x);
 

@@ -21,7 +21,8 @@ export type Kind = 'solid' | 'far' | 'leaf'; const KINDS: Kind[] = ['far', 'soli
 export interface BoxMat { m: THREE.MeshStandardMaterial; tex: THREE.IUniform; fade: THREE.IUniform }
 export class CityMaterial {
   readonly uniforms: Record<string, THREE.IUniform>; private sets: Record<Kind, THREE.Material[]> = { solid: [], far: [], leaf: [] }; private spare: BoxMat[] = []; private boxes = new Set<BoxMat>(); private arr: THREE.Texture[] = []; private own: TexArray[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0; private begun = 0; private lay: THREE.Vector4[] = [];
-  constructor(private w: World) {
+  /** extra：场地给自己这一套材质加的改动，key 要能区分不同的改动 */
+  constructor(private w: World, private extra?: { key: string; patch(s: THREE.WebGLProgramParametersWithUniforms): void }) {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
     const none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true; this.arr = [none]; const lay = this.lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
     const nz = new Uint8Array(65536), r = rng(0x5eed); for (let i = 0; i < nz.length; i++) nz[i] = r() * 256; const nt = new THREE.DataTexture(nz, 256, 256, THREE.RedFormat); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true; const ft = fbm();
@@ -50,9 +51,9 @@ export class CityMaterial {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define NLAY ${LAYERS.length}\n#define SI_PANEL ${SI.panel}\n` + FRAG_PARS).replace('#include <color_fragment>', FRAG)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cMetal;').replace('#include <normal_fragment_maps>', 'normal=cN;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=cEm;')
         // 玻璃上的太阳高光会超出半精度范围变成无穷大，泛光再把它扩散成黑斑，所以输出前限幅
-        .replace('#include <opaque_fragment>', 'for(int i=0;i<3;i++){float v=outgoingLight[i];uint q=floatBitsToUint(v);if(q==0x7f800000u)outgoingLight[i]=120.;else if((q&0x7f800000u)==0x7f800000u||v<0.)outgoingLight[i]=diffuseColor[i]*.1;}outgoingLight=min(outgoingLight,vec3(120.));\n#include <opaque_fragment>').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;'); };
+        .replace('#include <opaque_fragment>', 'for(int i=0;i<3;i++){float v=outgoingLight[i];uint q=floatBitsToUint(v);if(q==0x7f800000u)outgoingLight[i]=120.;else if((q&0x7f800000u)==0x7f800000u||v<0.)outgoingLight[i]=diffuseColor[i]*.1;}outgoingLight=min(outgoingLight,vec3(120.));\n#include <opaque_fragment>').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;'); this.extra?.patch(s); };
     if (!leaf && !box) { if (fade === undefined) m.userData.solid = true; else m.userData.fade = fade; } // 顶点不改动，可以参加引擎的深度预绘
-    m.customProgramCacheKey = () => 'city' + (leaf ? 'L' : '') + (far ? 'D' : '') + (box ? 'B' : '') + cutKey(m); return { m, tex, fade: f };
+    m.customProgramCacheKey = () => 'city' + (leaf ? 'L' : '') + (far ? 'D' : '') + (box ? 'B' : '') + (this.extra?.key ?? '') + cutKey(m); return { m, tex, fade: f };
   }
   /** fade：1 完整；0–1 淡入；负数为与之互补的淡出 */
   get(fade: number, kind: Kind): THREE.Material { const L = this.sets[kind]; if (fade >= 1) return L[STEPS * 2]; const k = Math.max(0, Math.min(STEPS - 1, Math.round(Math.abs(fade) * (STEPS + 1)) - 1)); return L[fade < 0 ? STEPS + k : k]; }

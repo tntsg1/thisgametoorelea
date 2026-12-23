@@ -1,4 +1,5 @@
 // 大裂谷的区块表：四级，从整片到一百六十米一块。主线程按距离选级，Worker 按编号生成。两边用同一张表。
+import type { LampSet } from '../../../contracts/world.ts';
 import { COL, blend, darken, out, seeded, type Out, type Rock } from './kit.ts';
 import type { Geo } from '../city/mesh.ts';
 import { AB0, AB1, CITY, GATE, HALL, PAD, RIM, SCARS, TN, TW, Y0, YARD, fromAxis, tierA, tierY } from './plan.ts';
@@ -13,7 +14,7 @@ import { CELL, LIFTS, NC, ground, lower, scar, tiers } from './town.ts';
 
 /** box：[x0,y0,z0,x1,y1,z1]；near：镜头进到这个距离就换成下一级 */
 export interface Node { id: string; box: [number, number, number, number, number, number]; near: number; lod: number; kids: Node[]; gen(o: Out): void }
-export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; ms: number }
+export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; /** 照亮周围的灯和会挡光的楼，在 Worker 里合成 set（tasks.ts） */ lights?: number[]; walls?: number[]; set?: LampSet; ms: number }
 export const NEAR = [6500, 1250, 330];
 
 /** 滑坡面：阶地的平均坡面往里凹一点；坡上是滑下来的楼、断板和碎块，越往下堆得越厚 */
@@ -67,5 +68,5 @@ export function make(n: Node, shade = false): Made {
   const t = performance.now(), b = n.box, x = Math.round((b[0] + b[3]) / 2), z = Math.round((b[2] + b[5]) / 2), y = Math.round((b[1] + b[4]) / 2), o = out(x, z, y, n.lod); n.gen(o); const geo = o.m.ni ? darken(o.m.done(), y, Y0, 260) : undefined; o.m.free(); let r = 0; if (geo) for (let i = 0; i < geo.pos.length; i += 4) r = Math.max(r, (geo.pos[i] / 32767 * geo.sx) ** 2 + (geo.pos[i + 1] / 32767 * geo.sy) ** 2 + (geo.pos[i + 2] / 32767 * geo.sx) ** 2); const rr = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + 30;
   let sh: Shade | undefined, rs: Rock | undefined; if (shade && n.lod) { const q = out(x, z, y, n.lod - 1); q.inset = 2.2; n.gen(q); if (q.m.ni) { const g = q.m.done(); sh = { pos: g.pos, idx: g.idx, sx: g.sx, sy: g.sy }; } q.m.free(); rs = join(q.rock); }
   const rel = (a: number[], s: number) => a.length ? Float32Array.from(a, (v, i) => i % s === 0 ? v - x : i % s === 1 ? v - y : i % s === 2 ? v - z : v) : undefined, rock = join(o.rock);
-  return { x, y, z, r: Math.max(Math.sqrt(r), rock ? rr : 0) + 1, geo, rock, sh, rs, lamps: rel(o.lamps, 4), pools: rel(o.pools, 5), ms: performance.now() - t };
+  return { x, y, z, r: Math.max(Math.sqrt(r), rock ? rr : 0) + 1, geo, rock, sh, rs, lamps: rel(o.lamps, 4), pools: n.id.startsWith('store') ? rel(o.pools, 5) : undefined, lights: n.id.startsWith('store') || !o.lights.length ? undefined : o.lights.map((v, i) => i % 7 === 0 ? v - x : i % 7 === 1 ? v - y : i % 7 === 2 ? v - z : v), walls: o.walls.map((v, i) => i % 8 === 0 ? v - x : i % 8 === 1 ? v - z : i % 8 > 5 ? v - y : v), ms: performance.now() - t };
 }

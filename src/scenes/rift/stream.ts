@@ -1,12 +1,13 @@
 // 大裂谷的流式加载：按距离在四级区块里选，子块到齐才替换父块，替换时用互补的抖动淡入淡出。镜头离开一会儿就全部释放。
 // 和城市的加载器同一套规则，区别是区块在三个方向上都有高低（岩壁、阶地、深渊），距离按立体的盒子算。
 import * as THREE from 'three';
-import type { Mount, World } from '../../../contracts/world.ts';
+import type { Mount, World, LightGroup } from '../../../contracts/world.ts';
 import { CityMaterial } from '../city/material.ts';
 import type { Geo } from '../city/mesh.ts';
 import { CliffMaterial } from './cliff.ts';
 import type { Rock } from './kit.ts';
-import { lampPoints, lampPools } from './lamps.ts';
+import { lampPoints } from './lamps.ts';
+import { Vale } from './vale.ts';
 import { SITE } from './plan.ts';
 import { snap } from './rock.ts';
 import { gap, roots, type Made, type Node, type Shade } from './tree.ts';
@@ -14,7 +15,7 @@ import { gap, roots, type Made, type Node, type Shade } from './tree.ts';
 /** 看得见的距离、离开多少秒后释放、同时在算的块数、没在画的最多留多少字节 */
 const SEE = 130000, REST = 20, FLIGHT = 5, SPARE = 90e6, FADE = .35;
 const CAST = new THREE.MeshBasicMaterial();
-interface Live { n: Node; lv: number; kids: Live[]; got: boolean; ac?: AbortController; mount?: Mount; mesh?: THREE.Mesh; rock?: THREE.Mesh; shades: THREE.Mesh[]; lamps?: THREE.Points; pools?: THREE.Mesh; bytes: number; f: number; on: boolean; out: boolean; d: number; sub: boolean; full: boolean; used: number; seen: number; tris: number }
+interface Live { n: Node; lv: number; kids: Live[]; got: boolean; ac?: AbortController; mount?: Mount; mesh?: THREE.Mesh; rock?: THREE.Mesh; shades: THREE.Mesh[]; lamps?: THREE.Points; /** 照亮周围的灯 */ lights?: LightGroup; bytes: number; f: number; on: boolean; out: boolean; d: number; sub: boolean; full: boolean; used: number; seen: number; tris: number }
 const live = (n: Node): Live => ({ n, lv: n.lod, kids: n.kids.map(live), got: false, shades: [], bytes: 0, f: 0, on: false, out: false, d: 1e9, sub: false, full: false, used: 0, seen: 0, tris: 0 });
 const QUAD = new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]);
 /** 把 Worker 的产物拼成一组网格：楼房、岩面、只进阴影的简化网格、灯、光斑 */
@@ -35,7 +36,7 @@ export function assemble(m: Made, solidMat: THREE.Material, stoneMat: THREE.Mate
 }
 export class RiftStream {
   calls = 0; tris = 0; failed = 0; /** 细节倍率：面数超预算时收近切换距离。整屏预算 400 万三角，里面还有地形、天空和三级阴影，而且不透明的面在深度预绘里还要再画一遍，所以自己只用一百五十万 */ q = .8; genMs: number[] = []; readonly eye: [number, number, number] = [0, 1e9, 0];
-  city?: CityMaterial; pts?: THREE.ShaderMaterial; pool?: THREE.ShaderMaterial; cliff?: CliffMaterial; private tree: Live[] = []; private all = new Set<Live>(); private want: Live[] = []; private flight = 0; private frame = 0; private bytes = 0; private idle = 0; private sv = new THREE.Vector3(); private drawn = 0;
+  readonly vale = new Vale(); city?: CityMaterial; pts?: THREE.ShaderMaterial; cliff?: CliffMaterial; private tree: Live[] = []; private all = new Set<Live>(); private want: Live[] = []; private flight = 0; private frame = 0; private bytes = 0; private idle = 0; private sv = new THREE.Vector3(); private drawn = 0;
   private restore = () => { for (const t of [...this.all]) this.drop(t); this.city?.again(); };
   constructor(private w: World) { w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); }
   get open() { return this.tree.length > 0; }
@@ -44,10 +45,10 @@ export class RiftStream {
     this.flight++; const ac = t.ac = new AbortController(); this.w.jobs.run<Made>('scenes:rift', { id: t.n.id }, { priority: 46 - Math.log2(1 + t.d / 60) * 2 + t.lv, signal: ac.signal }).then(m => this.w.jobs.upload(() => { this.flight--; if (t.ac !== ac) return; t.ac = undefined; if (!this.tree.length) return; this.genMs.push(m.ms); if (this.genMs.length > 300) this.genMs.shift(); this.build(t, m); }, 34 - t.lv * 3)).catch(e => { this.flight--; if (t.ac === ac) t.ac = undefined; if (e?.name !== 'AbortError') { this.failed++; t.got = true; this.all.add(t); console.error('裂谷区块', t.n.id, e); } });
   }
   private build(t: Live, m: Made) {
-    const a = assemble(m, this.city!.get(1, t.lv ? 'solid' : 'far'), this.cliff!.get(1), this.pts!, t.lv > 1 ? this.pool! : undefined); t.mesh = a.mesh; t.rock = a.rock; t.shades = a.shades; t.lamps = a.lamps; t.pools = a.pools; t.tris = a.tris;
+    const a = assemble(m, this.city!.get(1, t.lv ? 'solid' : 'far'), this.cliff!.get(1), this.pts!, undefined); t.mesh = a.mesh; t.rock = a.rock; t.shades = a.shades; t.lamps = a.lamps; t.tris = a.tris; if (m.set) t.lights = this.w.lights(m.set, SITE, m.x, m.y, m.z);
     t.mount = this.w.mount(a.g, SITE, m.x, m.y, m.z, { radius: m.r, castShadow: true, minPx: 3 }); t.mount.visible = false; t.got = true; t.bytes = a.bytes; this.bytes += a.bytes; this.all.add(t); this.w.prime(...a.list);
   }
-  private drop(t: Live) { t.mount?.dispose(); for (const o of [t.mesh, t.rock, ...t.shades, t.lamps, t.pools]) o?.geometry.dispose(); t.mount = t.mesh = t.rock = t.lamps = t.pools = undefined; t.shades = []; t.got = false; t.f = 0; t.on = false; this.bytes -= t.bytes; t.bytes = 0; this.all.delete(t); }
+  private drop(t: Live) { t.lights?.dispose(); t.lights = undefined; t.mount?.dispose(); for (const o of [t.mesh, t.rock, ...t.shades, t.lamps]) o?.geometry.dispose(); t.mount = t.mesh = t.rock = t.lamps = undefined; t.shades = []; t.got = false; t.f = 0; t.on = false; this.bytes -= t.bytes; t.bytes = 0; this.all.delete(t); }
   /** 打开图鉴时让出显存：1 丢掉没在画的；2 把细块收掉，只留能盖住同一片的粗块，回来时不会有空白 */
   trim(level: 0 | 1 | 2) {
     if (!level) return; const stop = (t: Live) => { t.ac?.abort(); t.ac = undefined; t.kids.forEach(stop); }, under = (t: Live): boolean => t.kids.some(k => k.on || under(k)), fold = (t: Live) => { for (const k of t.kids) { if (k.got) this.drop(k); fold(k); } }; this.want.length = 0; this.tree.forEach(stop);
@@ -62,19 +63,19 @@ export class RiftStream {
   private lit(t: Live): boolean { return t.kids.some(k => k.f > 0 || this.lit(k)); }
   private show(t: Live, on: boolean, out: boolean) { if (t.on !== on) { t.on = on; t.out = out; } }
   private hide(t: Live) { for (const k of t.kids) { if (k.on) this.show(k, false, false); this.hide(k); } }
-  private shut() { for (const t of [...this.all]) this.drop(t); const stop = (t: Live) => { t.ac?.abort(); t.ac = undefined; t.kids.forEach(stop); }; this.tree.forEach(stop); this.tree = []; this.want.length = 0; this.city?.dispose(); this.cliff?.dispose(); this.pts?.dispose(); this.pool?.dispose(); this.city = this.cliff = this.pts = this.pool = undefined; }
+  private shut() { for (const t of [...this.all]) this.drop(t); const stop = (t: Live) => { t.ac?.abort(); t.ac = undefined; t.kids.forEach(stop); }; this.tree.forEach(stop); this.tree = []; this.want.length = 0; this.city?.dispose(); this.cliff?.dispose(); this.pts?.dispose(); this.city = this.cliff = this.pts = undefined; }
   update(dt: number) {
     const w = this.w, c = w.camera, f = w.site(SITE), p = f.toLocal(c.pos); this.frame++; const far = Number.isNaN(p[0]) ? Infinity : Math.hypot(p[0] - 2600, p[1], p[2]); this.eye[0] = p[0]; this.eye[1] = p[1]; this.eye[2] = p[2];
-    if (far > SEE) { if (!this.tree.length) return; this.idle += dt; for (const t of this.all) if (t.mount) { t.mount.visible = false; t.f = 0; t.on = false; } if (this.idle > REST) this.shut(); return; }
-    this.idle = 0; if (!this.tree.length) { this.city = new CityMaterial(w); this.cliff = new CliffMaterial(w); this.pts = lampPoints(); this.pool = lampPools(); this.tree = roots().map(live); }
-    const B = f.basis(p[0], p[2]); this.city!.near(far); this.cliff!.near(B); const ready = this.city!.ready && this.cliff!.ready; for (const t of this.tree) { this.plan(t); this.apply(t); }
+    if (far > SEE) { if (!this.tree.length) return; this.idle += dt; for (const t of this.all) if (t.mount) { t.mount.visible = false; t.f = 0; t.on = false; if (t.lights) t.lights.on = false; } if (this.idle > REST) this.shut(); return; }
+    this.idle = 0; if (!this.tree.length) { this.city = new CityMaterial(w, this.vale); this.cliff = new CliffMaterial(w, undefined, this.vale); this.pts = lampPoints(); this.tree = roots().map(live); }
+    const B = f.basis(p[0], p[2]); this.vale.update(p, B, w.sun); this.city!.near(far); this.cliff!.near(B); const ready = this.city!.ready && this.cliff!.ready; for (const t of this.tree) { this.plan(t); this.apply(t); }
     const s = w.sun, F = c.forward, V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]], day = Math.max(0, Math.min(1, ((B[3] * s[0] + B[4] * s[1] + B[5] * s[2]) + .12) / .34)); this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.city!.update(day, this.sv, w.time);
     this.pts!.uniforms.uPx.value = Math.tan(c.fovY / 2) / (c.viewH / 2); this.calls = 0; this.tris = 0;
     for (const t of this.all) {
-      if (t.on ? t.f < 1 : t.f > 0) t.f = ready || !t.on ? Math.max(0, Math.min(1, t.f + dt / FADE * (t.on ? 1 : -1))) : t.f; if (!t.mount) continue; const vis = t.f > 0 && ready; t.mount.visible = vis; if (!vis) continue;
-      const v = t.f >= 1 ? 1 : t.out ? -(1 - t.f) || -1e-3 : t.f, cast = t.on || t.f > .5; if (t.mesh) { t.mesh.material = this.city!.get(v, t.lv ? 'solid' : 'far'); this.calls++; } if (t.rock) { t.rock.material = this.cliff!.get(v); this.calls++; } for (const s of t.shades) s.visible = cast; if (t.lamps) t.lamps.visible = t.on; if (t.pools) { t.pools.visible = t.on && t.d < 1600; if (t.pools.visible) this.calls++; } if (t.mount.object.visible) this.tris += t.tris;
+      if (t.on ? t.f < 1 : t.f > 0) t.f = ready || !t.on ? Math.max(0, Math.min(1, t.f + dt / FADE * (t.on ? 1 : -1))) : t.f; if (!t.mount) continue; const vis = t.f > 0 && ready; t.mount.visible = vis; if (!vis) { if (t.lights) t.lights.on = false; continue; }
+      const v = t.f >= 1 ? 1 : t.out ? -(1 - t.f) || -1e-3 : t.f, cast = t.on || t.f > .5; if (t.mesh) { t.mesh.material = this.city!.get(v, t.lv ? 'solid' : 'far'); this.calls++; } if (t.rock) { t.rock.material = this.cliff!.get(v); this.calls++; } for (const s of t.shades) s.visible = cast; if (t.lamps) t.lamps.visible = t.on; if (t.lights) t.lights.on = t.on; if (t.mount.object.visible) this.tris += t.tris;
     }
-    this.drawn += (this.tris - this.drawn) * .2; if (this.frame % 12 === 0) this.q = Math.max(.38, Math.min(1, this.q * (this.drawn > 1.5e6 ? .94 : this.drawn < 1.15e6 ? 1.03 : 1)));
+    this.drawn += (this.tris - this.drawn) * .2; if (this.frame % 12 === 0) this.q = Math.max(.38, Math.min(1, this.q * (this.drawn > 1.5e6 ? Math.max(.84, Math.sqrt(1.4e6 / this.drawn)) : this.drawn < 1.15e6 ? 1.03 : 1)));
     if (this.frame % 30 === 0) { let spare = 0; const old: Live[] = []; for (const t of this.all) if (t.f <= 0 && !t.on) { spare += t.bytes; if (t.used < this.frame - 40) old.push(t); } if (spare > SPARE) for (const t of old.sort((a, b) => a.used - b.used)) { spare -= t.bytes; this.drop(t); if (spare < SPARE * .8) break; } const stop = (t: Live) => { if (t.ac && this.frame - t.seen > 20) { t.ac.abort(); t.ac = undefined; } t.kids.forEach(stop); }; this.tree.forEach(stop); }
     if (this.want.length) { this.want.sort((a, b) => a.d - b.d || a.lv - b.lv); for (const t of this.want) { if (this.flight >= FLIGHT) break; this.start(t); } this.want.length = 0; }
   }

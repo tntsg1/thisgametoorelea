@@ -34,7 +34,7 @@ const REC_MAX = 280;
 function hot(m: Map<number, Cell>, max: number, c: Cell, drop: (c: Cell) => void) { m.delete(c.i); m.set(c.i, c); if (m.size > max) { const [i, o] = m.entries().next().value!; m.delete(i); drop(o); } }
 const far = () => 1e4, no = () => 0;
 /** 街道的破损度：场地写明完好（0）的城区有人维护，路灯、电线杆齐全；其余按两百年没人管 */
-const upkeep = (s: Full, x: number, z: number) => s.ruin(x, z, s.wild(x, z)) < .05 ? .07 : .5;
+const upkeep = (s: Full, x: number, z: number) => s.worn?.(x, z) ?? (s.ruin(x, z, s.wild(x, z)) < .05 ? .07 : .5);
 export class Town {
   readonly s: Full; used = 0; /** 高架的桥跨，roads.ts 用 */ spans?: unknown;
   private list?: Cell[]; private arts: Street[] = []; private grid = new Map<number, number[]>(); private mains?: (Street & { b: Box })[]; private recs = new Map<number, Cell>(); private g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
