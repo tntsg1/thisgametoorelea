@@ -10,13 +10,13 @@ import { link, nz, type Local } from './links.ts';
 
 /** 中心、朝向（长边顺着门口那条路，t 轴朝路）、半长半宽；gate 是大门在长边上的位置 */
 export const YARD = { key: 'qingquan:', x: 3730.4, z: -14678.2, a: .402, W: 54, D: 46, gate: -31, road: 15 } as const;
-const DIRT = 5, GRAVEL = 8, CONCRETE = 13; const C = Math.cos(YARD.a), S = Math.sin(YARD.a); export const yardTop = (): number => { const l = link('power_n'); return l.y[l.n - 1]; };
+const DIRT = 5, GRAVEL = 8, PAVED = 12; const C = Math.cos(YARD.a), S = Math.sin(YARD.a); export const yardTop = (): number => { const l = link('power_n'); return l.y[l.n - 1]; };
 export const yardPatch: TerrainPatch = {
   id: 'land:power_yard', siteKey: YARD.key, bounds: [YARD.x - 95, YARD.z - 95, YARD.x + 95, YARD.z + 95], order: 26, changesAt: [link('power_n').from],
   apply(x, z, ch, g: GroundX) {
     if (ch < link('power_n').from) return; const dx = x - YARD.x, dz = z - YARD.z, s = dx * C + dz * S, t = -dx * S + dz * C, d = Math.hypot(Math.max(0, Math.abs(s) - YARD.W - 2), Math.max(0, Math.abs(t) - YARD.D - 2)), way = Math.abs(s - YARD.gate) - 3.4, lane = t > YARD.D && t < YARD.D + YARD.road && way < 4;
     if (d > 22 && !lane) return; const Y = yardTop(), w = 1 - smooth(0, 20, d); g.h = mix(g.h, Y, w); const r = d + 2.2 * (nz(x / 6, z / 6, 131) - .5);
-    g.veg *= smooth(3, 12, d); if (r < 1.2 || lane && way + 1.2 * (nz(x / 3, z / 3, 132) - .5) < 0) { g.surf = d > 1 ? GRAVEL : CONCRETE; /* 碎石地上会冒出野外的石块，院子里用混凝土地面 */ g.surfW = clamp(1.1 - r * .3) * (d > 1 ? .8 : .7 + .3 * nz(x / 9, z / 9, 133)); } else if (r < 6) { const v = .75 * (1 - smooth(1.2, 6, r)); if (g.surfW < v) { g.surf = DIRT; g.surfW = v; } }
+    g.veg *= smooth(3, 12, d); if (r < 1.2 || lane && way + 1.2 * (nz(x / 3, z / 3, 132) - .5) < 0) { g.surf = d > 1 ? GRAVEL : PAVED; /* 碎石地上会冒出野外的石块，院子里用硬化地面 */ g.surfW = clamp(1.1 - r * .3) * (d > 1 ? .8 : .45 + .3 * nz(x / 9, z / 9, 133)); } else if (r < 6) { const v = .75 * (1 - smooth(1.2, 6, r)); if (g.surfW < v) { g.surf = DIRT; g.surfW = v; } }
   },
 };
 
