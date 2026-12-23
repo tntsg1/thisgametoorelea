@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { CameraState, Cut, Events, Mount, MountOptions, Quality, Settings, Stage, TexSet, World, WorldModule } from '../../contracts/world.ts';
 import { anchorAt, D2R, R, dirToLL, llToDir, site, type V3 } from '../shared/geo.ts';
 import { dot, norm } from '../shared/vec.ts';
-import { Controls, Rig, type View } from './camera.ts';
+import { Controls, Rig, aimH, type View } from './camera.ts';
 import { Terrain, waterTop, type GroundX, type HeightGrid } from '../shared/terrain.ts';
 import { buildRivers, decodeStreams, Rivers, type RiverSrc } from '../shared/water.ts';
 import riverSrc from '../../world/rivers.json';
@@ -115,7 +115,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     },
     setChapter(ch) { if (ch === chapter) return; const a = chapter; chapter = ch; ground.setChapter(a, ch); pit.refresh(); for (const m of modules) m.setChapter?.(ch); emit('chapter', ch); },
     setStage(s) { const was = !!stage; stage = s; ctl.stop(); ctl.enabled = !s; if (!s) { post.cut(); clouds.cut(); } if (was !== !!s) { clearTimeout(resting); trim(s ? 1 : 0); if (s) resting = setTimeout(() => trim(2), 20e3); } },
-    flyTo(t) { const dir = norm('siteKey' in t ? site(t.siteKey).dir(t.x, t.z) : llToDir(t.lon, t.lat)), h = surfaceDir(dir) + ('siteKey' in t ? t.y ?? 0 : 0); return ctl.fly({ dir, h, dist: t.distance ?? 900, heading: (t.heading ?? 0) * D2R, tilt: (t.tilt ?? 45) * D2R }, t.seconds); },
+    flyTo(t) { const dir = norm('siteKey' in t ? site(t.siteKey).dir(t.x, t.z) : llToDir(t.lon, t.lat)), h = 'siteKey' in t && t.y !== undefined ? surfaceDir(dir) + t.y : aimH(surfaceDir, dir, t.distance ?? 900); return ctl.fly({ dir, h, dist: t.distance ?? 900, heading: (t.heading ?? 0) * D2R, tilt: (t.tilt ?? 45) * D2R }, t.seconds); },
     project(w) { const v = new THREE.Vector4(w[0] - camera.pos[0], w[1] - camera.pos[1], w[2] - camera.pos[2], 1), d = Math.hypot(v.x, v.y, v.z); v.applyMatrix4(cam.matrixWorldInverse); const depth = -v.z; v.applyMatrix4(cam.projectionMatrix); const x = (v.x / v.w + 1) / 2 * camera.viewW, y = (1 - v.y / v.w) / 2 * camera.viewH; const o = camera.pos, r = norm([w[0] - o[0], w[1] - o[1], w[2] - o[2]]), b = dot(o, r), q = b * b - (dot(o, o) - (R - 200) ** 2), hid = q > 0 && -b - Math.sqrt(q) > 0 && -b - Math.sqrt(q) < d - 300; return { x, y, depth, visible: depth > 0 && !hid && x > -50 && y > -50 && x < camera.viewW + 50 && y < camera.viewH + 50 }; },
     pick(px, py) { const r = rig.ray(px, py); ray.ray.origin.set(0, 0, 0); ray.ray.direction.set(...r); ray.near = 0; ray.far = 1e9; const h = ray.intersectObjects(root.children.filter(o => o.visible), true).find(q => { if (!pit.cut) return true; const m = (q.object as THREE.Mesh).material as THREE.Material; return m?.userData?.noCut || !pit.inside([camera.pos[0] + q.point.x, camera.pos[1] + q.point.y, camera.pos[2] + q.point.z]); }); let o: THREE.Object3D | null | undefined = h?.object; while (o && !o.userData.id && o.parent && o.parent !== root) o = o.parent; const w: V3 | undefined = h ? [camera.pos[0] + h.point.x, camera.pos[1] + h.point.y, camera.pos[2] + h.point.z] : rig.cast(r); return w && { world: w, object: h?.object, id: o?.userData.id }; },
     on(k, fn) { let s = listeners.get(k); if (!s) listeners.set(k, s = new Set()); s.add(fn as any); return () => s!.delete(fn as any); }, emit: emit as any,
