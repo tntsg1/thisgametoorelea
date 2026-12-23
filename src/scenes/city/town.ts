@@ -4,7 +4,7 @@ import type { TerrainPatch, Ground } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block, type Ctx, type Full, type Link, type Street } from './city.ts';
 import { form } from './mega.ts';
-import { areaOf, bbox, centroid, hitBox, inset, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
+import { areaOf, bbox, centroid, hitBox, inset, inside, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Net, Recs, blank, keepBld } from './recs.ts';
 import { RoadCls, Z, cutBy, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
@@ -78,8 +78,10 @@ export class Town {
       parts = subdivide(c.poly, (q, p) => sized(tz(q)) ?? (s.belt(q[0], q[1]) < 6 ? 6e4 : edge(p) ?? 9e5), A => { const z = c.z; return z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts);
     const skip = (x: number, z: number) => !!s.place(x, z, 2) || s.lake(x, z) < 10 || s.river(x, z) < 16 || s.creek(x, z) < 1 || s.keepOut(x, z, 240);
     for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); const dn = z === Z.Field || z === Z.Village ? 1 : s.dense((m[0] + n[0]) / 2, (m[1] + n[1]) / 2); if (z === Z.Wild || dn < .12 + .3 * hash(m[0], m[1])) continue; for (const p of clip(k.p, skip)) streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village || dn < .5 ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + streets.length, ruin: upkeep(s, (m[0] + n[0]) / 2, (m[1] + n[1]) / 2) }); }
-    for (const q of parts) {
+    const todo = [...parts], cut = parts.length; for (let k = 0; k < todo.length; k++) { const q = todo[k];
       const seed = (c.i * 1013 + out.length * 37) | 0, r = rng(seed), ct = centroid(q.p); let z = tz(ct); const belt = s.belt(ct[0], ct[1]);
+      // 压着手工场地边界、中心落在场地里的街坊：留下场地外面那一块，不然边上会空出一圈灰地
+      if (z === Z.Place && k < cut) { const pl = s.places.find(e => e.poly && e.poly.length > 2 && inside(e.poly, ct[0], ct[1])); if (pl) for (const t of splitLoop(q, pl.poly!, 2.5)) { const u = centroid(t.p), y = tz(u); if (areaOf(t.p) > 900 && !inside(pl.poly!, u[0], u[1]) && isBuilt(y)) todo.push(t); } continue; }
       if (z === Z.Place || z === Z.Crater || s.lake(ct[0], ct[1]) < 0 || s.river(ct[0], ct[1]) < 0) continue;
       const curb = inset(q); if (!curb) continue; const walk = z === Z.Field ? .5 : z === Z.OldRes || z === Z.Village ? 2.5 : z === Z.Estate || z === Z.Unfinished ? 6 : 5, lot = inset({ p: curb.p, e: curb.p.map(() => walk) });
       const w = s.wild(ct[0], ct[1]), t = r(); let use = Use.Built;

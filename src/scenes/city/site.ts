@@ -36,6 +36,7 @@ export interface Site {
   rail?: Line[];
   /** 自己决定第一级怎么切；不写就按 lines 逐条切 */ split?(): Poly[];
   /** 干道在这里断开（湖里、手工场地里本来就会断） */ cutLine?(l: Line, x: number, z: number): boolean;
+  /** 路面和街坊台地被沙土埋住的地方：不出路面、路缘石，只剩地面贴图 */ buried?(x: number, z: number): boolean;
   /** 不许有通用的路和楼的地方。m 是外扩的米数 */ keepOut?(x: number, z: number, m: number): boolean;
 
   // ── 分区 ──

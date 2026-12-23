@@ -17,6 +17,7 @@ const site: Site = {
     let ps = cutBy([{ p: REGION, e: REGION.map(() => 0) }], { id: 'axis', pts: axis, hw: 24, cls: RoadCls.Exp, raw: true }); for (const id of ['ring5', 'ring4', 'ring3', 'ring2', 'ring1', 'ring0']) ps = cutBy(ps, by(id));
     for (const l of LINES) if (!l.closed && !['north', 'changling', 'south', 'parkroad'].includes(l.id)) ps = cutBy(ps, l); return ps;
   },
+  buried: (x, z) => { const d = away(x, z); return d < 2300 && d < craterR(Math.atan2(z - CENTER[1], x - CENTER[0])) * 1.3; },
   cutLine: (l, x, z) => l.cls === RoadCls.Art && away(x, z) < 1750, keepOut: (x, z, m) => away(x, z) < craterR(Math.atan2(z - CENTER[1], x - CENTER[0])) + m,
   zone: zoneAt, dense, wild: wildness, belt: beltAt, height: heightAt, hive: hiveAt,
   // 北郊几乎未受战略武器直接打击（31），越往市中心毁得越重
