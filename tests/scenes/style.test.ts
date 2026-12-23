@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { M, buildings, cellsIn, links, type Bld } from '../../src/scenes/city/city.ts';
+import { M, type Bld } from '../../src/scenes/city/city.ts';
 import { SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { FRAG } from '../../src/scenes/city/glsl.ts';
 import { KIND, kindOf } from '../../src/scenes/city/mega.ts';
 import { STYN } from '../../src/scenes/city/styles.ts';
+import { town, type Cell } from '../../src/scenes/city/town.ts';
 
 // 画风标准（docs/style.md）里能用数据检查的几条
-const zone = { x0: -7000, z0: 8000, x1: 5000, z1: 20000 }, cs = cellsIn(zone);
+const zone = { x0: -7000, z0: 8000, x1: 5000, z1: 20000 }, T = town('qingquan'), cs = T.cellsIn(zone), buildings = (c: Cell) => T.buildings(c), links = (c: Cell) => T.links(c);
 const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]);
 
 test('战前巨楼至少有六种轮廓，每种都不少于 5%', () => {

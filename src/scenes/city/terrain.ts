@@ -1,12 +1,13 @@
 // 样板区地形：把任何底图改成平原、湖泊、河道和核弹坑，边缘平滑接回周围。Worker 建地块、主线程查高度、区块生成器摆建筑都用这里的 ground()。
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
-import { Field, Path, bbox, inside, sdPoly } from './poly.ts';
+import { Path, bbox, inside, sdPoly } from './poly.ts';
+import { northAt, northIn } from './north/polys.ts';
 import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
 
 /** 平原基准海拔，城区约 LEVEL + 105 = 645 米。取城市周围真实山谷高程的下四分位，低处接河谷、高处接山坡，填挖最少 */
 export const LEVEL = 540;
-const S = { Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
+const S = { Auto: 0, Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
 
 /** 0 = 完全用底图，1 = 完全用本文件的地形 */
 export const regionW = (x: number, z: number) => { const d = flatD(x, z); if (d < -900) return 1; if (d > 9500) return 0; return 1 - smooth(1500, 4600 + 1900 * wn(x, z, 6400, 9), rimD(x, z)); }; // 过渡带宽窄不一，边界随噪声进退，看不出平台边
@@ -37,8 +38,9 @@ export const craterR = (a: number) => 1500 + 130 * Math.sin(a * 2 + .7) + 90 * M
 /** 常年积水的低洼街区（85）：返回积水程度 */
 export const flood = (x: number, z: number) => { const b = beltAt(x, z); return b < 3 || b > 5 ? 0 : smooth(.56, .74, wn(x, z, 1250, 31) + .32 * noise2(x / 330, z / 330, 32) - (placeAt(x, z, 260) ? 1 : 0) - .25 * (1 - smooth(0, 700, Math.min(Math.abs(riverD(x, z)), 5000)))) * cityW(x, z); };
 
-const zones = new Map<number, Z>();
-export function zoneCell(x: number, z: number): Z { const i = Math.floor(x / 220), j = Math.floor(z / 220), k = i * 8192 + j; let v = zones.get(k); if (v === undefined) { v = zoneAt((i + .5) * 220, (j + .5) * 220); zones.set(k, v); } return v; }
+const ZG = 220, ZX = Math.floor(REGION_BOUNDS[0] / ZG) - 2, ZZ = Math.floor(REGION_BOUNDS[1] / ZG) - 2, ZW = Math.ceil(REGION_BOUNDS[2] / ZG) + 2 - ZX, ZH = Math.ceil(REGION_BOUNDS[3] / ZG) + 2 - ZZ, zones = new Uint8Array(ZW * ZH);
+/** 220 米一格的分区，懒填；0 表示还没算 */
+export function zoneCell(x: number, z: number): Z { const i = Math.floor(x / ZG), j = Math.floor(z / ZG), a = i - ZX, b = j - ZZ, k = a >= 0 && b >= 0 && a < ZW && b < ZH ? b * ZW + a : -1; if (k >= 0 && zones[k]) return zones[k] - 1; const v = zoneAt((i + .5) * ZG, (j + .5) * ZG); if (k >= 0) zones[k] = v + 1; return v; }
 
 /** 区域内（regionW = 1）的地面。结果写进 g。 */
 export function ground(x: number, z: number, g: Ground): void {
@@ -52,7 +54,8 @@ export function ground(x: number, z: number, g: Ground): void {
   } else {
     // 查分区时把坐标扰动一下，分区边界就不是 220 米的方块。城区不指定材质：街道和地块由图层来画，漏出来的缝跟着底图走
     const zn = zoneCell(x + wn(x, z, 300, 45) * 170, z + wn(x, z, 300, 46) * 170); g.veg = .5 + .5 * treeD(x, z);
-    if (farmed(x, z) || zn === Z.Place && inside(BROWN, x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else if (zn === Z.Field) g.veg *= .72; else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ } else if (zn === Z.Village) g.veg *= .6;
+    const ns = northAt(x, z); if (ns) { g.veg = Math.max(0, ns.veg(x, z)); if (ns.dig) h += ns.dig(x, z) * smooth(0, 24, northIn(ns, x, z)); }
+    else if (farmed(x, z) || zn === Z.Place && inside(BROWN, x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else if (zn === Z.Field) g.veg *= .72; else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ } else if (zn === Z.Village) g.veg *= .6;
     else if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { g.surf = S.Grass; g.surfW = .8; g.veg = 0; } else if (zn === Z.Place) g.veg = .12;
     else g.veg = Math.min(1, .1 + Math.max(0, wildness(x, z) - .3) * 1.3 + .8 * (1 - dense(x, z)));
     const f = flood(x, z); if (f > 0) { h -= f * 1.7; if (f > .25) g.water = base - .75; }
@@ -74,11 +77,8 @@ export function groundY(x: number, z: number): number { ground(x, z, tmp); retur
 export function groundInfo(x: number, z: number): Ground { const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; ground(x, z, g); return g; }
 
 export const PIT = { x: -380, z: 18060 };
-export const patches: TerrainPatch[] = [
-  { id: 'scenes:region', siteKey: SITE, bounds: REGION_BOUNDS, order: 0, apply(x, z, _ch, g) {
-    const w = regionW(x, z); if (w <= 0) return; ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
-    const water = g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
-  } },
+/** 平原和城区以外的地形改动；城区本身由 town.ts 按 regionW、ground 接进底图 */
+export const extra: TerrainPatch[] = [
   // 城外的河：在真实山地里切出河谷，谷坡随噪声陡缓不一
   { id: 'scenes:river', siteKey: SITE, bounds: [-31000, 18000, 33000, 39000], order: 5, apply(x, z, _ch, g) {
     const w = regionW(x, z); if (w >= 1) return; const c = river.near(x, z); if (!c) return; const hw = RHW(x, z), d = c.d - hw + wn(x, z, 340, 26) * Math.min(22, hw * .3), lv = LEVEL + c.v; if (d > 700) return;
