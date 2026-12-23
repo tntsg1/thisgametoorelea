@@ -4,6 +4,7 @@ import type { World, WorldModule } from '../../contracts/world.ts';
 import { D2R, R, dirToLL } from '../shared/geo.ts';
 import { spot, spotWorld, polygons } from '../atlas/places.ts';
 import { store } from '../ui/dom.ts';
+import { chirps } from './made.ts';
 import { LOOPS, SYNTH, ZONES, mix, nearness, shots, type Hear, type Layer, type Zone } from './mix.ts';
 
 type Env = World & { settings?: { hour?: number; weather: string }; hour?: number; weatherNow?: string };
@@ -24,6 +25,7 @@ function noise(kind: 'white' | 'pink' | 'brown'): AudioBuffer {
   }
   NOISE.set(kind, b); return b;
 }
+let chirp: AudioBuffer | undefined, making: ReturnType<typeof chirps> | undefined;
 const source = (b: AudioBuffer) => { const s = ctx!.createBufferSource(); s.buffer = b; s.loop = true; s.start(0, Math.random() * b.duration); return s; };
 const filt = (type: BiquadFilterType, f: number, q = .7) => { const n = ctx!.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
 /** 慢速起伏：把低频振荡加到某个参数上 */
@@ -36,6 +38,12 @@ const synth: Record<typeof SYNTH[number], (out: GainNode) => AudioScheduledSourc
     const k: AudioScheduledSourceNode[] = []; for (const [hz, lp, d] of [[.092, 900, .42], [.127, 2600, .3]]) { const s = source(noise(lp > 2000 ? 'white' : 'pink')), f = filt('lowpass', lp), g = ctx!.createGain(); g.gain.value = d * 1.15; sway(g.gain, hz, d, k); sway(f.frequency, hz, lp * .4, k); s.connect(f).connect(g).connect(out); k.push(s); } return k;
   },
   rain(out) { const a = source(noise('white')), f = filt('highpass', 1400), g = ctx!.createGain(), b = source(noise('brown')), l = filt('lowpass', 420); g.gain.value = .34; a.connect(f).connect(g).connect(out); b.connect(l).connect(out); return [a, b]; },
+  insects(out) { // 第一次用到时每帧做一小段，做完再出声，不让画面停顿
+    let dead = false; const k = [{ stop() { dead = true; } } as AudioScheduledSourceNode], go = () => { if (!dead && chirp) { const s = source(chirp); s.connect(out); k.push(s); } }; if (chirp) { go(); return k; }
+    const g = making ??= chirps(24000), step = () => { if (dead) return; if (chirp) return go(); const q = g.next(); if (q.done) { const b = ctx!.createBuffer(2, q.value[0].length, 24000); q.value.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); chirp = b; making = undefined; go(); } else requestAnimationFrame(step); }; requestAnimationFrame(step); return k;
+  },
+  city(out) { // 远处车流和机器混在一起的低沉底噪，加一点起伏
+    const a = source(noise('brown')), l = filt('lowpass', 210), b = source(noise('pink')), m = filt('bandpass', 520, .6), g = ctx!.createGain(), k: AudioScheduledSourceNode[] = [a, b]; g.gain.value = .13; sway(g.gain, .067, .05, k); sway(l.frequency, .041, 45, k); a.connect(l).connect(out); b.connect(m).connect(g).connect(out); return k; },
 };
 function layer(n: Layer, v: number) {
   let e = nodes.get(n); if (!e) {

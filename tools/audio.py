@@ -1,5 +1,5 @@
 """从本机音效库剪出地图用的环境声，写到 private/audio/（不提交、不公开）。
-用法：python tools/audio.py <音效库目录>     目录里要有 sonniss/files
+用法：python tools/audio.py <音效库目录> [名称 …]     目录里要有 sonniss/files；写了名称就只重做这几条
 每条：名称、来源关键字（路径里必须全部出现）、种类 loop|shot、起点、时长、响度 LUFS、附加滤镜
 loop 用首尾交叉淡化做成无缝循环；shot 只加淡入淡出。
 """
@@ -13,6 +13,7 @@ S = [
  ('hive2', ['Firedrone - Firedrone 3'], 'loop', 0, 10.5, -30, 'lowpass=f=900'), ('fly', ['Insect, Fly - 31'], 'loop', 0, 15, -34, ''),
  ('press', ['Printing Press,Slow, Machine, Start'], 'loop', 0.4, 0, -30, 'lowpass=f=5000'), ('steam', ['Steamengine LOOP FOLEY-046'], 'loop', 0, 0, -32, 'asetrate=44100*0.6,aresample=48000'),
  ('tech', ['Drone 007 (A#)'], 'loop', 0, 17, -33, 'lowpass=f=3000'), ('abyss', ['Abstract Atmosphere 21'], 'loop', 0, 17, -30, 'lowpass=f=900'), ('lava', ['Lava Lava Short Windy Crackles'], 'loop', 0, 20, -32, ''),
+ ('kiln', ['CEFA - Engine and Rock Rattle Hard 02'], 'loop', 0, 0, -32, 'lowpass=f=4200'),
  # 单次
  ('owl', ['Owls 2016 Owl Chirp'], 'shot', 0, 14, -30, ''), ('thunder', ['ThunderPowerful'], 'shot', 0, 17, -22, ''), ('radio1', ['Radio Communication,End,Noise Squelch'], 'shot', 0, 5, -32, 'highpass=f=350,lowpass=f=3400'),
  ('radio2', ['Kenwood TK-3107', 'No Speech'], 'shot', 0, 6, -32, 'highpass=f=350,lowpass=f=3400'), ('radio3', ['OldRadioTuningStaticNoise_001'], 'shot', 0, 7, -34, 'highpass=f=300,lowpass=f=3400'),
@@ -20,6 +21,8 @@ S = [
  ('rubble', ['tank', 'debris_falling_rock_dust_002'], 'shot', 0, 5, -30, ''), ('heart', ['Heart_Beat_02'], 'shot', 0, 6.3, -26, 'lowpass=f=420'), ('growl', ['Scary_Breath_Whoosh_05'], 'shot', 0, 5, -30, 'asetrate=44100*0.62,aresample=48000'),
  ('sonar', ['texture_sonar'], 'shot', 0, 4, -30, ''), ('flyby', ['SPACESHIP Fly By Big Long Rumble 01'], 'shot', 0, 12, -30, 'lowpass=f=2600'),
  ('door', ['Spacecraft_Bay Door_Lock Down_Large_01'], 'shot', 0, 5.1, -20, ''), ('gear', ['ResonantRustyDoor_impact_soft_01'], 'shot', 0, 4, -24, ''), ('boot', ['CSFX-2_Processing-Loop_26'], 'shot', 0, 2.8, -28, ''),
+ ('tractor', ['VEHFarm_Eicher Tiger II EXTERIOR Pass By Medium Decelerating'], 'shot', 0, 16, -30, ''), ('truck', ['VEHFrght_Freight Truck Pass By 22'], 'shot', 0, 5.2, -31, 'lowpass=f=5200'),
+ ('train', ['Train,Steam,4-6-4,Royal Hudson', 'Whistle'], 'shot', 0, 12, -30, 'lowpass=f=3800'), ('howitzer', ['Howitzer,M101', 'Distant,Right Side'], 'shot', 0, 2.8, -28, 'lowpass=f=900'),
  ('tick', ['Bluezone_BC0266_radio_beep_walkie_talkie_002'], 'shot', 0, .3, -30, ''), ('open', ['UI_Window_MEDIUM_SlideMetal_02_CLOSED'], 'shot', 0, 1.2, -30, ''), ('ok', ['Chris Logsdon', 'Menu Confirm'], 'shot', 0, .9, -30, ''),
 ]
 FILES = [os.path.join(r, x) for r, _, fs in os.walk(LIB) if '__MACOSX' not in r for x in fs if x.lower().endswith('.wav')]
@@ -42,7 +45,8 @@ def one(row):
     I = float(e.rsplit('I:', 1)[1].split('LUFS')[0]) if 'I:' in e else -70; mean = float(e.split('mean_volume:')[1].split('dB')[0]); peak = float(e.split('max_volume:')[1].split('dB')[0]); I = I if I > -69 else mean; gain = min(lufs - I, -1.5 - peak)
     r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', f'volume={gain:.2f}dB', '-c:a', 'libopus', '-b:a', '80k' if kind == 'loop' else '64k', out], capture_output=True, text=True); os.remove(tmp)
     return (n, dict(kind=kind, dur=round(dur(out), 2)), f'{os.path.basename(p)[:70]}  {d:.1f}s 增益 {gain:.1f}dB 峰值 {peak + gain:.1f}') if not r.returncode else (n, None, r.stderr[-300:])
-with F.ThreadPoolExecutor(4) as ex: res = list(ex.map(one, S))
-json.dump({n: i for n, i, _ in res if i}, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'))
+ONLY = sys.argv[2:]; IDX = os.path.join(OUT, 'index.json'); OLD = json.load(open(IDX)) if ONLY and os.path.exists(IDX) else {}
+with F.ThreadPoolExecutor(2) as ex: res = list(ex.map(one, [r for r in S if not ONLY or r[0] in ONLY]))
+json.dump(OLD | {n: i for n, i, _ in res if i}, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'))
 for n, i, t in res: print('OK ' if i else '缺 ', n, i or '', t)
 print('合计', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1024, 'KB')

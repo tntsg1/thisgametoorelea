@@ -13,19 +13,20 @@
 待办：
 1. 从 10 公里连续拉到太空再拉回，P99 不超过 20 毫秒（本机测）。
 2. 太空里的月光反光只减弱了 85%，没有去掉，也没看过画面。
-3. 室内测光接口 world.setInterior。
+3. 室内测光接口 world.setInterior 已加（src/engine/meter.ts），404 已接上；画面还没看过，要在 21:00 看 B1、B2、B3 的剖面和漫游。
 4. 照片档检查、夜面陆地亮度、地面反射光、贴图层夜间灯光、黄昏长影。
 
 ## 二、资料与图鉴（src/atlas、src/gallery、src/vaults）
-图鉴 142 项，已有模型 26 项。
+图鉴 154 项，已有模型 26 项。
 已有：heart pioneer orion gemini v_d97 v_alliance v_conqueror v_chimera v_viper v_allyjet v_air w_scythe w_gauss w_pipe w_lance d_missiles f_deathclaw f_mutant f_mutranks f_gnawer f_crawler f_crab f_cow f_north f_vermin m_silver
-缺 116 项：
+缺 128 项：
 - 舰站 judge zhiyuan tianting tiangong dolphin；货币 m_chips m_dinar m_lizard m_xilan m_credit
 - 装备 g_vm g_hammer g_c2 w_hummingbird f_qiqi d_seagull d_quads r_hellhound r_spiders r_kingcrab
 - 装甲 a_kv1 a_light a_heavy a_p10a a_dragoon a_miner a_gold a_tiebi a_xiaguang a_sealion a_shield a_shiyue a_xianfeng a_lieshou a_xiniu a_type2
 - 生物 f_hyena f_croc f_niko f_clawmother f_tyrant f_butcher f_giant f_rotknight f_queen f_batwing f_deathlizard f_sandworm f_seamonster f_hive f_bomber f_moth f_ghostbug f_lizardman f_fishman f_hoofed f_jungle f_ants f_water f_yaoguai f_longxi f_serpents f_bioweap f_greens f_wildlizard f_seacrab f_crocephant f_ox f_owl
 - 武器 w_fist w_pu9 w_g9 w_bow w_magsling w_phase w_x2 w_ld50 w_python w_arbiter w_bolter w_cav11 w_type10 w_townguard w_maxim2 w_silversnake w_gascan w_spg9 w_heatray
 - 载具 v_wanderer v_firebow v_train v_slimetank v_orca v_airships v_ships v_ray v_greyhound v_weasel v_beast v_gator v_mule v_legionair v_goblinprop v_yunting v_rivalair v_haojiao
+- 12 月 22 日核对原文后新增 a_bieshi a_nightmare v_bison v_hellbike v_fk1 v_attacksub v_northfleet v_rescue w_storm w_eagle f_dogbat f_scorpion（外观依据已发给图鉴会话）
 - 物品 i_blackbox i_pods i_paste i_fusion i_mind i_clone i_raydrone i_androids i_pangu i_memory
 
 建模内核在 Worker 里纯计算，不引用 three；新模型写成 `Model`，在 list.ts 登记。

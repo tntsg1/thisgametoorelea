@@ -24,7 +24,7 @@ test('有小说正文时：公开资料没有任何一句与正文连续 14 个�
   assert.deepEqual([...bad], []);
 });
 test('地点 ID 唯一，上级、关系端点、别名、同一地点都指向存在的条目，上级没有循环', () => {
-  assert.equal(byId.size, PLACES.length); assert.equal(PLACES.length, 465);
+  assert.equal(byId.size, PLACES.length); assert.equal(PLACES.length, 473); // 465 个来自原始资料，8 个来自 data/extra.json
   for (const p of PLACES) {
     if (p.parent) assert.ok(byId.has(p.parent), p.id); if (p.same) { assert.ok(byId.has(p.same), p.id); assert.ok(!byId.get(p.same)!.same, p.id + ' 的主条目又指向别处'); }
     let c: string | undefined = p.id, n = 0; while (c && n < 20) { c = byId.get(c)!.parent; n++; } assert.ok(n < 20, p.id + ' 的上级循环');

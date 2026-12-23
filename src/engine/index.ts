@@ -17,6 +17,7 @@ import { Atmosphere, AU, SKY_DRAW } from './atmosphere.ts';
 import { sky as ephem } from './ephem.ts';
 import { CutAway } from './cut.ts';
 import { Ground } from './ground.ts';
+import { meter } from './meter.ts';
 import { Post } from './post.ts';
 import { Pass, sorts } from './gl.ts';
 import { Shadows } from './shadows.ts';
@@ -53,7 +54,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b)); terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); }
   await ground.load(assets); await veg.load(assets);
 
-  let chapter = 700, time = 0, frame = 0, hour = 12, night = 0;
+  let chapter = 700, time = 0, frame = 0, hour = 12, night = 0; /** 室内测光 */ const room = { lit: 0, enclosed: false };
   const settings: Settings = { weather: 'auto', look: 'cinematic', photo: false, quality: 'high' };
   const listeners = new Map<string, Set<(v: any) => void>>();
   const emit = (k: string, v: unknown) => listeners.get(k)?.forEach(f => { try { f(v); } catch (e) { console.error(e); } });
@@ -98,6 +99,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
       t = { map: L('c', true), normalMap: L('n', false), ormMap: L('o', false), metres: texInfo[name]?.metres ?? 2 }; texCache.set(name, t); return t; },
     prime(...gs) { for (const g of gs) { if (!g) continue; uploader.fresh += bytesOf(g); const { start, count } = g.drawRange; g.setDrawRange(0, 0); primer.geometry = g; const rt = renderer.getRenderTarget(), ac = renderer.autoClear, on = gate.on; gate.on = false; renderer.autoClear = false; renderer.setRenderTarget(null); renderer.render(primeScene, cam); renderer.setRenderTarget(rt); renderer.autoClear = ac; gate.on = on; g.setDrawRange(start, count); } },
     baked: (files, o) => baked(renderer, assets, pool, files, o),
+    setInterior(lit: number, enclosed = false) { room.lit = Math.min(1, Math.max(0, lit)); room.enclosed = enclosed; },
     setCut(c: Cut | undefined) {
       // 盒子连续变化时只补标新碰到的材质，阴影等盒子停下再整体重画；关闭时一次还原
       const was = !!pit.cut; if (!c) { for (const x of filled) { x.side = THREE.FrontSide; delete x.userData.cutFill; x.needsUpdate = true; } for (const x of cutOn) { delete x.userData.cutOn; x.needsUpdate = true; } filled.length = cutOn.length = 0; }
@@ -118,7 +120,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const light = () => {
     const now = new Date(); hour = settings.hour ?? now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600; const e = ephem(now, hour, lon0); for (let i = 0; i < 3; i++) { sun[i] = e.sun[i]; moon[i] = e.moon[i]; } U.uSun.value.set(...sun); AU.uMoon.value.set(...moon); AU.uSid.value.set(Math.cos(e.sid), Math.sin(e.sid));
     const up = norm(camera.pos), s = dot(up, sun), dip = Math.sqrt(Math.max(0, 1 - (R / Math.max(R, R + camera.alt)) ** 2)), k = s > .12 && dip < .1 ? 0 : .011 * (e.phase ** 1.5 + .02); AU.uMoonE.value.set(k * .8, k * .9, k); night = Math.min(1, Math.max(0, (.05 - s) / .14)); night *= night * (3 - 2 * night);
-    const e0 = 3.6 * Math.exp(-.16 / Math.max(.06, s + .03)) * Math.max(0, s) + (s > 0 ? .5 * Math.min(1, (s + .12) * 2) : .12 * Math.exp(50 * s)); post.cap.value = Math.max(3e-3, e0 * .13 / Math.PI * 40) * Math.pow(1e7, AU.uSpace.value); post.ref.set(e0 * .13 / Math.PI, .62 * Math.min(1, Math.max(0, (s - .02) / .2))); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
+    const mt = meter(s, AU.uSpace.value, room.lit, room.enclosed); post.cap.value = mt.cap; post.ref.set(mt.ref, mt.weight); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
   };
   let stage: Stage | undefined; gpu.onFrame = (m, l) => { let t = 0; for (const k in m) t += m[k]; const a = m.gpu_main ?? 0; if (t > .2 && t < 250) scaler.sample(a, t - a, l); };
   const tick = (now: number) => {

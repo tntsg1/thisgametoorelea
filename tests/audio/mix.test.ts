@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { LOOPS, SYNTH, ZONES, mix, nearness, shots, type Hear } from '../../src/audio/mix.ts';
+import { LOOPS, SYNTH, ZONES, dark, mix, nearness, shots, type Hear } from '../../src/audio/mix.ts'; import { insects } from '../../src/audio/made.ts';
 import { byId } from '../../src/atlas/data.ts'; import { spot } from '../../src/atlas/places.ts';
 const at = (p: Partial<Hear>): Hear => ({ agl: 100, alt: 200, sea: 0, hour: 12, weather: 'clear', under: false, arid: false, near: {}, ...p });
 test('每层音量都在 0–1 之间，任何高度都不为负', () => { for (const alt of [-900, 0, 30, 2e3, 1e4, 1e5, 1e6, 4e7]) for (const weather of ['clear', 'rain', 'snow']) for (const under of [true, false]) { const m = mix(at({ alt, agl: Math.max(0, alt), weather, under, sea: 1, near: { hive: 1, mill: 1, vault: 1, lake: 1 } })); for (const k of [...LOOPS, ...SYNTH]) assert.ok(m[k] >= 0 && m[k] <= 1, `${k} ${alt} ${m[k]}`); } });
@@ -9,3 +9,12 @@ test('地下听不到大风，能听到避难所设备', () => { const o = mix(a
 test('靠近时渐强，超出范围为零', () => { assert.equal(nearness(0, 1000), 1); assert.equal(nearness(2300, 1000), 0); assert.ok(nearness(800, 1000) > nearness(1500, 1000)); });
 test('猫头鹰只在夜里、非荒漠、低空出现', () => { const has = (p: Partial<Hear>) => shots(at(p)).some(s => s.clip === 'owl'); assert.ok(has({ hour: 22 })); assert.ok(!has({ hour: 12 })); assert.ok(!has({ hour: 22, arid: true })); assert.ok(!has({ hour: 22, agl: 9000 })); assert.ok(!has({ hour: 22, near: { hive: 1 } })); });
 test('声音区域引用的地点都存在并且有位置', () => { for (const z of ZONES) { assert.ok(byId.has(z.id), z.id); assert.ok(spot(z.id, z.from ?? 630), z.id + ' 没有位置'); } });
+test('虫鸣只在夜里、低空、有植被的陆地上，母巢附近安静', () => { const v = (p: Partial<Hear>) => mix(at({ hour: 23, agl: 20, ...p })).insects; assert.ok(v({}) > .25); assert.equal(v({ hour: 12 }), 0); assert.equal(v({ agl: 3000 }), 0); assert.equal(v({ arid: true }), 0); assert.equal(v({ weather: 'snow' }), 0); assert.equal(v({ sea: 1 }), 0); assert.equal(v({ under: true }), 0); assert.equal(v({ near: { hive: 1 } }), 0); assert.ok(v({ weather: 'rain' }) < .06); });
+test('昼夜渐变连续，没有突变', () => { assert.equal(dark(12), 0); assert.equal(dark(0), 1); assert.equal(dark(23.9), 1); for (let h = 0; h < 24; h += .05) assert.ok(Math.abs(dark(h + .05) - dark(h)) < .08 || h > 23.9, String(h)); });
+test('城市底噪随高度减弱，夜里更低', () => { const v = (p: Partial<Hear>) => mix(at({ near: { town: 1 }, ...p })).city; assert.ok(v({ agl: 60 }) > v({ agl: 3000 })); assert.equal(v({ agl: 12000, alt: 12000 }), 0); assert.ok(v({ hour: 2 }) < v({ hour: 12 })); assert.equal(mix(at({})).city, 0); });
+test('拖拉机第 526 章以后才有，炮声只在进攻母巢的几章', () => { const z = (k: string) => ZONES.filter(q => q.zone === k); assert.ok(z('tractor').every(q => q.from === 526)); assert.ok(z('front').every(q => q.from === 629 && q.to === 640)); assert.ok(shots(at({ near: { front: 1 } })).some(s => s.clip === 'howitzer')); assert.ok(!shots(at({ hour: 23, near: { tractor: 1 } })).some(s => s.clip === 'tractor')); });
+test('合成虫鸣：不削波、首尾相接、左右声道不同、能量在 2.8–5.2 千赫', () => {
+  const sr = 24000, [l, r] = insects(sr, 12); let pk = 0, e = 0, d = 0; for (let i = 0; i < l.length; i++) { pk = Math.max(pk, Math.abs(l[i]), Math.abs(r[i])); e += l[i] * l[i]; d += (l[i] - r[i]) ** 2; } assert.ok(pk > .1 && pk < .98, '峰值 ' + pk); assert.ok(d > e * .1);
+  let jump = 0; for (let i = 1; i < l.length; i++) jump = Math.max(jump, Math.abs(l[i] - l[i - 1])); assert.ok(Math.abs(l[0] - l[l.length - 1]) <= jump);
+  const band = (hz: number) => { let a = 0, b = 0; for (let i = 0; i < l.length; i++) { const w = 2 * Math.PI * hz * i / sr; a += l[i] * Math.cos(w); b += l[i] * Math.sin(w); } return Math.hypot(a, b); }; const sum = (a: number, b: number) => { let s = 0; for (let h = a; h < b; h += 23) s += band(h) ** 2; return s / ((b - a) / 23); }; assert.ok(sum(2800, 5200) > 20 * sum(400, 1800));
+});
