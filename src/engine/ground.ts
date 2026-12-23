@@ -7,14 +7,16 @@ import { overlays, patches } from '../scenes/ground.ts';
 import { faceDir, MAP, MAPW, MESH, OVL, P1, P2, warpU } from './cube.ts';
 import { canopyTex, noiseTex, reliefTex } from './gentex.ts';
 import { Pass, TexArray } from './gl.ts';
-import { GROUND_FS, GROUND_VS, MATS, TILE_FS } from './ground.glsl.ts';
+import { GROUND_DEPTH_FS, GROUND_FS, GROUND_VS, MATS, TILE_FS } from './ground.glsl.ts';
 import type { JobPool } from './jobs.ts';
-import { COMMON, U } from './shared.ts';
+import { LU } from './lighting.ts';
+import { COMMON } from './shared.ts';
+import { CASC } from './shadows.ts';
 import type { GridReq, TileReq, TileRes } from './tasks.ts';
 
 const mod = (a: number, m: number) => (a % m + m) % m;
 interface Node { f: number; l: number; x: number; y: number; par?: Node; kids?: Node[]; dir: V3; e1: V3; e2: V3; size: number; hu: number; hv: number; sag: number; minH: number; maxH: number; center: V3; rad: number; layer: number; ov: number; water: boolean; ac?: AbortController; used: number; shown: number; dirty: boolean; pri: number; u0: number; v0: number; du: number; w: [number, number, number, number]; img?: HTMLImageElement }
-const STRIDE = 28;
+const STRIDE = 28, SHN = 400;
 
 export class Ground {
   readonly group = new THREE.Group(); readonly mesh: THREE.Mesh; readonly water: THREE.Mesh; readonly mat: THREE.ShaderMaterial; readonly uniforms: Record<string, THREE.IUniform>;
@@ -22,6 +24,7 @@ export class Ground {
   readonly stat = { tiles: 0, drawn: 0, inflight: 0, wanted: 0, overlays: 0, bytes: 0 };
   private roots: Node[]; private live = new Set<Node>(); private free: number[] = []; private freeOv: number[] = []; private frame = 0; private now = 0; private inflight = 0; private want: Node[] = [];
   private pos: TexArray; private ta: TexArray; private tb: TexArray; private ov?: TexArray; private geo: THREE.InstancedBufferGeometry; private wgeo: THREE.InstancedBufferGeometry; private ibuf: THREE.InstancedInterleavedBuffer; private wbuf: THREE.InstancedInterleavedBuffer; private inst: Float32Array; private winst: Float32Array;
+  private sh: { a: Float32Array; b: THREE.InstancedInterleavedBuffer; g: THREE.InstancedBufferGeometry; m: THREE.Mesh }[]; private all: Node[] = []; private p: V3 = [0, 0, 0];
   private planes = Array.from({ length: 6 }, () => new THREE.Vector4()); private list: Node[] = [];
   constructor(private r: THREE.WebGLRenderer, private pool: JobPool, readonly terrain: Terrain, private lo: HeightGrid[], private hi: HeightGrid[] | undefined, readonly layers = 1200, readonly ovLayers = 192) {
     const gl = r.getContext() as WebGL2RenderingContext;
@@ -36,9 +39,10 @@ export class Ground {
     for (let j = 0, k = 0; j < W - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i; idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + W; idx[k++] = a + 1; idx[k++] = a + W + 1; idx[k++] = a + W; }
     const ga = new THREE.BufferAttribute(g, 3), ia = new THREE.BufferAttribute(idx, 1), build = (inst: Float32Array) => { const q = new THREE.InstancedBufferGeometry(), b = new THREE.InstancedInterleavedBuffer(inst, STRIDE, 1); b.setUsage(THREE.DynamicDrawUsage); q.setIndex(ia); q.setAttribute('g', ga); 'ABCDEFG'.split('').forEach((n, i) => q.setAttribute('i' + n, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); q.instanceCount = 0; return [q, b] as const; };
     this.inst = new Float32Array(layers * STRIDE); this.winst = new Float32Array(layers * STRIDE); [this.geo, this.ibuf] = build(this.inst); [this.wgeo, this.wbuf] = build(this.winst);
-    const h = this.hi?.[0]; const u = this.uniforms = { ...U, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tHLo: { value: null }, tHHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uHS: { value: 32767 } };
+    const h = this.hi?.[0]; const u: Record<string, THREE.IUniform> = this.uniforms = { ...LU, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tHLo: { value: null }, tHHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uHS: { value: 32767 } };
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, uniforms: u }); this.mesh = new THREE.Mesh(this.geo, this.mat);
     const wm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: WATER_FS, uniforms: u, defines: { WATER: 1 }, transparent: true, depthWrite: true }); this.water = new THREE.Mesh(this.wgeo, wm); this.water.renderOrder = 5;
+    const dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_DEPTH_FS, uniforms: u, colorWrite: false, side: THREE.DoubleSide }); dm.allowOverride = false; this.sh = Array.from({ length: CASC }, () => { const a = new Float32Array(SHN * STRIDE), [g, b] = build(a), m = new THREE.Mesh(g, dm); m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(2); return { a, b, g, m }; });
     for (const m of [this.mesh, this.water]) { m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); }
     this.roots = [0, 1, 2, 3, 4, 5].map(f => this.mk(f, 0, 0, 0));
   }
@@ -106,7 +110,7 @@ export class Ground {
       n.kids ??= [0, 1, 2, 3].map(i => this.mk(n.f, n.l + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1), n)); let ok = true; for (const k of n.kids) { k.used = this.frame; if (k.layer < 0) { ok = false; this.request(k, (vis ? 5e4 : 0) + (want ? 2e4 : 0) + 1e4 * n.size / (d + n.size * .2) - n.l); } }
       if (want && ok) { for (const k of n.kids) { if (k.shown < 0) k.shown = drawable && n.shown >= 0 ? this.now : -10; this.visit(k, p, hz, L, out, drawable && vis); } return; }
     }
-    if (n.shown < 0) n.shown = this.now; if (n.kids) for (const k of n.kids) k.shown = -1; if (n.layer >= 0 && vis) out.push(n);
+    if (n.shown < 0) n.shown = this.now; if (n.kids) for (const k of n.kids) k.shown = -1; if (n.layer >= 0) { if (vis) out.push(n); if (above) this.all.push(n); }
   }
   private write(a: Float32Array, i: number, n: Node, p: ArrayLike<number>) {
     const o = i * STRIDE, q = n.par, qd = (n.x & 1) + (n.y & 1) * 2; a[o] = n.center[0] - p[0]; a[o + 1] = n.center[1] - p[1]; a[o + 2] = n.center[2] - p[2]; a[o + 3] = n.layer;
@@ -118,13 +122,18 @@ export class Ground {
   }
   /** pv：相机相对坐标的投影 × 视图矩阵 */
   update(cam: CameraState, pv: THREE.Matrix4, chapter: number, now: number) {
-    this.frame++; this.now = now; const p = cam.pos, L = Math.hypot(...p), e = pv.elements, P = this.planes; this.want.length = 0; this.list.length = 0; this.uniforms.uMatOn.value = this.matT ? Math.min(1, (now - this.matT) / 1.5) : 0;
+    this.frame++; this.now = now; const p = cam.pos, L = Math.hypot(...p), e = pv.elements, P = this.planes; this.want.length = 0; this.list.length = 0; this.all.length = 0; this.p = p; this.uniforms.uMatOn.value = this.matT ? Math.min(1, (now - this.matT) / 1.5) : 0;
     for (let i = 0; i < 4; i++) { const a = i >> 1, s = i & 1 ? -1 : 1, q = P[i]; q.set(e[3] + s * e[a], e[7] + s * e[4 + a], e[11] + s * e[8 + a], e[15] + s * e[12 + a]); q.multiplyScalar(1 / Math.hypot(q.x, q.y, q.z)); } P[4].set(0, 0, 0, 1); P[5].set(0, 0, 0, 1);
     const hz = Math.acos(Math.min(1, (R - 500) / Math.max(L, R - 499))) + Math.acos(R / (R + 9000)); for (const r of this.roots) this.visit(r, p, hz, L, this.list, true);
     const ls = this.list; ls.sort((a, b) => a.l === b.l ? 0 : b.l - a.l); let w = 0; for (let i = 0; i < ls.length; i++) { this.write(this.inst, i, ls[i], p); if (ls[i].water) { this.winst.set(this.inst.subarray(i * STRIDE, (i + 1) * STRIDE), w * STRIDE); w++; } }
     for (const [b, g, n] of [[this.ibuf, this.geo, ls.length], [this.wbuf, this.wgeo, w]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.water.visible = w > 0; this.stat.drawn = ls.length;
     this.want.sort((a, b) => b.pri - a.pri); const cap = this.pool.size + 3; this.stat.wanted = this.want.length; for (const n of this.want) { if (this.inflight >= cap) break; this.build(n, chapter); } this.stat.inflight = this.inflight; this.stat.overlays = this.ovLayers - this.freeOv.length;
     if (this.frame % 30 === 0) for (const r of this.roots) this.prune(r);
+  }
+  /** 某一级阴影要画的地块：落在以 center 为轴心、沿光线方向的圆柱里的叶子，视野外的也算 */
+  shadowMesh(i: number, r: number, c: V3, L: V3, deep: number): THREE.Mesh {
+    const s = this.sh[i], p = this.p; let k = 0; for (const n of this.all) { const x = n.center[0] - p[0] - c[0], y = n.center[1] - p[1] - c[1], z = n.center[2] - p[2] - c[2], t = x * L[0] + y * L[1] + z * L[2]; if (t < -r * 1.5 - n.rad || t > deep + n.rad || Math.max(0, x * x + y * y + z * z - t * t) > (r * 1.42 + n.rad) ** 2) continue; if (k >= SHN) break; this.write(s.a, k++, n, p); }
+    s.b.clearUpdateRanges(); s.b.addUpdateRange(0, k * STRIDE); s.b.needsUpdate = true; s.g.instanceCount = k; s.m.visible = k > 0; return s.m;
   }
   /** 长时间没用到的分支取消未完成的任务并释放节点；显存层按最久未用淘汰 */
   private prune(n: Node) { if (!n.kids) return; for (const k of n.kids) this.prune(k); const old = this.free.length < this.layers * .15 ? 60 : 1500; if (n.kids.every(k => this.frame - k.used > old && !k.kids)) { for (const k of n.kids) this.drop(k); n.kids = undefined; } else for (const k of n.kids) if (k.ac && this.frame - k.used > 20) { k.ac.abort(); k.ac = undefined; } }
@@ -139,8 +148,11 @@ export class Ground {
 const WATER_FS = COMMON + TILE_FS + /* glsl */`
 in float vD;uniform sampler2D tN;out vec4 oC;
 #include <lighting>
-void main(){vec4 a=tileA();float d=a.w;if(d<0.)discard;vec3 up=normalize(vR+uCam),V=-normalize(vR);float dist=length(vR);
- vec2 p=vW.xy;float t=uTime;vec2 n=((texture(tN,p/64.+t*vec2(.006,.004)).xy-.5)+(texture(tN,p.yx/23.27+t*vec2(-.011,.013)).xy-.5))*.18*(1.-smoothstep(2.,60.,dist*uPix));
- vec3 T=normalize(FU[vL.z]-up*dot(FU[vL.z],up)),B=cross(up,T),N=normalize(up+T*n.x+B*n.y);float nv=max(.02,dot(N,V)),F=.02+.98*pow(1.-nv,5.);
- vec3 deep=vec3(.006,.028,.045),shal=vec3(.05,.13,.12),wc=mix(shal,deep,1.-exp(-d*.12));vec3 sky=skyE(up,up);vec3 Rr=reflect(-V,N);vec3 H=normalize(V+uSun);float s=max(0.,dot(up,uSun));
- vec3 c=wc*(uSunE*s*.5+sky)*(1.-F)+sky*.45*F+uSunE*pow(max(0.,dot(N,H)),420.)*F*14.*smoothstep(0.,.05,s);oC=vec4(c,mix(1.-exp(-d*.55),1.,F)*smoothstep(0.,.12,d));}`;
+void main(){if(cutAway(vR))discard;vec4 a=tileA();float d=a.w;if(d<0.)discard;vec3 up=normalize(vR+uCam),V=-normalize(vR);float dist=length(vR);
+ vec2 p=vW.xy;float t=uTime,far=smoothstep(2.,60.,dist*uPix);vec2 n=((texture(tN,p/64.+t*vec2(.006,.004)).xy-.5)+(texture(tN,p.yx/23.27+t*vec2(-.011,.013)).xy-.5))*.18*(1.-far);
+ vec3 T=normalize(FU[vL.z]-up*dot(FU[vL.z],up)),B=cross(up,T),N=normalize(up+T*n.x+B*n.y);float nv=max(.02,dot(N,V)),F=.02+.98*pow(1.-nv,5.);F=mix(F,.02+.5*pow(1.-nv,5.),far);
+ Sky s=skyAt(vR,up);float ns=max(0.,s.mu),sh=uKeyMoon<.5&&ns>0.?keySh(vR,ns):1.;vec3 E=s.sun*ns*sh+s.moon*max(0.,s.mm)+s.sky;
+ // 水体反照率：深水只剩蓝绿光，浅水能看到水底散射
+ vec3 wc=mix(vec3(.030,.075,.070),vec3(.0045,.018,.034),1.-exp(-d*.10));float rg=mix(.10,.32,far);
+ vec3 c=wc*E*(1.-F)+skySpec(reflect(-V,N),up,s,.1)*F+(s.sun*ns*specG(N,V,uSun,ns,rg*rg,.02)*sh+(s.moon.g>0.?s.moon*max(0.,s.mm)*specG(N,V,uMoon,max(0.,s.mm),rg*rg,.02):vec3(0)));
+ float al=mix(1.-exp(-d*.55),1.,F)*smoothstep(0.,.12,d);oC=vec4(air(c,vR),al);}`;

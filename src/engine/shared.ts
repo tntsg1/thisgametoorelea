@@ -1,12 +1,14 @@
 // 全部着色器共用的参数。对象引用不变，只改 value，所以每帧更新一次就对所有材质生效。
 import * as THREE from 'three';
 export const U = {
-  /** 指向太阳（世界坐标） */ uSun: { value: new THREE.Vector3(0, 0, 1) }, /** 地面处阳光辐照度 */ uSunE: { value: new THREE.Vector3(3.2, 3, 2.75) },
+  /** 指向太阳（世界坐标） */ uSun: { value: new THREE.Vector3(0, 0, 1) }, /** 大气层外的阳光辐照度 */ uSunE: { value: new THREE.Vector3(3.7, 3.6, 3.5) },
   /** 镜头世界坐标（米） */ uCam: { value: new THREE.Vector3() }, uTime: { value: 0 },
   /** 像素张角：距离乘它得到像素对应的米数 */ uPix: { value: .001 },
 };
 export const COMMON = /* glsl */`
+#ifndef PI
 #define PI 3.14159265359
+#endif
 #define RE 6371000.
 uniform vec3 uSun,uSunE,uCam;uniform float uTime,uPix;
 float sat(float x){return clamp(x,0.,1.);}
