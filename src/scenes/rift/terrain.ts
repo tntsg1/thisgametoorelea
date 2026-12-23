@@ -36,7 +36,7 @@ const strata: TerrainPatch = {
 const core: TerrainPatch = {
   id: 'rift:core', siteKey: P.SITE, order: 6, bounds: P.BOUNDS,
   apply(x, z, _c, g) {
-    const q = g as GroundX & { detail?: number }, dt = q.detail ?? 4, e = Math.min(160, 1 + dt * 2.2), base = g.h, wet = g.water > g.h, h = P.height(x, z, base, e); P.toAxis(x, z); const a = Math.abs(P.AX.d), s = P.AX.s; let H = h;
+    const q = g as GroundX & { detail?: number }, dt = q.detail ?? 4, e = Math.min(160, 4 + dt * 2.4), base = g.h, wet = g.water > g.h, h = P.height(x, z, base, e); P.toAxis(x, z); const a = Math.abs(P.AX.d), s = P.AX.s; let H = h;
     // 河心西移：原来的河道填成台地，新河道接上两端
     const wy = P.yardW(x, z), [rx, hw] = P.riverAt(z), lv = P.riverLv(z), d = Math.abs(x - rx) - hw; let water = g.water;
     if (wy > 0 && (x < -60 || s < 0)) {

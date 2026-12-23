@@ -1,7 +1,7 @@
 // 大裂谷的区块表：四级，从整片到一百六十米一块。主线程按距离选级，Worker 按编号生成。两边用同一张表。
-import { darken, out, type Out, type Rock } from './kit.ts';
+import { COL, blend, darken, out, seeded, type Out, type Rock } from './kit.ts';
 import type { Geo } from '../city/mesh.ts';
-import { AB0, AB1, CITY, GATE, HALL, PAD, RIM, TN, TW, Y0, YARD, fromAxis, tierA, tierY } from './plan.ts';
+import { AB0, AB1, CITY, GATE, HALL, PAD, RIM, SCARS, TN, TW, Y0, YARD, fromAxis, tierA, tierY } from './plan.ts';
 import { CROSS, HUB, ISLE, TOWERS, ending, glass, hub, isle, lift, links, span, tower } from './crown.ts';
 import { BOX, DECKS, energy } from './energy.ts';
 import { gate } from './gate.ts';
@@ -16,10 +16,19 @@ export interface Node { id: string; box: [number, number, number, number, number
 export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; ms: number }
 export const NEAR = [6500, 1250, 330];
 
-/** 滑坡面：阶地的平均坡面往里凹一点 */
+/** 滑坡面：阶地的平均坡面往里凹一点；坡上是滑下来的楼、断板和碎块，越往下堆得越厚 */
+const slip = (side: number, x: number, A: number): number => { const k = (A - tierA(1)) / TW + 1, m = scar(side, x, Math.round(k)); return (tierY(k) - 13) * m + (1 - m) * (tierY(Math.floor(k)) - 5) - 7 * m; };
 function scars(o: Out, side: number, c0: number, c1: number, k0: number, k1: number) {
-  for (const [s, x0, x1, a, b] of [[1, 3280, 3580, 3, 14], [-1, 4460, 4720, 6, 18], [1, 1280, 1400, 10, 17]] as const) { if (s !== side) continue; const p = Math.max(x0, c0 * CELL), q = Math.min(x1, c1 * CELL), i = Math.max(a, k0), j = Math.min(b, k1 + 1); if (q <= p || j <= i) continue;
-    slide(o, side, p, q, tierA(i), tierA(j) + (j === TN ? TW : 0), (x, A) => { const k = (A - tierA(1)) / TW + 1, f = k - Math.floor(k), y = tierY(k) - 26 * .5, m = scar(side, x, Math.round(k)); return y * m + (1 - m) * (tierY(Math.floor(k)) - 5) - 7 * m + (f - f); }); }
+  for (const [s, l, h, a0, b0] of SCARS) { const x0 = l - 26, x1 = h + 26, a = a0 - 1, b = b0 + 1; if (s !== side) continue; const p = Math.max(x0, c0 * CELL), q = Math.min(x1, c1 * CELL), i = Math.max(a, k0), j = Math.min(b, k1 + 1); if (q <= p || j <= i) continue;
+    slide(o, side, p, q, tierA(i), tierA(j) + (j === TN ? TW : 0), (x, A) => slip(side, x, A));
+    if (!o.lod) continue; const r = seeded('滑坡', side, l), lo = tierA(a0), hi = tierA(b0) + TW, N = Math.round((h - l) * (hi - lo) / 85), m = o.m;
+    for (let n = 0; n < N; n++) { const u = r(), v = r(), x = l - 10 + (h - l + 20) * u, A = lo + (hi - lo) * v ** 1.5, kind = r(), size = r(), t1 = (r() - .5) * 1.5, t2 = (r() - .5) * 1.3, yaw = r() * 6.283, tone = r(), sd = r() * 255; if (x < p || x >= q || A < tierA(i) || A >= tierA(j) || scar(side, x, Math.round((A - tierA(1)) / TW + 1)) < .5 || o.lod < 2 && (n % 3 || kind > .62)) continue;
+      const c = Math.cos(yaw), e = Math.sin(yaw), cx = Math.cos(t1), sx = Math.sin(t1), cz = Math.cos(t2), sz = Math.sin(t2), Y = [sx * c - sz * cx * e, cx * cz, sx * e + sz * cx * c], L = Math.hypot(...Y), W = Y.map(k => k / L); let X = [c, 0, e]; const d = X[0] * W[0] + X[2] * W[2]; X = X.map((k, z) => k - d * W[z]); const M = Math.hypot(...X); X = X.map(k => k / M); const Z = [X[1] * W[2] - X[2] * W[1], X[2] * W[0] - X[0] * W[2], X[0] * W[1] - X[1] * W[0]];
+      m.axes([x, slip(side, x, A) + .9, A * side], X, W, Z); const g = blend(COL.concrete, tone < .3 ? COL.rust : COL.sand, .12 + tone * .3, .62 + size * .3);
+      if (kind < .2) { const w = 3.4 + size * 5.5, h1 = 2.6 * (1 + Math.floor(size * 3.6)); m.mat(tone < .5 ? 'slumflat' : 'flatOld', 'concrete_worn', g, { seed: sd, wear: 1, lit: 0, soot: .25 + tone * .4 }); m.box(0, -1.6, 0, w, h1, 3 + tone * 3, { top: false }); m.mat('plain', 'rubble', g, { seed: sd, wear: 1 }); m.box(0, h1 - .5, 0, w * .98, h1, 2.9 + tone * 3); }
+      else if (kind < .62) { m.mat('plain', 'concrete_worn', g, { seed: sd, wear: 1, soot: .15 }); m.box(0, .1, 0, 1.6 + size * 4.6, .5, 1.2 + tone * 3, { bottom: true }); if (o.lod > 2) { m.mat('metal', 'rust', blend(COL.rust, COL.graphite, .4), { wear: 1 }); for (let k = 0; k < 3; k++) { const z = (k - 1) * .6, w = 1.4 + size * 3.6; m.bar([w - .1, .26, z], [w + .8 + tone, .3 + (tone - .4) * k * .5, z * 1.3], .05); } } }
+      else { m.mat('plain', 'rubble', g, { seed: sd, wear: 1 }); m.box(0, -.4, 0, .6 + size * size * 2.8, .5 + size * 1.8, .5 + tone * 1.7); }
+    } }
 }
 const node = (id: string, lod: number, box: Node['box'], gen: Node['gen'], kids: Node[] = []): Node => ({ id, lod, box, near: NEAR[lod] ?? 0, kids, gen });
 const DEEPTOP = -200;

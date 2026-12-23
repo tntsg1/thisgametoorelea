@@ -5,7 +5,7 @@ import { jit, pick } from '../city/city.ts';
 import type { Item } from '../city/kit.ts';
 import type { Mesh } from '../city/mesh.ts';
 import { C as MC, mx, PAL } from '../city/pal.ts';
-import { BEACON, GLOW, row } from './signs.ts';
+import { BEACON, GLOW, lin3, row } from './signs.ts';
 import { steel } from './tower.ts';
 
 const T = Math.PI * 2;
@@ -33,13 +33,17 @@ function tree(m: Mesh, x: number, y: number, z: number, h: number, r: () => numb
 export const EGG = { a: 150, h: 226 };
 /** 蛋形的半径：越往上收得越快 */
 const eggR = (v: number) => EGG.a * Math.pow(Math.max(0, 1 - v * v), .5) * (1 - .10 * v) * (1 + .12 * Math.sin(Math.PI * Math.min(1, v * 1.35)));
-export function egg(x: number, z: number, broken: number): Item {
-  return { x, z, r: EGG.a * 1.35, min: 0, build(m, y, lod) {
+/** 巨蛋里的补光灯：挂在每层林地楼板底下，照着下面一层。[环内角度, 离地高, 半径] */
+const GROW: [number, number, number][] = []; for (let k = 1; k <= 4; k++) { const R = eggR(Math.min(.95, k * 34 / EGG.h)) * .74, n = 22 - k * 3; for (let i = 0; i < n; i++) GROW.push([(i + (k & 1) * .5) / n * T, 8 + k * 34 - 5, R]); }
+export function egg(x: number, z: number, broken: number): Item & { glow: number[] } {
+  const w = lin3([1, .80, .56]), glow: number[] = []; GROW.forEach(([a, y, R], i) => { if (broken && i % 3) return; glow.push(x + Math.cos(a) * R, y, z + Math.sin(a) * R, 16, w[0], w[1], w[2]); });
+  return { x, z, r: EGG.a * 1.35, min: 0, glow, build(m, y, lod) {
     const r = rng(1062), nu = lod > 1 ? 40 : lod ? 28 : 16, nv = lod > 1 ? 14 : lod ? 10 : 6, p = (i: number, j: number, off = 0): number[] => { const v = Math.min(.985, j / nv * .985), a = (i + (j & 1) * .5) / nu * T, R = eggR(v) + off; return [Math.cos(a) * R, 8 + v * EGG.h, Math.sin(a) * R]; };
     m.frame(x, y, z); m.aoLo = .85; m.mat('bigwall', 'concrete', mx(MC.concrete, MC.ceramic, .3), { seed: 3, wear: .4 }); m.tube(0, -4, 0, EGG.a + 14, 8, EGG.a + 9, nu * 2); m.mat('roof', 'concrete_worn', PAL.roof[1], { wear: .4 });
     // 里面：四层环形林地
     for (let k = 0; k < 4; k++) { const Y = 8 + k * 34, R = eggR((Y - 8) / EGG.h) * .97, q = k ? .55 : 0; if (k) { m.mat('plain', 'concrete_worn', mx(MC.concrete, MC.ceramic, .3), { wear: .4 }); m.tube(0, Y - 3, 0, R * .98, Y, R, nu, false); }
       const nn = lod ? 32 : 16; m.mat('roofGarden', 'concrete_worn', mx(MC.olive, MC.soil, .35), { green: .8, wear: .6, seed: k }); for (let i = 0; i < nn; i++) { const a = i / nn * T, b = (i + 1) / nn * T; m.quad([[Math.cos(a) * R * q, Y, Math.sin(a) * R * q], [Math.cos(b) * R * q, Y, Math.sin(b) * R * q], [Math.cos(b) * R, Y, Math.sin(b) * R], [Math.cos(a) * R, Y, Math.sin(a) * R]], [0, 1, 0], [[0, 0], [9, 0], [9, 30], [0, 30]]); } const N = (lod > 1 ? 70 : lod ? 40 : 16) - k * 8; for (let i = 0; i < N; i++) { const a = r() * T, e = R * (q + .06 + (1 - q - .12) * Math.sqrt(r())); tree(m, Math.cos(a) * e, Y, Math.sin(a) * e, 9 + r() * 14, r, lod); } }
+    if (lod) GROW.forEach(([a, Y, R], i) => { const c = Math.cos(a), s = Math.sin(a), L = 5; m.mat('metal', 'concrete', mx(MC.graphite, MC.alloy, .4), { wear: .4 }); m.bar([c * R, Y + .5, s * R], [c * R, Y + 4, s * R], .18); if (broken && i % 3) return; m.mat('lamp', 'concrete', [1, .84, .62], { lit: 1 }); m.bar([c * R - s * L, Y, s * R + c * L], [c * R + s * L, Y, s * R - c * L], .9, .4); });
     // 中央的水塔柱和环形步道
     m.mat('metal', 'concrete', mx(MC.ceramic, MC.alloy, .3), { seed: 2, wear: .3 }); m.tube(0, 8, 0, 9, EGG.h * .72, 5, lod ? 20 : 8);
     // 网壳：钢肋；玻璃板带一点反光，留空的菱格让人看得见里面
@@ -47,6 +51,13 @@ export function egg(x: number, z: number, broken: number): Item {
     const pane = (a: number[], b: number[], c: number[]) => { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], cx = (a[0] + b[0] + c[0]) / 3, cz = (a[2] + b[2] + c[2]) / 3, s = n[0] * cx + n[2] * cz > 0 ? 1 : -1, l = Math.hypot(n[0], n[1], n[2]) * s, N = n.map(v => v / l), q = s > 0 ? [a, b, c] : [a, c, b], i = q.map((v, k) => m.v(v[0], v[1], v[2], N[0], N[1], N[2], k * 4, v[1])); m.tri(i[0], i[1], i[2]); };
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (lost(i, j)) continue; const k = r(), a = p(i, j, .3), b = p(i + 1, j, .3), c = p(i + (j & 1), j + 1, .3); if (k > .6) continue; m.mat('curtain', 'concrete', jit(r, pick(r, PAL.glass), .08), { seed: i * 7 + j, wear: .2, lit: 0 }); pane(a, b, c); }
     if (lod < 2) return; for (let i = 0; i < 40; i++) { const a = i / 40 * T, b = (i + 1) / 40 * T, R = EGG.a + 12; m.mat('plain', 'rust', mx(MC.alloy, MC.graphite, .3), { wear: .4 }); m.bar([Math.cos(a) * R, 9.1, Math.sin(a) * R], [Math.cos(b) * R, 9.1, Math.sin(b) * R], .08); m.bar([Math.cos(a) * R, 8, Math.sin(a) * R], [Math.cos(a) * R, 9.1, Math.sin(a) * R], .08); }
+  } };
+}
+/** 一丛树、几条长椅、几块石头：公园草地上用。trees 是 [x, z, 高] */
+export function grove(trees: [number, number, number][], seed: number): Item {
+  let x = 0, z = 0; for (const t of trees) { x += t[0] / trees.length; z += t[1] / trees.length; } return { x, z, r: 90, min: 0, build(m, _y, lod, gy) {
+    const r = rng(seed); for (const [i, t] of trees.entries()) { if (!lod && i & 1) continue; const y = gy(t[0], t[1]); m.frame(t[0], y, t[1]); tree(m, 0, -.3, 0, t[2], r, lod); }
+    if (lod < 2) return; for (let i = 0; i < 3; i++) { const t = pick(r, trees), a = r() * T, X = t[0] + Math.cos(a) * 6, Z = t[1] + Math.sin(a) * 6; m.frame(X, gy(X, Z), Z, Math.cos(a + 1.57), Math.sin(a + 1.57)); m.mat('plain', 'plaster', mx(MC.soil, MC.sand, .3), { wear: .8, seed: r() * 99 }); m.box(0, .4, 0, .95, .48, .22, { bottom: true }); m.mat('plain', 'concrete_worn', MC.concrete, { wear: .8 }); for (const s of [-.7, .7]) m.box(s, -.1, 0, .09, .4, .2); }
   } };
 }
 /** 管廊：几根大管架在门形钢架上，沿街走。经过路口时抬高 */
