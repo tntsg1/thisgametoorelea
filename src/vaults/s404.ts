@@ -3,7 +3,7 @@ import type { Level, Room, Spec } from './spec.ts';
 export const LEVELS: Level[] = [
   { k: 1, y: -48, h: 5, r: 52, tag: 'B1', name: 'B1 居民大厅', open: 2, dado: [.24, .37, .54, 1.15] }, { k: 2, y: -58, h: 5, r: 58, tag: 'B2', name: 'B2 居住层', open: 99, dado: [.68, .52, .37, 1.15] },
   { k: 3, y: -68, h: 5, r: 61, tag: 'B3', name: 'B3 居住与功能区', open: 191, dado: [.42, .53, .43, 1.15] }, { k: 4, y: -78, h: 5, r: 64, tag: 'B4', name: 'B4 浏览室与终端', open: 284, dado: [.36, .3, .26, 1.15] },
-  { k: 5, y: -88, h: 5, r: 68, tag: 'B5', name: 'B5 行政区', open: 1052, on: [1, 2.6], dado: [.47, .54, .52, 1.15] }, { k: 6, y: -98, h: 5, r: 73, tag: 'B6', name: 'B6 研究设施', open: 453 }, { k: 7, y: -110, h: 7.5, r: 80, tag: 'B7', name: 'B7 加工中心', open: 643, on: [1, 1.7], dado: [.38, .41, .43, 1.6] },
+  { k: 5, y: -88, h: 5, r: 68, tag: 'B5', name: 'B5 行政区', open: 1052, on: [1, 2.6], dado: [.47, .54, .52, 1.15] }, { k: 6, y: -98, h: 5, r: 73, tag: 'B6', name: 'B6 研究设施', open: 453, dado: [.34, .5, .52, 1.05] }, { k: 7, y: -110, h: 7.5, r: 80, tag: 'B7', name: 'B7 加工中心', open: 643, on: [1, 1.7], dado: [.38, .41, .43, 1.6] },
 ];
 const D = Math.PI / 180, P = (r: number, a: number): [number, number] => [r * Math.sin(a * D), -r * Math.cos(a * D)];
 const at = (n: string, r: number, a: number, from?: number, to?: number): Room => [n, ...P(r, a), from, to];
