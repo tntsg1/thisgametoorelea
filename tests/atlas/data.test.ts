@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
 import { DB, GALLERY, META, PLACES, byId, entries, existsAt, ownerOf, primary, provinceOf } from '../../src/atlas/data.ts';
-import { COORDS, spot, spotLL, unplaced } from '../../src/atlas/places.ts';
-import { REG } from '../../src/shared/geo.ts';
+import { COORDS, LAYOUT, spot, spotLL, unplaced } from '../../src/atlas/places.ts';
+import { llToDir, REG } from '../../src/shared/geo.ts';
 
 const files = readdirSync('data').filter(f => /\.(json|psv)$/.test(f)).map(f => ['data/' + f, readFileSync('data/' + f, 'utf8')] as const);
 
@@ -57,4 +57,12 @@ test('行省、势力和大字标注引用有效', () => {
   for (const id of Object.keys(META.areas)) assert.ok(spot(id, 630), id + ' 没有位置');
   assert.equal(provinceOf('v404_b3'), 'hegu'); assert.equal(ownerOf('jushi', 500), 'jushi'); assert.equal(ownerOf('jushi_wall', 630), 'union'); assert.equal(ownerOf('v404', 100), undefined);
   assert.ok(!existsAt(byId.get('shuguang')!, 100) && existsAt(byId.get('shuguang')!, 630)); assert.ok(entries('xizhou_city').length > 1);
+});
+test('出现章节按章号索引', () => { // 抽几处已和正文核对过的首次出现
+  const first = (id: string) => { const k = PLACES.findIndex(p => p.id === id); return DB.coverage.findIndex(l => l.includes(k)); };
+  assert.equal(first('jushi'), 4); assert.equal(first('tiandu'), 10); assert.equal(first('mihuan'), 487); assert.equal(first('luotuo'), 433); assert.equal(DB.coverage[0].length, 0);
+});
+test('地点位置与定稿的布局表一致', () => { // 骆驼城、油条港在两张表里互相矛盾，已报给集成方
+  const off = LAYOUT.places.filter(p => { const s = spot(p.id, 630); if (!s) return false; const a = s.site.dir(s.x, s.z), b = llToDir(p.lon, p.lat); return Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 6371 > 12; }).map(p => p.id);
+  assert.deepEqual(off.filter(id => id !== 'luotuo' && id !== 'youtiao'), []);
 });

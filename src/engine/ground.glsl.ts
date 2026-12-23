@@ -63,23 +63,27 @@ vec4 du1(vec2 p,vec2 m,float e){float P=exp2(e);vec2 q=P>4096.?m:p;q=vec2(q.x+q.
 vec4 dune(vec2 p,vec2 m,float fp){float e=clamp(log2(fp*260.),9.,15.),i=floor(e),f=e-i;return mix(du1(p,m,i),du1(p,m,i+1.),smoothstep(.2,.8,f));}
 vec4 nz(vec2 p,float period){return texture(tN,p/period);}
 // 旋转 26.6° 的两层叠加：整数系数保证仍按坐标周期连续，重复周期变成两层的公倍数，看不出点阵
-vec4 nq(vec2 u){vec2 dx=dFdx(u),dy=dFdy(u),t=u*512.+.5,i=floor(t),f=t-i;f=f*f*f*(f*(f*6.-15.)+10.);return textureGrad(tN,(i+f-.5)/512.,dx,dy);} // 放大时平滑插值，阈值化后边缘不成方块
-vec4 nr(vec2 p,float period){return .5+(nq(vec2(p.x+2.*p.y,2.*p.x-p.y)/(period*2.))-.5)*.72+(nq(vec2(3.*p.x-p.y,p.x+3.*p.y)/(period*8.)).yxwz-.5)*.72;}
+// 分级由像素大小直接算出，比按导数取样省；放大时平滑插值，阈值化后边缘不成方块
+vec4 nq(vec2 u,float l){vec2 t=u*512.+.5,i=floor(t),f=t-i;f=f*f*f*(f*(f*6.-15.)+10.);return textureLod(tN,(i+f-.5)/512.,l);}
+vec4 nr(vec2 p,float period,float lf){float l=lf-log2(period);return .5+(nq(vec2(p.x+2.*p.y,2.*p.x-p.y)/(period*2.),l+9.16)-.5)*.72+(nq(vec2(3.*p.x-p.y,p.x+3.*p.y)/(period*8.),l+7.66).yxwz-.5)*.72;}
 vec3 gAlb;vec3 gNrm;float gRgh,gAO,gHgt;
 // 取一种材质，累加到结果。k 是低频噪声，用来在两组随机偏移之间切换，去掉重复图案；第二个大尺度让中距离也有纹理
 void addMat(int id,float w,vec3 tint,vec2 p,float k,vec2 dx,vec2 dy,float fp){
- if(w<.01)return;float per=uAvg[id].w;vec3 det=vec3(1);vec4 n=vec4(.5,.5,1.,.85);float hg=.5,f1=uMatOn*(1.-smoothstep(.12,.45,fp/per)),f2=uMatOn*(1.-smoothstep(.12,.45,fp/(per*7.3)));
+ if(w<.035)return;float per=uAvg[id].w;vec3 det=vec3(1);vec4 n=vec4(.5,.5,1.,.85);float hg=.5,f1=uMatOn*(1.-smoothstep(.12,.45,fp/per)),f2=uMatOn*(1.-smoothstep(.12,.45,fp/(per*7.3)));
  if(f2>0.){vec2 q=p/(per*7.3)+k;vec3 c=textureGrad(tMA,vec3(q.yx,id),dx.yx/(per*7.3),dy.yx/(per*7.3)).rgb/uAvg[id].rgb;det*=mix(1.,lum(c),.55*f2);}
  if(f1>0.){vec2 q=p/per;float j=k*7.,i=floor(j),f=smoothstep(.3,.7,fract(j));vec2 a=h22(vec2(i,3.)),b=h22(vec2(i+1.,3.));dx/=per;dy/=per;vec4 c=vec4(0),m=vec4(0);
   if(f<1.){c+=textureGrad(tMA,vec3(q+a,id),dx,dy)*(1.-f);m+=textureGrad(tMN,vec3(q+a,id),dx,dy)*(1.-f);}if(f>0.){c+=textureGrad(tMA,vec3(q+b,id),dx,dy)*f;m+=textureGrad(tMN,vec3(q+b,id),dx,dy)*f;}
   det*=mix(vec3(1),c.rgb/uAvg[id].rgb,f1);n=mix(n,m,f1);hg=mix(.5,c.a,f1);}
  gAlb+=w*tint*min(det,vec3(3.));gNrm+=w*vec3(n.xy*2.-1.,1.);gRgh+=w*n.w;gAO+=w*n.z;gHgt+=w*hg;}
-void main(){if(cutAway(vR))discard;
+void main(){
+#ifdef CUT
+ if(cutAway(vR))discard;
+#endif
  vec3 up=normalize(vR+uCam),T=normalize(FU[vL.z]-up*dot(FU[vL.z],up)),B=cross(up,T);float dist=length(vR);vec3 V=-vR/dist;vec4 a=tileA();
  vec3 nl=vec3(a.xy,sqrt(max(.02,1.-dot(a.xy,a.xy))));float ridge=a.z,dep=a.w;
  vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float fp=max(length(dx),length(dy)),fpm=max(1e-3,sqrt(abs(dx.x*dy.y-dx.y*dy.x)));
  // 多尺度噪声：周期都能整除坐标周期，跨地块连续
- vec4 n0=nr(m,131072.),n1=nr(m,16384.),n2=nr(m,2048.),n3=nr(p,256.);
+ float lf=log2(max(fp*.7,1e-4));vec4 n0=.5+(nq(m/262144.,lf-9.)-.5)*1.2,n1=nr(m,16384.,lf),n2=nr(m,2048.,lf),n3=nr(p,256.,lf);
  LL l=llOf(up,dFdx(up),dFdy(up));vec2 wob=((n1.xy-.5)*2600.+(n2.xy-.5)*500.)/RE;l.p+=wob*vec2(1./max(.05,cos(l.p.y)),1.);
  vec3 base=llTex(tCLo,tCHi,l).rgb;base*=1.75/(1.+1.55*lum(base));
  float far=smoothstep(350.,1600.,fp);
@@ -132,5 +136,11 @@ void main(){if(cutAway(vR))discard;
 
 /** 只写深度：阴影图用 */
 export const GROUND_DEPTH_FS = /* glsl */`precision highp float;in vec3 vR;
+#ifdef CUT
 #include <cut>
-void main(){if(cutAway(vR))discard;}`;
+#endif
+void main(){
+#ifdef CUT
+ if(cutAway(vR))discard;
+#endif
+}`;

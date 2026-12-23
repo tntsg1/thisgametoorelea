@@ -44,7 +44,7 @@ export interface CameraState {
   /** 镜头是否在动，用来推迟非紧急上传 */ moving: boolean;
 }
 export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; dispose(): void }
-export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
+export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开。默认按原点判断：在地面以上的会被挖开，在地面以下 1.5 米以下的（地下设施）保持完整。同一个材质不要同时用在地上和地下 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
 
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
@@ -70,7 +70,7 @@ export interface Cut {
 export interface Settings {
   /** 清泉市地方时 0–24；undefined 表示跟随电脑时间 */ hour?: number;
   /** 不是 auto 就锁定这种天气 */ weather: 'auto' | 'clear' | 'cloudy' | 'overcast' | 'rain' | 'storm' | 'fog' | 'snow' | 'dust';
-  /** 自然航拍 / 灰黄电影色调 */ look: 'natural' | 'film';
+  /** 自然档 / 统一电影调色（默认，见 docs/style.md） */ look: 'natural' | 'cinematic';
   /** 照片档：画质全开，适合停下来看 */ photo: boolean; quality: Quality;
 }
 

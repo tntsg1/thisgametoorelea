@@ -18,10 +18,12 @@ const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.B
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), VS = 'out vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 /** 全屏通道。片元着色器用 v（0–1）和自己声明的输出。 */
 export class Pass {
-  readonly mat: THREE.ShaderMaterial; private scene = new THREE.Scene();
+  readonly mat: THREE.ShaderMaterial; private scene = new THREE.Scene(); private static all: Pass[] = [];
+  /** 把建好的全屏步骤都先编译完，避免飞行途中第一次用到时卡住 */
+  static warm(r: THREE.WebGLRenderer) { return Promise.all(Pass.all.map(p => r.compileAsync(p.scene, cam))); }
   constructor(fs: string, readonly u: Record<string, THREE.IUniform>, opt: THREE.ShaderMaterialParameters = {}, defines: Record<string, unknown> = {}) {
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: 'precision highp float;precision highp sampler2DArray;precision highp sampler3D;in vec2 v;\n' + fs, uniforms: u, depthTest: false, depthWrite: false, defines: defines as any, ...opt });
-    const m = new THREE.Mesh(tri, this.mat); m.frustumCulled = false; this.scene.add(m);
+    const m = new THREE.Mesh(tri, this.mat); m.frustumCulled = false; this.scene.add(m); Pass.all.push(this);
   }
   run(r: THREE.WebGLRenderer, to: THREE.WebGLRenderTarget | null, layer = 0, level = 0) { r.setRenderTarget(to, layer, level); r.render(this.scene, cam); }
 }

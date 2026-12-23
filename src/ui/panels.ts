@@ -4,6 +4,7 @@ import { atlas } from '../atlas/index.ts';
 import { DB, GALLERY, META, PLACES } from '../atlas/data.ts';
 import { unplaced } from '../atlas/places.ts';
 import { h, store } from './dom.ts';
+import { audio } from '../audio/index.ts';
 
 /** 引擎接入昼夜、天气、观感后提供的可选接口，见共享笔记。没有时控件置灰。 */
 export interface Settings { hour?: number; weather: string; look: string; photo: boolean; quality: Quality }
@@ -11,8 +12,8 @@ export type WorldX = World & { settings?: Settings; set?(p: Partial<Settings>): 
 export interface PanelCtx { world: WorldX; capture(): void; bare(on: boolean): void; open(id: string): void; read(ch: number): void }
 
 const toggle = (label: string, on: boolean, fn: (v: boolean) => void, note?: string, off = false) => { const i = h('input', { type: 'checkbox', class: 'sw2', checked: on, disabled: off, onchange: () => fn(i.checked) }); return h('label', { class: 'set' + (off ? ' off' : '') }, h('div', null, label, note ? h('small', null, note) : ''), i); };
-const seg = (label: string, opts: [string, string][], cur: string | undefined, fn: (v: string) => void, off = false) => { const bs = opts.map(([v, t]) => h('button', { disabled: off, class: v === cur ? 'on' : '', 'aria-pressed': String(v === cur), onclick: () => { bs.forEach((b, i) => { b.classList.toggle('on', opts[i][0] === v); b.setAttribute('aria-pressed', String(opts[i][0] === v)); }); fn(v); } }, t)); return h('div', { class: 'set' + (off ? ' off' : '') }, h('span', null, label), h('div', { class: 'seg' }, bs)); };
-const soon = (w: WorldX) => w.set ? '' : h('p', { class: 'note' }, '昼夜、天气和观感由引擎提供，引擎接入后这里自动可用。');
+const seg = (label: string, opts: [string, string][], cur: string | undefined, fn: (v: string) => void, off = false) => { const bs = opts.map(([v, t]) => h('button', { disabled: off, class: v === cur ? 'on' : '', 'aria-pressed': String(v === cur), onclick: () => { bs.forEach((b, i) => { b.classList.toggle('on', opts[i][0] === v); b.setAttribute('aria-pressed', String(opts[i][0] === v)); }); fn(v); } }, t)); return h('div', { class: 'set' + (opts.length > 5 ? ' many' : '') + (off ? ' off' : '') }, h('span', null, label), h('div', { class: 'seg' }, bs)); };
+const soon = (w: WorldX) => 'set' in w ? '' : h('p', { class: 'note' }, '昼夜、天气和观感由引擎提供，引擎接入后这里自动可用。');
 export const layers = { labels: store.get('labels', true), lines: store.get('lines', true), fill: false, grid: store.get('grid', true), areas: store.get('areas', true) };
 export function applyLayers() { atlas.labels.show = layers.labels; atlas.labels.touch(); atlas.borders.showLines = layers.lines; atlas.borders.showFill = layers.fill; atlas.borders.showGrid = layers.grid; atlas.areas.show = layers.areas; }
 
@@ -26,17 +27,20 @@ export const PANELS: Record<string, { title: string; icon: string; build(c: Pane
     const s = c.world.settings, off = !c.world.set, hour = h('input', { type: 'range', min: '0', max: '24', step: '0.1', value: String(s?.hour ?? 14), disabled: off, 'aria-label': '时间', oninput: () => { lock.checked = true; c.world.set?.({ hour: +hour.value % 24 }); paint(); } }), out = h('span'), paint = () => { const v = +hour.value; out.textContent = lock.checked ? `${String(Math.floor(v) % 24).padStart(2, '0')}:${String(Math.floor(v % 1 * 60)).padStart(2, '0')}` : '自动'; };
     const lock = h('input', { type: 'checkbox', class: 'sw2', checked: s?.hour !== undefined, disabled: off, onchange: () => { c.world.set?.({ hour: lock.checked ? +hour.value % 24 : undefined }); paint(); } }); paint();
     return { el: [h('div', { class: 'set' + (off ? ' off' : '') }, h('span', null, '时间'), out), hour, h('label', { class: 'set' + (off ? ' off' : '') }, h('div', null, '锁定时间', h('small', null, '关闭后昼夜自动推移')), lock),
-      seg('天气', [['auto', '自动'], ['clear', '晴'], ['cloudy', '多云'], ['rain', '雨'], ['snow', '雪'], ['fog', '雾']], s?.weather ?? 'auto', v => c.world.set?.({ weather: v }), off), seg('观感', [['natural', '自然'], ['cinematic', '电影']], s?.look ?? 'cinematic', v => { store.set('look', v); c.world.set?.({ look: v }); }, off), soon(c.world)].filter(Boolean) as Node[] };
+      seg('天气', [['auto', '自动'], ['clear', '晴'], ['cloudy', '多云'], ['overcast', '阴'], ['rain', '雨'], ['storm', '暴雨'], ['snow', '雪'], ['fog', '雾'], ['dust', '沙尘']], s?.weather ?? 'auto', v => c.world.set?.({ weather: v }), off), seg('观感', [['natural', '自然'], ['film', '电影']], s?.look ?? 'film', v => { store.set('look', v); c.world.set?.({ look: v }); }, off), soon(c.world)].filter(Boolean) as Node[] };
   } },
   photo: { title: '照片', icon: 'camera', build(c) {
     return { el: [h('p', null, '隐藏界面后移动镜头取景，再保存图片。'), h('div', { class: 'acts', style: 'padding:6px 0' }, h('button', { class: 'btn', onclick: () => c.bare(true) }, '隐藏界面（H）'), h('button', { class: 'btn pri', onclick: () => c.capture() }, '保存图片（P）')), toggle('照片画质', !!c.world.settings?.photo, v => c.world.set?.({ photo: v }), '画面更细，帧率会下降', !c.world.set), toggle('图片里保留地名', store.get('photoLabels', false), v => store.set('photoLabels', v)), soon(c.world)].filter(Boolean) as Node[] };
   } },
   gallery: { title: '图鉴', icon: 'box', build(c) {
-    const cats = [...new Set(GALLERY.map(g => g.cat))], list = h('div'), sel = h('select', { 'aria-label': '类别', style: 'height:32px;border-radius:7px;background:#1b1e20;border:1px solid #4b5259;padding:0 8px;width:100%', onchange: () => paint() }, h('option', { value: '' }, `全部（${GALLERY.length}）`), cats.map(k => h('option', { value: k }, `${k}（${GALLERY.filter(g => g.cat === k).length}）`)));
+    const cats = [...new Set(GALLERY.map(g => g.cat))], list = h('div'), sel = h('select', { 'aria-label': '类别', onchange: () => paint() }, h('option', { value: '' }, `全部（${GALLERY.length}）`), cats.map(k => h('option', { value: k }, `${k}（${GALLERY.filter(g => g.cat === k).length}）`)));
     const paint = () => list.replaceChildren(...GALLERY.filter(g => !sel.value || g.cat === sel.value).map(g => h('div', { class: 'gi', id: 'g-' + g.id }, h('b', null, g.name), g.sub ? h('small', null, g.sub) : '', h('div', null, g.ch.slice(0, 6).map(n => h('button', { class: 'ch', style: 'margin:0 8px 0 0', onclick: () => c.read(n) }, `第 ${n} 章`)))))); paint();
     return { el: [h('p', { class: 'note' }, '目前是目录和出处，三维模型在下一轮接入。'), sel, list] };
   } },
-  sound: { title: '声音', icon: 'sound', build() { return { el: [toggle('环境声', false, () => { }, '音频在下一轮加入，默认关闭', true)] }; } },
+  sound: { title: '声音', icon: 'sound', build() {
+    const vol = h('input', { type: 'range', min: '0', max: '1', step: '0.01', value: String(audio.volume), 'aria-label': '音量', oninput: () => audio.setVolume(+vol.value) });
+    return { el: [toggle('环境声', audio.on, v => audio.set(v), '随高度、天气、昼夜和地点变化'), h('div', { class: 'set' }, h('span', null, '音量')), vol, toggle('界面声', audio.ui, v => audio.setUi(v), '环境声打开时才有'), audio.clips ? '' : h('p', { class: 'note' }, '没有找到本机录音素材，只播放合成的风、海浪和雨。')].filter(Boolean) as Node[] };
+  } },
   perf: { title: '画质与性能', icon: 'gauge', build(c) {
     const kv = h('div', { class: 'kv' }), w = c.world;
     const tick = () => { const s = [...frames].sort((a, b) => a - b), at = (q: number) => s.length ? s[Math.min(s.length - 1, s.length * q | 0)] : 0, all: [string, string | number][] = [['帧率', at(.5) ? Math.round(1000 / at(.5)) : '—'], ['帧时间 中位', at(.5).toFixed(1) + ' 毫秒'], ['帧时间 95%', at(.95).toFixed(1) + ' 毫秒'], ['帧时间 99%', at(.99).toFixed(1) + ' 毫秒'], ['绘制调用', w.renderer.info.render.calls], ['三角形', (w.renderer.info.render.triangles / 1e4).toFixed(1) + ' 万'], ['显存纹理数', w.renderer.info.memory.textures], ['后台任务', w.jobs.pending]];

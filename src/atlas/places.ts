@@ -4,12 +4,11 @@ import layoutRaw from '../../world/layout.json';
 import { R, anchorAt, llToWorld, site, type SiteFrame, type V3 } from '../shared/geo.ts';
 import { byId, PLACES, primary } from './data.ts';
 
-// ── 全球布局：草稿阶段只取距离核对表；定稿（status 不再是 draft）后，行省多边形和没有锚点的地点改用它 ──
+// ── 全球布局（已定稿）：坐标系的新位置由 geo.ts 从 world/sites.json 读取，这里取行省多边形和距离核对表 ──
 interface Layout { status: string; provinces: Record<string, [number, number][]>; places: { id: string; lon: number; lat: number }[]; checks: { a: string; b: string; book_km: [number, number]; chapters: string }[] }
 export const LAYOUT = layoutRaw as unknown as Layout;
-let final = LAYOUT.status !== 'draft'; export const useLayout = (on?: boolean) => { if (on !== undefined && on !== final) { final = on; cacheCh = NaN; } return final; };
-const laid = new Map(LAYOUT.places.map(p => [p.id, p])), PROV: Record<string, string> = { 河谷行省: 'hegu', 落霞行省: 'luoxia', 云间行省: 'yunjian_province', 锦川行省: 'jinchuan', 海涯行省: 'haiya', 百越行省: 'baiyue', 婆罗行省: 'poluo', 大荒漠: 'dahuangmo', 巴托亚行省: 'batuoya', 威兰特行省: 'weilante', 东帝国: 'dongfang', 彷徨沼泽: 'huangzhao', 北帝国: 'beifang' };
-export const polygons = () => final ? Object.entries(LAYOUT.provinces).map(([name, p]) => ({ name, id: PROV[name], p })) : undefined;
+const PROV: Record<string, string> = { 河谷行省: 'hegu', 落霞行省: 'luoxia', 云间行省: 'yunjian_province', 锦川行省: 'jinchuan', 海涯行省: 'haiya', 百越行省: 'baiyue', 婆罗行省: 'poluo', 大荒漠: 'dahuangmo', 巴托亚行省: 'batuoya', 威兰特行省: 'weilante', 东帝国: 'dongfang', 彷徨沼泽: 'huangzhao', 北帝国: 'beifang' };
+export const polygons = () => Object.entries(LAYOUT.provinces).map(([name, p]) => ({ name, id: PROV[name], p }));
 const centre = (id: string): [number, number] | undefined => { const n = Object.keys(PROV).find(k => PROV[k] === id), p = n && LAYOUT.provinces[n]; if (!p) return; let A = 0, x = 0, y = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length], f = a[0] * b[1] - b[0] * a[1]; A += f; x += (a[0] + b[0]) * f; y += (a[1] + b[1]) * f; }); return [x / 3 / A, y / 3 / A]; };
 
 type Row = { at: [number, number] } | { from: string; e: number; n: number } | { in: string } | { none: string };
@@ -27,7 +26,7 @@ export function spot(id: string, chapter: number): Spot | undefined {
 }
 function find(id: string, ch: number): Spot | undefined {
   for (const k of [id, ...dupes.get(id) ?? []]) { const a = anchorAt(k, ch) ?? anchorAt(k, 1) ?? anchorAt(k, 1e9); if (a) return { ...a, how: 'anchor' }; }
-  if (final) { const l = laid.get(id), c = l ? [l.lon, l.lat] : centre(id); if (c) return { site: site(`ll:${c[0]},${c[1]}`), x: 0, z: 0, how: 'table' }; }
+  const mid = centre(id); if (mid) return { site: site(`ll:${mid[0]},${mid[1]}`), x: 0, z: 0, how: 'table' };
   for (const k of [id, ...dupes.get(id) ?? []]) {
     const c = COORDS[k]; if (!c || 'none' in c) continue;
     if ('at' in c) return { site: site(`ll:${c.at[0]},${c.at[1]}`), x: 0, z: 0, how: 'table' };

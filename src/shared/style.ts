@@ -3,21 +3,20 @@ export type RGB = [number, number, number];
 /** 十六进制 sRGB → 线性 0–1，建模和着色器用 */
 export const lin = (hex: string): RGB => [1, 3, 5].map(i => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }) as RGB;
 
-/** 界面颜色 */
-export const UI = { ink: '#07101a', panel: 'rgba(8,18,30,.86)', raise: '#12283c', line: '#24465f', edge: '#4d9cc9', holo: '#86d6ff', amber: '#ffb84d', alert: '#ff5a45', ok: '#7fe0b0', text: '#e2f0f8', dim: '#90adbf' } as const;
+/** 界面颜色：墨黑、骨白、灰，加一种信号橙。amber 是信号橙，只表示“当前”；holo、edge 是旧名字，现在都是骨白和灰，保留是为了不改动引用处。 */
+export const UI = { ink: '#0e0f10', panel: '#0e0f10', raise: '#222324', line: 'rgba(242,239,232,.14)', edge: '#98958d', holo: '#f2efe8', amber: '#ff5b1f', alert: '#ff5b1f', ok: '#f2efe8', text: '#f2efe8', dim: '#98958d' } as const;
 
 /**
- * 三色信号。整个世界的自发光只用这三类，夜里从高空就能看出那里是什么：
- * tech 淡蓝 = 战前科技、避难所、仍在供电的设备；life 琥珀 = 幸存者的灯火、炉火、车灯；bio 猩红 = 母巢、菌毯、变种、危险。
- * alarm 只用于航空障碍灯和警示灯，闪烁，面积要小。
+ * 灯光颜色。只给真实存在的光源用：灯具、窗户、车灯、火。不做灯带、描边、全息。
+ * tech = 战前设备和避难所的冷白灯；life = 幸存者的暖白灯和炉火；bio = 孢囊内部极弱的透光，菌毯本身不发光；alarm = 航空障碍灯，面积要小。
  */
-export const SIGNAL = { tech: '#7fd0ff', life: '#ffae52', bio: '#ff2f2a', alarm: '#ff4a30' } as const;
+export const SIGNAL = { tech: '#e3ebf2', life: '#ffd09a', bio: '#6e2420', alarm: '#ff5b1f' } as const;
 
-/** 发光面用的线性颜色。比 SIGNAL 更饱和，因为色调映射会把亮处洗白；强度取 1–4，光晕交给引擎的泛光 */
-export const EMIT: Record<keyof typeof SIGNAL, RGB> = { tech: [.05, .42, 1], life: [1, .36, .045], bio: [1, .025, .02], alarm: [1, .07, .015] };
+/** 发光面用的线性颜色，强度取 1–4，光晕交给引擎的泛光。bio 已经压得很暗，不要再放大。 */
+export const EMIT: Record<keyof typeof SIGNAL, RGB> = { tech: [.74, .87, 1], life: [1, .62, .27], bio: [.12, .018, .012], alarm: [1, .12, .02] };
 
 /** 基础材质色（sRGB）。战前结构用 alloy、graphite、ceramic；幸存者加建用 rust、concrete、canvas。 */
-export const MAT = { alloy: '#8d989f', graphite: '#2b333a', ceramic: '#cfd6d8', concrete: '#8b8982', rust: '#7a4a30', canvas: '#8d7c5b', vaultBlue: '#1f5fa8', hazard: '#d9a02b', glass: '#0d2230', flesh: '#7c1a1c', fleshDark: '#2c1114', /* 地面与植被 */ asphalt: '#3b3c3d', soil: '#5c4a38', sand: '#a08f74', olive: '#4a5230', straw: '#8d8455' } as const;
+export const MAT = { alloy: '#8d989f', graphite: '#2b333a', ceramic: '#cfd6d8', concrete: '#8b8982', rust: '#7a4a30', canvas: '#8d7c5b', vaultBlue: '#2f5478', hazard: '#ff5b1f', glass: '#0d2230', flesh: '#54211f', fleshDark: '#21110f', asphalt: '#3b3c3d', soil: '#5c4a38', sand: '#a08f74', olive: '#4a5230', straw: '#8d8455' } as const;
 
 export type Shape = 'gear' | 'spear' | 'hex' | 'orbit' | 'canyon' | 'wall' | 'flame' | 'sun' | 'tusk' | 'drop' | 'wing' | 'wave' | 'dome' | 'open';
 export interface Look { /** 主色、辅色（sRGB），用在旗帜、涂装、招牌，面积不超过一成半 */ main: string; trim: string; /** 徽记 */ mark: Shape; /** 主要结构材质 */ body: keyof typeof MAT; /** 建筑和载具的轮廓规则 */ form: string; /** 自发光信号 */ light: keyof typeof SIGNAL }
@@ -48,11 +47,11 @@ export const LOOK: Record<string, Look> = {
 };
 
 /**
- * 默认调色，放在色调映射和 sRGB 编码之后：暗部偏冷、亮部偏暖、植被向枯草色偏。k = 0 时完全是自然档。
+ * 默认调色，放在色调映射和 sRGB 编码之后：克制的低饱和写实。植被偏灰绿，海水偏石板蓝，整体略收饱和度、略加对比。k = 0 时完全是自然档。
  * 着色器：c = grade(c, uLook)。引擎的“观感”设置只改 uLook，不要另写第二套调色。
  */
 export const GRADE_GLSL = /* glsl */`
-vec3 grade(vec3 c,float k){vec3 W=vec3(.2126,.7152,.0722),s=c;float l=dot(c,W),g=clamp((c.g-max(c.r,c.b))*5.,0.,1.);
- c+=g*(l*vec3(1.17,1.02,.68)-c)*.72;l=dot(c,W);float lo=1.-smoothstep(0.,.42,l),hi=smoothstep(.35,.95,l);
- c*=1.+lo*vec3(-.15,-.01,.2)+hi*vec3(.07,.015,-.09);c+=lo*vec3(.004,.010,.020);c=clamp(c,0.,1.);c+=(c*c*(3.-2.*c)-c)*.24;l=dot(c,W);return mix(s,clamp(l+(c-l)*1.05,0.,1.),k);}
+vec3 grade(vec3 c,float k){vec3 W=vec3(.2126,.7152,.0722),s=c;float l=dot(c,W),g=clamp((c.g-max(c.r,c.b))*6.,0.,1.),b=clamp((c.b-max(c.r,c.g))*4.,0.,1.);
+ c=mix(c,l*vec3(1.05,1.02,.80),g*.55);c=mix(c,l*vec3(.70,1.02,1.34),b*.45);l=dot(c,W);c=mix(vec3(l),c,.76);
+ c=clamp(c,0.,1.);c+=(c*c*(3.-2.*c)-c)*.20;return mix(s,clamp(c*.97,0.,1.),k);}
 `;
