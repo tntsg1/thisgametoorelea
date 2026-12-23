@@ -6,7 +6,7 @@ import { CityMaterial } from './material.ts';
 import type { Geo } from './mesh.ts';
 import { REGION_BOUNDS, SITE } from './plan.ts';
 
-const NEAR = [8200, 4400, 1300, 1100, 300], FADE = .35, KEEP = 900, LAST = SIZE.length - 1;
+const NEAR = [8200, 4400, 1300, 900, 260], FADE = .35, KEEP = 900, LAST = SIZE.length - 1;
 /** 投影网格的材质：普通材质，引擎会换成统一的深度材质，不跑立面着色器 */
 const CAST = new THREE.MeshBasicMaterial();
 interface Node { shade?: THREE.Mesh; lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; mesh?: THREE.Mesh; leaf?: THREE.Mesh; mount?: Mount; ac?: AbortController; f: number; on: boolean; out: boolean; used: number; ch: number; stale?: boolean; empty?: boolean; d: number }

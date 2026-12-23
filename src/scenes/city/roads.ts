@@ -7,7 +7,7 @@ import type { Mesh } from './mesh.ts';
 import { RAIL, RoadCls, Z, wildness } from './plan.ts';
 import { area2, distSeg, earcut, inset, inside, type Box, type P } from './poly.ts';
 import type { StyName } from './styles.ts';
-import { creekD, groundY, lakeD, plain, riverD } from './terrain.ts';
+import { creekD, groundInfo, groundY, lakeD, plain, riverD } from './terrain.ts';
 
 const inBox = (b: Box, x: number, z: number) => x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1;
 /** 路面标高：过河处取两岸平原的高度，形成桥 */
@@ -93,8 +93,8 @@ function hull(m: Mesh, a0: number, a1: number, w0: number, b0: number, b1: numbe
 const LEAF: RGB[] = [blend(MC.olive, MC.alloy, 0, 1.03), blend(MC.olive, MC.alloy, 0, 1.14), blend(MC.olive, MC.alloy, 0, .95), blend(MC.olive, MC.alloy, 0, 1.2), blend(MC.olive, MC.straw, .22, 1.05), blend(MC.olive, MC.vaultBlue, .05, 1.01)];
 /** 树：m 收树干和树冠实体，lf 收透明枝叶。lod 1 只有一个冠团，2 三个冠团加枝叶，3 有枝干 */
 export function tree(m: Mesh, lf: Mesh | undefined, x: number, y: number, z: number, h: number, r: () => number, lod: number, hv = 0) {
-  const c0 = LEAF[Math.floor(r() * LEAF.length)], v = .85 + r() * .3, c: RGB = [c0[0] * v, c0[1] * v, c0[2] * v], R = h * (.3 + r() * .13), sd = r() * 255 | 0; m.frame(x, y, z); if (lod > 1) { m.mat('plain', 'bark', blend(MC.soil, MC.graphite, .15), { seed: sd, wear: .4, green: .3, hive: hv }); m.tube(0, -.4, 0, h * .026 + .07, h * .55, h * .014 + .03, lod > 2 ? 7 : 4, false); }
-  const blobs = lod < 3 ? 1 : 3, cs: number[][] = []; for (let i = 0; i < blobs; i++) { const a = i * 2.4 + sd, q = i ? R * .48 : 0; cs.push([Math.cos(a) * q, h * (i ? .54 + .2 * r() : .7), Math.sin(a) * q, R * (blobs === 1 ? 1 : i ? .56 + r() * .14 : .74)]); }
+  const c0 = LEAF[Math.floor(r() * LEAF.length)], v = .85 + r() * .3, c: RGB = [c0[0] * v, c0[1] * v, c0[2] * v], R = h * (.36 + r() * .15), sd = r() * 255 | 0; m.frame(x, y, z); if (lod > 1) { m.mat('plain', 'bark', blend(MC.soil, MC.graphite, .15), { seed: sd, wear: .4, green: .3, hive: hv }); m.tube(0, -.4, 0, h * .026 + .07, h * .55, h * .014 + .03, lod > 2 ? 7 : 4, false); }
+  const blobs = lod < 3 ? 1 : 3, cs: number[][] = []; for (let i = 0; i < blobs; i++) { const a = i * 2.4 + sd, q = i ? R * .48 : 0; cs.push([Math.cos(a) * q, h * (i ? .5 + .2 * r() : .6), Math.sin(a) * q, R * (blobs === 1 ? 1 : i ? .56 + r() * .14 : .74)]); }
   m.mat('crown', 'grass', c, { seed: sd, hive: hv }); for (const [bx, by, bz, br] of cs) { blob(m, bx, by, bz, br * (lod > 1 ? .82 : 1), lod > 1 ? 6 : 5, lod > 1 ? 4 : 2, sd, h); if (lod > 2) { m.mat('plain', 'bark', blend(MC.soil, MC.graphite, .15), { seed: sd }); m.bar([0, h * .34, 0], [bx, by, bz], h * .016 + .02); m.mat('crown', 'grass', c, { seed: sd, hive: hv }); } }
   if (lf && lod > 1) { lf.frame(x, y, z); lf.mat('leaf', sd & 1 ? 'leaf_a' : 'leaf_b', [c[0] * 1.12, c[1] * 1.12, c[2] * 1.05], { seed: sd, hive: hv }); const n = lod > 2 ? 15 : 8; for (const [bx, by, bz, br] of cs) for (let i = 0; i < n; i++) { const t = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - t * t), nx = q * Math.cos(a), ny = t * .8 + .12, nz = q * Math.sin(a), s = br * (lod > 2 ? .5 : .72) * (.8 + r() * .4), px = bx + nx * br * .86, py = by + ny * br * .8, pz = bz + nz * br * .86; card(lf, px, py, pz, s, r, nx, ny, nz, clamp(.55 + ny * .4 + .15)); } }
 }
@@ -122,10 +122,12 @@ function furniture(m: Mesh, lf: Mesh | undefined, s: Street, b: Box, lod: number
     if (live && s.hw < 12 && i % 5 === 2) { const p = at(-(s.hw + 1.7)), y = groundY(p[0], p[1]), t = [p[0], y + 8.2, p[1]]; if (here) { m.frame(p[0], y, p[1], -e.t[1], e.t[0]); m.mat('plain', 'bark', blend(MC.soil, MC.graphite, .15, 1.08), { wear: .8 }); m.bar([0, -.3, 0], [0, 8.6, 0], .22); m.bar([-1, 8, 0], [1, 8, 0], .12); if (px && lod > 2) { m.frame(0, 0, 0); m.mat('plain', 'concrete', blend(MC.graphite, MC.alloy, 0, .25)); for (const o of [-.9, 0, .9]) for (let k = 0; k < 5; k++) { const g = (v: number) => [mix(px![0], t[0], v) - e.t[1] * o, mix(px![1], t[1], v) - 1.1 * 4 * v * (1 - v), mix(px![2], t[2], v) + e.t[0] * o]; m.bar(g(k / 5), g((k + 1) / 5), .035); } } } px = t; }
     const wd = wildness(e.p[0], e.p[1]); if (here && !live && k3 < wd * .75 && s.cls !== RoadCls.Exp) { const p = at((k1 < .5 ? 1 : -1) * (s.hw + 1.6 - k2 * 3 * wd)), h = 5 + k1 * 9; tree(m, lf, p[0], groundY(p[0], p[1]), p[1], h, rng(s.seed * 53 + i), lod, hiveAt(p[0], p[1])); } }
 }
+/** 被水淹着，长不了树 */
+const drowned = (x: number, z: number) => { const g = groundInfo(x, z); return g.water > g.h + .15; };
 /** 街坊里的树：近处立体，远处只有冠团 */
 export function greenery(m: Mesh, lf: Mesh | undefined, bl: Block, b: Box, lod: number, occ: Occ) {
-  const wood = bl.use === Use.Wood; if (bl.use >= Use.Field && !wood || bl.z === Z.Village) return;
+  const wood = bl.use === Use.Wood, wet = wood || bl.belt >= 3 && bl.belt <= 5; if (bl.use >= Use.Field && !wood || bl.z === Z.Village) return;
   const r = rng(bl.seed ^ 0x6d1), A = (bl.b.x1 - bl.b.x0) * (bl.b.z1 - bl.b.z0), dens = (wood ? 1 / 185 : bl.use === Use.Park ? 1 / 120 : bl.use === Use.Rubble || bl.use === Use.Plaza ? 1 / 420 : 1 / 260) * (wood ? 1 : clamp(bl.wild * 1.7 - .1, .08, 1.6)), n = Math.min(wood ? 420 : 130, Math.round(A * dens)), hv = hiveAt(bl.c[0], bl.c[1]);
-  for (let i = 0; i < n; i++) { const x = mix(bl.b.x0, bl.b.x1, r()), z = mix(bl.b.z0, bl.b.z1, r()), h = wood ? 8 + r() * 11 : 5 + r() * r() * 13, s = r() * 1e9 | 0, k = r(); if (!inBox(b, x, z) || lod < 2 && (k > .6 || h < 6) || noise2(x / 38, z / 38, 19) < (wood ? -.42 : -.15) || !inside(bl.curb, x, z) || occ.hit(x, z, h * .16 + .8) || creekD(x, z) < 1 || lakeD(x, z) < 1) continue; tree(m, wood && lod === 2 && k > .3 ? undefined : lf, x, groundY(x, z), z, h, rng(s), wood && lod > 2 && k > .45 ? 2 : lod, hv); }
+  for (let i = 0; i < n; i++) { const x = mix(bl.b.x0, bl.b.x1, r()), z = mix(bl.b.z0, bl.b.z1, r()), h = wood ? 8 + r() * 11 : 5 + r() * r() * 13, s = r() * 1e9 | 0, k = r(); if (!inBox(b, x, z) || lod < 2 && (k > .6 || h < 6) || noise2(x / 38, z / 38, 19) < (wood ? -.42 : -.15) || !inside(bl.curb, x, z) || occ.hit(x, z, h * .16 + .8) || creekD(x, z) < 1 || lakeD(x, z) < 1 || wet && drowned(x, z)) continue; tree(m, wood && lod === 2 && k > .3 ? undefined : lf, x, groundY(x, z), z, h, rng(s), wood && lod > 2 && k > .45 ? 2 : lod, hv); }
   if (lf && lod > 2) { const g = Math.min(1500, Math.round(A / 14 * (.25 + bl.wild))); for (let i = 0; i < g; i++) { const x = mix(bl.b.x0, bl.b.x1, r()), z = mix(bl.b.z0, bl.b.z1, r()), t = r(); if (!inBox(b, x, z) || noise2(x / 11, z / 11, 27) < .12 - bl.wild * .3 || !inside(bl.curb, x, z) || occ.hit(x, z, .3)) continue; shrub(lf, x, groundY(x, z) + .1, z, t < .8 ? .28 + r() * .34 : .5 + r() * .8, r, t < .8); } }
 }

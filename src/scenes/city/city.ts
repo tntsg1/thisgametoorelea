@@ -117,7 +117,7 @@ const FACADE: { s: StyName; m: Layer; p: RGB[]; w: number }[] = [{ s: 'mega', m:
 const OFFICE: typeof FACADE = [{ s: 'office', m: 'concrete_worn', p: PAL.off, w: 3 }, { s: 'ribbon', m: 'concrete', p: PAL.off, w: 2.4 }, { s: 'grid', m: 'concrete', p: PAL.off, w: 2 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 1.6 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1 }, { s: 'grid', m: 'concrete_panel', p: PAL.dark, w: .8 }];
 const RES: typeof FACADE = [{ s: 'flat', m: 'plaster', p: PAL.res, w: 3 }, { s: 'flatBay', m: 'plaster', p: PAL.res, w: 2 }, { s: 'flat', m: 'concrete_worn', p: PAL.res, w: 2 }, { s: 'flatOld', m: 'brick', p: PAL.brick, w: .5 }];
 /** 战前设备还通着电的比例：越靠市中心的核心区留存越多（推测；磁轨层与应急电源见 85、264） */
-const power = (r: () => number, belt: number) => r() < (belt <= 2 ? .3 : belt <= 4 ? .22 : .1) ? .3 + r() * .7 : 0;
+const power = (r: () => number, belt: number) => r() < (belt <= 2 ? .16 : belt <= 4 ? .1 : .05) ? .3 + r() * .7 : 0;
 const wpick = (r: () => number, a: typeof FACADE) => { let s = 0; for (const q of a) s += q.w; let t = r() * s; for (const q of a) if ((t -= q.w) <= 0) return q; return a[0]; };
 const look = (r: () => number, a: typeof FACADE) => { const f = wpick(r, a); return { sty: f.s, mat: f.m, tint: jit(r, pick(r, f.p)) }; }, megaLook = (r: () => number, belt: number) => ({ ...look(r, FACADE), lit: power(r, belt), pre: true });
 

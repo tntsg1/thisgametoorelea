@@ -1,11 +1,10 @@
 // 战前巨构。每栋楼先算出一组放样分段（可收分、偏移、切角），远近各级都用同一组分段，只增减肋、磁轨环、楼顶构件，所以轮廓不跳。
 // 轮廓类别：收分塔、双塔夹廊、环形、折线退台、框架外露、拱脚、束筒；损坏的楼在任何一类上再断开。
-import { EMIT } from '../../shared/style.ts';
 import { crown as partCrown, mast, skybridge } from '../../shared/parts.ts';
 import { clamp, mix, rng } from '../../shared/noise.ts';
 import { M, type Bld, type Link } from './city.ts';
 import type { Mesh } from './mesh.ts';
-import { C as MC, enc, mx as blend } from './pal.ts';
+import { C as MC, mx as blend } from './pal.ts';
 import { pen } from './pen.ts';
 import type { P } from './poly.ts';
 import { STY } from './styles.ts';
@@ -58,7 +57,7 @@ function ring(m: Mesh, g: Ring, lod: number, core: Sec) {
 }
 /** 楼顶：五种，远处就能分清 */
 function roofTop(m: Mesh, b: Bld, g: Top, lod: number) {
-  const [s, t, a, bb] = g.p, w = Math.max(a, bb) * 2, y = g.y, P = pen(m, { x: s, y, z: t, seed: b.seed, wear: b.wear, green: b.green * .5, power: b.lit }), al = blend(b.tint, MC.alloy, .5), body = (k = 1) => m.mat('armor', 'concrete_panel', [al[0] * k, al[1] * k, al[2] * k], { seed: b.seed, wear: b.wear, green: b.green * .6, soot: b.soot, hive: b.hive * .5 }), dark = () => m.mat('metal', 'concrete', MC.graphite, { seed: b.seed, wear: b.wear }), slit = (x: number, z: number, dx: number, dz: number, l: number, Y: number, h: number) => { if (b.lit > 0) m.mat('glow', 'concrete', enc(EMIT.tech), { seed: b.seed, lit: b.lit * .5 }); else dark(); m.frameBox(x, Y, z, dx, dz, l, h, .35); };
+  const [s, t, a, bb] = g.p, w = Math.max(a, bb) * 2, y = g.y, P = pen(m, { x: s, y, z: t, seed: b.seed, wear: b.wear, green: b.green * .5, power: b.lit }), al = blend(b.tint, MC.alloy, .5), body = (k = 1) => m.mat('armor', 'concrete_panel', [al[0] * k, al[1] * k, al[2] * k], { seed: b.seed, wear: b.wear, green: b.green * .6, soot: b.soot, hive: b.hive * .5 }), dark = () => m.mat('metal', 'concrete', MC.graphite, { seed: b.seed, wear: b.wear }), slit = (x: number, z: number, dx: number, dz: number, l: number, Y: number, h: number) => { dark(); m.frameBox(x, Y, z, dx, dz, l, h, .35); };
   if (g.k === 0) { const h = w * .85; if (lod > 1) partCrown(P, a * 2, bb * 2, { h, seed: b.seed }); else { body(); m.box(s, y, t, a * .82, y + h * .16, bb * .82); dark(); m.box(s, y + h * .16, t, a * .6, y + h * .3, bb * .6); body(.9); m.box(s, y + h * .3, t, a * .34, y + h * .47, bb * .34); m.limb([[s, y + h * .4, t], [s, y + h, t]], [w * .02, .3], 3); } }
   else if (g.k === 1) { const n = 2 + b.seed % 3, along = a >= bb; for (let i = 0; i < n; i++) { const k = n === 1 ? 0 : i / (n - 1) * 2 - 1, h = w * (.35 + .75 * hash(b.seed, i + 20)), o = along ? k * bb * .86 : k * a * .86, l = (along ? a : bb) * .94, th = 1.8 + w * .012; body(.95 - i * .06); const q = (e: number, f: number): P => along ? [s + e * l, t + o + f * th] : [s + o - f * th, t + e * l], u = hash(b.seed, i + 40) * .5 + .25, L: P[] = [q(-1, -1), q(1, -1), q(1, 1), q(-1, 1)], U: P[] = b.seed & 1 ? [q(-1, -1), q(1 - u * 1.6, -1), q(1 - u * 1.6, 1), q(-1, 1)] : [q(-1 + u * 1.6, -1), q(1, -1), q(1, 1), q(-1 + u * 1.6, 1)]; m.loft(L, U, y - 3, y + h, { v0: 0, ao0: .9, flat: true }); m.cap(U, y + h); if (lod) slit(along ? s : s + o + th * (k < 0 ? 1 : -1), along ? t + o + th * (k < 0 ? 1 : -1) : t, along ? 1 : 0, along ? 0 : 1, l * .5, y + h * .3, .8); } if (lod > 1) mast(pen(m, { x: s, y, z: t, seed: b.seed, power: 1 }), w * .9, { r: w * .012 }); }
   else if (g.k === 2) { const h = w * .42, R: Ring = { y: y + h * .62, h: w * .09, a: a * 1.06 + 3, b: bb * 1.06 + 3, w: 4 + w * .05, s, t }; dark(); m.tube(s, y, t, w * .2, y + h * 1.05, w * .15, lod ? 12 : 6); m.mat('maglev', 'concrete', al, { seed: b.seed, wear: b.wear, lit: b.lit }); ring(m, R, Math.min(lod, 1), [s, t, w * .1, w * .1, 0]); if (lod > 1) mast(pen(m, { x: s, y: y + h, z: t, seed: b.seed }), w * .7, { r: w * .012 }); else if (lod) m.limb([[s, y + h, t], [s, y + h + w * .7, t]], [w * .015, .3], 3); }

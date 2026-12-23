@@ -80,6 +80,8 @@ const jushi = place('jushi', JUSHI_AREA, [544, 550], (ch, e) => {
   const outer: Poly = { p: ring.p, e: ring.p.map(() => 0) }; let parts: Poly[] = [outer]; for (const l of jushiRoads) { const a = l.p[0], b = l.p[1], y = l.p[l.p.length - 1], x = l.p[l.p.length - 2], k = 90, u = Math.hypot(a[0] - b[0], a[1] - b[1]), v = Math.hypot(y[0] - x[0], y[1] - x[1]), L: P[] = [[a[0] + (a[0] - b[0]) / u * k, a[1] + (a[1] - b[1]) / u * k], ...l.p, [y[0] + (y[0] - x[0]) / v * k, y[1] + (y[1] - x[1]) / v * k]]; parts = parts.flatMap(q => split(q, L, l.hw)); streets.push(street(l.p, l.hw, RoadCls.St, { ruin: .1 })); }
   for (const [i, q] of RINGS2.entries()) { parts = parts.flatMap(u => splitLoop(u, q, i ? 6 : 10)); streets.push(street([...q, q[0]], i ? 6 : 7, RoadCls.St, { ruin: .1 })); }
   void ps; streets.push(street([...ring.p, ring.p[0]], 6, RoadCls.St), street([...INNER, INNER[0]], 9, RoadCls.St));
+  // 环街、内墙外街和进城干道的路灯：有灯杆的真实光源，远处合并成光点
+  for (const [q, d] of [[[...RINGS2[0], RINGS2[0][0]], 13], [[...RINGS2[1], RINGS2[1][0]], 12], [[...INNER, INNER[0]], 15], ...jushiRoads.map(l => [l.p, l.hw + 1.5] as [P[], number])] as [P[], number][]) lampRow(items, offsetLine(q, d), 33);
   const off = (x: number, z: number) => sdPoly(INNER, x, z) < 30 || RINGS2.some(q => distLine(q, x, z) < 27) || jushiRoads.some(l => { for (let i = 0; i < l.p.length - 1; i++) { const a = l.p[i], b = l.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < l.hw + 5) return true; } return false; });
   parts.forEach((q, i) => { const c = centroid(q.p), ind = inside(INDUS, c[0], c[1]); fill(e, q, 'dense', { t: 8200, hw: 3.6, seed: 4100 + i, cls: RoadCls.Lane, h: jushiHeight, keepOut: (x, z) => off(x, z) || inside(INDUS, x, z) || STACKS.some(s => Math.hypot(x - s[0], z - s[1]) < 13), walk: .8, lit: .3 }); void ind; });
   for (const [i, R] of RINGS2.entries()) for (const q of clip([...R, R[0]], (x, z) => jushiRoads.some(l => distLine(l.p, x, z) < l.hw + 9) || inside(INDUS, x, z))) castWall(items, q.filter((_, k) => k % 2 === 0 || k === q.length - 1), i ? 30 : 43, i ? 7 : 9);
@@ -96,7 +98,7 @@ const jushi = place('jushi', JUSHI_AREA, [544, 550], (ch, e) => {
     // 内墙没有推倒，炸开了几道口子
     for (const [k, q] of clip([...INNER, INNER[0]], (x, z) => noise2(x / 90, z / 90, 544) > .22 || jushiRoads.some(l => distLine(l.p, x, z) < l.hw + 6)).entries()) wallLine(items, q.filter((_, i) => i % 2 === 0 || i === q.length - 1), 26 + k % 3 * 3, 7, { min: 0, sty: 'bigwall', tint: WALL_T });
     ringT.forEach(([x, z], i) => { const h = 110 + r() * 170, a = 17 + r() * 7, b = 14 + r() * 5, k = r(); if (ch >= 550 && k < .55) return; blds.push(bx(x, z, a, b, h, i % 3 ? 'office' : 'curtain', 'concrete', jit(r, pick(r, PAL.off)), { m: M.Tower, keep: k < .3 ? .25 + k : .62 + k * .35, dir: Math.atan2(TOWER[1] - z, TOWER[0] - x), wear: .9, soot: .55, lit: .15 }, r() * 1.6)); });
-    if (ch >= 550) fill(e, { p: INNER, e: INNER.map(() => 14) }, 'panel', { t: 9000, hw: 5, seed: 550, lit: .8, cls: RoadCls.St, keepOut: (x, z) => Math.hypot(x - TOWER[0], z - TOWER[1]) < 150 || ringT.some(q => Math.hypot(x - q[0], z - q[1]) < 48) });
+    if (ch >= 550) fill(e, { p: INNER, e: INNER.map(() => 14) }, 'panel', { t: 9000, hw: 5, seed: 550, lit: .42, cls: RoadCls.St, keepOut: (x, z) => Math.hypot(x - TOWER[0], z - TOWER[1]) < 150 || ringT.some(q => Math.hypot(x - q[0], z - q[1]) < 48) });
   }
   // 墙外：门前广场、旅馆街、货栈、窝棚区（247、248、382）；墙两侧各一栋插进云里的战前大楼，巨壁嵌在它们中间
   const slum = split({ p: JUSHI_AREA, e: JUSHI_AREA.map(() => 5) }, [[-7500, 9088], [-7700, 9088], [-7960, 9088]], 26), S = clipOut(JUSHI_AREA, JUSHI_WALL); void slum;
@@ -105,6 +107,11 @@ const jushi = place('jushi', JUSHI_AREA, [544, 550], (ch, e) => {
   for (let i = 0; i < 6; i++) blds.push(bx(-7868 + (i % 2) * 34, 9128 + Math.floor(i / 2) * 26, 14, 9, 9 + (i % 3) * 3, 'shop', 'plaster', jit(r, pick(r, PAL.res), .1), { lit: .9, wear: .5 })); for (let i = 0; i < 5; i++) blds.push(bx(-7868 + i * 4, 9040 - i * 27, 17, 10, 8, 'shed', 'corrugated', jit(r, pick(r, TIN), .1), { m: M.Shed, roof: 'corrugated', rtint: jit(r, pick(r, TIN), .1) }));
   for (const g of gates) streets.push(street([[g.p[0] - g.n[0] * 30, g.p[1] - g.n[1] * 30], [g.p[0] + g.n[0] * 90, g.p[1] + g.n[1] * 90]], g.w, RoadCls.St)); greatWall(items);
 });
+/** 一排路灯，每 6 盏合成一个构件 */
+function lampRow(items: Item[], line: P[], step: number) {
+  const at: { p: P; t: P }[] = []; let acc = step * .5; for (let i = 0; i < line.length - 1; i++) { const a = line[i], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .01) continue; let u = step - acc; while (u < L) { at.push({ p: [mix(a[0], b[0], u / L), mix(a[1], b[1], u / L)], t: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] }); u += step; } acc = (acc + L) % step; }
+  for (let i = 0; i < at.length; i += 6) { const g = at.slice(i, i + 6), c = g[g.length >> 1].p; items.push({ x: c[0], z: c[1], r: step * 4, min: 0, build(m, _y, lod, gy) { for (const e of g) { const y = gy(e.p[0], e.p[1]); if (lod > 1) { lamp(m, e.p[0], y, e.p[1], e.t[1], -e.t[0], 7); continue; } const k = lod ? 1.2 : 1.9; m.frame(e.p[0], y, e.p[1]); m.mat('lamp', 'concrete', [1, .86, .62], { lit: 1 }); m.box(0, 7 - k * .5, 0, k, 7 + k * .5, k, { bottom: true }); } } }); }
+}
 /** 外城环墙：分块浇筑的墙体、出挑的压顶、约 130 米一座棱堡（推测：原文只写了巨壁和内墙） */
 function castWall(items: Item[], p: P[], h: number, w: number) {
   wallLine(items, p, h, w, { min: 0, sty: 'bigwall', tint: WALL_T }); let acc = 60; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, n = i;

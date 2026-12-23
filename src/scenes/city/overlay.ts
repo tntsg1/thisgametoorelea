@@ -46,7 +46,7 @@ function field(g: Ctx, B: Batch, b: Block, px: number, ch: number) {
   g.restore();
 }
 function ground(g: Ctx, B: Batch, b: Block, px: number, ch: number) {
-  if (b.z === Z.Field || b.use === Use.Field) return field(g, B, b, px, ch); if (b.use === Use.Wild || b.use === Use.Wood) return;
+  if (b.z === Z.Field || b.use === Use.Field) return field(g, B, b, px, ch); if (b.use === Use.Wild) return; if (b.use === Use.Wood) { const r = rng(b.seed ^ 0x3c); B.poly(b.curb, mix3(GREEN, DRY, .2 + .5 * r()), .9); return; }
   if (b.z === Z.Village) { if (px > .05) B.poly(b.curb, mix3(DRY, blend(MC.canvas, MC.alloy, 0, .72), .4), .55); else B.poly(b.curb, mix3(DRY, GREEN, .5), .6); return; }
   if (px < .045) { B.poly(b.curb, tone(b), 1 - .55 * rim(b.c)); return; }
   const w = clamp(b.wild * 1.1 - .1), c = mix3(b.use === Use.Rubble || b.z === Z.Blast ? RUB : PAVE, mix3(GREEN, DRY, .4), w * .8), h = hiveAt(b.c[0], b.c[1]); B.poly(b.curb, mix3(blend(MC.alloy, MC.sand, .5, .76), c, .5)); B.poly(b.lot, h > 0 ? mix3(c, HIVE, h * .7) : c, b.use === Use.Park ? .35 : 1);
