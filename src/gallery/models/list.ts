@@ -21,6 +21,13 @@ import { fliers } from './fliers.ts';
 import { deep } from './deep.ts';
 import { bugs } from './bugs.ts';
 import { shells } from './shells.ts';
+import { orcs } from './greens.ts';
+import { birds } from './birds.ts';
+import { sewer } from './sewer.ts';
+import { mortar } from './mortar.ts';
+import { rifles } from './rifles.ts';
+import { arms } from './arms.ts';
+import { rays } from './rays.ts';
 import { ships } from './ships.ts';
 import { beasts } from './beasts.ts';
 import { money } from './money.ts';
@@ -67,3 +74,4 @@ export const MODELS: Record<string, Model> = {
   ...shells,
 };
 export const MODELS: Record<string, Model> = { ...weapons, ...tanks, ...aircraft, ...trains, ...ships, pioneer, orion, tianting, gemini, ...beasts, ...mutants, ...fauna, ...money, ...armor, ...armor2, ...armor3, ...armor4, ...armor5, ...armor6, ...regalia, ...biosuit, ...drakes, ...packs, ...herd, ...lizards, ...worms, ...stitched, ...plague, ...plague2 };
+export const MODELS: Record<string, Model> = { ...weapons, ...tanks, ...aircraft, ...trains, ...ships, pioneer, ...beasts, ...mutants, ...fauna, ...money, ...armor, ...armor2, ...armor3, ...armor4, ...armor5, ...armor6, ...regalia, ...biosuit, ...drakes, ...packs, ...herd, ...lizards, ...worms, ...stitched, ...plague, ...plague2, ...fliers, ...deep, ...bugs, ...shells, ...orcs, ...birds, ...sewer, ...mortar, ...rifles, ...arms, ...rays };
