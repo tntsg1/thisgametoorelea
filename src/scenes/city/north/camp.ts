@@ -13,7 +13,7 @@ import { M } from '../city.ts';
 
 const wall = ring(44, 100, 82, .1, 3), GN = wall.reduce((b, p, i) => p[1] < wall[b][1] ? i : b, 0), GS = wall.reduce((b, p, i) => Math.abs(p[0] - 6) + (p[1] > 0 ? 0 : 999) < Math.abs(wall[b][0] - 6) + (wall[b][1] > 0 ? 0 : 999) ? i : b, 0);
 const N0 = wall[GN], S0 = wall[GS], main: P[] = [[N0[0], N0[1] - 4], [N0[0] + 2, -58], [3, -34], [0, -12]], south: P[] = [[1, 22], [5, 46], [S0[0], S0[1] + 4]], west: P[] = [[-15, 6], [-44, 9], [-80, 2]], east: P[] = [[15, 7], [46, 3], [84, 10]];
-const loop = ring(36, 60, 49, .14, 5).map(p => [p[0], p[1] + 2] as P), lanes = [main, south, west, east, [...loop, loop[0]]];
+const loop = ring(36, 70, 57, .12, 5).map(p => [p[0], p[1] + 2] as P), inner = ring(28, 41, 35, .13, 8).map(p => [p[0], p[1] + 4] as P), lanes = [main, south, west, east, [...loop, loop[0]], [...inner, inner[0]]];
 /** 206 章的火从北门往南烧：越靠北烧得越重 */
 const burnAt = (s: number, t: number) => Math.min(1, Math.max(0, smooth(6, -46, t + noise2(s / 22, t / 22, 74) * 26) * 1.15));
 
@@ -41,14 +41,15 @@ export function camp(ch: number, e: Era) {
   occ.add(25, 31, 14); S.bld(25, 31, 11, 6, 4.4, M.House, 'house', 'plaster', mx(MC.canvas, MC.concrete, .5), { roof: 'roof_tile', rtint: mx(MC.rust, MC.graphite, .45), lit: live ? .7 : 0, wear: .9, green: .35 }, .32); S.put(25, 31, .32, 13, 2, p => { const m = p.f(); m.mat('plain', 'concrete_worn', T.conc, { wear: .8 }); m.box(0, -.3, -8, 8, .35, 2.4); for (let i = 0; i < 3; i++) m.box(0, -.3, -10.6 - i * .35, 2.4, .25 - i * .1, .3); for (let i = 0; i < 6; i++) { m.mat('plain', 'bark', T.old, { wear: .8 }); m.bar([-7.5 + i * 3, .35, -10], [-7.5 + i * 3, 3.2, -10], .2); } m.quad([[-8.6, 4.05, -5.8], [8.6, 4.05, -5.8], [8.6, 3.2, -10.7], [-8.6, 3.2, -10.7]], [0, .98, -.17], [[0, 0], [17, 0], [17, 5], [0, 5]]); m.quad([[-8.6, 4, -5.8], [8.6, 4, -5.8], [8.6, 3.15, -10.7], [-8.6, 3.15, -10.7]], [0, -.98, .17], [[0, 0], [17, 0], [17, 5], [0, 5]], .5); });
 
   // 沿街巷摆七十户：木屋、板棚、窝棚；院里有菜地、柴堆、晾衣绳
-  let n = 0; for (const l of lanes) { let d = 0; walk(l, 8.6, (s0, t0, w) => { for (const sd of [1, -1]) {
-    const W = 2.7 + r() * 1.5, D = 2 + r() * .8, off = 3.4 + D + r() * 1.6, s = s0 - Math.sin(w) * off * sd, t = t0 + Math.cos(w) * off * sd, k = r(), R = Math.max(W, D) + .75; if (Math.hypot(s / 96, t / 78) > .95 || !occ.free(s, t, R)) continue; occ.add(s, t, R + .5); const b = bu(s, t), id = ++n, a = (sd > 0 ? w : w + Math.PI) + (r() - .5) * .18, lit = live && r() < .7 ? .55 + r() * .4 : 0; if (post && b > .85 && r() < .3) continue;
+  let n = 0; const front = (s: number, t: number, a: number, W: number, D: number) => [-1, 0, 1].every(i => occ.free(s + Math.cos(a) * i * (W - D * .6), t + Math.sin(a) * i * (W - D * .6), D + .35)), hold = (s: number, t: number, a: number, W: number, D: number) => { for (const i of [-1, 0, 1]) occ.add(s + Math.cos(a) * i * (W - D * .6), t + Math.sin(a) * i * (W - D * .6), D + .35); };
+  for (const l of lanes) { walk(l, 2.1, (s0, t0, w) => { for (const sd of [1, -1]) {
+    const W = 2.7 + r() * 1.5, D = 2 + r() * .7, off = 3.1 + D + r() * 1.7, s = s0 - Math.sin(w) * off * sd, t = t0 + Math.cos(w) * off * sd, k = r(); if (Math.hypot(s / 98, t / 80) > .95 || !front(s, t, w, W, D)) continue; hold(s, t, w, W, D); const b = bu(s, t), id = ++n, a = (sd > 0 ? w : w + Math.PI) + (r() - .5) * .18, lit = live && r() < .7 ? .55 + r() * .4 : 0; if (post && b > .9 && r() < .22) continue;
     S.put(s, t, a, W + 1.4, 1, p => cabin(p, { w: W, d: D, h: 2.25 + (id % 4) * .12, seed: id, wall: k < .55 ? 'log' : 'plank', roof: k < .3 ? 'plank' : k < .5 ? 'turf' : k < .78 ? 'plank' : 'tin', chim: id % 5 === 0, lit, burn: b }));
-    const bs = s - Math.sin(w) * (D + 4) * sd, bt = t + Math.cos(w) * (D + 4) * sd; if (Math.hypot(bs / 96, bt / 78) > .93) continue; const q = r();
+    const bs = s - Math.sin(w) * (D + 4) * sd, bt = t + Math.cos(w) * (D + 4) * sd; if (Math.hypot(bs / 98, bt / 80) > .95) continue; const q = r();
     if (q < .4 && occ.take(bs, bt, 2.8)) { const c = Math.cos(w), z = Math.sin(w), qd = (u: number, v: number): P => [bs + c * u - z * v, bt + z * u + c * v]; S.area([qd(-3.4, -2.4), qd(3.4, -2.4), qd(3.4, 2.4), qd(-3.4, 2.4)], burnt ? mx(MC.soil, T.grass, .5) : mx(MC.soil, MC.asphalt, .3), .95, { u: [c, z], s: .8, c: burnt ? mx(T.grass, MC.soil, .3) : mx(MC.olive, MC.straw, .1, 1.1) }); if (live) bushes(S, bs, bt, 2.2, 12, id, .3, .55); fence(S, [qd(-3.7, -2.7), qd(3.7, -2.7), qd(3.7, 2.7), qd(-3.7, 2.7)], { h: .8, seed: id, step: 1.9 }); }
     else if (q < .58 && occ.take(bs, bt, 1.8)) S.put(bs, bt, a + (r() - .5), 3, 2, p => woodpile(p, 2.6, 1.1, id)); else if (q < .7 && occ.take(bs, bt, 2.4)) { if (live) S.put(bs, bt, a + r(), 4, 3, p => laundry(p, 5, id)); } else if (q < .8 && occ.take(bs, bt, 2.6)) S.put(bs, bt, a, 4, 3, p => hides(p, 2, id)); else if (q < .9 && occ.take(bs, bt, 1.4)) S.put(bs, bt, a, 2, 2, p => shed(p, id, bu(bs, bt)));
     if (id % 3 === 0) S.put(s + Math.cos(w) * (W + .8), t + Math.sin(w) * (W + .8), a, 1.5, 3, p => { const m = p.f(); oil(m, 0, 0, id % 2 ? T.blue : T.rust, id); if (id % 2) crate(m, .1, .75, .35, .5, .3, T.plank, 0, id); });
-  } d++; }); }
+  } }); }
   // 牲口圈、手推车、草垛
   if (occ.take(-52, 40, 8)) { fence(S, [[-59, 34], [-46, 33], [-44, 46], [-58, 47], [-59, 34]], { h: 1.3, rails: 3, seed: 9 }); S.spot(-52, 40, 7, T.mud, .9, .15, 2); S.put(-56, 44, .1, 3, 2, p => cabin(p, { w: 2, d: 1.3, h: 1.7, seed: 77, wall: 'plank', roof: 'tin' })); S.put(-48, 37, 0, 2, 2, p => pile(p, 1.7, 1.5, 'grass', T.hay, 5)); }
 
