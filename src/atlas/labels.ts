@@ -4,6 +4,7 @@ import type { World } from '../../contracts/world.ts';
 import { R, dirToLL, llToDir, type V3 } from '../shared/geo.ts';
 import { PLACES, existsAt, ownerOf, primary, type Place } from './data.ts';
 import { UI } from '../shared/style.ts';
+import { Lines } from './lines.ts';
 import { spot, type Spot } from './places.ts';
 
 export interface Item {
@@ -18,7 +19,7 @@ const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;
 
 export class Labels {
   readonly canvas = document.createElement('canvas'); private g = this.canvas.getContext('2d')!; private page?: { c: HTMLCanvasElement; g: CanvasRenderingContext2D; x: number; y: number; h: number };
-  items: Item[] = []; show = true; mute = 0; selected?: string; hover?: string; hidden = (_id: string) => false;
+  readonly lines = new Lines(); items: Item[] = []; show = true; mute = 0; selected?: string; hover?: string; hidden = (_id: string) => false;
   private frame = 0; private cur = 0; private occ = 0; private dpr = 1; private key = ''; private order: Item[] = []; private ch = NaN; readonly ms: number[] = []; drawn = 0; private rects: number[] = []; private dirty = true; private pend = false;
   constructor() { this.canvas.className = 'atlas-labels'; this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; }
   /** 换章节时重建名单，已有条目的透明度保留 */
@@ -54,6 +55,7 @@ export class Labels {
     const L = this.items, n = L.length, P = C.pos, F = C.forward, U = C.up, Xx = F[1] * U[2] - F[2] * U[1], Xy = F[2] * U[0] - F[0] * U[2], Xz = F[0] * U[1] - F[1] * U[0], f = H / 2 / Math.tan(C.fovY / 2), rr = (R - 300) ** 2, pp = P[0] * P[0] + P[1] * P[1] + P[2] * P[2] - rr;
     // 补地面高度：优先补正在显示的
     for (let k = 0, b = 0; k < 40 && b < 2 && n; k++) { this.cur = (this.cur + 1) % n; const i = L[this.cur]; if (Number.isNaN(i.ground) && i.d < i.far * 1.5) { this.place(w, i); b++; this.dirty = true; } }
+    if (this.lines.update(w, this.show ? this.selected : undefined)) this.dirty = true;
     const layout = this.dirty || this.frame % 6 === 0; if (layout) this.order.length = 0;
     for (let k = 0; k < n; k++) {
       const i = L[k], x = i.w[0] - P[0], y = i.w[1] - P[1], z = i.w[2] - P[2], z2 = x * F[0] + y * F[1] + z * F[2], d = i.d = Math.sqrt(x * x + y * y + z * z); i.vis = false;
@@ -72,7 +74,7 @@ export class Labels {
     const t = performance.now() - t0; this.ms.push(t); if (this.ms.length > 600) this.ms.shift();
   }
   private layout(W: number, H: number) {
-    const O = this.order, Q = this.rects; Q.length = 0; Q.push(...this.reserve); if (this.selected) { const i = O.findIndex(o => o.id === this.selected); if (i > 0) O.unshift(...O.splice(i, 1)); }
+    const O = this.order, Q = this.rects; Q.length = 0; Q.push(...this.reserve, ...this.lines.rects); if (this.selected) { const i = O.findIndex(o => o.id === this.selected); if (i > 0) O.unshift(...O.splice(i, 1)); }
     // 已经显示的稍微优先，避免来回切换
     for (const i of O) i.checked = i.pri + (i.want > 0 ? 14 : 0) + (i.id === this.selected ? 1e4 : 0) - Math.log10(1 + i.d) * 3; O.sort((a, b) => b.checked - a.checked); let made = 0;
     for (const i of O) {
@@ -83,7 +85,7 @@ export class Labels {
     }
   }
   private draw(D: number, any: number) {
-    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); this.drawn = any; if (!any && this.grid <= .02) return; const L = this.items; if (this.grid > .02) this.ticks(D);
+    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); this.drawn = any; if (!any && this.grid <= .02 && !this.lines.on) return; const L = this.items; if (this.grid > .02) this.ticks(D); if (this.cam && this.mute < .5) this.lines.draw(g, D, this.cam);
     for (let k = L.length - 1; k >= 0; k--) { const i = L[k]; if (i.a <= 0 || !i.sp) continue; g.globalAlpha = i.a; const x = i.x * D, y = i.y * D;
       if (Math.abs(i.gy - i.y) > 9) { g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = D; g.beginPath(); g.moveTo(i.gx * D, i.gy * D); g.lineTo(x, y); g.stroke(); }
       if (i.kind !== 'region' && i.kind !== 'water') { // 标记：城市和聚居地实心点，避难所空心环，山峰三角；选中时外面加十二刻度细环

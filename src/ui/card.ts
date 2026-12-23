@@ -1,6 +1,7 @@
 // 地点卡：介绍、人口、势力、大事、不同说法、相关地点、相关图鉴、出处章号
 import type { World } from '../../contracts/world.ts';
 import { BASIS, DB, GALLERY, KIND, META, PLACES, byId, chapterName, entries, existsAt, ownerOf, primary, priv, stateAt, type Fact, type Place } from '../atlas/data.ts';
+import { ROUTES } from '../atlas/lines.ts';
 import { HOW, distances, spot, spotLL, viewDistance } from '../atlas/places.ts';
 import { h, icon } from './dom.ts';
 
@@ -36,12 +37,13 @@ export function card(id: string, c: CardCtx): HTMLElement {
       h('div', { class: 'sub' }, KIND[p.kind] ?? '', ...crumbs.flatMap(q => ['　', h('button', { onclick: () => c.open(q.id, true) }, bare(q.name))])), h('h2', { class: bare(p.name).length > 7 ? 'long' : '' }, p.name),
       ll ? h('div', { class: 'at' }, `${Math.abs(ll.lat).toFixed(2)} ${ll.lat < 0 ? 'S' : 'N'}`, h('span', null, `${Math.abs(ll.lon).toFixed(2)} ${ll.lon < 0 ? 'W' : 'E'}`)) : '', p.alias?.length ? h('div', { class: 'sub', style: 'margin-top:4px' }, '又名 ' + p.alias.slice(0, 4).join('、')) : '',
       chs.length ? h('dl', { class: 'nums' }, h('div', null, h('dt', null, '首次出现'), h('dd', null, String(chs[0]))), h('div', null, h('dt', null, '提到的章数'), h('dd', null, String(chs.length))), own ? h('div', { style: 'min-width:0' }, h('dt', null, '归属'), h('dd', { class: 't' }, META.factions[own].name)) : '') : '',
-      h('div', { class: 'acts' }, h('button', { class: 'btn pri', disabled: !at, onclick: () => c.open(p.id, true) }, under(p.id) ? '查看地下' : '前往'), chs.length && priv ? h('button', { class: 'btn', onclick: () => c.read(p.facts[0]?.[2] ?? chs[0], rows[0]?.quote) }, '阅读原文') : '')));
+      h('div', { class: 'acts' }, h('button', { class: 'btn pri', disabled: !at, onclick: () => c.open(p.id, true) }, under(p.id) ? '查看地下' : '前往'), ROUTES[p.id] && h('button', { class: 'btn', onclick: () => flyRoute(c.world, p.id) }, '查看全程'), chs.length && priv ? h('button', { class: 'btn', onclick: () => c.read(p.facts[0]?.[2] ?? chs[0], rows[0]?.quote) }, '阅读原文') : '')));
   const bd = h('div', { class: 'bd' });
-  if (!existsAt(p, ch)) bd.append(h('p', { class: 'note' }, `这个地方在第 ${META.born[p.id] ?? p.ch[0]} 章以后才有。`)); if (!at) bd.append(h('p', { class: 'note' }, META.offEarth.some(i => i === p.id || crumbs.some(q => q.id === i)) ? '不在地球表面，太空部分接入后可以前往。' : '原文没有写位置，地图上没有标出。'));
+  const gone = META.gone[p.id]; if (gone && ch >= gone[0]) bd.append(h('p', { class: 'note' }, `第 ${gone[0]} 章起不再单独存在，原址后来是`, h('button', { class: 'more', onclick: () => c.open(gone[1], true) }, bare(byId.get(gone[1])!.name)), '。')); else if (!existsAt(p, ch)) bd.append(h('p', { class: 'note' }, `这个地方在第 ${META.born[p.id] ?? p.ch[0]} 章以后才有。`)); if (!at) bd.append(h('p', { class: 'note' }, META.offEarth.some(i => i === p.id || crumbs.some(q => q.id === i)) ? '不在地球表面，太空部分接入后可以前往。' : '原文没有写位置，地图上没有标出。'));
   bd.append(...sec('介绍', ...intro.map(fact)), ...sec('现状', st && h('p', null, h('b', null, st[0]), st[3] ? '：' + st[3] : '')), ...sec('人口', cut(pops.reverse().map(r => () => fact(r)), 3)),
     ...sec('势力', own && h('p', { class: 'own' }, h('i', { class: 'sw', style: 'background:' + META.factions[own].color }), h('b', null, META.factions[own].name)), own && h('p', { class: 'note' }, META.factions[own].desc)),
     ...sec('大事', cut(events.map(e => e.el), 6)));
+  const rt = ROUTES[p.id]; if (rt) bd.append(...sec('走向', h('p', { class: 'note' }, '地面上的虚线就是它的走向，点站名可以过去看。'), h('div', { class: 'links' }, rt.stops.filter(([i]) => !rt.later || i < rt.later[0] || ch >= rt.later[1]).map(([i, n]) => h('button', { onclick: () => c.world.flyTo({ siteKey: rt.site, x: rt.p[i][0], z: rt.p[i][1], distance: 260, tilt: 55, heading: 0 }) }, n)))));
   const rest = rows.filter(r => !used.has(r) && !['population', 'history'].includes(r.f[0])), groups = new Map<string, Row[]>(); for (const r of rest) (groups.get(r.f[0]) ?? groups.set(r.f[0], []).get(r.f[0])!).push(r);
   for (const [t, l] of groups) bd.append(...sec(TYPE[t] ?? '其他', cut(l.sort((a, b) => a.f[2] - b.f[2]).map(r => () => fact(r)), 3)));
   bd.append(...sec('地图采用的说法', ...says.map(r => h('div', { class: 'fact' }, h('div', null, r.pick, r.k === 'g' ? h('span', { class: 'tag' }, '推测') : ''), h('div', { class: 'note' }, r.k === 'c' ? `另一种说法：${r.other}。取舍理由：${r.why}。` : `${r.why}。`)))),
@@ -54,6 +56,8 @@ export function card(id: string, c: CardCtx): HTMLElement {
 /** 避难所由避难所模块取景并打开剖面："编号:楼层"，404 号可以只写楼层 */
 const VAULTS: Record<string, string> = { vault101: '101:all', camp101_ug: '101:1', v101_virtual: '101:1', vault101_virtual: '101:1', vault100: '100:all', vault100_station: '100:1', vault100_floors: '100:4', v117: '117:all', v79: '79:all', xiangling_library: '79:1', v401: '401:all' };
 const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id); return m ? m[1] ?? 'all' : VAULTS[id]; };
+/** 让整条线路都在画面里 */
+function flyRoute(w: World, id: string) { const r = ROUTES[id], x = r.p.map(q => q[0]), z = r.p.map(q => q[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...z), d = Math.max(...z); w.flyTo({ siteKey: r.site, x: (a + b) / 2, z: (c + d) / 2 + (d - c) * .1, distance: Math.max(b - a, (d - c) * 1.5) * 1.3, tilt: 18, heading: 0 }); }
 /** 飞到地点。大范围俯视，小地方斜着看。 */
 export function flyToPlace(w: World, id: string) {
   const lv = under(id); if (lv) { w.emit('open', { panel: 'vault', arg: lv }); return true; } if (id === 'dlg_energy_store' || id === 'dlg_shengdun') { w.emit('open', { panel: 'rift', arg: id === 'dlg_shengdun' ? 'shield' : 'store' }); return true; }
