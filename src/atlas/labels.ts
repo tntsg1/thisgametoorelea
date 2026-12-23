@@ -18,7 +18,7 @@ const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;
 export class Labels {
   readonly canvas = document.createElement('canvas'); private g = this.canvas.getContext('2d')!; private page?: { c: HTMLCanvasElement; g: CanvasRenderingContext2D; x: number; y: number; h: number };
   items: Item[] = []; show = true; mute = 0; selected?: string; hover?: string; hidden = (_id: string) => false;
-  private frame = 0; private cur = 0; private occ = 0; private dpr = 1; private key = ''; private order: Item[] = []; private ch = NaN; readonly ms: number[] = []; drawn = 0; private rects: number[] = []; private dirty = true;
+  private frame = 0; private cur = 0; private occ = 0; private dpr = 1; private key = ''; private order: Item[] = []; private ch = NaN; readonly ms: number[] = []; drawn = 0; private rects: number[] = []; private dirty = true; private pend = false;
   constructor() { this.canvas.className = 'atlas-labels'; this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; }
   /** 换章节时重建名单，已有条目的透明度保留 */
   rebuild(w: World, ch = w.chapter, extra: Place[] = []) {
@@ -64,7 +64,7 @@ export class Labels {
     // 画
     const k = Math.min(1, dt * 7), m = 1 - this.mute; let moving = false, any = 0; for (let j = 0; j < n; j++) { const i = L[j], t = i.vis && this.show ? i.want * m : 0; if (i.a !== t) { i.a += (t - i.a) * (i.vis ? k : 1); if (Math.abs(i.a - t) < .01) i.a = t; moving = true; } if (i.a > 0) any++; }
     const key = `${P[0].toFixed(1)},${P[1].toFixed(1)},${P[2].toFixed(1)},${F[0].toFixed(6)},${F[1].toFixed(6)},${F[2].toFixed(6)},${this.hover},${this.selected}`;
-    if (moving || key !== this.key || this.dirty) { this.key = key; this.draw(D, any); } this.dirty = false;
+    if (moving || key !== this.key || this.dirty) { this.key = key; this.draw(D, any); } this.dirty = this.pend; this.pend = false;
     const t = performance.now() - t0; this.ms.push(t); if (this.ms.length > 600) this.ms.shift();
   }
   private layout(W: number, H: number) {
@@ -72,7 +72,7 @@ export class Labels {
     // 已经显示的稍微优先，避免来回切换
     for (const i of O) i.checked = i.pri + (i.want > 0 ? 14 : 0) + (i.id === this.selected ? 1e4 : 0) - Math.log10(1 + i.d) * 3; O.sort((a, b) => b.checked - a.checked); let made = 0;
     for (const i of O) {
-      i.want = 0; if (Number.isNaN(i.ground) || i.blocked && i.id !== this.selected || this.hidden(i.id)) continue; if (!i.sp) { if (made++ > 3) continue; i.sp = this.sprite(i); }
+      i.want = 0; if (Number.isNaN(i.ground) || i.blocked && i.id !== this.selected || this.hidden(i.id)) continue; if (!i.sp) { if (made++) { this.pend = true; continue; } i.sp = this.sprite(i); }
       const w = i.sp.tw, h = i.sp.th; let ok = -1;
       for (let s = 0; s < 4 && ok < 0; s++) { const q = (i.slot + s) % 4, x = q === 0 ? i.x + 5 : q === 1 ? i.x - 5 - w : i.x - w / 2, y = q < 2 ? i.y - h / 2 : q === 2 ? i.y - h - 5 : i.y + 5; if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) { if (i.gx < 0 || i.gx > W) break; continue; } let hit = false; for (let r = 0; r < Q.length; r += 4) if (x < Q[r + 2] + 5 && x + w > Q[r] - 5 && y < Q[r + 3] + 1 && y + h > Q[r + 1] - 1) { hit = true; break; } if (!hit) { ok = q; Q.push(Math.min(x, i.x - 5), Math.min(y, i.y - 5), Math.max(x + w, i.x + 5), Math.max(y + h, i.y + 5)); } }
       if (ok < 0) continue; i.slot = ok; const e = i.far, d = i.d; i.want = i.id === this.selected ? 1 : clamp((e - d) / (e * .15), 0, 1) * clamp((d - i.near) / (i.near * .3 + 1), 0, 1);
