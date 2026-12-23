@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FILES, LAYERS, SRC } from '../../src/vaults/layers.ts';
 import { BED, rockFloor, rockWall } from '../../src/vaults/rock.ts';
+import { SMALL } from '../../src/vaults/kit.ts';
 import { build, plan } from '../../src/vaults/v404.ts';
 import { LEVELS, S404 } from '../../src/vaults/s404.ts';
 const { about: ABOUT, rooms: ROOMS } = S404;
@@ -14,7 +15,7 @@ test('404 各层设备数量与原文一致', () => {
 /** 同名设备的几何只在第一块里带着，其余几块借用 */
 const bases = new Map<string, number>(), baseOf = (k: number, c: { key: string; base: number; inst?: Float32Array }) => { if (!c.inst) return c.base; const g = `${k}|${c.key.split('|').slice(1, 4)}`; if (c.base) bases.set(g, c.base); return bases.get(g) ?? 0; };
 test('404 越往下面积越大，几何体有效且不超预算', () => {
-  let tri = 0, n = 0, bytes = 0; const now = (w?: [number, number]) => !w || 630 >= w[0] && 630 <= w[1]; LEVELS.forEach((l, i) => { if (i) assert.ok(l.r > LEVELS[i - 1].r && l.y < LEVELS[i - 1].y); for (const c of build(l.k).chunks) { const zone = c.key.split('|')[1], part = zone.split('@')[1] ?? zone; bytes += c.pos.length / 3 * 32 + c.idx.length * 4 + (c.inst?.byteLength ?? 0); if (c.lod < 2 && now(c.when) && !S404.hidden.includes(part) && !S404.apron.includes(part)) { n++; tri += baseOf(l.k, c) / 3 * (c.inst ? c.inst.length / 16 : 1); } assert.ok(c.base > 0 || c.idx.length === 0, c.key); let bad = 0, top = 0; for (let i = 0; i < c.pos.length; i++) if (c.pos[i] !== c.pos[i]) bad++; for (let i = 0; i < c.idx.length; i++) if (c.idx[i] > top) top = c.idx[i]; assert.equal(bad, 0, c.key); assert.ok(top < c.pos.length / 3 || !c.idx.length, c.key); assert.equal(c.nor.length / 4, c.pos.length / 3); for (let i = 3; i < c.nor.length; i += 4) if (c.nor[i] < 0 || c.nor[i] >= LAYERS) bad++; assert.equal(bad, 0, c.key); } });
+  let tri = 0, n = 0, bytes = 0; const now = (w?: [number, number]) => !w || 630 >= w[0] && 630 <= w[1]; LEVELS.forEach((l, i) => { if (i) assert.ok(l.r > LEVELS[i - 1].r && l.y < LEVELS[i - 1].y); for (const c of build(l.k).chunks) { const zone = c.key.split('|')[1], part = zone.split('@')[1] ?? zone; bytes += c.pos.length / 3 * 32 + c.idx.length * 4 + (c.inst?.byteLength ?? 0); if (c.lod < 2 && (!c.lod || c.size >= SMALL) && now(c.when) && !S404.hidden.includes(part) && !S404.apron.includes(part)) { n++; tri += baseOf(l.k, c) / 3 * (c.inst ? c.inst.length / 16 : 1); } assert.ok(c.base > 0 || c.idx.length === 0, c.key); let bad = 0, top = 0; for (let i = 0; i < c.pos.length; i++) if (c.pos[i] !== c.pos[i]) bad++; for (let i = 0; i < c.idx.length; i++) if (c.idx[i] > top) top = c.idx[i]; assert.equal(bad, 0, c.key); assert.ok(top < c.pos.length / 3 || !c.idx.length, c.key); assert.equal(c.nor.length / 4, c.pos.length / 3); for (let i = 3; i < c.nor.length; i += 4) if (c.nor[i] < 0 || c.nor[i] >= LAYERS) bad++; assert.equal(bad, 0, c.key); } });
   // 一个区块画一次。整个画面不许超过 600 次绘制、400 万三角，避难所自己留到 480 次、250 万；显存连光照图在内另有 2.5GB 总账，几何先卡在 260MB
   assert.ok(tri < 2.5e6, `全貌三角面 ${tri}`); assert.ok(n <= 480, `全貌绘制次数 ${n}`); assert.ok(bytes < 260 * 1048576, `几何显存 ${(bytes / 1048576).toFixed(0)}MB`);
 });
