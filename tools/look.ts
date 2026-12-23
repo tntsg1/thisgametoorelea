@@ -35,7 +35,7 @@ const on = (q: { from?: number; to?: number }) => ch >= (q.from ?? 0) && ch < (q
 const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, ink = (x: number, z: number): [number, number, number] => {
   const w = s.weight(x, z); if (w > 0) { s.ground(x, z, g); if (g.water > g.h) return [70, 92, 98]; }
   for (const [a, b, hw, cls] of segs.get(Math.floor(x / GC) * 65536 + Math.floor(z / GC)) ?? []) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < hw) return cls === RoadCls.Dirt ? [128, 108, 82] : cls === RoadCls.New ? [150, 148, 142] : [84, 84, 86]; }
-  for (const { b, e } of eras) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) for (let k = e.areas.length - 1; k >= 0; k--) { const a = e.areas[k]; if (inside(a.p, x, z)) return [a.c[0] * 255, a.c[1] * 255, a.c[2] * 255]; }
+  for (const { b, e } of eras) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) for (let k = e.paint.n - 1; k >= 0; k--) { const a = e.paint.at(k); if (inside(a.p, x, z)) return [a.c[0] * 255, a.c[1] * 255, a.c[2] * 255]; }
   const k = w >= 1 ? s.zone(x, z) : Zone.Wild; return k === Zone.Field ? [132, 130, 78] : k === Zone.Wild ? [88, 98, 66] : k === Zone.Industry ? [120, 116, 108] : k === Zone.Village ? [116, 112, 84] : [112, 110, 102];
 };
 const gy = (x: number, z: number) => s.weight(x, z) > 0 ? (s.ground(x, z, g), Math.max(g.h, g.water)) : s.plain(x, z);

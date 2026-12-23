@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../contracts/world.ts';
+import { Areas, type Area } from '../../src/scenes/city/kit.ts';
 import { Recs } from '../../src/scenes/city/recs.ts';
 import { LOD, SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { CENTER, REGION_BOUNDS } from '../../src/scenes/city/plan.ts';
@@ -52,4 +53,10 @@ test('紧凑记录还原后与原对象一致；同一格每次算出来都相�
   const bs = places.flatMap(p => p.era(630).blds).concat(near.slice(0, 20).flatMap(c => buildings(c))), R = new Recs(bs); assert.ok(bs.length > 3000);
   bs.forEach((b, i) => assert.deepEqual(R.at(i), { ...b, fallen: !!b.fallen, pre: !!b.pre })); assert.ok(R.bytes / R.n < 200);
   const c = near[0], a = buildings(c), q = [...scan(c, c.b, false)].map(b => b.x); assert.deepEqual(q, a.map(b => b.x)); assert.throws(() => new Recs([{ ...bs[0], seed: 70000 }]));
+});
+
+test('地面色块压成一条数组以后，次序、形状、颜色不变，只还原碰得到的', () => {
+  const A = new Areas(), src: Area[] = Array.from({ length: 300 }, (_, i) => ({ p: Array.from({ length: 3 + i % 9 }, (_, j) => [i * 10 + j, i - j * j] as [number, number]), c: [i / 300, .5, .25], a: i % 7 ? i % 5 / 5 : undefined, ...(i % 50 ? {} : { rows: { u: [1, 0] as [number, number], s: 2, c: [0, 0, 0] as [number, number, number], o: [i, i] as [number, number] } }) }));
+  for (const a of src) A.push(a); A.trim(); assert.equal(A.n, src.length); A.all().forEach((a, i) => { assert.deepEqual(a.p, src[i].p); assert.deepEqual(a.c, src[i].c); assert.equal(a.a, src[i].a ?? 1); assert.deepEqual(a.rows, src[i].rows); });
+  assert.deepEqual([...A.near({ x0: 1000, z0: -1e6, x1: 1010, z1: 1e6 })].map(a => a.c[0] * 300 | 0), src.filter(a => Math.max(...a.p.map(q => q[0])) >= 1000 && a.p[0][0] <= 1010).map(a => a.c[0] * 300 | 0)); A.free(); assert.equal(A.all().length, 0);
 });

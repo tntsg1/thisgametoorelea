@@ -112,7 +112,7 @@ function worn(g: Ctx, e: Built, v: View) {
 /** 手工场地：地面色块 → 道路 → 屋顶 */
 function scene(g: Ctx, B: Batch, p: Place, v: View) {
   if (v.pxPerM < .004 && p.poly) { if (p.poly.length) B.poly(p.poly, blend(MC.concrete, MC.asphalt, .4), .5); B.flush(g); return; } // 一个像素盖住两百五十米以上：街和楼都看不见，不为它把整个场地排一遍
-  const e = p.era(v.chapter); for (const a of e.areas) { const k = bbox(a.p); if (k.x1 < v.minX || k.x0 > v.maxX || k.z1 < v.minZ || k.z0 > v.maxZ || Math.max(k.x1 - k.x0, k.z1 - k.z0) * v.pxPerM < .7) continue; B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } if (e.yard && v.pxPerM > .05) yards(g, B, e, v); roads(g, e.near({ x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, 3 + 1 / v.pxPerM), v); if (e.yard && v.pxPerM > .12) worn(g, e, v); if (v.pxPerM >= .015) roofs(g, B, [e.recs], v); }
+  const e = p.era(v.chapter); for (const a of e.paint.near({ x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, .7 / v.pxPerM)) { B.poly(a.p, a.c, a.a ?? 1); B.flush(g); if (a.rows) rows(g, a, v); } if (e.yard && v.pxPerM > .05) yards(g, B, e, v); roads(g, e.near({ x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, 3 + 1 / v.pxPerM), v); if (e.yard && v.pxPerM > .12) worn(g, e, v); if (v.pxPerM >= .015) roofs(g, B, [e.recs], v); }
 
 /** 每个场地一层贴图，只在镜头附近的地块上画 */
 export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingquan' ? 'scenes:city' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 20, changesAt: d.changesAt,

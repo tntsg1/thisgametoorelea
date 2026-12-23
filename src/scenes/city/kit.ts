@@ -2,7 +2,7 @@
 import { C as MC, mx as blend } from './pal.ts';
 import { mix, noise2, rng } from '../../shared/noise.ts';
 import { M, PAL, Use, add, fit, industryBlock, jit, lots, pick, type Bld, type Block, type Ctx, type RGB, type Street } from './city.ts';
-import { retire, revive, type Kept } from './mem.ts';
+import { release, retire, revive, type Kept } from './mem.ts';
 import type { Mesh } from './mesh.ts';
 import { areaOf, bbox, centroid, inset, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Net, Recs } from './recs.ts';
@@ -13,16 +13,32 @@ export interface Area { p: P[]; c: RGB; a?: number; /** 田垄：方向、垄距
 /** 专门构件。r 为水平半径，min/max 为出现的 LOD 范围（0 远 … 3 近） */
 export interface Item { x: number; z: number; r: number; min: number; max?: number; /** 本来就在水里的：芦苇、栈道、木船、枯树、礁石。没标的构件测试要求不能在水里 */ wet?: boolean; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void; /** 夜里照亮地面的灯，每盏五个数：x、z、离地高度、强度、照亮的半径（高度的两倍）。夜景由 engine/nightlights.ts 画 */ lamps?: number[] }
 export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[]; /** 排完一大片以后调一次：把 blds 里的楼压成紧凑记录、清空 blds，次序不变。上万栋楼都写成对象攒到最后会一下占掉十几兆 */ pack(): void; /** 已经压好的 */ packed: Recs; /** 有人住的街区：楼脚铺院地、门口有小路、街边有人行道。值是院地的几种颜色，在贴图里按楼现画，不占内存 */ yard?: RGB[] }
-/** 建好以后的场地。楼只留紧凑记录，blds 每次现解 */
-export interface Built extends Readonly<Omit<Era, 'pack' | 'packed'>> { recs: Recs; /** 只还原碰得到范围的街，逐块、逐张贴图取用时用它；streets 会把整个场地的街全部还原一遍 */ near(v: Box, m?: number): Street[] }
+/** 地面色块的紧凑存法：顶点连成一条数组。一处场地有几千块、每块几十个点，逐点存成小数组每个线程要多占二十兆 */
+export class Areas {
+  n = 0; private k = 0; private v = new Float32Array(4096); /** 每块八个数：起点、点数、颜色三个、透明度、外框长边、备用 */ private h = new Float64Array(1024); private b = new Float32Array(512); private r = new Map<number, Area['rows']>();
+  push(a: Area) {
+    const m = a.p.length * 2; if (this.k + m > this.v.length) this.v = grow(this.v, this.k + m); if ((this.n + 1) * 8 > this.h.length) this.h = grow(this.h, 0); if ((this.n + 1) * 4 > this.b.length) this.b = grow(this.b, 0);
+    let i = this.k; for (const [x, z] of a.p) { this.v[i++] = x; this.v[i++] = z; } const q = bbox(a.p); this.h.set([this.k, a.p.length, a.c[0], a.c[1], a.c[2], a.a ?? 1, Math.max(q.x1 - q.x0, q.z1 - q.z0), 0], this.n * 8); this.b.set([q.x0, q.z0, q.x1, q.z1], this.n * 4); if (a.rows) this.r.set(this.n, a.rows); this.k += m; this.n++;
+  }
+  /** 收尾：去掉多留的空位 */
+  trim() { const t = <A extends Float32Array | Float64Array>(a: A, n: number) => { const o = a.slice(0, n) as A; release(a); return o; }; this.v = t(this.v, this.k); this.h = t(this.h, this.n * 8); this.b = t(this.b, this.n * 4); }
+  free() { for (const a of [this.v, this.h, this.b]) release(a); this.n = 0; }
+  at(i: number): Area { const { h, v } = this, s = h[i * 8], m = h[i * 8 + 1], p: P[] = new Array(m); for (let j = 0; j < m; j++) p[j] = [v[s + j * 2], v[s + j * 2 + 1]]; const o: Area = { p, c: [h[i * 8 + 2], h[i * 8 + 3], h[i * 8 + 4]], a: h[i * 8 + 5] }, r = this.r.get(i); if (r) o.rows = r; return o; }
+  /** 碰得到范围、长边不短于 min 的，按画的次序逐个还原 */
+  *near(q: Box, min = 0): Generator<Area> { const { b, h } = this; for (let i = 0; i < this.n; i++) if (b[i * 4 + 2] >= q.x0 && b[i * 4] <= q.x1 && b[i * 4 + 3] >= q.z0 && b[i * 4 + 1] <= q.z1 && h[i * 8 + 6] >= min) yield this.at(i); }
+  all(): Area[] { return Array.from({ length: this.n }, (_, i) => this.at(i)); }
+}
+const grow = <A extends Float32Array | Float64Array>(a: A, need: number): A => { const o = new (a.constructor as new (n: number) => A)(Math.max(a.length * 2, need)); o.set(a); release(a); return o; };
+/** 建好以后的场地。楼和地面色块只留紧凑记录，blds、areas 每次现解 */
+export interface Built extends Readonly<Omit<Era, 'pack' | 'packed'>> { recs: Recs; paint: Areas; /** 只还原碰得到范围的街，逐块、逐张贴图取用时用它；streets 会把整个场地的街全部还原一遍 */ near(v: Box, m?: number): Street[] }
 export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Built; blds(ch: number): Bld[]; /** 外轮廓，和把排好的内容全部丢掉（城市很久没用到时调） */ poly?: P[]; free?(): void }
 
 export const DIRT: RGB = blend(MC.sand, MC.asphalt, .3, .69), YARD: RGB = blend(MC.graphite, MC.sand, .5, 1.11), CONC: RGB = blend(MC.concrete, MC.alloy, 0, 1.01), GRASS: RGB = blend(MC.olive, MC.straw, .15, .98), PLOT: RGB = blend(MC.asphalt, MC.soil, .5, .95);
 export function place(id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void): Place {
   const memo = new Map<number, { e: Built } & Kept>(), b = bbox(poly); let cur = -1;
   const make1 = (n: number): Built => {
-    const packed = new Recs([], 64), q: Era = { blds: [], streets: [], areas: [], items: [], packed, pack() { for (const b of q.blds) packed.push(b); q.blds.length = 0; /* 调用处可能把 blds 解构出去接着 push，只能原地清空 */ } }; make(n ? changesAt[n - 1] : 0, q); q.pack(); const recs = packed.copy(), net = new Net([], q.streets); packed.free(); q.streets = []; // 构件的闭包会拖住整个 q
-    const e: Built = { recs, get blds() { return recs.all(); }, get streets() { return [...net.streets()]; }, near: (v, m = 0) => [...net.streets(v, m)], areas: q.areas, items: q.items, yard: q.yard }; memo.set(n, { e, at: 0, drop() { memo.delete(n); recs.free(); net.free(); } }); return e;
+    const packed = new Recs([], 64), paint = new Areas(), q: Era = { blds: [], streets: [], areas: Object.assign([] as Area[], { push: (...a: Area[]) => { for (const b of a) paint.push(b); return paint.n; } }), items: [], packed, pack() { for (const b of q.blds) packed.push(b); q.blds.length = 0; /* 调用处可能把 blds 解构出去接着 push，只能原地清空 */ } }; make(n ? changesAt[n - 1] : 0, q); q.pack(); paint.trim(); const recs = packed.copy(), net = new Net([], q.streets); packed.free(); q.streets = []; // 构件的闭包会拖住整个 q
+    const e: Built = { recs, paint, get blds() { return recs.all(); }, get areas() { return paint.all(); }, get streets() { return [...net.streets()]; }, near: (v, m = 0) => [...net.streets(v, m)], items: q.items, yard: q.yard }; memo.set(n, { e, at: 0, drop() { memo.delete(n); recs.free(); net.free(); paint.free(); } }); return e;
   }, era = (ch: number): Built => { const n = changesAt.filter(c => ch >= c).length, had = memo.get(n); if (n !== cur) { const old = memo.get(cur); if (old) retire(old); if (had) revive(had); cur = n; } return had?.e ?? make1(n); };
   return { id, b, poly, changesAt, era, blds: ch => era(ch).blds, free() { for (const k of [...memo.values()]) { revive(k); k.drop(); } cur = -1; } };
 }
