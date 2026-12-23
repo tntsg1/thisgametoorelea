@@ -1,7 +1,7 @@
 // tools/view.mjs 在页面里跑的部分：只有城市区块、真正的城市材质和贴图、地面贴图，没有地球、大气和后期。光照是近似的，亮度和颜色以 shot.mjs 为准。
 import * as THREE from 'three';
 import { groundY as Y0, groundInfo } from '../src/scenes/city/terrain.ts';
-import { CUBE } from '../src/scenes/city/boxes.ts';
+import { BoxMesh, boxTexture } from '../src/scenes/city/boxmesh.ts';
 import { LOD, SIZE, chunk, cityTasks, type ChunkRes } from '../src/scenes/city/chunk.ts';
 import { CityMaterial } from '../src/scenes/city/material.ts';
 import type { Geo, Shell } from '../src/scenes/city/mesh.ts';
@@ -33,7 +33,7 @@ export async function shot(o: Shot) {
   let tris = 0; const geos: THREE.BufferGeometry[] = []; for (const [lv, i, j] of list) { const r: ChunkRes = chunk({ site: o.site, lv, i, j, ch: o.ch }), s = SIZE[lv], far = LOD[lv] < 1, g = new THREE.Group();
     const add = (q: Geo, leaf: boolean) => { const e = shell(q), nor = new THREE.BufferAttribute(q.nor, 4, true); e.setAttribute('normal', nor); e.setAttribute('aN', nor); e.setAttribute('aU', new THREE.BufferAttribute(q.uv, 2, true)); e.setAttribute('aA', new THREE.BufferAttribute(q.a0, 4, true)); e.setAttribute('aB', new THREE.BufferAttribute(q.a1, 4, true)); e.setAttribute('aC', new THREE.BufferAttribute(q.a2, 4, true)); const m = new THREE.Mesh(e, mat.get(1, leaf ? 'leaf' : far ? 'far' : 'solid')); m.scale.set(q.sx, q.sy, q.sx); m.frustumCulled = false; m.receiveShadow = m.castShadow = true; if (leaf) m.customDepthMaterial = half; tris += q.idx.length / 3; geos.push(e); g.add(m); };
     if (r.geo) add(r.geo, false); if (r.leaf) add(r.leaf, true);
-    if (r.box) { const q = r.box, e = new THREE.BufferGeometry(), N = q.mat.length / 16; e.setAttribute('position', new THREE.BufferAttribute(CUBE.pos, 3)); e.setAttribute('normal', new THREE.BufferAttribute(CUBE.nor, 3)); e.setAttribute('aU', new THREE.BufferAttribute(CUBE.uv, 2)); e.setIndex(new THREE.BufferAttribute(CUBE.idx, 1)); for (const k of ['a', 'b', 'c', 'd'] as const) e.setAttribute('a' + k.toUpperCase(), new THREE.InstancedBufferAttribute(q[k], 4, true)); const m = new THREE.InstancedMesh(e, mat.get(1, 'box'), 0); m.instanceMatrix = new THREE.InstancedBufferAttribute(q.mat, 16); m.count = N; m.frustumCulled = false; m.receiveShadow = m.castShadow = true; tris += N * 10; geos.push(e); g.add(m); }
+    if (r.box) { const t = boxTexture(r.box), m = new BoxMesh(t, r.box.n, new THREE.Sphere(new THREE.Vector3(), r.r), mat.box(t).m); m.frustumCulled = false; m.receiveShadow = true; tris += r.box.n * 10; g.add(m); }
     at(g, (i + .5) * s, r.y, (j + .5) * s); } const t1 = performance.now();
   // ── 地面：近处细、远处粗两张贴图 ──
   const ov = overlays.find(v => v.id === (o.site === 'qingquan' ? 'scenes:city' : 'scenes:' + o.site)); for (const [M, n, k, sink] of [[o.far * 2.2, 2048, 160, .6], [Math.min(o.far * 1.4, o.dist * 7 + 160), 2048, 180, .25], [o.dist * 2.2 + 60, 2048, 180, 0]]) { const cx = o.x + f[0] * o.dist * .2, cz = o.z + f[2] * o.dist * .2, x0 = cx - M / 2, z0 = cz - M / 2, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d')!, lo = document.createElement('canvas'); lo.width = lo.height = 128; const l = lo.getContext('2d')!; for (let u = 0; u < 128; u++) for (let v = 0; v < 128; v++) { const x = x0 + u / 128 * M, z = z0 + v / 128 * M, s = Math.max(1, M / 128 / 12), q = noise2(x / 37 / s, z / 37 / s, 8) * 10 + noise2(x / 190, z / 190, 9) * 9; l.fillStyle = `rgb(${82 + q},${88 + q},${50 + q * .6})`; l.fillRect(u, v, 1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(lo, 0, 0, n, n);

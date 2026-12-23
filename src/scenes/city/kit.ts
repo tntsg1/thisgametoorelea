@@ -11,7 +11,7 @@ import type { Layer, StyName } from './styles.ts';
 
 export interface Area { p: P[]; c: RGB; a?: number; /** 田垄：方向、垄距、垄沟颜色、起算点 */ rows?: { u: P; s: number; c: RGB; o: P } }
 /** 专门构件。r 为水平半径，min/max 为出现的 LOD 范围（0 远 … 3 近） */
-export interface Item { x: number; z: number; r: number; min: number; max?: number; /** 本来就在水里的：芦苇、栈道、木船、枯树、礁石。没标的构件测试要求不能在水里 */ wet?: boolean; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void; /** 夜里照亮地面的灯，每盏五个数：x、z、离地高度、强度、照亮的半径（高度的两倍）。夜景由 engine/nightlights.ts 画 */ lamps?: number[] }
+export interface Item { x: number; z: number; r: number; min: number; max?: number; /** 本来就在水里的：芦苇、栈道、木船、枯树、礁石。没标的构件测试要求不能在水里 */ wet?: boolean; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void; /** 夜里照亮地面的灯，每盏五个数：x、z、离地高度、强度、照亮的半径（高度的两倍，冷白灯取负数）。夜景由 engine/nightlights.ts 画 */ lamps?: number[] }
 export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[]; /** 排完一大片以后调一次：把 blds 里的楼压成紧凑记录、清空 blds，次序不变。上万栋楼都写成对象攒到最后会一下占掉十几兆 */ pack(): void; /** 已经压好的 */ packed: Recs; /** 有人住的街区：楼脚铺院地、门口有小路、街边有人行道。值是院地的几种颜色，在贴图里按楼现画，不占内存 */ yard?: RGB[] }
 /** 地面色块的紧凑存法：顶点连成一条数组。一处场地有几千块、每块几十个点，逐点存成小数组每个线程要多占二十兆 */
 export class Areas {

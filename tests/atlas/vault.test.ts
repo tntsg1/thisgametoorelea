@@ -5,6 +5,9 @@ import { BED, rockFloor, rockWall } from '../../src/vaults/rock.ts';
 import { MISSING, SMALL } from '../../src/vaults/kit.ts';
 import { build, plan } from '../../src/vaults/v404.ts';
 import { LEVELS, S404 } from '../../src/vaults/s404.ts';
+import * as V101 from '../../src/vaults/v101.ts';
+import { S101 } from '../../src/vaults/s101.ts';
+import { lits, type Spec } from '../../src/vaults/spec.ts';
 const { about: ABOUT, rooms: ROOMS } = S404;
 import { existsSync } from 'node:fs';
 test('404 各层设备数量与原文一致', () => {
@@ -12,17 +15,33 @@ test('404 各层设备数量与原文一致', () => {
   assert.equal(t(1).培养舱, 100, 'B1 一百台培养舱（第 2 章）'); assert.equal(t(2).培养舱, 400, 'B2 的 C、D 区各两百台（第 98 章）'); assert.equal(t(2).床, 200, 'B2 的 B 区两百间（第 97 章）');
   assert.equal(t(3).种植架, 50, 'B3 五十座种植架（第 190 章）'); assert.equal(t(3).黑箱, 2, 'B3 两台黑箱（第 191 章）'); const b4 = t(4); assert.equal(b4.轻型外骨骼, 200); assert.equal(b4.重型外骨骼, 20); assert.equal(b4.黑箱, 4); assert.ok(b4.无人机 >= 300, '三百多架无人机（第 284 章）');
 });
-/** 同名设备的几何只在第一块里带着，其余几块借用 */
-const bases = new Map<string, number>(), baseOf = (k: number, c: { key: string; base: number; inst?: Float32Array }) => { if (!c.inst) return c.base; const g = `${k}|${c.key.split('|').slice(1, 4)}`; if (c.base) bases.set(g, c.base); return bases.get(g) ?? 0; };
-test('404 越往下面积越大，几何体有效且不超预算', () => {
-  let tri = 0, n = 0, bytes = 0; const now = (w?: [number, number]) => !w || 630 >= w[0] && 630 <= w[1]; LEVELS.forEach((l, i) => { if (i) assert.ok(l.r > LEVELS[i - 1].r && l.y < LEVELS[i - 1].y); for (const c of build(l.k).chunks) { const zone = c.key.split('|')[1], part = zone.split('@')[1] ?? zone; bytes += c.pos.length / 3 * 32 + c.idx.length * 4 + (c.inst?.byteLength ?? 0); if (c.lod < 2 && (!c.lod || c.size >= SMALL) && now(c.when) && !S404.hidden.includes(part) && !S404.apron.includes(part)) { n++; tri += baseOf(l.k, c) / 3 * (c.inst ? c.inst.length / 16 : 1); } assert.ok(c.base > 0 || c.idx.length === 0, c.key); let bad = 0, top = 0; for (let i = 0; i < c.pos.length; i++) if (c.pos[i] !== c.pos[i]) bad++; for (let i = 0; i < c.idx.length; i++) if (c.idx[i] > top) top = c.idx[i]; assert.equal(bad, 0, c.key); assert.ok(top < c.pos.length / 3 || !c.idx.length, c.key); assert.equal(c.nor.length / 4, c.pos.length / 3); for (let i = 3; i < c.nor.length; i += 4) if (c.nor[i] < 0 || c.nor[i] >= LAYERS) bad++; assert.equal(bad, 0, c.key); } });
-  // 一个区块画一次。整个画面不许超过 600 次绘制、400 万三角，避难所自己留到 480 次、250 万；显存连光照图在内另有 2.5GB 总账，几何先卡在 260MB
-  assert.ok(tri < 2.5e6, `全貌三角面 ${tri}`); assert.ok(n <= 480, `全貌绘制次数 ${n}`); assert.ok(bytes < 260 * 1048576, `几何显存 ${(bytes / 1048576).toFixed(0)}MB`);
+/** 各避难所通用：几何有效，材质编号有效，灯光每个状态都烘了一份，整个画面不超预算 */
+const check = (s: Spec, make: typeof build, max: { tri: number; n: number; mb: number }) => {
+  let tri = 0, n = 0, bytes = 0; const now = (w?: [number, number]) => !w || 630 >= w[0] && 630 <= w[1];
+  for (const l of s.levels) {
+    const { chunks, baked } = make(l.k), bases = new Map<string, number>(); assert.equal(baked.length, lits(l).length * s.regions.filter(r => r.level === l.k).length, `第 ${l.k} 层的光照图份数`); assert.ok(baked.length, `第 ${l.k} 层没有光照图`);
+    for (const c of chunks) {
+      const zone = c.key.split('|')[1], part = zone.split('@')[1] ?? zone; bytes += c.pos.length / 3 * 32 + c.idx.length * 4 + (c.inst?.byteLength ?? 0);
+      // 同名设备的几何只在第一块里带着，其余几块借用
+      let base = c.base; if (c.inst) { const g = `${c.key.split('|').slice(1, 4)}`; if (base) bases.set(g, base); base = bases.get(g) ?? 0; }
+      if (c.lod < 2 && (!c.lod || c.size >= SMALL) && now(c.when) && !s.hidden.includes(part) && !s.apron.includes(part)) { n++; tri += base / 3 * (c.inst ? c.inst.length / 16 : 1); }
+      assert.ok(c.base > 0 || c.idx.length === 0, c.key); let bad = 0, top = 0; for (let i = 0; i < c.pos.length; i++) if (c.pos[i] !== c.pos[i]) bad++; for (let i = 0; i < c.idx.length; i++) if (c.idx[i] > top) top = c.idx[i]; assert.equal(bad, 0, c.key); assert.ok(top < c.pos.length / 3 || !c.idx.length, c.key); assert.equal(c.nor.length / 4, c.pos.length / 3); for (let i = 3; i < c.nor.length; i += 4) if (c.nor[i] < 0 || c.nor[i] >= LAYERS) bad++; assert.equal(bad, 0, c.key);
+    }
+  }
+  assert.ok(tri < max.tri, `${s.id} 全貌三角面 ${tri}`); assert.ok(n <= max.n, `${s.id} 全貌绘制次数 ${n}`); assert.ok(bytes < max.mb * 1048576, `${s.id} 几何显存 ${(bytes / 1048576).toFixed(0)}MB`);
+};
+// 一个区块画一次。整个画面不许超过 600 次绘制、400 万三角，避难所自己留到 480 次、250 万；显存连光照图在内另有 2.5GB 总账，几何先卡在 260MB
+test('404 越往下面积越大，几何体有效且不超预算', () => { LEVELS.forEach((l, i) => { if (i) assert.ok(l.r > LEVELS[i - 1].r && l.y < LEVELS[i - 1].y); }); check(S404, build, { tri: 2.5e6, n: 480, mb: 260 }); });
+test('101 几何体有效且不超预算', () => check(S101, V101.build, { tri: 1.2e6, n: 200, mb: 110 }));
+test('101 的营地随章节撤走，门内设备数量够六千人上载后的规模', () => {
+  const t = (l: number, c = 630) => V101.plan(l, c).tally; assert.equal(t(1, 340).营房, 12, '两百多人的营房：十二座，每座上下两间'); assert.equal(t(4).聚变堆, 1, '自己的聚变堆（第 620 章）'); assert.ok(t(3).机柜 >= 400);
+  const camp = V101.build(1).chunks.filter(c => c.when); assert.ok(camp.some(c => c.when![1] === 364) && camp.some(c => c.when![0] === 365), '第 365 章营地搬回地面'); assert.deepEqual(lits(S101.levels[0]).map(l => l[0]), [-1e9, 365]);
 });
-test('字牌用到的字都在字库里', () => { for (const l of LEVELS) plan(l.k); assert.deepEqual([...MISSING], []); });
+test('字牌用到的字都在字库里', () => { for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); assert.deepEqual([...MISSING], []); });
 test('每层都有说明和房间标注，标注落在楼层范围内', () => { for (const l of LEVELS) { assert.ok(ABOUT[l.k]); assert.ok(ROOMS[l.k].length >= 5); if (l.k !== 1 && l.k !== 3) for (const [n, x, z] of ROOMS[l.k]) assert.ok(Math.hypot(x, z) < l.r + 20, n); } });
+test('101 每层都有说明和房间标注', () => { for (const l of S101.levels) { assert.ok(S101.about[l.k]); assert.ok(S101.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S101.hole(l.k); for (const [n, x, z] of S101.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 - 12 && z < z1, n); } });
 test('材质引用的贴图都在素材目录里', () => { assert.equal(SRC.length, LAYERS); for (const f of FILES) assert.ok(existsSync(`assets/tex/${f}.webp`), f); });
 test('开挖面：岩壁只朝坑内突出，坑底不高过楼板，索引有效', () => {
   for (let i = 0; i < 4; i++) { const sgn = i < 2 ? 1 : -1, ax = i % 2 ? 2 : 0; for (const p of rockWall(i)) { let min = 9, max = -9; for (let k = ax; k < p.pos.length; k += 3) { const v = p.pos[k] * sgn; min = Math.min(min, v); max = Math.max(max, v); } assert.ok(min > -1.2 && max < 11.5, `${i} ${p.tex} ${min} ${max}`); let top = 0; for (const v of p.idx) top = Math.max(top, v); assert.ok(top < p.pos.length / 3); } }
-  const [f] = rockFloor(true), [g] = rockFloor(false); let a = -1e9, b = -1e9; for (let k = 0; k < f.pos.length; k += 3) if (Math.hypot(f.pos[k], f.pos[k + 2]) < 80) { a = Math.max(a, f.pos[k + 1]); b = Math.max(b, g.pos[k + 1]); } assert.ok(a < BED + 2.2, '全貌坑底高过筏基'); assert.ok(b < 1.55, '单层坑底高过楼板');
+  const [f] = rockFloor(true, S404.bench, S404.clear), [g] = rockFloor(false); let a = -1e9, b = -1e9; for (let k = 0; k < f.pos.length; k += 3) if (Math.hypot(f.pos[k], f.pos[k + 2]) < 80) { a = Math.max(a, f.pos[k + 1]); b = Math.max(b, g.pos[k + 1]); } assert.ok(a < BED + 2.2, '全貌坑底高过筏基'); assert.ok(b < 1.55, '单层坑底高过楼板');
 });

@@ -55,7 +55,7 @@ export interface Site {
   places: Place[];
   /** 落在哪个手工场地里（m 为外扩米数）。通用生成器全部让开 */ place?(x: number, z: number, m: number): string | undefined;
 
-  /** 清泉市以外的场地：这个手工场地在这一章夜里有没有灯。不写就没有 */ lit?(id: string, ch: number): boolean;
+  /** 清泉市以外的场地：这个手工场地在这一章夜里有没有灯。不写就看楼房和道路自己有没有亮灯 */ lit?(id: string, ch: number): boolean;
 
   // ── 贴图 ──
   /** 自己往地面贴图上画。under 在最底下，water 在街坊和道路之间，over 在道路之上、屋顶之下 */
@@ -69,6 +69,7 @@ export interface SiteDef {
   /** 最高的楼（米）：通用街坊里更高的楼会压到这个数以内；也决定多远还看得见天际线 */ top: number;
   /** 地面贴图会变样的章号：干道、铁路、手工场地用到的都要列 */ changesAt: number[];
   /** region 以外的地形改动：城外河谷、随章节出现的坑 */ patches?: TerrainPatch[];
+  /** 场景自己画远处的夜灯（布格拉有霓虹），引擎不再画一遍 */ ownLights?: boolean;
   open(): Site;
 }
 

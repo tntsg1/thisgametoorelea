@@ -6,7 +6,7 @@ import type { Mesh } from '../../mesh.ts';
 import { place, type Place } from '../../kit.ts';
 import { RoadCls } from '../../site.ts';
 import { DAM, LV, T as CH, type Line } from './plan.ts';
-import { DAM_L, DAM_U, base, damAt } from './terrain.ts';
+import { DAM_L, DAM_U, base, damAt, groundY } from './terrain.ts';
 import { digger } from '../../north/kit.ts';
 import { people } from './folk.ts';
 import { tidy, AMBER, HUE, K, MC, Site, WARM, abs, container, crane, floodMast, jig, lampBox, lattice, mesh, mx, powerLine, rail, railT, stacks, truck, type Era, type P } from './lib.ts';
@@ -92,7 +92,7 @@ export const dam: Place = place('dam', POLY, [CH.dam0, 480, 550, CH.dam1], (ch, 
     for (let i = 0; i < 26; i++) { const s = 60 + r() * (DAM_L - 120), t = 58 + r() * 12; const o = r() < .5 ? 0 : Math.PI, load = r() < .5 ? 'crates' : 'none'; S.put(s, t, o, 7, 2, p => truck(p, { seed: i, load, lights: true })); } for (let i = 0; i < 7; i++) stacks(S, 90 + i * 210, 64, 26, 7, 50 + i); for (let i = 0; i < 18; i++) S.put(420 + (i % 6) * 6.6, 60 + Math.floor(i / 6) * 3, 0, 4, 1, p => container(p, { office: i % 3 === 0, lit: true, c: i % 2 ? HUE.white : HUE.union, seed: i })); people(S, Array.from({ length: 9 }, (_, i): [number, number, number, number, 'worker'] => [130 + i * 130, 54 + (i % 3) * 6, 7, 14, 'worker']), 361); return;
   }
   // ── 坝体 ──
-  const seg = (s0: number, s1: number) => { const n = Math.max(1, Math.round((s1 - s0) / 60)), w = (s1 - s0) / n; for (let i = 0; i < n; i++) { const a = s0 + i * w, b = a + w, p = at((a + b) / 2, 0); abs(e, p[0], p[1], w / 2 + 25, 0, (m, lod) => { frame(m, 0); const N = Math.round(w / 20); for (let k = 0; k < N; k++) { monolith(m, a + (k + .5) * w / N, w / N, TOP, lod, Math.round(a) + k); faceKit(m, a + (k + .5) * w / N, lod, Math.round(a / 20) + k); } crest(m, a, b, lod, i); }); } };
+  const seg = (s0: number, s1: number) => { const n = Math.max(1, Math.round((s1 - s0) / 60)), w = (s1 - s0) / n; for (let i = 0; i < n; i++) { const a = s0 + i * w, b = a + w, p = at((a + b) / 2, 0); abs(e, p[0], p[1], w / 2 + 25, 0, (m, lod) => { frame(m, 0); const N = Math.round(w / 20); for (let k = 0; k < N; k++) { monolith(m, a + (k + .5) * w / N, w / N, TOP, lod, Math.round(a) + k); faceKit(m, a + (k + .5) * w / N, lod, Math.round(a / 20) + k); } crest(m, a, b, lod, i); }); const lamps: number[] = []; for (let q = a + 10; q < b; q += 30) { const p = at(q, -2); lamps.push(p[0], p[1], TOP + 7.5 - groundY(p[0], p[1], ch), 6, 15); } e.items[e.items.length - 1].lamps = lamps; } };
   seg(-6, SPILL.s0 - 2); seg(spillEnd + 2, HOUSE.s0); seg(HOUSE.s0, houseEnd); seg(houseEnd, DAM_L + 6);
   for (let i = 0; i < SPILL.n; i++) { const p = at(SPILL.s0 + (i + .5) * SPILL.w, 10); abs(e, p[0], p[1], 60, 0, (m, lod) => { frame(m, 0); spillBay(m, i, lod, 1); }); }
   for (let i = 0; i < HOUSE.n; i++) { const p = at(HOUSE.s0 + (i + .5) * HOUSE.w, 38); abs(e, p[0], p[1], 45, 0, (m, lod) => { frame(m, 0); houseBay(m, i, lod); }); }

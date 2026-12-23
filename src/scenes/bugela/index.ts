@@ -15,7 +15,7 @@ ${COMMON}
 void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),on=nightF(normalize(eRel+uCam));if(r>1.||on<=0.)discard;gl_FragColor=vec4(vC*on*(exp(-r*9.)+.10*(1.-r)*(1.-r))*airT(eRel),1.);}`, PV = /* glsl */`
 #include <common>
 attribute vec4 aP;attribute vec3 aC;varying vec2 vQ;varying vec3 vC;varying highp vec3 eRel;
-void main(){vQ=position.xz;vC=aC;vec4 mv=modelViewMatrix*vec4(aP.xyz+vec3(position.x*aP.w,.25,position.z*aP.w),1.);float D=-mv.z;mv.xyz*=1.-min(.004,.8/max(D,1.));eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`, PF = /* glsl */`
+void main(){vQ=position.xz;vec4 mv=modelViewMatrix*vec4(aP.xyz+vec3(position.x*aP.w,.25,position.z*aP.w),1.);float D=-mv.z;/* 近处由引擎的灯照亮，两边互相淡入淡出 */vC=aC*smoothstep(450.,1400.,length(mv.xyz));mv.xyz*=1.-min(.004,.8/max(D,1.));eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`, PF = /* glsl */`
 varying vec2 vQ;varying vec3 vC;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>

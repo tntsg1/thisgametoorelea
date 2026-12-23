@@ -5,7 +5,7 @@ import type { Chunk, V3 } from './geo.ts';
 import type { Model } from './skin.ts';
 
 export interface Glow { lo: V3; /** 每格的尺寸 */ h: V3; n: [number, number, number]; data: Uint8Array<ArrayBuffer>; /** 解码：rgb² × k */ k: number }
-export interface GlowOpt { /** 计算范围，缺省为留下的那一侧的外包盒 */ lo?: V3; hi?: V3; /** 每格的尺寸（米），缺省按体积取 */ h?: V3; /** 灯光能照到的典型距离（米） */ reach?: number; /** 整体亮度 */ level?: number; /** 整个范围都算舱内，单独一间舱室用 */ inside?: boolean }
+export interface GlowOpt { /** 整件模型大到一张表照顾不了单间时，给住人的那一块另算一张细表 */ near?: GlowOpt; /** 计算范围，缺省为留下的那一侧的外包盒 */ lo?: V3; hi?: V3; /** 每格的尺寸（米），缺省按体积取 */ h?: V3; /** 灯光能照到的典型距离（米） */ reach?: number; /** 整体亮度 */ level?: number; /** 整个范围都算舱内，单独一间舱室用 */ inside?: boolean }
 const MAX = 1.7e6;
 
 export function bake(chunks: Chunk[], pivots: Record<string, V3>, mats: Model['mats'], cut: readonly number[], o: GlowOpt = {}): Glow | undefined {

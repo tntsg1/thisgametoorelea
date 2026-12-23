@@ -123,6 +123,8 @@ export interface World {
   /** 预先压缩好的贴图数组（tools/bake.py 生成，在 assets/bake/）。files 每项一层，空字符串表示留空；color 含透明度，data 只有红绿两个通道。没有烘焙文件或显卡不支持时返回 undefined，调用方改用自己的读取方式。 */
   /** 立刻把几何数据交给显卡。生成好就调用（放在 jobs.upload 里），不要等第一次画到：那样会卡一下，没画到的还会一直占着内存 */
   prime(...g: (THREE.BufferGeometry | undefined)[]): void;
+  /** 同上，但分几帧传，移动镜头时不掉帧；超过 1 MB 的都该用它。全部传完得到 true，这时再 mount；signal 取消时得到 false，已传的由引擎收回 */
+  send(list: (THREE.BufferGeometry | THREE.Texture | undefined)[], signal?: AbortSignal): Promise<boolean>;
   baked(files: string[], o: { size: number; kind: 'color' | 'data'; aniso?: number }): Promise<{ tex: THREE.Texture; bytes: number } | undefined>;
   setCut(c: Cut | undefined): void;
   /** 室内测光：lit 是画面里亮着灯的室内所占的程度 0–1，夜里不设会过曝；enclosed 表示镜头就在室内，这时不再参考室外地面的亮度。用完要设回 0 */

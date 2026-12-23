@@ -8,7 +8,7 @@ import { A0, ABYSS, GATE, TH, TW, WALL, Y0, YWALL, AB0, AB1, CITY, DEEP, LAY, RI
 export const snap = (v: number) => Math.round(v / 1024) * 1024;
 /** 塬边往里多铺的宽度：地形在崖顶往里让出的米数随远近变，这一条要盖得住 */
 const STRIP = [640, 210, 80, 44];
-const STEP = [60, 18, 6.5, 2.4], P = { x: 0, y: 0, z: 0, ao: 1 }; type Fn = (u: number, v: number) => void;
+const STEP = [60, 18, 6.5, 3], P = { x: 0, y: 0, z: 0, ao: 1 }; type Fn = (u: number, v: number) => void;
 const n3 = (x: number, y: number, z: number) => { gnoise3(x, y, z); return G.v; };
 const h1 = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** 竖向节理把岩壁切成一根根宽窄不一的岩块：块与块前后错开，缝往里凹。u 是沿崖壁的米数，w 是平均块宽 */
@@ -62,7 +62,7 @@ export function front(o: Out, side: number, z0: number, z1: number) {
   const d = STEP[o.lod], rows = ROWS[o.lod], nu = Math.max(2, Math.round((z1 - z0) / d)), nw = rows.length - 1, nt = 3, nv = nw + nt, strip = STRIP[o.lod], drop = STEP[o.lod] * .5 + 5, id = side * 3;
   sheet(o, nu, nv, (u, v) => {
     const Z = z0 + (z1 - z0) * u, z = Z * side, j = Math.round(v * nv), f = frontX(z), pr = front1(z), foot = f - frontW(z), rim = foot + pr[pr.length - 1]; let x: number, y: number, ao: number;
-    if (j <= nw) { const k = rows[Math.max(0, j)], fan = talus(Z, 0, id) * (1 - smooth(0, .2, k)); x = foot + backAt(pr, k); y = Math.max(mix(YARD - 4, RIM, k), YARD + fan - 1); ao = .7 + .3 * k; const e = Math.min(1, (nw - j) / 2 + .2) * (j < 1 ? .4 : 1), c = crag(x, y, z, d, Z) * e; x -= c; ao *= clamp(.5 + c * .055, .42, 1); } else { const k = (j - nw) / nt; x = rim + strip * k; y = RIM + .5 - (k >= 1 ? drop : 0) + 1.2 * n3(z / 40, x / 40, 5); ao = 1; } const end = Z > 1300 ? endFront(z, y) : 0; P.x = x + 60 * end; P.y = Math.min(y, jawY(Math.abs(z)) - (Math.abs(z) < 640 ? 2 : 0)) - 14 * end; P.z = z; P.ao = ao;
+    if (j <= nw) { const k = rows[Math.max(0, j)]; /* 网格一直插到谷底以下，碎石坡由地形盖上来 */ x = foot + backAt(pr, k); y = mix(YARD - 6, RIM, k); ao = .7 + .3 * k; const e = Math.min(1, (nw - j) / 2 + .2) * (j < 1 ? .4 : 1), c = crag(x, y, z, d, Z) * e; x -= c; ao *= clamp(.5 + c * .055, .42, 1); } else { const k = (j - nw) / nt; x = rim + strip * k; y = RIM + .5 - (k >= 1 ? drop : 0) + 1.2 * n3(z / 40, x / 40, 5); ao = 1; } const end = Z > 1300 ? endFront(z, y) : 0; P.x = x + 60 * end; P.y = Math.min(y, jawY(Math.abs(z)) - (Math.abs(z) < 640 ? 2 : 0)) - 14 * end; P.z = z; P.ao = ao;
   }, side < 0);
   rubble(o, id, z0, z1, (s, q) => [frontX(s * side) - frontW(s * side) - q, s * side, YARD + .15 + talus(s, Math.max(0, q), id)]);
 }

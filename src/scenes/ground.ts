@@ -3,7 +3,9 @@
 import type { GroundOverlay, TerrainPatch } from '../../contracts/world.ts';
 import { patches as city } from './city/town.ts';
 import { overlays as cityOverlays } from './city/overlay.ts';
-import { patches as rift } from './rift/terrain.ts';
+import { gorge, patches as rift } from './rift/terrain.ts';
+import { scorch } from './rift/crater.ts';
+import { cliffPaint } from './rift/paint.ts';
 import { trackOverlay } from './rift/track.ts';
 export const patches: TerrainPatch[] = [...city, ...rift];
-export const overlays: GroundOverlay[] = [...cityOverlays, trackOverlay];
+export const overlays: GroundOverlay[] = [gorge, ...cityOverlays, scorch, cliffPaint, trackOverlay];
