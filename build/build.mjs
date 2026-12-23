@@ -14,20 +14,20 @@ const arg = name => { const a = process.argv.find(x => x === '--' + name || x.st
 const OFFLINE = !!arg('offline'), SERVE = !!arg('serve'), PRIVATE = !!arg('private');
 const VERSION = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).version;
 
-const base = { bundle: true, format: 'iife', target: 'chrome120', charset: 'utf8', loader: { '.glsl': 'text', '.css': 'text' }, logLevel: 'silent' };
+const base = { bundle: true, format: 'iife', target: 'chrome120', charset: 'ascii', /* 纯 ASCII 的脚本在浏览器里按单字节存，内存减半 */ loader: { '.glsl': 'text', '.css': 'text' }, logLevel: 'silent' };
 
 /** Worker 先单独打包成文本，再以 import workerText from 'virtual:worker' 的方式内联进主程序，file:// 下也能启动。 */
 async function bundle({ minify = false, sourcemap = false } = {}) {
   const worker = await build({ ...base, entryPoints: [join(ROOT, 'src/app/worker.ts')], write: false, minify, define: { __WORKER__: 'true', __VERSION__: JSON.stringify(VERSION) } });
   const main = await build({
-    ...base, entryPoints: [join(ROOT, 'src/app/main.ts')], write: false, minify, sourcemap: sourcemap ? 'inline' : false,
+    ...base, entryPoints: [join(ROOT, 'src/app/main.ts')], write: false, minify, sourcemap: sourcemap ? 'external' : false, outfile: 'bundle.js',
     define: { __WORKER__: 'false', __VERSION__: JSON.stringify(VERSION) },
     plugins: [{ name: 'worker', setup(b) {
       b.onResolve({ filter: /^virtual:worker$/ }, a => ({ path: a.path, namespace: 'w' }));
       b.onLoad({ filter: /.*/, namespace: 'w' }, () => ({ contents: worker.outputFiles[0].text, loader: 'text' }));
     } }],
   });
-  return main.outputFiles[0].text;
+  const f = e => main.outputFiles.find(x => x.path.endsWith(e))?.text; return sourcemap ? { js: f('.js') + '\n//# sourceMappingURL=/bundle.js.map', map: f('.map') } : f('.js');
 }
 
 async function walk(dir) {
@@ -52,7 +52,8 @@ if (SERVE) {
         await mkdir(join(ROOT, 'shots'), { recursive: true }); await writeFile(join(ROOT, 'shots', name + '.jpg'), Buffer.from(Buffer.concat(b).toString().split(',')[1], 'base64')); return send(200, 'text/plain', 'ok');
       }
       if (url === '/' || url === '/index.html') return send(200, MIME['.html'], (await page()).replace('<!--BUNDLE-->', '<script src="/bundle.js"></script>'));
-      if (url === '/bundle.js') { const s = await stamp(); if (!cache || cache.s !== s) cache = { s, js: await bundle({ sourcemap: true }) }; return send(200, MIME['.js'], cache.js); }
+      if (url === '/bundle.js') { const s = await stamp(); if (!cache || cache.s !== s) cache = { s, ...await bundle({ sourcemap: true }) }; return send(200, MIME['.js'], cache.js); }
+      if (url === '/bundle.js.map' && cache) return send(200, MIME['.json'], cache.map);
       const f = resolve(join(ROOT, url)); const ok = ['assets', 'private', 'reference', 'tests', 'bench', 'shots', 'dist'].some(d => f.startsWith(join(ROOT, d) + sep));
       if (ok && existsSync(f) && statSync(f).isFile()) return send(200, MIME[extname(f)] || 'application/octet-stream', await readFile(f));
       send(404, 'text/plain', 'not found');

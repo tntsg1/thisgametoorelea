@@ -40,13 +40,13 @@ const OUT_FS = /* glsl */`uniform sampler2D t,b,x;uniform vec2 uPx;uniform float
 vec3 agx(vec3 c){const mat3 I=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859),O=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
  const mat3 A=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956),Z=mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187);c=I*(A*c);c=clamp((log2(max(c,1e-10))+12.47393)/16.5,0.,1.);vec3 q=c*c,r=q*q;c=15.5*r*q-40.14*r*c+31.96*r-6.868*q*c+.4298*q+.1191*c-.00232;
  // 略加反差和饱和度
- vec3 p=clamp(c,0.,1.);p=mix(p,p*p*(3.-2.*p),.46);float l=dot(p,vec3(.2126,.7152,.0722));p=l+(p-l)*1.30;
+ vec3 p=clamp(c,0.,1.);p=mix(p,p*p*(3.-2.*p),.68);float l=dot(p,vec3(.2126,.7152,.0722));p=l+(p-l)*1.30;
  c=O*p;c=pow(max(c,0.),vec3(2.2));return clamp(Z*c,0.,1.);}
 vec3 col(vec2 u,float e){return textureLod(t,u,0.).rgb*e;}
 void main(){float e=texelFetch(x,ivec2(0),0).r;vec3 c=col(v,e);if(uSharp>0.){vec3 a=col(v+vec2(uPx.x,0.),e),q=col(v-vec2(uPx.x,0.),e),r=col(v+vec2(0.,uPx.y),e),d=col(v-vec2(0.,uPx.y),e),mn=min(c,min(min(a,q),min(r,d))),mx=max(c,max(max(a,q),max(r,d)));vec3 k=(a+q+r+d)*.25;c=clamp(c+(c-k)*uSharp,mn*.8,mx*1.15);}
  vec3 gl=textureLod(b,v,0.).rgb*e;
  // 局部曝光：按周围平均亮度轻微提暗部、压亮部；夜里去饱和并偏冷；过亮的颜色按最大分量压缩，灯和窗户保留色相
- float la=clamp(lum(gl)/.17,.06,12.),gn=pow(la,-.24);c=mix(c,gl,uBloom)*gn;{float q0=lum(c);c=mix(mix(vec3(q0),c,.62),c,smoothstep(0.,.10,q0));}float nt=smoothstep(12.,90.,e),cl=lum(c);c=mix(c,mix(vec3(cl),c,.45)*vec3(.80,.93,1.22),nt*(1.-smoothstep(.15,.9,cl)));vec2 q=v-.5;c*=1.-dot(q,q)*.12;{float q=max(c.r,max(c.g,c.b));if(q>1.2)c*=(1.2+.45*log(q/1.2))/q;}vec3 s=agx(c);s=mix(s*12.92,1.055*pow(max(s,1e-6),vec3(1./2.4))-.055,step(.0031308,s));s=grade(clamp(s,0.,1.),uLook);
+ float la=clamp(lum(gl)/.17,.06,12.),gn=pow(la,-.24+.13*(1.-smoothstep(4.,30.,e)));c=mix(c,gl,uBloom)*gn;{float q0=lum(c);c=mix(mix(vec3(q0),c,.62),c,smoothstep(0.,.10,q0));}float nt=smoothstep(12.,90.,e),cl=lum(c);c=mix(c,mix(vec3(cl),c,.45)*vec3(.80,.93,1.22),nt*(1.-smoothstep(.15,.9,cl)));vec2 q=v-.5;c*=1.-dot(q,q)*.12;{float q=max(c.r,max(c.g,c.b));if(q>1.2)c*=(1.2+.45*log(q/1.2))/q;}vec3 s=agx(c);s=mix(s*12.92,1.055*pow(max(s,1e-6),vec3(1./2.4))-.055,step(.0031308,s));s=grade(clamp(s,0.,1.),uLook);
  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+uFrame*5.588238,vec2(.06711056,.00583715)))),n2=fract(52.9829189*fract(dot(gl_FragCoord.yx+uFrame*3.137,vec2(.06711056,.00583715))));s+=(n+n2-1.)*(1./255.);o=vec4(s,1.);}
 `.replace('vec3 agx(', 'float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\n' + GRADE_GLSL + '\nvec3 agx(');
 const PICK_FS = 'uniform highp sampler2D tD;uniform vec2 uP;out vec4 o;void main(){o=vec4(textureLod(tD,uP,0.).r);}';

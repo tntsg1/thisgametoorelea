@@ -3,6 +3,7 @@
 import type { Ground, TerrainPatch } from '../../contracts/world.ts';
 import { D2R, R, site, type SiteFrame, type V3 } from './geo.ts';
 import { clamp, G, gnoise3, ihash, smooth } from './noise.ts';
+import { RV, seaLevel, type Rivers } from './water.ts';
 
 /** 高程网格。w/h/lon/lat 描述整张图；data 可以只是其中一块裁剪（ox, oy 起，cw × ch 格）。 */
 export interface HeightGrid { w: number; h: number; lon0: number; lon1: number; lat0: number; lat1: number; data: Int16Array; ox: number; oy: number; cw: number; ch: number; /** 起伏换算系数，首次取样时算好 */ rk?: number }
@@ -54,7 +55,9 @@ export function sampleGrid(g: HeightGrid, lon: number, lat: number): number { sa
 
 interface Placed { p: TerrainPatch; f: SiteFrame; dir: V3; ang: number }
 /** sample 写回的地面，比 Ground 多两个着色用的量 */
-export interface GroundX extends Ground { /** -1 沟底 … 1 山脊 */ ridge?: number; /** 局部起伏（米） */ relief?: number }
+export interface GroundX extends Ground { /** -1 沟底 … 1 山脊 */ ridge?: number; /** 局部起伏（米） */ relief?: number; /** 这里的基准水面：海洋 0，里海 -28，干盆地为很大的负数 */ sea?: number }
+/** 这一点的水面海拔，没有水时为 -1e9 */
+export const waterTop = (g: GroundX): number => g.water > -1e8 ? g.water : g.h < (g.sea ?? 0) ? g.sea ?? 0 : -1e9;
 
 // 冲沟：沿坡向排列的条纹，一级比一级细，并按上一级改过的坡向继续分叉。每个格点放一条相位随机的平面波，八个角平滑混合。
 const TAU = Math.PI * 2, E = { c: 0, s: 0 }, PS = new Float64Array(5120), Q = { c: 0, s: 0 }; for (let i = 0; i < 5120; i++) PS[i] = Math.sin(i * TAU / 4096);
@@ -69,7 +72,7 @@ function stripes(x: number, y: number, z: number, sx: number, sy: number, sz: nu
 }
 
 export class Terrain {
-  private placed: Placed[];
+  private placed: Placed[]; /** 河道。主线程和每个 Worker 各装一份相同的数据 */ rivers?: Rivers;
   constructor(public lo: HeightGrid | undefined, public hi: HeightGrid | undefined, patches: TerrainPatch[]) {
     this.placed = [...patches].sort((a, b) => a.order - b.order).map(p => { const f = site(p.siteKey), [a, b, c, d] = p.bounds; return { p, f, dir: f.dir((a + c) / 2, (b + d) / 2), ang: Math.hypot(c - a, d - b) / 2 / R * 1.05 }; });
   }
@@ -92,8 +95,9 @@ export class Terrain {
     // 1 扭曲取样位置：两公里一格的海岸线和山谷因此有自然的曲折
     for (let i = 0, wl = 5200, a = 520; i < 3; i++, wl *= .29, a *= .3) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k + 31.7, py * k + 11.3, pz * k - 7.9); a *= f; wx += G.x * a; wy += G.y * a; wz += G.z * a; a /= f; }
     const qx = X + wx / R, qy = Y + wy / R, qz = Z + wz / R, ql = Math.sqrt(qx * qx + qy * qy + qz * qz), sl = qy / ql;
-    this.base(Math.atan2(qx, qz) / D2R, Math.asin(sl < -1 ? -1 : sl > 1 ? 1 : sl) / D2R);
-    const h0 = B.h, rel = B.r, cl = Math.sqrt(X * X + Z * Z), ci = 1 / Math.max(1e-9, cl), Ex = cl < 1e-9 ? 1 : Z * ci, Ez = cl < 1e-9 ? 0 : -X * ci, Nx = -Y * X * ci, Nz = -Y * Z * ci, sea = h0 < 0;
+    const lon = Math.atan2(qx, qz) / D2R, lat = Math.asin(sl < -1 ? -1 : sl > 1 ? 1 : sl) / D2R; this.base(lon, lat);
+    // h0 是相对当地水面的高度。高程为 0 的平地是太湖一类的湖面，压低约两米当水底
+    const SL = seaLevel(lon, lat), h1 = B.h - SL, h0 = h1 - (h1 > -2 && h1 < .9 ? 2 * (1 - smooth(0, .9, h1)) * smooth(-2, 0, h1) : 0), rel = B.r, cl = Math.sqrt(X * X + Z * Z), ci = 1 / Math.max(1e-9, cl), Ex = cl < 1e-9 ? 1 : Z * ci, Ez = cl < 1e-9 ? 0 : -X * ci, Nx = -Y * X * ci, Nz = -Y * Z * ci, sea = h0 < 0;
     // 上坡方向的坡度向量（三维，切于地面）
     let sx = Ex * B.e + Nx * B.n, sy = cl * B.n, sz = Ez * B.e + Nz * B.n, h = 0, ridge = 0;
     // 2 山体起伏：幅度由局部起伏决定，平原只有一两米
@@ -110,10 +114,18 @@ export class Terrain {
     h *= .12 + .88 * clamp(Math.abs(h0) / 20);
     if (!sea) { const t = h0 + h, e = Math.min(h0 * .5, 1.2), w = Math.min(1, h0 * .5), d = e + w - t; h = d <= 0 || w <= 0 ? t : e + w - d * w / (w + d); }
     else { const t = h0 + h, e = h0 * .5; h = t <= e ? t : e + (t - e) / (1 + (t - e) / Math.max(.2, -e * .8)); }
-    g.h = h; g.water = -Infinity; g.veg = 1; g.surf = 0; g.surfW = 0; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
+    h += SL; g.h = h; g.sea = SL; g.water = -Infinity; g.veg = 1; g.surf = 0; g.surfW = 0; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
+    // 6 河道：和海岸线用同一套扭曲，所以河弯和山谷对得上。远处按格距加宽到能看见，格距超过一公里就不画
+    if (!sea && detail < 1100 && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) {
+      const f = 1 - smooth(500, 1100, detail), d = RV.d - Math.max(0, detail * .55 - RV.hw), lv = RV.lv;
+      if (d < 0) { g.h = Math.min(h, lv - (.5 + Math.min(9, -d / 14)) * f); g.water = lv; g.surfW = 0; g.veg = 0; g.ridge = 0; }
+      else if (f > 0) { const top = lv + .5 + d * .16 + d * d * .0009; if (h > top) h += (top - h) * (1 - smooth(300, 2200, d)) * f; g.h = Math.max(h, lv + .4 - Math.max(0, d - 60) * .08); g.veg = smooth(4, 60, d); }
+    }
     if (sel.length) { W3[0] = px; W3[1] = py; W3[2] = pz; for (const s of sel) { s.f.toLocal(W3, Q3); const b = s.p.bounds; if (Q3[0] >= b[0] && Q3[2] >= b[1] && Q3[0] <= b[2] && Q3[2] <= b[3]) s.p.apply(Q3[0], Q3[2], chapter, g); } }
     return g;
   }
+  /** 高程原图的高度，不含细节和场景改动 */
+  raw(lon: number, lat: number): number { this.base(lon, lat); return B.h; }
   heightAt(f: SiteFrame, x: number, z: number, chapter: number): number { const d = f.dir(x, z); return this.sample(d, chapter, this.near(d, 0), scratch).h; }
 }
 const NONE: Placed[] = [], W3: V3 = [0, 0, 0], Q3: V3 = [0, 0, 0];
