@@ -52,15 +52,19 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const skyGeo = new THREE.BufferGeometry(); skyGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const skyMesh = new THREE.Mesh(skyGeo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthWrite: false, uniforms: LU, vertexShader: 'out vec3 d;void main(){d=vec3((position.xy+projectionMatrix[2].xy)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: COMMON + 'in vec3 d;out vec4 o;\n#include <lighting>\n' + SKY_DRAW + 'void main(){vec3 r=normalize(d);vec4 c=skyBg(r,jitN());if(uCutOn>.5&&uSpace<.5&&sph(uCam*1e-3,r,RG).x>0.){float hh=(min(1.,uCutS.w+12./uCutS.y)+1.)*.5;vec3 q=uCutM[3].xyz,k=1./(mat3(uCutM)*r);q.y+=1.-hh;vec3 e=abs(k)*vec3(1.,hh,1.),n=-k*q-e,f=-k*q+e;if(max(max(n.x,n.y),max(n.z,0.))<min(f.x,min(f.y,f.z)))c.rgb*=.02;}o=vec4(min(c.rgb,vec3(3e4)),c.a);}' })); skyMesh.frustumCulled = false; skyMesh.matrixAutoUpdate = false; skyMesh.renderOrder = 1e6; skyMesh.name = 'sky'; scene.add(skyMesh);
 
+  // 着色器编译占第一次打开的大半时间：启动时就一起交给显卡，解码高程的同时在后台编译
+  const ahead = Pass.ahead(renderer);
   // ── 地形数据：只有主线程存高程，Worker 按需拿裁剪好的小块
   const pool = new JobPool(Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 8) - 3)));
   const dec = async (n: string) => { const b = await assets.bytes(n); return pool.run<HeightGrid[]>('earth:decode', b, { transfer: [b] }); };
   const [lo, hi] = await Promise.all([dec('assets/earth/height_lo.bin'), dec('assets/earth/height_hi.bin')]);
   /* 河谷行省的精细高程和河网 */ const [fine, streams] = await Promise.all([assets.bytes('assets/earth/province.bin').then(b => pool.run<{ pv: HeightGrid[]; tp: HeightGrid[] }>('earth:province', b, { transfer: [b] })), assets.bytes('assets/earth/streams.bin').then(decodeStreams)]);
-  const terrain = new Terrain(lo[0], hi[0], patches), ground = new Ground(renderer, pool, terrain, lo, hi); scene.add(ground.group);
+  performance.mark('高程解好'); const spare = await ahead;
+  performance.mark('提前编译好'); const terrain = new Terrain(lo[0], hi[0], patches), ground = new Ground(renderer, pool, terrain, lo, hi); scene.add(ground.group);
   const clouds = new Clouds(renderer, d => terrain.sample(d, 700, terrain.near(d, 0), { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, 4).h), weather = new WeatherState(), veg = new Veg(renderer, ground), prepass = new Prepass(), scaler = new Scaler(), uploader = new Uploader(prepass.mat); scene.add(clouds.shell, veg.group);
+  { const old = renderer.getRenderTarget(), t = new THREE.WebGLRenderTarget(4, 4); renderer.setRenderTarget(t); renderer.compile(scene, cam); void Pass.warm(renderer); renderer.setRenderTarget(old); t.dispose(); } // 只提交，最后开始画之前再等
   { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b), streams); terrain.pv = fine.pv[0]; terrain.tp = fine.tp[0]; ground.pv = fine.pv; ground.tp = fine.tp; terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); }
-  await ground.load(assets); await veg.load(assets);
+  performance.mark('河流建好'); await ground.load(assets); performance.mark('底图好'); await veg.load(assets); spare(); performance.mark('植被图好');
 
   let chapter = 700, time = 0, frame = 0, hour = 12, night = 0; /** 室内测光 */ const room = { lit: 0, enclosed: false };
   const settings: Settings = { weather: 'auto', look: 'cinematic', photo: false, quality: 'high' };
@@ -108,6 +112,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     tex(name) { let t = texCache.get(name); if (t) return t; const L = (s: string, srgb: boolean) => { const x = new THREE.Texture(); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; assets.image(`assets/tex/${name}_${s}.webp`).then(b => pool.upload(() => { x.image = b; x.needsUpdate = true; }), e => console.error(e)); return x; };
       t = { map: L('c', true), normalMap: L('n', false), ormMap: L('o', false), metres: texInfo[name]?.metres ?? 2 }; texCache.set(name, t); return t; },
     prime(...gs) { for (const g of gs) if (g) { uploader.fresh += bytesOf(g); prime(g); } }, send: (list, signal) => sender.send(list, signal),
+    warm(o) { const rt = renderer.getRenderTarget(); renderer.setRenderTarget(post.rt); renderer.compile(o, cam, scene); renderer.setRenderTarget(rt); const ms = new Set<THREE.Material>(); o.traverse(q => { const m = (q as THREE.Mesh).material; if (m) for (const x of [m].flat()) ms.add(x); }); return new Promise(ok => { const t = () => { for (const m of ms) { const p = gate.program(m); if (!p || gate.done(p)) ms.delete(m); } ms.size ? setTimeout(t, 30) : ok(); }; t(); }); },
     lights: (q, key, x, y, z) => lampMap.add(q, key, x, y, z),
     baked: (files, o) => baked(renderer, assets, pool, files, o),
     setInterior(lit: number, enclosed = false) { room.lit = Math.min(1, Math.max(0, lit)); room.enclosed = enclosed; },
@@ -154,7 +159,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const main = { calls: 0, tris: 0, /** 到深度预绘为止的三角形数 */ pre: 0 }, stats = () => { gpu.until = performance.now() + 4000; const s = [...times].sort((a, b) => a - b), q = (k: number) => s[Math.min(s.length - 1, s.length * k | 0)] ?? 0, r = renderer.info.render; return { fps: 1000 / Math.max(.1, q(.5)), p50: q(.5), p95: q(.95), p99: q(.99), max: s[s.length - 1] ?? 0, calls: r.calls, tris: r.triangles, mainCalls: main.calls, mainTris: main.tris, cpuMs: cpu, gpuMs: gpu.total, ...gpu.ms, scale: post.rt.width / post.w, pending: pool.pending, ...ground.stat, /** 全部显存（含场景、标注），见 vram.ts */ bytes: vram.total, peakBytes: vram.peak, groundBytes: ground.stat.bytes, programs: renderer.info.programs?.length ?? 0 }; };
   // 着色器先编译好再开始画，避免第一次用到时卡住；剖面版本在空闲时补编译
   resize(); placeCamera(); renderer.setRenderTarget(post.rt); const dep = new THREE.Scene(); dep.add(lampMap.probe(), ...probes(shadows.mat), ground.shadowProbe(), ground.topProbe(), veg.shadowProbe(), ...prepass.probe());
-  await Promise.all([renderer.compileAsync(scene, cam), Pass.warm(renderer), renderer.compileAsync(dep, cam)]); setTimeout(() => { renderer.setRenderTarget(post.rt); void renderer.compileAsync(ground.cutProbe(), cam); }, 6000);
+  performance.mark('等主着色器'); await Promise.all([renderer.compileAsync(scene, cam), Pass.warm(renderer), renderer.compileAsync(dep, cam)]); performance.mark('主着色器好'); setTimeout(() => { renderer.setRenderTarget(post.rt); void renderer.compileAsync(ground.cutProbe(), cam); }, 6000);
   renderer.setAnimationLoop(tick);
   (window as any).dbg = { gate, vram, world, rig, ctl, terrain, pool, ground, mounts, lamps, lampMap, renderer, U, AU, EU, post, shadows, clouds, weather, veg, prepass, scaler, uploader, sender, gpu, times, tick: () => tick(performance.now()), ll: () => dirToLL(rig.view().dir), stats, set: (o: Partial<View>) => { ctl.stop(); rig.set({ ...rig.view(), ...o }); rig.collide(); placeCamera(); post.cut(); },
     shot: async (name: string) => { tick(performance.now()); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d')!.drawImage(canvas, 0, 0); await fetch('/shot?name=' + name, { method: 'POST', body: c.toDataURL('image/jpeg', .88) }); return [c.width, c.height]; } };

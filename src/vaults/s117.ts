@@ -20,7 +20,7 @@ export const LEVELS: Level[] = [
 const D = Math.PI / 180, at = (n: string, r: number, a: number, from?: number, to?: number): Room => [n, r * Math.sin(a * D), -r * Math.cos(a * D), from, to];
 const ROOMS: Record<number, Room[]> = {
   1: [['北出入口', 90, 24], ['南出入口', 90, 60], ['售检票', 90, 33], ['客服中心', 98, 42], ['去站台的扶梯', 90, 42, 184], ['观景栏杆', 90, 71], ['联盟哨位', 86, 53, 184], ['巢穴', 84, 46, -9, 183]],
-  2: [['岛式站台', 90, 60], ['抛锚的列车', 98, 72], ['12 号线（往 404 号）', 82, -30], ['117 号的铁门', 80, 0], ['12 号线（往南）', 82, 140], ['配电与通风', 90, 24], ['巢穴', 88, 96, -9, 183]],
+  2: [['岛式站台', 90, 60], ['抛锚的列车', 98, 72], ['12 号线（往 404 号）', 82, -30], ['117 号的铁门', 80, 0], ['12 号线（往南）', 82, 140], ['配电与通风', 90, 16], ['巢穴', 88, 96, -9, 183]],
   3: [['齿轮正门', 39.4, 0], ['笔直的通道', 60, 0], ['半月形大厅', 24, 0], ['居民广场', 0, 0], at('食堂', 25, 4), at('后厨', 27, 31), at('浏览室', 27, 318), at('篮球场', 26, 168), at('医务室', 27, 222), at('空气与水循环', 28, 270), at('值班室', 33, 58), at('洗消间', 33, 122), ['电梯与安全通道', CX, 0], ['佣兵的营地', 3, 5, -9, 183]],
   4: [['种植中庭', 0, 0], ['电梯与安全通道', CX, 0], at('居民单元', 24.6, 60), at('居民单元', 24.6, 210), at('培养舱大厅', 22, 4, 263), at('空置的宿舍', 22, 4, -9, 262), at('库房', 21, 150), at('暗门', 26.4, 163), at('水回收', 24, 270), at('公共厨房与洗衣', 15.4, 100)],
   5: [['电梯与安全通道', CX, 0], ['管理者办公室', 3, -10], ['卧室', 13.4, -8], ['聚变堆', 1.5, 9.5, 203], ['熄火的反应堆', 1.5, 9.5, -9, 202], ['汽轮发电机', 11.6, 6.4], ['燃料棒装填', -7, 11.6, 203], ['配电', -8, 4.6], ['控制窗', 2, 1.4]],
@@ -33,18 +33,18 @@ const ABOUT: Record<number, string> = {
   5: '最小的一层，只有管理者办公室和反应堆（第 187 章）。发现时反应堆是熄灭的，第 203 章运来燃料棒后重新点火。',
 };
 export const S117: Spec = {
-  id: '117', anchor: 'v117', title: '117 号避难所', sub: '花园街站和地下三层', entry: [0, 42], levels: LEVELS, step: [-12, 1e4, 3, 9, 14], up: { 3: -1e4 }, see: { 1: [2], 2: [1, 3], 3: [2] },
+  id: '117', anchor: 'v117', title: '117 号避难所', sub: '花园街站和地下三层', entry: [0, 42], levels: LEVELS, step: [19, 1e4, 3, 9, 14], up: { 3: -1e4 }, under: { 1: [2] }, see: { 1: [2], 2: [1, 3], 3: [2] },
   regions: [{ level: 1, x0: 78.4, z0: 11.4, w: 23.2, d: 105.2, h: 4.6, amb: [.03, .032, .032] }, { level: 1, x0: 80.6, z0: 20.6, w: 18.8, d: 6.8, y: 2.6, h: 7, amb: [.03, .03, .03] }, { level: 1, x0: 80.6, z0: 56.6, w: 18.8, d: 6.8, y: 2.6, h: 7, amb: [.03, .03, .03] },
-    { level: 2, x0: 78.4, z0: 11.4, w: 23.2, d: 105.2, h: 7.05, amb: [.026, .028, .03] }, { level: 2, x0: 78.4, z0: -61, w: 23.2, d: 72.4, h: 6, amb: [.016, .017, .018] }, { level: 2, x0: 78.4, z0: 116.6, w: 23.2, d: 52, h: 6, amb: [.016, .017, .018] },
+    { level: 2, x0: 78.4, z0: 11.4, w: 23.2, d: 105.2, h: 7.05, amb: [.026, .028, .03] }, { level: 2, x0: 78.4, z0: -61, w: 23.2, d: 72.4, h: 6, amb: [.03, .03, .028] }, { level: 2, x0: 78.4, z0: 116.6, w: 23.2, d: 52, h: 6, amb: [.03, .03, .028] },
     { level: 3, x0: -38.6, z0: -38.6, w: 77.2, d: 77.2, h: 5, amb: [.045, .046, .046] }, { level: 3, x0: 38.7, z0: -8.5, w: 8.6, d: 12.8, h: 5.4, amb: [.026, .028, .03] }, { level: 3, x0: 47, z0: -3, w: 32.6, d: 6, h: 6.4, amb: [.026, .028, .03] }, { level: 4, x0: -29.6, z0: -29.6, w: 59.2, d: 59.2, h: 5, amb: [.045, .043, .04] }, { level: 5, x0: -20.1, z0: -20.1, w: 40.2, d: 40.2, h: 5, amb: [.04, .042, .044] }],
-  open: [], hidden: ['ceil', 'ceilS'], tall: ['rock'], apron: ['apron'], core: ['core', 'upN', 'upS'],
+  open: [], hidden: ['ceil', 'ceilS', 'ceilTN', 'ceilTS'], tall: ['rock'], apron: ['apron'], core: ['core', 'upN', 'upS'],
   within(k, x, y, z) {
     if (k === 1) return x > SX0 && x < SX1 && z > SZ0 && z < SZ1 || y > 2 && x > 81 && x < 99 && (Math.abs(z - 24) < 2.6 || Math.abs(z - 60) < 2.6);
     if (k === 2) return x > SX0 && x < SX1 && z > SZ0 && z < SZ1 || z > -60 && z < 168 && (Math.abs(x - TW) < 2.75 || Math.abs(x - TE) < 2.75);
     return k === 3 && x >= R1 && x < 79.6 && Math.abs(z) < 3.6 || Math.hypot(x, z) < [R1, R2, R3][k - 3];
   },
-  view(k) { const l = LEVELS[k - 1]; switch (k) { case 0: return { x: 26, y: -22, z: 28, d: 196, tilt: 47, heading: 35 }; case 1: return { x: 90, y: l.y, z: 60, d: 104, tilt: 50, heading: 78 }; case 2: return { x: 90, y: l.y, z: 44, d: 148, tilt: 50, heading: 78 }; case 3: return { x: 6, y: l.y, z: 4, d: 104, tilt: 52, heading: 20 }; case 4: return { x: 0, y: l.y, z: 3, d: 76, tilt: 52, heading: 20 }; default: return { x: 0, y: l.y, z: 2, d: 54, tilt: 50, heading: 20 }; } },
-  hole(k) { const l = k ? LEVELS[k - 1] : undefined, b = l ? l.y - 2.1 : LEVELS[4].y - 2.1; switch (k) { case 0: return [-47, -57, 108, 160, b]; case 1: return [74, 6, 107, 122, b]; case 2: return [74, -57, 107, 164, b]; case 3: return [-48, -48, 78, 48, b]; case 4: return [-39, -39, 39, 39, b]; default: return [-30, -30, 30, 30, b]; } }, reach: 90, dig: { h: 60, south: 166, east: 112, extra: 92, deep: 52, bed: LEVELS[4].y - 2.1 }, bench: [[75, -400, 420, 420, 20.2], [40, -7, 78, 7, 17.4]],
+  view(k) { const l = LEVELS[k - 1]; switch (k) { case 0: return { x: 20, y: -20, z: 26, d: 206, tilt: 48, heading: 34 }; case 1: return { x: 90, y: l.y, z: 60, d: 104, tilt: 50, heading: 78 }; case 2: return { x: 90, y: l.y, z: 44, d: 148, tilt: 50, heading: 78 }; case 3: return { x: 6, y: l.y, z: 4, d: 104, tilt: 52, heading: 20 }; case 4: return { x: 0, y: l.y, z: 3, d: 76, tilt: 52, heading: 20 }; default: return { x: 0, y: l.y, z: 2, d: 54, tilt: 50, heading: 20 }; } },
+  hole(k) { const l = k ? LEVELS[k - 1] : undefined, b = l ? l.y - 2.1 : LEVELS[4].y - 2.1; switch (k) { case 0: return [-47, -57, 108, 160, b]; case 1: return [74, 6, 107, 122, LEVELS[1].y - 2.1]; case 2: return [74, -57, 107, 164, b]; case 3: return [-48, -48, 78, 48, b]; case 4: return [-39, -39, 39, 39, b]; default: return [-30, -30, 30, 30, b]; } }, reach: 90, dig: { h: 60, south: 166, east: 112, extra: 92, deep: 52, bed: LEVELS[4].y - 2.1 }, bench: [[75, -400, 420, 420, 20.2], [40, -7, 78, 7, 17.4]],
   label: { 1: [90, 42], 2: [90, 96] }, solids: [{ lv: 1, y0: -9.6, y1: -4, b: [SX0, SZ0, SX1, SZ1] }, { lv: 2, y0: -17.7, y1: -9.6, b: [SX0, SZ0, SX1, SZ1] }, { lv: 3, y0: -20.5, y1: -14.5, c: [0, 0, R1] }, { lv: 4, y0: -28.5, y1: -20.5, c: [0, 0, R2] }, { lv: 5, y0: -36.5, y1: -28.5, c: [0, 0, R3] }],
   rooms: ROOMS, about: ABOUT, note: '三层的格局按第 183、187 章；直径、深度、站台形式、设备和各房间的具体布置是推测。',
 };

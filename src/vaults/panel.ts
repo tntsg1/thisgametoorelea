@@ -17,6 +17,8 @@ export class Panel {
   /** 换成另一个避难所的楼层表 */
   use(s: Shelter) { this.s = s; this.btns.clear(); this.key = ''; const add = (m: Mode, t: string, title: string) => { const b = h('button', { type: 'button', title, onclick: () => this.pick(m) }, t); this.btns.set(m, b); return b; }; this.list.replaceChildren(add('off', '地面', '关闭剖面，回到地面'), add('all', '全貌', s.spec.sub + '的剖面，可以绕着看'), ...s.spec.levels.map(l => add(l.k, l.tag, l.name))); this.el.setAttribute('aria-label', s.spec.title + '楼层'); }
   attach(w: World) { this.world = w; document.head.append(h('style', null, CSS)); document.getElementById('ui')!.append(this.el); }
+  /** 面板盖住左边多宽，占画面高度的几分之几。窄屏不让 */
+  cover() { return innerWidth > 900 ? 392 / innerHeight : 0; }
   update(show: boolean) {
     const { s, world: w } = this; if (!s) return; const cur: Mode = s.inside || s.mode; if (this.el.hidden === show) this.el.hidden = !show; const key = show ? `${cur}|${s.mode}|${w.chapter}|${s.inside}` : ''; if (key !== this.key) { this.key = key; if (show) this.fill(cur); else { for (const t of this.tags) t.e.remove(); this.tags = []; } }
     const taken: number[][] = []; for (const t of this.tags) { const [x, y, z] = t.at(), p = w.project(s.site.toWorld(x + s.cx, y + s.base, z + s.cz) as any), hw = (t.w ||= t.e.offsetWidth) / 2; const ok = p.visible && p.x > hw && p.x < w.camera.viewW - hw && p.y > 12 && p.y < w.camera.viewH - 90 && p.depth < (s.inside ? 38 : 900 * s.big) && !taken.some(q => Math.abs(q[0] - p.x) < q[2] + hw + 4 && Math.abs(q[1] - p.y) < 20); t.e.style.visibility = ok ? 'visible' : 'hidden'; if (ok) { taken.push([p.x, p.y, hw]); t.e.style.transform = `translate(${(p.x - hw).toFixed(1)}px,${(p.y - 11).toFixed(1)}px)`; } }

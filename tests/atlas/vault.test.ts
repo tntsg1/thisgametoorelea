@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FILES, LAYERS, SRC } from '../../src/vaults/layers.ts';
 import { BED, rockFloor, rockWall } from '../../src/vaults/rock.ts';
+import { anchorAt } from '../../src/shared/geo.ts';
 import { MISSING, SMALL } from '../../src/vaults/kit.ts';
 import { build, plan } from '../../src/vaults/v404.ts';
 import { LEVELS, S404 } from '../../src/vaults/s404.ts';
@@ -9,7 +10,9 @@ import * as V101 from '../../src/vaults/v101.ts';
 import { S101 } from '../../src/vaults/s101.ts';
 import * as V100 from '../../src/vaults/v100.ts';
 import { HULL, S100 } from '../../src/vaults/s100.ts';
-import { alive, lits, type Spec } from '../../src/vaults/spec.ts';
+import * as V117 from '../../src/vaults/v117.ts';
+import { S117 } from '../../src/vaults/s117.ts';
+import { aimed, alive, clear, lits, type Spec } from '../../src/vaults/spec.ts';
 const { about: ABOUT, rooms: ROOMS } = S404;
 import { existsSync } from 'node:fs';
 test('404 各层设备数量与原文一致', () => {
@@ -45,9 +48,15 @@ test('101 的营地随章节撤走，门内设备数量够六千人上载后的�
   const t = (l: number, c = 630) => V101.plan(l, c).tally; assert.equal(t(1, 340).营房, 12, '两百多人的营房：十二座，每座上下两间'); assert.equal(t(4).聚变堆, 1, '自己的聚变堆（第 620 章）'); assert.ok(t(3).机柜 >= 400);
   const camp = V101.build(1).chunks.filter(c => c.when); assert.ok(camp.some(c => c.when![1] === 364) && camp.some(c => c.when![0] === 365), '第 365 章营地搬回地面'); assert.deepEqual(lits(S101.levels[0]).map(l => l[0]), [-1e9, 365]);
 });
-test('字牌用到的字都在字库里', () => { for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); for (const l of S100.levels) V100.plan(l.k, 0); assert.deepEqual([...MISSING], []); });
+test('117 和花园街站几何体有效且不超预算，停电、佣兵、复活点三个时期都算', () => { for (const c of [180, 190, 630]) check(S117, V117.build, { tri: 1.2e6, n: 260, mb: 110 }, c); });
+test('每个避难所每一层的默认镜头都不会被土挡住，让开左侧面板以后也一样', () => {
+  for (const s of [S404, S101, S100, S117]) for (const k of [0, ...s.levels.map(l => l.k)]) for (const side of [0, .36, .55]) { const v = aimed(s, k, side, 50 * Math.PI / 180); assert.ok(clear(s, k, v) && clear(s, k, v, s.view(k)), `${s.id} 第 ${k} 层，面板 ${side}`); }
+});
+test('坐标表里的锚点随章节挪动时，避难所的位置不跟着动', () => { for (const s of [S404, S101, S100, S117]) { const p = [1, 340, 630, 984, 985, 1046, 1070].map(c => anchorAt(s.anchor, s.when ?? c)).filter(a => a); assert.ok(p.length); for (const a of p) assert.deepEqual([a!.site.key, a!.x, a!.z], [p[0]!.site.key, p[0]!.x, p[0]!.z], s.id); } });
+test('字牌用到的字都在字库里', () => { for (const l of S117.levels) for (const [, c] of lits(l)) V117.plan(l.k, c); for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); for (const l of S100.levels) V100.plan(l.k, 0); assert.deepEqual([...MISSING], []); });
 test('每层都有说明和房间标注，标注落在楼层范围内', () => { for (const l of LEVELS) { assert.ok(ABOUT[l.k]); assert.ok(ROOMS[l.k].length >= 5); if (l.k !== 1 && l.k !== 3) for (const [n, x, z] of ROOMS[l.k]) assert.ok(Math.hypot(x, z) < l.r + 20, n); } });
 test('101 每层都有说明和房间标注', () => { for (const l of S101.levels) { assert.ok(S101.about[l.k]); assert.ok(S101.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S101.hole(l.k); for (const [n, x, z] of S101.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 - 12 && z < z1, n); } });
+test('117 每层都有说明和房间标注', () => { for (const l of S117.levels) { assert.ok(S117.about[l.k]); assert.ok(S117.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S117.hole(l.k); for (const [n, x, z] of S117.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); } });
 test('材质引用的贴图都在素材目录里', () => { assert.equal(SRC.length, LAYERS); for (const f of FILES) assert.ok(existsSync(`assets/tex/${f}.webp`), f); });
 test('开挖面：岩壁只朝坑内突出，坑底不高过楼板，索引有效', () => {
   for (let i = 0; i < 4; i++) { const sgn = i < 2 ? 1 : -1, ax = i % 2 ? 2 : 0; for (const p of rockWall(i)) { let min = 9, max = -9; for (let k = ax; k < p.pos.length; k += 3) { const v = p.pos[k] * sgn; min = Math.min(min, v); max = Math.max(max, v); } assert.ok(min > -1.2 && max < 11.5, `${i} ${p.tex} ${min} ${max}`); let top = 0; for (const v of p.idx) top = Math.max(top, v); assert.ok(top < p.pos.length / 3); } }

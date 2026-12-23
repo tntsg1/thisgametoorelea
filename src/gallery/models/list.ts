@@ -9,7 +9,6 @@ import { biosuit } from './nightmare.ts';
 import { aircraft } from './aircraft.ts';
 import { drakes } from './drakes.ts';
 import { packs } from './packs.ts';
-import { gemini } from './gemini.ts';
 import { herd } from './herd.ts';
 import { lizards } from './lizards.ts';
 import { worms } from './worms.ts';
@@ -32,9 +31,16 @@ import { beasts } from './beasts.ts';
 import { money } from './money.ts';
 import { mutants } from './mutants.ts';
 import { orion } from './orion.ts';
-import { tianting } from './tianting.ts';
 import { pioneer } from './pioneer.ts';
 import { fauna } from './fauna.ts';
+import { gemini } from './gemini.ts';
+import { hammer } from './hammer.ts';
+import { tianting } from './tianting.ts';
+import { kv1 } from './kv1.ts';
+import { police } from './police.ts';
+import { orders } from './order.ts';
+import { tyrants } from './tyrant.ts';
+import { vm } from './vm.ts';
 import type { Model } from './skin.ts';
 import { tanks } from './tanks.ts';
 import { trains } from './train.ts';
@@ -81,4 +87,10 @@ export const MODELS: Record<string, Model> = {
   ...rifles,
   ...arms,
   ...rays,
+  ...hammer,
+  ...vm,
+  ...kv1,
+  ...police,
+  ...orders,
+  ...tyrants,
 };

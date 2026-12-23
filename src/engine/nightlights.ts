@@ -17,7 +17,7 @@ void main(){
  float h=aL.x<0.&&length((modelViewMatrix*vec4(position,1.)).xyz)>450.?abs(aL.y)*.5:0.;vec4 mv=modelViewMatrix*vec4(position-vec3(0.,h,0.),1.);float D=max(length(mv.xyz),1.),p=2.*uVp.y/projectionMatrix[1][1]*D;vec3 V=mv.xyz/D;float el=max(.12,abs(dot(V,normalize(normalMatrix*vec3(0.,1.,0.))))),I=abs(aL.x);
  float r=abs(aL.y)/p,sx=max(r,.75),sy=max(r*el,.75);vH=(normalMatrix*vec3(0.,1.,0.)).xy*h/p;vS=vec4(clamp(max(3.6*sx,2.*length(vH)+3.),2.6,110.),sx,sy,aL.y<0.?1.:0.);
  /* 路灯照亮的是地面，从上往下看最亮；窗户在墙上，从上往下几乎看不到 */
- vA=vec2(min(I*(aL.x<0.?(.3+.7*el)*/* 两公里内和近处的真实照明一样亮 */mix(.42,1.,smoothstep(1500.,16000.,D)):1.-.85*el)/(PI*sx*sy*p*p),4.),aL.x<0.?min(I*.10/(PI*.6*p*p),2.5):0.)*vec2(smoothstep(450.,1400.,D),smoothstep(25.,90.,D));/* 灯头本身的亮点留到近处 */
+ vA=vec2(min(I*(aL.x<0.?(.3+.7*el)*/* 两公里内和近处的真实照明一样亮 */mix(.32,1.,smoothstep(1500.,16000.,D)):1.-.85*el)/(PI*sx*sy*p*p),4.),aL.x<0.?min(I*.10/(PI*.6*p*p),2.5):0.)*vec2(smoothstep(450.,1400.,D),smoothstep(25.,90.,D));/* 灯头本身的亮点留到近处 */
  /* 朝镜头挪一点，免得被粗一级的地面盖住 */ mv.xyz*=1.-min(D*.015,50.)/D;eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=vS.x;gl_Position=projectionMatrix*mv;
  /* 光团平铺在地上：每个像素按地面算深度，靠近镜头的半边才不会被地面切掉。深度在屏幕上是线性的，传斜率就够 */
  vec3 N=normalize(normalMatrix*vec3(0.,1.,0.));vZ=aL.x<0.?projectionMatrix[3][2]*N.xy*(2.*uVp.y/projectionMatrix[1][1])/min(dot(N,mv.xyz),-.12*D):vec2(0.);}`;

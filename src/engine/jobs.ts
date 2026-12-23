@@ -1,12 +1,8 @@
 // Worker 池与分帧上传队列
 import type { Jobs } from '../../contracts/world.ts';
 import workerText from 'virtual:worker';
-interface Item { /** 只能交给前几个 Worker */ few: boolean; id: number; task: string; payload: unknown; pri: number; signal?: AbortSignal; transfer: Transferable[]; ok: (v: any) => void; no: (e: unknown) => void }
-/** 城市规划（十几万条建筑记录）在每个用到它的 Worker 里各占约 130 MB，所以只让前几个 Worker 碰它 */
-const FEW = 3, HEAVY = /^(scenes|vault):|^earth:lamps$/;
-/** 前几个 Worker 里有几个优先做楼房和楼层，不让地块占满：否则地面早就铺好了，楼迟迟不出来 */
-const BUILD = 2;
-const rank = (q: Item, w: number) => q.pri + (w < BUILD && HEAVY.test(q.task) ? 1000 : 0);
+import { FEW, HEAVY, rank } from './rank.ts';
+interface Item { /** 只能交给前几个 Worker */ few: boolean; id: number; task: string; payload: unknown; pri: number | (() => number); signal?: AbortSignal; transfer: Transferable[]; ok: (v: any) => void; no: (e: unknown) => void }
 export class JobPool implements Jobs {
   /** 每种任务的次数和 Worker 里的实际耗时，供调试 */ readonly cost: Record<string, { n: number; ms: number }> = {};
   private workers: { w: Worker; busy?: Item }[] = []; private queue: Item[] = []; private ups: { fn: () => void; pri: number }[] = []; private n = 0;
@@ -20,7 +16,7 @@ export class JobPool implements Jobs {
   }
   get size() { return this.workers.length; }
   get pending() { return this.queue.length + this.ups.length + this.workers.filter(w => w.busy).length; }
-  run<T>(task: string, payload: unknown, o: { priority?: number; signal?: AbortSignal; transfer?: Transferable[]; few?: boolean } = {}): Promise<T> {
+  run<T>(task: string, payload: unknown, o: { priority?: number | (() => number); signal?: AbortSignal; transfer?: Transferable[]; few?: boolean } = {}): Promise<T> {
     return new Promise<T>((ok, no) => { this.queue.push({ few: o.few ?? HEAVY.test(task), id: ++this.n, task, payload, pri: o.priority ?? 0, signal: o.signal, transfer: o.transfer ?? [], ok, no }); this.pump(); });
   }
   /** 在每个 Worker 上各跑一次，用于初始化 */

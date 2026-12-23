@@ -20,7 +20,7 @@ const modules: WorldModule[] = [scenes, rift, bugela, atlas, vaults, gallery, sp
   const world = await createWorld(document.getElementById('view') as HTMLCanvasElement, modules);
   (window as any).world = world; (window as any).modules = Object.fromEntries(modules.map(m => [m.id, m]));
   // 单个模块出错不影响其他模块
-  for (const m of modules) try { await m.init(world); } catch (e) { console.error(`模块 ${m.id} 启动失败`, e); }
+  for (const m of modules) try { await m.init(world); performance.mark('模块 ' + m.id); } catch (e) { console.error(`模块 ${m.id} 启动失败`, e); }
   const first = await prepare(world); world.on('open', e => { if (e.panel === 'intro') void play(world); });
   world.emit('ready', undefined); if (first) void play(world, true); else offer(world); boot.style.opacity = '0'; boot.classList.add('open'); setTimeout(() => boot.remove(), 900);
 } catch (e: any) { boot.textContent = '启动失败：' + (e?.message ?? e); console.error(e); } })();
