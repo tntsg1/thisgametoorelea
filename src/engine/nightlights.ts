@@ -1,9 +1,8 @@
-// 聚落的夜间灯光：几百米到几千公里外，每盏路灯、每栋亮着窗的楼画一个光点。近处的灯杆和窗户由场景自己画，光点在 1.4 公里内淡出，换成贴在地面上的光斑。
+// 聚落的夜间灯光：几百米到几千公里外，每盏路灯、每栋亮着窗的楼画一个光点。近处的灯杆和窗户由场景自己画，光团在 1.4 公里内淡出，换成 lampmap.ts 对地面、墙和树的真实照明。
 // 每个点按“照亮地面的一小片”来算：离得近时是地上的一团光，离得远时缩成一两个像素，总光量不变，所以缩放时亮度连续。
 import * as THREE from 'three';
 import type { Mount, World } from '../../contracts/world.ts';
 import { EMIT } from '../shared/style.ts';
-import { SITE } from '../scenes/city/plan.ts';
 import type { Lamps } from './lamps.ts';
 import { LU } from './lighting.ts';
 import { COMMON } from './shared.ts';
@@ -24,25 +23,9 @@ ${COMMON}
 #include <lighting>
 void main(){vec2 d=(gl_PointCoord-.5)*vS.x,e=d/vS.yz;float g=vA.x*exp(-dot(e,e))+vA.y*exp(-dot(d,d)/.6);if(g<1e-6||cutAway(eRel))discard;gl_FragColor=vec4(uTint*g*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
 
-/** 光斑：灯照亮的一片地面，按灯高算衰减。总光量和远处的光点相同，NORM 是衰减曲线在整片上的积分（平方米） */
-const PR = 24, PH = 6.5, NORM = Math.PI * PR * PR * Array.from({ length: 200 }, (_, i) => { const u = (i + .5) / 200; return (1 + u * (PR / PH) ** 2) ** -1.5 * (1 - u) ** 2 / 200; }).reduce((a, b) => a + b);
-const POOL_VS = /* glsl */`
-#include <common>
-attribute vec4 aP;attribute vec2 aS;varying vec2 vQ;varying float vI;varying highp vec3 eRel;
-void main(){vec4 c=modelViewMatrix*vec4(aP.xyz,1.);float D=max(length(c.xyz),1.);vI=aP.w*(1.-smoothstep(450.,1400.,D))*mix(.6,1.,smoothstep(150.,800.,D))/* 走近后压低，中心不盖住路面纹理 *//${NORM.toFixed(2)};vQ=position.xy;
- if(vI<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
- /* 顺着地面的坡放平，再朝镜头挪一点，不和路面抢深度 */
- vec2 q=position.xy*${PR}.;vec4 mv=modelViewMatrix*vec4(aP.xyz+vec3(q.x,.3+dot(q,aS),q.y),1.);mv.xyz*=1.-min(.004,.8/max(length(mv.xyz),1.));eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`;
-const POOL_FS = /* glsl */`
-uniform vec3 uTint;uniform float uOn;varying vec2 vQ;varying float vI;varying highp vec3 eRel;
-${COMMON}
-#include <lighting>
-void main(){float u=dot(vQ,vQ);if(u>=1.||cutAway(eRel))discard;gl_FragColor=vec4(uTint*vI*pow(1.+u*${((PR / PH) ** 2).toFixed(3)},-1.5)*(1.-u)*(1.-u)*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
-
 export class NightLights {
-  /** 灯的总数 */ count = 0; private list: { m: Mount; g: THREE.BufferGeometry; /** 近处的光斑 */ p: THREE.Mesh; at: THREE.Vector3; r: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }[] = []; private asked = NaN; private busy = false; private dead = false;
+  /** 灯的总数 */ count = 0; private list: { m: Mount; g: THREE.BufferGeometry; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }[] = []; private asked = NaN; private busy = false; private dead = false;
   private mat = new THREE.ShaderMaterial({ name: '夜间灯光', uniforms: { ...LU, uOn: { value: 0 }, uTint: { value: new THREE.Vector3(...EMIT.life.map(v => v ** 1.5)) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  private pool = new THREE.ShaderMaterial({ name: '路灯光斑', uniforms: this.mat.uniforms, vertexShader: POOL_VS, fragmentShader: POOL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   constructor(private w: World) {}
   /** 换了时期：重算有人住的地方。旧的画到新的到齐为止；同一时间只算一份，拖动时间轴时不会排成队 */
   private load(ch: number) {
@@ -51,13 +34,11 @@ export class NightLights {
   }
   private add(q: Lamps) {
     const g = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(q.data, 5), o = new THREE.Points(g, this.mat); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), q.r); o.frustumCulled = false; o.renderOrder = 9; o.userData.noShadow = true; o.raycast = () => {};
-    const pg = new THREE.InstancedBufferGeometry(), pb = new THREE.InstancedInterleavedBuffer(q.pool, 6); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); pg.setIndex([0, 2, 1, 0, 3, 2]); pg.setAttribute('aP', new THREE.InterleavedBufferAttribute(pb, 4, 0)); pg.setAttribute('aS', new THREE.InterleavedBufferAttribute(pb, 2, 4)); pg.instanceCount = q.pool.length / 6;
-    const p = new THREE.Mesh(pg, this.pool); p.frustumCulled = false; p.renderOrder = 8; p.userData.noShadow = true; p.raycast = () => {}; o.add(p);
     let sum = 0; for (let i = 3; i < q.data.length; i += 5) sum += Math.abs(q.data[i]);
-    this.list.push({ g, p, r: q.r + 1500, at: new THREE.Vector3(...this.w.site(SITE).toWorld(q.x, q.y, q.z)), glow: new THREE.Vector4(...this.w.site(SITE).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, SITE, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += q.data.length / 5;
+    this.list.push({ g, glow: new THREE.Vector4(...this.w.site(q.site).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, q.site, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += q.data.length / 5;
   }
-  private clear() { for (const { m, g, p } of this.list) { m.dispose(); g.dispose(); p.geometry.dispose(); } this.list.length = this.count = 0; }
+  private clear() { for (const { m, g } of this.list) { m.dispose(); g.dispose(); } this.list.length = this.count = 0; }
   /** 每帧调用。白天不算也不画，第一次入夜才生成 */
-  update(towns: THREE.Vector4[]) { const { w } = this, on = w.night > .01 && w.camera.alt < TOP; if (on && !this.busy && this.asked !== w.chapter) this.load(w.chapter); this.mat.uniforms.uOn.value = w.night; const c = w.camera.pos; for (const { m, p, at, r } of this.list) { m.visible = on; p.visible = on && Math.hypot(c[0] - at.x, c[1] - at.y, c[2] - at.z) < r; } towns.forEach((t, i) => { const q = this.list[i]; if (q && on) t.copy(q.glow); else t.set(0, 0, 0, 0); }); }
-  dispose() { this.dead = true; this.clear(); this.mat.dispose(); this.pool.dispose(); }
+  update(towns: THREE.Vector4[]) { const { w } = this, on = w.night > .01 && w.camera.alt < TOP; if (on && !this.busy && this.asked !== w.chapter) this.load(w.chapter); this.mat.uniforms.uOn.value = w.night; for (const { m } of this.list) m.visible = on; towns.forEach((t, i) => { const q = this.list[i]; if (q && on) t.copy(q.glow); else t.set(0, 0, 0, 0); }); }
+  dispose() { this.dead = true; this.clear(); this.mat.dispose(); }
 }

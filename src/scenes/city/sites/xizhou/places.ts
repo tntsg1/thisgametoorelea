@@ -5,4 +5,7 @@ import { camp101, vault101 } from './camp101.ts';
 import { dam } from './dam.ts';
 import { dawn } from './dawn.ts';
 import { industry, industry2 } from './industry.ts';
-export const places: Place[] = [dam, dawn, industry, industry2, airbase, camp101, vault101];
+import { mall, mine, pows, printing } from './qingshi.ts';
+import { hosp, newriver, square, tv, villa, well, yashi } from './sixin.ts';
+import { metro, port, snake, songN, songS, tankway, xiongya } from './war.ts';
+export const places: Place[] = [dam, dawn, industry, industry2, airbase, camp101, vault101, square, villa, hosp, tv, yashi, newriver, well, metro, songN, songS, tankway, xiongya, snake, port, mall, printing, mine, pows];

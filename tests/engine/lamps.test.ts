@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { heads, lampsAt, SINCE } from '../../src/engine/lamps.ts';
+import type { Bld } from '../../src/scenes/city/city.ts';
+import { lightSet } from '../../src/scenes/city/lights.ts';
+import { Mesh } from '../../src/scenes/city/mesh.ts';
 import { RoadCls } from '../../src/scenes/city/plan.ts';
 import { places } from '../../src/scenes/city/places.ts';
 
@@ -22,7 +25,10 @@ test('路灯约 36 米一盏、左右交替；土路和荒废的路没有', () =
 test('前哨基地和曙光城的主路有路灯', () => {
   for (const [id, x, z, R, least] of [['park', 0, 300, 330, 6], ['shuguang', 60, -9800, 500, 20]] as [string, number, number, number, number][]) { const q = lampsAt(630).find(q => q.id === id)!; let n = 0; for (let i = 0; i < q.data.length; i += 5) if (q.data[i + 3] < 0 && Math.abs(q.x + q.data[i] - x) < 60 && Math.abs(q.z + q.data[i + 2] - z) < R) n++; assert.ok(n >= least, id + ' ' + n); }
 });
-test('每盏路灯都有一片地面光斑，位置和强度与远处的光点一致', () => {
-  for (const q of lampsAt(630)) { const on: number[] = []; for (let i = 0; i < q.data.length; i += 5) if (q.data[i + 3] < 0) on.push(i); assert.equal(q.pool.length, on.length * 6, q.id);
-    on.forEach((i, k) => { const [x, y, z, I, sx, sz] = q.pool.subarray(k * 6, k * 6 + 6); assert.ok(x === q.data[i] && z === q.data[i + 2] && I === -q.data[i + 3]); assert.ok(Math.abs(q.data[i + 1] - y - 6.5) < .01); assert.ok(Math.abs(sx) < .5 && Math.abs(sz) < .5, `${q.id} 坡度 ${sx} ${sz}`); }); }
+test('画出来的灯头折算成照亮周围的灯；被楼挡住的方向记下距离', () => {
+  const m = new Mesh(0, 0); m.frame(0, 0, 0); m.mat('plain', 'concrete', [.5, .5, .5]); m.box(0, 0, 0, 1, 1, 1); m.mat('lamp', 'concrete', [1, 1, 1], { lit: 1 }); m.box(0, 6, 0, .3, 6.2, .2, { bottom: true }); m.box(40, 6, 0, .3, 6.2, .2, { bottom: true }); m.mat('plain', 'concrete', [.5, .5, .5]);
+  m.mat('glow', 'concrete', [1, .1, .1], { lit: 1, green: 1 }); m.box(0, 20, 0, .3, 20.5, .3); m.done(); assert.equal(m.lamps.length, 14, '两盏灯，航空障碍灯不算'); assert.ok(Math.abs(m.lamps[7] - 40) < .01 && Math.abs(m.lamps[1] - 6.1) < .01);
+  const b = { x: 12, z: 0, ux: 1, uz: 0, a: 4, b: 10, h: 12, keep: 1, lit: 0 } as Bld, q = lightSet(m.lamps, [b], () => 0, 0, 0, 0, [], () => true, () => 0)!, at = (i: number, k: number) => (q.o[i * 8 + (k >> 2)] >>> (k & 3) * 8 & 255) / 4;
+  assert.equal(at(0, 0), 8); assert.ok(at(0, 16) > 60); assert.equal(at(1, 16), 24); assert.ok(at(1, 0) > 60); // 往东 8 米是墙，往西没有；另一盏相反
+  assert.equal(lightSet(m.lamps, [{ ...b, h: 3 }], () => 0, 0, 0, 0, [], () => true, () => 0)!.o[0] & 255, 252, '比灯矮的楼不挡光');
 });
