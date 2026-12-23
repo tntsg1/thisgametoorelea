@@ -2,11 +2,11 @@
 // 建筑记录是唯一的数据源：地块贴图、远景体块、近景模型都从它来，所以位置、朝向、轮廓在任何距离都一致。
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { areaOf, bbox, centroid, distLine, hitBox, inset, inside, obb, rectIn, split, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
-import { CENTER, LINES, REGION, RINGS, RoadCls, Z, beltAt, placeAt, wildness, zoneAt, type Line } from './plan.ts';
+import { CENTER, LINES, REGION, RINGS, RoadCls, Z, beltAt, placeAt, sdRing4, wildness, zoneAt, type Line } from './plan.ts';
 import { creekD, craterR, flood, lakeD, riverD } from './terrain.ts';
 import { STY, type Layer, type StyName } from './styles.ts';
 import { form } from './mega.ts';
-import { C, PAL, mx } from './pal.ts';
+import { C as MC, PAL, mx as blend } from './pal.ts';
 
 export type RGB = [number, number, number];
 /** 建筑体型 */
@@ -15,7 +15,7 @@ export interface Bld {
   x: number; z: number; /** a 轴方向 */ ux: number; uz: number; /** 半长、半宽 */ a: number; b: number; h: number;
   m: M; sty: StyName; mat: Layer; tint: RGB; roof: Layer; rtint: RGB; seed: number;
   /** 顶部坍塌：残留高度比例的下限，1 = 完整 */ keep: number; /** 倾斜角（弧度）与方向 */ lean: number; dir: number; /** 整体倒伏 */ fallen?: boolean;
-  wear: number; green: number; soot: number; lit: number; /** 菌毯覆盖 */ hive: number; y?: number; from?: number; to?: number; /** 附加标记，供细节阶段使用 */ tag?: string;
+  wear: number; green: number; soot: number; lit: number; /** 菌毯覆盖 */ hive: number; y?: number; from?: number; to?: number; /** 战前废楼：供电只点亮磁轨带，窗户不亮（琥珀窗灯只属于幸存者） */ pre?: boolean; /** 附加标记，供细节阶段使用 */ tag?: string;
 }
 export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number }
 export interface Block { /** 路缘线 */ curb: P[]; /** 建筑退线 */ lot: P[]; c: P; b: Box; z: Z; seed: number; wild: number; belt: number; use: Use }
@@ -91,7 +91,7 @@ export function heightAt(x: number, z: number, belt: number, r: () => number): n
   if (belt <= 2) { const b = mix(980, 720, smooth(2200, 6400, d)); return sup ? b * (1.28 + .42 * u) + 120 * k : b * (.72 + .36 * u) + 190 * n + 70 * m; }
   if (belt === 3) { const b = mix(800, 640, smooth(5800, 10800, d)); return sup ? b * (1.3 + .36 * u) : b * (.84 + .26 * u) + 130 * n + 50 * m; }
   if (belt === 4) return sup && k > .2 ? 780 + 260 * u : 575 + 120 * u * u + 110 * Math.max(0, n) + (1 - smooth(9500, 13500, d)) * 60 + 40 * m;
-  if (belt === 5) return sup ? 330 + 300 * u : clamp(150 + 210 * n + 130 * m + 160 * u * u, 42, 560);
+  if (belt === 5) { const e = 1 - smooth(-200, 2900, sdRing4(x, z) + 900 * n); return sup ? 330 + 300 * u + 120 * e : clamp(135 + 200 * n + 130 * m + 160 * u * u + 290 * e * (.55 + .6 * u), 42, 600); } // 四环外先是几百米的缓坡，再落到普通城区
   const o = clamp(1 - (d - 14300) / 5200); return 34 + 62 * u + 150 * o * clamp(.35 + n + m * .5) + (t > .93 ? 190 * o : 0);
 }
 /** 菌毯覆盖程度：以市中心为根，沿西北、东北、南三个方向伸出，不越过二环太多（633、635） */
@@ -108,7 +108,7 @@ export function add(c: Ctx, f: { x: number; z: number; ux: number; uz: number; a
   if (t < R * .07 && h > 36 && h < 150 && slim > 2.2) fallen = true; else if (t < R * .16) keep = .05 + r() * .13; else if (t < R * .4) keep = .24 + r() * .5; else if (t < R * .86) keep = .78 + r() * .19;
   if (!fallen && r() < R * (bl.wild > .7 ? .3 : .11) && slim > 1.6) lean = (.02 + r() * r() * .13) * Math.min(1, 9 / slim);
   if (c.kept) { keep = 1; lean = 0; fallen = false; } else if (r() < .025) keep = Math.min(keep, .9);
-  const b: Bld = { ...f, h, m, sty, mat: 'concrete_worn', tint: jit(r, pick(r, PAL.off)), roof: 'concrete_worn', rtint: jit(r, pick(r, PAL.roof), .1), seed: Math.floor(r() * 65535), keep, lean, dir, fallen, wear: clamp(.45 + R * .4 + (r() - .5) * .3), green: clamp(bl.wild * 1.05 - .12 + (r() - .5) * .3), soot: r() < .1 * R + .03 ? .4 + r() * .6 : r() * .12, lit: c.lit ?? 0, hive: c.hive * (.55 + r() * .6), ...o };
+  const b: Bld = { ...f, h, m, sty, mat: 'concrete_worn', tint: jit(r, pick(r, PAL.off)), roof: 'concrete_worn', rtint: jit(r, pick(r, PAL.roof), .1), seed: Math.floor(r() * 65535), keep, lean, dir, fallen, wear: clamp(.45 + R * .4 + (r() - .5) * .3), green: clamp(bl.wild * .8 - .1 + (r() - .5) * .34, 0, .68), soot: r() < .1 * R + .03 ? .4 + r() * .6 : r() * .12, lit: c.lit ?? 0, hive: c.hive * (.55 + r() * .6), ...o };
   c.out.push(b); return b;
 }
 export function lots(poly: P[], T: number, gap: number, r: () => number): P[][] { return subdivide({ p: poly, e: poly.map(() => 0) }, () => T, () => gap / 2, r, []).map(q => inset(q)?.p).filter((q): q is P[] => !!q && areaOf(q) > T * .22); }
@@ -117,9 +117,9 @@ const FACADE: { s: StyName; m: Layer; p: RGB[]; w: number }[] = [{ s: 'mega', m:
 const OFFICE: typeof FACADE = [{ s: 'office', m: 'concrete_worn', p: PAL.off, w: 3 }, { s: 'ribbon', m: 'concrete', p: PAL.off, w: 2.4 }, { s: 'grid', m: 'concrete', p: PAL.off, w: 2 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 1.6 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1 }, { s: 'grid', m: 'concrete_panel', p: PAL.dark, w: .8 }];
 const RES: typeof FACADE = [{ s: 'flat', m: 'plaster', p: PAL.res, w: 3 }, { s: 'flatBay', m: 'plaster', p: PAL.res, w: 2 }, { s: 'flat', m: 'concrete_worn', p: PAL.res, w: 2 }, { s: 'flatOld', m: 'brick', p: PAL.brick, w: .5 }];
 /** 战前设备还通着电的比例：越靠市中心的核心区留存越多（推测；磁轨层与应急电源见 85、264） */
-const power = (r: () => number, belt: number) => r() < (belt <= 2 ? .5 : belt <= 4 ? .4 : .2) ? .35 + r() * .65 : 0;
+const power = (r: () => number, belt: number) => r() < (belt <= 2 ? .16 : belt <= 4 ? .1 : .05) ? .3 + r() * .7 : 0;
 const wpick = (r: () => number, a: typeof FACADE) => { let s = 0; for (const q of a) s += q.w; let t = r() * s; for (const q of a) if ((t -= q.w) <= 0) return q; return a[0]; };
-const look = (r: () => number, a: typeof FACADE) => { const f = wpick(r, a); return { sty: f.s, mat: f.m, tint: jit(r, pick(r, f.p)) }; }, megaLook = (r: () => number, belt: number) => ({ ...look(r, FACADE), lit: power(r, belt) });
+const look = (r: () => number, a: typeof FACADE) => { const f = wpick(r, a); return { sty: f.s, mat: f.m, tint: jit(r, pick(r, f.p)) }; }, megaLook = (r: () => number, belt: number) => ({ ...look(r, FACADE), lit: power(r, belt), pre: true });
 
 function megaBlock(c: Ctx) { // 裙房铺满街坊，塔楼立在上面，密排如骨牌
   const { r, bl } = c, A = areaOf(bl.lot), ph = 5.6 * (4 + Math.floor(r() * 7)); if (bl.z !== Z.Blast) for (const q of lots(bl.lot, 26000, 9, r)) { const f = fit(q, 140, 110, .97); if (f && f.b > 14) add(c, f, ph * (.6 + r() * .6), M.Podium, 'podium', { ...look(r, OFFICE.slice(0, 1)), sty: 'podium', keep: r() < c.ruin * .3 ? .5 : 1, lean: 0, fallen: false }); }
@@ -132,7 +132,7 @@ function megaBlock(c: Ctx) { // 裙房铺满街坊，塔楼立在上面，密排
 export function urbanBlock(c: Ctx) {
   const { r, bl } = c, T = 5200 + r() * 6200; for (const q of lots(bl.lot, T, 9 + r() * 9, r)) {
     const f = fit(q, 42, 30, .9); if (!f || f.b < 8) continue; const h0 = heightAt(f.x, f.z, bl.belt, r), t = r(), a = areaOf(q);
-    if (t < .62) { const lk = look(r, r() < .34 ? RES : OFFICE); const p = h0 > 90 && f.b > 15; if (p) add(c, f, 3.8 * (2 + Math.floor(r() * 4)) + 2, M.Podium, 'shop', { tint: lk.tint, mat: lk.mat, keep: 1, lean: 0, fallen: false }); const g = p ? { ...f, a: Math.min(f.a * .74, 32), b: Math.min(f.b * .78, 24) } : f; add(c, g, h0, h0 > 90 ? M.Tower : M.Box, lk.sty, h0 > 150 ? { ...lk, lit: c.lit ?? power(r, bl.belt) } : lk); }
+    if (t < .62) { const lk = look(r, r() < .34 ? RES : OFFICE); const p = h0 > 90 && f.b > 15; if (p) add(c, f, 3.8 * (2 + Math.floor(r() * 4)) + 2, M.Podium, 'shop', { tint: lk.tint, mat: lk.mat, keep: 1, lean: 0, fallen: false }); const g = p ? { ...f, a: Math.min(f.a * .74, 32), b: Math.min(f.b * .78, 24) } : f; add(c, g, h0, h0 > 90 ? M.Tower : M.Box, lk.sty, h0 > 150 ? { ...lk, lit: c.lit ?? power(r, bl.belt), pre: !c.kept } : lk); }
     else if (t < .9) { const lk = look(r, r() < .5 ? RES : OFFICE); add(c, f, 12 + r() * Math.min(60, h0 * .5), r() < .3 && a > 2500 ? M.Ell : M.Box, r() < .4 ? 'shop' : lk.sty, lk); }
   }
 }
@@ -151,12 +151,12 @@ function oldBlock(c: Ctx) { const { r, bl } = c; if (r() < .62) return estateBlo
 export function industryBlock(c: Ctx) {
   const { r, bl } = c; for (const q of lots(bl.lot, 7000 + r() * 16000, 13, r)) { const f = fit(q, 105, 44, .92); if (!f || f.b < 8) continue; const t = r();
     if (t < .66) { const b = add(c, f, 9 + r() * 13, M.Shed, 'shed', { mat: 'corrugated', tint: jit(r, pick(r, PAL.shed), .1), roof: 'corrugated', rtint: jit(r, pick(r, PAL.shed), .12), lean: 0, fallen: false }); if (b && r() < .45) { const s = r() < .5 ? 1 : -1; c.out.push({ ...b, x: b.x + b.ux * (b.a - 6) * s, z: b.z + b.uz * (b.a - 6) * s, a: 2.6 + r() * 1.6, b: 2.6, h: 46 + r() * 90, m: M.Chimney, sty: 'plain', mat: r() < .5 ? 'concrete_worn' : 'brick', tint: jit(r, r() < .5 ? PAL.off[1] : PAL.brick[1]), keep: r() < .3 ? .5 : 1, seed: b.seed + 1 }); } }
-    else if (t < .8) { const n = 2 + Math.floor(r() * 4); for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) * f.b * 1.25; if (Math.abs(u) + f.b * .5 < f.a) add(c, { ...f, x: f.x + f.ux * u, z: f.z + f.uz * u, a: f.b * .52, b: f.b * .52 }, 9 + r() * 12, M.Tank, 'plain', { mat: 'rust', tint: jit(r, mx(C.alloy, C.concrete, .5), .1), fallen: false, lean: 0, keep: 1 }); } }
+    else if (t < .8) { const n = 2 + Math.floor(r() * 4); for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) * f.b * 1.25; if (Math.abs(u) + f.b * .5 < f.a) add(c, { ...f, x: f.x + f.ux * u, z: f.z + f.uz * u, a: f.b * .52, b: f.b * .52 }, 9 + r() * 12, M.Tank, 'plain', { mat: 'rust', tint: jit(r, blend(MC.alloy, MC.concrete, .5), .1), fallen: false, lean: 0, keep: 1 }); } }
     else add(c, f, 40 + r() * 190, M.Tower, 'plant', { mat: 'concrete_worn', tint: jit(r, pick(r, PAL.off)) });
   }
 }
-function villageBlock(c: Ctx, dens = .5) { const { r, bl } = c; for (const q of lots(bl.lot, 850, 6, r)) { if (r() > dens) continue; const f = fit(q, 7.5, 5.2, .7); if (f && f.b > 3) add(c, f, 3 * (1 + Math.floor(r() * 3)), M.House, 'flatOld', { mat: r() < .5 ? 'brick' : 'plaster', tint: jit(r, pick(r, r() < .4 ? PAL.brick : PAL.old), .1), roof: 'roof_tile', rtint: jit(r, mx(C.rust, C.graphite, .6), .15), lean: 0, fallen: false }); } }
-function unfinishedBlock(c: Ctx) { const before = c.out.length; estateBlock(c, true); for (const b of c.out.slice(before)) if (b.m === M.Slab && c.r() < .8) { const n = Math.max(3, Math.round(b.h / 3.2 * (.25 + c.r() * .75))); Object.assign(b, { m: M.Frame, sty: 'frame', h: n * 3.2, mat: 'concrete_worn', tint: jit(c.r, C.concrete), green: b.green * .8, keep: Math.max(b.keep, .7), fallen: false }); } }
+function villageBlock(c: Ctx, dens = .5) { const { r, bl } = c; for (const q of lots(bl.lot, 850, 6, r)) { if (r() > dens) continue; const f = fit(q, 7.5, 5.2, .7); if (f && f.b > 3) add(c, f, 3 * (1 + Math.floor(r() * 3)), M.House, 'flatOld', { mat: r() < .5 ? 'brick' : 'plaster', tint: jit(r, pick(r, r() < .4 ? PAL.brick : PAL.old), .1), roof: 'roof_tile', rtint: jit(r, blend(MC.rust, MC.graphite, .6), .15), lean: 0, fallen: false }); } }
+function unfinishedBlock(c: Ctx) { const before = c.out.length; estateBlock(c, true); for (const b of c.out.slice(before)) if (b.m === M.Slab && c.r() < .8) { const n = Math.max(3, Math.round(b.h / 3.2 * (.25 + c.r() * .75))); Object.assign(b, { m: M.Frame, sty: 'frame', h: n * 3.2, mat: 'concrete_worn', tint: jit(c.r, MC.concrete), green: b.green * .8, keep: Math.max(b.keep, .7), fallen: false }); } }
 
 /** 某个大街区内的全部建筑（懒生成并缓存） */
 export function buildings(c: Cell): Bld[] {
@@ -173,7 +173,7 @@ export function buildings(c: Cell): Bld[] {
   }
   return c.blds = out;
 }
-function rubble(c: Ctx) { const { r, bl } = c; for (const q of lots(bl.lot, 6000, 6, r)) { const f = fit(q, 45, 32, .95); if (f && f.b > 6) add(c, f, 6 + r() * 16, M.Rubble, 'plain', { mat: 'rubble', tint: jit(r, mx(C.concrete, C.canvas, .3, .85)), roof: 'rubble', lean: 0, fallen: false, keep: 1 }); } }
+function rubble(c: Ctx) { const { r, bl } = c; for (const q of lots(bl.lot, 6000, 6, r)) { const f = fit(q, 45, 32, .95); if (f && f.b > 6) add(c, f, 6 + r() * 16, M.Rubble, 'plain', { mat: 'rubble', tint: jit(r, blend(MC.concrete, MC.canvas, .3, .85)), roof: 'rubble', lean: 0, fallen: false, keep: 1 }); } }
 /** 从楼心朝 (dx, dz) 方向，在离楼脚 y 米处穿出墙面的距离 */
 function exit(b: Bld, y: number, dx: number, dz: number): number {
   const ds = dx * b.ux + dz * b.uz, dt = -dx * b.uz + dz * b.ux; let far = 0; for (const g of form(b).segs) { if (y < g.y0 || y >= g.y1) continue; const k = (y - g.y0) / (g.y1 - g.y0), [s, t, a, c] = g.p.map((v, i) => v + (g.q[i] - v) * k), u0 = (s - a) / (ds || 1e-9), u1 = (s + a) / (ds || 1e-9), v0 = (t - c) / (dt || 1e-9), v1 = (t + c) / (dt || 1e-9), n = Math.max(Math.min(u0, u1), Math.min(v0, v1)), f = Math.min(Math.max(u0, u1), Math.max(v0, v1)); if (f > Math.max(n, 0) && f > far) far = f; }

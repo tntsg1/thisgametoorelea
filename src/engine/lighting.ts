@@ -84,7 +84,7 @@ function inject(this: THREE.Material, s: THREE.WebGLProgramParametersWithUniform
 const hooks = new WeakMap<THREE.Material, { user?: Function; fn: Function; key: string }>();
 Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
   configurable: true, get(this: THREE.Material) {
-    const m = this as any; if (m.isShaderMaterial || m.isRawShaderMaterial || m.isShadowMaterial) return hooks.get(this)?.user ?? noop; const h = hooks.get(this), key = `${m.userData?.night ? 1 : 0}${m.userData?.noCut ? 1 : 0}${m.userData?.cutFill ? 1 : 0}${m.userData?.cutOn ? 1 : 0}${m.fog === false ? 1 : 0}${m.blending === THREE.AdditiveBlending ? 1 : 0}${m.alphaTest > 0 || m.alphaHash || m.allowOverride === false ? 1 : 0}`; if (h && h.key === key) return h.fn;
+    const m = this as any; if (/* 图鉴展台用自己的摄影棚灯光 */ m.userData?.studio) return hooks.get(this)?.user ?? noop; if (m.isShaderMaterial || m.isRawShaderMaterial || m.isShadowMaterial) return hooks.get(this)?.user ?? noop; const h = hooks.get(this), key = `${m.userData?.night ? 1 : 0}${m.userData?.noCut ? 1 : 0}${m.userData?.cutFill ? 1 : 0}${m.userData?.cutOn ? 1 : 0}${m.fog === false ? 1 : 0}${m.blending === THREE.AdditiveBlending ? 1 : 0}${m.alphaTest > 0 || m.alphaHash || m.allowOverride === false ? 1 : 0}`; if (h && h.key === key) return h.fn;
     const user = h?.user, fn = function (this: THREE.Material, s: any, r: any) { inject.call(m, s); user?.call(m, s, r); }; fn.toString = () => 'earth' + key + (user ? user.toString() : ''); hooks.set(this, { user, fn, key }); return fn;
   }, set(this: THREE.Material, user: Function) { hooks.set(this, { user, fn: noop, key: '-' }); },
 });

@@ -16,6 +16,6 @@ export const PAL = {
   dark: [mx(graphite, alloy, .3), mx(graphite, alloy, .45), mx(graphite, concrete, .3), mx(graphite, vaultBlue, .12)],
   glass: [mx(alloy, graphite, .35), mx(alloy, graphite, .5), mx(alloy, vaultBlue, .18, .85), mx(alloy, ceramic, .2, .9)],
   roof: [mx(concrete, graphite, .35), mx(concrete, graphite, .2), mx(alloy, graphite, .4), mx(concrete, alloy, .5, .92), mx(graphite, concrete, .4)],
-  brick: [mx(rust, concrete, .4), mx(rust, concrete, .25), mx(rust, canvas, .3)],
+  brick: [mx(rust, concrete, .5), mx(rust, graphite, .28), mx(rust, canvas, .5)],
   shed: [mx(alloy, graphite, .25), mx(alloy, graphite, .4), mx(concrete, alloy, .4, .9), mx(alloy, rust, .25), mx(alloy, vaultBlue, .15, .85)],
 };

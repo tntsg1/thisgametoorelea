@@ -74,6 +74,8 @@ export interface Settings {
   /** 照片档：画质全开，适合停下来看 */ photo: boolean; quality: Quality;
 }
 
+export interface Stage { render(r: THREE.WebGLRenderer, dt: number, w: number, h: number): void }
+
 export interface Picked { id?: string; siteKey?: string; local?: V3; world: V3; object?: THREE.Object3D }
 
 export type Events = {
@@ -111,6 +113,7 @@ export interface World {
   /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影、天光、空气透视和剖面挖空，不要再加自己的灯。 */
   tex(name: string): TexSet;
   setCut(c: Cut | undefined): void;
+  /** 图鉴展台：设置后停止画地图，每帧改为调用 render，直接画到画布；传 undefined 回到地图 */ setStage(s: Stage | undefined): void;
   setChapter(ch: number): void;
   /** 飞过去；distance 不给时按目标大小自动取。飞行可被用户随时打断。 */
   flyTo(t: { siteKey: string; x: number; z: number; y?: number; distance?: number; heading?: number; tilt?: number; /** 飞行秒数，不给时按路程自动取 */ seconds?: number } | { lon: number; lat: number; distance: number; heading?: number; tilt?: number; /** 飞行秒数，不给时按路程自动取 */ seconds?: number }): Promise<void>;

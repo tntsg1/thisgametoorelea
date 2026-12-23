@@ -50,12 +50,11 @@ export function ground(x: number, z: number, g: Ground): void {
     h += noise2(x / 210, z / 210, 41) * 5 * smooth(.35, .9, t) * (1 - smooth(1.7, 2.6, t)); const m = Math.max(0, noise2(x / 95, z / 95, 42) + .15) * 15 * smooth(.86, 1.05, t) * (1 - smooth(1.5, 2.3, t)); h += m;
     if (t < 1.04) { g.surf = S.Sand; g.surfW = 1; g.veg = 0; } else { g.surf = S.Rubble; g.surfW = 1; }
   } else {
-    const zn = zoneCell(x, z);
-    g.veg = .5 + .5 * treeD(x, z); // 野地不指定材质，跟着底图走，边界才不会成块
-    if (zn === Z.Field) { if (farmed(x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else g.veg *= .72; } else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ }
-    else if (zn === Z.Village) g.veg *= .6;
-    else if (zn === Z.Place) { if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { g.surf = S.Grass; g.surfW = .8; g.veg = 0; } else { g.surf = S.Dirt; g.surfW = .7; g.veg = 0; } }
-    else { const w = wildness(x, z); if (w > .55) g.veg = 1; else { g.surf = S.Rubble; g.surfW = .85; g.veg = 0; } }
+    // 查分区时把坐标扰动一下，分区边界就不是 220 米的方块。城区不指定材质：街道和地块由图层来画，漏出来的缝跟着底图走
+    const zn = zoneCell(x + wn(x, z, 300, 45) * 170, z + wn(x, z, 300, 46) * 170); g.veg = .5 + .5 * treeD(x, z);
+    if (farmed(x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else if (zn === Z.Field) g.veg *= .72; else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ } else if (zn === Z.Village) g.veg *= .6;
+    else if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { g.surf = S.Grass; g.surfW = .8; g.veg = 0; } else if (zn === Z.Place) g.veg = .12;
+    else g.veg = Math.min(1, .1 + Math.max(0, wildness(x, z) - .3) * 1.3 + .5 * smooth(-900, 900, flatD(x, z)));
     const f = flood(x, z); if (f > 0) { h -= f * 1.7; if (f > .25) g.water = base - .75; }
   }
   const lk = lakeD(x, z);
@@ -83,7 +82,7 @@ export const patches: TerrainPatch[] = [
   // 城外的河：在真实山地里切出河谷，谷坡随噪声陡缓不一
   { id: 'scenes:river', siteKey: SITE, bounds: [-31000, 18000, 33000, 39000], order: 5, apply(x, z, _ch, g) {
     const w = regionW(x, z); if (w >= 1) return; const c = river.near(x, z); if (!c) return; const hw = RHW(x, z), d = c.d - hw + wn(x, z, 340, 26) * Math.min(22, hw * .3), lv = LEVEL + c.v; if (d > 700) return;
-    if (d < 0) { g.h = lv - .5 - Math.min(5, -d / 9); g.surf = d > -6 ? S.Gravel : S.Mud; g.surfW = 1; g.veg = 0; } else { const top = lv + .4 + d * (.3 + .22 * wn(x, z, 900, 27)) + d * d * .0006; if (g.h > top) g.h = mix(top, g.h, smooth(260, 700, d)); else if (d < 40) g.h = Math.max(g.h, lv + .3); if (d < 12) { g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } }
+    if (d < 0) { g.h = lv - .5 - Math.min(5, -d / 9); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else { const top = lv + .4 + d * (.3 + .22 * wn(x, z, 900, 27)) + d * d * .0006; if (g.h > top) g.h = mix(top, g.h, smooth(260, 700, d)); else if (d < 40) g.h = Math.max(g.h, lv + .3); if (d < 7) { g.surf = S.Gravel; g.surfW = .6; g.veg *= .3; } }
     g.water = d < 6 ? lv : g.water;
   } },
   // 母巢的“井”：第 635 章孢子从这里喷出；第 639 章大嘴缩回地下，留下深坑
