@@ -4,7 +4,7 @@ import type { RGB } from '../../city.ts';
 import type { Mesh } from '../../mesh.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
-import { Pen, Site, T, jig, rod, type Era } from '../../north/kit.ts';
+import { Occ, Pen, Site, T, bushes, jig, rod, ruin, trees, type Era } from '../../north/kit.ts';
 import { shrub } from '../../roads.ts';
 import type { Layer } from '../../styles.ts';
 export { MC, Pen, Site, T, jig, mix, mx, noise2, rng, type Era, type Mesh, type P, type RGB };
@@ -97,4 +97,33 @@ export function roofBits(p: Pen, L: number, D: number, seed: number, wild = .5) 
 export function shelf(m: Mesh, lod: number, s: number, y: number, t: number, L: number, full: number, seed: number, back = 1) {
   const r = rng(seed * 31 + 7); m.mat('metal', 'rust', mx(MC.alloy, MC.ceramic, .3), { seed, wear: .4 }); if (lod < 3) { m.box(s, y, t, L / 2, y + 2.1, .22); return; } for (let i = 0; i <= Math.round(L / 1.2); i++) m.box(s - L / 2 + i * 1.2, y, t, .025, y + 2.15, .2); for (let k = 0; k < 6; k++) m.box(s, y + .1 + k * .38, t, L / 2, y + .13 + k * .38, .2, { bottom: true }); const C = [T.red, T.blue, T.khaki, T.white, T.olive, T.plank, MC.graphite];
   for (let k = 0; k < 5; k++) for (let u = -L / 2 + .05; u < L / 2 - .1;) { const w = .16 + r() * .34; if (r() < full) { m.mat('plain', 'plaster', jig(C[r() * 7 | 0], .55 + r() * .4), { seed: r() * 99 | 0, wear: .7 }); m.box(s + u + w / 2, y + .13 + k * .38, t + back * .02, w / 2 - .01, y + .33 + k * .38 + r() * .1, .13); } u += w; }
+}
+
+/** 屋面防水层：一条条旧油毡、补过的块、积水和苔，边缘不规则。不画的话大屋面是一整张白纸。(s0,t0)-(s1,t1) 是屋面，skip 是天井和小屋 */
+export function roofSkin(p: Pen, s0: number, t0: number, s1: number, t1: number, seed: number, skip: (s: number, t: number, r: number) => boolean = () => false) {
+  if (p.lod < 1) return; const m = p.f(), r = rng(seed * 191 + 7), W = s1 - s0, D = t1 - t0, C: RGB[] = [mx(MC.concrete, MC.graphite, .55, .8), mx(MC.asphalt, MC.concrete, .35), mx(MC.concrete, MC.rust, .22, .72), mx(MC.concrete, MC.soil, .5, .8), mx(MC.asphalt, MC.graphite, .2)];
+  const cap = (s: number, t: number, a: number, b: number, c: RGB, y: number, round: boolean, sd: number, g: number) => { if (s - a < s0 || s + a > s1 || t - b < t0 || t + b > t1 || skip(s, t, Math.max(a, b))) return; m.mat('plain', 'concrete_worn', c, { seed: sd, wear: 1, green: g }); if (!round) { m.poly([[s - a, y, t - b], [s - a, y, t + b], [s + a, y, t + b], [s + a, y, t - b]], [0, 1, 0]); return; } const n = p.lod > 1 ? 13 : 8, q = Array.from({ length: n }, (_, i) => { const w = -i / n * 6.28318, k = 1 + .34 * noise2(Math.cos(w) * 1.7 + sd, Math.sin(w) * 1.7, 97); return [s + Math.cos(w) * a * k * .85, y, t + Math.sin(w) * b * k * .85]; }); m.poly(q, [0, 1, 0]); };
+  // 油毡：一米宽一条，成片铺，颜色一批一批不同
+  const w = p.lod > 1 ? 2.4 : 6; for (let s = s0 + w; s < s1 - w; s += w * 2) for (let t = t0; t < t1;) { const l = 3 + r() * 9; if (noise2(s / 17 + seed, t / 13, 98) > -.12) cap(s, t + l, w * .97, l * .98, jig(C[Math.floor((noise2(s / 26, t / 21 + seed, 99) + 1) * 2.4) % 5], .86 + r() * .26), .02, false, seed + (s | 0), .25); t += l * 2; }
+  // 积水、苔、灰
+  const n = W * D / (p.lod > 1 ? 70 : 240); for (let i = 0; i < n; i++) { const a = 1 + r() * r() * 6, k = r(); cap(s0 + r() * W, t0 + r() * D, a, a * (.4 + r() * .7), k < .3 ? mx(MC.graphite, MC.olive, .3, .62) : k < .66 ? mx(MC.olive, MC.soil, .35, .62) : mx(MC.concrete, MC.soil, .55, .66), .034 + (i % 7) * .003, true, i + seed, .7); }
+}
+
+/** 折线到点的距离 */
+export const toLine = (l: P[], s: number, t: number) => { let d = 1e9; for (let i = 0; i < l.length - 1; i++) { const a = l[i], x = l[i + 1][0] - a[0], z = l[i + 1][1] - a[1], k = Math.max(0, Math.min(1, ((s - a[0]) * x + (t - a[1]) * z) / (x * x + z * z || 1))); d = Math.min(d, Math.hypot(s - a[0] - x * k, t - a[1] - z * k)); } return d; };
+/** 折线往一侧平移 d 米 */
+export const offset = (l: P[], d: number): P[] => l.map((v, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [v[0] - (b[1] - a[1]) / L * d, v[1] + (b[0] - a[0]) / L * d]; });
+/** 场地里把穿过去的街重新描一遍：路面、两边的人行道。街道本身由引擎画，院地的色块会盖住它的远景 */
+export function lane(S: Site, l: P[], hw: number, walk = 3.6) { const q = (d: number, e: number): P[] => [...offset(l, d), ...offset(l, e).reverse()]; if (walk > 0) S.area(q(-hw - walk, hw + walk), mx(MC.concrete, MC.graphite, .2, .84), .95); S.area(q(-hw, hw), mx(MC.asphalt, MC.concrete, .22), .97); }
+/** 荒了两百年的院地：土里露着旧铺装、碎砖、墙基，草从缝里长到成片，灌木和自己长出来的树。clear 小于 0 的地方不放 */
+export function overgrown(S: Site, occ: Occ, a: number, b: number, seed: number, green: number, clear: (s: number, t: number) => number = () => 99) {
+  const r = rng(seed * 811 + 5), A = a * b * 4, C: RGB[] = [mx(T.grass, T.dirt, .25), T.grass, mx(MC.straw, MC.soil, .4, .8), mx(T.dirt, MC.graphite, .2), mx(MC.rust, MC.concrete, .6, .7), mx(MC.concrete, MC.soil, .3, .85)];
+  for (let i = 0; i < A / 190; i++) { const s = (r() * 2 - 1) * a, t = (r() * 2 - 1) * b, R = 3 + r() * r() * 13, k = r(); if (clear(s, t) < R * .3) continue; S.spot(s, t, R, k < green ? C[r() * 3 | 0] : C[3 + (r() * 3 | 0)], .3 + r() * .35, .55, i + seed, .45 + r() * .55); }
+  for (let i = 0; i < A / 900; i++) { const s = (r() * 2 - 1) * a * .95, t = (r() * 2 - 1) * b * .95, u = 2.5 + r() * 6, v = 2 + r() * 4, w = r() < .7 ? 0 : r() * 1.5, c = Math.cos(w), d = Math.sin(w); if (clear(s, t) < 5) continue; S.area(([[-u, -v], [u, -v], [u, v], [-u, v]] as P[]).map(([x, z]) => [s + x * c - z * d, t + x * d + z * c]), jig(r() < .5 ? mx(T.conc, MC.soil, .3) : mx(MC.asphalt, MC.concrete, .4), .6 + r() * .22), .5); }
+  for (let i = 0; i < A / 260 * (.4 + green); i++) { const s = (r() * 2 - 1) * a, t = (r() * 2 - 1) * b, R = .8 + r() * r() * 3.4; if (clear(s, t) < R * .6 || !occ.free(s, t, R * .5)) continue; bushes(S, s, t, R, 7 + R * 7 | 0, i + seed, .6, .7 + r() * .6); }
+  const tr: [number, number, number][] = []; for (let i = 0; i < A / 620 * green; i++) { const s = (r() * 2 - 1) * a, t = (r() * 2 - 1) * b; if (clear(s, t) < 2.4 || !occ.free(s, t, 2.4)) continue; occ.add(s, t, 1.6); tr.push([s, t, 5 + r() * r() * 10]); } trees(S, tr, seed);
+}
+/** 沿街两边一栋挨一栋地排旧楼：开间、层数、进退、隔断都不同；off 返回 true 的地方空着 */
+export function rowsAlong(S: Site, occ: Occ, l: P[], hw: number, seed: number, o: { sides?: number[]; fl?: [number, number]; kinds?: ('shop' | 'flat' | 'office' | 'house')[]; skip?: (s: number, t: number) => boolean; look?: (s: number, t: number, i: number) => Partial<import('../../city.ts').Bld>; gap?: number } = {}) {
+  const r = rng(seed * 677 + 3), [f0, f1] = o.fl ?? [2, 5], kinds = o.kinds ?? ['shop', 'shop', 'flat']; let n = 0; for (const e of o.sides ?? [-1, 1]) for (let i = 0; i < l.length - 1; i++) { const p = l[i], q = l[i + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L, w = Math.atan2(uz, ux); for (let u = 2 + r() * 3; u < L - 5;) { const a = 5 + r() * 7, b = 5.6 + r() * 4, d = e * (hw + 4.2 + b + r() * 1.4), s = p[0] + ux * (u + a) - uz * d, t = p[1] + uz * (u + a) + ux * d; u += a * 2 + (r() < (o.gap ?? .2) ? 3 + r() * 7 : .15); if (u > L + 3 || o.skip?.(s, t) || toLine(l, s, t) < hw + b * .9 + 2) continue; let ok = true; for (const v of [-a * .7, 0, a * .7]) if (!occ.free(s + ux * v, t + uz * v, b * .8)) ok = false; if (!ok) continue; const add: P[] = []; for (let v = -a + b * .6; v <= a - b * .5 + .1; v += b) add.push([s + ux * v, t + uz * v]); ruin(S, s, t, a, b, f0 + Math.floor(r() * (f1 - f0 + 1)), kinds[r() * kinds.length | 0], seed * 31 + n++, w + (e > 0 ? Math.PI : 0), { green: .25 + r() * .45, ...o.look?.(s, t, n) }); for (const v of add) occ.add(v[0], v[1], b * .98); } }
 }

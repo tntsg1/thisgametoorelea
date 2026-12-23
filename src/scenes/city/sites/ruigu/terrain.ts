@@ -3,7 +3,7 @@ import { Surf, type Ground } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { city } from './dem.ts';
-import { LIFT, TURN, creekAt, outAt, riverAt, side, wildAt } from './plan.ts';
+import { LIFT, LOTS, TURN, creekAt, outAt, riverAt, side, wildAt } from './plan.ts';
 
 /** 不含河道的地面 */
 export function base(x: number, z: number): number { return city(x, z) + noise2(x / 74, z / 74, 41) * .35 + noise2(x / 23, z / 23, 42) * .08; }
@@ -18,10 +18,14 @@ export const riverD = (x: number, z: number) => riverAt(x, z)?.d ?? 1e4, creekD 
 export function plain(x: number, z: number): number { const h = level(x, z, base(x, z)), r = riverAt(x, z); return r && r.d < 60 ? Math.max(h, r.lv + 5.2 * (1 - smooth(10, 60, r.d)) + (h - r.lv) * smooth(10, 60, r.d)) : h; }
 /** 城里有砌石护岸的一段（推测）：0 是土岸，1 是石坡 */
 export const wall = (x: number, z: number) => smooth(120, -200, outAt(x, z)) * smooth(-.28, -.1, wn(x, z, 640, 43));
+/** 手工场地里的草木由场地自己摆，地形上不再撒树；边上 25 米过渡 */
+const RIM = LOTS.map(q => ({ ...q, c: Math.cos(q.r), s: Math.sin(q.r), R: Math.hypot(q.a, q.b) + 26 }));
+const inLot = (x: number, z: number): number => { let k = 0; for (const q of RIM) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > q.R || Math.abs(dz) > q.R) continue; k = Math.max(k, 1 - smooth(-3, 25, Math.max(Math.abs(dx * q.c + dz * q.s) - q.a, Math.abs(dz * q.c - dx * q.s) - q.b))); } return k; };
 export function ground(x: number, z: number, g: Ground): void {
   const o = outAt(x, z); let h = level(x, z, base(x, z)); const n = wn(x, z, 260, 44), w = wildAt(x, z); g.water = -Infinity;
   // 城外：林子、荒草、旧田；城里露出来的地都是长了草的院子和空地
   g.veg = o < -40 ? .12 + .3 * w * smooth(-.1, .5, n) : clamp(.25 + .75 * smooth(-.25, .35, wn(x, z, 900, 45) + (z < 0 ? .3 : side(x, z) > 0 ? .1 : -.28)) * smooth(-40, 260, o)); g.surf = o < -40 ? n > .1 ? Surf.Grass : Surf.DryGrass : g.veg > .55 ? Surf.Auto : Surf.Grass; g.surfW = o < -40 ? .8 : g.veg > .55 ? 0 : .5;
+  const l = inLot(x, z); if (l > 0) g.veg = mix(g.veg, .14, l);
   const r = riverAt(x, z), c = creekAt(x, z);
   if (r && r.d < 130) h = shore(h, r.d, r.lv, 9 + 30 * (1 - wall(x, z)), Math.min(4, .5 - r.d / 6), g, wall(x, z));
   if (c && c.d < 40) { const q = shore(h, c.d, c.lv, 5, Math.min(1.1, .3 - c.d / 4), g, .5); h = r && r.d < 6 ? Math.min(h, q) : q; if (r && r.d < 0) { g.water = r.lv; g.surf = Surf.Gravel; g.surfW = .9; } }

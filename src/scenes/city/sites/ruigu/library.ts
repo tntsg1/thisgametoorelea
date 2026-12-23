@@ -11,7 +11,7 @@ import { car, shrub } from '../../roads.ts';
 import { Marks, floodMast, shine } from '../xizhou/lib.ts';
 import { people } from '../xizhou/folk.ts';
 import { M } from '../../city.ts';
-import { MC, Pen, Site, T, W, claw, front, hovel, ivy, jig, mx, noise2, patchWall, rng, roofBits, shelf, trolley, truss, type Era, type P, type RGB } from './lib.ts';
+import { MC, Pen, Site, T, W, claw, front, hovel, ivy, jig, mx, noise2, patchWall, rng, roofBits, roofSkin, shelf, trolley, truss, type Era, type P, type RGB } from './lib.ts';
 import { LIFT, TURN, lotOf } from './plan.ts';
 
 /** 外墙的四边、一翼的进深、走廊宽、各层楼面（离平场地面） */
@@ -80,6 +80,7 @@ function build(ch: number, e: Era) {
   S.area([[S0 + D, T0 + D], [S1 - D, T0 + D], [S1 - D, T1 - D], [S0 + D, T1 - D]], mx(T.dirt, MC.concrete, .25), 1); S.area([[S0 - 5, T1 - 1], [S1 + 5, T1 - 1], [S1 + 6, 109], [S0 - 6, 109]], pave, .92); S.area([[-28, -152], [150, -150], [150, T0 - 1], [-28, T0 - 1]], mx(MC.asphalt, MC.concrete, .3, .95), .92);
   // 主楼
   S.put(CS, T0 + H, 0, 67, 0, p => wing(p, A, 'n', E)); S.put(CS, T1 - H, Math.PI, 67, 0, p => wing(p, A, 's', E)); S.put(S0 + H, CT, -Math.PI / 2, 54, 0, p => wing(p, B, 'w', E)); S.put(S1 - H, CT, Math.PI / 2, 54, 0, p => wing(p, B, 'e', E)); S.put(CS, T1, 0, 20, 0, p => portal(p, E)); S.put(CS, CT, 0, 75, 0, roof); S.put(0, 0, 0, 6, 2, p => liftHall(p, E));
+  for (const [s, t, a, l, k] of [[CS, T0 + H, 0, 130, 11], [CS, T1 - H, 0, 130, 12], [S0 + H, CT, 1.571, T1 - T0 - 2 * D, 13], [S1 - H, CT, 1.571, T1 - T0 - 2 * D, 14]]) S.put(s, t, a, l / 2, 1, p => roofSkin(p.at(0, 0, 0, true, Y[3]), -l / 2 + .7, -H + .7, l / 2 - .7, H - .7, k));
   for (const [s, t, a, l, k] of [[CS - 25, T0 + H, 0, 62, 1], [CS + 38, T0 + H, 0, 40, 2], [CS - 34, T1 - H, 0, 50, 3], [CS + 36, T1 - H, 0, 48, 4], [S0 + H, CT - 20, 1.571, 50, 5], [S0 + H, CT + 32, 1.571, 34, 6], [S1 - H, CT, 1.571, 90, 7]]) S.put(s, t, a, l / 2, 1, p => { const q = p.at(0, 0, 0, true, Y[3]); roofBits(new Pen(p.m, p.lf, p.lod, p.gy, q.x, q.z, q.a, p.y + Y[3]), l, D, k, .6); });
   // 外墙的藤：东、西、北三面最密，南面被人扯过
   for (let i = 0; i < 30; i++) { const k = i % 10, side = i / 10 | 0, L = 10 + (k * 7 % 5) * 1.6; if (noise2(i * 1.7, 3, 77) < -.25) continue; if (side === 0) S.put(S0 - .5, T0 + 8 + k * 13.4, -Math.PI / 2, L / 2, 2, p => ivy(p, L, 13 + k % 4 * 2, 90, i)); else if (side === 1) S.put(S1 + .5, T0 + 8 + k * 13.4, Math.PI / 2, L / 2, 2, p => ivy(p, L, 12 + k % 3 * 3, 90, i)); else S.put(S0 + 7 + k * 13, T0 - .5, 0, L / 2, 2, p => ivy(p, L, 10 + k % 5 * 2, 80, i)); }

@@ -13,7 +13,7 @@ type F = { x: number; z: number; ux: number; uz: number; a: number; b: number };
 /** 打过仗的几片：中心、半径、章号、中招的比例。炮击前后的楼是两份记录，按章号换 */
 const HITS: { x: number; z: number; r: number; ch: number; k: number }[] = [
   { x: 3860, z: -60, r: 170, ch: T.siege, k: .5 }, { x: 3330, z: 330, r: 160, ch: T.ambush, k: .6 }, { x: -4120, z: 2560, r: 190, ch: T.sw, k: .45 },
-  { x: 2350, z: 860, r: 260, ch: T.mall, k: .8 }, { x: 1500, z: -800, r: 210, ch: T.mall, k: .35 }, { x: -1820, z: -2130, r: 90, ch: T.crash, k: .7 },
+  { x: 2420, z: 860, r: 260, ch: T.mall, k: .8 }, { x: 1500, z: -800, r: 210, ch: T.mall, k: .35 }, { x: -1820, z: -2130, r: 90, ch: T.crash, k: .7 },
 ];
 const hit = (x: number, z: number) => { for (const q of HITS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) return { ch: q.ch, k: q.k * (1.25 - d / q.r) }; } };
 /** 不能落楼的地方：手工场地、线路走廊、河岸 */
@@ -22,11 +22,13 @@ const barred = (x: number, z: number, R: number) => linkAt(x, z) < R + 16 || riv
 // ───────── 一栋楼 ─────────
 /** 落灰的墙：偏土、偏黑、偏绿 */
 const GRIME: RGB[] = [mx(MC.concrete, MC.soil, .42, .8), mx(MC.concrete, MC.graphite, .4, .8), mx(MC.concrete, MC.olive, .3, .8)];
+/** 屋面积了土、长了苔，没有一块还是新的 */
+const MOSSY: RGB[] = [mx(MC.concrete, MC.soil, .6, .62), mx(MC.olive, MC.soil, .4, .7), mx(MC.asphalt, MC.concrete, .3, .9), mx(MC.concrete, MC.graphite, .55, .7)];
 function put(c: Ctx, f: F, fl: number, m: M, sty: StyName, o: Partial<Bld> = {}): Bld | undefined {
   const { r, bl } = c; if (barred(f.x, f.z, Math.max(f.a, f.b))) return undefined; const q = STY[sty], h = Math.max(1, Math.round(fl)) * q.fh + (sty === 'shop' ? .6 : 0), R = c.ruin;
   let keep = 1, lean = 0; const t = r(), dir = r() * 6.283; if (t < R * .13) keep = .06 + r() * .18; else if (t < R * .3) keep = .32 + r() * .42; else if (t < R * .8) keep = .8 + r() * .18; if (r() < R * .05 && h > 14) lean = .012 + r() * .045;
   const g = clamp(.1 + R * .5 + (r() - .5) * .35), b: Bld = { ...f, h, m, sty, mat: 'concrete_worn', tint: jit(r, pick(r, PAL.old)), roof: 'concrete_worn', rtint: jit(r, pick(r, PAL.roof), .1), seed: Math.floor(r() * 65535), keep, lean, dir, wear: clamp(.56 + R * .4 + (r() - .5) * .34, .3, 1), green: clamp(bl.wild * .85 - .1 + (r() - .5) * .4, .03, .8), soot: r() < .05 ? .35 + r() * .6 : r() * .14, lit: 0, hive: 0, ...o };
-  b.tint = mx(b.tint, GRIME[b.seed % 3], g * .55, 1 - g * .22); const w = hit(f.x, f.z);
+  b.tint = mx(b.tint, GRIME[b.seed % 3], .12 + g * .6, .97 - g * .24); if (b.roof !== 'roof_tile') b.rtint = mx(b.rtint, MOSSY[(b.seed >> 3) % 4], .35 + g * .5, 1); const w = hit(f.x, f.z);
   if (w && r() < w.k) { c.out.push({ ...b, to: w.ch }); c.out.push({ ...b, from: w.ch, keep: Math.min(keep, r() < .4 ? .3 + r() * .35 : .72 + r() * .2), soot: clamp(b.soot + .25 + r() * .55), wear: Math.max(b.wear, .85) }); return b; }
   c.out.push(b); return b;
 }
@@ -80,7 +82,7 @@ function plant(c: Ctx, small: boolean) {
 function village(c: Ctx) { const { r, bl } = c; for (const q of lots(bl.lot, 760 + r() * 300, 5, r)) { if (r() > .5) continue; const f = fit(q, 5 + r() * 3, 3.8 + r() * 1.4, .72); if (!f || f.b < 2.8) continue; const a = (r() - .5) * .5, C = Math.cos(a), S = Math.sin(a); [f.ux, f.uz] = [f.ux * C - f.uz * S, f.uz * C + f.ux * S]; if (r() < .3) { put(c, f, 1, M.Rubble, 'plain', { h: 1.2 + r() * 1.6, mat: 'rubble', roof: 'rubble', tint: jit(r, mx(MC.concrete, MC.soil, .35, .85)), keep: 1, lean: 0, green: .6 }); continue; } put(c, f, 1 + Math.floor(r() * 2.3), M.House, 'flatOld', { mat: r() < .5 ? 'brick' : 'plaster', tint: jit(r, pick(r, r() < .5 ? RED : WASH), .1), roof: 'roof_tile', rtint: jit(r, pick(r, TROOF), .15), lean: 0 }); } }
 
 /** 损毁程度：多数街区轻，河边低处、城缘和南郊重 */
-export const ruinAt = (x: number, z: number, w: number) => clamp(.24 + w * .24 + noise2(x / 520, z / 520, 52) * .2 + .22 * smooth(-500, 300, outAt(x, z)) + (riverD(x, z) < 160 ? .16 : 0), .1, 1);
+export const ruinAt = (x: number, z: number, w: number) => clamp(.3 + w * .16 + noise2(x / 520, z / 520, 52) * .22 + .5 * smooth(.42, .62, noise2(x / 270, z / 270, 53)) + .22 * smooth(-500, 300, outAt(x, z)) + (riverD(x, z) < 160 ? .16 : 0), .1, 1);
 /** 盖一个街坊。全部由这里负责，不用通用的楼 */
 export function build(c: Ctx): boolean {
   const { bl } = c, [x, z] = bl.c; if (bl.use === Use.Rubble) c.ruin = Math.max(c.ruin, .95);

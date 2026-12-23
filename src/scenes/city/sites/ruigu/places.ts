@@ -2,4 +2,6 @@
 import type { Place } from '../../kit.ts';
 import { library } from './library.ts';
 import { mall } from './mall.ts';
-export const places: Place[] = [library, mall];
+import { ship } from './ship.ts';
+import { war } from './war.ts';
+export const places: Place[] = [library, mall, ...war, ...ship];
