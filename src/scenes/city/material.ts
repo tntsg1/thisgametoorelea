@@ -14,7 +14,7 @@ function fbm(): THREE.DataTexture {
   const t = new THREE.DataTexture(Uint8Array.from(h, v => v * 255), N, N, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 export class CityMaterial {
-  readonly uniforms: Record<string, THREE.IUniform>; private solid: THREE.Material[] = []; private far: THREE.Material[] = []; private leaves: THREE.Material[] = []; private arr: THREE.DataArrayTexture[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0;
+  readonly uniforms: Record<string, THREE.IUniform>; private solid: THREE.Material[] = []; private far: THREE.Material[] = []; private leaves: THREE.Material[] = []; private arr: THREE.DataArrayTexture[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0; private begun = false;
   constructor(private w: World) {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
     const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 4 : 2; return t; };
@@ -22,8 +22,9 @@ export class CityMaterial {
     const nz = new Uint8Array(65536), r = rng(0x5eed); for (let i = 0; i < nz.length; i++) nz[i] = r() * 256; const nt = new THREE.DataTexture(nz, 256, 256, THREE.RedFormat); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true; const ft = fbm();
     this.uniforms = { uSty: { value: st }, uNz: { value: nt }, uFb: { value: ft }, uC: { value: this.arr[0] }, uN: { value: this.arr[1] }, uR: { value: this.arr[2] }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
     for (let i = 0; i <= STEPS * 2; i++) { const f = i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1); this.solid.push(this.make(f, false)); this.far.push(this.make(f, false, true)); this.leaves.push(this.make(f, true)); }
-    void this.load(lay); void this.warm();
   }
+  /** 编译着色器、读贴图。和引擎启动错开，免得两边的内存峰值叠在一起 */
+  start() { if (this.begun) return; this.begun = true; void this.load(); void this.warm(); }
   /** 后台并行编译四个着色器变体。渲染目标的色彩空间要与正式画面一致，否则会得到另一份程序，进城时再卡一次 */
   private async warm() {
     const { renderer, scene } = this.w, t0 = performance.now(), g = new THREE.Group(), e = new THREE.BufferGeometry(), a = (n: string, s: number) => e.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * s), s)); a('position', 3); a('normal', 4); a('aU', 2); a('aA', 4); a('aB', 4); a('aC', 4);

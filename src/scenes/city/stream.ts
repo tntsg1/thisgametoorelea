@@ -18,7 +18,7 @@ const size = (o?: object) => o ? Object.values(o).reduce((t: number, a) => t + (
 interface Node { bytes: number; shade?: THREE.Mesh; lamps?: THREE.Points; lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; mesh?: THREE.Mesh; leaf?: THREE.Mesh; mount?: Mount; ac?: AbortController; f: number; on: boolean; out: boolean; used: number; ch: number; stale?: boolean; empty?: boolean; d: number }
 const mk = (lv: number, i: number, j: number): Node => ({ lv, i, j, f: 0, on: false, out: false, used: 0, ch: -1, d: 0, bytes: 0 });
 export class CityStream {
-  private lampMat = lampMaterial(); private gov = new Governor(); private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0); private hz = new Horizon(); private hp = [1e9, 0, 0]; private roots: Node[] = []; private all = new Set<Node>(); private frame = 0; private bytes = 0; private mat: CityMaterial; private sv = new THREE.Vector3(); tris = 0; calls = 0; genMs: number[] = []; failed = 0;
+  private lampMat = lampMaterial(); private gov = new Governor(); private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0); private hz = new Horizon(); private hp = [1e9, 0, 0]; private roots: Node[] = []; private all = new Set<Node>(); private frame = 0; private bytes = 0; private born = performance.now(); private mat: CityMaterial; private sv = new THREE.Vector3(); tris = 0; calls = 0; genMs: number[] = []; failed = 0;
   private restore = () => { for (const n of [...this.all]) this.drop(n); void this.mat.load(); }; // 显卡上下文恢复后，副本已释放，区块和贴图重新生成
   constructor(private w: World) { this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); const [x0, z0, x1, z1] = REGION_BOUNDS; for (let i = Math.floor(x0 / SIZE[0]); i * SIZE[0] < x1; i++) for (let j = Math.floor(z0 / SIZE[0]); j * SIZE[0] < z1; j++) this.roots.push(mk(0, i, j)); }
   private load(n: Node) {
@@ -38,7 +38,7 @@ export class CityStream {
     const back = n.kids?.some(k => k.f > 0) ?? false; this.show(n, true, back); this.hide(n);
   }
   update(dt: number) {
-    const w = this.w, f = w.site(SITE), c = w.camera, p = f.toLocal(c.pos); this.frame++; if (Number.isNaN(p[0])) { for (const n of this.all) if (n.mount) n.mount.visible = false; return; }
+    const w = this.w, f = w.site(SITE), c = w.camera, p = f.toLocal(c.pos); this.frame++; if (p[1] < 1.5e6 || performance.now() - this.born > 6000) this.mat.start(); if (Number.isNaN(p[0])) { for (const n of this.all) if (n.mount) n.mount.visible = false; return; }
     // 相机在切平面上的位置会随高度外移，换算成脚下的地面坐标
     for (const r of this.roots) this.visit(r, p[0], p[1], p[2]);
     if (this.frame % 12 === 0 || Math.hypot(p[0] - this.hp[0], p[1] - this.hp[1], p[2] - this.hp[2]) > .4) { this.hp = [p[0], p[1], p[2]]; this.hz.begin(p[0], p[1], p[2]); for (const n of this.all) if (n.on && n.d < 2800 && n.res?.occ && n.f >= 1) this.hz.add(n.res.occ); }
