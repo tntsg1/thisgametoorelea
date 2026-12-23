@@ -1,7 +1,7 @@
 // 改造过的异种。原文没有写外形，这里按三种常见的体型推测：四足、多足带壳、直立佝偻。以脚下为原点，头朝 +x，身长约两米。
 import { M, type Kit, type RGB } from './kit.ts';
 const PI = Math.PI, r = (a: number, b = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
-const HIDE: RGB[] = [[.36, .27, .22], [.27, .29, .25], [.44, .36, .33]], RAW: RGB = [.42, .16, .13], BONE: RGB = [.62, .56, .44];
+const HIDE: RGB[] = [[.25, .18, .145], [.19, .21, .18], [.32, .24, .215]], RAW: RGB = [.42, .16, .13], BONE: RGB = [.62, .56, .44];
 /** 一节渐细的骨刺 */
 const thorn = (k: Kit, x: number, y: number, z: number, l: number, a: number, w = .035, tilt = 0) => k.pose([x, y, z], [tilt, 0, a], () => k.lathe([[w, -.03], [w * .8, l * .4], [.002, l]], 6, { foot: false }));
 export const beast = (k: Kit, v: number) => () => {
