@@ -176,7 +176,7 @@ export class Ground {
   private fillList() {
     const p = this.p, c = [0, 0, 0, 0], put = (a: Float32Array, i: number, n: Node) => { this.write(a, c[i]++, n, p); };
     // 隔点取样最多偏差不到两个半像素的地块用粗网格，三角形是四分之一。水面是平的，只有水深跟着网格走，放宽到五个像素
-    for (const n of this.list) { const e = n.err * this.ppr / Math.max(1, n.d); if (n.water) { if (e < 5 || n.deep) put(this.whinst, 3, n); else put(this.winst, 1, n); } if (!n.deep) { if (e < 2.6) put(this.hinst, 2, n); else put(this.inst, 0, n); } }
+    for (const n of this.list) { if (this.gone(n)) continue; const e = n.err * this.ppr / Math.max(1, n.d); if (n.water) { if (e < 5 || n.deep) put(this.whinst, 3, n); else put(this.winst, 1, n); } if (!n.deep) { if (e < 2.6) put(this.hinst, 2, n); else put(this.inst, 0, n); } }
     for (const [b, g, n] of [[this.ibuf, this.geo, c[0]], [this.wbuf, this.wgeo, c[1]], [this.hbuf, this.hgeo, c[2]], [this.whbuf, this.whgeo, c[3]]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.mesh.visible = c[0] > 0; this.meshH.visible = c[2] > 0; this.water.visible = c[1] > 0; this.waterH.visible = c[3] > 0;
     this.moved = false;
   }
@@ -197,6 +197,9 @@ export class Ground {
     for (const n of this.want) { if (this.inflight >= cap) break; if (n.pri < 5e4 && this.spare > 4 || n.layer < 0 && room-- <= 0) continue; this.build(n, chapter); } this.stat.inflight = this.inflight; this.stat.overlays = (this.ov?.s.layers ?? 0) - this.freeOv.length; this.ovIdle = cam.alt > 2.5e6 ? this.ovIdle + 1 : 0; if (this.ovIdle === 900) this.freeOverlays();
     if (this.frame % 30 === 0) { this.ovRoom = this.freeOv.length > 0 || (this.ov?.s.layers ?? 0) < this.ovMax || [...this.live].some(n => n.ov >= 0 && n.used < this.frame - 2); for (const r of this.roots) this.prune(r); let u = 0; for (const n of this.live) if (n.used >= this.frame - 2) u++; this.stat.used = u; }
   }
+  /** 整块都在剖面盒里的地块，片元反正全要丢掉，不提交 */
+  private hole?: (w: V3, r: number, lo: number, hi: number) => boolean; dig(f: Ground['hole']) { this.hole = f; this.rest = 0; }
+  private gone(n: Node) { return !!this.hole && this.hole(n.center, Math.hypot(n.hu, n.hv) * 1.02, n.minH - 1, n.maxH + 1); }
   /** 剖面打开时换成带丢弃的着色器；平时用不带丢弃的版本，提前深度剔除才有效 */
   setCut(on: boolean) { const m = on ? this.cutMats : this.plain; this.mesh.material = this.meshH.material = m[0]; this.water.material = this.waterH.material = m[1]; for (const s of this.sh) s.m.material = m[2]; }
   /** 预编译阴影版本要用的物体 */
@@ -210,7 +213,7 @@ export class Ground {
   /** 从正上方画植被图要用的地块。A 朝上，y 为镜头在局部坐标里的高度 */
   topMesh(r: number, c: V3, A: V3, y: number): THREE.Mesh { ((this.top.m.material as THREE.ShaderMaterial).uniforms.uVU.value as THREE.Vector4).set(A[0], A[1], A[2], y); return this.fill(this.top, r, c, A, 2e4, 2e4); }
   private fill(s: { a: Float32Array; b: THREE.InstancedInterleavedBuffer; g: THREE.InstancedBufferGeometry; m: THREE.Mesh }, r: number, c: V3, L: V3, deep: number, low = r * 1.5): THREE.Mesh {
-    const p = this.p; let k = 0; for (const n of this.all) { const x = n.center[0] - p[0] - c[0], y = n.center[1] - p[1] - c[1], z = n.center[2] - p[2] - c[2], t = x * L[0] + y * L[1] + z * L[2]; if (t < -low - n.rad || t > deep + n.rad || Math.max(0, x * x + y * y + z * z - t * t) > (r * 1.42 + n.rad) ** 2) continue; if (k >= SHN) break; this.write(s.a, k++, n, p); }
+    const p = this.p; let k = 0; for (const n of this.all) { const x = n.center[0] - p[0] - c[0], y = n.center[1] - p[1] - c[1], z = n.center[2] - p[2] - c[2], t = x * L[0] + y * L[1] + z * L[2]; if (t < -low - n.rad || t > deep + n.rad || Math.max(0, x * x + y * y + z * z - t * t) > (r * 1.42 + n.rad) ** 2 || (s !== this.top && this.gone(n))) continue; if (k >= SHN) break; this.write(s.a, k++, n, p); }
     s.b.clearUpdateRanges(); s.b.addUpdateRange(0, k * STRIDE); s.b.needsUpdate = true; s.g.instanceCount = k; s.m.visible = k > 0; return s.m;
   }
   /** 长时间没用到的分支取消未完成的任务并释放节点；显存层按最久未用淘汰 */
