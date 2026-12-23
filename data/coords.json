@@ -236,13 +236,6 @@
 "ruigu_west_arty":{"from":"ruigu","e":14.4,"n":-3.2},
 "town417":{"from":"ruigu","e":-1,"n":-5.5},
 "ruigu_refugee_camp":{"in":"luoye"},
-"kating":{"from":"ruigu","e":-4.5,"n":-7},
-"luoye_marine":{"from":"luoye","e":1.2,"n":0.6},
-"ruigu_mall":{"from":"ruigu","e":1.5,"n":0.8},
-"ruigu_valley":{"from":"ruigu","e":13.5,"n":1},
-"lab_town":{"from":"v404","e":72,"n":-22},
-"beipo":{"from":"ts_city","e":0.5,"n":-5.5},
-"huishouzhan":{"from":"daliegu","e":-75,"n":-55},
 "yongdong":{"in":"yunjian_province"},
 "hill330":{"in":"oasis3"},
 "g40":{"in":"oasis3"},
@@ -262,5 +255,12 @@
 "xinwu_college":{"from":"changjiu","e":0,"n":2.5},
 "xifan_church":{"in":"xifan_portdist"},
 "petra_bearbank":{"in":"petra"},
-"ding1_feilibank":{"in":"ding1"}
+"ding1_feilibank":{"in":"ding1"},
+"kating":{"from":"ruigu","e":-4.5,"n":-7},
+"luoye_marine":{"from":"luoye","e":1.2,"n":0.6},
+"ruigu_mall":{"from":"ruigu","e":1.5,"n":0.8},
+"ruigu_valley":{"from":"ruigu","e":13.5,"n":1},
+"lab_town":{"from":"v404","e":72,"n":-22},
+"beipo":{"from":"ts_city","e":0.5,"n":-5.5},
+"huishouzhan":{"from":"daliegu","e":-75,"n":-55}
 }

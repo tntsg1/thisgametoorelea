@@ -31,7 +31,7 @@ uniform sampler2D tCSh;uniform vec3 uCShE,uCShN;uniform vec4 uCShO;uniform float
 /** 云挡住主光后剩下的比例 */
 float cloudSh(vec3 rel){if(uCShO.z<.5)return 1.;vec2 u=vec2(dot(rel,uCShE),dot(rel,uCShN))+uCShO.xy;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return 1.;/* 40–64 公里外换成球壳云，它自带影子；这张图是按近处的体积云画的，也要同步淡出 */return mix(textureLod(tCSh,u,0.).r,1.,smoothstep(40e3,64e3,length(rel)));}
 /** 某处的阳光、月光（垂直受光面）和水平面天光 */
-Sky skyAt0(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.66)*1.4;return s;}
+Sky skyAt0(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.46)*1.4;return s;}
 /** 同上，但计入云影；阴天时天光变灰，云底散下来的光补偿一部分 */
 Sky skyAt(vec3 rel,vec3 up){Sky s=skyAt0(rel,up);float k=cloudSh(rel);s.sky=mix(s.sky,vec3(lum(s.sky)*.62+lum(s.sun)*max(0.,s.mu)*.17),uCOv);s.sun*=k;s.moon*=k;return s;}
 /** 朝向 N 的面收到的天光，下半球换成地面反光 */

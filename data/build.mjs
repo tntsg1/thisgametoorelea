@@ -73,7 +73,7 @@ const out = {
 };
 const rows = (o, keys) => '{\n' + keys.map(k => JSON.stringify(k) + ':' + (Array.isArray(o[k]) ? '[\n' + o[k].map(x => JSON.stringify(x)).join(',\n') + '\n]' : JSON.stringify(o[k]))).join(',\n') + '\n}\n';
 writeFileSync(join(HERE, 'atlas.json'), rows(out, Object.keys(out)));
-writeFileSync(join(HERE, 'coords.json'), '{\n' + Object.entries(coords).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '\n}\n');
+writeFileSync(join(HERE, 'coords.json'), '{\n' + Object.entries({ ...coords, ...(existsSync(join(HERE, 'coords.json')) ? J(join(HERE, 'coords.json')) : {}) }) /* 手工改过的坐标不覆盖，只补新的 */.map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '\n}\n');
 const unused = Object.keys(rw).filter(k => !used.has(k) && !/^(question|gallery)\./.test(k)); if (unused.length) console.warn('没有用上的转述', unused);
 
 const gi = process.argv.find(a => a.startsWith('--gallery='))?.slice(10);
