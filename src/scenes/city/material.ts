@@ -1,6 +1,7 @@
 // 城市材质：标准 PBR 材质加上城市着色器。贴图数组在 Worker 里解码缩放，没到之前用平均色，亮度一致，不会跳。
 import * as THREE from 'three';
 import type { World } from '../../../contracts/world.ts';
+import { TexArray } from '../../engine/gl.ts';
 import { FRAG, FRAG_PARS, VERT, VERT_N, VERT_PARS } from './glsl.ts';
 import { rng } from '../../shared/noise.ts';
 import { LAYERS, SI, STYN, styleTable } from './styles.ts';
@@ -16,7 +17,7 @@ function fbm(): THREE.DataTexture {
 /** solid 近景，far 远景，box 实例方块，leaf 枝叶。方块和远景的程序不同，分开放，免得同一个材质来回换程序 */
 export type Kind = 'solid' | 'far' | 'box' | 'leaf'; const KINDS: Kind[] = ['far', 'box', 'solid', 'leaf'];
 export class CityMaterial {
-  readonly uniforms: Record<string, THREE.IUniform>; private sets: Record<Kind, THREE.Material[]> = { solid: [], far: [], box: [], leaf: [] }; private arr: THREE.Texture[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0; private begun = 0; private lay: THREE.Vector4[] = [];
+  readonly uniforms: Record<string, THREE.IUniform>; private sets: Record<Kind, THREE.Material[]> = { solid: [], far: [], box: [], leaf: [] }; private arr: THREE.Texture[] = []; private own: TexArray[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0; private begun = 0; private lay: THREE.Vector4[] = [];
   constructor(private w: World) {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
     const none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true; this.arr = [none]; const lay = this.lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
@@ -53,12 +54,13 @@ export class CityMaterial {
     const { assets, jobs } = this.w, info = await assets.json<Record<string, { metres?: number; avg?: number[] }>>('assets/tex/tex.json') ?? {}, bake = await assets.json<{ avg: Record<string, number[]> }>('assets/bake/index.json');
     // 优先用预先压缩好的；没有时现场解码，占用是四倍
     const get = (s: string, kind: 'color' | 'data', aniso: number) => this.w.baked(LAYERS.map(n => s !== 'c' && CUT.includes(n) ? '' : `c_${n}_${s}.bin`), { size: TEX, kind, aniso }), got = bake ? await Promise.all([get('c', 'color', 4), get('n', 'data', 2), get('o', 'data', 2)]) : [], pre = got.length === 3 && got.every(Boolean), U = this.uniforms, use = (a: THREE.Texture[]) => { this.arr = a; U.uC.value = a[0]; U.uN.value = a[1]; U.uR.value = a[2]; };
-    const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 4 : 2; return t; }, raw = pre ? [] : [mk(true), mk(false), mk(false)];
+    // 现场解码的一层一层直接交给显卡，主线程不留整张数组（三张共 69 MB）
+    const gl = this.w.renderer.getContext() as WebGL2RenderingContext, mk = (srgb: boolean) => new TexArray(this.w.renderer, { internal: srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: TEX, layers: LAYERS.length, levels: Math.log2(TEX) + 1, filter: 'trilinear', repeat: true, aniso: srgb ? 4 : 2, bytes: 4 }), raw = pre ? [] : [mk(true), mk(false), mk(false)];
     await Promise.all(LAYERS.map(async (n, i) => { const q = info[n] ?? {}; if (q.avg) lay[i].set(q.avg[0], q.avg[1], q.avg[2], q.metres ?? 2.4); else lay[i].set(.12, .2, .05, 1); const v = pre && bake?.avg[n]; if (v) lay[i].set(v[0], v[1], v[2], 1); if (pre) return;
-      await Promise.all((['c', 'n', 'o'] as const).map(async (s, k) => { if (CUT.includes(n) && k) return; try { const buf = await assets.bytes(`assets/tex/${n}_${s}.webp`), r = await jobs.run<{ px: Uint8Array; avg?: number[] }>('scenes:tex', { buf, cut: CUT.includes(n) ? n : '', size: TEX }, { priority: 70, transfer: [buf] }); (raw[k].image.data as Uint8Array).set(r.px, i * TEX * TEX * 4); if (r.avg) lay[i].set(r.avg[0], r.avg[1], r.avg[2], 1); this.loaded++; } catch (e) { console.error('城市贴图', n, s, e); } })); }));
-    // 三张数组分三帧上传，全部到齐再打开开关
-    raw.forEach(t => jobs.upload(() => { t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as never; }; this.w.renderer.initTexture(t); }, -1)); jobs.upload(() => { use(pre ? got.map(g => g!.tex) : raw); this.loaded = LAYERS.length * 3; U.uReady.value = 1; }, -2);
+      await Promise.all((['c', 'n', 'o'] as const).map(async (s, k) => { if (CUT.includes(n) && k) return; try { const buf = await assets.bytes(`assets/tex/${n}_${s}.webp`), r = await jobs.run<{ px: Uint8Array; avg?: number[] }>('scenes:tex', { buf, cut: CUT.includes(n) ? n : '', size: TEX }, { priority: 70, transfer: [buf] }); jobs.upload(() => raw[k].put(i, r.px), -1); if (r.avg) lay[i].set(r.avg[0], r.avg[1], r.avg[2], 1); this.loaded++; } catch (e) { console.error('城市贴图', n, s, e); } })); }));
+    // 三张数组分三帧做缩小图，全部到齐再打开开关
+    raw.forEach(t => jobs.upload(() => t.mips(), -2)); jobs.upload(() => { this.own.forEach(t => t.dispose()); this.own = raw; use(pre ? got.map(g => g!.tex) : raw.map(t => t.tex)); this.loaded = LAYERS.length * 3; U.uReady.value = 1; }, -3);
   }
   update(day: number, sunView: THREE.Vector3, time: number) { this.uniforms.uDay.value = day; (this.uniforms.uSunV.value as THREE.Vector3).copy(sunView); this.uniforms.uCityT.value = time; }
-  dispose() { for (const k of KINDS) for (const m of this.sets[k]) m.dispose(); for (const t of this.arr) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); (this.uniforms.uNz.value as THREE.Texture).dispose(); (this.uniforms.uFb.value as THREE.Texture).dispose(); }
+  dispose() { for (const k of KINDS) for (const m of this.sets[k]) m.dispose(); for (const t of this.arr) t.dispose(); for (const t of this.own) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); (this.uniforms.uNz.value as THREE.Texture).dispose(); (this.uniforms.uFb.value as THREE.Texture).dispose(); }
 }
