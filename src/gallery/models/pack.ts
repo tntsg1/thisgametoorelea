@@ -30,7 +30,7 @@ export const bins = (m: Pick<Model, 'mats'>, r: Built, cut: readonly number[], n
   } return r;
 };
 /** 走近时最多同时载入几块细节、几个三角 */
-export const NEAR = { tiles: 5, tris: 105000 };
+export const NEAR = { tiles: 4, tris: 105000 };
 /** 三个状态各画多少三角：合上、剖开、走近每一块舱室（连同旁边的几块，不超过 NEAR） */
 export const load = (r: Built, fine: number[] = [], tiles: { lo: V3; hi: V3 }[] = []) => {
   const T = (c: Chunk) => c.idx.length / 3, many = (c: Chunk) => 1 + (c.also?.length ?? 0), sum = (f: (c: Chunk) => number) => r.chunks.reduce((s, c) => s + f(c), 0), kept = (c: Chunk) => c.bins ? c.bins.at[c.bins.at.length - 1] / 3 : T(c) * many(c);
