@@ -13,6 +13,9 @@ void main(){
 }`;
 const mk = (cut: boolean) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: cut ? `in highp vec3 vR;\n${CUT_GLSL}\nvoid main(){if(cutAway(vR))discard;}` : 'void main(){}', uniforms: LU, colorWrite: false });
 
+/** 某个只写深度的材质会遇到的各种网格：带法线、只有位置、实例化 */
+export const probes = (m: THREE.Material): THREE.Object3D[] => { const b = new THREE.BoxGeometry(), p = new THREE.BufferGeometry(); p.setAttribute('position', b.getAttribute('position')); p.setIndex(b.index); return [new THREE.Mesh(b, m), new THREE.Mesh(p, m), new THREE.InstancedMesh(b, m, 1), new THREE.InstancedMesh(p, m, 1)]; };
+
 export class Prepass {
   on = true; /** 上一帧预绘的物体数 */ drawn = 0; readonly mat = mk(false); readonly matCut = mk(true);
   private scene = new THREE.Scene(); private list: THREE.Object3D[] = [];
@@ -28,6 +31,6 @@ export class Prepass {
     const n = this.drawn = this.list.length; if (!n || !this.on) { this.list.length = 0; return false; }
     this.scene.children = this.list; this.scene.overrideMaterial = cut ? this.matCut : this.mat; r.render(this.scene, cam); this.scene.children = []; this.list.length = 0; return true;
   }
-  /** 预编译用 */
-  probe(): THREE.Object3D[] { const b = new THREE.BoxGeometry(); return [new THREE.Mesh(b, this.mat), new THREE.InstancedMesh(b, this.mat, 1)]; }
+  /** 预编译用。几何体有没有法线，Three.js 会编译成两个程序，所以两种都要；提前上传也用这个材质 */
+  probe(): THREE.Object3D[] { return probes(this.mat); }
 }

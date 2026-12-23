@@ -172,6 +172,8 @@ export class Ground {
   setCut(on: boolean) { const m = on ? this.cutMats : this.plain; this.mesh.material = m[0]; this.water.material = m[1]; for (const s of this.sh) s.m.material = m[2]; }
   /** 预编译阴影版本要用的物体 */
   shadowProbe() { const m = new THREE.Mesh(this.sh[0].g, this.plain[2]); m.frustumCulled = false; return m; }
+  /** 预编译植被图版本要用的物体 */
+  topProbe() { const m = new THREE.Mesh(this.top.g, this.top.m.material); m.frustumCulled = false; return m; }
   /** 预编译剖面版本要用的物体 */
   cutProbe() { const s = new THREE.Scene(); for (const [i, g] of [[0, this.geo], [1, this.wgeo], [2, this.sh[0].g]] as const) { const m = new THREE.Mesh(g, this.cutMats[i]); m.frustumCulled = false; s.add(m); } return s; }
   /** 某一级阴影要画的地块：落在以 center 为轴心、沿光线方向的圆柱里的叶子，视野外的也算 */
