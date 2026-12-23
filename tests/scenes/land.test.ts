@@ -26,7 +26,7 @@ test('线路小段的面数和数值', () => {
   const L = links(), B = bits(); for (const [lod, cap, step] of [[0, 1500, 23], [1, 9000, 53], [3, 20000, 53]] as const) for (let i = 0; i < B.length; i += step) { const b = B[i]; if (!lod && !b.big) continue; const q = part(b.l, b.c), g = Float32Array.from(spots(q, b.a, b.b, lod), h => h.y - (h.kind === 'pier' ? 15 : 0)), { m } = build({ k: L.indexOf(b.l), c: b.c, a: b.a, b: b.b, lod, g, ch: 900 }); assert.ok(m.ni / 3 <= cap, `${b.l.id}@${b.a | 0} 级别 ${lod} 面数 ${m.ni / 3}`); if (m.ni) { const o = m.done(); assert.ok(Number.isFinite(o.sx) && Number.isFinite(o.sy)); } m.free(); }
   for (const k of WAGONS) { const m = vehicle(k, 3); assert.ok(m.ni / 3 < 4000, k); m.free(); }
 });
-test('地面改动和贴图的编号不重复', () => { const s = new Set(patches.map(p => p.id)); assert.equal(s.size, patches.length); assert.equal(overlays.length + 1, patches.length); });
+test('地面改动和贴图的编号不重复', () => { const s = new Set(patches.map(p => p.id)); assert.equal(s.size, patches.length); assert.equal(overlays.length, patches.length); });
 test('单线铁路上的列车不会迎面碰上，往返都有车', () => {
   const L = 128000, n = 4; let out = 0, back = 0; for (let w = 0; w < 7 * L; w += 370) { const a = Array.from({ length: n }, (_, i) => shuttle(i, n, L, w)).filter(e => !!e); for (const e of a) { assert.ok(e[0] >= 0 && e[0] <= L); if (e[1] > 0) out++; else back++; } assert.ok(new Set(a.map(e => e[1])).size <= 1, `走到 ${w} 时有对开的车`); const s = a.map(e => e[0]).sort((x, y) => x - y); for (let k = 1; k < s.length; k++) assert.ok(s[k] - s[k - 1] > 5000); }
   assert.ok(out > 100 && Math.abs(out - back) < out * .05);

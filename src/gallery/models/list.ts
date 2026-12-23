@@ -39,6 +39,10 @@ import { tianting } from './tianting.ts';
 import { kv1 } from './kv1.ts';
 import { police } from './police.ts';
 import { orders } from './order.ts';
+import { trucks } from './trucks.ts';
+import { scouts } from './scouts.ts';
+import { armored } from './armored.ts';
+import { bikes } from './bikes.ts';
 import { tyrants } from './tyrant.ts';
 import { vm } from './vm.ts';
 import type { Model } from './skin.ts';
@@ -93,4 +97,8 @@ export const MODELS: Record<string, Model> = {
   ...police,
   ...orders,
   ...tyrants,
+  ...trucks,
+  ...scouts,
+  ...armored,
+  ...bikes,
 };

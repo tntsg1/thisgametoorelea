@@ -17,3 +17,12 @@ test('连续切换 20 件都画得出来', { skip: exe ? false : '没有找到�
     assert.equal(r.at(-1)!.made, r[16].made, '换回看过的展品时又重新编译了着色程序');
   } finally { await b.close(); }
 });
+test('先出粗版再换成品：镜头不动，不报错，不重新编译', { skip: exe ? false : '没有找到浏览器', timeout: 200000 }, async () => {
+  const need = createRequire(process.cwd() + '/package.json'), { build } = need('esbuild') as typeof import('esbuild'), { chromium } = need('playwright-core') as typeof import('playwright-core');
+  const js = (await build({ entryPoints: ['tools/stage.ts'], write: false, bundle: true, format: 'iife', target: 'chrome120', loader: { '.glsl': 'text' }, logLevel: 'error' })).outputFiles[0].text, b = await chromium.launch({ headless: true, executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
+    const p = await b.newPage({ viewport: { width: 320, height: 240 } }), errs: string[] = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); await p.setContent('<body style="margin:0"></body>'); await p.addScriptTag({ content: js });
+    for (const [id, steps, more] of [['f_deathclaw', 2, 0], /* 内部有成排的实例件，外形里没有 */ ['v_fk1', 3, 2]] as const) { const r = await p.evaluate(q => (window as unknown as { swap(q: string, W: number, H: number): Promise<{ rough: boolean; a: number; b: number; more: number; held: boolean; fault: string; said: string[] }> }).swap(q, 320, 240), id); assert.ok(r.rough, id + ' 没有先出粗版'); assert.ok(r.a > 500 && r.b > 500, `${id} 画了 ${r.a} 和 ${r.b} 个三角`); assert.equal(r.fault, ''); assert.ok(r.more <= more, `${id} 换几何时多编译了 ${r.more} 个着色程序`); assert.ok(r.held, id + ' 换几何时镜头动了'); assert.match(r.said[0], /生成外形/); assert.equal(r.said.at(-1), ''); assert.equal(r.said.filter(Boolean).length, steps); }
+    assert.deepEqual(errs, []);
+  } finally { await b.close(); }
+});
