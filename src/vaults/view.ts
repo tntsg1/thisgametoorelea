@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Mount, World } from '../../contracts/world.ts';
 import { EU } from '../engine/lighting.ts';
+import { spot } from '../atlas/places.ts';
 import { anchorAt, type SiteFrame } from '../shared/geo.ts';
 import { AMAX, EMAX, type Baked } from './bake.ts';
 import type { Chunk } from './kit.ts';
@@ -12,8 +13,9 @@ import { S117 } from './s117.ts';
 import { S101 } from './s101.ts';
 import { aimed, alive, lits, type Level, type Spec } from './spec.ts';
 import { S404 } from './s404.ts';
+import { S79 } from './s79.ts';
 import { SMALL } from './kit.ts';
-export const SPECS: Spec[] = [S404, S101, S100, S117];
+export const SPECS: Spec[] = [S404, S101, S100, S117, S79];
 
 /** off 地面；all 阶梯剖面；数字是单层俯视 */
 export type Mode = 'off' | 'all' | number;
@@ -27,7 +29,7 @@ p=instanceMatrix*p;n=mat3(instanceMatrix)*n;float id=fract(sin(dot(instanceMatri
 #endif
 vP=vK=p.xyz;vN=n;vM=nor.w;vA=ext.x/255.;vU=uv;vR=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`;
 const FRAG = `precision highp sampler2DArray;precision highp sampler3D;uniform sampler2DArray uCol,uDet;uniform sampler2D uSign,uMap;uniform sampler3D uV0,uV1;uniform float uMet[${LAYERS}];uniform vec3 uEye,uSun,uFill;uniform float uGain,uT;
-uniform vec4 uRect,uBox,uDado;uniform float uY,uH,uD,uDup,uOn,uTop,uMode,uKind,uLine;uniform float uLit;uniform vec4 uSky,uSkyC;uniform vec3 uSkyL;uniform vec2 uDir,uCell;uniform highp sampler2D tAO;uniform mat4 uAoM;uniform float uAoOn;
+uniform vec4 uRect,uBox,uDado;uniform float uY,uH,uD,uDup,uOn,uTop,uMode,uKind,uLine;uniform float uLit;uniform vec4 uSky,uSkyC,uCity,uCityB;uniform vec3 uSkyL;uniform vec2 uDir,uCell;uniform highp sampler2D tAO;uniform mat4 uAoM;uniform float uAoOn;
 varying vec3 vP,vN,vR;centroid varying vec3 vK;varying vec4 vC;varying vec2 vU;varying float vA;flat varying float vM;flat varying vec4 vF;
 vec3 bump(vec3 P,vec3 N,vec2 uv,vec2 n){vec3 a=dFdx(P),b=dFdy(P);vec2 s=dFdx(uv),t=dFdy(uv);vec3 p=cross(b,N),q=cross(N,a),T=p*s.x+q*t.x,B=p*s.y+q*t.y;float m=1./sqrt(max(max(dot(T,T),dot(B,B)),1e-12));return normalize(N+(T*n.x+B*n.y)*m);}
 float h1(float x){return fract(sin(x*127.1+3.7)*43758.5453);}
@@ -42,6 +44,23 @@ float lampOn(vec3 p,bool between){float a=atan(p.x,-p.z)*9.5493+60.,n=floor((p.y
 vec3 skyE(vec3 p,vec3 n,float h){float R=uSky.y,H=max(uSky.x-p.y,1.),r=length(p.xz),b=.2*exp(-H/(R*1.5))+.008,fu=R*R/(R*R+H*H),fw=.5*(1.-H/sqrt(H*H+4.*R*R)),ni=-dot(n.xz,p.xz)/max(r,.01),e=max(0.,n.y)*fu+max(0.,ni)*fw*smoothstep(0.,R*.8,r)+(1.-abs(n.y))*fu*.3*(1.-min(1.,r/R)),v=1.;
  if(r>uSky.z){float pen=max(0.,uBox.z-.45-h)*R*1.3/max(H,14.);v=1.-smoothstep(pen*.3,pen*1.5+.3,r-uSky.z);b*=exp(-(r-uSky.z)/6.)*(.75+.5*max(0.,ni));}
  vec3 c=(uSkyC.rgb+uSkyL)*(e*v+b);if(uSkyC.w>0.&&uSun.y>.05){vec2 q=p.xz+uSun.xz*(H/uSun.y);c+=uFill*uSkyC.w*max(0.,dot(n,uSun))*(1.-smoothstep(R-1.5,R+.5,length(q)));}return c;}
+/* 地下城市：外面照到的是穹顶的光，街谷里按宽深比往下减弱；楼里按房间亮灭 */
+bool block(vec2 p,out vec2 g){g=floor(p/uCityB.x+.5);vec2 a=abs(g),q=abs(p-g*uCityB.x);float m=max(a.x,a.y);return m>1.5&&(m<2.5||(m<3.5&&min(a.x,a.y)<1.5))&&max(q.x,q.y)<uCityB.y+2.5;}
+/* 一间屋子里顶灯照到的量：l 指向灯 */
+float ceil3(vec3 l,vec3 n,float on){float q=dot(l,l);return on*(max(0.,dot(n,l)+.35)/sqrt(q+.1)*7./(q+3.)+.045)+.012;}
+vec3 cityE(vec3 p,vec3 n){vec2 g;bool tw=block(p.xz,g);vec2 q=abs(p.xz-g*uCityB.x);float Y=(p.y-uY)/uCityB.w+.02,fl=floor(Y),hh=fract(Y),r=length(p.xz),roof=uCity.x-uCity.y*mod(abs(g.x)+abs(g.y),2.);
+ if(tw&&max(q.x,q.y)<uCityB.y-.14&&p.y<roof-.3){if(uCity.w>1.5)return vec3(0.);vec2 o=p.xz-g*uCityB.x+n.xz*.3,c=floor(o/7.5);return mix(vec3(1.,.8,.55),vec3(.94,.96,.92),step(.7,h1(c.x*3.3+fl*7.1+g.x)))*ceil3(vec3((c+.5)*7.5-o,3.7-hh*uCityB.w).xzy,n,step(1.-uLit,h1(g.x*7.3+g.y*31.7+fl*61.+c.x*3.1+c.y*5.7)));}
+ if(r<uCityB.z-.35&&p.y<uCity.z-.4){if(uCity.w>1.5)return vec3(0.);vec3 o=p+n*.3;float rr=length(o.xz),A=(floor(atan(o.x,-o.z)*2.54648)+.5)/2.54648,z=rr<14.?11.5:rr<29.?21.5:36.5;return vec3(.84,.94,1.)*ceil3(vec3(sin(A)*z-o.x,3.75-hh*uCityB.w,-cos(A)*z-o.z)*vec3(.6,1.,.6),n,step(1.-uLit*1.25,h1(fl*17.3+A*5.1+z)))*1.35;}
+ float R=uSky.y,H=max(uSky.x-p.y,1.),fu=R*R/(R*R+H*H),d=max(0.,uCity.x-uCity.y*.4-p.y),W=mix(98.,24.,smoothstep(70.,96.,max(abs(p.x),abs(p.z)))),s=sqrt(d*d+W*W),up=W/s;
+ return uSkyC.rgb*(max(0.,n.y)*fu*pow(up,1.35)+(1.-abs(n.y))*.55*(1.-d/s)+max(0.,-n.y)*.05*up+.004)+vec3(1.,.8,.55)*uLit*.016*smoothstep(-10.,40.,d);}
+/* 从窗外看进去：窗后按房间大小算一个盒子，视线打在哪面墙上就画哪面，拉着窗帘的只透出布的颜色。rd 是视线方向 */
+vec3 inside(vec3 p,vec3 N,vec3 rd,vec3 day){vec2 g;bool tw=block(p.xz,g);float r=length(p.xz),w,u;vec3 T;if(tw){bool ax=abs(N.x)>.5;vec2 o=p.xz-g*uCityB.x;T=ax?vec3(0.,0.,1.):vec3(1.,0.,0.);w=3.75;u=(ax?o.y:o.x)/w+4.;}else{float k=r<100.?72.:360.;g=vec2(k,1.);T=normalize(vec3(-p.z,0.,p.x));w=6.2832*r/k;u=atan(p.z,p.x)/6.2832*k;}
+ float Y=(p.y-uY)/uCityB.w+.0001,s=floor(u)*3.7+g.x*17.3+g.y*41.9+(floor(Y)+floor(uY/uCityB.w+.5))*61.+floor(N.x*2.+N.z*5.+.5)*7.1,a=h1(s),b=h1(s+3.1),c=h1(s+7.7),on=step(1.-uLit,a);vec2 fw=vec2(fwidth(u)*w,fwidth(p.y)),f=vec2(fract(u)*w,fract(Y)*uCityB.w);float far=smoothstep(.5,2.2,max(fw.x,fw.y));
+ vec3 tone=mix(vec3(1.,.8,.54),vec3(.96,.95,.88),step(.62,c)),wall=mix(vec3(.5,.42,.32),mix(vec3(.36,.42,.42),vec3(.55,.52,.46),b),step(.4,c)),pos=vec3(f,0.),d=vec3(dot(rd,T),rd.y,max(dot(rd,-N),.02)),hi=vec3(w-.1,3.72,3.6+2.*b),t3=vec3(d.x>0.?(hi.x-pos.x)/d.x:(.1-pos.x)/min(d.x,-1e-4),d.y>0.?(hi.y-pos.y)/max(d.y,1e-4):-pos.y/min(d.y,-1e-4),hi.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 h=pos+d*max(t,0.),l=vec3(w*.5,3.6,hi.z*.45)-h,al=wall,nn;
+ if(t==t3.z){nn=vec3(0.,0.,-1.);float x=h.x/w,k=step(.12+.3*b,x)*step(x,.5+.4*c);al=mix(al,vec3(.16,.11,.07)*(.7+b),k*step(h.y,.8+1.4*a));al=mix(al,vec3(.3,.34,.36)*b+.05,step(.62,x)*step(x,.86)*step(1.35,h.y)*step(h.y,2.05)*step(.4,c));}else if(t==t3.y){nn=vec3(0.,-sign(d.y),0.);al=d.y>0.?vec3(.62):vec3(.26,.19,.13)*(.7+.5*c);}else{nn=vec3(-sign(d.x),0.,0.);al*=.9;al=mix(al,vec3(.2,.15,.1),step(h.y,2.1)*step(1.2,h.z)*step(h.z,2.1+b));}
+ float q=dot(l,l),lit=max(0.,dot(nn,l)/sqrt(q))*2.6/(q+.7)+.16;vec3 o=al*tone*(on*lit*1.25+.004);if(t==t3.y&&d.y>0.)o+=tone*on*1.5*(1.-smoothstep(.25,.34,length(h.xz-vec2(w*.5,hi.z*.45))));o+=al*day*.22*exp(-h.z*.6);
+ vec3 cu=mix(vec3(.5,.42,.32),vec3(.34,.4,.44),step(.5,b))*(.82+.18*sin(f.x*34.+a*9.))*(tone*on*.34+day*.3);float cov=step(c,.42)*step(abs(f.x/w-.5),.5)*step(a*.7*w,abs(f.x-w*.5)*2.);o=mix(mix(o,al*tone*on*.42+wall*day*.05,far),cu,cov);
+ /* 窗框 */vec2 e=min(f,vec2(w,uCityB.w)-f);float m=min(e.x,abs(f.x-w*.5)+.02),z=max(1.-smoothstep(.05,.05+fw.x,m),1.-smoothstep(.1,.1+fw.y,abs(f.y-2.72)+.05));return mix(o,vec3(.05,.055,.06)*(day+.02),z*.94);}
 float ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(3.1416*d*d);}
 /* 屏幕内容：标题栏、几行字、柱状图或曲线，按编号变化 */
 vec3 screen(vec2 u,float s,vec3 c,float t){vec2 w=fwidth(u);float far=smoothstep(.004,.03,max(w.x,w.y));float row=floor(u.y/.022),kind=h1(s*7.),v=0.;vec2 g=vec2(u.x/.011,u.y/.022);float len=.15+.8*h1(row+s*31.+floor(t*.25+h1(row))*step(.7,h1(row*3.+s)));
@@ -53,7 +72,7 @@ void main(){
   float h=vK.y-uY,d=h<uH-.14?uD:uDup;
   if(uMode>.5&&uMode<1.5&&uKind<1.5){if(dot(vK.xz,uDir)>d||(uKind>.5&&h>uH-.14))discard;}
   if(uMode>.5&&vK.y>uTop)discard;
-  int m=int(vM+.5);if(!gl_FrontFacing&&m!=12&&m!=16){float s=smoothstep(.35,.65,abs(fract((vK.x+vK.y+vK.z)*2.2)-.5)*2.);gl_FragColor=vec4(vec3(.05,.052,.056)*mix(.85,1.15,s)*uGain*(uMode<.5?.1:1.1*uGain-.1),1.);return;}
+  int m=int(vM+.5);if(!gl_FrontFacing&&int(vF.y+.5)==13)discard;if(!gl_FrontFacing&&m!=12&&m!=16){float s=smoothstep(.35,.65,abs(fract((vK.x+vK.y+vK.z)*2.2)-.5)*2.);gl_FragColor=vec4(vec3(.05,.052,.056)*mix(.85,1.15,s)*uGain*(uMode<.5?.1:1.1*uGain-.1),1.);return;}
   h=vP.y-uY;if(uBox.z>0.)h=mod(h+.02,uBox.z)-.02;vec3 N=normalize(vN),V=normalize(uEye-vP),paint=vC.rgb*vC.rgb;float dist=length(uEye-vP);
   if(m==14){float c=texture(uSign,vU).r;if(c<.5)discard;}
   vec2 uv=vU/uMet[m];vec4 t=texture(uCol,vec3(uv,float(m))),q=texture(uDet,vec3(uv,float(m)));vec3 n=bump(vP,N,uv,(q.xy-.502)*2.);float ro=q.z,cav=q.w,side=1.-smoothstep(.3,.6,abs(N.y));
@@ -64,7 +83,7 @@ void main(){
   else if(m==10&&N.y>.9&&h<.1){float r=floor(vU.y/.15);vec2 u=vec2(vU.x+h1(r)*1.9,vU.y),s=seam(u-vec2(0.,0.),vec2(1.9,.15),.0016);float id=h1(r*7.+floor(u.x/1.9+.5)*13.);cav*=1.-.6*s.x;paint*=mix(.72,1.1,id)*(1.+.08*(s.y-s.x));ro=mix(ro,.42,.5)+.3*s.x;}
   if(int(vF.y+.5)==8&&vC.a<.02&&N.y>.7){vec2 w=vP.xz;float k=exp(-dist*.05);n=normalize(vec3((sin(w.x*2.3+w.y*1.1+uT*.9)+.6*sin(w.x*5.1-w.y*3.7-uT*1.3)+.4*sin(w.y*9.1+uT*1.7))*.012*k,1.,(sin(w.y*2.7-w.x*.9+uT*.8)+.6*sin(w.y*4.7+w.x*4.1+uT*1.1)+.4*sin(w.x*8.3-uT*1.5))*.012*k));ro=.04;cav=1.;}
   bool wet=int(vF.y+.5)==8&&vC.a<.02&&N.y>.7;
-  if(int(vF.y+.5)==9)paint*=.05; /* 灯灭着的窗和灯管是深色的 */
+  if(int(vF.y+.5)==9||int(vF.y+.5)==12)paint*=.05; /* 灯灭着的窗和灯管是深色的 */
   bool outer=vF.x>127.;
   if(!outer&&(m==0||m==4)&&side>.5&&h<uH&&h>-.02){vec4 D=uDado;float f=fwidth(h);if(D.w>0.)paint=mix(paint,D.rgb*D.rgb*mix(.86,1.,smoothstep(0.,.04,abs(h-D.w+.05))),1.-smoothstep(D.w-f*.5,D.w+f*.5,h));paint=mix(paint,vec3(.045,.047,.05),(1.-smoothstep(.13-f*.5,.13+f*.5,h))*.85);}
   float ao=vA*cav,sa=ssao();vec3 alb=t.rgb*paint;float metal=m==5?.78:0.,ph=vF.z/255.+vF.w*7.;
@@ -72,7 +91,7 @@ void main(){
   /* 地面用高精度的地面图，灯具照出的家具影子在这里；其余用光照体 */
   vec2 fq=(vP.xz-uRect.xy)*uRect.zw;float nl=dot(n,L);vec3 amb=A*(1.-dl)*.33*sa;E=amb+A*dl*max(0.,nl*.92+.08)*mix(1.,sa,.35);
   if(N.y>.6&&h<.12&&h>-.1){vec3 e=texture(uMap,fq).rgb;E=e*e*${EMAX.toFixed(1)}*mix(1.,sa,.7)*clamp(1.+(nl-dot(N,L))*1.4,.4,1.6);}
-  float on=uOn;if(outer&&side>.5)on*=.015; /* 外皮贴着土，室内的灯照不到 */if(uBox.z>0.)on*=mix(.03,1.,lampOn(vP,true));E*=on*ao;vec3 S=vec3(0.);if(uSky.w>0.&&!outer){S=skyE(vP,n,h)*ao*uSky.w;E+=S;}
+  float on=uOn;if(outer&&side>.5)on*=.015; /* 外皮贴着土，室内的灯照不到 */if(uBox.z>0.)on*=mix(.03,1.,lampOn(vP,true));E*=on*ao;vec3 S=vec3(0.);if(uSky.w>0.&&!outer){S=(uCity.w>0.?cityE(vP,n):skyE(vP,n,h))*ao*uSky.w;E+=S;}
   float nv=max(.02,dot(n,V)),fr=pow(1.-nv,5.),gl=1.-ro;vec3 F=mix(vec3(.04),alb,metal);F+=(max(vec3(gl*gl),F)-F)*fr;vec3 R=reflect(-V,normalize(mix(N,n,m==3||m==15?.14:.5))),A2,D2;float rl=mix(1.6,.6,ro);if(wet){vec3 b0=vec3(uRect.x,uBox.x,uRect.y),b1=b0+vec3(1./uRect.z,1./uBox.y,1./uRect.w),q=mix((b0-vP)/min(R,vec3(-1e-4)),(b1-vP)/max(R,vec3(1e-4)),step(vec3(0.),R));rl=clamp(min(q.x,min(q.y,q.z))-.4,.3,14.);}vol(vP+N*uCell.x+R*rl,A2,D2);if(wet){A2*=.3;alb*=.3;}
   vec3 Hv=normalize(L+V);float a=max(ro*ro,.05);a=sqrt(a*a+.012);vec3 spec=F*A*dl*max(0.,nl)*ggx(max(0.,dot(n,Hv)),a)*.55/max(.25,mix(nv,1.,a));spec=min(spec,vec3(6.));
   /* 抬头方向落在天花板上，查那里有没有灯罩：光滑地面的倒影 */
@@ -84,7 +103,7 @@ void main(){
   /* 自发光和动画 */
   float e=vC.a*2.6*max(.12,uOn);vec3 g=vC.rgb*vC.rgb;if(vC.a>.01){int k=int(vF.y+.5);
     if(m==11&&vC.a>.35&&vC.a<.6)g=screen(vU,ph,g,uT);
-    if(k==1)e*=.12+.88*smoothstep(.1,.25,sin(uT*1.9+ph*40.)*.5+.5);else if(k==2)e*=step(.42,h1(floor(uT*(3.+4.*h1(ph))+ph*50.)+ph*9.))*.95+.05;else if(k==3)e*=.82+.18*sin(uT*1.4+ph*6.28)+.05*sin(uT*7.);else if(k==5)e*=.78+.22*sin(uT*3.1+ph*20.+vP.y*3.)*sin(uT*5.3+vP.x*4.);else if(k==7)e*=.4+1.2*smoothstep(.92,1.,sin(vP.y*3.-uT*2.+ph*6.28)*.5+.5);else if(k==9)e*=.02+.98*lampOn(vP,false);else if(k==11)e*=step(.45,h1(floor(uT*17.)+ph*91.))*(.5+.5*h1(floor(uT*29.)+ph*37.))*step(.3,h1(floor(uT*.31+ph*7.)+ph*13.));else if(k==8)e*=.7+.5*sin(vU.y*9.-uT*4.+ph*6.28)*sin(vU.x*7.+uT);}
+    if(k==1)e*=.12+.88*smoothstep(.1,.25,sin(uT*1.9+ph*40.)*.5+.5);else if(k==2)e*=step(.42,h1(floor(uT*(3.+4.*h1(ph))+ph*50.)+ph*9.))*.95+.05;else if(k==3)e*=.82+.18*sin(uT*1.4+ph*6.28)+.05*sin(uT*7.);else if(k==5)e*=.78+.22*sin(uT*3.1+ph*20.+vP.y*3.)*sin(uT*5.3+vP.x*4.);else if(k==7)e*=.4+1.2*smoothstep(.92,1.,sin(vP.y*3.-uT*2.+ph*6.28)*.5+.5);else if(k==12){e=max(.12,uOn);g=inside(vP,N,-V,cityE(vP+N*.4,N));}else if(k==9)e*=.02+.98*lampOn(vP,false);else if(k==11)e*=step(.45,h1(floor(uT*17.)+ph*91.))*(.5+.5*h1(floor(uT*29.)+ph*37.))*step(.3,h1(floor(uT*.31+ph*7.)+ph*13.));else if(k==13)e*=.55+.6*smoothstep(0.,4.,vU.y)+.05*sin(uT*.8+vP.x*3.+vP.y*2.);else if(k==8)e*=.7+.5*sin(vU.y*9.-uT*4.+ph*6.28)*sin(vU.x*7.+uT);}
   c+=g*e;gl_FragColor=vec4(c*uGain,1.);}`;
 
 /** 贴图数组和印刷字，各避难所共用 */
@@ -106,12 +125,12 @@ export class Shelter {
     this.big = spec.big ?? 1;
     const blank = new THREE.DataTexture(new Uint8Array([20, 20, 20, 0]), 1, 1), b0 = new THREE.Data3DTexture(new Uint8Array([20, 20, 20, 255]), 1, 1, 1), b1 = new THREE.Data3DTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1); blank.needsUpdate = b0.needsUpdate = b1.needsUpdate = true;
     this.U = { ...tex().u, uEye: { value: this.eye }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFill: { value: new THREE.Vector3() }, uGain: { value: 1 }, uT: { value: 0 }, uTop: { value: 1e5 }, uMode: { value: 0 }, uDir: { value: this.dir }, tAO: EU.tAO, uAoM: EU.uAoM, uAoOn: EU.uAoOn };
-    this.LU = spec.levels.map(l => ({ uY: { value: l.y }, uH: { value: l.h }, uD: { value: WALK }, uDup: { value: WALK }, uOn: { value: 1 }, uLit: { value: 1 }, uSky: { value: new THREE.Vector4(l.sky?.y ?? 0, l.sky?.r ?? 1, l.sky?.ri ?? 1e4, l.sky ? 1 : 0) }, uSkyL: { value: new THREE.Vector3(...(l.sky?.lamp ?? [0, 0, 0])) }, uSkyC: { value: new THREE.Vector4(...(l.sky?.c ?? [0, 0, 0]), l.sky && !l.sky.c ? 3.4 : 0) }, uDado: { value: new THREE.Vector4(...(l.dado ?? [.8, .83, .83, 0])) } }));
+    this.LU = spec.levels.map(l => ({ uY: { value: l.y }, uH: { value: l.h }, uD: { value: WALK }, uDup: { value: WALK }, uOn: { value: 1 }, uLit: { value: 1 }, uSky: { value: new THREE.Vector4(l.sky?.y ?? 0, l.sky?.r ?? 1, l.sky?.ri ?? 1e4, l.sky ? 1 : 0) }, uSkyL: { value: new THREE.Vector3(...(l.sky?.lamp ?? [0, 0, 0])) }, uCity: { value: new THREE.Vector4(l.city?.roof ?? 0, l.city?.drop ?? 0, l.city?.top ?? 0, l.city ? l.city.inner ? 2 : 1 : 0) }, uCityB: { value: new THREE.Vector4(l.city?.pitch ?? 1, l.city?.half ?? 0, l.city?.rc ?? 0, l.city?.fh ?? 1) }, uSkyC: { value: new THREE.Vector4(...(l.sky?.c ?? [0, 0, 0]), l.sky && !l.sky.c ? 3.4 : 0) }, uDado: { value: new THREE.Vector4(...(l.dado ?? [.8, .83, .83, 0])) } }));
     this.RU = spec.regions.map(r => { const y = spec.levels[r.level - 1].y + (r.y ?? 0); return { uRect: { value: new THREE.Vector4(r.x0, r.z0, 1 / r.w, 1 / r.d) }, uBox: { value: new THREE.Vector4(y, 1 / r.h, r.rep ? r.h : 0, 0) }, uCell: { value: new THREE.Vector2(.5, .5) }, uMap: { value: blank }, uV0: { value: b0 }, uV1: { value: b1 } }; }); this.locate();
   }
   private mat(level: number, region: number, zone: string, inst: boolean) { const s = this.spec, kind = s.core.includes(zone) ? 2 : s.open.includes(zone) ? 1 : 0, key = `${level}|${region}|${kind}|${+inst}`; let m = this.mats.get(key); if (!m) this.mats.set(key, m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.U, ...this.LU[level - 1], ...this.RU[region], uKind: { value: kind } }, side: THREE.DoubleSide })); return m; }
   /** 位置一律取自坐标表 */
-  locate() { const s = this.spec, a = anchorAt(s.anchor, s.when ?? this.w.chapter); if (!a) return; this.site = a.site; this.cx = a.x - s.entry[0]; this.cz = a.z - s.entry[1]; this.base = this.w.groundAt(a.site.key, a.x, a.z); this.mount?.move(this.cx, this.base, this.cz); }
+  locate() { const s = this.spec, ch = s.when ?? this.w.chapter, a = anchorAt(s.anchor, ch) ?? spot(s.anchor, ch); if (!a) return; this.site = a.site; this.cx = a.x - s.entry[0]; this.cz = a.z - s.entry[1]; this.base = this.w.groundAt(a.site.key, a.x, a.z); this.mount?.move(this.cx, this.base, this.cz); }
   load() {
     if (this.state !== 'idle' || !this.site) return; this.state = 'busy'; const { w, spec: s } = this, t0 = performance.now(), run = ++this.run; this.mount = w.mount(this.group, this.site.key, this.cx, this.base, this.cz, { radius: 900 * this.big, castShadow: false, cut: false }); this.group.userData.id = s.anchor; this.makeShade(); this.pit ??= new Pit(w, this.site.key, this.cx, this.base, this.cz, s); tex().load(w);
     const ls = s.levels.filter(l => !this.only || this.only.includes(l.k)); let left = ls.length; for (const l of ls) w.jobs.run<{ chunks: Chunk[]; baked: Baked[] }>('vault:build', { id: s.id, level: l.k }, { priority: () => this.mode === 'off' ? -20 - l.k : 1040 - l.k + (this.mode === l.k ? 100 : 0) /* 只是路过时等楼房都好了再做；点开以后排到最前，正在看的那层第一个做 */ }).then(({ chunks: cs, baked }) => { if (run !== this.run) return; let q = 0; lits(l).forEach((_, p) => s.regions.forEach((r, i) => { if (r.level !== l.k) return; const b = baked[q++]; w.jobs.upload(() => { if (run === this.run) this.light(i, p, b); }, 22); })); for (const c of cs) w.jobs.upload(() => { if (run === this.run) this.add(c, l); }, 20 - c.lod); w.jobs.upload(() => { if (run !== this.run) return; this.ready++; if (!--left) { this.state = 'done'; this.info.生成毫秒 = Math.round(performance.now() - t0); } }, 10); }).catch(e => console.error(`${s.id} 第 ${l.k} 层生成失败`, e));
@@ -154,7 +173,7 @@ export class Shelter {
     const m = this.mode, single = typeof m === 'number', L = single ? s.levels[m - 1] : undefined; const tall = !!L && L.h > 100; /* 竖井单独看也要剖开 */ U.uMode.value = this.inside ? 0 : single && !tall ? 2 : 1; U.uTop.value = L && !tall && !this.inside ? L.y + L.h - .15 : 1e5;
     s.levels.forEach((l, i) => { const u = this.LU[i]; u.uD.value = this.inside ? WALK : s.step[i] ?? WALK; u.uDup.value = this.inside ? WALK : s.up?.[i + 1] ?? (i ? s.step[i - 1] ?? WALK : s.step.length ? -WALK : WALK); u.uOn.value = ease(u.uOn.value, (l.on ?? [.3, 1])[w.chapter >= l.open ? 1 : 0], dt, 3); if (l.lamps) u.uLit.value = l.lamps.findLast(q => w.chapter >= q[0])?.[1] ?? 0; }); s.regions.forEach((r, i) => { const m = this.maps[i]; if (!m) return; const p = lits(s.levels[r.level - 1]).findLastIndex(q => w.chapter >= q[0]), c = m[p]; if (c && this.lit[i] !== p) { this.lit[i] = p; for (const k in c) this.RU[i][k].value = c[k]; } }); const f = this.site.basis(this.cx, this.cz), S = w.sun; U.uSun.value.set(S[0] * f[0] + S[1] * f[1] + S[2] * f[2], S[0] * f[3] + S[1] * f[4] + S[2] * f[5], S[0] * f[6] + S[1] * f[7] + S[2] * f[8]); this.pit!.fill.value.setScalar(Math.max(.012, Math.min(1, U.uSun.value.y * 2.5)) * FILL * (s.big ? 1.7 : 1)).multiply(TINT); U.uFill.value.copy(this.pit!.fill.value).multiplyScalar(2.2); s.levels.forEach((l, i) => { if (l.sky && !l.sky.c) { const c = U.uFill.value, q = this.LU[i].uSkyC.value; q.x = c.x * 1.5; q.y = c.y * 1.6; q.z = c.z * 1.95; } }); U.uGain.value = ease(U.uGain.value, this.inside ? 1 : 1 - .8 * ((w as { night?: number }).night ?? 0), dt, 4); // 夜里坑外全黑，自动曝光会升高，外部视角要压低，否则发白
     const see = s.see?.[this.inside]; this.cut(dt, L); let n = 0, tri = 0; const ql = { low: .5, medium: .75, high: 1, ultra: 1.6 }[w.quality], far = [1e9, 520 * ql, 95 * ql], px = w.camera.viewH / 2 / Math.tan(w.camera.fovY / 2);
-    for (const c of this.chunks) { const z = c.zone, { mesh, level } = c, dist = Math.max(0, eye.distanceTo(c.centre) - c.radius); let v = this.inside ? level === this.inside || !!see?.includes(level) : single ? level === m || !!s.under?.[m]?.includes(level) : true; if (v && !alive(s.levels[level - 1], w.chapter)) v = false; if (v && !this.inside && s.hidden.includes(z)) v = false; if (v && single && !this.inside && s.tall.includes(z)) v = false; if (v && s.apron.includes(z)) v = single; if (v && c.when && (w.chapter < c.when[0] || w.chapter > c.when[1])) v = false; if (v && c.lod === 1 && !single && !this.inside && c.size < SMALL) v = false; if (v && c.lod) v = dist < (s.levels[level - 1].h > 100 ? c.lod === 1 ? 120 * ql : 26 * ql : far[c.lod]) && c.size * px / Math.max(1, dist) > (c.lod > 1 ? 2.2 : 1.2) / ql; mesh.visible = v; if (v) { const near = c.n !== c.base && dist < 26 * ql; n++; tri += (near ? c.n : c.base) / 3 * c.count; mesh.geometry.setDrawRange(0, near ? Infinity : c.base); } } this.info.绘制 = n; this.info.画出三角 = Math.round(tri); this.solids.forEach((o, i) => { const v = s.solids[i].lv; o.visible = single ? v === m : true; });
+    for (const c of this.chunks) { const z = c.zone, { mesh, level } = c, dist = Math.max(0, eye.distanceTo(c.centre) - c.radius); let v = this.inside ? level === this.inside || !!see?.includes(level) : single ? level === m || !!s.under?.[m]?.includes(level) : true; if (v && !alive(s.levels[level - 1], w.chapter)) v = false; if (v && !this.inside && s.hidden.includes(z)) v = false; if (v && single && !this.inside && level === m && s.tall.includes(z)) v = false; if (v && s.apron.includes(z)) v = single; if (v && c.when && (w.chapter < c.when[0] || w.chapter > c.when[1])) v = false; if (v && c.lod === 1 && !single && !this.inside && c.size < SMALL) v = false; if (v && c.lod) v = dist < (s.levels[level - 1].h > 100 ? c.lod === 1 ? 120 * ql : 26 * ql : far[c.lod]) && c.size * px / Math.max(1, dist) > (c.lod > 1 ? 2.2 : 1.2) / ql; mesh.visible = v; if (v) { const near = c.n !== c.base && dist < 26 * ql; n++; tri += (near ? c.n : c.base) / 3 * c.count; mesh.geometry.setDrawRange(0, near ? Infinity : c.base); } } this.info.绘制 = n; this.info.画出三角 = Math.round(tri); this.solids.forEach((o, i) => { const v = s.solids[i].lv; o.visible = single ? v === m : true; });
   }
   private own = false;
   /** 挖开的范围：罩住要看的楼层，并朝镜头一侧放宽，让斜上方的视线能到底。每一侧只有放宽和收紧两种状态，转过阈值才切换：引擎每次 setCut 都要重建坑壁、重画阴影，不能每帧都改 */
