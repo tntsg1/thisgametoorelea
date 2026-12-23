@@ -49,4 +49,5 @@ const core: TerrainPatch = {
     if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 700 && x > -800) { g.surf = Surf.Gravel; g.surfW = .55; } else if (inner) { g.surf = Surf.Rock; g.surfW = .5; }
   },
 };
-export const patches: TerrainPatch[] = [strata, core];
+import { craterPatch } from './crater.ts';
+export const patches: TerrainPatch[] = [strata, core, craterPatch];
