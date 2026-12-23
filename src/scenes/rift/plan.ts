@@ -43,12 +43,40 @@ export function fromAxis(s: number, d: number): [number, number, number, number]
 
 // ───────── 天然岩壁 ─────────
 const nz = (x: number, y: number, seed: number) => { gnoise3(x + seed * 13.7, y - seed * 5.3, seed * 9.1 + .37); return G.v; };
-/** 沿崖壁方向的凹凸：大的崖嘴、中等的沟、尖锐的冲沟口。返回米，正数往谷里凸 */
-export function buttress(u: number, seed: number): number { const c = nz(u / 260, .3, seed + 3); return nz(u / 900, 0, seed) * 95 + nz(u / 330, 0, seed + 1) * 46 - Math.pow(Math.max(0, 1 - Math.abs(c) * 3.2), 2) * 58; }
-/** 岩壁的剖面：t 从谷底 0 到坡顶 1，返回高度比例。硬岩成陡壁，软岩成碎石坡，四层相叠 */
-export const BANDS: readonly (readonly [number, number])[] = [[0, 0], [.13, .06], [.17, .23], [.36, .31], [.40, .52], [.62, .60], [.655, .80], [.86, .87], [.89, 1], [1, 1]];
-export const unbands = (y: number) => { if (y <= 0) return 0; if (y >= 1) return 1; let i = 1; while (BANDS[i][1] < y) i++; const [a, p] = BANDS[i - 1], [b, q] = BANDS[i]; return a + (b - a) * (y - p) / Math.max(1e-6, q - p); };
-export function bands(t: number): number { if (t <= 0) return 0; if (t >= 1) return 1; let i = 1; while (BANDS[i][0] < t) i++; const [a, p] = BANDS[i - 1], [b, q] = BANDS[i]; return p + (q - p) * (t - a) / (b - a); }
+/** 尖棱：过零处往谷里顶出一个尖，两边是圆弧形的凹槽。真实的崖嘴就是这样，普通噪声只会给出一排枕头 */
+const spur = (v: number, seed: number) => 1 - 2.6 * Math.abs(nz(v, .3, seed));
+/** 沿崖壁方向的凹凸：大弯、间距和大小都在变的崖嘴。返回米，正数往谷里凸 */
+export function buttress(u: number, seed: number): number { const v = u + 190 * nz(u / 640, .7, seed + 7) + 46 * nz(u / 170, .2, seed + 8), big = clamp(.5 + 1.5 * nz(u / 1100, .1, seed + 9)); return nz(u / 1300, 0, seed) * 105 + (spur(v / 430, seed + 1) - .3) * (14 + 62 * big) + (spur(v / 118, seed + 2) - .3) * (4 + 17 * (1 - big)); }
+/** 岩层界面的高度，占崖高的几成。从下往上：坡脚碎石、五层硬砂岩夹软泥岩、顶上一层直立的黄土。界面是水平的，全程同一套 */
+export const LAY: readonly number[] = [0, .045, .17, .205, .235, .325, .50, .545, .575, .655, .79, .835, .955, 1];
+/** 三种剖面里每个界面往后退多少（占崖宽的几成）：台阶均匀、下面陡、上面陡。沿途在三种之间过渡 */
+const BACK = [[0, .06, .075, .17, .18, .34, .365, .45, .46, .60, .625, .72, .80, 1], [0, .035, .05, .075, .085, .13, .16, .21, .22, .56, .585, .70, .76, 1], [0, .13, .145, .30, .31, .50, .525, .60, .61, .68, .70, .76, .83, 1]];
+const CUT = 13;
+/** 四段崖面：1、-1 是支谷两侧，3、-3 是巨门两侧。冲沟和崩塌都按段登记（位置和大小是推测） */
+interface Gully { s: number; w: number; d: number; low: number; seed: number }
+export interface Fall { s: number; w: number; h: number; seed: number; bite: number }
+const RANGE: Record<number, [number, number]> = { [1]: [CITY + 480, 12300], [-1]: [CITY + 480, 12300], [3]: [640, 2600], [-3]: [640, 2600] };
+export const GULLIES: Record<number, Gully[]> = {}, FALLS: Record<number, Fall[]> = {};
+for (const id of [1, -1, 3, -3]) { const r = rng(8810 + id), g: Gully[] = GULLIES[id] = [], o: Fall[] = FALLS[id] = [], [a, b] = RANGE[id], big = Math.abs(id) === 3 ? .62 : 1;
+  for (let s = a + r() * 200; s < b; s += 70 + r() ** 2 * 900) { const k = r(), w = 30 + k * k * 96; g.push({ s, w, d: w * (.8 + r() * 1.1), low: r() < .55 ? 0 : .15 + r() * .5, seed: r() * 50 }); if (g[g.length - 1].low === 0) o.push({ s: s + (r() - .5) * 12, w: (w * 1.7 + 34) * big, h: (w * .8 + 15) * big, seed: Math.floor(r() * 1e6), bite: 0 }); }
+  for (let s = a + 60 + r() * 300; s < b; s += 260 + r() * 1100) { const k = r(); o.push({ s, w: (45 + k * k * 130) * big, h: (14 + k * k * 62) * big, seed: Math.floor(r() * 1e6), bite: 1 }); } }
+/** 倒石锥在 (s, 离崖脚 d 米) 处高出谷底多少 */
+export function talus(s: number, d: number, id: number): number { let m = Math.max(0, 9 + 62 * nz(s / 260, .6, id + 61) + 13 * nz(s / 47, .2, id + 62) - d * .56) * (1 + .1 * nz(s / 14, d / 14, 63)); for (const f of FALLS[id]) { const u = Math.abs(s - f.s); if (u > f.w) continue; const k = 1 - Math.hypot(u, d) / f.w; if (k > 0) m = Math.max(m, f.h * k * (1 + .13 * nz(s / 31, d / 31, f.seed % 97) + .045 * nz(s / 9, d / 9, f.seed % 89))); } return m; }
+const memo = new Map<number, Float64Array>();
+/** 里程 u 处的崖面剖面：每个界面离崖脚多少米。地形、网格、栈道都用这一条；严格递增，所以能反过来由距离求高度。plain：不算冲沟（栈道在沟口搭桥） */
+export function profile(u: number, id: number, W: number, plain = false): Float64Array {
+  const key = (Math.round(u * 64) * 8 + id + 3) * (plain ? -1 : 1) || .5; let p = memo.get(key); if (p) return p; if (memo.size > 6000) memo.clear(); p = new Float64Array(CUT + 1); memo.set(key, p);
+  const m = nz(u / 760, .5, id + 80) * 2.6, B = clamp(m), C = clamp(-m), A = 1 - B - C, v = u + 70 * nz(u / 260, .4, id + 77), amp = Math.min(1, W / 420); for (let i = 1; i < CUT; i++) p[i] = W * (BACK[0][i] * A + BACK[1][i] * B + BACK[2][i] * C); p[CUT] = W;
+  for (let c = 0; c < 6; c++) { const e = ((spur(v / [150, 95, 210, 70, 170, 58][c], id * 9 + 90 + c) - .3) * [20, 9, 27, 8, 24, 9][c] + nz(u / 420, c * 3.1, id + 71) * 46) * amp; p[c * 2 + 1] -= e; p[c * 2 + 2] -= e; }
+  for (const f of FALLS[id]) { if (!f.bite) continue; const x = Math.abs(u - f.s) / f.w; if (x < 1) for (let i = 0; i < 7; i++) p[i] += f.h * .3 * (1 - smooth(.35, 1, x)) * (1 - smooth(.42, .56, LAY[i])); }
+  if (!plain) for (const g of GULLIES[id]) { if (Math.abs(u - g.s) > g.w * 1.6 + 20) continue; for (let i = 1; i <= CUT; i++) { const k = LAY[i], h = g.w * (.6 + .7 * k), x = Math.abs(u - g.s - g.w * .5 * Math.sin(k * 5 + g.seed) * k) / h; if (x < 1) p[i] += g.d * Math.sqrt(clamp((k - g.low) / (1 - g.low))) * (1 - x) ** 1.15; } }
+  p[0] = Math.max(0, p[0]); for (let i = 1; i <= CUT; i++) p[i] = Math.max(p[i], p[i - 1] + .4); return p;
+}
+/** 网格在两头慢慢没进地形里：0 全是网格，1 全是地形。边界参差不齐，看不出切口 */
+export const endFront = (z: number, y = 0) => smooth(1480, 1760, Math.abs(z) + 110 * nz(y / 90, z / 150, 65)), endWall = (s: number, y = 0) => smooth(11850, 12250, s + 120 * nz(y / 90, s / 150, 66));
+/** 剖面在高度 k（0 崖脚，1 塬边）处离崖脚多远；反过来，离崖脚 a 米处的高度 */
+export function backAt(p: Float64Array, k: number): number { if (k <= 0) return p[0]; let i = 1; while (i < CUT && LAY[i] < k) i++; return p[i - 1] + (p[i] - p[i - 1]) * Math.min(1, (k - LAY[i - 1]) / (LAY[i] - LAY[i - 1])); }
+export function riseAt(p: Float64Array, a: number): number { if (a <= p[0]) return 0; if (a >= p[CUT]) return 1; let i = 1; while (p[i] < a) i++; return LAY[i - 1] + (LAY[i] - LAY[i - 1]) * (a - p[i - 1]) / (p[i] - p[i - 1]); }
 /** 城区以外的天然段占多少（0 城区，1 天然） */
 export const wild = (s: number) => smooth(CITY + 60, CITY + 700, s);
 /** 深渊半宽；两端收成圆头 */
@@ -61,30 +89,25 @@ export const footA = (s: number, side: number) => { const k = 1 - .75 * smooth(1
 export const rimA = (s: number, side: number) => { const k = 1 - .55 * smooth(10500, END, s); return (1010 - buttress(s, side > 0 ? 36 : 46) * 1.35) * k; };
 /** 城区段的阶地高度；天然段的岩壁高度。a 为到谷轴的距离，edge 往下让出的米数已经由调用方减进 a */
 export const tiers = (a: number) => a < A0 ? Y0 : a < tierA(TN) + TW ? tierY(Math.min(TN, Math.floor((a - A0) / TW) + 1)) : a < WALL + 18 ? YWALL : RIM;
-/** 岩层走向的错动：同一层陡壁沿途忽前忽后，不会像拉出来的型材 */
-export const fault = (u: number, t: number, seed: number) => (nz(u / 240, t * 2.6, seed + 60) * .13 + nz(u / 85, t * 5, seed + 61) * .05) * Math.sin(Math.PI * clamp(t));
-// ───────── 崩塌：崖脚一堆堆倒石锥，上面的崖面缺一块 ─────────
-export interface Fall { s: number; w: number; h: number; seed: number }
-/** 天然段每侧的崩塌位置：间隔几百米到一公里多，大小差得很远（推测） */
-export const FALLS: Record<number, Fall[]> = Object.fromEntries([1, -1].map(side => { const r = rng(side > 0 ? 881 : 882), o: Fall[] = []; for (let s = CITY + 620; s < 12000; s += 260 + r() * 1100) { const k = r(); o.push({ s, w: 45 + k * k * 130, h: 14 + k * k * 62, seed: Math.floor(r() * 1e6) }); } return [side, o]; }));
-/** 倒石锥在 (s, 离崖脚 d 米) 处高出谷底多少 */
-export function talus(s: number, d: number, side: number): number { let m = 0; for (const f of FALLS[side]) { const u = Math.abs(s - f.s); if (u > f.w) continue; const k = 1 - Math.hypot(u, d) / f.w; if (k > 0) m = Math.max(m, f.h * k * (1 + .13 * nz(s / 31, d / 31, f.seed % 97) + .045 * nz(s / 9, d / 9, f.seed % 89))); } return m; }
-/** 崩塌处崖面往里凹多少米 */
-export const bite = (s: number, t: number, side: number) => { let m = 0; for (const f of FALLS[side]) { const u = Math.abs(s - f.s) / f.w; if (u < 1) m = Math.max(m, f.h * .3 * (1 - smooth(.35, 1, u + .2 * nz(s / 30, t * 9, 3))) * (1 - smooth(.42, .62, t))); } return m; };
-export function natural(s: number, a: number, side: number, top: number): number { const f = footA(s, side), r = rimA(s, side), y = bedY(s); if (a <= f) return y; if (a >= r) return top; let t = (a - f) / (r - f); const c = bite(s, t, side); if (c) t = Math.max(0, a - c - f) / (r - f); return y + (top - y) * bands(t + fault(s, t, side)); }
+/** 天然段一侧的剖面和崖脚 */
+export const side1 = (s: number, side: number, plain = false) => profile(s, side, rimA(s, side) - footA(s, side), plain);
+/** 天然段的地形：贴着剖面，往下沉一点，露出来的是网格 */
+export function natural(s: number, a: number, side: number, top: number): number { const f = footA(s, side), y = bedY(s); if (a <= f) return y; const k = riseAt(side1(s, side), a - f); return k >= 1 ? top : y + (top - y) * k - (k < .985 ? 3.4 * (1 - endWall(s)) : 0); }
 /** 门洞两侧岩柱的剖面：a 处的高度，和反过来由高度求 a */
 export const jawY = (a: number) => a < GATE.long - 6 ? YARD : a < GATE.long + 34 ? mix(YARD, 636, (a - GATE.long + 6) / 40) : a < 640 ? mix(636, RIM, smooth(GATE.long + 34, 640, a)) : RIM;
 /** 谷内地面的高度，深渊除外 */
 function valley(s: number, a: number, side: number, top: number): number {
   // 门洞两侧的岩柱：谷口收窄，正好架住坝体
   const jaw = Math.min(top, jawY(a));
-  if (s < 78) return jaw; const c = s < CITY + 300 ? tiers(s > CITY - 12 ? a - 36 : a) - (a > A0 && a < WALL + 18 ? 1.6 + 30 * scar(side, s, Math.floor((a - A0) / TW) + 1) : 0) : 1e9, n = s > CITY - 90 ? natural(s, a, side, top) - (a < rimA(s, side) - 14 ? 3.4 : 0) : 1e9, h = Math.min(c, n); return s > 110 ? h : mix(jaw, h, (s - 78) / 32);
+  if (s < 78) return jaw; const c = s < CITY + 300 ? tiers(s > CITY - 12 ? a - 36 : a) - (a > A0 && a < WALL + 18 ? 1.6 + 30 * scar(side, s, Math.floor((a - A0) / TW) + 1) : 0) : 1e9, n = s > CITY - 90 ? natural(s, a, side, top) : 1e9, h = Math.min(c, n); return s > 110 ? h : mix(jaw, h, (s - 78) / 32);
 }
 
 // ───────── 主峡谷一侧：塬边的陡崖和门前台地 ─────────
 /** 塬边（陡崖顶）的 x，和崖壁往西伸出的宽度 */
 export const frontX = (z: number) => { const k = Math.abs(z), e = smooth(GATE.long + 30, 900, k); return mix(-86, -20, e) + e * buttress(z, 51) * -1.1 + Math.pow(Math.max(0, k - 900) / 2300, 2) * 900; };
 export const frontW = (z: number) => mix(120, 330, smooth(GATE.long + 40, 1150, Math.abs(z)));
+/** 巨门两侧崖面的剖面 */
+export const front1 = (z: number) => profile(Math.abs(z), z < 0 ? -3 : 3, frontW(z));
 /** 黄河在门前往西让出一片台地：河心、半宽、水位 */
 const RVR: [number, number, number][] = [[-3600, -700, 260], [-2500, -740, 290], [-1500, -930, 175], [-500, -1010, 135], [800, -1000, 135], [2000, -830, 190], [3000, -560, 270], [3700, -490, 262]];
 export const riverAt = (z: number): [number, number] => { let i = 1; while (i < RVR.length - 1 && RVR[i][0] < z) i++; const a = RVR[i - 1], b = RVR[i], t = smooth(a[0], b[0], z); return [mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
@@ -98,9 +121,9 @@ export const BOUNDS: [number, number, number, number] = [-2700, -17600, 15200, 3
 export function height(x: number, z: number, base: number, e = 0): number {
   toAxis(x, z); const { s, d } = AX, a = Math.abs(d), side = d < 0 ? -1 : 1, far = s < 0 ? Math.abs(z) : s > END ? Math.hypot(a, s - END) : a;
   if (far > 3300) return base; const near = 1 - smooth(200, 900, s), wp = (1 - smooth(1800 + 250 * near, 3300, far)) * (s < 0 ? 1 : 1 - smooth(END - 2600, END + 900, s)), top = mix(RIM, RIM + .4 * (base - 690), smooth(1260 + 700 * near, 1800 + 800 * near, a)); let h = mix(base, Math.max(base, top), wp);
-  const f = frontX(z), o = f - x + e; if (o > 0) { const w = frontW(z), t = 1 - o / w, k = o >= w ? 0 : bands(t + fault(z, t, 5)), low = Math.min(h, mix(base, YARD, yardW(Math.min(x, -900), z))); h = low + (h - low) * k; if (o > w) h = low; }
+  const f = frontX(z), o = f - x + e * (1 - endFront(z)); if (o > -150) { const w = frontW(z), k = riseAt(front1(z), w - o); if (k < 1) { const id = z < 0 ? -3 : 3, low = Math.min(h, mix(base, YARD, yardW(Math.min(x, -900), z))) + (o > w - 60 && o < w + 120 ? talus(Math.abs(z), Math.max(0, o - w), id) * yardW(-900, z) : 0); h = Math.max(low, low + (h - low) * k - (k > .02 && k < .985 ? 2 * (1 - endFront(z)) : 0)); } }
   if (z < -WALL - 20 && z > -2300) { const f2 = smooth(1330, 1530, x) * (1 - smooth(2900, 3100, x)) * (1 - smooth(1990, 2250, -z)); if (f2 > 0) h = mix(h, RIM, f2); } // 大厅和停机坪的平台
-  if (s > -260 && s < END && a < 1400) h = Math.min(h, valley(s, a - e, side, top)); return h;
+  if (s > -260 && s < END && a < 1400) h = Math.min(h, valley(s, a - e * (1 - endWall(s)), side, top)); return h;
 }
 /** 深渊的地形高度：网格盖住内壁，地形只管掉到底 */
 export const pit = (x: number, z: number, e = 0): boolean => { toAxis(x, z); const w = abyss(AX.s, AX.d < 0 ? -1 : 1); return w > 0 && Math.abs(AX.d) < w + e; };

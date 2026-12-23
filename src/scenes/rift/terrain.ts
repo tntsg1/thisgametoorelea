@@ -48,9 +48,12 @@ const core: TerrainPatch = {
     if (P.pit(x, z, e)) { H = P.DEEP - 30; q.sea = -1e5; water = -Infinity; }
     const inner = s > -120 && s < P.END && a < 1000, on = H !== base; g.h = H; g.water = water;
     if (!on) return; q.ridge = (q.ridge ?? 0) * .5; g.veg *= inner ? .04 : .35;
+    // 崖脚的碎石坡
+    if (x < 0 && s < 200) { const d = P.frontX(z) - P.frontW(z) - x; if (d > -30 && d < 130 && Math.abs(z) > 620 && Math.abs(z) < 2700) { const t = P.talus(Math.abs(z), Math.max(0, d), z < 0 ? -3 : 3); if (t > .6) { g.surf = Surf.Rubble; g.surfW = .75 * smooth(.6, 4, t); g.veg *= .3; return; } } }
     if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 700 && x > -800) { g.surf = Surf.Gravel; g.surfW = .55; } else if (inner) { g.surf = Surf.Rock; g.surfW = .5; }
   },
 };
 import { craterPatch } from './crater.ts';
+import { fortPatch } from './fort.ts';
 import { roadPatch } from './track.ts';
-export const patches: TerrainPatch[] = [strata, core, roadPatch, craterPatch];
+export const patches: TerrainPatch[] = [strata, core, fortPatch, roadPatch, craterPatch];

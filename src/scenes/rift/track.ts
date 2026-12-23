@@ -4,7 +4,8 @@ import type { Ground, GroundOverlay, TerrainPatch } from '../../../contracts/wor
 import { MAT } from '../../shared/style.ts';
 import { clamp, mix, smooth } from '../../shared/noise.ts';
 import { COL, Pen, blend, seeded, type Out } from './kit.ts';
-import { SITE } from './plan.ts';
+import { AB0, AB1, SITE, abyss, fromAxis } from './plan.ts';
+import { drawMarks } from './fort.ts';
 import { DZ, LINE, POWER } from './road.data.ts';
 import { lampPost, person, truck } from './town.ts';
 
@@ -17,8 +18,10 @@ const xs = LINE.filter((_, i) => !(i & 1)), X0 = Math.min(...xs) - 160, X1 = Mat
 /** 路基：挖山填沟，两边按一比一点三放坡 */
 export const roadPatch: TerrainPatch = { id: 'rift:road', siteKey: SITE, order: 8, bounds: [X0, 0, X1, LONG], apply(x, z, _c, g: Ground) {
   const [cx, y, k] = road(z), d = Math.abs(x - cx) / Math.hypot(1, k); if (d > 150) return; const e = Math.max(0, d - HW - 2.5), end = 1 - smooth(LONG - 240, LONG, z), lo = y - .35 - e / 1.3, hi = y - .35 + e * 1.1; const h = clamp(g.h, lo, hi); if (h === g.h) return; if (h > g.water) g.water = -Infinity; g.h = mix(g.h, h, end); g.veg *= smooth(0, 14, e); } };
+/** 深渊：没加载网格时，地形的底也要是黑的，不能让人看见一条平底 */
+function hollow(c: Parameters<GroundOverlay['draw']>[0], v: Parameters<GroundOverlay['draw']>[1]) { const p: [number, number][] = [], n = 60; for (const e of [1, -1]) for (let i = 0; i <= n; i++) { const s = AB0 + (AB1 - AB0) * (e > 0 ? i : n - i) / n, q = fromAxis(s, abyss(s, e) * e); p.push([q[0], q[1]]); } if (Math.min(...p.map(q => q[0])) > v.maxX || Math.max(...p.map(q => q[0])) < v.minX || Math.min(...p.map(q => q[1])) > v.maxZ || Math.max(...p.map(q => q[1])) < v.minZ) return; c.save(); c.fillStyle = MAT.graphite; c.globalAlpha = 1; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); c.restore(); }
 /** 从高处看：谷里一条灰白的路，塬上一条跟着铁塔走的土路 */
-export const trackOverlay: GroundOverlay = { id: 'rift:track', siteKey: SITE, bounds: [Math.min(...POWER.filter((_, i) => !(i & 1))) - 100, 0, X1 + 1400, Math.max(...POWER.filter((_, i) => i & 1)) + 100], order: 30, draw(c, v) {
+export const trackOverlay: GroundOverlay = { id: 'rift:track', siteKey: SITE, bounds: [Math.min(...POWER.filter((_, i) => !(i & 1))) - 100, -4600, Math.max(X1 + 1400, 9500), Math.max(...POWER.filter((_, i) => i & 1)) + 100], order: 30, draw(c, v) { drawMarks(c, v); hollow(c, v);
   const line = (p: number[], w: number, col: string) => { let on = false; c.beginPath(); for (let i = 0; i + 3 < p.length; i += 2) { const [a, b, d, e] = [p[i], p[i + 1], p[i + 2], p[i + 3]]; if (Math.max(a, d) < v.minX - 50 || Math.min(a, d) > v.maxX + 50 || Math.max(b, e) < v.minZ - 50 || Math.min(b, e) > v.maxZ + 50) { on = false; continue; } if (!on) c.moveTo(a, b); c.lineTo(d, e); on = true; } c.lineWidth = Math.max(w, 1.1 / v.pxPerM); c.strokeStyle = col; c.lineJoin = 'round'; c.stroke(); };
   if (v.pxPerM < .006) return; c.save(); c.globalAlpha = .75; const p: number[] = []; for (let i = 0; i < N; i++) p.push(LINE[i * 2], i * DZ); line(p, HW * 2 + 4, MAT.concrete); if (v.pxPerM > .03) { c.globalAlpha = .4; line(POWER, 5, MAT.soil); } c.restore();
 } };

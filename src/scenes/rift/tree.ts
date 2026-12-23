@@ -14,7 +14,7 @@ import { CELL, LIFTS, NC, ground, lower, scar, tiers } from './town.ts';
 /** box：[x0,y0,z0,x1,y1,z1]；near：镜头进到这个距离就换成下一级 */
 export interface Node { id: string; box: [number, number, number, number, number, number]; near: number; lod: number; kids: Node[]; gen(o: Out): void }
 export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; ms: number }
-export const NEAR = [6500, 1250, 400];
+export const NEAR = [6500, 1250, 330];
 
 /** 滑坡面：阶地的平均坡面往里凹一点 */
 function scars(o: Out, side: number, c0: number, c1: number, k0: number, k1: number) {

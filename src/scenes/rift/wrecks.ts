@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
 import { CityMaterial } from '../city/material.ts';
 import { FIELD, GD, GN, HALF, heaps } from './crater.ts';
+import { forts } from './fort.ts';
 import { lampPoints, lampPools } from './lamps.ts';
 import { SITE } from './plan.ts';
 import { assemble } from './stream.ts';
@@ -13,10 +14,11 @@ import type { Made } from './tree.ts';
 /** 离开多少秒后释放、同时在算的堆数 */
 const REST = 20, FLIGHT = 3;
 /** 一类东西：场地、位置表、每堆取的地面网格（半宽、格距、格数）、看得见的距离、换细级的距离、镜头多高以下才开、范围（中心和半宽）、是否需要下一堆的脚高 */
-export interface Kind { task: 'pit' | 'road' | 'power'; name: string; site: string; list: () => Spot[]; half: number; d: number; n: number; see: number; fine: number; top: number; box: [number, number, number, number]; next?: boolean }
+export interface Kind { task: Job['kind']; name: string; site: string; list: () => Spot[]; half: number; d: number; n: number; see: number; fine: number; top: number; box: [number, number, number, number]; next?: boolean }
 export const KINDS: Kind[] = [
   { task: 'pit', name: '残骸', site: FIELD, list: heaps, half: HALF, d: GD, n: GN, see: 5200, fine: 620, top: 9000, box: [0, 0, 66000, 40000] },
   { task: 'road', name: '长路', site: SITE, list: roadSpots, half: SEG * .75, d: 12.5, n: 25, see: 6500, fine: 480, top: 9000, box: [-2000, 7000, 12000, 16000] },
+  { task: 'fort', name: '旧防线', site: SITE, list: forts, half: 80, d: 5, n: 33, see: 5200, fine: 420, top: 7000, box: [-500, 0, 8000, 9000] },
   { task: 'power', name: '输电塔', site: SITE, list: powerSpots, half: 12, d: 4, n: 7, see: 9000, fine: 700, top: 9000, box: [-62000, 31000, 74000, 44000], next: true },
 ];
 interface Pile { q: Spot; lod: number; want: number; busy: boolean; mount?: Mount; geo: (THREE.BufferGeometry | undefined)[]; mesh?: THREE.Mesh; tris: number }

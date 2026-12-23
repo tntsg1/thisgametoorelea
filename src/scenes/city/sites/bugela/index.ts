@@ -9,6 +9,7 @@ import { C as MC, mx } from '../../pal.ts';
 import { areaOf, inside, type P } from '../../poly.ts';
 import { RoadCls, Z, road, within, wn, type Site, type SiteDef } from '../../site.ts';
 import type { Layer, StyName } from '../../styles.ts';
+import { streetLife } from '../../../bugela/streetlife.ts';
 import { EGG, egg, huoshi, pipeRack, plant } from '../../../bugela/landmarks.ts';
 import { GLOW, WORDS, blade, icon, lin3, row, type Neon } from '../../../bugela/signs.ts';
 import { bridge, tower } from '../../../bugela/tower.ts';
@@ -101,13 +102,15 @@ function open(): Site {
       road('skyway', [[-8500, 900], [-4600, 560], [-2000, 150], [300, 60], [1700, 300], [2720, 420], [3980, 420], [5000, 440], [9000, 300]], 15, RoadCls.Exp, { ruin: .05 }), road('mid', [[-8550, 2000], [-4600, 2130], [-3000, 2130], [-2300, 2130], [-1400, 2020], [-560, 1950], [700, 1950], [1960, 1950], [3000, 2060], [9050, 2700]], 10, RoadCls.Art, T), road('low', [[-8550, 3000], [-4600, 2800], [-3000, 2770], [-2300, 2770], [-1400, 3250], [-560, 3650], [700, 3650], [1960, 3650], [3000, 3760], [9050, 4300]], 10, RoadCls.Art, T),
       road('parkW', [[-3000, 2130], [-3000, 2770]], 7, RoadCls.St, T), road('worksE', [[3980, -1000], [3980, 420]], 7, RoadCls.St, T), road('ringA', [[260, -3560], [2300, -3350], [4350, -1700], [4500, 900], [3500, 3600], [900, 4450], [-1700, 4200], [-3800, 3100], [-3950, 400], [-3350, -1900], [-1500, -3400]], 17, RoadCls.Exp, { closed: true, ruin: .04 }),
       road('north', [[260, -2720], [230, -4200], [-150, -6200], [-300, -8100]], 14, RoadCls.Art, { ruin: .1 }), road('south', [[260, -380], [280, 300], [420, 1150], [700, 1950]], 20, RoadCls.Art, { ruin: .05 }), road('southOut', [[700, 3650], [760, 5200], [900, 8400]], 12, RoadCls.Art, { ruin: .12 })],
-    zone(x, z) { if (where(x, z)) return Z.Place; const e = out(x, z); return e > 1.14 ? Z.Wild : e > .93 ? Z.Village : x > 2500 && z < 2100 && z > -2600 && e > .42 ? Z.Industry : e < .56 ? Z.Urban : Z.OldRes; },
+    zone(x, z) { if (where(x, z)) return Z.Place; const e = out(x, z), rag = e + .17 * wn(x, z, 520, 21) + .09 * wn(x, z, 190, 22); /* 城缘一片片往荒地里伸，有缺口 */ return rag > 1.05 ? Z.Wild : e > .93 ? Z.Village : x > 2500 && z < 2100 && z > -2600 && e > .42 ? Z.Industry : e < .56 ? Z.Urban : Z.OldRes; },
     dense: (x, z) => 1 - smooth(.94, 1.13, out(x, z)), wild: (x, z) => clamp(.04 + (out(x, z) - .8) * .5), ruin: () => 0, sizes: { [Z.Urban]: [90000, 15000], [Z.OldRes]: [70000, 9500], [Z.Village]: [60000, 7000] },
     build(c) {
       const [x, z] = c.bl.c, e = out(x, z), r = c.r; if (areaOf(c.bl.lot) < 90) return false; if (c.bl.z === Z.Urban) { patchwork(c, 58 + 130 * (1 - smooth(.18, .56, e)) + r() * 30); return true; }
       if (c.bl.z === Z.OldRes) { if (r() < .16) { patchwork(c, 62); return true; } stuff(Object.assign(c, { kept: true, lit: .15 + .4 * r() }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * (1.35 - e) }); return true; } if (c.bl.z === Z.Village) { stuff(Object.assign(c, { kept: true, lit: .1 + .35 * r() }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .5 * smooth(.98, 1.14, e), h: () => 5.4 }); return true; } return false;
     },
-    places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south)], place: where,
+    places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south),
+      // 街面陈设：不占地，只登记构件。南区打仗和重建期间没有摊子
+      place('street', rect(-3600, -4300, 4100, 4300), [1061, 1066], (ch, e) => streetLife(e, [-3600, -4300, 4100, 4300], (x, z) => ch >= 1061 && inside(SOUTH, x, z) ? 0 : 1 - smooth(.42, .8, out(x, z))))], place: where,
   };
 }
 export const bugela: SiteDef = { id: 'bugela', siteKey: 'bugela:', bounds: [-9900, -9700, 9900, 9700], top: 230, changesAt: [1061, 1066], open }; void inside;
