@@ -1,5 +1,6 @@
 // 城际线路上会动的列车和卡车。原点在轨面（路面）中点，车头朝 +x。
 // 依据：曙光城—黎明城铁路跑的是联盟的货运列车（300 起），城北公路上有运输车队（431）；车型是推测。
+import type { LampSet } from '../../../contracts/world.ts';
 import { rng } from '../../shared/noise.ts';
 import type { RGB } from '../city/city.ts';
 import { Mesh } from '../city/mesh.ts';
@@ -10,6 +11,21 @@ export const WAGONS = ['loco', 'box', 'coal', 'tank', 'flat', 'coach'] as const,
 export type CarKind = typeof WAGONS[number] | `truck${number}`;
 /** 车长（含车钩） */ export const LENGTH: Record<string, number> = { loco: 19.6, box: 15, coal: 14, tank: 14, flat: 15, coach: 22 };
 const UNION = mx(MC.vaultBlue, MC.alloy, .25, 1.1), WHITE = mx(MC.ceramic, MC.concrete, .12), DARK = mx(MC.graphite, MC.asphalt, .3, .9), RUST = mx(MC.rust, MC.graphite, .25), ZINC = mx(MC.alloy, MC.ceramic, .3), GLASS = mx(MC.glass, MC.alloy, .12), LAMP: RGB = [1, .95, .85];
+/** 这种车照亮周围的灯，没有就返回 undefined。位置和灯头一致；大灯只照前方：身后的方向在灯头处就算被挡住 */
+export function carLights(kind: CarKind): LampSet | undefined {
+  const a: number[][] = [], L = (LENGTH[kind] ?? 8) / 2 - .55, W = [1, .93, .8], AMBER = [1, .74, .44]; // x、y、z、光强、颜色、朝向（弧度，0 是车头）、半角
+  if (kind === 'loco') a.push([L, 1.7, 0, 120, ...W, 0, .5], [L - 1, 3.83, 0, 45, ...W, 0, .3]);
+  else if (kind === 'coach') for (const e of [-1, 1]) for (const s of [-.6, 0, .6]) a.push([s * L, 2.7, e * 1.6, 1.6, ...AMBER, e * Math.PI / 2, 1.35]);
+  else if (kind.startsWith('truck')) for (const e of [-1, 1]) a.push([3.78, 1.2, e * .87, 45, ...W, e * .06, .45]);
+  if (!a.length) return; const n = a.length, p = new Float32Array(n * 4), c = new Uint8Array(n * 4), o = new Uint32Array(n * 8);
+  a.forEach((q, i) => { p.set(q.slice(0, 4), i * 4); for (let k = 0; k < 3; k++) c[i * 4 + k] = Math.round(q[4 + k] * 255); c[i * 4 + 3] = 255; for (let k = 0; k < 32; k++) { const t = Math.abs(((k / 16 * Math.PI - q[7]) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI); if (t <= q[8]) o[i * 8 + (k >> 2)] |= 252 << (k & 3) * 8 >>> 0; } });
+  return { p, c, o };
+}
+/** 单线铁路的运行图：n 列车隔开同样的距离依次开出，全部到齐后再依次开回来，路上永远不会迎面碰上。
+ * 返回第 i 列车头的里程和方向；停在两头时返回 undefined。w 是从开头算起走过的路程（速度 × 时间） */
+export function shuttle(i: number, n: number, len: number, w: number): [number, 1 | -1] | undefined {
+  const gap = len / n, half = len + (n - 1) * gap, u = ((w % (2 * half)) + 2 * half) % (2 * half), back = u >= half, s = u - (back ? half : 0) - i * gap; return s < 0 || s > len ? undefined : back ? [len - s, -1] : [s, 1];
+}
 export function vehicle(kind: CarKind, lod: number): Mesh {
   const m = new Mesh(0, 0, 0); if (kind.startsWith('truck')) { const i = +kind.slice(5); truck(new Pen(m, undefined, lod, () => 0, 0, 0, 0, 0), { c: [K.olive, UNION, K.khaki, WHITE][i % 4], load: TRUCKS[i % 4] as never, seed: 11 + i * 7, lights: true }); return m; }
   const L = LENGTH[kind] / 2 - .55, r = rng(kind), n = lod > 2 ? 16 : 8, y0 = 1.12, bog = kind === 'loco' ? [-L + 2.9, L - 2.9] : [-L + 2.2, L - 2.2], ax = kind === 'loco' ? [-1.7, 0, 1.7] : [-.95, .95]; m.frame(0, 0, 0); m.aoLo = .6;
@@ -26,6 +42,6 @@ export function vehicle(kind: CarKind, lod: number): Mesh {
   if (kind === 'coal') { m.mat('metal', 'rust', RUST, { wear: .8, seed: 4 }); for (const e of [-1, 1]) { box(0, y0, e * 1.38, L - .1, 2.75, .05); box(e * (L - .1), y0, 0, .05, 2.75, 1.38); if (lod > 1) for (let i = -4; i <= 4; i++) box(i * 1.5, y0, e * 1.46, .07, 2.75, .05); } m.mat('plain', 'gravel', mx(MC.graphite, MC.soil, .15, .5), { seed: 2 }); const N = 14, h = (i: number, w: number) => 2.45 + .75 * Math.sin(Math.PI * Math.min(1, Math.max(0, i / N))) ** .5 * w + .14 * r(); let p: number[][] | undefined; for (let i = 0; i <= N; i++) { const s = -L + .2 + (2 * L - .4) * i / N, q = [[s, h(i, 0), -1.33], [s, h(i, .8), -.6], [s, h(i, 1), .1], [s, h(i, .75), .7], [s, h(i, 0), 1.33]]; if (p) for (let k = 0; k < 4; k++) m.quad([p[k], p[k + 1], q[k + 1], q[k]], [0, .95, (k - 1.5) * .2], [[p[k][0], k], [p[k][0], k + 1], [s, k + 1], [s, k]]); p = q; } }
   if (kind === 'tank') { m.mat('metal', 'concrete', mx(ZINC, MC.soil, .25), { wear: .6, seed: 6 }); m.limb([[-L + .3, 2.5, 0], [-L + .5, 2.5, 0], [-L + .95, 2.5, 0], [L - .95, 2.5, 0], [L - .5, 2.5, 0], [L - .3, 2.5, 0]], [.55, 1.05, 1.32, 1.32, 1.05, .55], lod > 2 ? 24 : 10, true); m.tube(0, 3.72, 0, .48, 4.12, .48, 14); m.mat('metal', 'rust', DARK, { wear: .6 }); for (const s of [-L * .55, L * .55]) { m.limb(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 6.283; return [s, 2.5 + Math.sin(a) * 1.34, Math.cos(a) * 1.34]; }), Array(13).fill(.05), 5); box(s, y0, 0, .3, 1.55, 1.1); } if (lod > 1) { box(0, 4.0, 0, 1.6, 4.05, .7); for (const e of [-1, 1]) { m.bar([-1.6, 4.9, e * .7], [1.6, 4.9, e * .7], .04); for (const s of [-1.6, 0, 1.6]) m.bar([s, 4.05, e * .7], [s, 4.9, e * .7], .04); m.bar([.6, 1.1, e * 1.36], [.6, 4.05, e * .72], .04); } } }
   if (kind === 'flat') { m.mat('plain', 'bark', K.plank, { wear: .8 }); box(0, y0, 0, L, y0 + .1, 1.4); for (const [s, c] of [[-L * .5, UNION], [L * .5, mx(MC.rust, MC.ceramic, .15)]] as [number, RGB][]) { m.mat('plain', 'corrugated', c, { wear: .5, seed: s + 40 }); box(s, y0 + .1, 0, L * .47, y0 + 2.7, 1.22); m.mat('metal', 'rust', jig(c, .8), { wear: .6 }); for (const a of [-1, 1]) for (const e of [-1, 1]) box(s + a * L * .465, y0 + .1, e * 1.2, .07, y0 + 2.72, .07); } }
-  if (kind === 'coach') { m.mat('metal', 'concrete', mx(MC.olive, MC.vaultBlue, .3, .95), { wear: .45, seed: 8 }); box(0, y0 - .1, 0, L, 3.55, 1.48); m.mat('plain', 'concrete', mx(MC.hazard, MC.ceramic, .4), { wear: .4 }); box(0, 2.0, 0, L + .01, 2.08, 1.495); m.mat('metal', 'rust', DARK, { wear: .5 }); m.poly([[-L, 3.55, 1.5], [L, 3.55, 1.5], [L, 3.95, .8], [-L, 3.95, .8]]); m.poly([[-L, 3.95, .8], [L, 3.95, .8], [L, 3.95, -.8], [-L, 3.95, -.8]]); m.poly([[L, 3.55, -1.5], [-L, 3.55, -1.5], [-L, 3.95, -.8], [L, 3.95, -.8]]); for (let i = 0; i < 9; i++) { const s = (i - 4) * 2.1; m.mat('lamp', 'concrete', [1, .85, .6], { lit: r() < .75 ? .5 : 0 }); for (const e of [-1, 1]) box(s, 2.3, e * 1.49, .55, 3.15, .02); } if (lod > 1) { m.mat('plain', 'concrete', DARK); for (const e of [-1, 1]) for (const a of [-1, 1]) box(a * (L - .8), y0, e * 1.49, .4, 3.2, .025); } }
+  if (kind === 'coach') { m.mat('metal', 'concrete', mx(MC.olive, MC.vaultBlue, .3, .95), { wear: .45, seed: 8 }); box(0, y0 - .1, 0, L, 3.55, 1.48); m.mat('plain', 'concrete', mx(MC.hazard, MC.ceramic, .4), { wear: .4 }); box(0, 2.0, 0, L + .01, 2.08, 1.495); m.mat('metal', 'rust', DARK, { wear: .5 }); m.poly([[-L, 3.55, 1.5], [L, 3.55, 1.5], [L, 3.95, .8], [-L, 3.95, .8]]); m.poly([[-L, 3.95, .8], [L, 3.95, .8], [L, 3.95, -.8], [-L, 3.95, -.8]]); m.poly([[L, 3.55, -1.5], [-L, 3.55, -1.5], [-L, 3.95, -.8], [L, 3.95, -.8]]); for (let i = 0; i < 9; i++) { const s = (i - 4) * 2.1; for (const e of [-1, 1]) { m.mat('plain', 'concrete', GLASS, { wear: .15 }); box(s, 2.3, e * 1.49, .55, 3.15, .02); const lit = r() < .75; m.mat(lit ? 'lamp' : 'plain', 'concrete', WHITE, { lit: lit ? .5 : 0, wear: .3 }); /* 窗帘和顶灯：灯具材质白天是米白，正好当窗帘 */ for (const c of [-1, 1]) { const u = .07 + .12 * r(); box(s + c * (.52 - u), 2.34, e * 1.497, u, 3.02, .02); } box(s, 3.04, e * 1.497, .52, 3.11, .02); } } if (lod > 1) { m.mat('plain', 'concrete', DARK); for (const e of [-1, 1]) for (const a of [-1, 1]) box(a * (L - .8), y0, e * 1.49, .4, 3.2, .025); } }
   void wheel; return m;
 }

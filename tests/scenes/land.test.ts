@@ -5,7 +5,7 @@ import { LINES, RAIL } from '../../src/scenes/city/plan.ts';
 import { drawn, type Line } from '../../src/scenes/city/site.ts';
 import { RAILS } from '../../src/scenes/city/sites/xizhou/plan.ts';
 import { build } from '../../src/scenes/land/build.ts';
-import { WAGONS, vehicle } from '../../src/scenes/land/cars.ts';
+import { WAGONS, carLights, shuttle, vehicle } from '../../src/scenes/land/cars.ts';
 import { link, links } from '../../src/scenes/land/links.ts';
 import { bits, huts, part, spots, things } from '../../src/scenes/land/plan.ts';
 import { overlays, patches } from '../../src/scenes/land/terrain.ts';
@@ -27,3 +27,8 @@ test('线路小段的面数和数值', () => {
   for (const k of WAGONS) { const m = vehicle(k, 3); assert.ok(m.ni / 3 < 4000, k); m.free(); }
 });
 test('地面改动和贴图的编号不重复', () => { const s = new Set(patches.map(p => p.id)); assert.equal(s.size, patches.length); assert.equal(overlays.length + 1, patches.length); });
+test('单线铁路上的列车不会迎面碰上，往返都有车', () => {
+  const L = 128000, n = 4; let out = 0, back = 0; for (let w = 0; w < 7 * L; w += 370) { const a = Array.from({ length: n }, (_, i) => shuttle(i, n, L, w)).filter(e => !!e); for (const e of a) { assert.ok(e[0] >= 0 && e[0] <= L); if (e[1] > 0) out++; else back++; } assert.ok(new Set(a.map(e => e[1])).size <= 1, `走到 ${w} 时有对开的车`); const s = a.map(e => e[0]).sort((x, y) => x - y); for (let k = 1; k < s.length; k++) assert.ok(s[k] - s[k - 1] > 5000); }
+  assert.ok(out > 100 && Math.abs(out - back) < out * .05);
+});
+test('机车大灯只照前方', () => { const q = carLights('loco')!, d = (k: number) => q.o[k >> 2] >>> (k & 3) * 8 & 255; assert.ok(d(0) > 200 && d(1) > 200 && d(31) > 200); for (let k = 6; k < 27; k++) assert.equal(d(k), 0); assert.equal(carLights('coal'), undefined); });

@@ -30,7 +30,7 @@ export class LampMap {
   }
   add(q: LampSet, siteKey: string, x: number, y: number, z: number): LightGroup {
     const f = site(siteKey), m = this.mesh(q), self = this; let r = 0; for (let i = 0; i < q.p.length; i += 4) r = Math.max(r, Math.hypot(q.p[i], q.p[i + 1], q.p[i + 2])); m.userData = { w: f.toWorld(x, y, z), b: f.basis(x, z), r: r + 60, on: false }; this.scene.add(m);
-    return { get on() { return m.userData.on; }, set on(v) { if (m.userData.on !== v) { m.userData.on = v; self.dirty = true; } }, dispose() { if (m.userData.on) self.dirty = true; self.scene.remove(m); m.geometry.dispose(); } };
+    return { get on() { return m.userData.on; }, set on(v) { if (m.userData.on !== v) { m.userData.on = v; self.dirty = true; } }, move(x, y, z, yaw = 0) { const b = f.basis(x, z), c = Math.cos(yaw), s = Math.sin(yaw), u = m.userData; u.w = f.toWorld(x, y, z); u.b = b.map((v, i) => i < 3 ? v * c - b[i + 6] * s : i > 5 ? b[i - 6] * s + v * c : v); if (u.on) self.dirty = true; }, dispose() { if (m.userData.on) self.dirty = true; self.scene.remove(m); m.geometry.dispose(); } };
   }
   trim() { this.rt?.dispose(); this.rt = undefined; this.at = undefined; LMU.tLmp.value = null; LMU.uLmp.value = 0; }
   update(r: THREE.WebGLRenderer, cam: V3, agl: number, night: number) {

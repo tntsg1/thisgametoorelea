@@ -48,7 +48,7 @@ export interface MountOptions { /** 包围球半径（米），用于裁剪 */ r
 
 /** 一组灯，位置相对这一组的中心（东、上、南，米） */
 export interface LampSet { /** 每盏四个数：x、y、z、光强 */ p: Float32Array; /** 每盏四个字节：颜色 */ c: Uint8Array; /** 每盏八个整数：32 个方向（从东往南转）上到最近墙面的距离，每个方向一字节，单位 0.25 米 */ o: Uint32Array }
-export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boolean; dispose(): void }
+export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boolean; /** 挪到新位置（车灯用）。yaw：绕竖直轴转多少弧度，和 three 的 rotation.y 同向；灯的位置和 32 个方向跟着转 */ move(x: number, y: number, z: number, yaw?: number): void; dispose(): void }
 
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
