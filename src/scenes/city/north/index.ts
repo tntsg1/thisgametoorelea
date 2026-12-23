@@ -4,6 +4,7 @@ import { apts } from './apts.ts';
 import { battery } from './battery.ts';
 import { camp } from './camp.ts';
 import { eco } from './eco.ts';
+import { gym } from './gym.ts';
 import { huayuan } from './huayuan.ts';
 import type { Era } from './kit.ts';
 import { lab } from './lab.ts';
@@ -17,6 +18,7 @@ import { NORTH } from './polys.ts';
 import { postE, postN, postS, postW } from './posts.ts';
 import { bell, college, gas } from './relics.ts';
 import { st76 } from './st76.ts';
+import { town } from './town.ts';
 import { tribe, tribe0 } from './tribe.ts';
 import { yard } from './yard.ts';
 import { lin, pao, yumu } from './yumu.ts';
@@ -49,4 +51,6 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['xinwu', at('xinwu'), [176, 286, 420], college],
   ['baohuyuan', at('baohuyuan'), [292, 300, 642, 646], eco],
   ['podao', at('podao'), [550, 600, 634, 641], podao],
+  ['tiyuguan', at('tiyuguan'), [], gym],
+  ['beizhen', at('beizhen'), [142, 164], town],
 ];

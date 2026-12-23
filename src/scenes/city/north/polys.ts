@@ -105,7 +105,16 @@ const college = site('xinwu', rect(XINWU_O, .06, -126, 126, -78, 132), (x, z) =>
 export const ECO_O: P = [19730, 8670];
 const eco = site('baohuyuan', ([[-140, -100.3], [142, -129.9], [157, 25], [159, 40], [170, 155], [-36, 175], [-47, 70], [-67.7, 70], [-71.5, 27], [-75, 9], [-140, 15.9]] as P[]).map(q => [q[0] + ECO_O[0], q[1] + ECO_O[1]]), (x, z) => { const s = x - ECO_O[0], t = z - ECO_O[1], d = Math.hypot((s - 70) / 80, (t + 12) / 68); return t > 40 && s > 0 ? .12 : .85 * smooth(1, 1.12, d) * (s < -44 && s > -80 ? .35 : 1); });
 
-export const NORTH: NorthSite[] = [apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot];
+/** 开拓者号停驻地北边的废弃城镇（142、144）：东边挨着公路，医院在西头。坡道朝北伸进主楼底下，数值是相对街面的 t */
+export const TOWN_O: P = [1180, -13630], TOWN_RAMP = { s: -254, t0: -14, t1: -42, t2: -52, b: 3.3, d: 4.2 };
+export const townRamp = (t: number) => TOWN_RAMP.d * Math.max(0, Math.min(1, (TOWN_RAMP.t0 - t) / (TOWN_RAMP.t0 - TOWN_RAMP.t1)));
+const town = site('beizhen', ([[-300, -200], [366, -200], [560, 200], [-300, 200]] as P[]).map(q => [q[0] + TOWN_O[0], q[1] + TOWN_O[1]]), (x, z) => { const s = x - TOWN_O[0], t = z - TOWN_O[1]; return .5 * smooth(16, 40, Math.abs(t)) * (s < -136 && t > -104 && t < -4 ? .15 : 1); }, (x, z) => { const s = x - TOWN_O[0], t = z - TOWN_O[1], e = Math.max(Math.abs(s - TOWN_RAMP.s) - TOWN_RAMP.b, TOWN_RAMP.t2 - t), D = townRamp(t); return e > 1.8 || D < .12 ? 0 : -(D + .4) * Math.min(1, (1.8 - e) / 1.6); });
+
+/** 北郊体育馆（96）：占一个空街坊，大门朝南；东墙外有下到地下室的小院，数值相对 GYM_O */
+export const GYM_O: P = [2946, -3112], GYM_PIT = { s: 53.6, t: -14, a: 7, b: 4.2, d: 4.1 };
+const gym = site('tiyuguan', [[2831, -3224], [3058, -3228], [3060, -2992], [2833, -2988]], (x, z) => { const s = x - GYM_O[0], t = z - GYM_O[1]; return .6 * smooth(0, 8, Math.max(Math.abs(s) - 106, Math.abs(t) - 116)); }, (x, z) => { const s = x - GYM_O[0], t = z - GYM_O[1], e = Math.max(Math.abs(s - GYM_PIT.s) - GYM_PIT.a, Math.abs(t - GYM_PIT.t) - GYM_PIT.b); return e > 1.5 ? 0 : -(GYM_PIT.d + .4) * Math.min(1, (1.5 - e) / 1.3); });
+
+export const NORTH: NorthSite[] = [apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot, town, gym];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);
