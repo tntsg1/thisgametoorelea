@@ -5,6 +5,8 @@ import { areaOf, bbox, centroid, distLine, hitBox, inset, inside, obb, rectIn, s
 import { CENTER, LINES, REGION, RINGS, RoadCls, Z, beltAt, placeAt, wildness, zoneAt, type Line } from './plan.ts';
 import { creekD, craterR, flood, lakeD, riverD } from './terrain.ts';
 import { STY, type Layer, type StyName } from './styles.ts';
+import { form } from './mega.ts';
+import { C, PAL, mx } from './pal.ts';
 
 export type RGB = [number, number, number];
 /** 建筑体型 */
@@ -18,7 +20,9 @@ export interface Bld {
 export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number }
 export interface Block { /** 路缘线 */ curb: P[]; /** 建筑退线 */ lot: P[]; c: P; b: Box; z: Z; seed: number; wild: number; belt: number; use: Use }
 export const enum Use { Built = 0, Park, Plaza, Rubble, Field, Wood, Wild, Lot }
-export interface Cell { i: number; poly: Poly; c: P; b: Box; z: Z; blocks?: Block[]; streets?: Street[]; blds?: Bld[] }
+export interface Cell { i: number; poly: Poly; c: P; b: Box; z: Z; blocks?: Block[]; streets?: Street[]; blds?: Bld[]; links?: Link[] }
+/** 两栋巨楼之间的连廊。p、q 在两边墙面上，ya、yb 是离各自楼脚的高度；torn：一头断开滑落，斜搭在邻楼上 */
+export interface Link { a: Bld; b: Bld; p: P; q: P; ya: number; yb: number; w: number; h: number; lit: number; hive: number; torn: boolean; seed: number }
 
 // ───────── 第一级：手工干道切分 ─────────
 const isBuilt = (z: Z) => z >= Z.Blast && z <= Z.Unfinished;
@@ -79,16 +83,16 @@ export function blocks(c: Cell): Block[] {
 export const pick = <T>(r: () => number, a: readonly T[]) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
 export const rgb = (h: number): RGB => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 export const jit = (r: () => number, c: RGB, k = .06): RGB => { const v = 1 + (r() - .5) * 2 * k, w = (r() - .5) * k * .5; return [clamp(c[0] * v + w, .02, .98), clamp(c[1] * v, .02, .98), clamp(c[2] * v - w, .02, .98)]; };
-/** 立面底色：以真实楼群为准，多为米灰、灰、浅褐，少量深色与砖红 */
-export const PAL = { res: [0xb9b2a4, 0xc7bfae, 0xa9a59b, 0xb5a690, 0xbdb7ad, 0xa89a88, 0xc9c5bb, 0x9f8d7c, 0xb39b86].map(rgb), old: [0xa8a294, 0x9c9487, 0xb1a893, 0x8f8a80, 0xa3907b, 0xb6ae9f].map(rgb), off: [0x9b9b97, 0xaaa69d, 0x8b8c8b, 0xb3ada1, 0x7f8182, 0xa1978a, 0xbab6ac].map(rgb), dark: [0x5d6164, 0x6b6c6b, 0x55595a, 0x73706a].map(rgb), glass: [0x6f7c82, 0x7a8688, 0x66757c, 0x84898a, 0x5f6d70].map(rgb), roof: [0x77736b, 0x86827a, 0x6b6963, 0x918b80, 0x7d7a74, 0x5f5e5b].map(rgb), brick: [0x9a6a50, 0x8a5c46, 0xa67658].map(rgb), shed: [0x72787a, 0x687278, 0x7f7e78, 0x6b6762, 0x5f6a70].map(rgb) };
-/** 战前楼高（米）。第 85、264、382 章：四环内最矮的也基本在六百米以上，往市中心普遍过千米；外围数百米 */
+export { PAL };
+/** 战前楼高（米）。第 85、264、382 章：四环内最矮的也基本在六百米以上，往市中心普遍过千米；外围数百米。
+ *  节奏：大多数楼贴着本地基准，七分之一左右是成簇的超高楼，簇与簇之间留出低谷 */
 export function heightAt(x: number, z: number, belt: number, r: () => number): number {
-  const d = Math.hypot(x - CENTER[0], z - CENTER[1]), n = noise2(x / 1900, z / 1900, 61), m = noise2(x / 620, z / 620, 62), t = r();
-  if (belt <= 2) return mix(1420, 960, smooth(2200, 6400, d)) * (.76 + .34 * t) + 160 * n + 90 * m;
-  if (belt === 3) return mix(1080, 720, smooth(5800, 10800, d)) * (.8 + .32 * t) + 130 * n + 60 * m;
-  if (belt === 4) return 610 + 190 * t * t + 130 * Math.max(0, n) + (1 - smooth(9500, 13500, d)) * 90 + 40 * m;
-  if (belt === 5) return clamp(175 + 250 * n + 150 * m + 210 * t * t, 48, 640);
-  const o = clamp(1 - (d - 14300) / 5200); return 34 + 62 * t + 150 * o * clamp(.35 + n + m * .5) + (t > .93 ? 190 * o : 0);
+  const d = Math.hypot(x - CENTER[0], z - CENTER[1]), n = noise2(x / 1700, z / 1700, 61), m = noise2(x / 560, z / 560, 62), t = r(), k = smooth(.1, .75, n + m * .4), sup = t > .93 - .2 * k, u = r();
+  if (belt <= 2) { const b = mix(980, 720, smooth(2200, 6400, d)); return sup ? b * (1.28 + .42 * u) + 120 * k : b * (.72 + .36 * u) + 190 * n + 70 * m; }
+  if (belt === 3) { const b = mix(800, 640, smooth(5800, 10800, d)); return sup ? b * (1.3 + .36 * u) : b * (.84 + .26 * u) + 130 * n + 50 * m; }
+  if (belt === 4) return sup && k > .2 ? 780 + 260 * u : 575 + 120 * u * u + 110 * Math.max(0, n) + (1 - smooth(9500, 13500, d)) * 60 + 40 * m;
+  if (belt === 5) return sup ? 330 + 300 * u : clamp(150 + 210 * n + 130 * m + 160 * u * u, 42, 560);
+  const o = clamp(1 - (d - 14300) / 5200); return 34 + 62 * u + 150 * o * clamp(.35 + n + m * .5) + (t > .93 ? 190 * o : 0);
 }
 /** 菌毯覆盖程度：以市中心为根，沿西北、东北、南三个方向伸出，不越过二环太多（633、635） */
 export function hiveAt(x: number, z: number): number { const dx = x - CENTER[0], dz = z - CENTER[1], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx), L = 4300 + 1500 * Math.cos(a + 2.2) + 900 * Math.cos(3 * a + .8) + 1100 * noise2(x / 1300, z / 1300, 81); return r > L ? 0 : smooth(0, .42, 1 - r / L) * smooth(1450, 1900, r); }
@@ -109,24 +113,26 @@ export function add(c: Ctx, f: { x: number; z: number; ux: number; uz: number; a
 }
 export function lots(poly: P[], T: number, gap: number, r: () => number): P[][] { return subdivide({ p: poly, e: poly.map(() => 0) }, () => T, () => gap / 2, r, []).map(q => inset(q)?.p).filter((q): q is P[] => !!q && areaOf(q) > T * .22); }
 
-const FACADE: { s: StyName; m: Layer; p: RGB[]; w: number }[] = [{ s: 'mega', m: 'concrete', p: PAL.off, w: 4 }, { s: 'megaB', m: 'concrete_worn', p: PAL.off, w: 3 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 2 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1.5 }, { s: 'mega', m: 'concrete_panel', p: PAL.dark, w: 1.2 }];
+const FACADE: { s: StyName; m: Layer; p: RGB[]; w: number }[] = [{ s: 'mega', m: 'concrete_panel', p: PAL.mega, w: 4 }, { s: 'megaB', m: 'concrete', p: PAL.mega, w: 3.2 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 1.6 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1.2 }, { s: 'mega', m: 'concrete_panel', p: PAL.dark, w: 1 }];
 const OFFICE: typeof FACADE = [{ s: 'office', m: 'concrete_worn', p: PAL.off, w: 3 }, { s: 'ribbon', m: 'concrete', p: PAL.off, w: 2.4 }, { s: 'grid', m: 'concrete', p: PAL.off, w: 2 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 1.6 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1 }, { s: 'grid', m: 'concrete_panel', p: PAL.dark, w: .8 }];
 const RES: typeof FACADE = [{ s: 'flat', m: 'plaster', p: PAL.res, w: 3 }, { s: 'flatBay', m: 'plaster', p: PAL.res, w: 2 }, { s: 'flat', m: 'concrete_worn', p: PAL.res, w: 2 }, { s: 'flatOld', m: 'brick', p: PAL.brick, w: .5 }];
+/** 战前设备还通着电的比例：越靠市中心的核心区留存越多（推测；磁轨层与应急电源见 85、264） */
+const power = (r: () => number, belt: number) => r() < (belt <= 2 ? .5 : belt <= 4 ? .4 : .2) ? .35 + r() * .65 : 0;
 const wpick = (r: () => number, a: typeof FACADE) => { let s = 0; for (const q of a) s += q.w; let t = r() * s; for (const q of a) if ((t -= q.w) <= 0) return q; return a[0]; };
-const look = (r: () => number, a: typeof FACADE) => { const f = wpick(r, a); return { sty: f.s, mat: f.m, tint: jit(r, pick(r, f.p)) }; };
+const look = (r: () => number, a: typeof FACADE) => { const f = wpick(r, a); return { sty: f.s, mat: f.m, tint: jit(r, pick(r, f.p)) }; }, megaLook = (r: () => number, belt: number) => ({ ...look(r, FACADE), lit: power(r, belt) });
 
 function megaBlock(c: Ctx) { // 裙房铺满街坊，塔楼立在上面，密排如骨牌
   const { r, bl } = c, A = areaOf(bl.lot), ph = 5.6 * (4 + Math.floor(r() * 7)); if (bl.z !== Z.Blast) for (const q of lots(bl.lot, 26000, 9, r)) { const f = fit(q, 140, 110, .97); if (f && f.b > 14) add(c, f, ph * (.6 + r() * .6), M.Podium, 'podium', { ...look(r, OFFICE.slice(0, 1)), sty: 'podium', keep: r() < c.ruin * .3 ? .5 : 1, lean: 0, fallen: false }); }
   const T = bl.belt <= 2 ? 21000 : bl.belt === 3 ? 17000 : 15000; for (const q of lots(inset({ p: bl.lot, e: bl.lot.map(() => 9) })?.p ?? bl.lot, Math.min(T, A * .8), 20 + r() * 12, r)) {
-    const f = fit(q, 56, 44, .8); if (!f || f.b < 19) continue; if (f.a > f.b * 1.75 && r() < .75) f.a = f.b * (1.2 + r() * .5); let h = heightAt(f.x, f.z, bl.belt, r); const lk = look(r, FACADE);
+    const f = fit(q, 56, 44, .8); if (!f || f.b < 19) continue; if (f.a > f.b * 1.75 && r() < .75) f.a = f.b * (1.2 + r() * .5); let h = heightAt(f.x, f.z, bl.belt, r); const lk = megaLook(r, bl.belt);
     if (bl.z === Z.Blast) { const d = Math.hypot(f.x - CENTER[0], f.z - CENTER[1]), e = 1 - smooth(1900, 3700, d); if (r() < e * .34) { add(c, f, h * (.16 + r() * .16), M.Mega, lk.sty, { ...lk, fallen: true, keep: 1, dir: Math.atan2(f.z - CENTER[1], f.x - CENTER[0]) + (r() - .5) * .8, wear: 1 }); continue; } const k = r(); add(c, f, h, M.Mega, lk.sty, { ...lk, keep: mix(.7 + k * .3, .03 + k * .32, e), fallen: false, lean: e * r() * .1, dir: Math.atan2(f.z - CENTER[1], f.x - CENTER[0]), wear: 1, soot: .5 + r() * .5 }); continue; }
-    h = Math.max(h, bl.belt <= 4 ? 590 : h); add(c, f, h, M.Mega, lk.sty, lk);
+    h = Math.max(h, bl.belt <= 4 ? 540 : h); add(c, f, h, M.Mega, lk.sty, lk);
   }
 }
 export function urbanBlock(c: Ctx) {
   const { r, bl } = c, T = 5200 + r() * 6200; for (const q of lots(bl.lot, T, 9 + r() * 9, r)) {
     const f = fit(q, 42, 30, .9); if (!f || f.b < 8) continue; const h0 = heightAt(f.x, f.z, bl.belt, r), t = r(), a = areaOf(q);
-    if (t < .62) { const lk = look(r, r() < .34 ? RES : OFFICE); const p = h0 > 90 && f.b > 15; if (p) add(c, f, 3.8 * (2 + Math.floor(r() * 4)) + 2, M.Podium, 'shop', { tint: lk.tint, mat: lk.mat, keep: 1, lean: 0, fallen: false }); const g = p ? { ...f, a: Math.min(f.a * .74, 32), b: Math.min(f.b * .78, 24) } : f; add(c, g, h0, h0 > 90 ? M.Tower : M.Box, lk.sty, lk); }
+    if (t < .62) { const lk = look(r, r() < .34 ? RES : OFFICE); const p = h0 > 90 && f.b > 15; if (p) add(c, f, 3.8 * (2 + Math.floor(r() * 4)) + 2, M.Podium, 'shop', { tint: lk.tint, mat: lk.mat, keep: 1, lean: 0, fallen: false }); const g = p ? { ...f, a: Math.min(f.a * .74, 32), b: Math.min(f.b * .78, 24) } : f; add(c, g, h0, h0 > 90 ? M.Tower : M.Box, lk.sty, h0 > 150 ? { ...lk, lit: c.lit ?? power(r, bl.belt) } : lk); }
     else if (t < .9) { const lk = look(r, r() < .5 ? RES : OFFICE); add(c, f, 12 + r() * Math.min(60, h0 * .5), r() < .3 && a > 2500 ? M.Ell : M.Box, r() < .4 ? 'shop' : lk.sty, lk); }
   }
 }
@@ -145,12 +151,12 @@ function oldBlock(c: Ctx) { const { r, bl } = c; if (r() < .62) return estateBlo
 export function industryBlock(c: Ctx) {
   const { r, bl } = c; for (const q of lots(bl.lot, 7000 + r() * 16000, 13, r)) { const f = fit(q, 105, 44, .92); if (!f || f.b < 8) continue; const t = r();
     if (t < .66) { const b = add(c, f, 9 + r() * 13, M.Shed, 'shed', { mat: 'corrugated', tint: jit(r, pick(r, PAL.shed), .1), roof: 'corrugated', rtint: jit(r, pick(r, PAL.shed), .12), lean: 0, fallen: false }); if (b && r() < .45) { const s = r() < .5 ? 1 : -1; c.out.push({ ...b, x: b.x + b.ux * (b.a - 6) * s, z: b.z + b.uz * (b.a - 6) * s, a: 2.6 + r() * 1.6, b: 2.6, h: 46 + r() * 90, m: M.Chimney, sty: 'plain', mat: r() < .5 ? 'concrete_worn' : 'brick', tint: jit(r, r() < .5 ? PAL.off[1] : PAL.brick[1]), keep: r() < .3 ? .5 : 1, seed: b.seed + 1 }); } }
-    else if (t < .8) { const n = 2 + Math.floor(r() * 4); for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) * f.b * 1.25; if (Math.abs(u) + f.b * .5 < f.a) add(c, { ...f, x: f.x + f.ux * u, z: f.z + f.uz * u, a: f.b * .52, b: f.b * .52 }, 9 + r() * 12, M.Tank, 'plain', { mat: 'rust', tint: jit(r, [.62, .6, .55], .1), fallen: false, lean: 0, keep: 1 }); } }
+    else if (t < .8) { const n = 2 + Math.floor(r() * 4); for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) * f.b * 1.25; if (Math.abs(u) + f.b * .5 < f.a) add(c, { ...f, x: f.x + f.ux * u, z: f.z + f.uz * u, a: f.b * .52, b: f.b * .52 }, 9 + r() * 12, M.Tank, 'plain', { mat: 'rust', tint: jit(r, mx(C.alloy, C.concrete, .5), .1), fallen: false, lean: 0, keep: 1 }); } }
     else add(c, f, 40 + r() * 190, M.Tower, 'plant', { mat: 'concrete_worn', tint: jit(r, pick(r, PAL.off)) });
   }
 }
-function villageBlock(c: Ctx, dens = .5) { const { r, bl } = c; for (const q of lots(bl.lot, 850, 6, r)) { if (r() > dens) continue; const f = fit(q, 7.5, 5.2, .7); if (f && f.b > 3) add(c, f, 3 * (1 + Math.floor(r() * 3)), M.House, 'flatOld', { mat: r() < .5 ? 'brick' : 'plaster', tint: jit(r, pick(r, r() < .4 ? PAL.brick : PAL.old), .1), roof: 'roof_tile', rtint: jit(r, [.32, .27, .25], .15), lean: 0, fallen: false }); } }
-function unfinishedBlock(c: Ctx) { const before = c.out.length; estateBlock(c, true); for (const b of c.out.slice(before)) if (b.m === M.Slab && c.r() < .8) { const n = Math.max(3, Math.round(b.h / 3.2 * (.25 + c.r() * .75))); Object.assign(b, { m: M.Frame, sty: 'frame', h: n * 3.2, mat: 'concrete_worn', tint: jit(c.r, [.55, .53, .5]), green: b.green * .8, keep: Math.max(b.keep, .7), fallen: false }); } }
+function villageBlock(c: Ctx, dens = .5) { const { r, bl } = c; for (const q of lots(bl.lot, 850, 6, r)) { if (r() > dens) continue; const f = fit(q, 7.5, 5.2, .7); if (f && f.b > 3) add(c, f, 3 * (1 + Math.floor(r() * 3)), M.House, 'flatOld', { mat: r() < .5 ? 'brick' : 'plaster', tint: jit(r, pick(r, r() < .4 ? PAL.brick : PAL.old), .1), roof: 'roof_tile', rtint: jit(r, mx(C.rust, C.graphite, .6), .15), lean: 0, fallen: false }); } }
+function unfinishedBlock(c: Ctx) { const before = c.out.length; estateBlock(c, true); for (const b of c.out.slice(before)) if (b.m === M.Slab && c.r() < .8) { const n = Math.max(3, Math.round(b.h / 3.2 * (.25 + c.r() * .75))); Object.assign(b, { m: M.Frame, sty: 'frame', h: n * 3.2, mat: 'concrete_worn', tint: jit(c.r, C.concrete), green: b.green * .8, keep: Math.max(b.keep, .7), fallen: false }); } }
 
 /** 某个大街区内的全部建筑（懒生成并缓存） */
 export function buildings(c: Cell): Bld[] {
@@ -167,7 +173,25 @@ export function buildings(c: Cell): Bld[] {
   }
   return c.blds = out;
 }
-function rubble(c: Ctx) { const { r, bl } = c; for (const q of lots(bl.lot, 6000, 6, r)) { const f = fit(q, 45, 32, .95); if (f && f.b > 6) add(c, f, 6 + r() * 16, M.Rubble, 'plain', { mat: 'rubble', tint: jit(r, [.5, .46, .41]), roof: 'rubble', lean: 0, fallen: false, keep: 1 }); } }
+function rubble(c: Ctx) { const { r, bl } = c; for (const q of lots(bl.lot, 6000, 6, r)) { const f = fit(q, 45, 32, .95); if (f && f.b > 6) add(c, f, 6 + r() * 16, M.Rubble, 'plain', { mat: 'rubble', tint: jit(r, mx(C.concrete, C.canvas, .3, .85)), roof: 'rubble', lean: 0, fallen: false, keep: 1 }); } }
+/** 从楼心朝 (dx, dz) 方向，在离楼脚 y 米处穿出墙面的距离 */
+function exit(b: Bld, y: number, dx: number, dz: number): number {
+  const ds = dx * b.ux + dz * b.uz, dt = -dx * b.uz + dz * b.ux; let far = 0; for (const g of form(b).segs) { if (y < g.y0 || y >= g.y1) continue; const k = (y - g.y0) / (g.y1 - g.y0), [s, t, a, c] = g.p.map((v, i) => v + (g.q[i] - v) * k), u0 = (s - a) / (ds || 1e-9), u1 = (s + a) / (ds || 1e-9), v0 = (t - c) / (dt || 1e-9), v1 = (t + c) / (dt || 1e-9), n = Math.max(Math.min(u0, u1), Math.min(v0, v1)), f = Math.min(Math.max(u0, u1), Math.max(v0, v1)); if (f > Math.max(n, 0) && f > far) far = f; }
+  return far;
+}
+/** 巨楼之间的连廊：大街区内两两配对，不穿过第三栋楼；四分之一左右断开滑落，菌毯深处的换成肉索 */
+export function links(c: Cell): Link[] {
+  if (c.links) return c.links; const B = buildings(c).filter(b => b.m === M.Mega && !b.fallen && b.lean < .02 && b.h * b.keep > 200 || b.m === M.Tower && b.h * b.keep > 260 && !b.fallen && b.lean < .02), out: Link[] = [], r = rng(c.i * 547 + 29), deg = new Map<Bld, number>(), pr: [number, Bld, Bld][] = [];
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const d = Math.hypot(B[i].x - B[j].x, B[i].z - B[j].z); if (d < 260) pr.push([d, B[i], B[j]]); } pr.sort((p, q) => p[0] - q[0]);
+  for (const [d, a, b] of pr) {
+    const hv = Math.min(a.hive, b.hive), t = r(), k = r(), e = r(), g = r(); if ((deg.get(a) ?? 0) > 1 || (deg.get(b) ?? 0) > 1 || t > (hv > .3 ? .62 : .3)) continue; const dx = (b.x - a.x) / d, dz = (b.z - a.z) / d, top = Math.min(a.h * a.keep, b.h * b.keep) * .86, ya = Math.round(top * (.3 + .62 * k) / 4.6) * 4.6, torn = hv <= .3 && e < .27, ea = exit(a, ya, dx, dz); if (!ea) continue;
+    const g0 = d - ea - exit(b, ya, -dx, -dz), yb = torn ? Math.max(30, ya - g0 * (.45 + .7 * g)) : ya, eb = exit(b, yb, -dx, -dz), L = d - ea - eb; if (!eb || L < 11 || L > (hv > .3 ? 190 : 130)) continue; const p: P = [a.x + dx * ea, a.z + dz * ea], q: P = [b.x - dx * eb, b.z - dz * eb];
+    if (B.some(o => { if (o === a || o === b) return false; for (const u of [.2, .5, .8]) { const x = p[0] + (q[0] - p[0]) * u - o.x, z = p[1] + (q[1] - p[1]) * u - o.z; if (Math.abs(x * o.ux + z * o.uz) < o.a + 9 && Math.abs(-x * o.uz + z * o.ux) < o.b + 9) return true; } return false; })) continue;
+    const w = 9 + 8 * g, base: Link = { a, b, p, q, ya, yb, w, h: 7 + 6 * k, lit: torn ? 0 : Math.max(a.lit, b.lit), hive: hv, torn, seed: Math.floor(e * 65535) }; out.push(base); deg.set(a, (deg.get(a) ?? 0) + 1); deg.set(b, (deg.get(b) ?? 0) + 1);
+    if (!torn && hv <= .3 && g > .72) { const y2 = Math.round(ya * .72 / 4.6) * 4.6, e1 = exit(a, y2, dx, dz), e2 = exit(b, y2, -dx, -dz); if (e1 && e2 && d - e1 - e2 > 8) out.push({ ...base, p: [a.x + dx * e1, a.z + dz * e1], q: [b.x - dx * e2, b.z - dz * e2], ya: y2, yb: y2, w: w * .8, seed: base.seed + 1 }); }
+  }
+  return c.links = out;
+}
 export { flood };
 /** 测试与统计 */
 export const stats = () => ({ cells: cells().length, arts: ARTS.length });

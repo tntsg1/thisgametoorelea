@@ -1,8 +1,9 @@
 // 分块生成（Worker）。六级边长，每级分成 2×2；细节分四档：0 远景、1 中景、2 近景、3 街道。每级都从同一份建筑记录出发。
 import type { Tasks } from '../../../contracts/world.ts';
-import { blocks, buildings, cellsIn, mainRoads, type Bld } from './city.ts';
+import { blocks, buildings, cellsIn, links, mainRoads, type Bld } from './city.ts';
 import { Mesh, buffers, type Geo } from './mesh.ts';
 import { build } from './mass.ts';
+import { link } from './mega.ts';
 import { places } from './places.ts';
 import { greenery, roadsMesh, slab, type Occ } from './roads.ts';
 import { groundY, regionW } from './terrain.ts';
@@ -22,10 +23,11 @@ export function chunk({ lv: level, i, j, ch }: ChunkReq): ChunkRes {
   const live = (q: Bld) => { if (q.from) at.add(q.from); if (q.to) at.add(q.to); return (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); }, P = places.filter(p => hitBox(p.b, b, 60)); for (const p of P) for (const c of p.changesAt) at.add(c);
   let bs = cs.flatMap(c => buildings(c)).filter(q => here(q) && live(q) && regionW(q.x, q.z) >= 1); const eras = P.map(p => p.era(ch)); for (const e of eras) bs.push(...e.blds.filter(q => here(q) && live(q))); if (bs.some(q => q.hive > .02)) { at.add(640); at.add(660); if (ch >= 660) bs = bs.map(q => q.hive ? { ...q, hive: 0 } : q); }
   const m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; let cut: [number, number][] | undefined;
+  const bridges = () => { for (const c of cs) for (const l of links(c)) if (here({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2 }) && regionW(l.p[0], l.p[1]) >= 1) link(m, ch >= 660 ? { ...l, hive: 0 } : l, footY(l.a), footY(l.b), lv); };
   if (lv === 0) { // 只收 60 米以上的楼，按高度排序；离得越远只画越高的那一段
-    bs = bs.filter(q => q.h * q.keep > 58 && !q.fallen).sort((p, q) => q.h * q.keep - p.h * p.keep); cut = []; for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(m, groundY(it.x, it.z), 0, groundY); cut.push([1e4, m.ni]); let next = 1e9; for (const q of bs) { const h = q.h * q.keep; if (h < next) { cut.push([h, m.ni]); next = h * .9; } build(m, q, footY(q), 0); } cut.push([58, m.ni]); roadsMesh(m, undefined, box, 0, [], ch); cut.push([26, m.ni]);
+    bs = bs.filter(q => q.h * q.keep > 58 && !q.fallen).sort((p, q) => q.h * q.keep - p.h * p.keep); cut = []; for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(m, groundY(it.x, it.z), 0, groundY); cut.push([1e4, m.ni]); let next = 1e9; for (const q of bs) { const h = q.h * q.keep; if (h < next) { cut.push([h, m.ni]); next = h * .9; } build(m, q, footY(q), 0, level === 0); } bridges(); cut.push([58, m.ni]); roadsMesh(m, undefined, box, 0, [], ch); cut.push([26, m.ni]);
   } else {
-    for (const q of bs) build(m, q, footY(q), lv); for (const e of eras) for (const it of e.items) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), lv, groundY);
+    for (const q of bs) build(m, q, footY(q), lv); bridges(); for (const e of eras) for (const it of e.items) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), lv, groundY);
     const bl = cs.flatMap(c => blocks(c)).filter(q => hitBox(q.b, b)), occ = new Grid(bs), sts = lv > 1 ? [...cs.flatMap(c => c.streets ?? []), ...mains(b), ...eras.flatMap(e => e.streets)].filter(s => hitBox(boxOf(s.p), b, s.hw)) : []; for (const s of sts) { if (s.from) at.add(s.from); if (s.to) at.add(s.to); }
     if (lv > 1) for (const q of bl) if (q.c[0] >= b.x0 && q.c[0] < b.x1 && q.c[1] >= b.z0 && q.c[1] < b.z1) slab(m, q, lv); roadsMesh(m, lf, box, lv, sts, ch); for (const q of bl) greenery(m, lf, q, box, lv, occ);
   }

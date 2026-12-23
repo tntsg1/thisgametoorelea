@@ -17,7 +17,7 @@ export const SIGNAL = { tech: '#7fd0ff', life: '#ffae52', bio: '#ff2f2a', alarm:
 export const EMIT: Record<keyof typeof SIGNAL, RGB> = { tech: [.05, .42, 1], life: [1, .36, .045], bio: [1, .025, .02], alarm: [1, .07, .015] };
 
 /** 基础材质色（sRGB）。战前结构用 alloy、graphite、ceramic；幸存者加建用 rust、concrete、canvas。 */
-export const MAT = { alloy: '#8d989f', graphite: '#2b333a', ceramic: '#cfd6d8', concrete: '#8b8982', rust: '#7a4a30', canvas: '#8d7c5b', vaultBlue: '#1f5fa8', hazard: '#d9a02b', glass: '#0d2230', flesh: '#7c1a1c', fleshDark: '#2c1114' } as const;
+export const MAT = { alloy: '#8d989f', graphite: '#2b333a', ceramic: '#cfd6d8', concrete: '#8b8982', rust: '#7a4a30', canvas: '#8d7c5b', vaultBlue: '#1f5fa8', hazard: '#d9a02b', glass: '#0d2230', flesh: '#7c1a1c', fleshDark: '#2c1114', /* 地面与植被 */ asphalt: '#3b3c3d', soil: '#5c4a38', sand: '#a08f74', olive: '#4a5230', straw: '#8d8455' } as const;
 
 export type Shape = 'gear' | 'spear' | 'hex' | 'orbit' | 'canyon' | 'wall' | 'flame' | 'sun' | 'tusk' | 'drop' | 'wing' | 'wave' | 'dome' | 'open';
 export interface Look { /** 主色、辅色（sRGB），用在旗帜、涂装、招牌，面积不超过一成半 */ main: string; trim: string; /** 徽记 */ mark: Shape; /** 主要结构材质 */ body: keyof typeof MAT; /** 建筑和载具的轮廓规则 */ form: string; /** 自发光信号 */ light: keyof typeof SIGNAL }

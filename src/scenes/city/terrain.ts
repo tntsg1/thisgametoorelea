@@ -2,16 +2,14 @@
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
 import { Field, Path, bbox, inside, sdPoly } from './poly.ts';
-import { AIRPORT, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION, REGION_BOUNDS, RIVER, RIVER_HW, SITE, Z, beltAt, sdRing5, farmed, placeAt, treeD, wildness, wn, zoneAt } from './plan.ts';
+import { AIRPORT, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, farmed, flatD, placeAt, treeD, wildness, wn, zoneAt } from './plan.ts';
 
-/** 平原基准海拔。集成方更换底图后如需抬高或降低整片区域，只改这里。 */
-export const LEVEL = 0;
+/** 平原基准海拔，城区约 LEVEL + 105 = 645 米。取城市周围真实山谷高程的下四分位，低处接河谷、高处接山坡，填挖最少 */
+export const LEVEL = 540;
 const S = { Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
 
-const [BX0, BZ0, BX1, BZ1] = REGION_BOUNDS;
-const region = new Field(BX0, BZ0, BX1, BZ1, 900, (x, z) => sdPoly(REGION, x, z));
 /** 0 = 完全用底图，1 = 完全用本文件的地形 */
-export const regionW = (x: number, z: number) => { const d = region.at(x, z) + noise2(x / 5200, z / 5200, 3) * 2200; return 1 - smooth(-1500, 8200, d); };
+export const regionW = (x: number, z: number) => { const d = flatD(x, z); if (d < -900) return 1; if (d > 9500) return 0; const e = d + wn(x, z, 3600, 3) * 1300 + wn(x, z, 1150, 4) * 520; return 1 - smooth(260, 3300 + 1900 * wn(x, z, 6400, 9), e); }; // 过渡带宽窄不一，边界随噪声进退，看不出平台边
 export const cityW = (x: number, z: number) => 1 - smooth(-300, 3800, sdRing5(x, z));
 
 const gauss = (x: number, z: number, cx: number, cz: number, rx: number, rz: number, a: number) => { const u = (x - cx) / rx, v = (z - cz) / rz, c = Math.cos(a), s = Math.sin(a), p = u * c + v * s, q = -u * s + v * c, e = p * p + q * q; return e > 9 ? 0 : Math.exp(-e); };
@@ -19,20 +17,21 @@ const gauss = (x: number, z: number, cx: number, cz: number, rx: number, rz: num
 export function plain(x: number, z: number): number {
   const c = cityW(x, z), wild = 1 - c;
   let h = LEVEL + 115.4 - 11.5 * smooth(3000, 24000, z) + 9 * smooth(29000, 42000, z) + 20 * smooth(-7000, -26000, z);
-  h += noise2(x / 4600, z / 4600, 5) * (1.6 + 3.4 * wild);
+  h += noise2(x / 4600, z / 4600, 5) * (1.6 + 7 * wild);
   if (wild > .01) {
-    h += wild * wild * noise2(x / 1350, z / 1350, 6) * 3.2 * smooth(900, 3500, Math.hypot(x, z)) ;
+    h += wild * wild * noise2(x / 1350, z / 1350, 6) * 5 * smooth(900, 3500, Math.hypot(x, z)) ;
     h += 24 * gauss(x, z, 10300, -11300, 5200, 1500, .62) + 30 * gauss(x, z, -7600, -17600, 4200, 3200, .4) + 16 * gauss(x, z, 5600, -15600, 1700, 1500, 0); // 公路镇地势较高（208、234），榆木区隆起（153），中洲基地缓坡（199）
-    const hill = smooth(-28200, -33500, z) + smooth(21000, 29500, x) * smooth(6000, -4000, z) * .7 + smooth(-19000, -28500, x) * .55; if (hill > 0) h += hill * (46 + 60 * noise2(x / 2100, z / 2100, 7) + 26 * noise2(x / 800, z / 800, 8));
   }
   return h;
 }
 const creekV: number[] = []; { let v = LEVEL + LAKE_LV - .1; for (const [x, z] of CREEK) { v = Math.min(v - .004, plain(x, z) - 1.5); creekV.push(v); } }
-const creek = new Path([CREEK], 80, creekV), river = new Path([RIVER], 420), lakeB = bbox(LAKE);
-const riverLv = (x: number) => LEVEL + 96 - x * 5e-5;
-export const lakeD = (x: number, z: number) => x < lakeB.x0 - 260 || x > lakeB.x1 + 260 || z < lakeB.z0 - 260 || z > lakeB.z1 + 260 ? 1e4 : sdPoly(LAKE, x, z) + noise2(x / 46, z / 46, 21) * 9;
+const creek = new Path([CREEK], 80, creekV), river = new Path([RIVER], 900, RIVER_V.lv), riverH = new Path([RIVER], 900, RIVER_V.hw), lakeB = bbox(LAKE);
+const RHW = (x: number, z: number) => riverH.near(x, z)?.v ?? 120;
+/** 湖岸：几层噪声叠成湾、岬和碎岸；东南角靠避难所一侧收小，免得淹到据点 */
+const shore = (x: number, z: number) => { const k = .35 + .65 * smooth(500, 1300, Math.hypot(x + 100, z)); return (wn(x, z, 620, 21) * 150 + wn(x, z, 210, 22) * 62 + noise2(x / 74, z / 74, 24) * 20 + noise2(x / 23, z / 23, 25) * 6) * k; };
+export const lakeD = (x: number, z: number) => x < lakeB.x0 - 260 || x > lakeB.x1 + 260 || z < lakeB.z0 - 260 || z > lakeB.z1 + 260 ? 1e4 : sdPoly(LAKE, x, z) + shore(x, z);
 export const creekD = (x: number, z: number) => { const c = creek.near(x, z); return c ? c.d - CREEK_W(z) : 1e4; };
-export const riverD = (x: number, z: number) => { const c = river.near(x, z); return c ? c.d - RIVER_HW(x) : 1e4; };
+export const riverD = (x: number, z: number) => { const c = river.near(x, z); return c ? c.d - RHW(x, z) + wn(x, z, 340, 26) * 22 : 1e4; };
 /** 核弹坑半径随方位变化 */
 export const craterR = (a: number) => 1500 + 130 * Math.sin(a * 2 + .7) + 90 * Math.sin(a * 3 + 2.1) + 60 * Math.sin(a * 5 + .4);
 /** 常年积水的低洼街区（85）：返回积水程度 */
@@ -63,7 +62,7 @@ export function ground(x: number, z: number, g: Ground): void {
   if (lk < 240) { // 南岸和东岸是浅滩（73、110）
     const shelf = z > 300 || x > -700 ? 46 : 24, lv = LEVEL + LAKE_LV; if (lk < 0) { h = lv - Math.min(7.5, .12 + -lk / shelf); g.water = lv; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else { h = mix(lv + .12 + lk * .012, h, smooth(0, 200, lk)); if (lk < 34) { g.surf = lk < 9 ? S.Mud : S.Grass; g.surfW = 1; g.veg *= smooth(6, 40, lk); } if (lk < 3) g.water = lv; }
   }
-  const rv = river.near(x, z); if (rv) { const d = rv.d - RIVER_HW(x), lv = riverLv(x); if (d < 160) { if (d < 0) { h = lv - 1 - Math.min(6, -d / 11); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else h = mix(lv - .8, h, smooth(-2, 46, d)); if (d < 14) g.water = lv; if (d > 0 && d < 46) { g.surf = S.Grass; g.surfW = 1; } } }
+  const rv = river.near(x, z); if (rv && rv.d < 420) { const d = rv.d - RHW(x, z) + wn(x, z, 340, 26) * 22, lv = LEVEL + rv.v; if (d < 200) { if (d < 0) { h = lv - .8 - Math.min(6, -d / 11); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else h = mix(lv - .7, h, smooth(-2, 60, d)); if (d < 14) g.water = lv; if (d > 0 && d < 46) { g.surf = S.Grass; g.surfW = .8; } } }
   const cr = creek.near(x, z); if (cr) { const w = CREEK_W(z), d = cr.d - w + noise2(x / 21, z / 21, 23) * 1.8; if (d < 30) { if (d < 0) { h = cr.v - Math.min(1.1, .1 - d * .16); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else h = Math.min(h, mix(cr.v - .02, h, smooth(-.5, 14, d))); if (d < 3) g.water = cr.v; } }
   g.h = h;
 }
@@ -80,6 +79,12 @@ export const patches: TerrainPatch[] = [
   { id: 'scenes:region', siteKey: SITE, bounds: REGION_BOUNDS, order: 0, apply(x, z, _ch, g) {
     const w = regionW(x, z); if (w <= 0) return; ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
     const water = g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
+  } },
+  // 城外的河：在真实山地里切出河谷，谷坡随噪声陡缓不一
+  { id: 'scenes:river', siteKey: SITE, bounds: [-31000, 18000, 33000, 39000], order: 5, apply(x, z, _ch, g) {
+    const w = regionW(x, z); if (w >= 1) return; const c = river.near(x, z); if (!c) return; const hw = RHW(x, z), d = c.d - hw + wn(x, z, 340, 26) * Math.min(22, hw * .3), lv = LEVEL + c.v; if (d > 700) return;
+    if (d < 0) { g.h = lv - .5 - Math.min(5, -d / 9); g.surf = d > -6 ? S.Gravel : S.Mud; g.surfW = 1; g.veg = 0; } else { const top = lv + .4 + d * (.3 + .22 * wn(x, z, 900, 27)) + d * d * .0006; if (g.h > top) g.h = mix(top, g.h, smooth(260, 700, d)); else if (d < 40) g.h = Math.max(g.h, lv + .3); if (d < 12) { g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } }
+    g.water = d < 6 ? lv : g.water;
   } },
   // 母巢的“井”：第 635 章孢子从这里喷出；第 639 章大嘴缩回地下，留下深坑
   { id: 'scenes:pit', siteKey: SITE, bounds: [PIT.x - 160, PIT.z - 160, PIT.x + 160, PIT.z + 160], order: 30, changesAt: [639], apply(x, z, ch, g) {

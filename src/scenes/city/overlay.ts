@@ -4,7 +4,7 @@ import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
 import { M, Use, blocks, buildings, cellsIn, hiveAt, mainRoads, type Bld, type Block, type RGB, type Street } from './city.ts';
 import { places, type Place } from './places.ts';
-import { CENTER, CREEK, CREEK_W, LAKE, REGION_BOUNDS, RIVER, RIVER_HW, RoadCls, SITE, Z, farmed } from './plan.ts';
+import { CENTER, CREEK, CREEK_W, LAKE, REGION_BOUNDS, RIVER, RIVER_V, RoadCls, SITE, Z, farmed } from './plan.ts';
 import { bbox, hitBox, offsetLine, type Box, type P } from './poly.ts';
 
 type Ctx = OffscreenCanvasRenderingContext2D;
@@ -74,10 +74,9 @@ export function roads(g: Ctx, S: Street[], v: View) {
     if (px > .3) for (let k = 1; k < n; k++) for (const e of [1, -1]) strokes(g, q.map(t => offsetLine(t.p, e * k * s.hw / n)), .16, css([.72, .71, .67], al), [4, 6]);
   }
 }
+/** 水面由引擎画；极远处一格大于河宽，水面网格会断成虚线，所以补一条与水同色的线 */
 function water(g: Ctx, v: View) {
-  const c = css(WATER), px = v.pxPerM; g.fillStyle = c; const lb = bbox(LAKE), vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }; if (hitBox(lb, vb, 60)) { g.beginPath(); line(g, LAKE); g.closePath(); g.fill(); }
-  const run = (p: P[], hw: (q: P) => number) => { const L: P[] = [], R: P[] = []; p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1, w = Math.max(hw(q), .45 / px); L.push([q[0] - z / l * w, q[1] + x / l * w]); R.push([q[0] + z / l * w, q[1] - x / l * w]); }); g.beginPath(); line(g, [...L, ...R.reverse()]); g.closePath(); g.fill(); };
-  if (v.maxZ > 19000 && v.minZ < 30000) run(RIVER, q => RIVER_HW(q[0])); if (hitBox(bbox(CREEK), vb, 40) && px > .02) run(CREEK, q => CREEK_W(q[1]));
+  const px = v.pxPerM; if (px > .022 || v.maxZ < 19000 || v.minZ > 38000) return; const L: P[] = [], R: P[] = []; RIVER.forEach((q, i) => { const a = RIVER[Math.max(0, i - 1)], b = RIVER[Math.min(RIVER.length - 1, i + 1)], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1, w = Math.max(RIVER_V.hw[i], .4 / px); L.push([q[0] - z / l * w, q[1] + x / l * w]); R.push([q[0] + z / l * w, q[1] - x / l * w]); }); g.fillStyle = css(WATER); g.beginPath(); line(g, [...L, ...R.reverse()]); g.closePath(); g.fill();
 }
 /** 弹坑和爆心周围：沙土底色与放射状冲击痕迹 */
 function crater(g: Ctx, v: View) {

@@ -1,7 +1,8 @@
 // 手工场地：巨石城、曙光城、菱湖公园与前哨基地、轮胎厂、贝特街、砖厂、布朗农庄、机场、远溪镇、公路镇。
 // 每个场地输出和通用城区相同的数据：建筑记录、道路、地面色块，外加专门的构件（巨壁、城门、城堡、高炉）。注释里的数字是章号；没有章号的布置是推测。
+import { C, mx } from './pal.ts';
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
-import { M, PAL, Use, add, estateBlock, fit, industryBlock, jit, lots, pick, rgb, type Bld, type Block, type Ctx, type RGB, type Street } from './city.ts';
+import { M, PAL, Use, add, estateBlock, fit, industryBlock, jit, lots, pick, type Bld, type Block, type Ctx, type RGB, type Street } from './city.ts';
 import type { Mesh } from './mesh.ts';
 import { AIRPORT, BEITE, BROWN, FACTORY, JUSHI_AREA, JUSHI_WALL, NIUMA, PARK, RoadCls, SHUGUANG, YUANXI, Z } from './plan.ts';
 import { areaOf, bbox, centroid, curve, inset, inside, offsetLine, sdPoly, split, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
@@ -27,7 +28,7 @@ function fill(e: Era, poly: Poly, kind: Kind, o: Opt) {
   parts.forEach((q, i) => { const lot = inset(q, o.walk ?? 1.2)?.p; if (!lot || areaOf(lot) < 60) return; const bl = blockOf(lot, o.seed * 977 + i * 31), c: Ctx = { r: rng(bl.seed), bl, out: [], ruin: .1, hive: 0, kept: true, lit: o.lit ?? .7 }; stuff(c, kind, o); e.blds.push(...(o.keepOut ? c.out.filter(b => !o.keepOut!(b.x, b.z)) : c.out)); });
 }
 const M4 = <T,>(...a: T[]) => a;
-const TILE: RGB[] = [0x7a3b2c, 0x8b4a35, 0x5a4a44, 0x4c5358, 0x6d5a48, 0x74443a].map(rgb), TIN: RGB[] = [0x6e787e, 0x7a6052, 0x77736b, 0x5a6870, 0x8a857b, 0x84695a, 0x587078, 0x9d9a92, 0x646b5e].map(rgb), PAINT: RGB[] = [0xd8d2c4, 0xcdbfa6, 0xbfc7c5, 0xd9c69a, 0xc9a58c, 0xb8b3a8, 0xa8b2a0, 0xe0ddd4].map(rgb);
+const TILE: RGB[] = [mx(C.rust, C.graphite, .2), mx(C.rust, C.concrete, .15), mx(C.rust, C.graphite, .5), mx(C.graphite, C.alloy, .35), mx(C.rust, C.canvas, .4, .8), mx(C.rust, C.hazard, .1)], TIN: RGB[] = [mx(C.alloy, C.graphite, .25), mx(C.rust, C.alloy, .4), mx(C.concrete, C.graphite, .2), mx(C.alloy, C.graphite, .4), C.concrete, mx(C.rust, C.canvas, .45), mx(C.alloy, C.vaultBlue, .2, .85), mx(C.concrete, C.ceramic, .3), mx(C.concrete, C.olive, .4)], PAINT: RGB[] = [mx(C.ceramic, C.canvas, .15), mx(C.canvas, C.ceramic, .65), C.ceramic, mx(C.canvas, C.ceramic, .4), mx(C.rust, C.ceramic, .6), mx(C.concrete, C.ceramic, .5), mx(C.olive, C.ceramic, .6), mx(C.ceramic, C.canvas, .08, 1.05)];
 const fresh = { wear: .25, green: .02, soot: .03 };
 function stuff(c: Ctx, kind: Kind, o: Opt) {
   const { r, bl } = c, dens = o.dens ?? 1, lot = bl.lot;

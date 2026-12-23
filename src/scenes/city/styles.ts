@@ -3,7 +3,7 @@ export const LAYERS = ['concrete', 'concrete_worn', 'concrete_panel', 'brick', '
 export type Layer = typeof LAYERS[number];
 export const LY = Object.fromEntries(LAYERS.map((n, i) => [n, i])) as Record<Layer, number>;
 
-export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown }
+export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown, Glow }
 export interface Sty {
   k: K; /** 层高、开间（米） */ fh: number; bay: number; /** 底层高度，0 表示没有底商 */ gf: number;
   /** 窗宽、窗高占比，窗中心在层高中的位置，窗洞进深（米） */ ww: number; wh: number; wy: number; rec: number;
@@ -23,16 +23,18 @@ export const STY = {
   office: s({ k: K.Window, fh: 3.9, bay: 3.6, gf: 5.2, ww: .74, wh: .56, rec: .4, frame: [.22, .22, .23], mull: 1, brk: .35, lit: .5, cur: .15 }),
   ribbon: s({ k: K.Window, fh: 3.8, bay: 4.5, gf: 5.5, ww: 1.0, wh: .5, wy: .55, rec: .32, frame: [.25, .26, .27], mull: 2, brk: .35, cur: .2 }),
   grid: s({ k: K.Window, fh: 4.2, bay: 4.2, gf: 6, ww: .8, wh: .78, wy: .5, rec: .85, frame: [.18, .18, .19], mull: 1, brk: .4 }),
-  curtain: s({ k: K.Curtain, fh: 4, bay: 1.8, gf: 6, ww: .95, wh: .72, wy: .56, rec: .08, frame: [.36, .37, .38], mull: 0, glass: [.035, .055, .07], refl: 1, brk: .22, band: 15 }),
-  curtainG: s({ k: K.Curtain, fh: 4.1, bay: 2.1, gf: 7, ww: .96, wh: .76, wy: .55, rec: .08, frame: [.2, .22, .22], mull: 0, glass: [.03, .06, .055], refl: 1, brk: .22, band: 18 }),
+  curtain: s({ k: K.Curtain, fh: 4, bay: 1.8, gf: 6, ww: .95, wh: .72, wy: .56, rec: .08, frame: [.36, .37, .38], mull: 0, glass: [.035, .055, .07], refl: 1, brk: .22, lit: .06, band: 15 }),
+  curtainG: s({ k: K.Curtain, fh: 4.1, bay: 2.1, gf: 7, ww: .96, wh: .76, wy: .55, rec: .08, frame: [.2, .22, .22], mull: 0, glass: [.03, .06, .055], refl: 1, brk: .22, lit: .06, band: 18 }),
   // 六百米以上的巨楼：竖向结构肋，隔若干层一道磁轨交通层（85）
-  mega: s({ k: K.Mega, fh: 4.6, bay: 4.6, gf: 14, ww: .82, wh: .64, wy: .54, rec: .7, frame: [.2, .2, .21], mull: 1, glass: [.03, .045, .055], refl: .95, brk: .3, band: 13 }),
-  megaB: s({ k: K.Mega, fh: 4.8, bay: 3.2, gf: 16, ww: .66, wh: .74, wy: .52, rec: .9, frame: [.3, .3, .29], mull: 0, brk: .32, band: 16 }),
+  mega: s({ k: K.Mega, fh: 4.6, bay: 4.6, gf: 14, ww: .82, wh: .64, wy: .54, rec: .7, frame: [.2, .2, .21], mull: 1, glass: [.03, .045, .055], refl: .95, brk: .3, lit: .05, band: 13 }),
+  megaB: s({ k: K.Mega, fh: 4.8, bay: 3.2, gf: 16, ww: .66, wh: .74, wy: .52, rec: .9, frame: [.3, .3, .29], mull: 0, brk: .32, lit: .05, band: 16 }),
   podium: s({ k: K.Window, fh: 5.6, bay: 8.4, gf: 7.5, ww: .84, wh: .6, rec: .6, frame: [.2, .2, .2], mull: 3, brk: .5, cur: .05 }),
   // 阳台列（栏板 + 深凹口）、楼梯间、招牌
   balc: s({ k: K.Window, fh: 3, bay: 3.2, ww: .94, wh: .56, wy: .67, rec: 1.1, frame: [.4, .4, .38], mull: 3, brk: .55, cur: .3 }), stair: s({ k: K.Window, fh: 3, bay: 3, ww: .4, wh: .34, wy: .7, rec: .14, brk: .6, cur: 0 }), sign: s({ k: K.Sign, lit: .5 }),
   // 巨壁：混凝土浇筑分格与对拉孔（band = 1 时画分格）
   bigwall: s({ k: K.Plain, fh: 3, bay: 6, band: 1 }), panelwall: s({ k: K.Plain, fh: 3, bay: 3, band: 1 }),
+  // 战前科幻构件：合金件、装甲板、磁轨翼缘（中间一条灯带）、肉质、发光面。band 是着色器里的花纹编号
+  metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), glow: s({ k: K.Glow }),
   // 商业与低层
   shop: s({ k: K.Window, fh: 3.4, bay: 3.9, gf: 4, ww: .6, wh: .5, rec: .22, frame: [.35, .33, .3], mull: 2, brk: .5 }),
   house: s({ k: K.Window, fh: 3, bay: 3.2, ww: .38, wh: .45, wy: .55, rec: .14, frame: [.42, .3, .2], mull: 1, brk: .02, lit: .75, cur: .5 }),

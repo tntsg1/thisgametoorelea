@@ -71,8 +71,13 @@ export const LAKE_LV = 112;
 export const CREEK: P[] = curve([[-930, -1060], [-760, -1010], [-560, -960], [-360, -760], [-160, -600], [60, -540], [300, -600], [480, -520], [560, -260], [520, 60], [600, 420], [900, 900], [1000, 1500], [820, 2100], [900, 2800], [1180, 3500], [1900, 4500], [2500, 5400], [2300, 6500], [2900, 7800], [3700, 8800], [3600, 10300], [5600, 11600], [7000, 13300], [7700, 15800], [8200, 18600], [7600, 21500], [8300, 24600], [8700, 26900]], 60);
 export const CREEK_W = (z: number) => 4.5 + smooth(2500, 12000, z) * 14;
 /** 穿城的大河，推测：原文没有写清泉市的河，不起名 */
-export const RIVER: P[] = curve([[-46000, 22500], [-33000, 21800], [-24500, 20300], [-19500, 22800], [-15000, 25600], [-10500, 24300], [-6200, 24400], [-2000, 25500], [2400, 24700], [6500, 25300], [9600, 27500], [13500, 26200], [17000, 24200], [21500, 26400], [27500, 25200], [46000, 29000]], 160);
-export const RIVER_HW = (x: number) => 130 + 26 * Math.sin(x * .00041) + 14 * Math.sin(x * .0013 + 1);
+const R3: [number, number, number, number][] = [ // x、z、水位（相对 LEVEL）、半宽。城外两段沿真实山谷走：东南山里流出，进城，再从西南河谷流走
+  [30750, 36350, 246, 12], [30150, 35450, 231, 16], [29850, 33950, 206, 20], [28350, 33050, 184, 24], [26850, 33050, 184, 28], [26250, 31850, 184, 36], [25050, 30350, 171, 44], [23850, 28850, 146, 58], [23300, 27300, 118, 84], [21500, 26350, 98.5, 124],
+  [17000, 24200, 97.6, 148], [13500, 26200, 97.2, 126], [9600, 27500, 97, 138], [6500, 25300, 96.7, 152], [2400, 24700, 96.4, 140], [-2000, 25500, 96.2, 118], [-6200, 24400, 95.9, 136], [-10500, 24300, 95.6, 150], [-15000, 25600, 95.3, 128], [-19500, 22800, 95, 120], [-23200, 20700, 94, 112],
+  [-24450, 21650, 49, 60], [-25050, 22850, 22, 44], [-25100, 24050, -40, 38], [-25650, 25250, -75, 40], [-26550, 26150, -80, 44], [-27150, 27050, -84, 46], [-28050, 28250, -87, 42], [-28350, 30350, -92, 34], [-28150, 31550, -96, 26], [-28350, 32750, -124, 12]];
+export const RIVER: P[] = curve(R3.map(q => [q[0], q[1]] as P), 160);
+/** RIVER 每个顶点的水位和半宽 */
+export const RIVER_V = (() => { const lv: number[] = [], hw: number[] = []; let k = 0; for (const p of RIVER) { while (k < R3.length - 2 && Math.hypot(p[0] - R3[k + 1][0], p[1] - R3[k + 1][1]) < .5 + Math.min(Math.hypot(p[0] - R3[k][0], p[1] - R3[k][1]), 1e9) && Math.hypot(p[0] - R3[k + 2][0], p[1] - R3[k + 2][1]) < Math.hypot(R3[k + 1][0] - R3[k + 2][0], R3[k + 1][1] - R3[k + 2][1])) k++; const a = R3[k], b = R3[k + 1], u = Math.hypot(p[0] - a[0], p[1] - a[1]), v = Math.hypot(p[0] - b[0], p[1] - b[1]), t = u / (u + v || 1); lv.push(Math.min(lv.length ? lv[lv.length - 1] : 1e9, a[2] + (b[2] - a[2]) * t)); hw.push(a[3] + (b[3] - a[3]) * t); } return { lv, hw }; })();
 
 // ───────── 区域范围 ─────────
 /** 样板区地形范围。范围外 9 公里内平滑接回底图。 */
@@ -113,6 +118,9 @@ const SUBURBS: { p: P[]; d: number }[] = [
   { d: .85, p: [[-900, 35700], [-1100, 38200], [900, 40300], [3000, 40100], [3600, 37500], [5200, 35700]] }, { d: .7, p: [[-15100, 8000], [-17900, 7300], [-21300, 4300], [-20000, 3300], [-17000, 5000], [-14300, 6700]] },
 ];
 const subs = SUBURBS.map(q => ({ ...q, b: bbox(q.p) }));
+/** 到需要平地的范围（五环、卫星城区、近郊农田、据点、湖）的距离，负数在内 */
+const flatF = new Field(-46000, -50000, 47000, 58000, 400, (x, z) => { let d = sdRing5(x, z); const near = (p: P[], b: Box, k = 0) => { const e = Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)); if (e - k < d) d = Math.min(d, sdPoly(p, x, z) - k); }; for (const q of subs) near(q.p, q.b, 700); for (const q of POLYS) near(q.p, q.b, 500); near(NORTH_FIELD, FB, 300); near(LAKE, LB, 500); return d; }), FB = bbox(NORTH_FIELD), LB = bbox(LAKE);
+export const flatD = (x: number, z: number) => flatF.at(x, z);
 /** 树林密度 0–1，边界随噪声走 */
 export function treeD(x: number, z: number): number {
   let t = .42 + .75 * noise2(x / 2300, z / 2300, 11) + .4 * noise2(x / 640, z / 640, 13) + .2 * noise2(x / 190, z / 190, 15); if (z < -8000) { t += .95 * (1 - smooth(-500, 900, sdF.yumu.at(x, z))) + .95 * (1 - smooth(-400, 800, sdF.pines.at(x, z))); } return t < 0 ? 0 : t > 1 ? 1 : t;
@@ -135,5 +143,5 @@ export function zoneAt(x: number, z: number): Z {
   let k = 1.55 - out / (1700 + 1500 * wn(x, z, 5200, 18)) + .5 * m - Math.max(0, green - .1) * 2.2; for (const q of subs) if (x > q.b.x0 - 900 && x < q.b.x1 + 900 && z > q.b.z0 - 900 && z < q.b.z1 + 900) { const e = sdPoly(q.p, x, z) + 620 * wn(x, z, 1900, 19) + 260 * noise2(x / 600, z / 600, 20); if (e < 900) k = Math.max(k, q.d + .5 - smooth(-900, 900, e) * 1.1 + m * .35 - Math.max(0, green - .35)); }
   const hw = hwyDist(x, z);
   if (k > .78) return m > .42 ? Z.Unfinished : m < -.18 ? Z.OldRes : k > 1.25 && m < .2 && n > -.15 ? Z.Urban : Z.Estate; if (k > .5) return m > .2 ? Z.Village : m < -.3 ? Z.OldRes : Z.Wild;
-  const t = treeD(x, z); if (m > .24 && t < .55 && z < 30000) return Z.Field; return hw < 520 && m > .02 && t < .7 ? Z.Village : Z.Wild;
+  const t = treeD(x, z); if (flatD(x, z) > 900) return Z.Wild; if (m > .24 && t < .55 && z < 30000) return Z.Field; return hw < 520 && m > .02 && t < .7 ? Z.Village : Z.Wild; // 平地以外是真实山地，不种田不建村
 }
