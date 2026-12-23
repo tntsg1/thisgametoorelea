@@ -30,8 +30,8 @@ export function plain(x: number, z: number): number {
   if (r && r.d < 60) q = Math.max(q, r.lv + 6 * (1 - smooth(10, 60, r.d)) + (h - r.lv) * smooth(10, 60, r.d)); if (c && c.d < 26) q = Math.max(q, c.lv + 2.6 * (1 - smooth(8, 26, c.d)) + (h - c.lv) * smooth(8, 26, c.d)); return q;
 }
 /** 岸坡：水下按深度，水上在 w 米内升到原地面 */
-function shore(h: number, d: number, lv: number, w: number, dep: number, g: Ground, stone = 0): number {
-  if (d < 0) { g.water = lv; g.veg = 0; g.surf = Surf.Gravel; g.surfW = .9; return lv - dep; } const k = smooth(0, w, d), t = mix(lv + .15, Math.max(h, lv + .6), k); g.veg *= smooth(2, w * .8, d); if (d < w * .5) { g.surf = stone > .5 ? Surf.Concrete : Surf.Gravel; g.surfW = .85 * (1 - smooth(w * .3, w * .5, d)); } return t;
+function shore(h: number, d: number, lv: number, w: number, dep: number, g: Ground, stone = 0, bar = w * .5): number {
+  if (d < 0) { g.water = lv; g.veg = 0; g.surf = Surf.Gravel; g.surfW = .9; return lv - dep; } const k = smooth(0, w, d), t = mix(lv + .15, Math.max(h, lv + .6), k); g.veg *= smooth(bar * .3, bar * 1.6, d); if (d < bar) { g.surf = stone > .5 ? Surf.Concrete : Surf.Gravel; g.surfW = .85 * (1 - smooth(bar * .6, bar, d)); } return t;
 }
 const pondD = (x: number, z: number): number => Math.hypot(x - POND.x, z - POND.z) - POND.r;
 /** 这一章城铺到哪儿：正数在外面 */
@@ -44,7 +44,7 @@ export function paint(x: number, z: number, ch: number, g: Ground, h: number): v
   const hills = smooth(484, 500, h + 9 * n), dale = 1 - smooth(120, 300, Math.abs(x + 6480 + (z + 4700) * .05) + 60 * n), wood = clamp(Math.max(hills, dale * .95 * smooth(-3100, -3700, z + 90 * n), smooth(.12, .42, wn(x, z, 620, 46)) * .85)); g.veg = clamp(.2 + .72 * wood + .16 * n2);
   if (wood < .35) { g.surf = n2 > .1 ? Surf.DryGrass : Surf.Auto; g.surfW = .16; }
   // 城周围的平原从 457 起开成了田（推测），树砍掉大半
-  if (ch >= T.west && z > -3700) { const k = (1 - smooth(500, 1500, cityAt(x, z, ch))) * smooth(-3700, -3300, z + 120 * n); g.veg = mix(g.veg, Math.min(g.veg, .16 + .3 * smooth(.1, .4, n)), k); }
+  if (ch >= T.west && z > -3700) { const c = cityAt(x, z, ch), k = (1 - smooth(1500, 2400, c)) * smooth(-3700, -3300, z + 120 * n) * (1 - smooth(486, 500, h)); g.veg = mix(g.veg, Math.min(g.veg, .08 + .34 * smooth(-.1, -.4, wn(x, z, 780, 91)) + .1 * n2), k); }
   const b = Math.hypot(x - BASE.x, z - BASE.z); if (b < BASE.r + 90 && ch >= T.ship) { const k = 1 - smooth(BASE.r - 25, BASE.r + 45, b + 16 * n2), old = ch >= T.works ? .5 : 1; g.veg = mix(g.veg, ch >= T.works ? .22 : .02, k); g.surf = ch >= T.works && n2 > -.1 ? Surf.DryGrass : Surf.Dirt; g.surfW = clamp(k * (.62 + .3 * n2) * old); }
   if (ch >= T.camp && ch < T.west) { const c = camp(x, z); if (c < 90) { const k = 1 - smooth(-10, 70, c + 18 * n2); g.veg = mix(g.veg, .03, k); g.surf = Surf.Dirt; g.surfW = clamp(k * (.5 + .34 * wn(x, z, 46, 47))); } }
   if (ch >= T.works) { const e = cityAt(x, z, ch); if (e < 160) { const k = 1 - smooth(-30, 110, e + 24 * n2); g.veg = mix(g.veg, .04, k); if (ch < T.rail) { g.surf = Surf.Dirt; g.surfW = clamp(Math.max(g.surfW, k * (.5 + .36 * wn(x, z, 52, 48)))); } else { g.surf = Surf.Auto; g.surfW = 0; } } }
@@ -63,7 +63,7 @@ export function at(x: number, z: number, ch: number, g: Ground): void {
   if (rl && rl.d < 24 && !rl.deck) { g.veg = 0; g.surf = Surf.Gravel; g.surfW = .8 * (1 - smooth(6, 20, rl.d)); } if (ch >= T.rail && inYard(x, z) < 6) { g.veg = 0; g.surf = Surf.Gravel; g.surfW = .55 + .2 * wn(x, z, 40, 49); }
   const hy = hwyAt(x, z); if (hy < 22) g.veg *= smooth(9, 22, hy);
   const r = riverAt(x, z), c = creekAt(x, z); if (r && r.d < 130) h = shore(h, r.d, r.lv, 30, Math.min(4, .5 - r.d / 6), g);
-  if (c && c.d < 40) { const w = 7 + Math.max(0, h - c.lv - 1.5) * 1.5; const q = shore(h, c.d, c.lv, w, Math.min(.8, .25 - c.d / 5), g); h = r && r.d < 6 ? Math.min(h, q) : Math.min(q, Math.max(h, c.lv + .3)); if (r && r.d < 0) { g.water = r.lv; g.surf = Surf.Gravel; g.surfW = .9; } }
+  if (c && c.d < 40) { const w = 7 + Math.max(0, h - c.lv - 1.5) * 1.5; const q = shore(h, c.d, c.lv, w, Math.min(1.1, .3 - c.d / 4), g, 0, 1.8 + .8 * wn(x, z, 30, 53)); h = r && r.d < 6 ? Math.min(h, q) : Math.min(q, Math.max(h, c.lv + .3)); if (r && r.d < 0) { g.water = r.lv; g.surf = Surf.Gravel; g.surfW = .9; } }
   if (pondD(x, z) < 0 && h < POND.lv + 1.2) { const e = smooth(POND.lv + 1.2, POND.lv + .1, h); g.veg = mix(g.veg, .1, e); g.surf = Surf.Mud; g.surfW = .7 * e; if (h < POND.lv) { g.water = POND.lv; g.veg = 0; } }
   // 锚坑：链端的铁锚拖出来的深坑，飞艇走了以后还在（377、409）
   for (const [ax, az] of ANCHORS) { const d = Math.hypot(x - ax, z - az); if (d < 19) { const lip = 1.3 * Math.exp(-(((d - 11.5) / 2.6) ** 2)); h += d < 11 ? -3.6 * (1 - (d / 11) ** 2) : 0; h += lip; if (ch >= T.ship) { g.veg = 0; g.surf = Surf.Dirt; g.surfW = .9 * (1 - smooth(13, 19, d)); } } }
