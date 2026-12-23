@@ -106,7 +106,7 @@ void main(){
  float wS=snow,wR=rock*(1.-wS),rest=max(0.,1.-wS-wR),wF=fr*rest,wG=max(0.,veg-fr)*rest,wD=max(0.,rest-wF-wG);
  vec3 mt=vec3(0);
  // 场景指定的材质
- vec2 ju=mapUV(vUV)*${MAPW}.+(nz(p,8.).xy-.5)*1.3;vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
+ vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9;vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
  vec4 ov=overlay();float oa=ov.a;nw*=1.-oa*.999;
  if(oa<.995){
  addMat(7,wS*nw,mix(base,vec3(.84,.87,.91),.8),p,k,dx,dy,fp);

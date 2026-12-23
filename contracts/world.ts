@@ -67,6 +67,8 @@ export interface Cut {
   siteKey: string; /** [x0, y0, z0, x1, y1, z1]，局部米；y 是海拔，和 SiteFrame.toWorld 一致 */ box: [number, number, number, number, number, number];
   /** 默认由引擎画坑壁和坑底（土层、岩层）；自己画坑壁时传 false */ walls?: boolean;
 }
+/** 界面和声音读的当前天气。阴、暴雨、沙尘分别归入 cloudy、rain、fog */
+export type WeatherNow = 'clear' | 'cloudy' | 'rain' | 'snow' | 'fog';
 export interface Settings {
   /** 清泉市地方时 0–24；undefined 表示跟随电脑时间 */ hour?: number;
   /** 不是 auto 就锁定这种天气 */ weather: 'auto' | 'clear' | 'cloudy' | 'overcast' | 'rain' | 'storm' | 'fog' | 'snow' | 'dust';
@@ -93,6 +95,7 @@ export interface World {
   /** 太阳方向（世界坐标，指向太阳）*/ readonly sun: V3;
   /** 镜头所在处的夜晚程度 0–1，黄昏起升高。灯光、窗户按它点亮；材质设 userData.night = true 时，自发光会逐像素按当地昼夜自动开关 */ readonly night: number;
   /** 清泉市地方时 0–24 */ readonly hour: number;
+  /** 此刻的天气。设置为“自动”时由引擎按日期和时段推算 */ readonly weatherNow: WeatherNow;
   readonly settings: Readonly<Settings>;
   /** 改设置，生效后发 settings 事件 */ set(p: Partial<Settings>): void;
   /** 性能数字：fps p50 p95 p99 calls tris gpuMs cpuMs scale 等 */ stats(): Record<string, number>;

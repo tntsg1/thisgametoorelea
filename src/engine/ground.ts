@@ -112,7 +112,7 @@ export class Ground {
   /** 取一层道路贴图：先用空的，再扩容，到上限后淘汰最久没用的 */
   private takeOv(): number {
     const f = this.freeOv.pop(); if (f !== undefined) return f; const n = this.ov?.s.layers ?? 0; if (n >= this.ovMax) return this.evictOv() ?? -1;
-    const gl = this.r.getContext() as WebGL2RenderingContext, m = Math.min(this.ovMax, n + 48), u = this.uniforms.tOv; this.ov = this.ov ? this.ov.grown(m) : new TexArray(this.r, { internal: gl.SRGB8_ALPHA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: OVL, layers: m, levels: 8, filter: 'trilinear', aniso: 8, bytes: 4 }); u.value = this.ov.tex; for (let i = m - 1; i > n; i--) this.freeOv.push(i); this.sumBytes(); return n;
+    const gl = this.r.getContext() as WebGL2RenderingContext, m = this.ovMax, /* 一次给足：反复扩容复制时驱动会暂存几份旧的 */ u = this.uniforms.tOv; this.ov = this.ov ? this.ov.grown(m) : new TexArray(this.r, { internal: gl.SRGB8_ALPHA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: OVL, layers: m, levels: 8, filter: 'trilinear', aniso: 8, bytes: 4 }); u.value = this.ov.tex; for (let i = m - 1; i > n; i--) this.freeOv.push(i); this.sumBytes(); return n;
   }
   /** 回到太空一段时间后把道路贴图层整个还给显卡 */
   private freeOverlays() { if (!this.ov) return; for (const n of this.live) if (n.ov >= 0) { n.ov = -1; n.dirty = true; } this.freeOv.length = 0; this.ov.dispose(); this.ov = undefined; this.uniforms.tOv.value = this.noOv; this.sumBytes(); }
