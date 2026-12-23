@@ -1,10 +1,11 @@
 // 样板区地形：把任何底图改成平原、湖泊、河道和核弹坑，边缘平滑接回周围。Worker 建地块、主线程查高度、区块生成器摆建筑都用这里的 ground()。
+import { garageAt, garageCut } from './home/cut_g.ts';
 import { NMETRO, PODAO, cutDepth, rampCut } from './home/cut_n.ts';
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
 import { DROP, WELL, WRECK, drop, heap } from '../../shared/maw.ts';
 import { Path, bbox, distLine, inside, sdPoly } from './poly.ts';
-import { northAt, northIn } from './north/polys.ts';
+import { KILN_ROAD, northAt, northIn } from './north/polys.ts';
 import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, NORTH_FIELD, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
 
 /** 平原基准海拔，城区约 LEVEL + 105 = 330 米。和 world/corridor.ts 的平原面一致：南部平原带从西端约 520 米缓缓降到东端约 150 米 */
@@ -68,9 +69,10 @@ export function ground(x: number, z: number, g: Ground): void {
   }
   const lk = lakeD(x, z);
   if (lk < 240) { // 南岸和东岸是浅滩（73、110）
-    const shelf = z > 300 || x > -700 ? 46 : 24, lv = LEVEL + LAKE_LV; if (lk < 0) { h = lv - Math.min(7.5, .12 + -lk / shelf); g.water = lv; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else { h = mix(lv + .12 + lk * .012, h, smooth(0, 200, lk)); const w = marsh(x, z), far = lk + 9 * noise2(x / 19, z / 19, 28) + 5 * noise2(x / 7, z / 7, 28), k = noise2(x / 41, z / 41, 65) + .5 * noise2(x / 13, z / 13, 66);
+    const shelf = mix(24, 46, Math.max(smooth(60, 620, z), smooth(-1050, -380, x))) /* 南岸和东岸的坡缓一倍，过渡段拉长，免得湖底起一道台阶、水面看出一条直边 */, lv = LEVEL + LAKE_LV; if (lk < 0) { h = lv - Math.min(7.5, .12 + -lk / shelf); g.water = lv; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else { h = mix(lv + .12 + lk * .012, h, smooth(0, 200, lk)); const w = marsh(x, z), far = lk + 9 * noise2(x / 19, z / 19, 28) + 5 * noise2(x / 7, z / 7, 28), k = noise2(x / 41, z / 41, 65) + .5 * noise2(x / 13, z / 13, 66);
       if (far < w) { g.surf = far < 3 + w * .5 * smooth(-.2, .45, noise2(x / 57, z / 57, 64)) || k < -.45 ? S.Mud : k < -.12 ? S.Dirt : S.DryGrass; g.surfW = (g.surf === S.DryGrass ? .8 : .95) * (1 - smooth(w * .6, w, far)); } g.veg *= smooth(4, 14 + w * .4, lk); if (lk < 3) g.water = lv; }
   }
+  if (x > -470 && x < 30 && z > -740 && z < -210) g.veg *= smooth(13, 30, distLine(KILN_ROAD, x, z) + 5 * noise2(x / 17, z / 17, 92)); // 砖厂到北门的路和两边的铺面
   if (x > -2560 && x < -780 && z > -2000 && z < -1040) g.veg *= mix(.08, 1, smooth(-20, 50, sdPoly(SHORE_N, x, z) + 24 * noise2(x / 40, z / 40, 29))); // 菱湖北岸的村子、承包田、养殖塘：树由场地自己种
   const rv = river.near(x, z); if (rv && rv.d < 420) { const d = rv.d - RHW(x, z) + wn(x, z, 340, 26) * 22, lv = LEVEL + rv.v; if (d < 200) { if (d < 0) { h = lv - .8 - Math.min(6, -d / 11); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else h = mix(lv - .7, h, smooth(-2, 60, d)); if (d < 14) g.water = lv; if (d > 0 && d < 46) { g.surf = S.Grass; g.surfW = .8; } } }
   const cr = creek.near(x, z); if (cr) { const w = CREEK_W(z), d = cr.d - w + noise2(x / 21, z / 21, 23) * 1.8; if (d < 30) { if (d < 0) { h = cr.v - Math.min(1.1, .1 - d * .16); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else h = Math.min(h, mix(cr.v - .02, h, smooth(-.5, 14, d))); if (d < 3) g.water = cr.v; } }
@@ -101,6 +103,8 @@ export const extra: TerrainPatch[] = [
   { id: 'scenes:nmetro', siteKey: SITE, bounds: [NMETRO[0] - 52, NMETRO[1] - 52, NMETRO[0] + 52, NMETRO[1] + 52], order: 31, changesAt: [547, 1010], apply(x, z, ch, g) { const d = ch >= 547 && ch < 1010 ? cutDepth(x, z) : 0; if (d > 0) { g.h -= d; g.veg = 0; } } },
   // 曙光城南的隧道坡道
   { id: 'scenes:podao', siteKey: SITE, bounds: [PODAO[0] - 10, PODAO[1] - 106, PODAO[0] + 10, PODAO[1] + 118], order: 31, changesAt: [550], apply(x, z, ch, g) { const d = ch >= 550 ? rampCut(x, z) : 0; if (d > 0) { g.h -= d; g.veg = 0; } } },
+  // 百货大楼下地库的坡道
+  { id: 'scenes:garage', siteKey: SITE, bounds: [garageAt()[0] - 26, garageAt()[1] - 26, garageAt()[0] + 26, garageAt()[1] + 26], order: 31, changesAt: [], apply(x, z, _ch, g) { const d = garageCut(x, z); if (d > 0) { g.h -= d; g.veg = 0; } } },
   // 母巢的井口（外形见 shared/maw.ts）：第 635 章以前是一口井；636–638 章巨口顶出来，四周堆着吐出来的土方，还有战斗机翻滚犁出的沟；639 章起巨口缩回，留下深坑
   { id: 'scenes:pit', siteKey: SITE, bounds: [PIT.x - 160, PIT.z - 160, PIT.x + 160, PIT.z + 160], order: 30, changesAt: [636, 639], apply(x, z, ch, g) {
     const u = x - PIT.x, v = z - PIT.z, r = Math.hypot(u, v), o = ch >= 639 ? DROP.pit : DROP.well, d = ch >= 639 ? r + noise2(x / 14, z / 14, 44) * 2.5 : r + noise2(x / 5, z / 5, 44) * .8;

@@ -38,7 +38,7 @@ export const off = (x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x) 
 const inBox = (b: readonly number[], x: number, z: number) => x > b[0] && z > b[1] && x < b[2] && z < b[3];
 const full = (level: number, h: number, amb: [number, number, number]) => ({ level, x0: -72, z0: -22, w: 149, d: 44, h, n: 1150, amb });
 export const S401: Spec = {
-  id: '401', anchor: 'v401', title: '401 号避难所', sub: '第三生态保护园地下', entry: [8, -5], levels: LEVELS, step: [2.2, 1.2, 6.4, 13, 1e4], long: true, up: { 1: -1e4 }, see: { 1: [], 5: [] },
+  id: '401', anchor: 'v401', title: '401 号避难所', sub: '第三生态保护园地下', entry: [8, -5], levels: LEVELS, step: [2.2, 1.2, 6.4, 13, 1e4], long: true, auto: [14, 60], up: { 1: -1e4 }, see: { 1: [], 5: [] },
   regions: [{ level: 1, x0: -47, z0: -13, w: 78, d: 26, h: 4, amb: [.02, .022, .02] }, { level: 1, x0: 29.6, z0: -10.4, w: 47, d: 20.8, h: 5.4, amb: [.028, .03, .032] }, { level: 1, x0: -96, z0: -12, w: 49, d: 16, h: 4.4, amb: [.034, .036, .035] }, { level: 1, x0: 3, z0: -13, w: 12, d: 11, y: 3.4, h: 5.6, amb: [.03, .032, .03] },
     full(2, 12.6, [.03, .031, .032]), full(3, 12.6, [.03, .031, .032]), full(4, 9, [.028, .03, .034]), { level: 4, x0: -57.6, z0: -6.6, w: 26.2, d: 13.2, y: -1.75, h: 2, amb: [.03, .04, .046] }, full(5, 10, [.026, .03, .028])],
   open: [], hidden: ['ceil', 'ceilS'], tall: ['sa', 'sb', 'sc', 'sd', 'se', 'sa*', 'sb*', 'sc*', 'sd*', 'se*'], apron: ['apron'], core: ['core', 'riser'],

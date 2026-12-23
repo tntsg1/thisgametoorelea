@@ -1,11 +1,17 @@
 // 北郊手工场地的登记处：编号、范围、会变样的章节、怎么建。
 import type { P } from '../poly.ts';
+import { apts } from './apts.ts';
 import { battery } from './battery.ts';
 import { camp } from './camp.ts';
+import { eco } from './eco.ts';
 import { huayuan } from './huayuan.ts';
 import type { Era } from './kit.ts';
 import { lab } from './lab.ts';
+import { co2 } from './co2.ts';
+import { lab7 } from './lab7.ts';
 import { mall } from './mall.ts';
+import { lot } from './lot.ts';
+import { niuma } from './niuma.ts';
 import { podao } from '../home/podao.ts';
 import { NORTH } from './polys.ts';
 import { postE, postN, postS, postW } from './posts.ts';
@@ -17,7 +23,12 @@ import { lin, pao, yumu } from './yumu.ts';
 
 const at = (id: string): P[] => NORTH.find(s => s.id === id)!.p;
 export const north: [id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void][] = [
+  ['niuma', at('niuma'), [87, 105, 212, 249, 285], niuma],
   ['dongliu', at('dongliu'), [206, 228], camp],
+  ['beiqu', at('beiqu'), [48], apts],
+  ['xiezilou', at('xiezilou'), [160], co2],
+  ['yan7', at('yan7'), [1037], lab7],
+  ['tingche', at('tingche'), [87], lot],
   ['feigongdi', at('feigongdi'), [32, 213], yard],
   ['jie76', at('jie76'), [137, 141, 180, 251, 286], st76],
   ['dianchichang', at('dianchichang'), [209, 228], battery],
@@ -36,5 +47,6 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['zhonglou', at('zhonglou'), [240, 268, 275, 279, 420, 760], bell],
   ['jiayouzhan', at('jiayouzhan'), [207, 213, 420], gas],
   ['xinwu', at('xinwu'), [176, 286, 420], college],
+  ['baohuyuan', at('baohuyuan'), [292, 300, 642, 646], eco],
   ['podao', at('podao'), [550, 600, 634, 641], podao],
 ];

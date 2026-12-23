@@ -39,6 +39,7 @@ export const STY = {
   shop: s({ k: K.Window, fh: 3.4, bay: 3.9, gf: 4, ww: .6, wh: .5, rec: .22, frame: [.35, .33, .3], mull: 2, brk: .5 }),
   house: s({ k: K.Window, fh: 3, bay: 3.2, ww: .38, wh: .45, wy: .55, rec: .14, frame: [.42, .3, .2], mull: 1, brk: .02, lit: .75, cur: .5 }),
   hotel: s({ k: K.Window, fh: 3.4, bay: 3.8, gf: 6, ww: .62, wh: .66, rec: .3, frame: [.25, .2, .12], mull: 1, brk: .01, lit: .7, cur: .5 }),
+  suite: s({ k: K.Window, fh: 4.1, bay: 4, gf: 0, ww: .84, wh: .72, wy: .52, rec: .22, frame: [.3, .31, .32], mull: 1, brk: 0, lit: .7, cur: .45 }),
   panel: s({ k: K.Window, fh: 2.8, bay: 3.2, ww: .48, wh: .5, rec: .18, frame: [.62, .62, .6], mull: 1, brk: .01, lit: .6, cur: .5 }),
   slumflat: s({ k: K.Window, fh: 2.6, bay: 2.7, ww: .42, wh: .44, rec: .12, frame: [.3, .25, .2], mull: 1, brk: .12, lit: .6, cur: .55 }),
   shack: s({ k: K.Window, fh: 2.6, bay: 3.1, ww: .3, wh: .34, wy: .56, rec: .08, frame: [.3, .24, .18], mull: 0, brk: .1, lit: .5, cur: .6 }), castle: s({ k: K.Window, fh: 3.4, bay: 4.4, ww: .26, wh: .5, wy: .55, rec: .35, frame: [.4, .36, .3], mull: 1, brk: .6, lit: .3, cur: .1 }),

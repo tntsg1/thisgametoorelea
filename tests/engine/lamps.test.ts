@@ -5,15 +5,19 @@ import type { Bld } from '../../src/scenes/city/city.ts';
 import { lightSet } from '../../src/scenes/city/lights.ts';
 import { Mesh } from '../../src/scenes/city/mesh.ts';
 import { RoadCls } from '../../src/scenes/city/plan.ts';
+import { KILN_ROAD } from '../../src/scenes/city/north/polys.ts';
 import { places } from '../../src/scenes/city/places.ts';
 import { SITES } from '../../src/scenes/city/sites/index.ts';
+
+/** 砖厂的商业街从厂门一直通到前哨基地北门，灯沿着街，不在厂区里 */
+const lineDist = (l: [number, number][], x: number, z: number) => Math.min(...l.slice(1).map((b, i) => { const a = l[i], u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); return Math.hypot(x - a[0] - u * t, z - a[1] - v * t); }));
 
 test('只有住着人的聚落亮灯：战前、建成以前和撤离以后全黑', () => {
   assert.deepEqual(lampsAt(-2), []); const at = (ch: number) => lampsAt(ch).map(q => q.id), has = (ch: number, on: string[], off: string[]) => { const q = at(ch); for (const i of on) assert.ok(q.includes(i), `第 ${ch} 章 ${i} 应该亮`); for (const i of off) assert.ok(!q.includes(i), `第 ${ch} 章 ${i} 应该黑`); };
   has(1, ['jushi', 'beite', 'brown'], ['shuguang', 'factory', 'yuanxi', 'linghu', 'shao_bei', 'shao_nan']); has(300, ['shuguang', 'factory', 'yuanxi', 'airport', 'shao_bei'], ['gonglu', 'shao_xi']); has(630, ['linghu', 'shuangmao', 'shao_xi', 'shao_dong', 'jie76'], ['gonglu', 'baoxin']); has(1060, ['gonglu'], []);
 });
 test('灯都落在所属聚落的范围内，数值有效，总数不过量', () => {
-  let n = 0; for (const q of lampsAt(630)) { const p = places.find(p => p.id === q.id)!; n += q.data.length / 5; for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite)); assert.ok(q.x + x > p.b.x0 - 120 && q.x + x < p.b.x1 + 120 && q.z + z > p.b.z0 - 120 && q.z + z < p.b.z1 + 120, q.id); assert.ok(Math.abs(I) > 0 && Math.abs(I) <= 20 && R > 3 && R < 80); } }
+  let n = 0; for (const q of lampsAt(630)) { const p = places.find(p => p.id === q.id)!; n += q.data.length / 5; for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite)); assert.ok(q.x + x > p.b.x0 - 120 && q.x + x < p.b.x1 + 120 && q.z + z > p.b.z0 - 120 && q.z + z < p.b.z1 + 120 || q.id === 'niuma' && lineDist(KILN_ROAD, q.x + x, q.z + z) < 30, q.id); assert.ok(Math.abs(I) > 0 && Math.abs(I) <= 20 && R > 3 && R < 80); } }
   assert.ok(n > 1500 && n < 40000, '灯的总数 ' + n);
 });
 test('路灯约 36 米一盏、左右交替；土路和荒废的路没有', () => {
