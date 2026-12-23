@@ -1,5 +1,5 @@
 // 帧时间测试：在独立的隐藏浏览器里飞固定航线，报 P50/P95/P99、绘制调用、三角形和显卡分段耗时。
-// 必须经资源守卫启动：python G:/CODE/tools/run_limited.py --report r.json --output r.log -- node build/bench.mjs --url=http://localhost:5181/
+// 必须经资源守卫启动：python <资源守卫 run_limited.py> --report r.json --output r.log -- node build/bench.mjs --url=http://localhost:5181/
 // --free 关掉垂直同步，看余量；--size=2560x1080；--seg=down,up,low,sea,still 只跑其中几段；--quality=high
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';

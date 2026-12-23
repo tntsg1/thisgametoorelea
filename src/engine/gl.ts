@@ -29,3 +29,13 @@ export class Pass {
 }
 /** 建一个 2D 渲染目标，默认半浮点、线性、不带深度 */
 export const target = (w: number, h: number, o: THREE.RenderTargetOptions = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
+
+type Item = { groupOrder: number; renderOrder: number; z: number; id: number; material: { id: number } };
+/**
+ * 绘制顺序：先按 renderOrder，再不透明由近到远、透明由远到近。
+ * Three.js 在反向深度下会把排好的列表整个倒过来，renderOrder 也跟着倒；这里预先取反抵消掉。
+ */
+export function sorts(reversed: boolean) {
+  const s = reversed ? -1 : 1, order = (a: Item, b: Item) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder, near = (a: Item, b: Item) => (a.z - b.z) * s;
+  return { opaque: (a: Item, b: Item) => s * (order(a, b) || a.material.id - b.material.id || near(a, b) || a.id - b.id), transparent: (a: Item, b: Item) => s * (order(a, b) || near(b, a) || a.id - b.id) };
+}

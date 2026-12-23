@@ -14,14 +14,14 @@ import { sky as ephem } from './ephem.ts';
 import { CutAway } from './cut.ts';
 import { Ground } from './ground.ts';
 import { Post } from './post.ts';
-import { Pass } from './gl.ts';
+import { Pass, sorts } from './gl.ts';
 import { Shadows } from './shadows.ts';
 import { COMMON, U } from './shared.ts';
 import { GpuTimer } from './timer.ts';
 
 export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModule[]): Promise<World> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true, stencil: false });
-  renderer.info.autoReset = false; renderer.debug.checkShaderErrors = location.hostname === 'localhost' && !location.search.includes('bench'); renderer.shadowMap.enabled = false;
+  { const q = sorts((renderer.state.buffers.depth as any).getReversed?.() ?? false); renderer.setOpaqueSort(q.opaque as any); renderer.setTransparentSort(q.transparent as any); } renderer.info.autoReset = false; renderer.debug.checkShaderErrors = location.hostname === 'localhost' && !location.search.includes('bench'); renderer.shadowMap.enabled = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 1e13); cam.matrixAutoUpdate = false;
   const sun: V3 = [0, 0, 1], moon: V3 = [0, 0, -1], atm = new Atmosphere(renderer), post = new Post(renderer), shadows = new Shadows(renderer), gpu = new GpuTimer(renderer);
   // 天空画在所有不透明物体之后，只填空白像素；透明物体再叠在它上面
@@ -93,7 +93,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const light = () => {
     const now = new Date(); hour = settings.hour ?? now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600; const e = ephem(now, hour, lon0); for (let i = 0; i < 3; i++) { sun[i] = e.sun[i]; moon[i] = e.moon[i]; } U.uSun.value.set(...sun); AU.uMoon.value.set(...moon); AU.uSid.value.set(Math.cos(e.sid), Math.sin(e.sid));
     const up = norm(camera.pos), s = dot(up, sun), dip = Math.sqrt(Math.max(0, 1 - (R / Math.max(R, R + camera.alt)) ** 2)), k = s > .12 && dip < .1 ? 0 : .011 * (e.phase ** 1.5 + .02); AU.uMoonE.value.set(k * .8, k * .9, k); night = Math.min(1, Math.max(0, (.05 - s) / .14)); night *= night * (3 - 2 * night);
-    const e0 = 3.6 * Math.exp(-.16 / Math.max(.06, s + .03)) * Math.max(0, s) + (s > 0 ? .5 * Math.min(1, (s + .12) * 2) : .12 * Math.exp(50 * s)); post.ref.set(e0 * .13 / Math.PI, .62 * Math.min(1, Math.max(0, (s - .02) / .2))); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
+    const e0 = 3.6 * Math.exp(-.16 / Math.max(.06, s + .03)) * Math.max(0, s) + (s > 0 ? .5 * Math.min(1, (s + .12) * 2) : .12 * Math.exp(50 * s)); post.cap.value = Math.max(1e-7, e0 * .13 / Math.PI) * 14 * Math.pow(1e7, AU.uSpace.value); post.ref.set(e0 * .13 / Math.PI, .62 * Math.min(1, Math.max(0, (s - .02) / .2))); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
   };
   const tick = (now: number) => {
     const t0 = performance.now(), dt = Math.min(.1, (now - last) / 1000); times.push(now - last); if (times.length > 900) times.shift(); last = now; time += dt; frame++; resize(); camera.moving = ctl.step(dt, now); placeCamera(); U.uCam.value.set(...camera.pos); pit.update(camera.pos); U.uTime.value = time % 3600; U.uPix.value = 2 * Math.tan(camera.fovY / 2) / (camera.viewH * renderer.getPixelRatio());
