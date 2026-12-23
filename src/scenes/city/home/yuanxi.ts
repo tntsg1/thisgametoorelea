@@ -19,7 +19,10 @@ const TOWER: P = [-3664, -26992], STATION: P = [-3716, -27090], WALLS: RGB[] = [
 
 export function yuanxi(ch: number, e: Era) {
   const { blds, areas, streets } = e, S = new Site(e, [0, 0]), tooth = ch >= 217 && ch < 240, base = ch >= 240, train = ch >= 300, grass = blend(MC.olive, MC.straw, .35, .78), rail = RAIL[0].pts, trackOff = (x: number, z: number) => distLine(curve(rail, 40), x, z);
-  areas.push({ p: ell(-3650, -27040, 470, 430, 36, .16, 9), c: blend(MC.soil, grass, .45, .95), a: .7 }); streets.push(street(MAIN, 5.5, RoadCls.Lane, { lamps: base }), street(CROSS, 4, RoadCls.Lane, { lamps: false })); for (const l of LANES) streets.push(street(l, 2.4, RoadCls.Dirt));
+  // 房子和路边踩秃的地：顺着每条街铺，越往外越淡；不画整块的圆底
+  { const band = (l: P[], w: number, k: number): P[] => { const side = (s: number) => l.map((q, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = s * w * (1 + .55 * noise2(q[0] / 47, q[1] / 47, 81 + k + s) + .25 * noise2(q[0] / 13, q[1] / 13, 84 + k + s)) * (.45 + .55 * Math.min(1, Math.min(i, l.length - 1 - i) / 5)); return [q[0] - (b[1] - a[1]) / n * d, q[1] + (b[0] - a[0]) / n * d] as P; }); return [...side(1), ...side(-1).reverse()]; };
+    for (const [w, al, k] of [[1.5, .22, 0], [1, .34, 1], [.62, .5, 2]]) for (const [l, b] of [[MAIN, 40], [CROSS, 36], ...LANES.map(q => [q, 25])] as [P[], number][]) areas.push({ p: band(l, b * w, k), c: blend(MC.soil, grass, .62 - k * .16, .92), a: al }); }
+  streets.push(street(MAIN, 5.5, RoadCls.Lane, { lamps: base }), street(CROSS, 4, RoadCls.Lane, { lamps: false })); for (const l of LANES) streets.push(street(l, 2.4, RoadCls.Dirt));
   const lines = [{ l: MAIN, hw: 5.5 }, { l: CROSS, hw: 4 }, ...LANES.map(l => ({ l, hw: 2.4 }))], near = (x: number, z: number, d: number) => lines.some(q => distLine(q.l, x, z) < q.hw + d), busy: [number, number, number][] = [[-3650, -27010, 44], [STATION[0], STATION[1], 60], [-3450, -26900, 62], [-3800, -26900, 52]];
   const off = (x: number, z: number) => near(x, z, 5.6) || trackOff(x, z) < 15 || busy.some(b => Math.hypot(x - b[0], z - b[1]) < b[2]) || sdPoly(YUANXI, x, z) > -18; let k = 0;
   // 镇上的老房子：沿街两三层，往外是平房；一半以上破着，240 起修了一部分

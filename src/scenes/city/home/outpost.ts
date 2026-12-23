@@ -89,7 +89,7 @@ function south(e: Era, S: Site) {
 }
 /** 北门外的集市，221 起成街，222 起挂灯笼 */
 function north(ch: number, e: Era, S: Site, hw: number) {
-  const { blds, areas } = e, now = ch >= 221; if (ch < 57) return; areas.push({ p: [[-24, -60], [24, -60], [28, -228], [-26, -230]], c: now ? blend(pave, MC.sand, .25) : blend(MC.sand, MC.soil, .4, .95), a: .95 });
+  const { blds, areas } = e, now = ch >= 221; if (ch < 57) return; areas.push({ p: [[-24, -60], [24, -60], [28, -228], [-26, -230]], c: now ? blend(pave, MC.asphalt, .3, .86) : blend(MC.sand, MC.soil, .4, .95), a: .95 });
   if (!now) { for (let i = 0; i < 18; i++) { const s = i % 2 ? 1 : -1; S.put(s * (hw + 2.6), -80 - (i >> 1) * 7.4, s > 0 ? -E90 : E90, 3, 1, p => i % 5 === 4 ? cart(p.at(0, 0, .3), i) : stall(p, { seed: i + 3, w: 1.3 + (i % 3) * .3, lit: i % 3 ? .5 : 0 })); } for (let i = 0; i < 6; i++) S.put((i % 2 ? 15 : -15), -86 - i * 11, i, 4, 1, p => i % 2 ? tent(p, { seed: i, lit: .3 }) : goods(p, 4, i)); return; }
   const r = rng(222); for (let i = 0; i < 11; i++) for (const s of [-1, 1]) { const a = 5.6 + r() * 1.2, b = 4.4 + r() * .8, q = Math.floor(r() * 5), three = ch >= 286 && r() < .4; blds.push(bx(s * (hw + 4.4 + b), -72 - i * 14.6, a, b, three ? 9.2 : r() < .7 ? 6.4 : 3.6, 'shop', q % 2 ? 'brick' : 'plaster', walls[q], { m: three || r() < .3 ? M.Box : M.House, roof: 'roof_tile', rtint: TILE[(i + q) % 5], lit: .85, seed: 40 + i * 6 + s }, s > 0 ? -E90 : E90)); }
   if (ch >= 222 || ch === 221) for (let i = 0; i < 14; i++) { const z = i < 3 ? -20 - i * 12 : -60 - (i - 3) * 14.4; S.put(0, z, 0, hw + 4, 1, p => lanterns(p, i < 3 ? 12.6 : hw * 2 + 2.6, i)); }
