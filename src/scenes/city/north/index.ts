@@ -6,6 +6,7 @@ import { huayuan } from './huayuan.ts';
 import type { Era } from './kit.ts';
 import { lab } from './lab.ts';
 import { mall } from './mall.ts';
+import { niuma } from './niuma.ts';
 import { NORTH } from './polys.ts';
 import { postE, postN, postS, postW } from './posts.ts';
 import { st76 } from './st76.ts';
@@ -15,6 +16,7 @@ import { lin, pao, yumu } from './yumu.ts';
 
 const at = (id: string): P[] => NORTH.find(s => s.id === id)!.p;
 export const north: [id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void][] = [
+  ['niuma', at('niuma'), [87, 105, 212, 249, 285], niuma],
   ['dongliu', at('dongliu'), [206, 228], camp],
   ['feigongdi', at('feigongdi'), [32, 213], yard],
   ['jie76', at('jie76'), [137, 141, 180, 251, 286], st76],
