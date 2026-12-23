@@ -12,7 +12,7 @@ import type { P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import { spill, worn, yardFloor } from './kit.ts';
 import { BRICK, CAST, DUST, HAZ, OILY, SOOT, forklift, front, hall, hold, hot, overhead, pipes, pool, rail, scatter, sign, skip, stack, stains, trim, vat, yardWall } from './jushi_kit.ts';
-import { FSTACKS, lotPoly, siteOf } from './jushi_plan.ts';
+import { FSTACKS, lotPoly, siteOf, INDR } from './jushi_plan.ts';
 import { beams, blast, coils, conveyor, cooling, gantry, ingots, ladle, mast, oilRow, stoves, substation, pipes as tubes } from './steel.ts';
 
 const E90 = Math.PI / 2, ORE = blend(MC.rust, MC.soil, .55, .74), COAL = blend(MC.graphite, MC.asphalt, .35, .75), SLAG = blend(MC.concrete, MC.graphite, .45), LIME = blend(MC.concrete, MC.sand, .35), CREAM = blend(MC.canvas, MC.ceramic, .4, .98), MINT = blend(MC.ceramic, MC.olive, .3, .9), GREY = blend(MC.concrete, MC.alloy, .4, .9);
@@ -21,7 +21,7 @@ export function industry(ch: number, e: Era) { const S = siteOf(e, 'steel'); roa
 
 /** 厂区之间的路、沿路的管架和路灯；一条窄轨从高炉通到熔炼车间 */
 function roads(S: Site) {
-  for (const [hw, p] of [[5, [[-268, 306], [396, 306]]], [4.5, [[195, 8], [195, 306]]], [4, [[-135, 10], [-135, 306]]], [4.5, [[108, 312], [108, 545], [112, 640]]], [4, [[-93, 312], [-93, 545]]], [4.5, [[-262, 543], [292, 543]]], [3.5, [[-64, 592], [238, 592]]], [4, [[-268, 312], [-268, 545]]], [3.6, [[293, 312], [293, 545]]]] as [number, P[]][]) S.street(p, hw, RoadCls.New, { lamps: true, ruin: .12 });
+  for (const [hw, p] of INDR) S.street(p, hw, RoadCls.New, { lamps: true, ruin: .12 });
   S.put(-114, 312.5, 0, 130, 0, p => pipes(p, 124, { y: 6.2, seed: 1 })); S.put(200, 312.5, 0, 90, 0, p => pipes(p, 82, { y: 6.2, seed: 2 })); S.put(-139.5, 160, E90, 110, 0, p => pipes(p, 100, { y: 5.4, seed: 3 }));
   for (const [s, t] of [[-240, 299], [-180, 299], [-90, 299], [30, 299], [90, 299], [240, 299], [310, 299], [380, 299], [199, 60], [199, 140], [199, 220], [112, 380], [112, 460], [-89, 400], [-89, 480]] as P[]) S.put(s, t, 0, 3, 1, p => lampPost(p, 8, true));
 }
