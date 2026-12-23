@@ -133,7 +133,7 @@ export const dawnR = (ch: number) => { let r = 0; for (const [c, v] of GROW) if 
 /** 离市中心多远（越近越早盖）。沿着进出城的大路先长出去，别的方向有快有慢，所以城边参差不齐 */
 export const dawnO = (x: number, z: number, /** 清地时把规划边线往外放这么多，免得树压在边上的房子上 */ slack = 0) => { const d = Math.hypot((x - 330) * 1.1, z - 5150), k = smooth(300, 1100, d), rim = 40 + 620 * Math.max(0, wn(x, z, 620, 133) + .12), e = sdPoly(DAWN2, x, z); if (e > slack - 20 - 420 * Math.max(0, wn(x, z, 430, 134) + .05)) return 1e5; /* 城边一直空着的几块：不然盖满以后从高处看是一条光滑的椭圆 */ return (e > slack - rim ? 3400 : 0) /* 规划边线以内的零星地块留到 913 章以后才盖 */ + d * (1 + k * (.34 * wn(x, z, 900, 131) + .14 * wn(x, z, 330, 132))) - k * 330 * Math.exp(-(((x - 420) / 190) ** 2)) - k * 260 * Math.exp(-(((z - 5650) / 170) ** 2)); };
 /** 河港填出来的平地（推测） */
-export const PORTFILL: P[] = rect(PORT[0], PORT[1] + 88, 150, 64);
+export const PORTFILL: P[] = Array.from({ length: 48 }, (_, i) => { const w = i / 48 * 6.283185, c = Math.cos(w), s = Math.sin(w), r = (c ** 4 + s ** 4) ** -.25 * (1.03 + .07 * noise2(c * 2 + 9, s * 2 + 9, 354)); return [PORT[0] + c * 152 * r, PORT[1] + 88 + s * (s < 0 ? 64 : 64 * r)] as P; });
 /** 边线不规则的一圈，两个半径，用来在林子里清空地 */
 export const blob = (cx: number, cz: number, a: number, b: number, seed: number, k = .16, n = 56): P[] => Array.from({ length: n }, (_, i) => { const w = i / n * 6.283185, c = Math.cos(w), s = Math.sin(w), r = 1 + k * noise2(c * 1.6 + 5, s * 1.6 + 5, seed) + k * .45 * noise2(c * 5, s * 5, seed + 1); return [cx + c * a * r, cz + s * b * r]; });
 /** 各场地清出来的空地：从 from 章到 to 章野草木只剩 v。e 是边上过渡的宽度 */
