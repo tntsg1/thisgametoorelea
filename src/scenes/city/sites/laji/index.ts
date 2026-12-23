@@ -5,6 +5,7 @@ import { Z, cutBy, within, type Site, type SiteDef } from '../../site.ts';
 import type { P } from '../../poly.ts';
 import { build } from './build.ts';
 import { places } from './places.ts';
+import { smoke } from './works.ts';
 import { BOX, LAB, LAND, LINES, LOTS, RING, SITE, T, bareAt, denseAt, drawn, slices, wallAt, ward, zoneAt } from './plan.ts';
 import { ground, isLab, patches, plain, weight } from './terrain.ts';
 
@@ -17,4 +18,4 @@ const open = (): Site => ({
   farm: (x, z) => ward(x, z) === 'garden' ? 'crop' : 'none', build, places, place, lit: () => true,
 });
 const at = new Set<number>([...places.flatMap(p => p.changesAt), ...LINES.flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined)]); void T; void LAB;
-export const laji: SiteDef = { id: 'laji', siteKey: SITE, bounds: [-8700, -6400, BOX[2], BOX[3]], top: 52, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), patches, open };
+export const laji: SiteDef = { id: 'laji', siteKey: SITE, bounds: [-8700, -6400, BOX[2], BOX[3]], top: 52, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), patches, smoke, open };

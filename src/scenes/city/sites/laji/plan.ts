@@ -43,7 +43,7 @@ export const RING = { x: 0, z: 0, r: 440 };
 export function ward(x: number, z: number): Ward {
   if (wallAt(x, z) > -14) return 'none'; const n = 230 * wn(x, z, 760, 23) + 70 * wn(x, z, 210, 24), u = x + n, v = z + 200 * wn(x, z, 700, 25);
   if (u > 1330 && v > -2350 && v < 1500) return 'works'; if (u > 860 && (v <= -2350 || v >= 1500) || u > 1120 && u <= 1330) return 'stack';
-  if (Math.hypot(u / 1.12, v) < 1500) return 'core'; if (u < -1700 && v < -1250) return wn(x, z, 520, 26) > .3 ? 'maze' : 'garden'; if (u < -1500 && Math.abs(v - 60) < 560) return 'west'; return 'maze';
+  if (u * u / 1.2544 + v * v < 2.25e6) return 'core'; if (u < -1700 && v < -1250) return wn(x, z, 520, 26) > .3 ? 'maze' : 'garden'; if (u < -1500 && Math.abs(v - 60) < 560) return 'west'; return 'maze';
 }
 
 // ───────── 街道 ─────────
@@ -101,5 +101,5 @@ export function zoneAt(x: number, z: number, place?: string): Z { if (place) ret
 export const denseAt = (x: number, z: number) => wallAt(x, z) < -17 ? 1 : 0;
 /** 踩得多秃：城里没有野草，城外脚印越少草越多 */
 export const bareAt = (x: number, z: number) => 1 - smooth(-60, 620, wallAt(x, z) + 160 * wn(x, z, 420, 27) - 320 * tipNear(x, z)) * .92;
-export const tipNear = (x: number, z: number) => { let k = 0; for (const m of TIPS) k = Math.max(k, 1 - smooth(.9, 1.7, Math.hypot(x - m.x, z - m.z) / Math.max(m.a, m.b))); return k; };
+export const tipNear = (x: number, z: number) => { let k = 0; for (const m of TIPS) k = Math.max(k, 1 - smooth(.9, 1.7, Math.sqrt((x - m.x) ** 2 + (z - m.z) ** 2) / Math.max(m.a, m.b))); return k; };
 export const fieldAt = (x: number, z: number) => clamp(.5 + .5 * noise2(x / 60, z / 60, 28));
