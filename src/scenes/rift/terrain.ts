@@ -1,0 +1,52 @@
+// 大裂谷对地面的改动。主线程和 Worker 都会执行，必须是纯函数。
+import { Surf, type Ground, type TerrainPatch } from '../../../contracts/world.ts';
+import line from '../../../world/rift.json';
+import { site } from '../../shared/geo.ts';
+import { G, clamp, gnoise3, mix, smooth } from '../../shared/noise.ts';
+import type { GroundX } from '../../shared/terrain.ts';
+import * as P from './plan.ts';
+
+// ───────── 全程四百公里：岩层软硬相间，坡面成一级级的陡坎 ─────────
+const WIDE = 15000, CELL = 1500; let pts: [number, number][] | undefined, box: [number, number, number, number] | undefined, field: Float32Array | undefined, fw = 0;
+function setup() { const f = site(P.SITE); pts = (line as [number, number][]).map(q => f.fromLL(q[0], q[1])); const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]); box = [Math.min(...xs) - WIDE, Math.min(...zs) - WIDE, Math.max(...xs) + WIDE, Math.max(...zs) + WIDE]; }
+/** 到谷底线的距离：粗格子里预先算好，再双线性插值 */
+function off(x: number, z: number): number {
+  const b = box!, p = pts!; if (!field) { fw = Math.ceil((b[2] - b[0]) / CELL) + 2; const fh = Math.ceil((b[3] - b[1]) / CELL) + 2; field = new Float32Array(fw * fh); for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) { const X = b[0] + i * CELL, Z = b[1] + j * CELL; let m = 1e18; for (let k = 0; k + 1 < p.length; k++) { const a = p[k], c = p[k + 1], u = c[0] - a[0], v = c[1] - a[1], t = clamp(((X - a[0]) * u + (Z - a[1]) * v) / (u * u + v * v)), e = X - a[0] - u * t, g = Z - a[1] - v * t; m = Math.min(m, e * e + g * g); } field[j * fw + i] = Math.sqrt(m); } }
+  const X = (x - b[0]) / CELL, Z = (z - b[1]) / CELL, i = Math.floor(X), j = Math.floor(Z), u = X - i, v = Z - j, k = j * fw + i, F = field; return mix(mix(F[k], F[k + 1], u), mix(F[k + fw], F[k + fw + 1], u), v);
+}
+setup();
+/** 黄河沿途的水位（z 公里，米），由 world/rivers.json 和高程算出 */
+const LV: [number, number][] = [[-110, 985], [-92, 950], [-79, 801], [-65, 567], [-58, 364], [-53, 274], [-40, 254], [-25, 240], [-14, 209], [0, 190], [12, 178], [42, 178], [50, 167], [62, 121], [97, 118], [110, 112], [124, 87], [151, 74], [184, 70], [227, 64], [257, 65], [272, 130], [286, 275], [300, 360]];
+const level = (z: number) => { const k = z / 1000; let i = 1; while (i < LV.length - 1 && LV[i][0] < k) i++; const a = LV[i - 1], b = LV[i]; return mix(a[1], b[1], clamp((k - a[0]) / (b[0] - a[0]))); };
+const LAYER = 74;
+const strata: TerrainPatch = {
+  id: 'rift:strata', siteKey: P.SITE, order: 1, bounds: box!,
+  apply(x, z, _c, g) {
+    const q = g as GroundX, near = off(x, z); if (near > WIDE - 1500 || g.water > -1e8) return;
+    // 谷坡收陡：河面以上几十米内直接立起来，往上接到原来的塬面，谷就从平缓的河谷变成峡谷
+    const rel = g.h - level(z), dip0 = near / 900; gnoise3(x / 2600, dip0, z / 2600); const lift = (150 + 90 * G.v) * smooth(10, 74, rel) * (1 - smooth(380, 900, rel)) * (1 - smooth(6500, 12500, near)); g.h += lift;
+    const w = (1 - smooth(8500, WIDE - 1500, near)) * smooth(14, 60, (q.relief ?? 0) + lift * .3); if (w <= 0) return;
+    // 层面略有起伏；每层下半是缓坡，上半是陡坎，高差不变
+    gnoise3(x / 5200, z / 5200, 3.7); const dip = G.v * 40; gnoise3(x / 700, z / 700, 9.1); const y = (g.h + dip + G.v * 9) / LAYER, i = Math.floor(y), f = y - i, s = f < .58 ? .30 * f / .58 : f < .80 ? .30 + .62 * (f - .58) / .22 : .92 + .08 * (f - .80) / .20;
+    g.h += (i + s - y) * LAYER * w; g.veg *= 1 - .7 * w * smooth(.5, .6, f);
+  },
+};
+
+// ───────── 支谷、岩柱、门前台地、深渊 ─────────
+const core: TerrainPatch = {
+  id: 'rift:core', siteKey: P.SITE, order: 6, bounds: P.BOUNDS,
+  apply(x, z, _c, g) {
+    const q = g as GroundX & { detail?: number }, dt = q.detail ?? 4, e = Math.min(160, 1 + dt * 2.2), base = g.h, wet = g.water > g.h, h = P.height(x, z, base, e); P.toAxis(x, z); const a = Math.abs(P.AX.d), s = P.AX.s; let H = h;
+    // 河心西移：原来的河道填成台地，新河道接上两端
+    const wy = P.yardW(x, z), [rx, hw] = P.riverAt(z), lv = P.riverLv(z), d = Math.abs(x - rx) - hw; let water = g.water;
+    if (wy > 0 && (x < -60 || s < 0)) {
+      if (d < 0) { H = mix(H, Math.min(H, lv - .5 - Math.min(9, -d / 12)), wy); water = lv; } else { const bank = lv + .6 + Math.min(1, d / 170) * (P.YARD - lv - .6); if (x > rx) H = Math.max(Math.min(H, mix(base, Math.max(bank, H > P.YARD + 1 ? H : bank), wy)), mix(H, bank, wy)); else H = mix(H, Math.max(lv + .6 + d * .05, Math.min(base, lv + 1 + d * .2 + d * d * .0009)), wy); if (wet) water = -Infinity; }
+    } else if (H !== base && H > water) water = -Infinity;
+    if (H > water && water > -1e8) { if (!wet || H > lv + .3) water = -Infinity; }
+    if (P.pit(x, z, e)) { H = P.DEEP - 30; q.sea = -1e5; water = -Infinity; }
+    const inner = s > -120 && s < P.END && a < 1000, on = H !== base; g.h = H; g.water = water;
+    if (!on) return; q.ridge = (q.ridge ?? 0) * .5; g.veg *= inner ? .04 : .35;
+    if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 700 && x > -800) { g.surf = Surf.Gravel; g.surfW = .55; } else if (inner) { g.surf = Surf.Rock; g.surfW = .5; }
+  },
+};
+export const patches: TerrainPatch[] = [strata, core];
