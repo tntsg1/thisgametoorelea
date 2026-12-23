@@ -56,7 +56,9 @@ function cleared(x: number, z: number, ch: number, g: Ground): void {
   const cut = (d: number, veg: number, surf: number, w: number) => { const k = 1 - smooth(0, 34, d + 12 * wn(x, z, 60, 51)); if (k <= 0) return; g.veg = mix(g.veg, veg, k); if (w) { g.surf = surf; g.surfW = clamp(k * (w + .3 * wn(x, z, 38, 52))); } };
   if (ch >= T.air && ch < T.hub) { const [s, t] = airAt(x, z); if (Math.abs(s) < AIR.L + 130 && Math.abs(t + 50) < 220) cut(Math.max(Math.abs(s) - AIR.L - 60, t - 60, -t - 165), .07, Surf.DryGrass, .4); }
   if (ch >= T.name && ch < T.west) { const dx = x - POW.x, dz = z - POW.z, c = Math.cos(POW.a), q = Math.sin(POW.a); cut(Math.max(Math.abs(dx * c + dz * q) - POW.w - 28, Math.abs(dz * c - dx * q) - POW.d - 28), .04, Surf.Dirt, .4); }
-  if (ch >= T.works && ch < T.west) cut(Math.hypot(x + 8250, z + 3450) - 78, .04, Surf.Dirt, .55); if (ch >= T.trade) cut(Math.hypot(x + 6632, z + 6886) - 58, .08, Surf.Dirt, .3);
+  // 五辆车停了没多久：只有车圈里、拴骆驼的地方和摊子前踩出土来，边上还是草
+  if (ch >= T.works && ch < T.west) { const n = 11 * wn(x, z, 19, 55) + 6 * wn(x, z, 7, 56); cut(Math.min(Math.hypot(x + 8242, z + 3454) - 12, Math.hypot((x + 8217) * .8, z + 3401) - 10, Math.hypot((x + 8270) * .7, z + 3436) - 4) + n, .1, Surf.Dirt, .42); }
+  if (ch >= T.trade) cut(Math.hypot(x + 6632, z + 6886) - 58, .08, Surf.Dirt, .3);
 }
 const airAt = (x: number, z: number): [number, number] => { const c = Math.cos(AIR.a), q = Math.sin(AIR.a), dx = x - AIR.x, dz = z - AIR.z; return [dx * c + dz * q, dz * c - dx * q]; };
 /** 一点的地面。ch 决定有没有铁路和踩出来的泥地 */
