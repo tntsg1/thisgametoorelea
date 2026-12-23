@@ -1,25 +1,45 @@
-// 避难所建模工具（在 Worker 里运行）：合并网格、墙体开洞、逐顶点烘焙灯光。坐标单位米，y 向上，x 向东，z 向南。
+// 避难所建模工具（在 Worker 里运行）：合并网格、墙体开洞、重复设备的实例、灯具和遮挡登记（光照在 bake.ts 里算）。坐标单位米，y 向上，x 向东，z 向南。
 import { rng } from '../shared/noise.ts';
+import type { Light, Region } from './bake.ts';
 
 /** 贴图层，顺序与 view.ts 里载入的贴图一致 */
 export const enum M { Panel, Concrete, Worn, Tile, Plaster, Metal, Rust, Rock, Dirt, Asphalt, Wood, Plain, Leaf, Gravel, Sign, Floor, Fabric }
 export type RGB = [number, number, number];
 /** 细节级别：0 结构，1 家具设备，2 管线小件 */
 export type Lod = 0 | 1 | 2;
-export interface Chunk { key: string; lod: Lod; /** 只在这些章号之间存在 */ when?: [number, number]; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; lit: Uint8Array; idx: Uint32Array; /** 索引的前 base 个是主体，后面是只在近处画的倒角 */ base: number; centre: [number, number, number]; radius: number }
-interface Light { x: number; y: number; z: number; c: RGB; i: number; r: number }
+export interface Chunk { key: string; lod: Lod; /** 只在这些章号之间存在 */ when?: [number, number]; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; /** 遮蔽、是否朝向岩体、动画种类、动画相位 */ ext: Uint8Array; idx: Uint32Array; /** 索引的前 base 个是主体，后面是只在近处画的倒角 */ base: number; centre: [number, number, number]; radius: number; /** 用哪一份光照 */ region: number; /** 重复摆放的设备：每件一个 4×4 矩阵（列主序）；几何以设备自己为原点 */ inst?: Float32Array; /** 单件的半径，远处按它决定画不画 */ size: number }
 interface Buf { p: number[]; n: number[]; u: number[]; c: number[]; f: number[]; i: number[]; j: number[]; when?: [number, number]; lod: Lod; key: string }
+interface Proto { bufs: Map<string, Buf>; occ: number[]; lights: Light[]; glow: number[]; tally: [string, number][] }
+/** 动画种类：1 状态灯慢闪，2 数据灯乱闪，3 缓慢起伏的辉光，4 传送带，5 炉火，6 滚动的屏幕，7 扫描线，8 流动的液体 */
+export type Anim = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 const cl = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v;
 
 export class Kit {
-  private bufs = new Map<string, Buf>(); private b!: Buf; private lights: Light[] = []; private occ: number[] = [];
+  private bufs = new Map<string, Buf>(); private b!: Buf; /** 灯具，交给 bake.ts */ lights: Light[] = []; /** 遮挡盒，格式见 bake.ts */ occ: number[] = []; private protos = new Map<string, Proto>(); private uses = new Map<string, { name: string; when?: [number, number]; m: number[] }>(); private rec = false;
   /** 当前变换：前 9 个是旋转缩放（按行），后 3 个是平移，最后 3 个是各轴缩放平方的倒数（法线用） */ private T = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1]; private stack: number[][] = [];
-  /** 落地物体的轮廓，用来生成俯视遮蔽图：[中心 x, 中心 z, 半宽, 半深, 宽度方向 x, 宽度方向 z, 权重] */ readonly foot: number[] = [];
-  /** 灯罩的位置，画进遮蔽图的第二个通道，给光滑地面算倒影 */ readonly glow: number[] = [];
+  /** 灯罩的位置：[中心 x, 中心 z, 半宽, 半深, 宽度方向 x, 宽度方向 z]，给光滑地面算倒影 */ glow: number[] = [];
+  /** 要单独显示或隐藏的分区：里面的重复设备也不和别处合并 */ apart: string[] = [];
+  /** 朝向岩体、不受室内灯光照亮的外壳 */ outer = false; /** 动画种类和相位，见 Anim */ anim: Anim = 0; phase = -1;
   /** 方块的倒角宽度，家具层默认打开 */ bev = 0;
-  /** 各类设备的件数，用来和原文核对 */ readonly tally: Record<string, number> = {}; count(n: string) { this.tally[n] = (this.tally[n] ?? 0) + 1; }
+  /** 各类设备的件数，用来和原文核对 */ tally: Record<string, number> = {}; count(n: string) { this.tally[n] = (this.tally[n] ?? 0) + 1; }
   mat: M = M.Panel; tint: RGB = [1, 1, 1]; emi = 0; rnd: () => number; zone = 'c'; when?: [number, number];
-  constructor(readonly name: string, seed: number, public ambient: RGB = [.13, .14, .16]) { this.rnd = rng(seed); this.lod(0); }
+  constructor(readonly name: string, seed: number) { this.rnd = rng(seed); this.lod(0); }
+  /** 发光件带动画。phase 不给就随机 */
+  live(a: Anim, fn: () => void, phase = -1) { const s = [this.anim, this.phase] as const; this.anim = a; this.phase = phase < 0 ? this.rnd() : phase; fn(); [this.anim, this.phase] = s; }
+  /** 外壳：背对房间、朝向岩体的面 */
+  shell(fn: () => void) { const o = this.outer; this.outer = true; fn(); this.outer = o; }
+  /** 重复摆放的设备。draw 只在第一次用到这个名字时执行，画出来的几何、灯和遮挡在每个位置复用；同名的必须长得一样 */
+  inst(name: string, x: number, y: number, z: number, rot: number, draw: () => void, s = 1) {
+    if (this.rec) return this.pose([x, y, z], [0, rot, 0], draw, s); let p = this.protos.get(name);
+    if (!p) { const { T, stack, bufs, b, bev, mat, tint, emi, zone, when, occ, lights, glow, tally, outer, rnd } = this; this.T = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1]; this.stack = []; this.bufs = new Map(); this.occ = []; this.lights = []; this.glow = []; this.tally = {}; this.outer = false; this.zone = '*'; this.when = undefined; this.rec = true; let h = 7; for (const c of name) h = h * 31 + c.charCodeAt(0) | 0; this.rnd = rng(h); this.lod(1); draw();
+      this.protos.set(name, p = { bufs: this.bufs, occ: this.occ, lights: this.lights, glow: this.glow, tally: Object.entries(this.tally) }); Object.assign(this, { T, stack, bufs, b, bev, mat, tint, emi, zone, when, occ, lights, glow, tally, outer, rnd, rec: false }); }
+    const q = p; for (const [n, c] of q.tally) this.tally[n] = (this.tally[n] ?? 0) + c;
+    this.pose([x, y, z], [0, rot, 0], () => { const t = this.T, k = `${name}|${this.when ?? ''}`; let u = this.uses.get(k); if (!u) this.uses.set(k, u = { name, when: this.when, m: [] }); u.m.push(t[0], t[3], t[6], 0, t[1], t[4], t[7], 0, t[2], t[5], t[8], 0, t[9], t[10], t[11], 1); const l = Math.hypot(t[0], t[6]) || 1, c = t[0] / l, e = -t[6] / l, dir = (a: number, b: number): [number, number] => [a * c + b * e, -a * e + b * c];
+      if (this.gone) return; for (let i = 0; i < q.occ.length; i += 8) { const o = q.occ, [X, , Z] = this.w(o[i], 0, o[i + 1]), [a, b] = dir(o[i + 4], o[i + 5]); this.occ.push(X, Z, o[i + 2] * l, o[i + 3] * l, a, b, t[10] + o[i + 6] * l, t[10] + o[i + 7] * l); } for (let i = 0; i < q.glow.length; i += 6) { const o = q.glow, [X, , Z] = this.w(o[i], 0, o[i + 1]), [a, b] = dir(o[i + 4], o[i + 5]); this.glow.push(X, Z, o[i + 2], o[i + 3], a, b); }
+      for (const g of q.lights) { const [X, Y, Z] = this.w(g.x, g.y, g.z), [a, b] = dir(g.ax, g.az); this.lights.push({ ...g, x: X, y: Y, z: Z, ax: a * l, az: b * l }); } }, s);
+  }
+  /** 光照只烘焙一份，按默认章节（第 630 章）来：那时已经搬走或还没出现的东西不挡光、不发光 */
+  private get gone() { const w = this.when; return !!w && (630 < w[0] || 630 > w[1]); }
   lod(l: Lod) { const k = `${this.name}|${this.zone}|${l}|${this.when ?? ''}`; let b = this.bufs.get(k); if (!b) this.bufs.set(k, b = { p: [], n: [], u: [], c: [], f: [], i: [], j: [], when: this.when, lod: l, key: k }); this.b = b; this.bev = l === 1 ? .012 : 0; return this; }
   /** 只在近处画的小件：临时切到第 2 级 */
   near(fn: () => void) { const b = this.b, e = this.bev, s = [this.mat, this.tint, this.emi] as const; this.lod(2); fn(); this.b = b; this.bev = e; [this.mat, this.tint, this.emi] = s; }
@@ -37,13 +57,18 @@ export class Kit {
   private w(x: number, y: number, z: number): [number, number, number] { const t = this.T; return [t[0] * x + t[1] * y + t[2] * z + t[9], t[3] * x + t[4] * y + t[5] * z + t[10], t[6] * x + t[7] * y + t[8] * z + t[11]]; }
   private v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, dark = 1): number {
     const b = this.b, k = b.p.length / 3, t = this.T; b.p.push(t[0] * x + t[1] * y + t[2] * z + t[9], t[3] * x + t[4] * y + t[5] * z + t[10], t[6] * x + t[7] * y + t[8] * z + t[11]); nx *= t[12]; ny *= t[13]; nz *= t[14];
-    b.n.push(t[0] * nx + t[1] * ny + t[2] * nz, t[3] * nx + t[4] * ny + t[5] * nz, t[6] * nx + t[7] * ny + t[8] * nz, this.mat); b.u.push(u, v); b.c.push(this.tint[0], this.tint[1], this.tint[2], this.emi); b.f.push(dark); return k;
+    b.n.push(t[0] * nx + t[1] * ny + t[2] * nz, t[3] * nx + t[4] * ny + t[5] * nz, t[6] * nx + t[7] * ny + t[8] * nz, this.mat); b.u.push(u, v); b.c.push(this.tint[0], this.tint[1], this.tint[2], this.emi); b.f.push(dark * 255, this.outer ? 255 : 0, this.anim, this.anim ? Math.max(0, this.phase) * 255 : 0); return k;
   }
-  /** 登记落地轮廓 */
-  mark(x: number, y: number, z: number, hw: number, hd: number, h: number, rot = 0) { if (h < .09 || this.b.lod > 1) return; const [X, Y, Z] = this.w(x, y, z); if (Y > 1.1 || Y < -.4) return; const t = this.T, l = Math.hypot(t[0], t[6]) || 1, c0 = t[0] / l, s0 = -t[6] / l, c = Math.cos(rot), s = Math.sin(rot); this.foot.push(X, Z, hw * l, hd * l, c0 * c - s0 * s, -s0 * c - c0 * s, Y < .3 ? 1 : .55 * (1.1 - Y)); }
+  /** 登记遮挡：以 (x, y, z) 为底面中心、绕竖轴转 rot 的盒子。太细的和只在近处画的不算 */
+  mark(x: number, y: number, z: number, hw: number, hd: number, h: number, rot = 0) {
+    if (this.b.lod > 1 || this.outer || this.gone || this.mat === M.Leaf && hw < .3 || Math.max(hw, hd, h / 2) < .08 || Math.min(hw, hd) < .006 && h < .3) return; const t = this.T, [X, Y, Z] = this.w(x, y, z);
+    if (Math.abs(t[4]) > .97 * Math.hypot(t[1], t[4], t[7])) { const l = Math.hypot(t[0], t[6]) || 1, c0 = t[0] / l, s0 = -t[6] / l, c = Math.cos(rot), s = Math.sin(rot), H = h * Math.abs(t[4]); this.occ.push(X, Z, hw * l, hd * l, c0 * c - s0 * s, -s0 * c - c0 * s, t[4] > 0 ? Y : Y - H, t[4] > 0 ? Y + H : Y); return; }
+    // 倾斜的：取八个角的外包盒，略收一点
+    let a = 1e9, b = -1e9, c = 1e9, d = -1e9, e = 1e9, f = -1e9; for (const u of [-hw, hw]) for (const v of [0, h]) for (const w of [-hd, hd]) { const p = this.w(x + u, y + v, z + w); a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); e = Math.min(e, p[2]); f = Math.max(f, p[2]); } this.occ.push((a + b) / 2, (e + f) / 2, (b - a) * .4, (f - e) * .4, 1, 0, c + (d - c) * .1, d - (d - c) * .1);
+  }
   /** 四边形网格：o 起点，a、b 两条边，按 step 米细分以便承接灯光 */
   quad(o: number[], a: number[], b: number[], step = 99, dark0 = 1) {
-    const la = Math.hypot(a[0], a[1], a[2]), lb = Math.hypot(b[0], b[1], b[2]), na = Math.max(1, Math.round(la / step)), nb = Math.max(1, Math.round(lb / step)); let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; const l = Math.hypot(n[0], n[1], n[2]) || 1; n = [n[0] / l, n[1] / l, n[2] / l]; let base = -1;
+    const la = Math.hypot(a[0], a[1], a[2]), lb = Math.hypot(b[0], b[1], b[2]), na = 1, nb = 1; void step; let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; const l = Math.hypot(n[0], n[1], n[2]) || 1; n = [n[0] / l, n[1] / l, n[2] / l]; let base = -1;
     for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) { const s = i / na, t = j / nb, k = this.v(o[0] + a[0] * s + b[0] * t, o[1] + a[1] * s + b[1] * t, o[2] + a[2] * s + b[2] * t, n[0], n[1], n[2], s * la, t * lb, j ? 1 : dark0); if (base < 0) base = k; if (i < na && j < nb) { const q = base + j * (na + 1) + i; this.b.i.push(q, q + 1, q + na + 1, q + 1, q + na + 2, q + na + 1); } }
   }
   /** 一片叶子：根、左、右、尖四个点，法线朝上偏外 */
@@ -53,7 +78,7 @@ export class Kit {
   box(x: number, y: number, z: number, w: number, h: number, d: number, o: { rot?: number; step?: number; bottom?: boolean; top?: boolean; b?: number } = {}) {
     this.mark(x, y, z, w / 2, d / 2, h, o.rot);
     this.put(x, y, z, o.rot ?? 0, () => {
-      const X = w / 2, Z = d / 2, s = o.step ?? 99, k = y < .06 && h > .1 ? .7 : 1, bot = o.bottom ?? y > .3, top = o.top !== false, e = o.step ? 0 : Math.min(o.b ?? this.bev, Math.min(w, h, d) * .3);
+      const X = w / 2, Z = d / 2, s = o.step ?? 99, k = y < .06 && h > .1 ? .7 : 1, bot = o.bottom ?? y > .3, top = o.top !== false, e = o.step && o.b === undefined ? 0 : Math.min(o.b ?? this.bev, Math.min(w, h, d) * .3);
       if (e < .002) { this.quad([-X, 0, Z], [w, 0, 0], [0, h, 0], s, k); this.quad([X, 0, -Z], [-w, 0, 0], [0, h, 0], s, k); this.quad([X, 0, Z], [0, 0, -d], [0, h, 0], s, k); this.quad([-X, 0, -Z], [0, 0, d], [0, h, 0], s, k); if (top) this.quad([-X, h, Z], [w, 0, 0], [0, 0, -d], s); if (bot) this.quad([-X, 0, -Z], [w, 0, 0], [0, 0, d], s); return; }
       const y0 = bot ? e : 0, y1 = top ? h - e : h, a = X - e, c = Z - e, q = (P: number[][], n: number[], uv: (p: number[]) => [number, number]) => { const f = this.b.p.length / 3; for (const p of P) this.v(p[0], p[1], p[2], n[0], n[1], n[2], ...uv(p), p[1] < .02 ? k : 1); this.b.i.push(f, f + 1, f + 2, f, f + 2, f + 3); return f; };
       // 四个侧面，顶点顺序：左下、右下、右上、左上（从外面看）
@@ -63,7 +88,7 @@ export class Kit {
   }
   /** 立柱、罐体、圆台。r1 是顶面半径 */
   cyl(x: number, y: number, z: number, r: number, h: number, o: { r1?: number; n?: number; cap?: boolean; bottom?: boolean; step?: number } = {}) {
-    const n = o.n ?? 12, r1 = o.r1 ?? r, e = o.cap === false || r1 < .02 ? 0 : Math.min(this.bev, r1 * .3, h * .3), sl = (r - r1) / Math.hypot(h, r - r1 || 1e-9), m = Math.max(1, Math.round(h / (o.step ?? 99))); this.mark(x, y, z, r * .89, r * .89, h); this.put(x, y, z, 0, () => {
+    const n = o.n ?? 12, r1 = o.r1 ?? r, e = o.cap === false || r1 < .02 ? 0 : Math.min(this.bev, r1 * .3, h * .3), sl = (r - r1) / Math.hypot(h, r - r1 || 1e-9), m = 1; this.mark(x, y, z, r * .89, r * .89, h); this.put(x, y, z, 0, () => {
       const b = this.b.p.length / 3; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), R = r + (r1 - r) * j / m; this.v(c * R, h * j / m - (j === m ? e : 0), s * R, c, sl, s, a * r, h * j / m); if (i < n && j < m) { const q = b + j * (n + 1) + i; this.b.i.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); } }
       for (const top of [true, false]) { if (top ? o.cap === false || r1 < .001 : !o.bottom) continue; const R = top ? r1 - e : r, Y = top ? h : 0, rim = this.b.p.length / 3 - n - 1, c = this.v(0, Y, 0, 0, top ? 1 : -1, 0, 0, 0); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; this.v(Math.cos(a) * R, Y, Math.sin(a) * R, 0, top ? 1 : -1, 0, Math.cos(a) * R, Math.sin(a) * R); if (top && e && i < n) this.b.j.push(rim + i, c + i + 1, rim + i + 1, rim + i + 1, c + i + 1, c + i + 2); if (i < n) top ? this.b.i.push(c, c + i + 2, c + i + 1) : this.b.i.push(c, c + i + 1, c + i + 2); } } });
   }
@@ -73,20 +98,24 @@ export class Kit {
       for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const b = j / m * Math.PI / 2, a = i / n * Math.PI * 2, cb = Math.cos(b), q = 1 + cb * (.16 * Math.sin(a * 2 + f[0]) + .12 * Math.sin(a * 3 + f[1] + b * 2) + .07 * Math.sin(a * 5 + f[2])) + .1 * Math.sin(b * 5 + f[3]) * cb, X = Math.cos(a) * cb, Z = Math.sin(a) * cb, Y = Math.sin(b), nx = X / rx, ny = (Y + .12) / ry, nz = Z / rz, l = Math.hypot(nx, ny, nz); this.v(X * rx * q, Y * ry * q, Z * rz * q, nx / l, ny / l, nz / l, a * (rx + rz) / 2, b * ry, j ? 1 : .5); if (i < n && j < m) { const k = base + j * (n + 1) + i; this.b.i.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } } });
   }
   /** 沿折线的圆管 */
+  /** 沿折线的圆管。截面随拐弯转过去，相邻两段在角平分面上对齐，弯头不会断开 */
   pipe(pts: number[][], r: number, n = 6) {
-    for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]); if (L < 1e-4) continue; const t = d.map(v => v / L), up = Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0]; let e = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]]; const l = Math.hypot(e[0], e[1], e[2]); e = e.map(v => v / l); const f = [t[1] * e[2] - t[2] * e[1], t[2] * e[0] - t[0] * e[2], t[0] * e[1] - t[1] * e[0]], m = Math.max(1, Math.round(L / 6)), base = this.b.p.length / 3;
-      for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const A = i / n * Math.PI * 2, c = Math.cos(A), s = Math.sin(A), N = [0, 1, 2].map(q => e[q] * c + f[q] * s), q = j / m; this.v(a[0] + d[0] * q + N[0] * r, a[1] + d[1] * q + N[1] * r, a[2] + d[2] * q + N[2] * r, N[0], N[1], N[2], A * r, L * q); if (i < n && j < m) { const z = base + j * (n + 1) + i; this.b.i.push(z, z + 1, z + n + 1, z + 1, z + n + 2, z + n + 1); } } }
+    const P = pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]) > 1e-4); if (P.length < 2) return; const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], T = P.slice(1).map((b, i) => { const d = [0, 1, 2].map(q => b[q] - P[i][q]), l = Math.hypot(d[0], d[1], d[2]); return [d[0] / l, d[1] / l, d[2] / l, l]; });
+    const X = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], t0 = T[0]; let e = X(t0, Math.abs(t0[1]) > .9 ? [1, 0, 0] : [0, 1, 0]); const l0 = Math.hypot(e[0], e[1], e[2]); e = e.map(v => v / l0); const E = [e]; for (let k = 1; k < T.length; k++) { const a = T[k - 1], b = T[k], c = dot(a, b); if (c > -.98) { const w = dot(e, b) / (1 + c), v = e; e = [0, 1, 2].map(q => v[q] - w * (a[q] + b[q])); } E.push(e); }
+    const N = T.map((t, k) => { const f = X(t, E[k]); return Array.from({ length: n + 1 }, (_, i) => { const A = i / n * Math.PI * 2, c = Math.cos(A), s = Math.sin(A); return [0, 1, 2].map(q => E[k][q] * c + f[q] * s); }); });
+    for (let k = 0; k < T.length; k++) { const a = P[k], b = P[k + 1], t = T[k], L = t[3], base = this.b.p.length / 3; if (r > .11) { const h = Math.hypot(b[0] - a[0], b[2] - a[2]); if (h < .1) this.mark(a[0], Math.min(a[1], b[1]), a[2], r, r, Math.abs(b[1] - a[1])); else if (Math.abs(b[1] - a[1]) < .2) this.mark((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - r, (a[2] + b[2]) / 2, h / 2, r, r * 2, Math.atan2(a[2] - b[2], b[0] - a[0])); }
+      for (let j = 0; j < 2; j++) { const o = j ? k + 1 : k - 1, u = T[o], c = u ? dot(t, u) : -1, mit = c > -.5, m = mit ? [0, 1, 2].map(q => t[q] + u[q]) : t, tm = dot(t, m), q0 = j ? b : a; for (let i = 0; i <= n; i++) { const v = N[k][i], sh = mit ? Math.max(-L * .5, Math.min(L * .5, -dot(v, m) / tm * r)) : 0; let w = v; if (mit && c > .6) { const z = N[o][i], g = [v[0] + z[0], v[1] + z[1], v[2] + z[2]], l = Math.hypot(g[0], g[1], g[2]) || 1; w = g.map(x => x / l); } this.v(q0[0] + v[0] * r + t[0] * sh, q0[1] + v[1] * r + t[1] * sh, q0[2] + v[2] * r + t[2] * sh, w[0], w[1], w[2], i / n * Math.PI * 2 * r, j * L); if (i < n && !j) { const z = base + i; this.b.i.push(z, z + 1, z + n + 1, z + 1, z + n + 2, z + n + 1); } } } }
   }
   /** 环形或扇形平板。角度从正北起顺时针，弧度。up 朝上为地面，朝下为天花板 */
   ring(r0: number, r1: number, a0: number, a1: number, y: number, up: boolean, step = 2.2) {
-    const nr = Math.max(1, Math.round((r1 - r0) / step)), na = Math.max(3, Math.round((a1 - a0) * r1 / step)), b = this.b.p.length / 3;
+    const nr = 1, na = Math.max(2, Math.ceil((a1 - a0) / .055 - .01)); void step; const b = this.b.p.length / 3;
     for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) { const r = r0 + (r1 - r0) * j / nr, a = a0 + (a1 - a0) * i / na, x = r * Math.sin(a), z = -r * Math.cos(a); this.v(x, y, z, 0, up ? 1 : -1, 0, x, z); if (i < na && j < nr) { const q = b + j * (na + 1) + i; up ? this.b.i.push(q, q + 1, q + na + 1, q + 1, q + na + 2, q + na + 1) : this.b.i.push(q, q + na + 1, q + 1, q + 1, q + na + 1, q + na + 2); } }
   }
   floor(x: number, z: number, w: number, d: number, y = 0, up = true, step = 2.2) { up ? this.quad([x - w / 2, y, z + d / 2], [w, 0, 0], [0, 0, -d], step) : this.quad([x - w / 2, y, z - d / 2], [w, 0, 0], [0, 0, d], step); }
   /** 直墙，可开门洞。doors 的 at 是洞口中心离起点的米数。墙会挡住烘焙灯光 */
   wall(x0: number, z0: number, x1: number, z1: number, o: { h?: number; t?: number; y?: number; doors?: { at: number; w: number; h?: number; /** 门扇颜色；不给就只有门洞 */ leaf?: RGB | false; /** 门套颜色，false 不要门套 */ frame?: RGB | false }[]; step?: number; glass?: boolean } = {}) {
-    const L = Math.hypot(x1 - x0, z1 - z0), h = o.h ?? 3.4, t = o.t ?? .12, y = o.y ?? 0, rot = -Math.atan2(z1 - z0, x1 - x0), ds = [...o.doors ?? []].sort((a, b) => a.at - b.at), P = this.w(x0, 0, z0), Q = this.w(x1, 0, z1); let c = 0;
-    const seg = (a: number, b: number, yy: number, hh: number) => { if (b - a < .02 || hh < .02) return; this.box((a + b) / 2, yy, 0, b - a, hh, t, { step: o.step ?? 2.4, bottom: yy > y + .1 }); if (yy < y + 1 && !o.glass) { const s = (v: number) => [P[0] + (Q[0] - P[0]) * v / L, P[2] + (Q[2] - P[2]) * v / L]; this.occ.push(...s(a), ...s(b)); } };
+    const L = Math.hypot(x1 - x0, z1 - z0), h = o.h ?? 3.4, t = o.t ?? .12, y = o.y ?? 0, rot = -Math.atan2(z1 - z0, x1 - x0), ds = [...o.doors ?? []].sort((a, b) => a.at - b.at); let c = 0;
+    const seg = (a: number, b: number, yy: number, hh: number) => { if (b - a < .02 || hh < .02) return; const m = this.occ.length; this.box((a + b) / 2, yy, 0, b - a, hh, t, { step: 1, bottom: yy > y + .1 }); if (o.glass) this.occ.length = m; };
     this.put(x0, 0, z0, rot, () => { for (const d of ds) { const a = d.at - d.w / 2, b = d.at + d.w / 2, dh = d.h ?? 2.2; seg(c, a, y, h); seg(a, b, y + dh, h - dh); c = b; this.portal(a, d.w, y, dh, t, d.leaf, d.frame); } seg(c, L, y, h); });
   }
   /** 门套和门扇：窄门是平开门，多数关着；宽门是推拉门，收在洞口两侧 */
@@ -103,14 +132,17 @@ export class Kit {
     const cuts = [a0, ...(o.gaps ?? []).filter(g => g[1] > a0 && g[0] < a1).sort((a, b) => a[0] - b[0]).flatMap(g => [Math.max(a0, g[0]), Math.min(a1, g[1])]), a1], p = (a: number) => [r * Math.sin(a), -r * Math.cos(a)];
     for (let k = 0; k < cuts.length - 1; k++) { const n = Math.max(1, Math.round((cuts[k + 1] - cuts[k]) * r / (o.seg ?? 2.4))); for (let i = 0; i < n; i++) { const a = p(cuts[k] + (cuts[k + 1] - cuts[k]) * i / n), b = p(cuts[k] + (cuts[k + 1] - cuts[k]) * (i + 1) / n); if (k % 2 === 0) this.wall(a[0], a[1], b[0], b[1], o); else if (o.lintel) this.wall(a[0], a[1], b[0], b[1], { ...o, y: (o.y ?? 0) + o.lintel, h: (o.h ?? 3.4) - o.lintel }); } }
   }
-  /** 灯具：金属灯箱，只有底面的灯罩发光；同时登记烘焙光源。y 是灯罩的高度 */
-  lamp(x: number, y: number, z: number, o: { w?: number; d?: number; rot?: number; c?: RGB; i?: number; r?: number; hide?: boolean } = {}) {
-    const c = o.c ?? [1, .96, .9]; if (!o.hide) { const s = [this.mat, this.tint, this.emi] as const, w = o.w ?? 1.2, d = o.d ?? .16; this.put(x, y, z, o.rot ?? 0, () => { this.m(M.Metal, [.56, .57, .58]); this.box(0, 0, 0, w + .07, .11, d + .07, { bottom: false, b: 0 }); this.m(M.Plain, c, .86); this.quad([-w / 2, -.004, -d / 2], [w, 0, 0], [0, 0, d]); this.m(M.Metal, [.5, .51, .52]); for (const e of [-1, 1]) { this.quad([-w / 2 - .035, 0, e * (d / 2 + .0175) - .0175], [w + .07, 0, 0], [0, 0, .035]); this.quad([e * (w / 2 + .0175) - .0175, 0, -d / 2], [.035, 0, 0], [0, 0, d]); } }); [this.mat, this.tint, this.emi] = s; }
-    if (!o.hide && y > 2) { const m = this.foot.length, l = this.b.lod; this.mark(x, .01, z, (o.w ?? 1.2) / 2, (o.d ?? .16) / 2, 1, o.rot); void l; this.glow.push(...this.foot.splice(m)); } const p = this.w(x, y - .1, z); this.lights.push({ x: p[0], y: p[1], z: p[2], c, i: (o.i ?? 7) * 1.7, r: (o.r ?? 11) * 1.25 });
+  /** 灯具：金属灯箱，只有底面的灯罩发光；同时登记光源。y 是灯罩的高度。p 是朝下集中的程度（1 灯盘，4 筒灯） */
+  lamp(x: number, y: number, z: number, o: { w?: number; d?: number; rot?: number; c?: RGB; i?: number; r?: number; hide?: boolean; p?: number } = {}) {
+    const c = o.c ?? [1, .96, .9], w = o.w ?? 1.2, d = o.d ?? .16; if (!o.hide) { const s = [this.mat, this.tint, this.emi] as const, m0 = this.occ.length; this.put(x, y, z, o.rot ?? 0, () => { this.m(M.Metal, [.42, .43, .44]); this.box(0, .02, 0, w + .1, .09, d + .1, { bottom: false, b: 0 }); this.m(M.Plain, c, .9); this.quad([-w / 2, .004, -d / 2], [w, 0, 0], [0, 0, d]); this.m(M.Metal, [.36, .37, .38]); for (const e of [-1, 1]) { this.quad([-w / 2 - .05, 0, e * (d / 2 + .025) - .025], [w + .1, 0, 0], [0, 0, .05]); this.quad([e * (w / 2 + .025) - .025, 0, -d / 2], [.05, 0, 0], [0, 0, d]); } }); [this.mat, this.tint, this.emi] = s; this.occ.length = m0; /* 灯箱不挡自己的光 */ }
+    const t = this.T, l = Math.hypot(t[0], t[6]) || 1, r = o.rot ?? 0, c0 = t[0] / l, s0 = t[6] / l, C = Math.cos(r), S = Math.sin(r), ax = c0 * C + t[2] / l * -S, az = s0 * C + t[8] / l * -S, p = this.w(x, y - .06, z), long = Math.max(w, d) > .7, k = w >= d; if (this.gone) return; if (!o.hide && y > 2) this.glow.push(p[0], p[2], w / 2, d / 2, ax, az);
+    const h = long ? Math.max(w, d) / 2 : 0; this.lights.push({ x: p[0], y: p[1], z: p[2], c, i: (o.i ?? 7) * 2.6, r: (o.r ?? 11) * 1.15, p: o.p ?? 1, ax: (k ? ax : -az) * h, az: (k ? az : ax) * h });
   }
+  /** 不带灯具的光源：屏幕、炉口、反应堆、指示灯。默认向四周发光 */
+  shine(x: number, y: number, z: number, c: RGB, i: number, r: number, p = 0) { if (this.gone) return; const q = this.w(x, y, z); this.lights.push({ x: q[0], y: q[1], z: q[2], c, i, r, p, ax: 0, az: 0 }); }
   /** 墙上的印刷字，正面朝 +z。size 是字高（米） */
   text(t: string, x: number, y: number, z: number, size: number, tint: RGB, rot = 0) {
-    const adv = (c: string) => (c.charCodeAt(0) > 255 ? 1.02 : .6) * size, W = [...t].reduce((a, c) => a + adv(c), 0), s = [this.mat, this.tint, this.emi] as const; this.m(M.Sign, tint); this.put(x, y, z, rot, () => { let q = -W / 2; for (const c of t) { const k = GLYPHS.indexOf(c), w = adv(c); if (k >= 0) { const h = size / .74, cx = q + w / 2, u = k % 8 / 8, v = Math.floor(k / 8) / 8, f = this.b.p.length / 3; for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) this.v(cx + a * h, b * h, 0, 0, 0, 1, u + (a + .5) / 8, v + (.5 - b) / 8); this.b.i.push(f, f + 1, f + 2, f, f + 2, f + 3); } q += w; } }); [this.mat, this.tint, this.emi] = s;
+    const adv = (c: string) => (c.charCodeAt(0) > 255 ? 1.02 : .6) * size, W = [...t].reduce((a, c) => a + adv(c), 0), s = [this.mat, this.tint, this.emi] as const; this.m(M.Sign, tint); this.put(x, y, z, rot, () => { let q = -W / 2; for (const c of t) { const k = GLYPHS.indexOf(c), w = adv(c); if (k >= 0) { const h = size / .74, cx = q + w / 2, u = k % 16 / 16, v = Math.floor(k / 16) / 16, f = this.b.p.length / 3; for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) this.v(cx + a * h, b * h, 0, 0, 0, 1, u + (a + .5) / 16, v + (.5 - b) / 16); this.b.i.push(f, f + 1, f + 2, f, f + 2, f + 3); } q += w; } }); [this.mat, this.tint, this.emi] = s;
   }
   /** 点阵曲面：P[j][i]，i 方向可闭合。法线由相邻点算出，夹角超过 crease 度的地方断开成硬边 */
   grid(P: number[][][], o: { close?: boolean; crease?: number; flip?: boolean; near?: boolean } = {}) {
@@ -122,11 +154,12 @@ export class Kit {
   }
   /** 旋转体：轮廓 [半径, 高度] 从下往上，绕 y 轴 */
   lathe(pts: number[][], n = 20, o: { a0?: number; a1?: number; crease?: number; foot?: boolean } = {}) {
-    const a0 = o.a0 ?? 0, a1 = o.a1 ?? Math.PI * 2, close = o.a0 === undefined; if (o.foot !== false) { const R = Math.max(...pts.map(p => p[0])), y = Math.min(...pts.map(p => p[1])); this.mark(0, y, 0, R * .89, R * .89, 1); }
+    const a0 = o.a0 ?? 0, a1 = o.a1 ?? Math.PI * 2, close = o.a0 === undefined; if (o.foot !== false) { const R = Math.max(...pts.map(p => p[0])), y = Math.min(...pts.map(p => p[1])); this.mark(0, y, 0, R * .89, R * .89, Math.max(...pts.map(p => p[1])) - y); }
     this.grid(pts.map(([r, y]) => Array.from({ length: close ? n : n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [Math.cos(a) * r, y, -Math.sin(a) * r]; })), { close, crease: o.crease });
   }
   /** 轮廓拉伸：poly 是 x-y 平面上逆时针的轮廓，沿 z 从 z0 到 z1，两端带倒角 */
   extrude(poly: number[][], z0: number, z1: number, o: { b?: number; crease?: number; caps?: boolean } = {}) {
+    { let a = 1e9, c = -1e9, d = 1e9, e = -1e9; for (const [x, y] of poly) { a = Math.min(a, x); c = Math.max(c, x); d = Math.min(d, y); e = Math.max(e, y); } this.mark((a + c) / 2, d, (z0 + z1) / 2, (c - a) / 2, (z1 - z0) / 2, e - d); }
     const n = poly.length, b = Math.min(o.b ?? this.bev, (z1 - z0) * .3), cc = Math.cos((o.crease ?? 38) * Math.PI / 180), E = poly.map((p, i) => { const q = poly[(i + 1) % n], x = q[1] - p[1], y = p[0] - q[0], l = Math.hypot(x, y) || 1; return [x / l, y / l, l]; }), inn = poly.map((p, i) => { const a = E[(i + n - 1) % n], c = E[i], x = a[0] + c[0], y = a[1] + c[1], k = Math.min(2.2, 2 / Math.max(.2, x * x + y * y)) * b; return [p[0] - x * k, p[1] - y * k]; }), top: number[] = [], bot: number[] = []; let u = 0;
     if (o.caps !== false) { for (const p of inn) top.push(this.v(p[0], p[1], z1, 0, 0, 1, p[0], p[1])); for (const p of inn) bot.push(this.v(p[0], p[1], z0, 0, 0, -1, p[0], p[1])); for (const [i, j, k] of ears(inn)) this.b.i.push(top[i], top[j], top[k], bot[i], bot[k], bot[j]); }
     for (let i = 0; i < n; i++) { const p = poly[i], q = poly[(i + 1) % n], e = E[i], A = E[(i + n - 1) % n], B = E[(i + 1) % n], sm = (o2: number[]) => { if (e[0] * o2[0] + e[1] * o2[1] < cc) return e; const x = e[0] + o2[0], y = e[1] + o2[1], l = Math.hypot(x, y); return [x / l, y / l]; }, na = sm(A), nb = sm(B), a = this.v(p[0], p[1], z0 + b, na[0], na[1], 0, u, z0), c = this.v(q[0], q[1], z0 + b, nb[0], nb[1], 0, u + e[2], z0), d = this.v(q[0], q[1], z1 - b, nb[0], nb[1], 0, u + e[2], z1), f = this.v(p[0], p[1], z1 - b, na[0], na[1], 0, u, z1); u += e[2]; this.b.i.push(a, c, d, a, d, f); if (b > .001 && top.length) { const j = (i + 1) % n; this.b.j.push(f, d, top[j], f, top[j], top[i], a, bot[i], bot[j], a, bot[j], c); } }
@@ -138,23 +171,16 @@ export class Kit {
     for (let k = 0; k < L.length; k++) { const a = L[Math.max(0, k - 1)], b = L[Math.min(L.length - 1, k + 1)], t = nz([b[0] - a[0], b[1] - a[1], b[2] - a[2]]); if (!e) e = nz(X(Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0], t)); else { const d = e[0] * t[0] + e[1] * t[1] + e[2] * t[2]; e = nz([e[0] - d * t[0], e[1] - d * t[1], e[2] - d * t[2]]); } const f = X(t, e), w = R(k / (L.length - 1)), ring = (s: number) => Array.from({ length: n }, (_, i) => { const A = i / n * Math.PI * 2, c = Math.cos(A) * s, d = Math.sin(A) * s * (o.flat ?? 1); return [0, 1, 2].map(j => L[k][j] + e![j] * c + f[j] * d); }); if (o.cap && !k) P.push(ring(1e-5)); P.push(ring(w)); if (o.cap && k === L.length - 1) P.push(ring(1e-5)); }
     this.grid(P, { close: true, crease: 50 });
   }
-  /** 收尾：给每个顶点算灯光，墙段挡光，返回各区块 */
-  finish(): Chunk[] {
-    const G = 6, grid = new Map<number, Light[]>(), og = new Map<number, number[]>(), key = (i: number, j: number) => (i + 512) * 1024 + j + 512;
-    for (const l of this.lights) for (let i = Math.floor((l.x - l.r) / G); i <= (l.x + l.r) / G; i++) for (let j = Math.floor((l.z - l.r) / G); j <= (l.z + l.r) / G; j++) { const k = key(i, j); (grid.get(k) ?? grid.set(k, []).get(k)!).push(l); }
-    const O = this.occ; for (let e = 0; e < O.length; e += 4) for (let i = Math.floor(Math.min(O[e], O[e + 2]) / G); i <= Math.max(O[e], O[e + 2]) / G; i++) for (let j = Math.floor(Math.min(O[e + 1], O[e + 3]) / G); j <= Math.max(O[e + 1], O[e + 3]) / G; j++) { const k = key(i, j); (og.get(k) ?? og.set(k, []).get(k)!).push(e); }
-    const blocked = (ax: number, az: number, bx: number, bz: number) => { const i0 = Math.floor(Math.min(ax, bx) / G), i1 = Math.floor(Math.max(ax, bx) / G), j0 = Math.floor(Math.min(az, bz) / G), j1 = Math.floor(Math.max(az, bz) / G); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = og.get(key(i, j)); if (l) for (const e of l) { const cx = O[e], cz = O[e + 1], dx = O[e + 2], dz = O[e + 3], d1 = (bx - ax) * (cz - az) - (bz - az) * (cx - ax), d2 = (bx - ax) * (dz - az) - (bz - az) * (dx - ax); if (d1 > 0 === d2 > 0) continue; const d3 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx), d4 = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx); if (d3 > 0 !== d4 > 0) return true; } } return false; };
-    const out: Chunk[] = [];
-    for (const b of this.bufs.values()) {
-      const n = b.p.length / 3; if (!n) continue; const pos = new Float32Array(b.p), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), lit = new Uint8Array(n * 4), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-      for (let k = 0; k < n; k++) {
-        const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2], nl0 = Math.hypot(b.n[k * 4], b.n[k * 4 + 1], b.n[k * 4 + 2]) || 1, nx = b.n[k * 4] / nl0, ny = b.n[k * 4 + 1] / nl0, nz = b.n[k * 4 + 2] / nl0, nn = [nx, ny, nz]; for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], pos[k * 3 + a]); hi[a] = Math.max(hi[a], pos[k * 3 + a]); nor[k * 4 + a] = Math.round(nn[a] * 127); } nor[k * 4 + 3] = b.n[k * 4 + 3];
-        let r = this.ambient[0], g = this.ambient[1], bl = this.ambient[2]; const L = grid.get(key(Math.floor(x / G), Math.floor(z / G))), sx = x + nx * .16, sz = z + nz * .16;
-        if (L) for (const l of L) { const dx = l.x - sx, dy = l.y - y, dz = l.z - sz, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r || Math.abs(dy) > 9) continue; const d = Math.sqrt(d2) || .1, nl = (nx * dx + ny * dy + nz * dz) / d, f = (1 - d / l.r) ** 2 * l.i * ((Math.max(0, nl) + .12) / (4.6 + d2) + .017); /* 末项近似室内反弹光 */ if (f < .004 || blocked(sx, sz, l.x, l.z)) continue; r += l.c[0] * f; g += l.c[1] * f; bl += l.c[2] * f; }
-        const q = b.f[k] * 63.75; lit[k * 4] = Math.min(255, r * q); lit[k * 4 + 1] = Math.min(255, g * q); lit[k * 4 + 2] = Math.min(255, bl * q); lit[k * 4 + 3] = 255; for (let a = 0; a < 4; a++) col[k * 4 + a] = cl(b.c[k * 4 + a]) * 255;
-      }
-      const idx = new Uint32Array(b.i.length + b.j.length); idx.set(b.i); idx.set(b.j, b.i.length); const c: [number, number, number] = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]; out.push({ key: b.key, lod: b.lod, when: b.when, pos, nor, uv: new Float32Array(b.u), col, lit, idx, base: b.i.length, centre: c, radius: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 });
-    }
+  /** 收尾：返回各区块。regions 用来决定每个区块取哪一份光照 */
+  finish(regions: Region[]): Chunk[] {
+    const out: Chunk[] = [], pick = (x: number, z: number, y = 1.5) => { let b = 0, bd = 1e9; regions.forEach((r, i) => { const d = Math.max(Math.abs(x - r.x0 - r.w / 2) / r.w, Math.abs(z - r.z0 - r.d / 2) / r.d, Math.abs(y - (r.y ?? 0) - r.h / 2) / r.h - .01); if (d < bd) { bd = d; b = i; } }); return b; };
+    const pack = (b: Buf) => { const n = b.p.length / 3, pos = new Float32Array(b.p), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let k = 0; k < n; k++) { const l = Math.hypot(b.n[k * 4], b.n[k * 4 + 1], b.n[k * 4 + 2]) || 1; for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], pos[k * 3 + a]); hi[a] = Math.max(hi[a], pos[k * 3 + a]); nor[k * 4 + a] = Math.round(b.n[k * 4 + a] / l * 127); } nor[k * 4 + 3] = b.n[k * 4 + 3]; for (let a = 0; a < 4; a++) col[k * 4 + a] = cl(b.c[k * 4 + a]) * 255; }
+      const idx = new Uint32Array(b.i.length + b.j.length); idx.set(b.i); idx.set(b.j, b.i.length); return { pos, nor, col, uv: new Float32Array(b.u), ext: new Uint8Array(b.f), idx, base: b.i.length, lo, hi, centre: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2] as [number, number, number], radius: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 }; };
+    for (const b of this.bufs.values()) { if (!b.p.length) continue; const { lo: _l, hi: _h, ...g } = pack(b); out.push({ key: b.key, lod: b.lod, when: b.when, ...g, region: pick(g.centre[0], g.centre[2], g.centre[1]), size: g.radius }); }
+    // 重复的设备：第 1 级整层一起画，小件按 18 米见方分块，只画镜头附近的
+    for (const { name, when, m } of this.uses.values()) for (const b of this.protos.get(name.split('@')[0])!.bufs.values()) { if (!b.p.length) continue; const { lo, hi, ...g } = pack(b), cells = new Map<string, number[]>(); for (let i = 0; i < m.length; i += 16) { const x = m[i + 12], z = m[i + 14], r = pick(x, z, m[i + 13] + .5), k = b.lod === 2 ? `${r},${Math.floor(x / 18)},${Math.floor(z / 18)}` : `${r}`; (cells.get(k) ?? cells.set(k, []).get(k)!).push(i); }
+      let first = true; for (const [k, l] of cells) { const inst = new Float32Array(l.length * 16), a = [1e9, 1e9, 1e9], c = [-1e9, -1e9, -1e9], rad = Math.hypot(...[0, 1, 2].map(e => Math.max(Math.abs(lo[e]), Math.abs(hi[e])))); l.forEach((i, q) => { for (let e = 0; e < 16; e++) inst[q * 16 + e] = m[i + e]; const s = rad * Math.hypot(m[i], m[i + 1], m[i + 2]); for (let e = 0; e < 3; e++) { a[e] = Math.min(a[e], m[i + 12 + e] - s); c[e] = Math.max(c[e], m[i + 12 + e] + s); } });
+        out.push({ key: `${this.name}|*${name}|${b.lod}|${when ?? ''}|${k}`, lod: b.lod, when, ...(first ? g : { ...g, pos: new Float32Array(0), nor: new Int8Array(0), uv: new Float32Array(0), col: new Uint8Array(0), ext: new Uint8Array(0), idx: new Uint32Array(0) }), centre: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2], radius: Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / 2, region: +k.split(',')[0], inst, size: g.radius }); first = false; } }
     return out;
   }
 }
@@ -164,12 +190,6 @@ function ears(p: number[][]): number[][] {
   while (V.length > 3 && guard++ < 2000) { let cut = false; for (let i = 0; i < V.length; i++) { const a = V[(i + V.length - 1) % V.length], b = V[i], c = V[(i + 1) % V.length]; if (area(p[a], p[b], p[c]) <= 1e-12) continue; if (V.some(k => k !== a && k !== b && k !== c && area(p[a], p[b], p[k]) > 0 && area(p[b], p[c], p[k]) > 0 && area(p[c], p[a], p[k]) > 0)) continue; out.push([a, b, c]); V.splice(i, 1); cut = true; break; } if (!cut) V.splice(0, 1); }
   if (V.length === 3) out.push([V[0], V[1], V[2]]); return out;
 }
-/** 俯视图，两个通道：一是地面遮蔽，由落地物体的轮廓用大小两种半径模糊得到，255 表示没有遮挡；二是天花板上灯罩的位置 */
-export function plan2(foot: number[], glow: number[], [x0, z0, size]: number[], N = 1024): Uint8Array {
-  const k = N / size, draw = (foot: number[]) => { const A = new Float32Array(N * N); for (let q = 0; q < foot.length; q += 7) { const [x, z, hw, hd, c, s, w] = foot.slice(q, q + 7), ex = Math.abs(c) * hw + Math.abs(s) * hd, ez = Math.abs(s) * hw + Math.abs(c) * hd; for (let j = Math.max(0, Math.floor((z - ez - z0) * k)); j <= Math.min(N - 1, (z + ez - z0) * k); j++) for (let i = Math.max(0, Math.floor((x - ex - x0) * k)); i <= Math.min(N - 1, (x + ex - x0) * k); i++) { const dx = (i + .5) / k + x0 - x, dz = (j + .5) / k + z0 - z, u = dx * c + dz * s, v = -dx * s + dz * c, f = Math.min(1, Math.max(0, (hw - Math.abs(u)) * k + .5)) * Math.min(1, Math.max(0, (hd - Math.abs(v)) * k + .5)) * w, o = j * N + i; if (f > A[o]) A[o] = f; } } return A; };
-  const blur = (A: Float32Array, r: number) => { let a = A.slice(), b = new Float32Array(N * N); const R = Math.max(1, Math.round(r * k)), w = 1 / (2 * R + 1); for (let pass = 0; pass < 4; pass++) { for (let j = 0; j < N; j++) { let t = 0; for (let i = -R; i <= R; i++) t += a[j * N + Math.min(N - 1, Math.max(0, i))]; for (let i = 0; i < N; i++) { b[i * N + j] = t * w; t += a[j * N + Math.min(N - 1, i + R + 1)] - a[j * N + Math.max(0, i - R)]; } } [a, b] = [b, a]; } return a; };
-  const A = draw(foot), a = blur(A, .16), b = blur(A, .7), g = draw(glow), out = new Uint8Array(N * N * 2); for (let i = 0; i < N * N; i++) { out[i * 2] = 255 * Math.max(.12, (1 - .62 * Math.min(1, a[i])) * (1 - .55 * Math.min(1, b[i]))); out[i * 2 + 1] = 255 * Math.min(1, g[i]); } return out;
-}
 /** 印刷字的字表，8×8 排在一张贴图里 */
-export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入';
-export const buffers = (c: Chunk[]): Transferable[] => c.flatMap(k => [k.pos.buffer, k.nor.buffer, k.uv.buffer, k.col.buffer, k.lit.buffer, k.idx.buffer] as Transferable[]);
+export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场';
+export const buffers = (c: Chunk[]): Transferable[] => c.flatMap(k => [k.pos.buffer, k.nor.buffer, k.uv.buffer, k.col.buffer, k.ext.buffer, k.idx.buffer, ...(k.inst ? [k.inst.buffer] : [])] as Transferable[]);

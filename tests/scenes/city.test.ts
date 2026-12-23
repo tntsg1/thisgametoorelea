@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../contracts/world.ts';
-import { blocks, buildings, cellsIn, hiveAt } from '../../src/scenes/city/city.ts';
+import { Recs } from '../../src/scenes/city/recs.ts';
 import { LOD, SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { CENTER, REGION_BOUNDS } from '../../src/scenes/city/plan.ts';
 import { places } from '../../src/scenes/city/places.ts';
-import { creekD, groundInfo, groundY, lakeD, patches, riverD } from '../../src/scenes/city/terrain.ts';
+import { hiveAt } from '../../src/scenes/city/sites/qingquan/height.ts';
+import { creekD, groundInfo, groundY, lakeD, riverD } from '../../src/scenes/city/terrain.ts';
+import { patches, town, type Cell } from '../../src/scenes/city/town.ts';
+import type { Box } from '../../src/scenes/city/poly.ts';
 
+const T = town('qingquan'), blocks = (c: Cell) => T.blocks(c), buildings = (c: Cell) => T.buildings(c), cellsIn = (b: Box) => T.cellsIn(b), scan = (c: Cell, b: Box, hold: boolean) => T.scan(c, b, hold);
 const box = (x: number, z: number, s: number) => ({ x0: x - s, z0: z - s, x1: x + s, z1: z + s });
 const spots: [string, number, number][] = [['市中心', 1500, 15500], ['西北城区', -5000, 8000], ['北城区', 3000, 5000], ['巨石城', -9000, 9800], ['东区森林', 12000, 9000], ['东南产业带', 8000, 24000]];
 const near = spots.flatMap(([, x, z]) => cellsIn(box(x, z, 700)));
@@ -44,3 +48,8 @@ test('巨石大厦在第 544 章倒塌，区块会重新生成', () => {
   const S = SIZE[5], q = { lv: 5, i: Math.floor(-9120 / S), j: Math.floor(9920 / S) }, a = chunk({ ...q, ch: 543 }), b = chunk({ ...q, ch: 545 }); assert.ok(a.at.includes(544)); assert.ok(a.top > b.top + 100, `${a.top} → ${b.top}`);
 });
 void groundInfo;
+test('紧凑记录还原后与原对象一致；同一格每次算出来都相同', () => {
+  const bs = places.flatMap(p => p.era(630).blds).concat(near.slice(0, 20).flatMap(c => buildings(c))), R = new Recs(bs); assert.ok(bs.length > 3000);
+  bs.forEach((b, i) => assert.deepEqual(R.at(i), { ...b, fallen: !!b.fallen, pre: !!b.pre })); assert.ok(R.bytes / R.n < 200);
+  const c = near[0], a = buildings(c), q = [...scan(c, c.b, false)].map(b => b.x); assert.deepEqual(q, a.map(b => b.x)); assert.throws(() => new Recs([{ ...bs[0], seed: 70000 }]));
+});

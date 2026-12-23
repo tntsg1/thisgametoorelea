@@ -1,30 +1,37 @@
-// 避难所模块。镜头对准入口并靠近时自动打开剖面；也可以从地点卡、搜索或楼层面板打开。
+// 避难所模块。镜头对准某个避难所的入口并靠近时自动打开剖面；也可以从地点卡、搜索或楼层面板打开。同一时间只开一个。
 import type { World, WorldModule } from '../../contracts/world.ts';
 import { atlas } from '../atlas/index.ts';
 import { Panel } from './panel.ts';
-import { ENTRY } from './v404.ts';
-import { Shelter, type Mode } from './view.ts';
+import { open, SPECS, type Mode, type Shelter } from './view.ts';
 
-let s: Shelter, panel: Panel, world: World, hold = 0, muted = false, dismissed = false, came = false; const ms: number[] = [];
-/** 视线中心落在地面上的位置（相对避难所中心）和距离 */
-function aim(): { off: number; dist: number } { const e = s.eye, f = world.camera.forward, b = s.site.basis(s.cx, s.cz), d = [0, 1, 2].map(i => f[0] * b[i * 3] + f[1] * b[i * 3 + 1] + f[2] * b[i * 3 + 2]); if (e.y <= 0 || d[1] > -.05) return { off: 1e9, dist: 1e9 }; const t = -e.y / d[1]; return { off: Math.hypot(e.x + d[0] * t - ENTRY[0], e.z + d[2] * t - ENTRY[1]), dist: t }; }
-export function show(m: Mode, fly = true) { s.set(m); came = false; dismissed = m === 'off'; if (!fly) return; const f = s.frame(); void world.flyTo(m === 'off' ? { siteKey: f.siteKey, x: s.cx + ENTRY[0], z: s.cz + ENTRY[1], distance: 420, tilt: 55 } : f); }
-const mod: WorldModule & { shelter?: Shelter; show: typeof show } = {
-  id: 'vaults', show,
+let all: Shelter[] = [], s: Shelter | undefined, panel: Panel, world: World, hold = 0, muted = false, dismissed = false, came = false, spin = 0; const ms: number[] = [];
+/** 视线中心落在地面上的位置（相对入口）和距离 */
+function aim(s: Shelter): { off: number; dist: number } { const e = s.eye, f = world.camera.forward, b = s.site.basis(s.cx, s.cz), d = [0, 1, 2].map(i => f[0] * b[i * 3] + f[1] * b[i * 3 + 1] + f[2] * b[i * 3 + 2]); if (e.y <= 0 || d[1] > -.05) return { off: 1e9, dist: 1e9 }; const t = -e.y / d[1]; return { off: Math.hypot(e.x + d[0] * t - s.spec.entry[0], e.z + d[2] * t - s.spec.entry[1]), dist: t }; }
+/** 换到另一个避难所：先把上一个关掉，坑和测光都是全局的 */
+function turn(n: Shelter) { if (s === n) return; if (s) { s.set('off'); for (let i = 0; i < 40; i++) s.update(.1); } s = n; hold = 0; dismissed = came = false; panel.use(n); }
+export function show(id: string, m: Mode, fly = true) { const n = open(world, id); if (!n.site) return; turn(n); n.set(m); came = false; dismissed = m === 'off'; if (!fly) return; const f = n.frame(), e = n.spec.entry; void world.flyTo(m === 'off' ? { siteKey: f.siteKey, x: n.cx + e[0], z: n.cz + e[1], distance: 420, tilt: 55 } : f); }
+const mod: WorldModule & { readonly shelter?: Shelter; readonly shelters: Shelter[]; show: typeof show } = {
+  id: 'vaults', show, get shelter() { return s; }, get shelters() { return all; },
   init(w) {
-    world = w; s = mod.shelter = new Shelter(w); panel = new Panel(s, m => show(m)); panel.attach(w);
-    w.on('open', o => { if (o.panel === 'vault') show(o.arg === 'all' || !o.arg ? 'all' : o.arg === 'off' ? 'off' : Math.max(1, Math.min(7, +o.arg || 1))); });
+    world = w; all = SPECS.map(q => open(w, q.id)); panel = new Panel(m => { if (s) show(s.spec.id, m); }); panel.attach(w); turn(all[0]);
+    // arg：楼层、all 或 off；前面可以带避难所编号，例如 “117:2”，不带就是 404
+    w.on('open', o => { if (o.panel !== 'vault') return; const [a, b] = (o.arg ?? '').split(':'), id = b === undefined ? '404' : a, q = b ?? a, n = SPECS.find(v => v.id === id); if (n) show(id, q === 'all' || !q ? 'all' : q === 'off' ? 'off' : Math.max(1, Math.min(n.levels.length, +q || 1))); });
   },
-  setChapter() { s?.locate(); },
+  setChapter() { for (const q of all) q.locate(); },
   update(w, dt) {
-    if (!s) return; // 引擎的帧循环先于模块初始化开始
-    const t0 = performance.now(), near = Math.hypot(s.eye.x, s.eye.y, s.eye.z), a = near < 2500 ? aim() : { off: 1e9, dist: 1e9 };
-    if (s.mode === 'off') { if (a.off > 400 || a.dist > 1200) dismissed = false; hold = !dismissed && a.off < 60 && a.dist < 350 ? hold + dt : 0; if (hold > .4) { hold = 0; came = true; s.set('all'); } }
-    else { if (near < 900) came = true; if (came && near > 1500) s.set('off'); }
-    s.update(dt); const on = s.mode !== 'off' || !!s.inside; panel.update(on || near < 900); if (on !== muted) { muted = on; atlas.labels.mute = on ? 1 : 0; }
+    if (!all.length) return; // 引擎的帧循环先于模块初始化开始
+    const t0 = performance.now();
+    // 没有打开剖面时，每帧看一个避难所离镜头多远：近的接手，很远的把显存还回去
+    const q = all[spin++ % all.length], dq = q.look(); if (q !== s && dq > 9000) q.unload(); if (s && q !== s && s.mode === 'off' && !s.inside && dq < 2500 && dq < s.look()) turn(q);
+    if (s?.site) {
+      const near = s.look(), a = near < 2500 ? aim(s) : { off: 1e9, dist: 1e9 };
+      if (s.mode === 'off') { if (a.off > 400 || a.dist > 1200) dismissed = false; hold = !dismissed && a.off < 60 && a.dist < 350 ? hold + dt : 0; if (hold > .4) { hold = 0; came = true; s.set('all'); } if (near > 9000) s.unload(); }
+      else { if (near < 900) came = true; if (came && near > 1500) s.set('off'); }
+      s.update(dt); const on = s.mode !== 'off' || !!s.inside; panel.update(on || near < 900); if (on !== muted) { muted = on; atlas.labels.mute = on ? 1 : 0; }
+    }
     ms.push(performance.now() - t0); if (ms.length > 600) ms.shift(); void w;
   },
-  stats() { const q = [...ms].sort((x, y) => x - y), g = (k: number) => +(q[q.length * k | 0] ?? 0).toFixed(3); return { 避难所绘制: s?.info.绘制 ?? 0, 避难所三角: s?.info.三角 ?? 0, 避难所生成毫秒: s?.info.生成毫秒 ?? 0, 避难所p50: g(.5), 避难所p99: g(.99) }; },
-  dispose() { s?.dispose(); },
+  stats() { const q = [...ms].sort((x, y) => x - y), g = (k: number) => +(q[q.length * k | 0] ?? 0).toFixed(3), i = s?.info; return { 避难所绘制: i?.绘制 ?? 0, 避难所三角: i?.画出三角 ?? 0, 避难所生成毫秒: i?.生成毫秒 ?? 0, 避难所显存兆: Math.round(all.reduce((v, x) => v + x.info.显存兆, 0)), 避难所p50: g(.5), 避难所p99: g(.99) }; },
+  dispose() { for (const q of all) q.dispose(); },
 };
 export default mod;

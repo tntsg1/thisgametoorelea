@@ -2,6 +2,7 @@
 // 直接加载该显示的那一级，不必等祖先逐级到齐；占位只用两级（整片的方块、2 公里的中景）。
 import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
+import type { V3 } from '../../shared/geo.ts';
 import { CUBE, type Boxes } from './boxes.ts';
 import { LOD, SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
 import { lampMaterial } from './fx.ts';
@@ -9,12 +10,17 @@ import { Governor } from './govern.ts';
 import { Horizon } from './horizon.ts';
 import { CityMaterial } from './material.ts';
 import type { Geo, Shell } from './mesh.ts';
-import { REGION_BOUNDS, SITE } from './plan.ts';
+import type { SiteDef } from './site.ts';
+import { SITES } from './sites/index.ts';
 
 /** 每级换到下一级的距离（米） */
 const NEAR = [14000, 6800, 3100, 1250, 850, 250], FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
 /** 没在画的区块最多留这么多字节，超出时先扔掉最久没用的 */
 const SPARE = 120e6;
+/** 打开图鉴时几何最多留多少：刚打开、停留超过 20 秒。平时最多约 480 MB（在画的 360 加 SPARE），先缩到三分之一 */
+const KEEP = [0, 160e6, 40e6];
+/** 一个场地看不见多少秒以后，把它的区块全部丢掉 */
+const REST = 20;
 /** 同时在算和等待上传的区块数；太多会在内存里堆着等画面 */
 const FLIGHT = 7;
 /** 投影网格的材质：普通材质，引擎会换成统一的深度材质，不跑立面着色器 */
@@ -22,33 +28,37 @@ const CAST = new THREE.MeshBasicMaterial();
 /** 网格传到显卡以后，内存里的副本不再需要，立刻释放；整座城能省几百兆 */
 const lean = (g: THREE.BufferGeometry, sent: (bytes: number) => void, extra: THREE.BufferAttribute[] = []) => { for (const a of new Set([...Object.values(g.attributes), g.index, ...extra])) if (a instanceof THREE.BufferAttribute) a.onUpload(function (this: THREE.BufferAttribute) { sent(this.array.byteLength); this.array = new (this.array.constructor as new (n: number) => typeof this.array)(0); }); };
 const size = (o?: object) => o ? Object.values(o).reduce((t: number, a) => t + (ArrayBuffer.isView(a) ? a.byteLength : 0), 0) : 0;
+/** 一个场地：自己的坐标系、四叉树的根、天际线遮挡。能看见的才有根，离远了整个丢掉 */
+interface Field {
+  def: SiteDef; roots: Node[]; hz: Horizon; /** 上次算遮挡时的镜头 */ hp: V3; /** 镜头朝向 */ view: V3; /** 看得见天际线的距离 */ see: number; /** 当地地面的大致海拔 */ y: number; /** 镜头到场地的距离 */ d: number; /** 有多久没看见（秒） */ idle: number;
+}
 interface Node {
-  lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; ac?: AbortController; ch: number; stale?: boolean; empty?: boolean;
+  t: Field; lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; ac?: AbortController; ch: number; stale?: boolean; empty?: boolean;
   mesh?: THREE.Mesh; leaf?: THREE.Mesh; box?: THREE.InstancedMesh; /** 只画进阴影 */ shade?: THREE.Mesh; boxShade?: THREE.InstancedMesh; lamps?: THREE.Points; mount?: Mount;
   /** 显存和脚本里的总字节；还没上传的部分 */ bytes: number; held: number;
   /** 淡入程度、要不要显示、是不是被别的级替换掉 */ f: number; on: boolean; out: boolean; /** 离镜头的距离 */ d: number; /** 该换成子块了；子块能不能盖满 */ sub: boolean; full: boolean; /** 最近一次走到、最近一次需要 */ seen: number; used: number;
 }
-const mk = (lv: number, i: number, j: number): Node => ({ lv, i, j, f: 0, on: false, out: false, used: 0, seen: 0, ch: -1, d: 0, bytes: 0, held: 0, sub: false, full: false });
+const mk = (t: Field, lv: number, i: number, j: number): Node => ({ t, lv, i, j, f: 0, on: false, out: false, used: 0, seen: 0, ch: -1, d: 0, bytes: 0, held: 0, sub: false, full: false });
 export class CityStream {
   tris = 0; calls = 0; failed = 0; genMs: number[] = [];
-  private mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); private hz = new Horizon(); private hp = [1e9, 0, 0]; private sv = new THREE.Vector3();
-  private roots: Node[] = []; private all = new Set<Node>(); private want: Node[] = []; private flight = 0; private frame = 0; private bytes = 0; private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0); private view = [0, 0, 1];
+  private mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); private sv = new THREE.Vector3();
+  private fields: Field[]; private all = new Set<Node>(); private want: Node[] = []; private flight = 0; private frame = 0; private bytes = 0; private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0);
   private restore = () => { for (const n of [...this.all]) this.drop(n); this.mat.again(); }; // 显卡上下文恢复后，副本已释放，区块和贴图重新生成
   constructor(private w: World) {
-    this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); const [x0, z0, x1, z1] = REGION_BOUNDS;
-    for (let i = Math.floor(x0 / SIZE[0]); i * SIZE[0] < x1; i++) for (let j = Math.floor(z0 / SIZE[0]); j * SIZE[0] < z1; j++) this.roots.push(mk(0, i, j));
+    this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore);
+    this.fields = SITES.map(def => ({ def, roots: [], hz: new Horizon(), hp: [1e9, 0, 0], view: [0, 0, 1], see: Math.max(5e4, Math.min(2.4e5, def.top * 160)), y: NaN, d: Infinity, idle: 0 }));
   }
 
   // ───────── 加载 ─────────
   /** 先后：按在画面里占的大小，镜头背后的往后放 */
-  private rank(n: Node) { const S = SIZE[n.lv], x = (n.i + .5) * S - this.hp[0], z = (n.j + .5) * S - this.hp[2], V = this.view, back = x * V[0] + z * V[2] - this.hp[1] * V[1] < -S * .75; return 44 + 6 * Math.log2(S / (n.d + S * .25)) - (back ? 14 : 0); }
+  private rank(n: Node) { const S = SIZE[n.lv], { hp, view: V } = n.t, x = (n.i + .5) * S - hp[0], z = (n.j + .5) * S - hp[2], back = x * V[0] + z * V[2] - hp[1] * V[1] < -S * .75; return 44 + 6 * Math.log2(S / (n.d + S * .25)) - (back ? 14 : 0); }
   /** 登记要加载的区块，每帧末挑几个开始算 */
   private load(n: Node) { n.used = this.frame; if (!n.ac && (!n.res || n.stale)) this.want.push(n); }
   private start(n: Node, pri: number) {
-    this.flight++; const ac = n.ac = new AbortController(), ch = this.w.chapter, q: ChunkReq = { lv: n.lv, i: n.i, j: n.j, ch };
+    this.flight++; const ac = n.ac = new AbortController(), ch = this.w.chapter, q: ChunkReq = { site: n.t.def.id, lv: n.lv, i: n.i, j: n.j, ch };
     this.w.jobs.run<ChunkRes>('scenes:chunk', q, { priority: pri, signal: ac.signal }).then(r => this.w.jobs.upload(() => {
       this.flight--; if (n.ac !== ac) return; n.ac = undefined; const was = n.f, on = n.on; this.drop(n); n.res = r; n.ch = ch; n.stale = false; n.empty = !r.geo && !r.leaf && !r.box; n.f = was; n.on = on; this.genMs.push(r.ms); if (this.genMs.length > 400) this.genMs.shift(); this.all.add(n); if (!n.empty) this.make(n, r);
-    }, 40 - n.lv * 5)).catch(e => { this.flight--; if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') { this.failed++; n.empty = true; n.res = { y: 0, r: 0, top: 0, at: [], n: 0, ms: 0 }; this.all.add(n); console.error('城市区块', n.lv, n.i, n.j, e); } });
+    }, 40 - n.lv * 5)).catch(e => { this.flight--; if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') { this.failed++; n.empty = true; n.res = { y: 0, r: 0, top: 0, at: [], n: 0, ms: 0 }; this.all.add(n); console.error('城市区块', n.t.def.id, n.lv, n.i, n.j, e); } });
   }
   /** 建网格。r 里的数组交给显卡后就断开引用，真正回收 */
   private make(n: Node, r: ChunkRes) {
@@ -66,12 +76,12 @@ export class CityStream {
     if (r.leaf) n.leaf = add(r.leaf, true);
     if (r.box) {
       const q: Boxes = r.box, e = new THREE.BufferGeometry(), im = new THREE.InstancedBufferAttribute(q.mat, 16), N = q.mat.length / 16, at = (k: string, a: Float32Array, s: number) => e.setAttribute(k, new THREE.BufferAttribute(a, s)); at('position', CUBE.pos, 3); at('normal', CUBE.nor, 3); at('aU', CUBE.uv, 2); e.setIndex(new THREE.BufferAttribute(CUBE.idx, 1));
-      const own = (['a', 'b', 'c', 'd'] as const).map(k => { const a = new THREE.InstancedBufferAttribute(q[k], 4, true); e.setAttribute('a' + k.toUpperCase(), a); return a; }), inst = (mat: THREE.Material) => { const m = new THREE.InstancedMesh(e, mat, 0); m.instanceMatrix = im; m.count = N; m.boundingSphere = ball; return m; };
+      const own = (['a', 'b', 'c', 'd'] as const).map(k => { const a = new THREE.InstancedBufferAttribute(q[k], 4, true); e.setAttribute('a' + k.toUpperCase(), a); return a; }); e.setAttribute('iM', im); /* 着色器不读它，只为和别的数据一起提前上传：否则要等第一次画到才传，没画到的块一直占着内存 */ const inst = (mat: THREE.Material) => { const m = new THREE.InstancedMesh(e, mat, 0); m.instanceMatrix = im; m.count = N; m.boundingSphere = ball; return m; };
       for (const a of [...own, im]) a.onUpload(function (this: THREE.BufferAttribute) { sent(this.array.byteLength); this.array = new (this.array.constructor as new (n: number) => typeof this.array)(0); });
       const m = n.box = inst(this.mat.get(1, 'box')); m.receiveShadow = true; m.userData.noShadow = true; count(m, () => m.count * 10); g.add(m); n.boxShade = shadow(inst(CAST));
     }
     if (r.lamps) { const e = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(r.lamps, 4); e.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); e.setAttribute('aI', new THREE.InterleavedBufferAttribute(b, 1, 3)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), S); const m = n.lamps = new THREE.Points(e, this.lampMat); m.renderOrder = 10; m.castShadow = false; m.userData.noShadow = true; m.visible = false; g.add(m); }
-    n.mount = this.w.mount(g, SITE, (n.i + .5) * S, r.y, (n.j + .5) * S, { radius: r.r, castShadow: true, minPx: 2 }); n.mount.visible = false;
+    n.mount = this.w.mount(g, n.t.def.siteKey, (n.i + .5) * S, r.y, (n.j + .5) * S, { radius: r.r, castShadow: true, minPx: 2 }); n.mount.visible = false;
     n.held = size(r.geo) + size(r.leaf) + size(r.sh) + size(r.box); n.bytes = n.held + (r.lamps?.byteLength ?? 0); this.bytes += n.bytes;
     this.w.prime(n.mesh?.geometry, n.leaf?.geometry, n.shade?.geometry, n.box?.geometry, n.lamps?.geometry);
     if (r.box) n.res!.cutBox = r.box.cut; r.geo = r.leaf = r.sh = r.lamps = r.box = undefined;
@@ -84,9 +94,9 @@ export class CityStream {
   // ───────── 选级 ─────────
   /** 定每块该用哪一级、登记加载；返回这一块现在能不能画满 */
   private plan(n: Node, cx: number, cy: number, cz: number): boolean {
-    n.seen = this.frame; const S = SIZE[n.lv], x0 = n.i * S, z0 = n.j * S, dx = Math.max(x0 - cx, cx - x0 - S, 0), dz = Math.max(z0 - cz, cz - z0 - S, 0), dy = Math.max(0, cy - (n.res ? n.res.y + n.res.top * .6 : 200)); n.d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    n.seen = this.frame; const S = SIZE[n.lv], x0 = n.i * S, z0 = n.j * S, dx = Math.max(x0 - cx, cx - x0 - S, 0), dz = Math.max(z0 - cz, cz - z0 - S, 0), dy = Math.max(0, cy - (n.res ? n.res.y + n.res.top * .6 : n.t.y)); n.d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     n.sub = n.lv < LAST && n.d < NEAR[n.lv] * this.gov.q * (n.sub ? 1.12 : 1);
-    if (n.sub) { n.kids ??= Array.from({ length: 4 }, (_, k) => mk(n.lv + 1, n.i * 2 + k % 2, n.j * 2 + (k >> 1))); let ok = true; for (const k of n.kids) if (!this.plan(k, cx, cy, cz)) ok = false; n.full = ok; if (ok) return true; if (HOLD.includes(n.lv)) this.load(n); return !!n.res; }
+    if (n.sub) { n.kids ??= Array.from({ length: 4 }, (_, k) => mk(n.t, n.lv + 1, n.i * 2 + k % 2, n.j * 2 + (k >> 1))); let ok = true; for (const k of n.kids) if (!this.plan(k, cx, cy, cz)) ok = false; n.full = ok; if (ok) return true; if (HOLD.includes(n.lv)) this.load(n); return !!n.res; }
     this.load(n); return !!n.res;
   }
   private apply(n: Node) {
@@ -97,22 +107,32 @@ export class CityStream {
   private show(n: Node, on: boolean, out: boolean) { if (n.on !== on) { n.on = on; n.out = out; } }
   private hide(n: Node) { for (const k of n.kids ?? []) { if (k.on) this.show(k, false, false); this.hide(k); } }
 
-  update(dt: number) {
-    const w = this.w, f = w.site(SITE), c = w.camera, p = f.toLocal(c.pos); this.frame++; this.mat.near(Math.hypot(p[0], p[1], p[2])); if (Number.isNaN(p[0])) { for (const n of this.all) if (n.mount) n.mount.visible = false; return; }
+  /** 一个场地这一帧的事：看得见就选级，看不见一会儿就丢掉 */
+  private look(t: Field, dt: number): void {
+    const w = this.w, c = w.camera, f = w.site(t.def.siteKey), p = f.toLocal(c.pos), [x0, z0, x1, z1] = t.def.bounds; t.d = Number.isNaN(p[0]) ? Infinity : Math.hypot(Math.max(x0 - p[0], p[0] - x1, 0), p[1], Math.max(z0 - p[2], p[2] - z1, 0));
+    if (t.d > t.see) { if (!t.roots.length) return; t.idle += dt; for (const r of t.roots) { r.sub = false; if (r.on) this.show(r, false, false); this.hide(r); } if (t.d === Infinity) for (const n of this.all) if (n.t === t && n.mount) n.mount.visible = false; if (t.idle > REST) this.close(t); return; }
+    t.idle = 0; if (!t.roots.length) { t.y = w.groundAt(t.def.siteKey, (x0 + x1) / 2, (z0 + z1) / 2) + 60; for (let i = Math.floor(x0 / SIZE[0]); i * SIZE[0] < x1; i++) for (let j = Math.floor(z0 / SIZE[0]); j * SIZE[0] < z1; j++) t.roots.push(mk(t, 0, i, j)); }
     // 相机在切平面上的位置会随高度外移，换算成脚下的地面坐标
-    const U = f.dir(p[0], p[2]), F = c.forward, q = f.toLocal([c.pos[0] + F[0] * 999, c.pos[1] + F[1] * 999, c.pos[2] + F[2] * 999]); this.view = [(q[0] - p[0]) / 999, (q[1] - p[1]) / 999, (q[2] - p[2]) / 999];
-    if (this.frame % 12 === 0 || Math.hypot(p[0] - this.hp[0], p[1] - this.hp[1], p[2] - this.hp[2]) > .4) { this.hp = [p[0], p[1], p[2]]; this.hz.begin(p[0], p[1], p[2]); for (const n of this.all) if (n.on && n.d < 2800 && n.res?.occ && n.f >= 1) this.hz.add(n.res.occ); }
-    for (const r of this.roots) { const S = SIZE[0], d = Math.hypot(Math.max(r.i * S - p[0], p[0] - (r.i + 1) * S, 0), p[1], Math.max(r.j * S - p[2], p[2] - (r.j + 1) * S, 0)); if (d > 2.4e5) { r.sub = false; if (r.on) this.show(r, false, false); this.hide(r); } else { this.plan(r, p[0], p[1], p[2]); this.apply(r); } }
+    const F = c.forward, q = f.toLocal([c.pos[0] + F[0] * 999, c.pos[1] + F[1] * 999, c.pos[2] + F[2] * 999]); t.view = [(q[0] - p[0]) / 999, (q[1] - p[1]) / 999, (q[2] - p[2]) / 999];
+    if (this.frame % 12 === 0 || Math.hypot(p[0] - t.hp[0], p[1] - t.hp[1], p[2] - t.hp[2]) > .4) { t.hp = [p[0], p[1], p[2]]; t.hz.begin(p[0], p[1], p[2]); for (const n of this.all) if (n.t === t && n.on && n.d < 2800 && n.res?.occ && n.f >= 1) t.hz.add(n.res.occ); }
+    for (const r of t.roots) { const S = SIZE[0], d = Math.hypot(Math.max(r.i * S - p[0], p[0] - (r.i + 1) * S, 0), p[1], Math.max(r.j * S - p[2], p[2] - (r.j + 1) * S, 0)); if (d > t.see) { r.sub = false; if (r.on) this.show(r, false, false); this.hide(r); } else { this.plan(r, p[0], p[1], p[2]); this.apply(r); } }
+  }
+  /** 把一个场地的区块全部丢掉，包括正在算的 */
+  private close(t: Field) { for (const n of [...this.all]) if (n.t === t) this.drop(n); const stop = (n: Node) => { n.ac?.abort(); n.ac = undefined; n.kids?.forEach(stop); }; t.roots.forEach(stop); t.roots = []; }
+
+  update(dt: number) {
+    const w = this.w, c = w.camera; this.frame++; for (const t of this.fields) this.look(t, dt); const t = this.fields.reduce((a, b) => b.d < a.d ? b : a); this.mat.near(t.d); if (t.d === Infinity) return;
+    const f = w.site(t.def.siteKey), U = f.dir(t.hp[0], t.hp[2]), F = c.forward;
     const s = w.sun, day = Math.max(0, Math.min(1, ((U[0] * s[0] + U[1] * s[1] + U[2] * s[2]) + .12) / .34)), V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]]; this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.mat.update(day, this.sv, w.time);
     const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0; this.lt.fill(0); if (this.drawn) this.shown = this.drawn; this.gov.step(this.drawn); this.drawn = 0; this.lampMat.uniforms.uPx.value = 1 / k; this.lampMat.uniforms.uOn.value = w.night;
     for (const n of this.all) { if (n.on ? n.f < 1 : n.f > 0) n.f = this.mat.ready || !n.on ? Math.max(0, Math.min(1, n.f + dt / FADE * (n.on ? 1 : -1))) : n.f; if (!n.mount) continue; const vis = n.f > 0 && this.mat.ready; n.mount.visible = vis; if (vis) this.pose(n, k); }
-    if (this.frame % 60 === 0) for (const r of this.roots) this.prune(r);
-    if (this.frame % 20 === 0) { let spare = 0; const idle: Node[] = []; for (const n of this.all) if (n.f <= 0 && !n.on) { spare += n.bytes; if (n.used < this.frame - 30) idle.push(n); } if (spare > SPARE) for (const n of idle.sort((a, b) => a.used - b.used)) { spare -= n.bytes; this.drop(n); if (spare < SPARE * .9) break; } }
+    if (this.frame % 60 === 0) for (const t of this.fields) for (const r of t.roots) this.prune(r);
+    if (this.frame % 20 === 0) { let spare = 0; const idle: Node[] = []; for (const n of this.all) if (n.f <= 0 && !n.on) { spare += n.bytes; if (n.used < this.frame - 30 && n.lv) idle.push(n); } if (spare > SPARE) for (const n of idle.sort((a, b) => a.used - b.used)) { spare -= n.bytes; this.drop(n); if (spare < SPARE * .9) break; } }
     if (this.want.length) { if (this.flight < FLIGHT) for (const [n, r] of this.want.map(n => [n, this.rank(n)] as const).sort((a, b) => b[1] - a[1])) { if (this.flight >= FLIGHT) break; this.start(n, r); } this.want.length = 0; }
   }
   /** 正在画的一块：换淡入材质，按距离截断，被近楼完全挡住的不画。k 是一米外一米对应的像素数 */
   private pose(n: Node, k: number) {
-    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? this.hz.below(n.i * S, n.j * S, S) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y, px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
+    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? n.t.hz.below(n.i * S, n.j * S, S) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y, px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
     const upto = (cut: [number, number][], h: number) => { let e = 0; for (const [q, i] of cut) { if (q < h) return i; e = i; } return e; };
     if (n.mesh) { n.mesh.material = this.mat.get(v, far ? 'far' : 'solid'); let e = 1; if (n.res!.cut) { e = upto(n.res!.cut, Math.max((n.lv === 1 ? 5.5 : 2) * px, Y)); n.mesh.geometry.setDrawRange(0, e); } n.mesh.visible = e > 0 && !hid; }
     // 方块矮于半个像素就不画；影子只给高过一个像素的
@@ -121,11 +141,21 @@ export class CityStream {
     if (!n.mount!.object.visible) return; for (const m of [n.mesh, n.leaf, n.box]) if (m?.visible) { const t = m === n.box ? n.box!.count * 10 : Math.min(m.geometry.drawRange.count, m.geometry.index!.count) / 3; this.calls++; this.tris += t; this.lt[n.lv] += t; }
   }
   private prune(n: Node) { if (!n.kids) return; for (const k of n.kids) { this.prune(k); if (k.ac && this.frame - k.seen > 20) { k.ac.abort(); k.ac = undefined; } } if (n.kids.every(k => !k.kids && !k.ac && !k.res && k.f <= 0 && this.frame - k.seen > 60)) n.kids = undefined; }
+  /** 见 WorldModule.trim。把细的子块收掉，换回盖着同一片地的粗块，所以回来时不会有空白。从远到近收，近处的细节留到最后 */
+  trim(level: 0 | 1 | 2) {
+    if (!level) return; const stop = (n: Node) => { n.ac?.abort(); n.ac = undefined; n.kids?.forEach(stop); }; this.want.length = 0; const backs: Node[] = [], cap = KEEP[level];
+    const under = (n: Node): boolean => n.kids?.some(k => k.on || under(k)) ?? false, find = (n: Node) => { if (n.res && under(n)) backs.push(n); n.kids?.forEach(find); }; for (const t of this.fields) for (const r of t.roots) { stop(r); find(r); }
+    // 能顶替的粗块先记着，其余没在画的先丢
+    const hold = new Set(backs); for (const n of [...this.all]) if (!n.on && n.lv && !hold.has(n)) this.drop(n);
+    const fold = (n: Node) => { for (const k of n.kids ?? []) { if (k.res) this.drop(k); k.f = 0; k.on = false; fold(k); } };
+    for (const n of backs.sort((a, b) => b.d - a.d || b.lv - a.lv)) { if (this.bytes <= cap) break; if (!under(n)) continue; fold(n); n.on = true; n.out = false; n.f = 1; }
+    for (const n of hold) if (!n.on && n.lv && level > 1) this.drop(n);
+  }
   setChapter(ch: number) { for (const n of this.all) if (n.res && n.res.at.some(c => (n.ch < c) !== (ch < c))) { n.stale = true; n.ac?.abort(); n.ac = undefined; } else if (n.res) n.ch = ch; }
   /** 几何占用（MB）：mb 总量，vram 已在显卡里，script 还在脚本里等上传，spare 没在画的；blocks、shown、trisByLevel 按级列出 */
   stats() {
     const g = [...this.genMs].sort((a, b) => a - b), lv = SIZE.map(() => 0), all = SIZE.map(() => 0), M = (v: number) => Math.round(v / 1e6); let held = 0, spare = 0; for (const n of this.all) { held += n.held; if (n.bytes) all[n.lv]++; if (n.f > 0 && !n.empty) lv[n.lv]++; if (n.f <= 0 && !n.on) spare += n.bytes; }
-    return { chunks: this.all.size, mb: M(this.bytes), vram: M(this.bytes - held), script: M(held), spare: M(spare), flight: this.flight, blocks: all.join('/'), shown: lv.join('/'), trisByLevel: this.lt.map(t => Math.round(t / 1000)).join('/'), calls: this.calls, drawn: Math.round(this.shown), quality: +this.gov.q.toFixed(2), tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed };
+    return { site: this.fields.filter(t => t.roots.length).map(t => t.def.id).join('/'), chunks: this.all.size, mb: M(this.bytes), vram: M(this.bytes - held), script: M(held), spare: M(spare), flight: this.flight, blocks: all.join('/'), shown: lv.join('/'), trisByLevel: this.lt.map(t => Math.round(t / 1000)).join('/'), calls: this.calls, drawn: Math.round(this.shown), quality: +this.gov.q.toFixed(2), tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed };
   }
   dispose() { this.w.renderer.domElement.removeEventListener('webglcontextrestored', this.restore); for (const n of [...this.all]) this.drop(n); this.lampMat.dispose(); this.mat.dispose(); }
 }

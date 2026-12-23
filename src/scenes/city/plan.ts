@@ -4,6 +4,9 @@
 // 市中心是下陷如湖床的核弹坑（635）。环线的具体形状、河道、其余干道原文没有写，属推测。
 import { noise2, smooth } from '../../shared/noise.ts';
 import { Field, Path, bbox, curve, distLine, inside, sdPoly, thin, type Box, type P } from './poly.ts';
+import { NORTH } from './north/polys.ts';
+import { RoadCls, Z, road as L, wn, type Line } from './site.ts';
+export { RoadCls, Z, wn, type Line };
 
 export const SITE = 'qingquan:';
 export const CENTER: P = [0, 18000];
@@ -25,11 +28,6 @@ export const sdRing5 = (x: number, z: number) => ringSd[5].at(x, z);
 export function beltAt(x: number, z: number): number { for (let i = 0; i < 6; i++) if (ringSd[i].at(x, z) < 0) return i; return 6; }
 
 // ───────── 道路 ─────────
-/** 高架：路面高出地面；断口用 gaps（沿线比例）在 roads.ts 里按种子生成 */
-export interface Line { id: string; pts: P[]; hw: number; cls: RoadCls; closed?: boolean; from?: number; to?: number; ghost?: boolean; ruin?: number }
-/** Exp 高架快速路，Art 主干道，St 街道，Lane 小路，Hwy 郊外公路，Dirt 土路，New 联盟新修水泥路，Rail 铁路 */
-export const enum RoadCls { Exp = 0, Art, St, Lane, Hwy, Dirt, New, Rail }
-const L = (id: string, pts: P[], hw: number, cls: RoadCls, o: Partial<Line> = {}): Line => ({ id, pts: curve(pts, o.closed ? 140 : 120, o.closed), hw, cls, ...o });
 export const LINES: Line[] = [
   L('ring5', ringPts[5], 46, RoadCls.Exp, { closed: true, ruin: .3 }), L('ring4', ringPts[4], 46, RoadCls.Exp, { closed: true, ruin: .35 }), L('ring3', ringPts[3], 46, RoadCls.Exp, { closed: true, ruin: .3 }),
   L('ring2', ringPts[2], 46, RoadCls.Exp, { closed: true, ruin: .6 }), L('ring1', ringPts[1], 34, RoadCls.Art, { closed: true, ruin: .9 }), L('ring0', ringPts[0], 34, RoadCls.Art, { closed: true, ruin: 1 }),
@@ -43,16 +41,16 @@ export const LINES: Line[] = [
   L('southeast', [[5300, 22600], [8600, 25500], [12500, 29300], [16500, 33400], [26000, 42000], [32000, 50000]], 38, RoadCls.Exp, { ruin: .5 }),
   L('southwest', [[-5000, 22300], [-8000, 25500], [-11800, 30000], [-16000, 36000], [-24000, 44000], [-28000, 50000]], 38, RoadCls.Exp, { ruin: .5 }),
   L('northwest', [[-15900, 9200], [-19500, 5200], [-25500, 1500], [-38000, -2500]], 22, RoadCls.Hwy),
-  L('jushiwest', [[-10760, 10010], [-12100, 10250], [-13350, 10700], [-16250, 10300], [-21500, 11500], [-38000, 9800]], 26, RoadCls.Art),
+  L('jushiwest', [[-10760, 10010], [-12100, 10250], [-13350, 10700], [-16250, 10300], [-21500, 11500], [-38000, 9800]], 26, RoadCls.Art, { through: true }),
   L('gonglu', [[9950, -11000], [7600, -10700], [5200, -10250], [2380, -10050]], 14, RoadCls.Hwy),
   L('luoxia', [[2330, -10900], [-600, -11150], [-4200, -11600], [-9200, -12700], [-20000, -14100], [-38000, -15300]], 13, RoadCls.New, { from: 415 }),
   // 贝特街 → 公园南门 → 北门 → 新工业区 → 长久农庄（17、221、213、242）
-  L('beite', [[-60, 3610], [-90, 3420], [-130, 3000], [-60, 2600], [70, 1900], [90, 1300], [10, 900]], 11, RoadCls.Lane),
+  L('beite', [[-60, 3610], [-90, 3420], [-130, 3000], [-60, 2600], [70, 1900], [90, 1300], [10, 900]], 11, RoadCls.Lane, { through: true }),
   L('parkroad', [[10, 900], [-10, 520], [-20, 130]], 6, RoadCls.New, { from: 242 }),
   L('shuguangroad', [[0, -420], [90, -900], [260, -1800], [330, -2900], [380, -3900], [420, -4900], [420, -5900], [330, -7200], [180, -8300], [60, -9200], [10, -9800]], 11, RoadCls.New, { from: 213 }),
   L('st76', [[730, 0], [1300, -30], [1900, -10], [2700, 60], [3700, 150], [6200, -400], [9600, -200], [14550, 300]], 20, RoadCls.Art),
   L('st65', [[-4300, 5750], [-1500, 5950], [1560, 5960], [3000, 6010], [6200, 5900], [9400, 5500], [12700, 4950]], 24, RoadCls.Art),
-  L('brown', [[730, 1500], [1300, 1720], [1800, 1960], [2150, 2300], [2230, 2800], [2150, 3160], [2100, 3640]], 9, RoadCls.Lane),
+  L('brown', [[730, 1500], [1300, 1720], [1800, 1960], [2150, 2300], [2230, 2800], [2150, 3160], [2100, 3640]], 9, RoadCls.Lane, { through: true }),
   // 不沿环线走的老城干道，切断放射结构
   L('a1', [[-15700, 9000], [-13000, 9300], [-11900, 7900]], 24, RoadCls.Art), L('a2', [[-11400, 4900], [-11900, 7900], [-11700, 13500], [-11300, 17500], [-11900, 24000], [-11500, 32200]], 26, RoadCls.Art),
   L('a3', [[-7690, 10600], [-4200, 11300], [-600, 11500], [3400, 11500], [8200, 11300], [12900, 10200], [17600, 8900], [24000, 9400]], 28, RoadCls.Art),
@@ -96,14 +94,11 @@ export const BROWN: P[] = [[1420, 1980], [1650, 1560], [2300, 1420], [2820, 1750
 export const AIRPORT: P[] = [[2500, -13900], [2700, -12500], [5200, -11500], [5650, -12600], [3000, -14200]];
 export const YUANXI: P[] = [[-4500, -27700], [-4550, -26650], [-3600, -26350], [-3000, -26900], [-3150, -27700]];
 export const NIUMA: P[] = [[-640, -790], [-620, -915], [-500, -850], [-410, -745], [-400, -560], [-520, -660]];
-const POLYS: { id: string; p: P[]; b: Box }[] = ([['park', PARK], ['jushi', JUSHI_AREA], ['shuguang', SHUGUANG], ['factory', FACTORY], ['beite', BEITE], ['brown', BROWN], ['airport', AIRPORT], ['yuanxi', YUANXI], ['niuma', NIUMA]] as [string, P[]][]).map(([id, p]) => ({ id, p, b: bbox(p) }));
+const POLYS: { id: string; p: P[]; b: Box }[] = ([['park', PARK], ['jushi', JUSHI_AREA], ['shuguang', SHUGUANG], ['factory', FACTORY], ['beite', BEITE], ['brown', BROWN], ['airport', AIRPORT], ['yuanxi', YUANXI], ['niuma', NIUMA], ...NORTH.map(s => [s.id, s.p])] as [string, P[]][]).map(([id, p]) => ({ id, p, b: bbox(p) }));
 /** 是否落在手工场地里（m 为外扩距离） */
 export function placeAt(x: number, z: number, m = 0): string | undefined { for (const q of POLYS) { const b = q.b; if (x < b.x0 - m || x > b.x1 + m || z < b.z0 - m || z > b.z1 + m) continue; if (inside(q.p, x, z) || m > 0 && distLine(q.p, x, z, true) < m) return q.id; } return undefined; }
 
 // ───────── 分区 ─────────
-/** 旋转加扭曲的值噪声：没有沿坐标轴的方块感 */
-export const wn = (x: number, z: number, s: number, k: number) => { const a = (x * .829 + z * .559) / s, b = (-x * .559 + z * .829) / s; return noise2(a + .55 * noise2(b * 1.6, a * 1.6, k + 40), b + .55 * noise2(a * 1.6 + 9, b * 1.6, k + 41), k); };
-export const enum Z { Water = 0, Crater, Blast, Core, Mega, Mega4, Urban, Industry, Estate, OldRes, Unfinished, Village, Field, Wild, Place }
 const SE_FAN: P[] = [[4200, 20600], [6900, 19800], [10300, 19600], [13000, 21200], [13300, 26200], [10600, 29800], [5800, 30200], [4600, 26900], [5200, 23600]];
 const EAST_WOOD: P[] = [[6200, 7000], [9000, 4700], [14000, 2600], [20000, 3600], [23500, 8500], [22500, 14200], [17000, 16200], [10600, 14600], [7400, 11600]];
 /** 菱湖以北的几万亩农田（256、348、415），农庄西侧的集体田（241） */

@@ -2,7 +2,6 @@
 import type { World } from '../../contracts/world.ts';
 import { chapterName } from '../atlas/data.ts';
 import { h, icon } from '../ui/dom.ts';
-import { ABOUT, LEVELS, ROOMS } from './v404.ts';
 import type { Mode, Shelter } from './view.ts';
 
 const CSS = `#ui:has(.vault:not([hidden])){--l:392px}#ui.has-side:has(.vault:not([hidden])){--l:432px}.vault{left:72px;top:0;bottom:0;width:320px;background:var(--ink);display:grid;grid-template-columns:84px 1fr;padding-top:20px}.vault[hidden]{display:none}.rail:has(~.vault:not([hidden])){background:var(--ink)}
@@ -12,21 +11,20 @@ const CSS = `#ui:has(.vault:not([hidden])){--l:392px}#ui.has-side:has(.vault:not
 
 export class Panel {
   readonly el: HTMLElement; private btns = new Map<Mode, HTMLButtonElement>(); private text = h('div', { class: 'tx', 'aria-live': 'polite' }); private tags: { e: HTMLElement; at: () => [number, number, number]; w: number }[] = []; private key = ''; private world!: World;
-  constructor(private s: Shelter, pick: (m: Mode) => void) {
-    const list = h('div', { class: 'lv', role: 'group', 'aria-label': '楼层' }); const add = (m: Mode, t: string, title: string) => { const b = h('button', { type: 'button', title, onclick: () => pick(m) }, t); this.btns.set(m, b); list.append(b); };
-    add('off', '地面', '关闭剖面，回到地面'); add('all', '全貌', '七层阶梯剖面，可以绕着看'); for (const l of LEVELS) add(l.k, 'B' + l.k, l.name); this.pick = pick; this.el = h('section', { class: 'pane vault', 'aria-label': '404 号避难所楼层', hidden: true }, list, this.text); void icon;
-  }
-  private pick: (m: Mode) => void;
+  private s!: Shelter; private list = h('div', { class: 'lv', role: 'group', 'aria-label': '楼层' });
+  constructor(private pick: (m: Mode) => void) { this.el = h('section', { class: 'pane vault', 'aria-label': '避难所楼层', hidden: true }, this.list, this.text); void icon; }
+  /** 换成另一个避难所的楼层表 */
+  use(s: Shelter) { this.s = s; this.btns.clear(); this.key = ''; const add = (m: Mode, t: string, title: string) => { const b = h('button', { type: 'button', title, onclick: () => this.pick(m) }, t); this.btns.set(m, b); return b; }; this.list.replaceChildren(add('off', '地面', '关闭剖面，回到地面'), add('all', '全貌', s.spec.sub + '的剖面，可以绕着看'), ...s.spec.levels.map(l => add(l.k, l.tag, l.name))); this.el.setAttribute('aria-label', s.spec.title + '楼层'); }
   attach(w: World) { this.world = w; document.head.append(h('style', null, CSS)); document.getElementById('ui')!.append(this.el); }
   update(show: boolean) {
-    const { s, world: w } = this, cur: Mode = s.inside || s.mode; if (this.el.hidden === show) this.el.hidden = !show; const key = show ? `${cur}|${s.mode}|${w.chapter}|${s.inside}` : ''; if (key !== this.key) { this.key = key; if (show) this.fill(cur); else { for (const t of this.tags) t.e.remove(); this.tags = []; } }
+    const { s, world: w } = this; if (!s) return; const cur: Mode = s.inside || s.mode; if (this.el.hidden === show) this.el.hidden = !show; const key = show ? `${cur}|${s.mode}|${w.chapter}|${s.inside}` : ''; if (key !== this.key) { this.key = key; if (show) this.fill(cur); else { for (const t of this.tags) t.e.remove(); this.tags = []; } }
     const taken: number[][] = []; for (const t of this.tags) { const [x, y, z] = t.at(), p = w.project(s.site.toWorld(x + s.cx, y + s.base, z + s.cz) as any), hw = (t.w ||= t.e.offsetWidth) / 2; const ok = p.visible && p.x > hw && p.x < w.camera.viewW - hw && p.y > 12 && p.y < w.camera.viewH - 90 && p.depth < (s.inside ? 38 : 900) && !taken.some(q => Math.abs(q[0] - p.x) < q[2] + hw + 4 && Math.abs(q[1] - p.y) < 20); t.e.style.visibility = ok ? 'visible' : 'hidden'; if (ok) { taken.push([p.x, p.y, hw]); t.e.style.transform = `translate(${(p.x - hw).toFixed(1)}px,${(p.y - 11).toFixed(1)}px)`; } }
   }
   private fill(cur: Mode) {
-    const { s, world: w } = this, ch = w.chapter; for (const [m, b] of this.btns) { b.classList.toggle('on', m === cur); b.setAttribute('aria-pressed', String(m === cur)); if (typeof m === 'number') b.classList.toggle('shut', ch < LEVELS[m - 1].open); } for (const t of this.tags) t.e.remove(); this.tags = [];
-    const L = typeof cur === 'number' ? LEVELS[cur - 1] : undefined; if (L) { const shut = ch < L.open; this.text.replaceChildren(h('b', null, L.name), h('small', null, `地下 ${-L.y} 米（推测）· ${shut ? `这一章还没有开放，第 ${L.open} 章开放` : `第 ${L.open} 章${L.k === 1 ? '登场' : '开放'}`}`), h('p', null, ABOUT[L.k])); }
-    else this.text.replaceChildren(h('b', null, '404 号避难所'), h('small', null, `地下七层 · ${chapterName(ch)}`), h('p', null, cur === 'all' ? '拖动可以绕着看，剖面始终朝向镜头。选择楼层可以从上往下看这一层。' : '入口在疗养院大厅里的升降梯。选择“全貌”或楼层查看地下。'), h('p', null, '楼层布局按原文，尺寸和深度是推测，原文写明越往下面积越大（第 187 章）。'));
+    const { s, world: w } = this, ch = w.chapter, { levels: LEVELS, rooms: ROOMS, about: ABOUT, title, sub, note } = s.spec; for (const [m, b] of this.btns) { b.classList.toggle('on', m === cur); b.setAttribute('aria-pressed', String(m === cur)); if (typeof m === 'number') b.classList.toggle('shut', ch < LEVELS[m - 1].open); } for (const t of this.tags) t.e.remove(); this.tags = [];
+    const L = typeof cur === 'number' ? LEVELS[cur - 1] : undefined; if (L) { const shut = ch < L.open; this.text.replaceChildren(h('b', null, L.name), h('small', null, `地下 ${-L.y} 米（推测）· ${shut ? `这一章还没有开放，第 ${L.open} 章开放` : `第 ${L.open} 章起可以进入`}`), h('p', null, ABOUT[L.k])); }
+    else this.text.replaceChildren(h('b', null, title), h('small', null, `${sub} · ${chapterName(ch)}`), h('p', null, cur === 'all' ? '拖动可以绕着看，剖面始终朝向镜头。选择楼层可以从上往下看这一层。' : '选择“全貌”或楼层查看地下。'), h('p', null, note));
     const ui = this.el.parentElement!, tag = (e: HTMLElement, at: () => [number, number, number]) => { ui.insertBefore(e, this.el); this.tags.push({ e, at, w: 0 }); };
-    if (L) for (const [n, x, z, a, b] of ROOMS[L.k]) { if (ch < (a ?? -9) || ch > (b ?? 1e9)) continue; tag(h('span', { class: 'vtag' }, n), () => [x, L.y + 2.6, z]); } else if (cur === 'all') for (const l of LEVELS) tag(h('button', { class: 'vtag', type: 'button', onclick: () => this.pick(l.k) }, l.name), () => s.edge(l.k));
+    if (L) for (const [n, x, z, a, b] of ROOMS[L.k] ?? []) { if (ch < (a ?? -9) || ch > (b ?? 1e9)) continue; tag(h('span', { class: 'vtag' }, n), () => [x, L.y + 2.6, z]); } else if (cur === 'all') for (const l of LEVELS) tag(h('button', { class: 'vtag', type: 'button', onclick: () => this.pick(l.k) }, l.name), () => s.edge(l.k));
   }
 }
