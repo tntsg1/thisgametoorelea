@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { llToDir, R } from '../../src/shared/geo.ts';
-import { decodeHeights, Terrain, waterTop, type GroundX } from '../../src/shared/terrain.ts';
-import { buildRivers, DRY, LOWLAND, Rivers, RV, type RiverSrc } from '../../src/shared/water.ts';
+import { decodeHeights, prominence, Terrain, waterTop, type GroundX } from '../../src/shared/terrain.ts';
+import { buildRivers, DRY, LOWLAND, Rivers, RV, ST, decodeStreams, type RiverSrc } from '../../src/shared/water.ts';
 
 const read = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return decodeHeights(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
 const t = new Terrain(...await Promise.all([read('height_lo'), read('height_hi')]), []), src: RiverSrc[] = JSON.parse(readFileSync('world/rivers.json', 'utf8')), q = buildRivers(src, (a, b) => t.raw(a, b)); t.rivers = new Rivers(q);
@@ -21,12 +21,23 @@ test('登记的方框没有碰到开阔海洋：框边不会把海切成陆地',
 });
 test('河道水位顺流基本不升，河道处处有水', () => {
   // 河道和海岸线一样被扭曲过，所以在垂直于河道的一条线上找水面
-  let hit = 0, tot = 0; const miss: string[] = []; for (let r = 0; r < src.length; r++) for (let i = q.off[r]; i + 1 < q.off[r + 1]; i += 9) { const o = i * 5, a = [0, 1, 2].map(k => q.p[o + k] / R), e = [0, 1, 2].map(k => q.p[o + 5 + k] - q.p[o + k]), l = Math.hypot(...e) || 1, n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l), g = G(); tot++; let ok = false;
+  let hit = 0, tot = 0; const miss: string[] = []; for (let r = 0; r < src.length; r++) for (let i = q.off[r]; i + 1 < q.off[r + 1]; i += 9) { const o = i * ST, a = [0, 1, 2].map(k => q.p[o + k] / R), e = [0, 1, 2].map(k => q.p[o + ST + k] - q.p[o + k]), l = Math.hypot(...e) || 1, n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l), g = G(); tot++; let ok = false;
     for (let k = 0; k <= 70 && !ok; k++) for (const s of [k, -k]) { const v = a.map((c, j) => c + n[j] * s * 22 / R), m = Math.hypot(...v); t.sample(v.map(c => c / m), 700, [], g); if (waterTop(g) > g.h) { ok = true; break; } } if (ok) hit++; else miss.push(`${src[r].id}:${i - q.off[r]}`); }
   assert.ok(hit / tot > .97, `有水的比例 ${hit / tot} ${miss.slice(0, 12)}`);
-  for (let r = 0; r < src.length; r++) { const a = q.p[q.off[r] * 5 + 3], b = q.p[(q.off[r + 1] - 1) * 5 + 3]; assert.ok(b <= a + 1, src[r].id); }
+  for (let r = 0; r < src.length; r++) { const a = q.p[q.off[r] * ST + 3], b = q.p[(q.off[r + 1] - 1) * ST + 3]; assert.ok(b <= a + 1, src[r].id); }
 });
 test('河边地面连续，走 1 米高差不超过 3 米', () => {
-  for (let r = 0; r < src.length; r += 2) { const i = (q.off[r] + q.off[r + 1] >> 1) * 5, a = [q.p[i] / R, q.p[i + 1] / R, q.p[i + 2] / R], e = [q.p[i + 5] - q.p[i], q.p[i + 6] - q.p[i + 1], q.p[i + 7] - q.p[i + 2]], l = Math.hypot(...e), n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l); let p = NaN, m = 0, near = 1e9;
+  for (let r = 0; r < src.length; r += 2) { const i = (q.off[r] + q.off[r + 1] >> 1) * ST, a = [q.p[i] / R, q.p[i + 1] / R, q.p[i + 2] / R], e = [q.p[i + ST] - q.p[i], q.p[i + ST + 1] - q.p[i + 1], q.p[i + ST + 2] - q.p[i + 2]], l = Math.hypot(...e), n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l); let p = NaN, m = 0, near = 1e9;
     for (let k = -2400; k < 2400; k++) { const g = G(); t.sample([a[0] + n[0] * k / R, a[1] + n[1] * k / R, a[2] + n[2] * k / R], 700, [], g); near = Math.min(near, RV.d); if (!Number.isNaN(p)) m = Math.max(m, Math.abs(g.h - p)); p = g.h; } assert.ok(m < 3, `${src[r].id} ${m}`); assert.ok(near < 0, src[r].id); }
 });
+
+// ── 河谷行省的精细高程和河网 ──
+const raw = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; };
+const st = await decodeStreams(raw('streams')), pq = buildRivers(src, (a, b) => t.raw(a, b), st), pt = new Terrain(t.lo, t.hi, []); pt.pv = await decodeHeights(raw('province')); pt.tp = prominence(pt.pv); pt.rivers = new Rivers(pq);
+test('省内河网：每条河顺流不升，抽查的河段都有水，走 1 米高差不超过 3 米', () => {
+  let hit = 0, tot = 0, worst = 0; for (let r = pq.fine + 1; r + 1 < pq.off.length; r++) { let up = 0; for (let i = pq.off[r] + 1; i < pq.off[r + 1]; i++) up = Math.max(up, pq.p[i * ST + 3] - pq.p[(i - 1) * ST + 3]); assert.ok(up < 1, `第 ${r} 条河水位升高 ${up}`); }
+  for (let r = pq.fine + 1; r + 1 < pq.off.length; r += 23) { const i = (pq.off[r] + pq.off[r + 1] >> 1) * ST, a = [0, 1, 2].map(k => pq.p[i + k] / R), e = [0, 1, 2].map(k => pq.p[i + ST + k] - pq.p[i + k]), l = Math.hypot(...e) || 1, n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l); let p = NaN, wet = false;
+    for (let k = -1500; k < 1500; k += 1) { const g = G(), v = a.map((c, j) => c + n[j] * k / R), m = Math.hypot(...v); pt.sample(v.map(c => c / m), 700, [], g); if (waterTop(g) > g.h) wet = true; if (!Number.isNaN(p)) worst = Math.max(worst, Math.abs(g.h - p)); p = g.h; } tot++; if (wet) hit++; }
+  assert.ok(hit / tot > .95, `有水 ${hit}/${tot}`); assert.ok(worst < 3, `高差 ${worst}`);
+});
+test('省级高程的边缘接得上外面的底图', () => { const g = pt.pv!; for (let i = 0; i < 40; i++) { const f = (i + .5) / 40, lat = g.lat0 + (g.lat1 - g.lat0) * f, lon = g.lon0 + (g.lon1 - g.lon0) * f; for (const [x, y, dx, dy] of [[g.lon0, lat, 1, 0], [g.lon1, lat, 1, 0], [lon, g.lat0, 0, 1], [lon, g.lat1, 0, 1]]) { const a = G(), b = G(); pt.sample(llToDir(x - dx * 1e-5, y - dy * 1e-5), 700, [], a); pt.sample(llToDir(x + dx * 1e-5, y + dy * 1e-5), 700, [], b); assert.ok(Math.abs(a.h - b.h) < 6, `${x},${y} ${a.h} ${b.h}`); } } });

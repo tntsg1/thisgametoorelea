@@ -7,7 +7,7 @@ import { anchorAt, D2R, R, dirToLL, llToDir, site, type V3 } from '../shared/geo
 import { dot, norm } from '../shared/vec.ts';
 import { Controls, Rig, type View } from './camera.ts';
 import { Terrain, waterTop, type GroundX, type HeightGrid } from '../shared/terrain.ts';
-import { buildRivers, Rivers, type RiverSrc } from '../shared/water.ts';
+import { buildRivers, decodeStreams, Rivers, type RiverSrc } from '../shared/water.ts';
 import riverSrc from '../../world/rivers.json';
 import { patches } from '../scenes/ground.ts';
 import { assets } from './assets.ts';
@@ -53,9 +53,10 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const pool = new JobPool(Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 8) - 3)));
   const dec = async (n: string) => { const b = await assets.bytes(n); return pool.run<HeightGrid[]>('earth:decode', b, { transfer: [b] }); };
   const [lo, hi] = await Promise.all([dec('assets/earth/height_lo.bin'), dec('assets/earth/height_hi.bin')]);
+  /* 河谷行省的精细高程和河网 */ const [fine, streams] = await Promise.all([assets.bytes('assets/earth/province.bin').then(b => pool.run<{ pv: HeightGrid[]; tp: HeightGrid[] }>('earth:province', b, { transfer: [b] })), assets.bytes('assets/earth/streams.bin').then(decodeStreams)]);
   const terrain = new Terrain(lo[0], hi[0], patches), ground = new Ground(renderer, pool, terrain, lo, hi); scene.add(ground.group);
   const clouds = new Clouds(renderer, d => terrain.sample(d, 700, terrain.near(d, 0), { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, 4).h), weather = new WeatherState(), veg = new Veg(renderer, ground), prepass = new Prepass(), scaler = new Scaler(), uploader = new Uploader(prepass.mat); scene.add(clouds.shell, veg.group);
-  { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b)); terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); }
+  { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b), streams); terrain.pv = fine.pv[0]; terrain.tp = fine.tp[0]; ground.pv = fine.pv; ground.tp = fine.tp; terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); }
   await ground.load(assets); await veg.load(assets);
 
   let chapter = 700, time = 0, frame = 0, hour = 12, night = 0; /** 室内测光 */ const room = { lit: 0, enclosed: false };
@@ -87,7 +88,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const shScene = new THREE.Scene(); shScene.overrideMaterial = shadows.mat; shScene.matrixWorldAutoUpdate = false; scene.matrixWorldAutoUpdate = false;
   const drawShadow = (L: V3) => (c: THREE.OrthographicCamera, i: number, r: number, C: V3) => {
     c.layers.set(2); const p = camera.pos, tx = r * 2 / shadows.size; for (const m of mounts) { const x = m.w[0] - p[0] - C[0], y = m.w[1] - p[1] - C[1], z = m.w[2] - p[2] - C[2], t = x * L[0] + y * L[1] + z * L[2]; const v = m.vis && m.cast && m.r > tx * 1.5 && t > -r * 1.5 - m.r && x * x + y * y + z * z - t * t < (r * 1.42 + m.r) ** 2; m.o.visible = v; if (v) place(m); }
-    const tm = veg.shadowMesh(i, r); shScene.children = tm ? [ground.shadowMesh(i, r, C, L, c.far * .5), tm, root] : [ground.shadowMesh(i, r, C, L, c.far * .5), root]; renderer.render(shScene, c);
+    shScene.children = [ground.shadowMesh(i, r, C, L, c.far * .5), ...veg.shadowMeshes(i, r), root]; renderer.render(shScene, c);
   };
   const texCache = new Map<string, TexSet>(); const texInfo = (await assets.json<Record<string, { metres: number }>>('assets/tex/tex.json')) ?? {};
   const ray = new THREE.Raycaster();
@@ -119,7 +120,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   };
 
   const lamps = new NightLights(world);
-  const applySettings = () => { const q = settings.quality, P = settings.photo; post.scale = P ? 1 : { low: .6, medium: .7, high: .8, ultra: 1 }[q]; ground.K = P ? 2.6 : { low: 1.6, medium: 1.9, high: 2.1, ultra: 2.4 }[q]; ground.ovMax = { low: 64, medium: 112, high: 160, ultra: 192 }[q]; shadows.enabled = q !== 'low' || P; scaler.on = !P; scaler.reset(); post.aoOn = q !== 'low' || P; post.lookT = settings.look === 'cinematic' ? 1 : 0; clouds.scale = P ? .5 : { low: .34, medium: .34, high: .36, ultra: .45 }[q]; clouds.steps = P ? 64 : { low: 20, medium: 28, high: 34, ultra: 48 }[q]; clouds.beam = P ? 24 : { low: 6, medium: 8, high: 10, ultra: 16 }[q]; veg.range = P ? 1900 : { low: 600, medium: 1000, high: 1500, ultra: 1900 }[q]; veg.grass = P ? 60 : { low: 0, medium: 32, high: 48, ultra: 60 }[q]; }; applySettings();
+  const applySettings = () => { const q = settings.quality, P = settings.photo; post.scale = P ? 1 : { low: .6, medium: .7, high: .8, ultra: 1 }[q]; ground.K = P ? 2.6 : { low: 1.6, medium: 1.9, high: 2.1, ultra: 2.4 }[q]; ground.ovMax = { low: 64, medium: 112, high: 160, ultra: 192 }[q]; shadows.enabled = q !== 'low' || P; scaler.on = !P; scaler.reset(); post.aoOn = q !== 'low' || P; post.lookT = settings.look === 'cinematic' ? 1 : 0; clouds.scale = P ? .5 : { low: .34, medium: .34, high: .36, ultra: .45 }[q]; clouds.steps = P ? 64 : { low: 20, medium: 28, high: 34, ultra: 48 }[q]; clouds.beam = P ? 24 : { low: 6, medium: 8, high: 10, ultra: 16 }[q]; veg.range = P ? 1900 : { low: 600, medium: 1000, high: 1500, ultra: 1900 }[q]; veg.clumps = P ? 6500 : { low: 0, medium: 3800, high: 5000, ultra: 6500 }[q]; veg.grass = P ? 60 : { low: 0, medium: 32, high: 48, ultra: 60 }[q]; }; applySettings();
   const resize = () => { const w = canvas.clientWidth || innerWidth || 1280, h = canvas.clientHeight || innerHeight || 720, d = Math.min(1.5, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d); if (camera.viewW !== w || camera.viewH !== h || post.w !== W) { camera.viewW = w; camera.viewH = h; renderer.setPixelRatio(d); renderer.setSize(w, h, false); rig.w = w; rig.h = h; cam.aspect = w / h; } post.size(W, H); };
   const pv = new THREE.Matrix4(), ipv = new THREE.Matrix4(); let last = performance.now(), cpu = 0, /** 上一帧主线程耗时 */ busy = 0; const times: number[] = [];
   /** 太阳、月亮、主光和夜晚程度 */
