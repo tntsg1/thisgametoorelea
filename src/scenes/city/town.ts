@@ -6,7 +6,7 @@ import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block,
 import { form } from './mega.ts';
 import { areaOf, bbox, centroid, hitBox, inset, inside, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Net, Recs, blank, keepBld } from './recs.ts';
-import { RoadCls, Z, cutBy, isBuilt, type Line, type SiteDef } from './site.ts';
+import { reach, RoadCls, Z, cutBy, drawn, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
 
 /** 大街区。清泉市有两千多格一直留着，坐标全排在一个数组里（写成对象要 8 MB），用到时再还原 */
@@ -34,7 +34,7 @@ const REC_MAX = 280;
 function hot(m: Map<number, Cell>, max: number, c: Cell, drop: (c: Cell) => void) { m.delete(c.i); m.set(c.i, c); if (m.size > max) { const [i, o] = m.entries().next().value!; m.delete(i); drop(o); } }
 const far = () => 1e4, no = () => 0;
 /** 街道的破损度：场地写明完好（0）的城区有人维护，路灯、电线杆齐全；其余按两百年没人管 */
-const upkeep = (s: Full, x: number, z: number) => s.ruin(x, z, s.wild(x, z)) < .05 ? .07 : .5;
+const upkeep = (s: Full, x: number, z: number) => s.worn?.(x, z) ?? (s.ruin(x, z, s.wild(x, z)) < .05 ? .07 : .5);
 export class Town {
   readonly s: Full; used = 0; /** 高架的桥跨，roads.ts 用 */ spans?: unknown;
   private list?: Cell[]; private arts: Street[] = []; private grid = new Map<number, number[]>(); private mains?: (Street & { b: Box })[]; private recs = new Map<number, Cell>(); private g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
@@ -61,7 +61,7 @@ export class Town {
   /** 与范围相交的干道（手工 + 二级切分）。含环线和高架。 */
   mainRoads(b: Box): Street[] {
     if (!this.mains) { this.cells(); const s = this.s, m = (l: Line) => (x: number, z: number) => s.lake(x, z) < 4 || l.cls !== RoadCls.New && !l.through && !!s.place(x, z, 0) || !!s.cutLine?.(l, x, z);
-      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : l.pts; return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin, from: l.from, to: l.to })); }), ...this.arts].map(s => ({ ...s, b: bbox(s.p) })); }
+      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin, from: l.from, to: l.to })); }), ...this.arts].map(s => ({ ...s, b: bbox(s.p) })); }
     return this.mains.filter(s => hitBox(s.b, b, s.hw));
   }
 
@@ -147,6 +147,7 @@ export function town(id: string): Town {
   if (last?.def.id === id && ++calls & 63) return last; let t = TOWNS.get(id); if (!t) { const d = SITES.find(q => q.id === id); if (!d) throw new Error('没有登记的场地 ' + id); TOWNS.set(id, t = new Town(d)); }
   const now = performance.now(); if (last) last.used = now; t.used = now; last = t; for (const [k, o] of TOWNS) if (now - o.used > IDLE) { TOWNS.delete(k); for (const p of o.s.places) p.free?.(); } return t;
 }
+reach.town = town;
 /** 场地对地形的改动：region 内按 Site.ground，边缘按 Site.weight 接回底图 */
 export const region = (d: SiteDef): TerrainPatch => { const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; return { id: d.id === 'qingquan' ? 'scenes:region' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 0, apply(x, z, _ch, g) {
   const s = town(d.id).s, w = s.weight(x, z); if (w <= 0) return; s.ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }

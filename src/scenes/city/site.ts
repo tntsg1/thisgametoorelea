@@ -15,7 +15,9 @@ export const enum Z { Water = 0, Crater, Blast, Core, Mega, Mega4, Urban, Indust
 export const THIN = .56;
 export const isBuilt = (z: Z) => z >= Z.Blast && z <= Z.Unfinished;
 /** 手工画的干道、铁路。hw 是半宽（米），ruin 是损毁程度 0–1（低于 .15 算有人维护：有路灯、电线杆，没有弃车），from、to 是出现和消失的章号。高架的 id 以 ring 开头时桥面离地 11.5 米，其余 18.5 米 */
-export interface Line { id: string; pts: P[]; hw: number; cls: RoadCls; closed?: boolean; from?: number; to?: number; ghost?: boolean; ruin?: number; /** 穿过手工场地时不断开（新修的路默认就不断） */ through?: boolean; /** 切分时两头不延长 */ raw?: boolean }
+export interface Line { id: string; pts: P[]; hw: number; cls: RoadCls; closed?: boolean; from?: number; to?: number; ghost?: boolean; ruin?: number; /** 穿过手工场地时不断开（新修的路默认就不断） */ through?: boolean; /** 切分时两头不延长 */ raw?: boolean; /** 画到这里为止，再往外由城际线路接着画（src/scenes/land/）。分区和街坊仍按全长算，所以改它不会改动城里的布局 */ end?: P }
+/** 实际画出来的那一段 */
+export const drawn = (l: Line): P[] => { if (!l.end) return l.pts; let k = 0, m = 1e18; l.pts.forEach((p, i) => { const d = (p[0] - l.end![0]) ** 2 + (p[1] - l.end![1]) ** 2; if (d < m) { m = d; k = i; } }); return l.pts.slice(0, Math.max(2, k + 1)); };
 /** 过几个控制点的平滑路线 */
 export const road = (id: string, pts: P[], hw: number, cls: RoadCls, o: Partial<Line> = {}): Line => ({ id, pts: curve(pts, o.closed ? 140 : 120, o.closed), hw, cls, ...o });
 
@@ -48,6 +50,7 @@ export interface Site {
   /** 环带：0 最靠市中心，6 城外。巨楼区按它分高低；小于 6 的荒地长成树林。默认 6 */ belt?(x: number, z: number): number;
   /** 楼高（米）。Urban 和三种巨楼区用，其余用地自己有合适的层数。默认 15–60 米 */ height?(x: number, z: number, belt: number, r: () => number): number;
   /** 损毁程度 0–1，约 .3 是两百年没人管的样子。有人住、常年维修的区域写 0 */ ruin?(x: number, z: number, wild: number): number;
+  /** 自动切出来的街道的损毁程度 0–1，默认 .5。低于 .15 的街有人维护：有路灯、没有弃车 */ worn?(x: number, z: number): number;
   /** 菌毯覆盖程度 0–1，只有清泉市有 */ hive?(x: number, z: number): number;
   /** 每种用地的目标面积（平方米）：[大街区, 街坊] */ sizes?: Partial<Record<Z, [number, number]>>;
   /** 自己盖某些街坊：往 c.out 里加楼（add、fit、lots 等见 city.ts），盖了返回 true；返回 false 就交给通用生成器 */ build?(c: Ctx): boolean;
@@ -94,3 +97,5 @@ export function within(list: [string, P[]][]) {
 const ext = (p: P[], d = 220): P[] => { const a = p[0], b = p[1], y = p[p.length - 1], x = p[p.length - 2], u = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, v = Math.hypot(y[0] - x[0], y[1] - x[1]) || 1; return [[a[0] + (a[0] - b[0]) / u * d, a[1] + (a[1] - b[1]) / u * d], ...p, [y[0] + (y[0] - x[0]) / v * d, y[1] + (y[1] - x[1]) / v * d]]; };
 /** 用一条干道把每一片切开：环线切成内外，其余两头略微延长再切 */
 export const cutBy = (ps: Poly[], l: Line): Poly[] => { if (l.closed) return ps.flatMap(q => splitLoop(q, l.pts, l.hw)); const e = l.raw ? l.pts : ext(l.pts, l.cls === RoadCls.New || l.cls === RoadCls.Lane ? 20 : 220); return ps.flatMap(q => split(q, e, l.hw)); };
+/** 构件在生成网格时要查附近的楼，从这里拿场地。town.ts 载入时填好；场地文件直接引用 town.ts 会成环 */
+export const reach: { town?: (id: string) => import('./town.ts').Town } = {};

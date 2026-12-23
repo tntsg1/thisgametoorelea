@@ -13,7 +13,7 @@ export interface Exhibit {
   /** 单位米；落地物体以 y=0 为地面，正面朝 +z */ build(k: Kit): THREE.Object3D | Promise<THREE.Object3D>;
   rows?: Row[]; parts?: Part[];
   /** 剖切平面 [nx, ny, nz, d]：n·p + d < 0 的一侧被切掉 */ cut?: [number, number, number, number];
-  /** 缓慢动作，t 为秒 */ tick?(t: number): void;
+  /** 缓慢动作，t 为秒 */ tick?(t: number, cut?: number): void;
   /** 悬空展示，不画地面 */ float?: boolean;
   /** 舱内主灯，最多 8 盏 */ lights?: Lamp[];
   /** 每帧调用：按镜头看到的范围决定画哪几段、要不要载入舱室细节。px 是目标处每米几个像素，look 是镜头对准的点 */ near?(f: THREE.Frustum, cut: number, px: number, look: THREE.Vector3): void;

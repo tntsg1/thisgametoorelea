@@ -1,0 +1,55 @@
+// 沿线摆什么、摆在哪里：桥跨和桥墩、洞门、电线杆、输电塔、服务区、村落。只算位置，不建模型。
+// 主线程按这里的位置去查地面高度，Worker 按同一份位置建模型，两边算出来完全一样。
+import { hash3 } from '../../shared/noise.ts';
+import { chunk, cut, links, nz, seg, type Link, type Local } from './links.ts';
+
+export const LEN = 16000, STEP = 480;
+let CH: Map<string, Local> | undefined; /** 第 c 个大段的局部坐标 */
+export const part = (l: Link, c: number): Local => { const k = l.id + c; let q = (CH ??= new Map()).get(k); if (!q) { const [a, b] = parts(l)[c]; CH.set(k, q = chunk(l, a, b)); } return q; };
+const PS = new Map<string, [number, number][]>(); export const parts = (l: Link): [number, number][] => { let p = PS.get(l.id); if (!p) PS.set(l.id, p = cut(l, LEN)); return p; };
+export interface At { x: number; z: number; y: number; tx: number; tz: number }
+/** 里程 s 处的位置和方向。可以略微超出这个大段的两端 */
+export function at(q: Local, s: number, o: At = { x: 0, z: 0, y: 0, tx: 1, tz: 0 }): At { const { l, i0, x, z } = q, i = Math.max(0, Math.min(x.length - 2, seg(l, s) - i0)), k = i0 + i, L = l.s[k + 1] - l.s[k] || 1, u = (s - l.s[k]) / L, dx = x[i + 1] - x[i], dz = z[i + 1] - z[i], D = Math.hypot(dx, dz) || 1; o.x = x[i] + dx * u; o.z = z[i] + dz * u; o.y = l.y[k] + (l.y[k + 1] - l.y[k]) * u; o.tx = dx / D; o.tz = dz / D; return o; }
+
+/** 一座桥：两端里程、跨数、最高处离地 */
+export interface Run { a: number; b: number; n: number; top: number; k: number }
+/** 一个洞口：里程、朝山里的方向、洞门上方土有多厚 */
+export interface Mouth { s: number; d: 1 | -1; dep: number; k: number }
+export interface Stop { s: number; side: 1 | -1; kind: 'service' | 'village' | 'toll'; k: number }
+interface Things { runs: Run[]; mouths: Mouth[]; stops: Stop[] } const TH = new Map<string, Things>();
+const PITCH: Record<string, number> = { rail: 32, exp: 40, road: 26 };
+export function things(l: Link): Things {
+  let r = TH.get(l.id); if (r) return r; r = { runs: [], mouths: [], stops: [] }; TH.set(l.id, r); if (l.kind === 'power') return r;
+  for (let i = 0; i < l.n;) { const T = l.t[i]; let j = i; while (j + 1 < l.n && l.t[j + 1] === T) j++; if (T) { const a = i > 0 ? i - 1 : i, b = j + 1 < l.n ? j + 1 : j; if (T === 1) { let top = 0; for (let k = i; k <= j; k++) top = Math.max(top, -l.dg[k]); const A = i > 0 && l.t[a] === 2 ? l.s[i] : l.s[a], L = l.s[b] - A, P = PITCH[l.kind] * (top > 90 ? 2.6 : top > 45 ? 2 : 1); r.runs.push({ a: A, b: l.s[b], n: Math.max(1, Math.round(L / P)), top, k: r.runs.length }); }
+    else { if (i > 0) { const e = l.t[a] === 1 ? i : a; r.mouths.push({ s: l.s[e], d: 1, dep: Math.max(0, l.dg[e]), k: r.mouths.length }); } if (j + 1 < l.n) r.mouths.push({ s: l.s[b], d: -1, dep: Math.max(0, l.dg[b]), k: r.mouths.length }); } } i = j + 1; }
+  // 服务区、村落：隔几十公里找一处两边都平的地方（推测）
+  const gap = l.kind === 'exp' ? 41000 : l.kind === 'road' ? 23000 : 0; if (gap) for (let s0 = gap * .55, k = 0; s0 < l.len - 3000; s0 += gap, k++) for (let e = 0; e < 60; e++) { const s = s0 + (e & 1 ? -1 : 1) * (e >> 1) * 260; if (s < 3000 || s > l.len - 3000) continue; const i = seg(l, s - 170), j = seg(l, s + 170) + 1; let ok = true; for (let q = i; q <= j; q++) if (l.t[q] || Math.abs(l.dg[q]) > 3.5) ok = false; if (!ok) continue; r.stops.push({ s, side: hash3(k, l.seed, 5) < .5 ? 1 : -1, kind: l.kind === 'exp' ? 'service' : 'village', k }); break; }
+  return r;
+}
+/** 洞门的尺寸：半宽、孔洞 [中心, 半宽]、净高、往里做多深、里面要空出来的半宽 */
+export const gate = (l: Link): { W: number; bores: [number, number][]; hi: number; deep: number; free: number } => l.kind === 'exp' ? { W: l.hw + 3.4, bores: [[-6.9, 5.7], [6.9, 5.7]], hi: 6.6, deep: 9.5, free: 13.2 } : l.kind === 'rail' ? { W: 8.6, bores: [[0, 3.5]], hi: 6.9, deep: 9.5, free: 4.1 } : { W: l.hw + 4.6, bores: [[0, 5.3]], hi: 6.6, deep: 9.5, free: 5.9 };
+/** 这一跨的样子：0 完好 1 一头塌下来 2 没了 */
+export const spanState = (l: Link, r: Run, i: number): 0 | 1 | 2 => { if (l.ruin < .3) return 0; const h = hash3(i + r.k * 131, l.seed, 11) - .18 * (nz(i / 5, r.k * 7 + l.seed, 12) - .5); return h < l.ruin * .16 ? 2 : h < l.ruin * .34 ? 1 : 0; };
+/** 村落里的一栋房：里程、离中线、转角、半宽半深、层数、还剩多少（1 完整）、院墙 */
+export interface Hut { s: number; u: number; turn: number; w: number; d: number; fl: number; keep: number; gable: boolean; seed: number }
+const HU = new Map<string, Hut[]>();
+/** 村落的房子各自落在原来的地面上，不推平场地。沿一条巷子疏密不匀地摆 */
+export function huts(l: Link, t: Stop): Hut[] { const id = l.id + t.k; let o = HU.get(id); if (o) return o; HU.set(id, o = []); if (t.kind !== 'village') return o; const h = (a: number, b: number) => hash3(a, b + t.k * 31, l.seed + 77); for (let i = 0; i < 46 && o.length < 21; i++) { const s = t.s - 104 + h(i, 1) * 208, u = t.side * (l.hw + 12 + h(i, 2) ** 1.25 * 74), w = 3.6 + h(i, 3) * 3.6, d = 2.8 + h(i, 4) * 1.7; if (o.some(e => Math.abs(e.s - s) < e.w + w + 4 && Math.abs(e.u - u) < e.d + d + 5)) continue; const q = h(i, 5); o.push({ s, u, turn: (h(i, 6) < .8 ? 0 : 1.5708) + (h(i, 7) - .5) * .5, w, d, fl: h(i, 8) < .16 ? 2 : 1, keep: q < .36 ? 1 : q < .72 ? .35 + (q - .36) * 1.4 : .12 + (q - .72) * .8, gable: h(i, 9) < .84, seed: i * 13 + t.k * 97 + l.seed }); } return o; }
+/** 服务区的平台：路边一侧多出来的半宽（米），0 表示没有 */
+export const DEPTH = { service: 78, village: 86, toll: 20 } as const, HALF = { service: 105, village: 120, toll: 40 } as const;
+export function apron(l: Link, s: number, u: number): number { if (l.kind === 'rail' || l.kind === 'power') return 0; for (const t of things(l).stops) { if (t.kind === 'village') continue; const e = Math.abs(s - t.s) - HALF[t.kind]; if (e < 60 && u * t.side > 0) return DEPTH[t.kind] * (e <= 0 ? 1 : 1 - e / 60); } return 0; }
+
+/** 要查地面高度的点 */
+export interface Spot { kind: 'pier' | 'pole' | 'tower' | 'hut'; s: number; u: number; x: number; z: number; y: number; tx: number; tz: number; k: number; h: number; run?: Run }
+export const POLE = 48, TOWER = 390;
+/** a–b 这一段里要查高度的点，lod 0 只有桥墩和输电塔 */
+export function spots(q: Local, a: number, b: number, lod: number): Spot[] {
+  const l = q.l, o: Spot[] = [], add = (kind: Spot['kind'], s: number, u: number, k: number, run?: Run) => { const p = at(q, s); o.push({ kind, s, u, x: p.x - p.tz * u, z: p.z + p.tx * u, y: p.y, tx: p.tx, tz: p.tz, k, h: 0, run }); };
+  if (l.kind === 'power') { for (let k = Math.ceil(a / TOWER); k * TOWER < b + TOWER; k++) if (k * TOWER <= l.len) add('tower', k * TOWER, 0, k); return o; }
+  for (const r of things(l).runs) if (r.a < b && r.b > a) for (let i = 0; i <= r.n; i++) { const s = r.a + (r.b - r.a) * i / r.n; if (s >= a - .01 && s < b - .01 || i === r.n && s === b) add('pier', s, 0, i, r); }
+  if (lod > 0) { const u = l.kind === 'rail' ? -(l.hw + 5) : l.kind === 'road' ? l.hw + 3.4 : 0; if (u) for (let k = Math.ceil(a / POLE); k * POLE < b + POLE; k++) { const s = k * POLE; if (s > l.len) break; const i = seg(l, s); if (l.t[i] === 2 || l.t[i + 1] === 2) continue; add('pole', s, u, k); } for (const t of things(l).stops) if (t.s >= a && t.s < b) for (const h of huts(l, t)) for (let c = 0; c < 5; c++) add('hut', h.s + (c ? c & 1 ? h.w : -h.w : 0), h.u + (c ? c > 2 ? h.d : -h.d : 0), c); }
+  return o;
+}
+/** 全部小段：第几条线、第几个大段、起止里程 */
+export interface Bit { l: Link; c: number; a: number; b: number; /** 有桥、洞口或输电塔，远处也要画 */ big: boolean }
+export function bits(): Bit[] { const o: Bit[] = []; for (const l of links()) { const T = things(l); parts(l).forEach(([i, j], c) => { const A = l.s[i], B = l.s[j], n = Math.max(1, Math.round((B - A) / STEP)); for (let k = 0; k < n; k++) { const a = A + (B - A) * k / n, b = A + (B - A) * (k + 1) / n; o.push({ l, c, a, b, big: l.kind === 'power' || T.runs.some(r => r.a < b && r.b > a && r.top > 7) }); } }); } return o; }

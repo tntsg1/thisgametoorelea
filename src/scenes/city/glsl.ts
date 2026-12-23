@@ -163,8 +163,8 @@ export const FRAG = /* glsl */`
  else if(K==6){ // 屋面：卷材接缝、积水痕、碎石
   float sm=max(ln(mod(vM.x,1.05),.5,.02,px),0.)*(1.-smoothstep(.1,.4,px));T4=ST(4);float g2=md(mg*.43+seed*1.7,px);col*=1.-.25*sm;float pd=smoothstep(.56,.70,fb(vO.xz*.11+seed));col*=1.-.38*pd;cRough=mix(cRough,.35,pd*.5);col=mix(col,col*vec3(1.05,.98,.9),g2*.5);if(T4.w>.5){float gg=smoothstep(.25,.45,g1+g2*.4);col=mix(col,vec3(.06,.09,.028)*(.6+.9*vn(vM*3.)),gg);}
  }
- else if(K==9){ // 彩钢板：波纹靠贴图，高处一条采光带，锈水往下流
-  float y=vM.y;float win=pul(vM.x/6.,.1,.9,length(vec2(dx.x,dy.x))/6.+.002)*smoothstep(5.2,5.25,y)*(1.-smoothstep(6.6,6.65,y));vec3 R2=sky(reflect(-V,N));col=mix(col,vec3(.05),win);cEm+=R2*win*(.06+.3*pow(1.-clamp(dot(V,N),0.,1.),4.));float dr=step(abs(mod(vM.x+seed,37.)-18.),2.6)*step(y,4.4)*step(0.,y);col=mix(col,vec3(.05,.052,.055),dr*.9);cRough=.55;cMetal=.0;
+ else if(K==9){ // 彩钢板：竖向压型槽，六米一道横向搭接缝，高处一条采光带
+  float y=vM.y,rf=1.-smoothstep(.05,.13,px),rb=fract(vM.x*3.3333);col*=1.-rf*.2*smoothstep(.6,.66,rb)*(1.-smoothstep(.94,1.,rb))+rf*.07*smoothstep(.0,.06,rb)*(1.-smoothstep(.06,.14,rb));col*=1.-.16*rf*step(fract(y/5.8),.012);float win=pul(vM.x/6.,.1,.9,length(vec2(dx.x,dy.x))/6.+.002)*smoothstep(5.2,5.25,y)*(1.-smoothstep(6.6,6.65,y));vec3 R2=sky(reflect(-V,N));col=mix(col,vec3(.05),win);cEm+=R2*win*(.06+.3*pow(1.-clamp(dot(V,N),0.,1.),4.));float dr=step(abs(mod(vM.x+seed,37.)-18.),2.6)*step(y,4.4)*step(0.,y);col=mix(col,vec3(.05,.052,.055),dr*.9);cRough=.55;cMetal=.0;
  }
  else if(K==11){vec2 c=vM*vec2(1.3,1.);float b=step(.22,vM.y)*step(vM.y,.8)*step(.2,fract(c.x))*step(fract(c.x),.85);float s=step(.5,h2(floor(vec2(c.x*5.,vM.y*7.)+seed)));vec3 ink=vT.g>.4?vec3(.08):vec3(.55,.52,.42);col=mix(col,ink,b*s*.75*(1.-smoothstep(.05,.2,px)));cEm+=(mix(vT.rgb,ink,b*s)*lit*(1.-uDay))*.4;}
  else if(K==14){ // 院内地面：铺面老化后草从缝里长起来，铺面、泥土、枯草、青草按噪声交错；green 越大草越多

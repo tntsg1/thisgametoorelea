@@ -8,6 +8,7 @@ import { MAT } from '../../shared/style.ts';
 import { noise2, rng, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import { COL, Pen, blend, seeded, type Out } from './kit.ts';
+import { WET } from './wet.data.ts';
 
 /** 中心按坐标表推算，和标注的算法相同（src/atlas/places.ts） */
 const C = (coords as unknown as Record<string, { from: string; e: number; n: number }>).dlg_crater, B = anchorAt(C.from, 630)!, O = B.site.toLL(B.x, B.z), M = site(`ll:${O.lon},${O.lat}`).toLL(C.e * 1e3, -C.n * 1e3);
@@ -16,10 +17,15 @@ export const FIELD = `ll:${M.lon.toFixed(4)},${M.lat.toFixed(4)}`;
 const HX = 54000, HZ = 25000, GRID = 4000;
 export interface Pit { x: number; z: number; r: number; d: number; s: number }
 let pits: Pit[] | undefined, hash: Map<number, number[]> | undefined; const key = (i: number, j: number) => (i + 500) * 1000 + j + 500;
-function setup() {
-  const r = rng('弹坑'); pits = []; for (let n = 0; n < 430 && pits.length < 300; n++) { const u = (n % 2 ? r() * 2 - 1 : r() + r() - 1) * HX * .98, w = HZ * Math.sqrt(Math.max(0, 1 - (u / HX) ** 2)), z = (r() + r() - 1) * w + 4200 * Math.sin(u / 14000), q = r(), R = q < .03 ? 2100 + r() * 900 : q < .14 ? 1100 + r() * 900 : q < .5 ? 520 + r() * 520 : 220 + r() * 300; pits.push({ x: u, z, r: R, d: (R > 1500 ? .15 : .22) * R * (.8 + .35 * r()), s: r() * 100 }); }
+/** 排好的全部弹坑，含压在河道上的 */
+export function every(): Pit[] {
+  const r = rng('弹坑'), pits: Pit[] = []; for (let n = 0; n < 430 && pits.length < 300; n++) { const u = (n % 2 ? r() * 2 - 1 : r() + r() - 1) * HX * .98, w = HZ * Math.sqrt(Math.max(0, 1 - (u / HX) ** 2)), z = (r() + r() - 1) * w + 4200 * Math.sin(u / 14000), q = r(), R = q < .03 ? 2100 + r() * 900 : q < .14 ? 1100 + r() * 900 : q < .5 ? 520 + r() * 520 : 220 + r() * 300; pits.push({ x: u, z, r: R, d: (R > 1500 ? .15 : .22) * R * (.8 + .35 * r()), s: r() * 100 }); }
   // 标注所在的地方是最密的一片：几个大坑互相叠压
-  for (const [x, z, R, k] of [[760, -520, 1080, .2], [-690, 330, 560, .24], [180, 720, 330, .25], [-240, -900, 240, .26], [-1500, -700, 760, .21], [1500, 900, 420, .24]]) pits.push({ x, z, r: R, d: R * k, s: r() * 100 });
+  for (const [x, z, R, k] of [[760, -520, 1080, .2], [-690, 330, 560, .24], [180, 720, 330, .25], [-240, -900, 240, .26], [-1500, -700, 760, .21], [1500, 900, 420, .24]]) pits.push({ x, z, r: R, d: R * k, s: r() * 100 }); return pits;
+}
+function setup() {
+  // 压到河的坑不要：河水早把它冲平了（推测）
+  pits = every().filter(p => { for (let i = 0; i < WET.length; i += 2) if (Math.abs(WET[i] - p.x) < 1 && Math.abs(WET[i + 1] - p.z) < 1) return false; return true; });
   // 先大后小：小坑打在大坑上面
   pits.sort((a, b) => b.r - a.r); hash = new Map(); pits.forEach((p, n) => { const e = p.r * 2.7; for (let i = Math.floor((p.x - e) / GRID); i <= Math.floor((p.x + e) / GRID); i++) for (let j = Math.floor((p.z - e) / GRID); j <= Math.floor((p.z + e) / GRID); j++) { const k = key(i, j); (hash!.get(k) ?? hash!.set(k, []).get(k)!).push(n); } });
 }
@@ -33,9 +39,9 @@ export function shape(x: number, z: number): typeof S {
 }
 /** 焦土：坑底熔成黑褐色的硬壳，坑壁发灰，往外是一道道抛射出去的浅色碎土 */
 export const scorch: GroundOverlay = { id: 'rift:scorch', siteKey: FIELD, bounds: [-HX - 6000, -HZ - 9000, HX + 6000, HZ + 9000], order: 29, draw(c, v) {
-  if (v.pxPerM < .0015) return; c.save(); for (const [n, p] of list().entries()) { const R = p.r * 3; if (p.x + R < v.minX || p.x - R > v.maxX || p.z + R < v.minZ || p.z - R > v.maxZ || p.r * v.pxPerM < 1.5) continue; const r = rng('抛射' + n), blob = (k: number, col: string, al: number, w: number) => { c.globalAlpha = al; c.fillStyle = col; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.28318, q = p.r * k * (1 + w * noise2(Math.cos(a) * 2.6 + p.s, Math.sin(a) * 2.6 + k, 12) + w * .5 * noise2(Math.cos(a) * 8 + p.s, Math.sin(a) * 8, 13)); if (i) c.lineTo(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q); else c.moveTo(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q); } c.closePath(); c.fill(); };
+  if (v.pxPerM < .0015) return; c.save(); for (const [n, p] of list().entries()) { const R = p.r * 3; if (p.x + R < v.minX || p.x - R > v.maxX || p.z + R < v.minZ || p.z - R > v.maxZ || p.r * v.pxPerM < 1.5) continue; const r = rng('抛射' + n), N = p.r * v.pxPerM > 60 ? 240 : 40, blob = (k: number, col: string, al: number, w: number) => { c.globalAlpha = al; c.fillStyle = col; c.beginPath(); for (let i = 0; i <= N; i++) { const a = i / N * 6.28318, C = Math.cos(a), D = Math.sin(a), q = p.r * k * (1 + w * noise2(C * 2.6 + p.s, D * 2.6 + k, 12) + w * .5 * noise2(C * 8 + p.s, D * 8 + k * 3, 13) + (N > 40 ? w * .3 * noise2(C * 23 + p.s, D * 23 + k * 7, 14) + w * .2 * noise2(C * 61, D * 61 + p.s + k * 9, 15) : 0)); if (i) c.lineTo(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q); else c.moveTo(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q); } c.closePath(); c.fill(); };
     if (p.r * v.pxPerM > 5) for (let i = 0; i < 26; i++) { const a = r() * 6.283, w = .025 + r() * .07, L = p.r * (1.5 + r() * r() * 1.6), b = p.r * .95; c.globalAlpha = .07 + r() * .1; c.fillStyle = r() < .6 ? MAT.concrete : MAT.graphite; c.beginPath(); c.moveTo(p.x + Math.cos(a - w) * b, p.z + Math.sin(a - w) * b); c.lineTo(p.x + Math.cos(a - w * .3) * L, p.z + Math.sin(a - w * .3) * L); c.lineTo(p.x + Math.cos(a + w * .3) * L, p.z + Math.sin(a + w * .3) * L); c.lineTo(p.x + Math.cos(a + w) * b, p.z + Math.sin(a + w) * b); c.closePath(); c.fill(); }
-    blob(1.75, MAT.graphite, .10, .3); blob(1.35, MAT.graphite, .13, .22); blob(1.06, MAT.soil, .34, .1); blob(.92, MAT.graphite, .22, .1); blob(.66, MAT.graphite, .16, .16); for (let i = 0; i < 7; i++) blob(.54 - i * .055, i & 1 ? MAT.asphalt : MAT.graphite, .15, .16 + i * .05);
+    blob(1.75, MAT.graphite, .10, .3); blob(1.35, MAT.graphite, .13, .22); blob(1.06, MAT.soil, .34, .1); blob(.92, MAT.graphite, .22, .1); blob(.66, MAT.graphite, .16, .16); for (let i = 0; i < 14; i++) blob(.60 - i * .031, i & 1 ? MAT.asphalt : MAT.graphite, .08, .16 + i * .025);
   } c.restore(); } };
 export const craterPatch: TerrainPatch = {
   id: 'rift:craters', siteKey: FIELD, order: 4, bounds: [-HX - 6000, -HZ - 9000, HX + 6000, HZ + 9000],
