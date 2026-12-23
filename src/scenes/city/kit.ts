@@ -15,7 +15,7 @@ export interface Item { x: number; z: number; r: number; min: number; max?: numb
 export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[]; /** 排完一大片以后调一次：把 blds 里的楼压成紧凑记录、清空 blds，次序不变。上万栋楼都写成对象攒到最后会一下占掉十几兆 */ pack(): void; /** 已经压好的 */ packed: Recs; /** 有人住的街区：楼脚铺院地、门口有小路、街边有人行道。值是院地的几种颜色，在贴图里按楼现画，不占内存 */ yard?: RGB[] }
 /** 建好以后的场地。楼只留紧凑记录，blds 每次现解 */
 export interface Built extends Readonly<Omit<Era, 'pack' | 'packed'>> { recs: Recs; /** 只还原碰得到范围的街，逐块、逐张贴图取用时用它；streets 会把整个场地的街全部还原一遍 */ near(v: Box, m?: number): Street[] }
-export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Built; blds(ch: number): Bld[] }
+export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Built; blds(ch: number): Bld[]; /** 外轮廓，和把排好的内容全部丢掉（城市很久没用到时调） */ poly?: P[]; free?(): void }
 
 export const DIRT: RGB = blend(MC.sand, MC.asphalt, .3, .69), YARD: RGB = blend(MC.graphite, MC.sand, .5, 1.11), CONC: RGB = blend(MC.concrete, MC.alloy, 0, 1.01), GRASS: RGB = blend(MC.olive, MC.straw, .15, .98), PLOT: RGB = blend(MC.asphalt, MC.soil, .5, .95);
 export function place(id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void): Place {
@@ -24,7 +24,7 @@ export function place(id: string, poly: P[], changesAt: number[], make: (ch: num
     const packed = new Recs([], 64), q: Era = { blds: [], streets: [], areas: [], items: [], packed, pack() { for (const b of q.blds) packed.push(b); q.blds.length = 0; /* 调用处可能把 blds 解构出去接着 push，只能原地清空 */ } }; make(n ? changesAt[n - 1] : 0, q); q.pack(); const recs = packed.copy(), net = new Net([], q.streets); packed.free(); q.streets = []; // 构件的闭包会拖住整个 q
     const e: Built = { recs, get blds() { return recs.all(); }, get streets() { return [...net.streets()]; }, near: (v, m = 0) => [...net.streets(v, m)], areas: q.areas, items: q.items, yard: q.yard }; memo.set(n, { e, at: 0, drop() { memo.delete(n); recs.free(); net.free(); } }); return e;
   }, era = (ch: number): Built => { const n = changesAt.filter(c => ch >= c).length, had = memo.get(n); if (n !== cur) { const old = memo.get(cur); if (old) retire(old); if (had) revive(had); cur = n; } return had?.e ?? make1(n); };
-  return { id, b, changesAt, era, blds: ch => era(ch).blds };
+  return { id, b, poly, changesAt, era, blds: ch => era(ch).blds, free() { for (const k of [...memo.values()]) { revive(k); k.drop(); } cur = -1; } };
 }
 export type Kind = 'dense' | 'panel' | 'shack' | 'ind' | 'town' | 'house' | 'villa' | 'core' | 'plant' | 'open';
 export interface Opt { t: number; hw: number; seed: number; cls?: RoadCls; lit?: number; h?: (x: number, z: number, r: () => number) => number; dens?: number; walk?: number; keepOut?: (x: number, z: number) => boolean; rot?: boolean; /** 墙面旧的程度的下限；不写就是新刷的 */ wear?: number }

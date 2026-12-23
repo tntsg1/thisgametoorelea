@@ -140,7 +140,7 @@ const TOWNS = new Map<string, Town>(), IDLE = 45e3; let last: Town | undefined, 
 /** 取一座城市，第一次用到才算规划。别的城市超过 45 秒没用到就丢掉 */
 export function town(id: string): Town {
   if (last?.def.id === id && ++calls & 63) return last; let t = TOWNS.get(id); if (!t) { const d = SITES.find(q => q.id === id); if (!d) throw new Error('没有登记的场地 ' + id); TOWNS.set(id, t = new Town(d)); }
-  const now = performance.now(); if (last) last.used = now; t.used = now; last = t; for (const [k, o] of TOWNS) if (now - o.used > IDLE) TOWNS.delete(k); return t;
+  const now = performance.now(); if (last) last.used = now; t.used = now; last = t; for (const [k, o] of TOWNS) if (now - o.used > IDLE) { TOWNS.delete(k); for (const p of o.s.places) p.free?.(); } return t;
 }
 /** 场地对地形的改动：region 内按 Site.ground，边缘按 Site.weight 接回底图 */
 export const region = (d: SiteDef): TerrainPatch => { const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; return { id: d.id === 'qingquan' ? 'scenes:region' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 0, apply(x, z, _ch, g) {
