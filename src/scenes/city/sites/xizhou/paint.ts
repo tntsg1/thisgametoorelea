@@ -19,7 +19,7 @@ let rings: Path2D[] | undefined;
 const css = (c: readonly number[], a: number) => `rgba(${c.map(v => Math.round(v * 255)).join()},${a})`;
 export function blackLand(g: Pic, v: View) {
   if (v.chapter < T.dam1 || v.maxX < -9700 || v.minX > -1500 || v.maxZ < -9200 || v.minZ > 3400) return;
-  rings ??= [.9, .1, -1, -3].map(d => { const path = new Path2D(); for (const p of contour(-9800, -9400, -1400, 3600, 60, (x, z) => (drained(x, z) ? base(x, z) - LV.flood - d + 1.3 * noise2(x / 260, z / 260, 301) + .7 * noise2(x / 95, z / 95, 302) : 5))) { p.forEach((q, i) => i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1])); path.closePath(); } return path; });
+  rings ??= [.9, .1, -1, -3].map(d => { const path = new Path2D(); for (const p of contour(-9800, -9400, -1400, 3600, 60, (x, z) => (drained(x, z) ? base(x, z) - LV.flood - d + 1.3 * noise2(x / 260, z / 260, 301) + .7 * noise2(x / 95, z / 95, 302) : 5))) { if (Math.abs(p.reduce((s, q, i) => { const o = p[(i + 1) % p.length]; return s + q[0] * o[1] - o[0] * q[1]; }, 0)) < 5e4) continue; /* 城里零星的小洼地早就冲刷干净、踩平了，不画 */ const mid = (i: number): P => { const a = p[i % p.length], b = p[(i + 1) % p.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }, o = mid(0); path.moveTo(o[0], o[1]); for (let i = 1; i <= p.length; i++) { const q = p[i % p.length], m = mid(i); path.quadraticCurveTo(q[0], q[1], m[0], m[1]); } path.closePath(); } return path; });
   const old = v.chapter >= 900, c = [mx(MC.soil, MC.graphite, .35, .74), mx(MC.soil, MC.graphite, .4, .66), mx(MC.soil, MC.graphite, .5, .6), mx(MC.soil, MC.graphite, .55, .56)]; rings.forEach((p, i) => { g.fillStyle = css(old ? mx(c[i], MC.olive, .3) : c[i], [.4, .5, .5, .45][i]); g.fill(p, 'evenodd'); }); fields(g, v, rings[2]);
 }
 

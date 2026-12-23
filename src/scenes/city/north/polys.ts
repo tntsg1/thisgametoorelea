@@ -1,5 +1,6 @@
 // 北郊手工场地的范围、林草和挖土。只有数据，不引用 plan.ts（plan.ts 和 terrain.ts 都要用它）。
 import { noise2, smooth } from '../../../shared/noise.ts';
+import { PA, PODAO } from '../home/cut_n.ts';
 import { bbox, inside, sdPoly, type Box, type P } from '../poly.ts';
 
 export interface NorthSite { id: string; p: P[]; b: Box; /** 林草多少 0–1，引擎按它长树 */ veg(x: number, z: number): number; /** 相对原地面的挖填，米 */ dig?(x: number, z: number): number }
@@ -57,7 +58,10 @@ const huayuan = site('huayuan', rect(HUAYUAN_O, 1.7, -152, 332, -132, 148), (x, 
 export const MALL_O: P = [2955, 2001], MALL_A = .038;
 const mall = site('xinshijie', [[3028.6, 1966.3], [3024.8, 2044.5], [2882, 2039.1], [2883.8, 1958.1]], () => .04);
 
-export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall];
+/** 曙光城南的隧道坡道：工地和铁路两边不长树，外圈还是林子 */
+const podao = site('podao', rect(PODAO, PA, -150, 270, -34, 46), (x, z) => { const s = PODAO[1] - z, t = x - PODAO[0]; return .8 * smooth(0, 12, Math.max(-128 - s, t - 34 - 5 * noise2(z / 23, 3, 90), Math.min(s - 120, Math.abs(t + 8) - 13), -t - 27)); });
+
+export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);

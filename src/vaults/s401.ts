@@ -38,15 +38,15 @@ export const off = (x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x) 
 const inBox = (b: readonly number[], x: number, z: number) => x > b[0] && z > b[1] && x < b[2] && z < b[3];
 const full = (level: number, h: number, amb: [number, number, number]) => ({ level, x0: -72, z0: -22, w: 149, d: 44, h, n: 1150, amb });
 export const S401: Spec = {
-  id: '401', anchor: 'v401', title: '401 号避难所', sub: '第三生态保护园地下', entry: [8, -5], levels: LEVELS, step: [2.2, 1.2, 6.4, 13, 1e4], up: { 1: -1e4 }, see: { 1: [], 5: [] },
-  regions: [{ level: 1, x0: -47, z0: -13, w: 78, d: 26, h: 4, amb: [.02, .022, .02] }, { level: 1, x0: 29.6, z0: -10.4, w: 47, d: 20.8, h: 5.4, amb: [.028, .03, .032] }, { level: 1, x0: -96, z0: -12, w: 49, d: 16, h: 4.4, amb: [.018, .02, .02] }, { level: 1, x0: 3, z0: -13, w: 12, d: 11, y: 3.4, h: 5.6, amb: [.03, .032, .03] },
+  id: '401', anchor: 'v401', title: '401 号避难所', sub: '第三生态保护园地下', entry: [8, -5], levels: LEVELS, step: [2.2, 1.2, 6.4, 13, 1e4], long: true, up: { 1: -1e4 }, see: { 1: [], 5: [] },
+  regions: [{ level: 1, x0: -47, z0: -13, w: 78, d: 26, h: 4, amb: [.02, .022, .02] }, { level: 1, x0: 29.6, z0: -10.4, w: 47, d: 20.8, h: 5.4, amb: [.028, .03, .032] }, { level: 1, x0: -96, z0: -12, w: 49, d: 16, h: 4.4, amb: [.034, .036, .035] }, { level: 1, x0: 3, z0: -13, w: 12, d: 11, y: 3.4, h: 5.6, amb: [.03, .032, .03] },
     full(2, 12.6, [.03, .031, .032]), full(3, 12.6, [.03, .031, .032]), full(4, 9, [.028, .03, .034]), { level: 4, x0: -57.6, z0: -6.6, w: 26.2, d: 13.2, y: -1.75, h: 2, amb: [.03, .04, .046] }, full(5, 10, [.026, .03, .028])],
   open: [], hidden: ['ceil', 'ceilS'], tall: ['sa', 'sb', 'sc', 'sd', 'se', 'sa*', 'sb*', 'sc*', 'sd*', 'se*'], apron: ['apron'], core: ['core', 'riser'],
   within(k, x, y, z) {
     if (inBox(CORE, x, z) || k > 1 && inBox(RISER, x, z)) return true; if (k > 1) return off(x, z) < RO;
     return x > -46 && x < 30 && Math.abs(z) < 12 || x >= 30 && x < 64.6 && Math.abs(z) < 9.4 || x > -95 && x <= -46 && z > -11 && z < 2.4 || x > 3.4 && x < 14 && z > -12 && z < -2.4 && y < 9;
   },
-  view(k) { const l = LEVELS[k - 1]; switch (k) { case 0: return { x: 0, y: -40, z: 0, d: 168, tilt: 58, heading: 0 }; case 1: return { x: -7, y: l.y, z: 0, d: 114, tilt: 52, heading: 0 }; case 2: case 3: return { x: 2, y: l.y + 3, z: 0, d: 112, tilt: 46, heading: 0 }; default: return { x: 2, y: l.y, z: 0, d: 112, tilt: 42, heading: 0 }; } },
+  view(k) { const l = LEVELS[k - 1]; switch (k) { case 0: return { x: 0, y: -40, z: 0, d: 168, tilt: 58, heading: 0 }; case 1: return { x: 6, y: l.y, z: 0, d: 118, tilt: 52, heading: 0 }; case 2: case 3: return { x: 2, y: l.y + 3, z: 0, d: 122, tilt: 46, heading: 0 }; default: return { x: 2, y: l.y, z: 0, d: 122, tilt: 42, heading: 0 }; } },
   hole(k) { const l = k ? LEVELS[k - 1] : undefined, b = l ? l.y - 2.1 : LEVELS[4].y - 2.1; return k === 1 ? [-106, -23, 90, 22, b] : [-86, -36, 91, 34, b]; }, reach: 96, dig: { h: 108, south: 60, east: 96, extra: 100, deep: 82, bed: LEVELS[4].y - 2.1 }, bench: [[-400, -5, -80, 5, 57.2]],
   solids: [{ lv: 1, y0: -8.5, y1: -4, b: [-46, -12, 30, 12] }, { lv: 1, y0: -8.5, y1: -3, b: [30, -9.4, 76, 9.4] }, { lv: 1, y0: -8.5, y1: -4.4, b: [-95, -2.4, -46, 2.4] }, ...[2, 3, 4, 5].flatMap(k => { const l = LEVELS[k - 1], y0 = l.y - .5, y1 = l.y + l.h + 1; return [{ lv: k, y0, y1, b: [-S, -RO, S, RO] as [number, number, number, number] }, { lv: k, y0, y1, c: [-S, 0, RO] as [number, number, number] }, { lv: k, y0, y1, c: [S, 0, RO] as [number, number, number] }]; })],
   label: { 1: [-20, 2.2] }, rooms: ROOMS, about: ABOUT, note: '层数、用途、入口和种子库按第 292–300 章；跑道形平面、回廊、深度、娱乐区的内容和共鸣场设备的样子是推测。',

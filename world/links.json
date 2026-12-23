@@ -16,12 +16,12 @@
  {"id": "exp_s", "kind": "exp", "name": "战前高速公路南段", "ruin": 0.6, "src": [], "note": "推测", "head": ["qingquan:LINES.southeast"], "pts": [["ll", 110.25, 31.9], ["ll", 110.85, 31.75]]},
  {"id": "exp_h", "kind": "exp", "name": "战前高速公路北段", "ruin": 0.7, "src": [438, 330], "note": "西洲市—布格拉。桥已断。走向是推测", "pts": [["ll", 109.62, 34.22], ["ll", 109.45, 34.9], ["ll", 109.3, 35.7], ["ll", 109.42, 36.6], ["ll", 109.7, 37.2], ["ll", 109.72, 37.8]], "tail": ["bugela:LINES.southOutB"]},
  {"id": "road_g", "kind": "road", "name": "布格拉—大裂谷公路", "ruin": 0.2, "src": [447, 549], "note": "接到裂谷门前长路（rift/road.data.ts）的南端。走向是推测", "pts": [["ll", 110.3, 38.3], ["daliegu:", -500, 46000], ["daliegu:", -3900, 19000], ["daliegu:", -3640, 14250]], "head": ["bugela:LINES.midB"]},
- {"id": "power_n", "kind": "power", "name": "黎明城—曙光城输电线", "from": 417, "src": [417], "note": "推测", "pts": [["xizhou:", 3900, 8900], ["ll", 109.62, 33.6], ["ll", 109.63, 33.2], ["qingquan:", 1500, -30000]]},
+ {"id": "power_n", "kind": "power", "name": "黎明城—曙光城输电线", "from": 417, "src": [417], "note": "推测。落在曙光城北郊的变电站（scenes/land/yard.ts）", "pts": [["xizhou:", 3900, 8900], ["ll", 109.62, 33.6], ["ll", 109.63, 33.2], ["qingquan:", 1500, -30000], ["qingquan:", 3761, -14750]]},
  {"id": "exp_nw", "kind": "exp", "name": "战前高速公路西北段", "ruin": 0.65, "src": [], "note": "推测", "head": ["qingquan:LINES.northwest"], "pts": [["ll", 108.55, 33.05], ["ll", 107.35, 33.5]]},
  {"id": "exp_w2", "kind": "exp", "name": "西高速出城段", "ruin": 0.6, "src": [], "note": "推测", "head": ["qingquan:LINES.west"], "pts": [["ll", 108.7, 32.72]]},
  {"id": "exp_sw", "kind": "exp", "name": "战前高速公路西南段", "ruin": 0.65, "src": [], "note": "推测", "head": ["qingquan:LINES.southwest"], "pts": [["ll", 108.8, 31.95]]},
  {"id": "exp_c", "kind": "exp", "name": "战前高速公路正南段", "ruin": 0.65, "src": [], "note": "推测", "head": ["qingquan:LINES.south"], "pts": [["ll", 109.75, 31.75]]},
  {"id": "exp_hn", "kind": "exp", "name": "战前高速公路布格拉以北", "ruin": 0.65, "src": [], "note": "推测。接布格拉北面的道路接口", "head": ["bugela:LINES.northB"], "pts": [["ll", 109.6, 38.85], ["ll", 109.75, 39.25]]},
  {"id": "exp_hw", "kind": "exp", "name": "战前高速公路布格拉以西", "ruin": 0.7, "src": [], "note": "推测。接布格拉西面的道路接口，尽头埋进沙地", "head": ["bugela:LINES.-skywayA"], "pts": [["ll", 109.0, 38.3], ["ll", 108.35, 38.15]]},
- {"id": "exp_he", "kind": "exp", "name": "战前高速公路布格拉以东", "ruin": 0.6, "src": [], "note": "推测。接布格拉东面的道路接口", "head": ["bugela:LINES.skywayB"], "pts": [["ll", 110.0, 38.42], ["ll", 110.55, 38.5]]}
+ {"id": "exp_he", "kind": "exp", "name": "战前高速公路布格拉以东", "ruin": 0.6, "src": [], "note": "推测。接布格拉东面的道路接口，到黄河峡谷前为止", "head": ["bugela:LINES.skywayB"], "pts": [["ll", 110.0, 38.42], ["ll", 110.22, 38.45]]}
 ]

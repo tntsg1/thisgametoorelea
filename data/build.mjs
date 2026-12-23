@@ -11,9 +11,10 @@ const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--gi
 const src = [join(ROOT, 'private/data.json'), join(dirname(common), 'private/data.json')].find(existsSync);
 if (!src) { console.error('没有找到 private/data.json，公开资料保持不变'); process.exit(1); }
 const d = J(src), meta = J(join(HERE, 'meta.json')), rw = J(join(HERE, 'rewrite.json')), anchors = J(join(ROOT, 'reference/anchors.json')).anchors;
-// 后来核对原文时补的地点，直接写在公开的 extra*.json 里（几个会话同时补时各写各的文件）；in 是提到它的章号，coord 是它的位置，写法同 coords.json
+// 后来核对原文时补的地点，直接写在公开的 extra*.json 里（几个会话同时补时各写各的文件）；in 是提到它的章号，coord 是它的位置，写法同 coords.json；带 add 的是给已有地点补条目或改位置
 const fixed = {};
-for (const f of readdirSync(HERE).filter(f => /^extra.*\.json$/.test(f)).sort()) for (const { in: at, coord, ...p } of J(join(HERE, f))) { if (coord) fixed[p.id] = coord; d.places.push({ states: [], layout: {}, geo: 'parent', lat: null, lon: null, ...p, facts: p.facts.map(f => ({ note: '', ...f })) }); for (const c of at) d.coverage[c]?.m.push(p.id); }
+const extra = readdirSync(HERE).filter(f => /^extra.*\.json$/.test(f)).sort().flatMap(f => J(join(HERE, f)));
+for (const { in: at, coord, add, ...p } of [...extra.filter(q => !q.add), ...extra.filter(q => q.add)]) { if (add) { d.places.find(q => q.id === add).facts.push(...(p.facts ?? []).map(f => ({ note: '', ...f }))); if (coord) fixed[add] = coord; continue; } if (coord) fixed[p.id] = coord; d.places.push({ states: [], layout: {}, geo: 'parent', lat: null, lon: null, ...p, facts: p.facts.map(f => ({ note: '', ...f })) }); for (const c of at) d.coverage[c]?.m.push(p.id); }
 const ids = new Map(d.places.map(p => [p.id, p])); if (ids.size !== d.places.length) throw new Error('地点 ID 重复');
 
 // ── 拼音首字母：按拼音排序，和各字母的第一个字比较 ──

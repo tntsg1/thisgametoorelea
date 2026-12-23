@@ -20,7 +20,7 @@ export interface Spec {
   /** 镜头在不在第 k 层的室内 */ within(k: number, x: number, y: number, z: number): boolean;
   view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number];
   /** 全貌坑底留着没挖的岩台：[x0, z0, x1, z1, 高出坑底多少米]，伸出去的翼和隧道坐在上面 */ bench?: Bench[]; /** 坑底中央这个半径内不起岩台 */ clear?: number;
-  /** 开挖面的尺寸，默认够深一百三十米 */ dig?: Dig; /** 比 404 号大几倍：加载、测光和关闭剖面的距离按它放宽 */ big?: number; /** 走进某一层时还要画出哪几层 */ see?: Record<number, number[]>; /** 单独看某一层时，下面哪几层也一起画（通高的大厅、楼板开口） */ under?: Record<number, number[]>;
+  /** 开挖面的尺寸，默认够深一百三十米 */ dig?: Dig; /** 平面很长：全貌的剖切面垂直于视线方向，不跟着镜头的左右位置转 */ long?: boolean; /** 比 404 号大几倍：加载、测光和关闭剖面的距离按它放宽 */ big?: number; /** 走进某一层时还要画出哪几层 */ see?: Record<number, number[]>; /** 单独看某一层时，下面哪几层也一起画（通高的大厅、楼板开口） */ under?: Record<number, number[]>;
   /** 坑壁朝镜头放宽的上限，默认 165 米 */ reach?: number; solids: Solid[]; /** 全貌里楼层标签放在哪里 [x, z]，不给就放在剖切边上；不在中心的楼层要给 */ label?: Record<number, [number, number]>; rooms: Record<number, Room[]>; about: Record<number, string>; note: string;
 }
 
