@@ -1,0 +1,46 @@
+// 主线程一侧：把 Worker 算好的网格装成展台要的物体。磨损在着色器里做：棱边掉漆露出底材，凹处和朝上的面积灰。
+import * as THREE from 'three';
+import type { Exhibit, Finish, Kit, MatOpt, Part, Row } from '../types.ts';
+import { lin } from '../../shared/style.ts';
+import type { B, Built, V3 } from './geo.ts';
+
+export interface Skin extends MatOpt { /** 掉漆后露出的底材颜色 */ bare?: string; /** 棱边露底的强度，0 为不露 */ chip?: number; /** 积灰，0–1 */ dust?: number; dustColor?: string; /** 第二色（涂装条纹、色块） */ alt?: string; /** 纤维或拉丝：[方向 x, y, z, 粗细（米）]，木纹、皮毛、拉丝金属用 */ fiber?: [number, number, number, number]; /** 斑点尺寸（米），默认按模型大小 */ size?: number; /** 剖开时不切这种材质，用于内部的整件设备 */ whole?: boolean; /** 透明度 */ opacity?: number }
+/** 喷涂或刻印的字 */
+export interface Mark { text: string; at: V3; /** 朝向 */ n: V3; up?: V3; /** 字高（米） */ h: number; color: string; font?: string; /** 磨掉的比例 */ worn?: number; draw?: (g: CanvasRenderingContext2D, w: number, h: number) => void; /** 宽高比，自己画图案时用 */ ratio?: number; glow?: number }
+export interface Model {
+  mats: Record<string, [Finish, Skin?]>; make(b: B): void | Promise<void>; rows?: Row[]; parts?: Part[]; cut?: Exhibit['cut']; float?: boolean; view?: Exhibit['view']; marks?: Mark[];
+  /** 缓慢动作；n(部件名) 取可动部件 */ tick?(t: number, n: (name: string) => THREE.Object3D | undefined): void;
+}
+const WEAR = /* glsl */`varying vec4 vAux;varying vec3 vON;uniform vec4 uWr;uniform vec3 uBare,uDust,uAlt;uniform vec4 uFib;float wrM=0.;`;
+const smoothF = new Set<Finish>(['steel', 'alloy', 'paint', 'ceramic', 'gold', 'silver', 'copper', 'plastic']);
+export function dress(k: Kit, [f, o = {}]: [Finish, Skin?], R: number): THREE.MeshPhysicalMaterial {
+  const metal = f === 'steel' || f === 'alloy' || f === 'gold' || f === 'silver' || f === 'copper', m = k.mat(f, { ...o, grain: o.grain ?? (smoothF.has(f) ? R * .004 : undefined), bump: o.bump ?? (smoothF.has(f) ? .05 : undefined), vertex: true }), base = m.onBeforeCompile, u = { uWr: { value: new THREE.Vector4(o.chip ?? (f === 'paint' || f === 'ceramic' ? .55 : metal ? .35 : 0), o.dust ?? .25, 1 / (o.size ?? Math.min(.35, R * .16)), metal ? 1 : 0) }, uBare: { value: new THREE.Vector3(...lin(o.bare ?? (metal ? '#d2d6d8' : f === 'plastic' || f === 'rubber' ? '#6f7274' : '#8f9497'))) }, uDust: { value: new THREE.Vector3(...lin(o.dustColor ?? '#7d7566')) }, uAlt: { value: new THREE.Vector3(...lin(o.alt ?? o.color ?? '#888888')) }, uFib: { value: new THREE.Vector4(...(o.fiber ?? [0, 0, 1, 0])) } };
+  if (o.whole) m.clippingPlanes = null; if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; }
+  m.onBeforeCompile = (s, r) => {
+    base.call(m, s, r); Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec4 aux;varying vec4 vAux;varying vec3 vON;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAux=aux;vON=normal;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', WEAR + '\nvoid main() {')
+      .replace('#include <color_fragment>', '#ifdef USE_COLOR_ALPHA\n diffuseColor.rgb=mix(diffuseColor.rgb,uAlt,vAux.w)*vColor.rgb*2.;\n#else\n diffuseColor.rgb=mix(diffuseColor.rgb,uAlt,vAux.w)*vColor*2.;\n#endif')
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+ if(uFib.w>0.){vec3 f=vObj-uFib.xyz*dot(vObj,uFib.xyz)*.965;f+=(n3(vObj/uFib.w*.02)-.5)*uFib.w*3.;float g=n3(f/uFib.w)*.6+n3(f/uFib.w*3.1)*.4,l=n3(f/uFib.w*.24+9.);diffuseColor.rgb*=.62+g*.5+l*.26;roughnessFactor=clamp(roughnessFactor+(g-.5)*.22,.04,1.);}
+ {vec3 q=vObj*uWr.z;float a=n3(q*2.3+11.)*.34+n3(q*9.7)*.33+n3(q*31.)*.2+n3(q*83.)*.13,b=n3(q*.9+5.)*.6+n3(q*3.7+1.)*.4;
+ float e=vAux.x*uWr.x*(.62+b*.76),k=e-(1.-a)*.92+.16,chip=smoothstep(.0,.035,k)*step(.001,vAux.x*uWr.x),rim=smoothstep(-.09,.0,k)*(1.-chip)*step(.001,vAux.x*uWr.x);
+ float sc=smoothstep(.80,.86,n3(vec3(dot(q,vec3(.8,.1,.6)),dot(q,vec3(-.6,.2,.8))*46.,q.y*40.)))*smoothstep(.55,.75,n3(q*1.3+20.))*min(uWr.x*1.4,1.);
+ diffuseColor.rgb*=1.-rim*.42*(1.-uWr.w);diffuseColor.rgb=mix(diffuseColor.rgb,uBare*(.75+a*.5),max(chip,sc*.5)*(1.-uWr.w*.35));metalnessFactor=mix(metalnessFactor,1.,chip);roughnessFactor=mix(roughnessFactor,.30+a*.22,chip);
+ float up=smoothstep(.15,.95,normalize(vON).y),du=clamp(uWr.y*(up*.85*(.35+b*.9)+vAux.y*1.5*(.55+a*.8)+smoothstep(.55,.8,b)*.22),0.,.92);diffuseColor.rgb=mix(diffuseColor.rgb,uDust*(.6+a*.5)*(1.-vAux.y*.45),du*.72);roughnessFactor=mix(roughnessFactor,.93,du);metalnessFactor*=1.-du*.85;wrM=max(chip,du);}`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n material.clearcoat*=1.-wrM;\n#endif');
+  };
+  m.customProgramCacheKey = () => 'studio-wear'; return m;
+}
+const stencil = (q: Mark) => { const H = 160, c = document.createElement('canvas'), g = c.getContext('2d')!, font = q.font ?? `600 ${H * .8}px Bahnschrift,"Noto Sans SC","Microsoft YaHei",sans-serif`; g.font = font; const w = q.ratio ? H * q.ratio : g.measureText(q.text).width + H * .2; c.height = H; c.width = Math.max(8, Math.ceil(w)); g.font = font; g.textBaseline = 'middle'; g.fillStyle = g.strokeStyle = '#fff'; if (q.draw) q.draw(g, c.width, H); else g.fillText(q.text, H * .1, H * .54); if (q.worn) { g.globalCompositeOperation = 'destination-out'; let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < c.width * q.worn * 1.6; i++) { g.globalAlpha = r() * .8; g.beginPath(); g.arc(r() * c.width, r() * H, r() * r() * 5, 0, 7); g.fill(); } } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { t, a: c.width / H }; };
+/** 装配 */
+export function mount(k: Kit, m: Model, r: Built, radius: number) {
+  const G = new THREE.Group(), nodes = new Map<string, THREE.Object3D>([['', G]]), mats = new Map<string, THREE.MeshPhysicalMaterial>(); for (const [n, p] of Object.entries(r.pivots)) { const o = new THREE.Group(); o.position.set(...p); G.add(o); nodes.set(n, o); }
+  for (const c of r.chunks) { let t = mats.get(c.mat); if (!t) { const s = m.mats[c.mat]; if (!s) throw new Error('模型没有定义材质 ' + c.mat); mats.set(c.mat, t = dress(k, s, radius)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c.col, 4, true)); g.setAttribute('aux', new THREE.BufferAttribute(c.aux, 4, true)); g.setIndex(new THREE.BufferAttribute(c.idx, 1)); nodes.get(c.node)!.add(new THREE.Mesh(g, t)); }
+  for (const q of m.marks ?? []) { const { t, a } = stencil(q), w = k.mat('paint', { color: q.color, bump: 0, rough: .6 }); w.map = t; w.transparent = true; w.depthWrite = false; w.clearcoat = 0; if (q.glow) { w.emissive.set(q.color); w.emissiveMap = t; w.emissiveIntensity = q.glow; } w.customProgramCacheKey = () => 'studio-mark'; const o = new THREE.Mesh(new THREE.PlaneGeometry(q.h * a, q.h), w); const n = new THREE.Vector3(...q.n).normalize(), up = new THREE.Vector3(...(q.up ?? [0, 1, 0])), x = new THREE.Vector3().crossVectors(up, n).normalize(); o.matrixAutoUpdate = false; o.matrix.makeBasis(x, new THREE.Vector3().crossVectors(n, x), n).setPosition(...q.at); G.add(o); }
+  return { G, node: (n: string) => nodes.get(n) };
+}
+/** 模型说明 → 展台条目。几何在 Worker 里算 */
+export function exhibit(id: string, m: Model): Exhibit {
+  let node: ((n: string) => THREE.Object3D | undefined) | undefined;
+  return { rows: m.rows, parts: m.parts, cut: m.cut, float: m.float, view: m.view, tick: m.tick && (t => { if (node) m.tick!(t, node); }), async build(k) { const r = await k.jobs.run<Built>('gallery:make', { id }, { priority: 90 }); let R = 0; for (const c of r.chunks) for (let i = 0; i < c.pos.length; i += 30) R = Math.max(R, Math.abs(c.pos[i]), Math.abs(c.pos[i + 1]), Math.abs(c.pos[i + 2])); const q = mount(k, m, r, R); node = q.node; return q.G; } };
+}

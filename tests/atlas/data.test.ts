@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
 import { DB, GALLERY, META, PLACES, byId, entries, existsAt, ownerOf, primary, provinceOf } from '../../src/atlas/data.ts';
-import { COORDS, LAYOUT, spot, spotLL, unplaced } from '../../src/atlas/places.ts';
+import { COORDS, LAYOUT, distances, spot, spotLL, unplaced } from '../../src/atlas/places.ts';
 import { llToDir, REG } from '../../src/shared/geo.ts';
 
 const files = readdirSync('data').filter(f => /\.(json|psv)$/.test(f)).map(f => ['data/' + f, readFileSync('data/' + f, 'utf8')] as const);
@@ -61,6 +61,11 @@ test('行省、势力和大字标注引用有效', () => {
 test('出现章节按章号索引', () => { // 抽几处已和正文核对过的首次出现
   const first = (id: string) => { const k = PLACES.findIndex(p => p.id === id); return DB.coverage.findIndex(l => l.includes(k)); };
   assert.equal(first('jushi'), 4); assert.equal(first('tiandu'), 10); assert.equal(first('mihuan'), 487); assert.equal(first('luotuo'), 433); assert.equal(DB.coverage[0].length, 0);
+});
+test('距离核对：七处放不下的距离都会在地点卡片里注明，另一端是坐标的也算', () => {
+  const no = LAYOUT.checks.filter(c => !c.ok); assert.equal(no.length, 7);
+  for (const c of no) { const d = distances(c.a as string, 630).filter(x => !x.ok); assert.ok(d.length, String(c.a)); for (const x of d) { assert.ok(byId.get(x.to), x.to); assert.match(x.chapters, /^[\d、–-]+$/); assert.ok(Number.isFinite(x.km)); } }
+  assert.equal(distances('yawente', 1000)[0]?.to, 'xuanwohai'); assert.ok(distances('shuguang', 630).some(x => x.to === 'lieying' && !x.ok));
 });
 test('地点位置与定稿的布局表一致', () => { // 骆驼城、油条港在两张表里互相矛盾，已报给集成方
   const off = LAYOUT.places.filter(p => { const s = spot(p.id, 630); if (!s) return false; const a = s.site.dir(s.x, s.z), b = llToDir(p.lon, p.lat); return Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 6371 > 12; }).map(p => p.id);

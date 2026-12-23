@@ -15,7 +15,7 @@ const mod: WorldModule & { shelter?: Shelter; show: typeof show } = {
     world = w; s = mod.shelter = new Shelter(w); panel = new Panel(s, m => show(m)); panel.attach(w);
     w.on('open', o => { if (o.panel === 'vault') show(o.arg === 'all' || !o.arg ? 'all' : o.arg === 'off' ? 'off' : Math.max(1, Math.min(7, +o.arg || 1))); });
   },
-  setChapter() { s.locate(); },
+  setChapter() { s?.locate(); },
   update(w, dt) {
     if (!s) return; // 引擎的帧循环先于模块初始化开始
     const t0 = performance.now(), near = Math.hypot(s.eye.x, s.eye.y, s.eye.z), a = near < 2500 ? aim() : { off: 1e9, dist: 1e9 };
