@@ -6,6 +6,7 @@ import { lightSet } from '../../src/scenes/city/lights.ts';
 import { Mesh } from '../../src/scenes/city/mesh.ts';
 import { RoadCls } from '../../src/scenes/city/plan.ts';
 import { places } from '../../src/scenes/city/places.ts';
+import { SITES } from '../../src/scenes/city/sites/index.ts';
 
 test('只有住着人的聚落亮灯：建成以前和战前全黑，废弃的公路镇不亮', () => {
   assert.deepEqual(lampsAt(-2), []); const at = (ch: number) => lampsAt(ch).map(q => q.id);
@@ -25,10 +26,20 @@ test('路灯约 36 米一盏、左右交替；土路和荒废的路没有', () =
 test('前哨基地和曙光城的主路有路灯', () => {
   for (const [id, x, z, R, least] of [['park', 0, 300, 330, 6], ['shuguang', 60, -9800, 500, 20]] as [string, number, number, number, number][]) { const q = lampsAt(630).find(q => q.id === id)!; let n = 0; for (let i = 0; i < q.data.length; i += 5) if (q.data[i + 3] < 0 && Math.abs(q.x + q.data[i] - x) < 60 && Math.abs(q.z + q.data[i + 2] - z) < R) n++; assert.ok(n >= least, id + ' ' + n); }
 });
+test('布朗农庄的岗台、电线杆和门廊上的灯，远处也看得到', () => {
+  const q = lampsAt(630).find(q => q.id === 'brown')!; let n = 0; for (let i = 3; i < q.data.length; i += 5) if (q.data[i] < 0) n++; assert.equal(n, 10);
+});
 test('画出来的灯头折算成照亮周围的灯；被楼挡住的方向记下距离', () => {
   const m = new Mesh(0, 0); m.frame(0, 0, 0); m.mat('plain', 'concrete', [.5, .5, .5]); m.box(0, 0, 0, 1, 1, 1); m.mat('lamp', 'concrete', [1, 1, 1], { lit: 1 }); m.box(0, 6, 0, .3, 6.2, .2, { bottom: true }); m.box(40, 6, 0, .3, 6.2, .2, { bottom: true }); m.mat('plain', 'concrete', [.5, .5, .5]);
   m.mat('glow', 'concrete', [1, .1, .1], { lit: 1, green: 1 }); m.box(0, 20, 0, .3, 20.5, .3); m.done(); assert.equal(m.lamps.length, 14, '两盏灯，航空障碍灯不算'); assert.ok(Math.abs(m.lamps[7] - 40) < .01 && Math.abs(m.lamps[1] - 6.1) < .01);
   const b = { x: 12, z: 0, ux: 1, uz: 0, a: 4, b: 10, h: 12, keep: 1, lit: 0 } as Bld, q = lightSet(m.lamps, [b], () => 0, 0, 0, 0, [], () => true, () => 0)!, at = (i: number, k: number) => (q.o[i * 8 + (k >> 2)] >>> (k & 3) * 8 & 255) / 4;
   assert.equal(at(0, 0), 8); assert.ok(at(0, 16) > 60); assert.equal(at(1, 16), 24); assert.ok(at(1, 0) > 60); // 往东 8 米是墙，往西没有；另一盏相反
   assert.equal(lightSet(m.lamps, [{ ...b, h: 3 }], () => 0, 0, 0, 0, [], () => true, () => 0)!.o[0] & 255, 252, '比灯矮的楼不挡光');
+});
+test('西洲和布格拉也有夜灯：黎明城、工业区、钢铁厂区的路灯都算到，灯都落在城市范围内；战前全黑', () => {
+  for (const [city, ids] of [['xizhou', ['xz:dawn', 'xz:industry', 'xz:101camp']], ['bugela', ['steel', 'works', 'south']]] as [string, string[]][]) {
+    const [x0, z0, x1, z1] = SITES.find(d => d.id === city)!.bounds, L = lampsAt(630, city); assert.deepEqual(lampsAt(-2, city), []); for (const id of ids) { const q = L.find(q => q.id === id)!; let k = 0; for (let i = 3; i < q.data.length; i += 5) if (q.data[i] < 0) k++; assert.ok(k > 30, id); }
+    let n = 0, road = 0; for (const q of L) { n += q.data.length / 5; if (q.id.includes(':road:')) road += q.data.length / 5; for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite)); assert.ok(q.x + x > x0 && q.x + x < x1 && q.z + z > z0 && q.z + z < z1, q.id); assert.ok(Math.abs(y) < 400, `${q.id} 高差 ${y}`); } }
+    assert.ok(road > 300, city + ' 干道路灯 ' + road); assert.ok(n > 5000 && n < 40000, city + ' 灯的总数 ' + n);
+  }
 });

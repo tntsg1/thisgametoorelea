@@ -1,10 +1,18 @@
-// 实例方块：远处的矮楼，以及 14 公里以外的全部楼（高楼叠成两三段，保住收分的轮廓）。一栋楼一个实例，80 字节，十个三角形；同样的楼做成网格要几百到上千字节。
+// 方块楼：远处的矮楼，以及 14 公里以外的全部楼（高楼叠成两三段，保住收分的轮廓）。一段 48 字节，十个三角形；同样的楼做成网格要几百到上千字节。怎么画见 boxmesh.ts。
 // 位置、朝向、高度、颜色取自同一份建筑记录，和近处的网格重合。按高度从高到低排好，离得越远只画前面那一段。
 import { clamp } from '../../shared/noise.ts';
 import { M, type Bld } from './city.ts';
 import { LY, SI } from './styles.ts';
 
-export interface Boxes { /** 实例矩阵 */ mat: Float32Array; /** 墙：层、样式、种子、墙脚遮蔽 */ a: Uint8Array; /** 墙色、磨损 */ b: Uint8Array; /** 绿化、熏黑、灯光、菌毯 */ c: Uint8Array; /** 屋顶色、屋顶层（加 128 表示长了草） */ d: Uint8Array; /** [高度, 到此为止的实例数] */ cut: [number, number][] }
+/** 一行放多少个方块；每个方块占三个纹素 */
+export const ROW = 512;
+export interface Boxes { /** 个数 */ n: number; /** 贴图数据，宽 ROW × 3，每个纹素四个 32 位数。依次是：两条水平轴的 x、z；底面中心和高度；a、b、c、d 四组字节 */ tex: Uint32Array; /** [高度, 到此为止的个数] */ cut: [number, number][] }
+/** 还原成矩阵和四组字节。a 墙的层、样式、种子、墙脚遮蔽；b 墙色、磨损；c 绿化、熏黑、灯光、菌毯；d 屋顶色、屋顶层（加 128 表示长了草） */
+export function expand(q: Boxes): { mat: Float32Array; a: Uint8Array; b: Uint8Array; c: Uint8Array; d: Uint8Array } {
+  const f = new Float32Array(q.tex.buffer, q.tex.byteOffset, q.tex.length), u = new Uint8Array(q.tex.buffer, q.tex.byteOffset, q.tex.byteLength), mat = new Float32Array(q.n * 16), [a, b, c, d] = [0, 1, 2, 3].map(() => new Uint8Array(q.n * 4));
+  for (let i = 0; i < q.n; i++) { const o = i * 12, m = i * 16; mat[m] = f[o]; mat[m + 2] = f[o + 1]; mat[m + 8] = f[o + 2]; mat[m + 10] = f[o + 3]; mat[m + 12] = f[o + 4]; mat[m + 13] = f[o + 5]; mat[m + 14] = f[o + 6]; mat[m + 5] = f[o + 7]; mat[m + 15] = 1; [a, b, c, d].forEach((t, k) => t.set(u.subarray((o + 8 + k) * 4, (o + 9 + k) * 4), i * 4)); }
+  return { mat, a, b, c, d };
+}
 /** 这些楼远处用方块就够；更高的要看得出收分和楼顶，断楼和瓦砾要看得出形状 */
 export const boxy = (q: Bld) => q.h * q.keep <= 130 && q.h <= 150 && !q.fallen && q.m !== M.Custom && q.m !== M.Rubble;
 const u8 = (v: number) => Math.round(clamp(v) * 255), SINK = 2.5;
@@ -24,9 +32,9 @@ export class BoxSet {
     }
   }
   done(): Boxes | undefined {
-    const n = this.n, H = this.h; if (!n) return; const at = new Uint32Array(n).map((_, i) => i).sort((p, q) => H[q] - H[p] || p - q), mat = new Float32Array(n * 16), a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), c = new Uint8Array(n * 4), d = new Uint8Array(n * 4), cut: [number, number][] = []; let next = 1e9;
-    for (let i = 0; i < n; i++) { const o = at[i], j = o * 16, h = H[o]; if (h < next) { cut.push([h, i]); next = h * .9; } for (let k = 0; k < 16; k++) mat[i * 16 + k] = this.mat[j + k]; for (let k = 0; k < 4; k++) { a[i * 4 + k] = this.u[j + k]; b[i * 4 + k] = this.u[j + 4 + k]; c[i * 4 + k] = this.u[j + 8 + k]; d[i * 4 + k] = this.u[j + 12 + k]; } }
-    cut.push([0, n]); return { mat, a, b, c, d, cut };
+    const n = this.n, H = this.h; if (!n) return; const at = new Uint32Array(n).map((_, i) => i).sort((p, q) => H[q] - H[p] || p - q), tex = new Uint32Array(Math.ceil(n / ROW) * ROW * 12), f = new Float32Array(tex.buffer), u = new Uint8Array(tex.buffer), M = this.mat, cut: [number, number][] = []; let next = 1e9;
+    for (let i = 0; i < n; i++) { const o = at[i], j = o * 16, h = H[o]; if (h < next) { cut.push([h, i]); next = h * .9; } const e = i * 12; f[e] = M[j]; f[e + 1] = M[j + 2]; f[e + 2] = M[j + 8]; f[e + 3] = M[j + 10]; f[e + 4] = M[j + 12]; f[e + 5] = M[j + 13]; f[e + 6] = M[j + 14]; f[e + 7] = M[j + 5]; for (let k = 0; k < 16; k++) u[(e + 8) * 4 + k] = this.u[j + k]; }
+    cut.push([0, n]); return { n, tex, cut };
   }
 }
 /** 单位方块：没有底面。u 是沿墙的 0–1 */

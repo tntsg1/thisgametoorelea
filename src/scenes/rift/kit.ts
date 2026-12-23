@@ -12,9 +12,9 @@ export const COL = Object.fromEntries(Object.entries(MAT).map(([k, v]) => [k, he
 
 /** 岩壁一类自己带着色器的网格：坐标相对区块中心，nor 的第四个分量是天光遮蔽 */
 export interface Rock { pos: Float32Array; nor: Int8Array; idx: Uint32Array }
-/** 一个区块的产物。lamps 每盏四个数：坐标和强度；强度为负表示只在夜里亮。pools 是灯照亮的地面：坐标、半径、强度 */
-export interface Out { m: Mesh; rock: Rock[]; lamps: number[]; pools: number[]; lod: number; /** 岩面往里缩的米数，生成投影网格时用 */ inset: number }
-export const out = (cx: number, cz: number, cy: number, lod: number): Out => ({ m: new Mesh(cx, cz, cy), rock: [], lamps: [], pools: [], lod, inset: 0 });
+/** 一个区块的产物。lamps 每盏四个数：坐标和强度；强度为负表示只在夜里亮。pools 是灯照亮的地面：坐标、半径、强度，只有挖开的能源储备用；lights 是交给引擎照亮周围的灯：坐标、光强、红绿蓝；walls 是会挡光的楼：中心、朝向、半长半宽、脚和顶的高度 */
+export interface Out { m: Mesh; rock: Rock[]; lamps: number[]; pools: number[]; lights: number[]; walls: number[]; lod: number; /** 岩面往里缩的米数，生成投影网格时用 */ inset: number }
+export const out = (cx: number, cz: number, cy: number, lod: number): Out => ({ m: new Mesh(cx, cz, cy), rock: [], lamps: [], pools: [], lights: [], walls: [], lod, inset: 0 });
 export type Rnd = () => number;
 export const seeded = (...k: (string | number)[]): Rnd => rng(k.join('|'));
 export const pick = <T>(r: Rnd, a: readonly T[]): T => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
@@ -25,12 +25,12 @@ export class Pen {
   constructor(readonly o: Out) { this.m = o.m; this.lod = o.lod; }
   at(x: number, y: number, z: number, ux = 1, uz = 0): this { this.x = x; this.y = y; this.z = z; this.ux = ux; this.uz = uz; this.m.frame(x, y, z, ux, uz); return this; }
   world(s: number, y: number, t: number): C3 { return [this.x + this.ux * s - this.uz * t, this.y + y, this.z + this.uz * s + this.ux * t]; }
-  /** 灯：i 是强度；day 为真时白天也亮。灯龄不同，明暗差几倍；每五盏坏一盏 */
-  lamp(s: number, y: number, t: number, i: number, day = false, pool = 0, drop = 0) { const w = this.world(s, y, t), q = Math.sin(w[0] * 12.9898 + w[1] * 7.31 + w[2] * 78.233) * 43758.5453, k = q - Math.floor(q); if (k < .18) return; const e = i * (.04 + .24 * k * k * k); this.o.lamps.push(w[0], w[1], w[2], day ? e : -e); if (pool > 0) this.o.pools.push(w[0], w[1] - drop + .12, w[2], pool, day ? 1 : -1); }
+  /** 灯：i 是强度；day 为真时白天也亮；pool 是照亮地面的半径，0 表示只是个亮点。灯龄不同，明暗差几倍；差不多每四盏坏一盏，坏了返回 false */
+  lamp(s: number, y: number, t: number, i: number, day = false, pool = 0, drop = 0): boolean { const w = this.world(s, y, t), q = Math.sin(w[0] * 12.9898 + w[1] * 7.31 + w[2] * 78.233) * 43758.5453, k = q - Math.floor(q); if (k < .27) return false; const e = i * (.04 + .24 * k * k * k); this.o.lamps.push(w[0], w[1], w[2], day ? e : -e); if (pool > 0) { this.o.pools.push(w[0], w[1] - drop + .12, w[2], pool, day ? 1 : -1); this.o.lights.push(w[0], w[1], w[2], Math.min(60, pool * pool * .17) * (.2 + 1.05 * k * k), 1, .7, .4); } return true; }
   mat(sty: StyName, layer: Layer, tint: C3 | number[], o: Parameters<Mesh['mat']>[3] = {}): this { this.m.mat(sty, layer, tint, o); return this; }
   /** 楼：四面墙按整数开间对齐，back 为真时不画背面（贴着山）；floor 画底面 */
   block(s0: number, s1: number, t0: number, t1: number, y0: number, y1: number, o: { back?: boolean; floor?: boolean; ao?: number; v0?: number } = {}) {
-    const q = { v0: o.v0 ?? 0, ao0: o.ao }, m = this.m; m.wall(s0, t0, s1, t0, y0, y1, q); m.wall(s1, t0, s1, t1, y0, y1, q); if (o.back !== false) m.wall(s1, t1, s0, t1, y0, y1, q); m.wall(s0, t1, s0, t0, y0, y1, q); if (o.floor) m.flat(s0, t0, s1, t1, y0, .5, true);
+    const q = { v0: o.v0 ?? 0, ao0: o.ao }, m = this.m; if (y1 - y0 > 2.5 && Math.min(s1 - s0, t1 - t0) > 2) { const c = this.world((s0 + s1) / 2, 0, (t0 + t1) / 2); this.o.walls.push(c[0], c[2], this.ux, this.uz, (s1 - s0) / 2, (t1 - t0) / 2, this.y + y0, this.y + y1); } m.wall(s0, t0, s1, t0, y0, y1, q); m.wall(s1, t0, s1, t1, y0, y1, q); if (o.back !== false) m.wall(s1, t1, s0, t1, y0, y1, q); m.wall(s0, t1, s0, t0, y0, y1, q); if (o.floor) m.flat(s0, t0, s1, t1, y0, .5, true);
   }
   /** 屋面 */
   top(s0: number, s1: number, t0: number, t1: number, y: number, ao = 1) { this.m.flat(s0, t0, s1, t1, y, ao); }

@@ -30,6 +30,6 @@ for (const d of SITES) {
 }
 test('手工场地按章变化，城外的格子没有楼', () => {
   const T = town('demo'), w = T.s.places[0]; assert.ok(w.era(1).items.length === 0 && w.era(300).items.length > 0); assert.equal(T.cellsIn({ x0: 9e3, z0: 9e3, x1: 9.1e3, z1: 9.1e3 }).length, 0);
-  const r = chunk({ site: 'demo', lv: 0, i: -1, j: -1, ch: 630 }); assert.ok((r.box?.mat.length ?? 0) / 16 > 100, '远处没有楼');
+  const r = chunk({ site: 'demo', lv: 0, i: -1, j: -1, ch: 630 }); assert.ok((r.box?.n ?? 0) > 100, '远处没有楼');
 });
 void patches;

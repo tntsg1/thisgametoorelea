@@ -13,9 +13,9 @@ export const make = async (id: string, tol?: number): Promise<Built> => {
 /** 一块舱室的细节，走近才加载 */
 export const fine = async (id: string, i: number): Promise<Built> => { const m = MODELS[id], f = m.inner!.fine!, b = new B(id + ':' + i); b.tol = f.tol; b.eye = eye(m); await f.make(b, i); return pack(m, b.out()); };
 /** 展台用的成品：合并材质、算舱内受光、分段 */
-export const ready = async (id: string): Promise<Built> => { const m = MODELS[id], raw = await make(id), g = m.cut && m.glow !== false ? bake(raw.chunks, raw.pivots, m.mats, m.cut, m.glow) : undefined, r = pack(m, raw); if (m.cut) bins(m, r, m.cut, m.inner ? 28 : 1); r.glow = g; return r; };
+export const ready = async (id: string): Promise<Built> => { const m = MODELS[id], raw = await make(id), /* 受光表只给有舱室、有灯的模型算；装甲、枪、手持件的格子和甲片一样大，算了反而在外皮上留花纹 */ g = m.cut && m.glow !== false && (m.glow || m.lights) ? bake(raw.chunks, raw.pivots, m.mats, m.cut, m.glow) : undefined, r = pack(m, raw); if (m.cut) bins(m, r, m.cut, m.inner ? 28 : 1); r.glow = g; if (g && m.glow && m.glow.near) r.glowB = bake(raw.chunks, raw.pivots, m.mats, m.cut!, m.glow.near); return r; };
 const bufs = (L: Chunk[]) => L.flatMap(c => [c.pos.buffer, c.nor.buffer, c.col.buffer, c.aux.buffer, c.idx.buffer]) as ArrayBuffer[];
 export const tasks: Tasks = {
-  'gallery:make': async ({ id }: { id: string }) => { const r = await ready(id); return [r, [...bufs(r.chunks), ...r.glow ? [r.glow.data.buffer] : []]]; },
+  'gallery:make': async ({ id }: { id: string }) => { const r = await ready(id); return [r, [...bufs(r.chunks), ...[r.glow, r.glowB].flatMap(g => g ? [g.data.buffer] : [])]]; },
   'gallery:fine': async ({ id, i }: { id: string; i: number }) => { const r = await fine(id, i); return [r, bufs(r.chunks)]; },
 };

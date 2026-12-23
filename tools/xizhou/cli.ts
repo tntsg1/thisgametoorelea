@@ -10,12 +10,15 @@ if (cmd === 'river') {
   t.pts = [...t.pts.slice(0, i), ...MAIN.map(ll), ...t.pts.slice(j)]; t.lv = t.pts.map((_, k) => k >= i && k < i + n ? grade(MAIN_LV, k - i, n) : null);
   const b: R = { id: 'tianshui_trib', width: 4, inBook: true, pts: TRIB.map(ll), lv: TRIB.map((_, k) => grade(TRIB_LV, k, TRIB.length)), even: true }; writeFileSync(file, JSON.stringify([...all.filter(r => r.id !== b.id), b])); console.log('天水', t.pts.length, '点，支流', b.pts.length, '点');
 }
-import { decodeHeights, Terrain, waterTop, type GroundX } from '../../src/shared/terrain.ts';
-import { buildRivers, Rivers, type RiverSrc } from '../../src/shared/water.ts';
-import { patches } from '../../src/scenes/city/sites/xizhou/terrain.ts';
+import { decodeHeights, prominence, Terrain, waterTop, type GroundX } from '../../src/shared/terrain.ts';
+import { buildRivers, decodeStreams, Rivers, type RiverSrc } from '../../src/shared/water.ts';
+import { patches as chapters } from '../../src/scenes/city/sites/xizhou/terrain.ts';
+import { region } from '../../src/scenes/city/town.ts';
+import { xizhou } from '../../src/scenes/city/sites/xizhou/index.ts';
+const patches = [region(xizhou), ...chapters];
 import { png } from '../png.ts';
 /** 和引擎里一样的地面：真实高程、河道、西洲的地形改造 */
-async function world() { const read = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return decodeHeights(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); }, t = new Terrain(await read('height_lo'), await read('height_hi'), patches); t.rivers = new Rivers(buildRivers(JSON.parse(readFileSync('world/rivers.json', 'utf8')) as RiverSrc[], (p, q) => t.raw(p, q))); return t; }
+async function world() { const raw = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; }, read = (n: string) => decodeHeights(raw(n)), t = new Terrain(await read('height_lo'), await read('height_hi'), patches); /* 河的水位按大范围高程定，和引擎一样先建河再接省级高程 */ const q = buildRivers(JSON.parse(readFileSync('world/rivers.json', 'utf8')) as RiverSrc[], (a, b) => t.raw(a, b), await decodeStreams(raw('streams'))); t.pv = await read('province'); t.tp = prominence(t.pv); t.rivers = new Rivers(q); return t; }
 if (cmd === 'relief') {
   const [x0, z0, x1, z1, W] = a.slice(0, 5).map(Number), ch = Number(a[6] ?? 630), t = await world(), H = Math.round(W * (z1 - z0) / (x1 - x0)), s = (x1 - x0) / W, h = new Float32Array(W * H), w = new Uint8Array(W * H), su = new Uint8Array(W * H), g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, near = t.near(f.dir((x0 + x1) / 2, (z0 + z1) / 2), .02), t0 = performance.now();
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = f.dir(x0 + (i + .5) * s, z0 + (j + .5) * s); t.sample(d, ch, near, g, Math.max(4, s)); const k = j * W + i; h[k] = g.h; w[k] = waterTop(g) > g.h ? 1 : 0; su[k] = g.surfW > .5 ? g.surf : 0; } const us = (performance.now() - t0) / W / H * 1e3;

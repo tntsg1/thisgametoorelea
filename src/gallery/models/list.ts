@@ -1,4 +1,3 @@
-// 图鉴 id → 模型说明。主线程和 Worker 都从这里取。
 import { armor } from './armor.ts';
 import { armor2 } from './armor2.ts';
 import { armor3 } from './armor3.ts';
@@ -16,14 +15,82 @@ import { worms } from './worms.ts';
 import { stitched } from './stitched.ts';
 import { plague } from './plague.ts';
 import { plague2 } from './plague2.ts';
+import { fliers } from './fliers.ts';
+import { deep } from './deep.ts';
+import { bugs } from './bugs.ts';
+import { shells } from './shells.ts';
+import { orcs } from './greens.ts';
+import { birds } from './birds.ts';
+import { sewer } from './sewer.ts';
+import { mortar } from './mortar.ts';
+import { rifles } from './rifles.ts';
+import { arms } from './arms.ts';
+import { rays } from './rays.ts';
 import { ships } from './ships.ts';
 import { beasts } from './beasts.ts';
 import { money } from './money.ts';
 import { mutants } from './mutants.ts';
+import { orion } from './orion.ts';
 import { pioneer } from './pioneer.ts';
 import { fauna } from './fauna.ts';
+import { gemini } from './gemini.ts';
+import { hammer } from './hammer.ts';
+import { tianting } from './tianting.ts';
+import { kv1 } from './kv1.ts';
+import { police } from './police.ts';
+import { orders } from './order.ts';
+import { tyrants } from './tyrant.ts';
+import { vm } from './vm.ts';
 import type { Model } from './skin.ts';
 import { tanks } from './tanks.ts';
 import { trains } from './train.ts';
 import { weapons } from './weapons.ts';
-export const MODELS: Record<string, Model> = { ...weapons, ...tanks, ...aircraft, ...trains, ...ships, pioneer, ...beasts, ...mutants, ...fauna, ...money, ...armor, ...armor2, ...armor3, ...armor4, ...armor5, ...armor6, ...regalia, ...biosuit, ...drakes, ...packs, ...herd, ...lizards, ...worms, ...stitched, ...plague, ...plague2 };
+// 图鉴 id → 模型说明。主线程和 Worker 都从这里取。
+export const MODELS: Record<string, Model> = {
+  ...weapons,
+  ...tanks,
+  ...aircraft,
+  ...trains,
+  ...ships,
+  pioneer,
+  orion,
+  ...beasts,
+  ...mutants,
+  ...fauna,
+  ...money,
+  ...armor,
+  ...armor2,
+  ...armor3,
+  ...armor4,
+  ...armor5,
+  ...armor6,
+  ...regalia,
+  ...biosuit,
+  ...drakes,
+  ...packs,
+  ...herd,
+  ...lizards,
+  ...worms,
+  ...stitched,
+  ...plague,
+  ...plague2,
+  ...fliers,
+  ...deep,
+  ...bugs,
+  ...shells,
+  tianting,
+  gemini,
+  ...orcs,
+  ...birds,
+  ...sewer,
+  ...mortar,
+  ...rifles,
+  ...arms,
+  ...rays,
+  ...hammer,
+  ...vm,
+  ...kv1,
+  ...police,
+  ...orders,
+  ...tyrants,
+};

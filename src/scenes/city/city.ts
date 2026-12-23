@@ -15,7 +15,7 @@ export interface Bld {
   /** 顶部坍塌：残留高度比例的下限，1 = 完整 */ keep: number; /** 倾斜角（弧度）与方向 */ lean: number; dir: number; /** 整体倒伏 */ fallen?: boolean;
   wear: number; green: number; soot: number; lit: number; /** 菌毯覆盖 */ hive: number; y?: number; from?: number; to?: number; /** 战前废楼：供电只点亮磁轨带，窗户不亮（琥珀窗灯只属于幸存者） */ pre?: boolean; /** 附加标记，供细节阶段使用 */ tag?: string;
 }
-export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number; /** 路窄也装路灯：聚落的主路 */ lamps?: boolean }
+export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number; /** 路窄也装路灯：聚落的主路 */ lamps?: boolean; /** 车轮踩出来的便道：只画在地面贴图上，没有长草的路肩和硬边 */ flat?: boolean }
 export interface Block { /** 路缘线 */ curb: P[]; /** 建筑退线 */ lot: P[]; c: P; b: Box; z: Z; seed: number; wild: number; belt: number; use: Use }
 export const enum Use { Built = 0, Park, Plaza, Rubble, Field, Wood, Wild, Lot }
 /** 两栋巨楼之间的连廊。p、q 在两边墙面上，ya、yb 是离各自楼脚的高度；torn：一头断开滑落，斜搭在邻楼上 */
@@ -50,8 +50,12 @@ export function add(c: Ctx, f: { x: number; z: number; ux: number; uz: number; a
   if (!fallen && r() < R * (bl.wild > .7 ? .3 : .11) && slim > 1.6) lean = (.02 + r() * r() * .13) * Math.min(1, 9 / slim);
   if (c.kept) { keep = 1; lean = 0; fallen = false; } else if (r() < .025) keep = Math.min(keep, .9);
   const b: Bld = { ...f, h, m, sty, mat: 'concrete_worn', tint: jit(r, pick(r, PAL.off)), roof: 'concrete_worn', rtint: jit(r, pick(r, PAL.roof), .1), seed: Math.floor(r() * 65535), keep, lean, dir, fallen, wear: clamp(.45 + R * .4 + (r() - .5) * .3), green: clamp(bl.wild * .8 - .1 + (r() - .5) * .34, 0, .68), soot: r() < .1 * R + .03 ? .4 + r() * .6 : r() * .12, lit: c.lit ?? 0, hive: c.hive * (.55 + r() * .6), ...o };
+  // 两百年没人擦洗：没人住、没通电的楼，墙色按破损程度蒙一层灰土，每栋深浅不同
+  if (!c.kept && b.lit < .1 && b.sty !== 'curtain' && b.sty !== 'curtainG') { const g = clamp(b.wear - .35) * (.3 + (b.seed & 255) / 255 * .5); b.tint = blend(b.tint, GRIME[b.seed >> 8 & 1], g, 1 - g * .3); }
   c.out.push(b); return b;
 }
+/** 积灰：偏土的、偏黑的 */
+const GRIME: RGB[] = [blend(MC.concrete, MC.soil, .42, .8), blend(MC.concrete, MC.graphite, .4, .82)];
 export function lots(poly: P[], T: number, gap: number, r: () => number): P[][] { return subdivide({ p: poly, e: poly.map(() => 0) }, () => T, () => gap / 2, r, []).map(q => inset(q)?.p).filter((q): q is P[] => !!q && areaOf(q) > T * .22); }
 
 const FACADE: { s: StyName; m: Layer; p: RGB[]; w: number }[] = [{ s: 'mega', m: 'concrete_panel', p: PAL.mega, w: 4 }, { s: 'megaB', m: 'concrete', p: PAL.mega, w: 3.2 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 1.6 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1.2 }, { s: 'mega', m: 'concrete_panel', p: PAL.dark, w: 1 }];

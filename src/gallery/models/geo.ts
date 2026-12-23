@@ -106,7 +106,7 @@ class Buf {
 }
 /** 送回主线程的一块：node 是可动部件名，mat 是材质名 */
 export interface Chunk { node: string; /** 与这块完全相同的其他可动部件，和它一次画完 */ also?: string[]; mat: string; pos: Float32Array; nor: Int16Array; col: Uint16Array; aux: Uint8Array; idx: Uint32Array; /** 内部构造，合上时不画 */ inner?: boolean; /** 沿剖面长轴分段：第 i 段从 at[i] 开始，at 最后一项以后是会被切掉的一侧 */ bins?: { ax: 0 | 1 | 2; lo: number; h: number; at: Uint32Array } }
-export interface Built { id?: string; /** 舱内受光表 */ glow?: Glow; chunks: Chunk[]; pivots: Record<string, V3>; tris: number; /** 喷字贴到表面后的位置和朝向 */ marks?: { at: V3; n: V3 }[] }
+export interface Built { id?: string; /** 舱内受光表；glowB 是其中一块的细表，见 GlowOpt.near */ glow?: Glow; glowB?: Glow; chunks: Chunk[]; pivots: Record<string, V3>; tris: number; /** 喷字贴到表面后的位置和朝向 */ marks?: { at: V3; n: V3 }[] }
 type Plane = 'x' | 'y' | 'z';
 export type Surf = (u: number, v: number) => V3;
 
