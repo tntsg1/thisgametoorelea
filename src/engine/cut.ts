@@ -10,9 +10,9 @@ const VS = 'in float top;out vec3 vR,vP;out float vT;flat out vec3 vNn;void main
 const m = (n: string) => MATS.indexOf(n);
 /** 坑壁：表土、心土、黏土、风化岩、基岩，层界随噪声起伏；颜色用固定的剖面色，纹理用实拍材质 */
 const FS = COMMON + /* glsl */`
-in vec3 vR,vP;in float vT;flat in vec3 vNn;uniform sampler2DArray tMA,tMN;uniform sampler2D tN;uniform vec4 uAvg[${MATS.length}];uniform float uMatOn;out vec4 oC;
+in vec3 vR,vP;in float vT;flat in vec3 vNn;uniform sampler2DArray tMA,tMN;uniform sampler2D tN;uniform vec4 uAvg[${MATS.length}];uniform float uMatOn,uMatS;out vec4 oC;
 #include <lighting>
-vec3 lay(int id,vec2 q,vec3 c,out float r){vec2 u=q/uAvg[id].w;vec3 t=texture(tMA,vec3(u,id)).rgb/uAvg[id].rgb;r=texture(tMN,vec3(u,id)).w;return c*mix(vec3(1),clamp(t,.3,2.2),uMatOn*.85);}
+vec3 lay(int id,vec2 q,vec3 c,out float r){vec2 u=q/uAvg[id].w;vec3 t=texture(tMA,vec3(u,id)).rgb/uAvg[id].rgb;r=uMatS>.5?texture(tMN,vec3(u,id+${MATS.length})).y:texture(tMN,vec3(u,id)).w;return c*mix(vec3(1),clamp(t,.3,2.2),uMatOn*.85);}
 void main(){vec3 N=normalize(vNn);bool fl=dot(N,normalize(vR+uCam))>.7;float d=max(0.,vT-vP.y);vec2 q=fl?vP.xz:vec2(vP.x+vP.z,vP.y);
  vec4 n=texture(tN,vec2(q.x,q.y*.6)/64.),n2=texture(tN,q/vec2(23.,7.));float w=d+(n.x-.5)*min(d,5.)*1.1+(n2.y-.5)*min(d,2.)*.5,r=.9;vec3 c;
  if(fl)c=lay(${m('gravel')},q,vec3(.20,.17,.135),r)*(.8+.4*n.x);

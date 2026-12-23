@@ -1,7 +1,7 @@
 // 地名标注：单独一层 2D 画布，镜头移动时引擎降低渲染分辨率也不会糊字。
 // 每帧只做投影和贴图；避让每 6 帧一次，地面高度和遮挡射线每帧各查一两个。
 import type { World } from '../../contracts/world.ts';
-import { R, llToDir, type V3 } from '../shared/geo.ts';
+import { R, dirToLL, llToDir, type V3 } from '../shared/geo.ts';
 import { PLACES, existsAt, ownerOf, primary, type Place } from './data.ts';
 import { UI } from '../shared/style.ts';
 import { spot, type Spot } from './places.ts';
@@ -94,11 +94,16 @@ export class Labels {
       g.drawImage(s.c, s.x, s.y, s.w, s.h, Math.round(tx * D), Math.round(ty * D), s.w, s.h); }
     g.globalAlpha = 1;
   }
-  /** 经纬网透明度，由边界模块给出；数字标在 20° 的交点上 */
+  /** 经纬网透明度，由边界模块给出；数字只标在离屏幕中心最近的一条经线和一条纬线上 */
   grid = 0; private cam?: { p: V3; f: V3; u: V3; W: number; H: number; k: number };
   private ticks(D: number) {
     const c = this.cam; if (!c) return; const g = this.g, { p, f, u } = c, X = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]]; g.font = `${11 * D}px Bahnschrift,"Microsoft YaHei UI",sans-serif`; g.textBaseline = 'bottom'; g.fillStyle = UI.text; g.globalAlpha = this.grid * .5;
-    for (let la = -60; la <= 60; la += 20) for (let lo = -180; lo < 180; lo += 20) { const d = llToDir(lo, la), x = d[0] * R - p[0], y = d[1] * R - p[1], z = d[2] * R - p[2], l = Math.hypot(x, y, z); if (-(x * d[0] + y * d[1] + z * d[2]) / l < .42) continue; const zz = x * f[0] + y * f[1] + z * f[2]; if (zz <= 0) continue; const s = c.k / zz, sx = c.W / 2 + (x * X[0] + y * X[1] + z * X[2]) * s, sy = c.H / 2 - (x * u[0] + y * u[1] + z * u[2]) * s; if (sx < 0 || sy < 0 || sx > c.W || sy > c.H) continue; g.fillText(`${Math.abs(la)}°${la < 0 ? 'S' : la ? 'N' : ''} ${Math.abs(lo)}°${lo < 0 ? 'W' : 'E'}`, (sx + 4) * D, (sy - 2) * D); }
+    // 只在离屏幕中心最近的一条经线上标纬度、一条纬线上标经度；和地名重叠的不写。地球在屏幕上很小时淡出，免得挤成一团
+    const L = Math.hypot(...p), rad = c.k * R / Math.sqrt(Math.max(1, L * L - R * R)), fade = Math.max(0, Math.min(1, (rad - 130) / 90)); if (!fade) return; g.globalAlpha *= fade;
+    const at = (lo: number, la: number, t: string) => { const d = llToDir(lo, la), x = d[0] * R - p[0], y = d[1] * R - p[1], z = d[2] * R - p[2], l = Math.hypot(x, y, z); if (-(x * d[0] + y * d[1] + z * d[2]) / l < .3) return; const zz = x * f[0] + y * f[1] + z * f[2]; if (zz <= 0) return; const s = c.k / zz, sx = c.W / 2 + (x * X[0] + y * X[1] + z * X[2]) * s + 4, sy = c.H / 2 - (x * u[0] + y * u[1] + z * u[2]) * s - 2; if (sx < 0 || sy < 0 || sx > c.W || sy > c.H) return;
+      const w = t.length * 7; for (const i of this.items) { if (i.a < .1 || !i.sp) continue; const tw = i.sp.tw, th = i.sp.th, G = this.gap(i), q = i.slot, tx = q === 0 ? i.x + G : q === 1 ? i.x - G - tw : i.x - tw / 2, ty = q < 2 ? i.y - th / 2 : q === 2 ? i.y - th - G : i.y + G; if (sx < Math.max(tx + tw, i.x + 6) + 4 && sx + w > Math.min(tx, i.x - 6) - 4 && sy - 13 < ty + th + 2 && sy > ty - 2) return; } g.fillText(t, sx * D, sy * D); };
+    const m = scaleTo(p, f, L), ll = dirToLL(m), step = rad > 1500 ? 10 : 20, lo0 = Math.round(ll.lon / step) * step, la0 = Math.max(-60, Math.min(60, Math.round(ll.lat / step) * step));
+    for (let la = -80; la <= 80; la += step) at(lo0, la, `${Math.abs(la)}°${la < 0 ? 'S' : la ? 'N' : ''}`); for (let o = -90; o <= 90; o += step) if (o) { const lo = ((lo0 + o + 540) % 360) - 180; at(lo, la0, `${Math.abs(lo)}°${lo < 0 ? 'W' : 'E'}`); }
     g.globalAlpha = 1;
   }
   hit(x: number, y: number): string | undefined {
@@ -111,3 +116,5 @@ export class Labels {
 }
 const plated = (k: string) => k === 'city' || k === 'town', RING = new Path2D('M-11 0a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z'), TICKS = new Path2D(Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a); return `M${(c * 13).toFixed(2)} ${(s * 13).toFixed(2)}L${(c * 16.5).toFixed(2)} ${(s * 16.5).toFixed(2)}`; }).join(''));
 const label = (s: string) => { const t = s.replace(/[（(].*$/, '').replace(/\s*[／/].*$/, '').trim(); return t.length > 14 ? t.slice(0, 13) + '…' : t; };
+/** 视线和地球的交点方向；看不到地球时取镜头正下方 */
+function scaleTo(p: V3, f: V3, L: number): V3 { const b = p[0] * f[0] + p[1] * f[1] + p[2] * f[2], q = b * b - L * L + R * R, t = q > 0 ? -b - Math.sqrt(q) : 0, v: V3 = [p[0] + f[0] * t, p[1] + f[1] * t, p[2] + f[2] * t], l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; }

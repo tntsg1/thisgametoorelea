@@ -1,6 +1,6 @@
 // 直接管理的纹理数组和全屏通道。Three.js 不方便逐层更新带分级的数组，所以这里自己建，再用 ExternalTexture 交给材质。
 import * as THREE from 'three';
-export interface ArrSpec { internal: number; format: number; type: number; w: number; h?: number; layers: number; levels?: number; filter: 'nearest' | 'linear' | 'trilinear'; repeat?: boolean; aniso?: number; bytes: number }
+export interface ArrSpec { internal: number; format: number; type: number; w: number; h?: number; layers: number; levels?: number; filter: 'nearest' | 'linear' | 'trilinear'; repeat?: boolean; aniso?: number; bytes: number; /** 压缩格式：每个 4×4 块的字节数，此时 format、type 不用 */ block?: number }
 export class TexArray {
   readonly tex: THREE.ExternalTexture; readonly bytes: number; private t: WebGLTexture;
   constructor(private r: THREE.WebGLRenderer, readonly s: ArrSpec) {
@@ -10,6 +10,8 @@ export class TexArray {
     if (s.aniso) { const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(A, e.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso); }
     this.tex = new THREE.ExternalTexture(this.t as any); let b = s.w * (s.h ?? s.w) * s.layers * s.bytes; this.bytes = L > 1 ? b * 4 / 3 : b;
   }
+  /** 压缩格式：data 依次存放各级缩小图，一次放好一整层 */
+  putAll(layer: number, data: Uint8Array) { const { s, r } = this, gl = r.getContext() as WebGL2RenderingContext, st = r.state as any; st.bindTexture(gl.TEXTURE_2D_ARRAY, this.t); st.pixelStorei(gl.UNPACK_ALIGNMENT, 1); st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); for (let i = 0, o = 0; i < (s.levels ?? 1); i++) { const w = Math.max(1, s.w >> i), n = Math.ceil(w / 4) ** 2 * s.block!; gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, w, w, 1, s.internal, data.subarray(o, o + n)); o += n; } }
   put(layer: number, data: ArrayBufferView, level = 0) { const { s, r } = this, gl = r.getContext() as WebGL2RenderingContext, st = r.state as any, w = Math.max(1, s.w >> level), h = Math.max(1, (s.h ?? s.w) >> level); st.bindTexture(gl.TEXTURE_2D_ARRAY, this.t); st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); st.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); st.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, s.format, s.type, data as any); }
   mips() { const gl = this.r.getContext() as WebGL2RenderingContext; this.r.state.bindTexture(gl.TEXTURE_2D_ARRAY, this.t as any); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
   dispose() { (this.r.getContext() as WebGL2RenderingContext).deleteTexture(this.t); this.tex.dispose(); }

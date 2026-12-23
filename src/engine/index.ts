@@ -1,4 +1,5 @@
 // 引擎入口：把地形、镜头、大气、光照、阴影、成像串成每帧流程。接口见 contracts/world.ts。
+import { baked } from './baked.ts';
 import { OVER } from '../shared/overlay.ts';
 import * as THREE from 'three';
 import type { CameraState, Cut, Events, Mount, MountOptions, Quality, Settings, Stage, TexSet, World, WorldModule } from '../../contracts/world.ts';
@@ -79,6 +80,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
       const h: Mount = { object: o, get visible() { return m.vis; }, set visible(v) { m.vis = v; }, move(a, b, c) { m.w = f.toWorld(a, b, c); m.rot = f.basis(a, c); m.at = -1; }, dispose() { root.remove(o); mounts.delete(m); const i = mountList.indexOf(m); if (i >= 0) mountList.splice(i, 1); } }; o.userData.mount = { siteKey: key }; return h; },
     tex(name) { let t = texCache.get(name); if (t) return t; const L = (s: string, srgb: boolean) => { const x = new THREE.Texture(); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; assets.image(`assets/tex/${name}_${s}.webp`).then(b => pool.upload(() => { x.image = b; x.needsUpdate = true; }), e => console.error(e)); return x; };
       t = { map: L('c', true), normalMap: L('n', false), ormMap: L('o', false), metres: texInfo[name]?.metres ?? 2 }; texCache.set(name, t); return t; },
+    baked: (files, o) => baked(renderer, assets, pool, files, o),
     setCut(c: Cut | undefined) { for (const x of filled) { x.side = THREE.FrontSide; delete x.userData.cutFill; x.needsUpdate = true; } filled.length = 0; pit.set(c); ground.setCut(!!c); shScene.overrideMaterial = c ? shadows.matCut : shadows.mat; if (c) for (const m of mounts) mark(m); shadows.invalidate(); emit('cut', c); },
     setChapter(ch) { if (ch === chapter) return; const a = chapter; chapter = ch; ground.setChapter(a, ch); pit.refresh(); for (const m of modules) m.setChapter?.(ch); emit('chapter', ch); },
     setStage(s) { stage = s; ctl.stop(); ctl.enabled = !s; if (!s) post.cut(); },
@@ -109,6 +111,8 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   // 指针下的真实表面（含楼顶）：每帧异步读一个深度，缩放和拖动以它为准；读数过期就退回地形求交
   const ptr = { x: 0, y: 0, on: false }; let seen: { x: number; y: number; t: number; p?: V3 } | undefined, reading = false; canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.on = true; }); canvas.addEventListener('pointerleave', () => { ptr.on = false; });
   const look = () => { if (!ptr.on || reading || camera.agl > 6000) return; if (seen && seen.x === ptr.x && seen.y === ptr.y && !camera.moving && performance.now() - seen.t < 400) return; reading = true; const { x, y } = ptr, r = rig.ray(x, y), p = [...camera.pos] as V3, c = dot(r, camera.forward); post.depth(x / camera.viewW, y / camera.viewH).then(z => { const k = z / c; seen = { x, y, t: performance.now(), p: Number.isFinite(k) ? [p[0] + r[0] * k, p[1] + r[1] * k, p[2] + r[2] * k] : undefined }; }, () => {}).finally(() => { reading = false; }); };
+  // 深度图读回来要一两帧：缩放刚开始可能还没有，等它到了再换成准确的点（楼顶、墙面），光标下的东西才不会滑走
+  ctl.exact = (x, y) => seen?.p && performance.now() - seen.t < 250 && Math.hypot(seen.x - x, seen.y - y) < 3 ? seen.p : undefined;
   ctl.hit = (x, y) => seen?.p && performance.now() - seen.t < 250 && Math.hypot(seen.x - x, seen.y - y) < 14 ? seen.p : rig.cast(rig.ray(x, y));
   const main = { calls: 0, tris: 0 }, stats = () => { gpu.until = performance.now() + 4000; const s = [...times].sort((a, b) => a - b), q = (k: number) => s[Math.min(s.length - 1, s.length * k | 0)] ?? 0, r = renderer.info.render; return { fps: 1000 / Math.max(.1, q(.5)), p50: q(.5), p95: q(.95), p99: q(.99), max: s[s.length - 1] ?? 0, calls: r.calls, tris: r.triangles, mainCalls: main.calls, mainTris: main.tris, cpuMs: cpu, gpuMs: gpu.total, ...gpu.ms, scale: post.scale, pending: pool.pending, ...ground.stat }; };
   // 着色器先编译好再开始画，避免第一次用到时卡住；剖面版本在空闲时补编译

@@ -7,12 +7,11 @@ import { LAYERS, SI, STYN, styleTable } from './styles.ts';
 export const TEX = 512, STEPS = 16;
 const CUT = ['leaf_a', 'leaf_b', 'foliage'];
 export class CityMaterial {
-  readonly uniforms: Record<string, THREE.IUniform>; private solid: THREE.Material[] = []; private far: THREE.Material[] = []; private leaves: THREE.Material[] = []; private arr: THREE.DataArrayTexture[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0;
+  readonly uniforms: Record<string, THREE.IUniform>; private solid: THREE.Material[] = []; private far: THREE.Material[] = []; private leaves: THREE.Material[] = []; private arr: THREE.Texture[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0;
   constructor(private w: World) {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
-    const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 8 : 4; return t; };
-    this.arr = [mk(true), mk(false), mk(false)]; const lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
-    this.uniforms = { uSty: { value: st }, uC: { value: this.arr[0] }, uN: { value: this.arr[1] }, uR: { value: this.arr[2] }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+    const none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true; this.arr = [none]; const lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
+    this.uniforms = { uSty: { value: st }, uC: { value: none }, uN: { value: none }, uR: { value: none }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
     for (let i = 0; i <= STEPS * 2; i++) { const f = i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1); this.solid.push(this.make(f, false)); this.far.push(this.make(f, false, true)); this.leaves.push(this.make(f, true)); }
     void this.load(lay); void this.warm();
   }
@@ -35,10 +34,14 @@ export class CityMaterial {
   /** fade：1 完整；0–1 淡入；负数为与之互补的淡出 */
   get(fade: number, leaf = false, far = false): THREE.Material { const L = leaf ? this.leaves : far ? this.far : this.solid; if (fade >= 1) return L[STEPS * 2]; const k = Math.max(0, Math.min(STEPS - 1, Math.round(Math.abs(fade) * (STEPS + 1)) - 1)); return L[fade < 0 ? STEPS + k : k]; }
   private async load(lay: THREE.Vector4[]) {
-    const { assets, jobs } = this.w, info = await assets.json<Record<string, { metres?: number; avg?: number[] }>>('assets/tex/tex.json') ?? {}; await Promise.all(LAYERS.map(async (n, i) => { const q = info[n] ?? {}; if (q.avg) lay[i].set(q.avg[0], q.avg[1], q.avg[2], q.metres ?? 2.4); else lay[i].set(.12, .2, .05, 1);
-      await Promise.all((['c', 'n', 'o'] as const).map(async (s, k) => { if (CUT.includes(n) && k) return; try { const buf = await assets.bytes(`assets/tex/${n}_${s}.webp`), r = await jobs.run<{ px: Uint8Array; avg?: number[] }>('scenes:tex', { buf, cut: CUT.includes(n) ? n : '', size: TEX }, { priority: 70, transfer: [buf] }); (this.arr[k].image.data as Uint8Array).set(r.px, i * TEX * TEX * 4); if (r.avg) lay[i].set(r.avg[0], r.avg[1], r.avg[2], 1); this.loaded++; } catch (e) { console.error('城市贴图', n, s, e); } })); }));
+    const { assets, jobs } = this.w, info = await assets.json<Record<string, { metres?: number; avg?: number[] }>>('assets/tex/tex.json') ?? {}, bake = await assets.json<{ avg: Record<string, number[]> }>('assets/bake/index.json');
+    // 优先用预先压缩好的；没有时现场解码，占用是四倍
+    const get = (s: string, kind: 'color' | 'data', aniso: number) => this.w.baked(LAYERS.map(n => s !== 'c' && CUT.includes(n) ? '' : `c_${n}_${s}.bin`), { size: TEX, kind, aniso }), got = bake ? await Promise.all([get('c', 'color', 8), get('n', 'data', 4), get('o', 'data', 4)]) : [], pre = got.length === 3 && got.every(Boolean), U = this.uniforms, use = (a: THREE.Texture[]) => { this.arr = a; U.uC.value = a[0]; U.uN.value = a[1]; U.uR.value = a[2]; };
+    const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 8 : 4; return t; }, raw = pre ? [] : [mk(true), mk(false), mk(false)];
+    await Promise.all(LAYERS.map(async (n, i) => { const q = info[n] ?? {}; if (q.avg) lay[i].set(q.avg[0], q.avg[1], q.avg[2], q.metres ?? 2.4); else lay[i].set(.12, .2, .05, 1); const v = pre && bake?.avg[n]; if (v) lay[i].set(v[0], v[1], v[2], 1); if (pre) return;
+      await Promise.all((['c', 'n', 'o'] as const).map(async (s, k) => { if (CUT.includes(n) && k) return; try { const buf = await assets.bytes(`assets/tex/${n}_${s}.webp`), r = await jobs.run<{ px: Uint8Array; avg?: number[] }>('scenes:tex', { buf, cut: CUT.includes(n) ? n : '', size: TEX }, { priority: 70, transfer: [buf] }); (raw[k].image.data as Uint8Array).set(r.px, i * TEX * TEX * 4); if (r.avg) lay[i].set(r.avg[0], r.avg[1], r.avg[2], 1); this.loaded++; } catch (e) { console.error('城市贴图', n, s, e); } })); }));
     // 三张数组分三帧上传，全部到齐再打开开关
-    this.arr.forEach(t => jobs.upload(() => { t.needsUpdate = true; this.w.renderer.initTexture(t); }, -1)); jobs.upload(() => { this.uniforms.uReady.value = 1; }, -2);
+    raw.forEach(t => jobs.upload(() => { t.needsUpdate = true; t.onUpdate = () => { t.image.data = null as never; }; this.w.renderer.initTexture(t); }, -1)); jobs.upload(() => { use(pre ? got.map(g => g!.tex) : raw); this.loaded = LAYERS.length * 3; U.uReady.value = 1; }, -2);
   }
   update(day: number, sunView: THREE.Vector3, time: number) { this.uniforms.uDay.value = day; (this.uniforms.uSunV.value as THREE.Vector3).copy(sunView); this.uniforms.uCityT.value = time; }
   dispose() { for (const m of [...this.solid, ...this.far, ...this.leaves]) m.dispose(); for (const t of this.arr) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); }

@@ -53,8 +53,9 @@ vec4 llTex(sampler2D lo,sampler2D hi,LL l){float w=hiW(l.p);vec4 c=vec4(0);const
  if(w>0.){vec2 s=1./(uHiB.zw-uHiB.xy);vec4 d=textureGrad(hi,vec2((l.p.x-uHiB.x)*s.x,(uHiB.w-l.p.y)*s.y),l.dx*s*vec2(1,-1),l.dy*s*vec2(1,-1));c=mix(c,d,w);}return c;}
 `;
 export const GROUND_FS = COMMON + TILE_FS + BASE_FS + /* glsl */`
-uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel,tDune;uniform vec4 uAvg[${NM}];uniform float uMatOn;out vec4 oC;
+uniform sampler2DArray tMA,tMN;uniform sampler2D tCan,tRel,tDune;uniform vec4 uAvg[${NM}];uniform float uMatOn,uMatS;out vec4 oC;
 #include <lighting>
+vec4 matN(vec3 u,vec2 dx,vec2 dy){vec4 m=textureGrad(tMN,u,dx,dy);if(uMatS>.5)m.zw=textureGrad(tMN,u+vec3(0.,0.,${NM}.),dx,dy).xy;return m;}
 const int SL[17]=int[17](-1,0,1,2,3,3,9,4,8,5,7,7,11,12,13,10,4);
 // 固定在地面上的细碎起伏，周期取 2 的幂，随像素大小在相邻两级之间混合
 vec4 rel1(vec2 p,vec2 m,float e){float P=exp2(e);return P>4096.?textureGrad(tRel,m/P,dFdx(m)/P,dFdy(m)/P):textureGrad(tRel,p/P,dFdx(p)/P,dFdy(p)/P);}
@@ -72,7 +73,7 @@ void addMat(int id,float w,vec3 tint,vec2 p,float k,vec2 dx,vec2 dy,float fp){
  if(w<.035)return;float per=uAvg[id].w;vec3 det=vec3(1);vec4 n=vec4(.5,.5,1.,.85);float hg=.5,f1=uMatOn*(1.-smoothstep(.12,.45,fp/per)),f2=uMatOn*(1.-smoothstep(.12,.45,fp/(per*7.3)));
  if(f2>0.){vec2 q=p/(per*7.3)+k;vec3 c=textureGrad(tMA,vec3(q.yx,id),dx.yx/(per*7.3),dy.yx/(per*7.3)).rgb/uAvg[id].rgb;det*=mix(1.,lum(c),.55*f2);}
  if(f1>0.){vec2 q=p/per;float j=k*7.,i=floor(j),f=smoothstep(.3,.7,fract(j));vec2 a=h22(vec2(i,3.)),b=h22(vec2(i+1.,3.));dx/=per;dy/=per;vec4 c=vec4(0),m=vec4(0);
-  if(f<1.){c+=textureGrad(tMA,vec3(q+a,id),dx,dy)*(1.-f);m+=textureGrad(tMN,vec3(q+a,id),dx,dy)*(1.-f);}if(f>0.){c+=textureGrad(tMA,vec3(q+b,id),dx,dy)*f;m+=textureGrad(tMN,vec3(q+b,id),dx,dy)*f;}
+  if(f<1.){c+=textureGrad(tMA,vec3(q+a,id),dx,dy)*(1.-f);m+=matN(vec3(q+a,id),dx,dy)*(1.-f);}if(f>0.){c+=textureGrad(tMA,vec3(q+b,id),dx,dy)*f;m+=matN(vec3(q+b,id),dx,dy)*f;}
   det*=mix(vec3(1),c.rgb/uAvg[id].rgb,f1);n=mix(n,m,f1);hg=mix(.5,c.a,f1);}
  gAlb+=w*tint*min(det,vec3(3.));gNrm+=w*vec3(n.xy*2.-1.,1.);gRgh+=w*n.w;gAO+=w*n.z;gHgt+=w*hg;}
 void main(){
