@@ -8,7 +8,7 @@ import { hill, type Mine } from '../honghe/mound.ts';
 
 export const SITE = 'll:110.4478,32.5';
 /** 清剿研究所（390）、议员提议改名和报纸出现（549）、与联盟建交（659）、派兵参加联军（730–733） */
-export const T = { lab: 390, clear: 391, paper: 549, pact: 659, war: 730, back: 734 } as const;
+export const T = { lab: 390, clear: 391, paper: 549, radio: 630, pact: 659, war: 730, back: 734 } as const;
 
 // ───────── 城墙 ─────────
 /** 沿着战前的堆场、公路和厂区边界围起来，所以是歪的 */

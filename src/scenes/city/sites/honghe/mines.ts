@@ -1,19 +1,20 @@
 // 几座垃圾山矿场上的设施。黑石和迷雾山各有围墙、旗子、打手的岗楼（304、333）；六座矿的门口都有编号牌（250）；矿坑、矿洞、矿井（94、102、765）里干活的是奴隶（333），住在铁丝网围起来的工棚里（推测）。
 // 每座矿的班底不一样：黑石最大、兵最多，矿主的院子在大门里；迷雾山矿主住在山顶；马蹄镇旁边那座管自提（302）；东边的井多；南边的小；老矿挖空了，没人。
 // 章号：开战后俘虏把各矿住满（243、250），鹿头山撤兵以后少一些（343），铁路和北方矿山投产后最冷清（520）。
+import { folk } from '../../folk.ts';
 import { place, type Era, type Place } from '../../kit.ts';
 import { flag, fence, jersey, log, oil, poles, tower } from '../../north/kit.ts';
 import { RoadCls } from '../../site.ts';
 import { HUE, floodMast, lampBox } from '../xizhou/lib.ts';
 import { offset } from '../ruigu/lib.ts';
 import { walls } from './faces.ts';
-import { CLOTH, LAMP, MC, Site, T, TRACK, awning, banner, beast, crowd, jig, mast, merc, mix, mudHouse, mudWall, mx, people, rng, roped, type P, type RGB } from './lib.ts';
+import { CLOTH, LAMP, MC, Site, T, TRACK, awning, banner, beast, crowd, jig, mast, merc, mix, mudHouse, mudWall, mx, people, rng, roped, speck, type P, type Pen, type RGB } from './lib.ts';
 import { floorR, hill, stepR, type Look, type Mine, type Pit } from './mound.ts';
 import { MINES, T as AT, lotOf } from './plan.ts';
 import { bales, heap } from './scrap.ts';
 import { RAG, SORT, adit, barrack, belt, camp, haul, headframe, manor, numberBoard, strew, trommel } from './works.ts';
 
-const { ceramic, graphite, rust, sand, soil } = MC, COPPER = mx(rust, sand, .35, 1.1);
+const { alloy, ceramic, graphite, hazard, olive, rust, sand, soil } = MC, COPPER = mx(rust, sand, .35, 1.1);
 interface Rig { e: Era; /** 矿的坐标系：s 沿长轴 */ G: Site; /** 前院的坐标系：+t 总是朝山外 */ F: Site; live: number; ch: number; r: () => number }
 /** 坑壁第 k 级脚下的一点，往坑心退 off 米 */
 const foot = (p: Pit, w: number, k: number, off: number): P => { const R = (k ? stepR(p, w, k) : floorR(p, w)) - off; return [p.s + Math.cos(w) * R, p.t + Math.sin(w) * R]; };
@@ -41,6 +42,13 @@ export function dress(G: Site, m: Mine) {
   for (const p of m.pits) { const at = (k: number, off: number, n = 48) => Array.from({ length: n }, (_, i) => foot(p, i / n * 6.28318, k, off)); G.area(at(p.n, -4), d, .5); G.area(at(0, -2), jig(d, .85), .4); for (let i = 0; i < 26; i++) { const w = r() * 6.283, q = Math.sqrt(r()) * .95; G.spot(p.s + Math.cos(w) * p.a * q, p.t + Math.sin(w) * p.b * q, 4 + r() * 14, i % 3 ? jig(d, .55 + r() * .5) : jig(c, 1.2), .3, .5, i, .5 + r() * .5); } }
   for (const k of m.tracks) { const l = k.p.map(v => [v[0], v[1]] as P); for (const [h, a] of [[k.hw + 1.6, .3], [k.hw * .8, .4]]) G.area([...offset(l, h), ...offset(l, -h).reverse()], mx(TRACK, c, .3), a); }
 }
+/** 外骨骼（243 写到矿主买来提高挖矿的效率）：腰箍、背上的电池箱、两条腿撑、两只带液压杆的胳膊，前头接风镐。worn：有人穿着；不然挂在架子上 */
+function exo(p: Pen, seed: number, worn: boolean) {
+  const m = p.f(); if (p.m.far) { if (worn) speck(p, seed, RAG); return; } if (worn) { folk(m, 0, 0, 0, 0, seed, p.lod > 2, { h: 1.75, step: 0, coat: jig(RAG, .6 + seed % 4 * .12), pack: false, hat: true }); p.f(); } else { m.mat('plain', 'bark', T.old, { seed, wear: .8 }); for (const d of [-.62, .62]) m.bar([-.3, -.2, d], [-.3, 2.1, d], .1); m.bar([-.3, 2, -.7], [-.3, 2, .7], .1); }
+  const C = [mx(hazard, rust, .4), mx(T.steel, rust, .25), mx(olive, graphite, .2)][seed % 3], S = mx(alloy, graphite, .25), n = p.lod > 2 ? 7 : 4; m.mat('metal', 'rust', C, { seed, wear: .7 }); m.box(-.24, .95, 0, .1, 1.5, .2); m.box(-.02, .93, 0, .19, 1.04, .22, { bottom: true });
+  for (const d of [-1, 1]) { m.mat('metal', 'rust', C, { seed: seed + d, wear: .7 }); m.bar([-.02, .98, d * .23], [.04, .5, d * .22], .07); m.bar([.04, .5, d * .22], [-.03, .08, d * .21], .06); m.box(.03, 0, d * .15, .17, .05, .09); m.bar([-.22, 1.46, d * .16], [-.04, 1.46, d * .33], .07); m.bar([-.04, 1.46, d * .33], [.02, 1.12, d * .36], .08); m.bar([.02, 1.12, d * .36], [.42, 1.02, d * .3], .07); if (p.lod < 2) continue; m.mat('metal', 'rust', S, { wear: .2 }); m.limb([[-.08, 1.36, d * .39], [.16, 1.06, d * .39]], [.026, .02], n); m.limb([[-.06, .9, d * .28], [-.02, .42, d * .27]], [.026, .02], n); for (const [x, y] of [[-.02, .98], [.04, .5], [.02, 1.12]]) m.limb([[x, y, d * (y > 1 ? .3 : .18)], [x, y, d * (y > 1 ? .42 : .28)]], [.055, .055], n, true); }
+  m.mat('metal', 'rust', T.iron, { seed, wear: .5 }); m.box(.5, .92, .3, .16, 1.1, .08, { bottom: true }); m.limb([[.64, 1.01, .3], [.98, .86, .3]], [.035, .012], n, true); m.limb([[.36, 1.08, .3], [.1, .9, .5], [-.24, 1.05, .22]], [.022, .022, .022], 5); if (p.lod > 2) { m.mat('lamp', 'concrete', LAMP, { lit: .5 }); m.box(-.12, 1.5, .24, .04, 1.58, .05, { bottom: true }); }
+}
 /** 黑石矿场：邓普司的地盘，围墙从山脚圈出一大块前院，五百打手（304） */
 function heishi(q: Rig, m: Mine) {
   const { G: S, live, r } = q, [A, B] = m.pits, W: P[][] = [[[164, 651], [-60, 648], [-300, 622], [-430, 520], [-450, 332]], [[176, 651], [410, 626], [432, 470], [378, 378]]]; W.forEach((l, i) => mudWall(S, l, 4.4, 31 + i, { w: .7, spikes: true })); for (const [s, t] of [[158, 644], [184, 644], [-62, 640], [-296, 612], [-422, 516], [404, 618], [424, 474]] as P[]) S.put(s, t, r() * .3 + (s < -300 ? 1.2 : s > 300 ? -1.2 : 0) + Math.PI, 5, 0, p => tower(p, { h: 8, lit: true, seed: Math.round(s) & 7 })); gate(S, 170, 651, 0, '03', mx(graphite, rust, .2), mx(graphite, soil, .25), true);
@@ -55,6 +63,7 @@ function heishi(q: Rig, m: Mine) {
   // 坑里：洞口、筛分场、皮带机、分拣料、车
   [[-.35, 0], [.35, 0], [2.7, 0], [3.5, 0], [4.35, 0], [5.2, 1], [3.05, 1], [-.1, 2], [4.0, 2]].forEach(([w, k], i) => portal(q, A, w, k, 100 + i)); [[2.9, 0], [4.6, 0], [5.6, 1]].forEach(([w, k], i) => portal(q, B, w, k, 120 + i)); S.put(70, 250, .4, 9, 0, p => trommel(p, 3)); S.put(86, 288, 2.2, 9, 0, p => trommel(p, 5)); S.put(96, 246, -.55, 20, 0, p => belt(p, 30, 11, 6, true)); S.put(150, 296, .95, 18, 0, p => belt(p, 26, 9, 9, true)); S.put(30, 210, -1.8, 16, 0, p => belt(p, 24, 8.5, 12, live > .6)); sorted(S, [[20, 268, 8, 0], [38, 296, 9, 1], [60, 322, 7, 2], [176, 230, 9, 3], [198, 262, 7, 4], [206, 296, 10, 5], [132, 200, 7, 1]], 3);
   for (const [u, f] of [[.4, 1], [2.3, 0], [3.4, 1], [4.6, 0], [6.4, 1], [8.3, 1]] as const) if (r() < live + .25) onTrack(q, m, 0, u, Math.round(u * 10), !!f); for (const [s, t, a] of [[112, 270, .3], [122, 282, .4], [60, 280, 2.6]]) S.put(s, t, a, 6, 1, p => haul(p, Math.round(s), s > 115)); crowd(S, [[80, 266, 14 * live, 26], [180, 262, 12 * live, 30], [30, 280, 10 * live, 24], [-330, 215, 8 * live, 34], [100, 186, 6 * live, 22]].map(v => [v[0], v[1], Math.round(v[2]), v[3]]), 41, RAG);
+  if (q.ch >= 243) { for (const [i, [s, t, a]] of ([[152, 252, 1.1], [158, 258, 2], [149, 262, .3], [54, 250, 2.6], [60, 243, 3.4]] as const).entries()) S.put(s, t, a, 1.4, 1, p => exo(p, 243 + i, true)); for (let i = 0; i < 5; i++) S.put(156 + i * 1.7, 272, -1.4, 1.2, 1, p => exo(p, 250 + i, false)); }
   // 山顶：井架、岗楼、旗
   S.put(-70, 20, .9, 17, 0, p => headframe(p, 15, 5)); S.put(-170, 60, 2.4, 17, 0, p => headframe(p, 13, 9)); [-.9, .15, 2.4, 3.6, 4.7].forEach((w, i) => watch(q, A, w, 10 + i, 7)); S.put(130, 60, 0, 3, 0, p => flag(p, 14, mx(graphite, rust, .12), mx(ceramic, sand, .3))); S.put(-100, 40, .4, 13, 0, p => barrack(p, 11, 44, .5)); poles(S, [[180, 640], [186, 560], [330, 420], [300, 200], [120, 50], [-60, 34]], 7.5, 42); for (const [s, t] of [[60, 300], [190, 330], [150, 590], [-120, 540]] as P[]) floodMast(S, s, t, 13, true, LAMP);
   S.put(120, 610, .3, 6, 1, p => haul(p, 21, false)); S.put(112, 618, .3, 6, 1, p => haul(p, 22, true)); S.put(100, 622, .2, 8, 1, p => { for (let i = 0; i < 9; i++) oil(p.f(), -4 + (i % 5) * .75, Math.floor(i / 5) * .8, [T.blue, T.rust, T.olive][i % 3], i); }); S.put(206, 566, 0, 2, 1, p => roped(p, 9, 3)); for (const [s, t] of [[160, 662], [180, 664], [150, 668]] as P[]) S.put(s, t, .2, 3, 1, p => jersey(p, 2, 4));
