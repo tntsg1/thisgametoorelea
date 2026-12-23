@@ -62,6 +62,7 @@ import { guns as biggun } from './biggun.ts';
 import { tyrants } from './tyrant.ts';
 import { vm } from './vm.ts';
 import type { Model } from './skin.ts';
+import { packhunt } from './packhunt.ts';
 import { tanks } from './tanks.ts';
 import { trains } from './train.ts';
 import { weapons } from './weapons.ts';
@@ -133,4 +134,5 @@ export const MODELS: Record<string, Model> = {
   ...attacksub,
   ...airfleet,
   ...rescue,
+  ...packhunt,
 };
