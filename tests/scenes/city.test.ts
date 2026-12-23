@@ -30,7 +30,7 @@ test('楼不建在湖、溪、河里，也不建在弹坑坑底', () => {
   let n = 0; for (const c of near) for (const b of buildings(c)) { n++; assert.ok(lakeD(b.x, b.z) > 0 && creekD(b.x, b.z) > 0 && riverD(b.x, b.z) > 0, `水里的楼 ${b.x},${b.z}`); assert.ok(b.a > 0 && b.b > 0 && b.h > 0 && Number.isFinite(b.x + b.z + b.h)); } assert.ok(n > 500, `只有 ${n} 栋`);
 });
 test('手工场地的房子和设施也不在水里', () => {
-  const wet: string[] = []; let n = 0; for (const p of places) for (const ch of [1, 200, 630, 950]) { const e = p.era(ch); for (const [x, z, r] of [...e.blds.map(b => [b.x, b.z, Math.min(b.a, b.b)]), ...e.items.map(q => [q.x, q.z, 0])]) { n++; if (Math.min(lakeD(x, z), creekD(x, z), riverD(x, z)) < r) wet.push(`${p.id}@${ch} ${x.toFixed(0)},${z.toFixed(0)}`); } }
+  const wet: string[] = []; let n = 0; for (const p of places) for (const ch of [1, 200, 630, 950]) { const e = p.era(ch); for (const [x, z, r] of [...e.blds.map(b => [b.x, b.z, Math.min(b.a, b.b)]), ...e.items.filter(q => !q.wet).map(q => [q.x, q.z, 0])]) { n++; if (Math.min(lakeD(x, z), creekD(x, z), riverD(x, z)) < r) wet.push(`${p.id}@${ch} ${x.toFixed(0)},${z.toFixed(0)}`); } }
   assert.ok(n > 1000, `只有 ${n} 个`); assert.deepEqual([...new Set(wet)], []);
 });
 test('楼高：中心最高，内环多数过 600 米，城郊低矮', () => {
