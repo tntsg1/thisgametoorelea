@@ -14,7 +14,7 @@ const VS = /* glsl */`
 #include <common>
 attribute vec2 aL;uniform vec2 uVp;varying vec4 vS;varying vec2 vA;varying highp vec3 eRel;
 void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(length(mv.xyz),1.),p=2.*uVp.y/projectionMatrix[1][1]*D;vec3 V=mv.xyz/D;float el=max(.12,abs(dot(V,normalize(normalMatrix*vec3(0.,1.,0.))))),I=abs(aL.x);
- float r=abs(aL.y)/p,sx=max(r,.75),sy=max(r*el,.75);vS=vec4(clamp(3.6*sx,2.6,200.),sx,sy,aL.y<0.?1.:0.);
+ float r=abs(aL.y)*(aL.x<0.?.5:1.)/p /* 路灯的亮斑：离灯脚一个灯高就只剩四分之一 */,sx=max(r,.75),sy=max(r*el,.75);vS=vec4(clamp(3.6*sx,2.6,200.),sx,sy,aL.y<0.?1.:0.);
  /* 路灯照亮的是地面，从上往下看最亮；窗户在墙上，从上往下几乎看不到 */
  vA=vec2(min(I*(aL.x<0.?.3+.7*el:1.-.85*el)/(PI*sx*sy*p*p),4.),aL.x<0.?min(I*.10/(PI*.6*p*p),2.5):0.)*smoothstep(450.,1400.,D);
  /* 朝镜头挪一点，免得被粗一级的地面盖住 */ mv.xyz*=1.-min(D*.015,50.)/D;eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=vS.x;gl_Position=projectionMatrix*mv;}`;

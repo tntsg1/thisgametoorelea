@@ -121,7 +121,8 @@ export function zoneAt(x: number, z: number): Z {
 /** 黎明城长到离起点多远（335 → 913）。街坊、清地、修路都用它 */
 const GROW: [number, number][] = [[T.dawn, 385], [345, 640], [T.rail, 980], [417, 1350], [T.boom, 1700], [540, 2150], [T.big, 3000], [800, 3300], [T.move, 9999]];
 export const dawnR = (ch: number) => { let r = 0; for (const [c, v] of GROW) if (ch >= c) r = v; return r; };
-export const dawnO = (x: number, z: number) => Math.hypot((x - 330) * 1.1, z - 5150);
+/** 离市中心多远（越近越早盖）。沿着进出城的大路先长出去，别的方向有快有慢，所以城边参差不齐 */
+export const dawnO = (x: number, z: number) => { const d = Math.hypot((x - 330) * 1.1, z - 5150), k = smooth(300, 1100, d), rim = 40 + 620 * Math.max(0, wn(x, z, 620, 133) + .12); return (sdPoly(DAWN2, x, z) > -rim ? 3400 : 0) /* 规划边线以内的零星地块留到 913 章以后才盖 */ + d * (1 + k * (.34 * wn(x, z, 900, 131) + .14 * wn(x, z, 330, 132))) - k * 330 * Math.exp(-(((x - 420) / 190) ** 2)) - k * 260 * Math.exp(-(((z - 5650) / 170) ** 2)); };
 /** 河港填出来的平地（推测） */
 export const PORTFILL: P[] = rect(800, -9212, 150, 64);
 /** 各场地清出来的空地：从 from 章到 to 章野草木只剩 v。e 是边上过渡的宽度 */
