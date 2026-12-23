@@ -10,6 +10,8 @@ import { D2R, R } from '../src/shared/geo.ts';
 import { G, gnoise3 as gn, ihash, smooth, clamp } from '../src/shared/noise.ts';
 import { halfOf } from '../src/shared/water.ts';
 import riverSrc from './rivers.json';
+import { RIVER } from '../src/scenes/city/plan.ts';
+import { corridor, dry, setCity } from './corridor.ts';
 
 const arg = (k: string, d: string) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const K = +arg('k', '300'), OUT = arg('out', 'assets/earth'), PNG = arg('png', ''), [b0, b1, b2, b3] = arg('box', '103.2,114.7,29.1,45.7').split(',').map(Number), BOX = { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }; // --box 只用来小范围试参数
@@ -21,7 +23,10 @@ const buf = readFileSync('assets/earth/height_hi.bin'), hi: HeightGrid = await d
 // 真实高程，加上 edit.py 在 1 角分底图上做过的改动（大裂谷）。两份数据同源，相减正好是改动量
 const dem: HeightGrid | undefined = existsSync('assets_src/dem15.bin') ? (() => { const b = readFileSync('assets_src/dem15.bin'), n = b.readUInt32LE(4), m = JSON.parse(b.subarray(8, 8 + n).toString()); return { ...m, data: new Int16Array(b.buffer.slice(b.byteOffset + 8 + n, b.byteOffset + b.length) as ArrayBuffer), ox: 0, oy: 0, cw: m.w, ch: m.h, scale: .25 }; })() : undefined;
 const edit = dem ? (() => { const k = 4, w = dem.w / k, h = dem.h / k, d = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = 0; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) t += dem.data[(y * k + j) * dem.w + x * k + i]; const lon = dem.lon0 + (x + .5) / 60, lat = dem.lat1 - (y + .5) / 60, e = lat > 44.95 ? 0 : sampleGrid(hi, lon, lat) - t / (k * k) * .25; d[y * w + x] = Math.abs(e) < 3 ? 0 : Math.round(e); } return { ...dem, w, h, cw: w, ch: h, data: d, scale: 1 } as HeightGrid; })() : undefined;
-const top = (lon: number, lat: number): number => { if (!dem || lat > 44.98) return sampleGrid(hi, lon, lat); const v = sampleGrid(dem, lon, lat) + sampleGrid(edit!, lon, lat), k = smooth(44.6, 44.97, lat); return k > 0 ? v + (sampleGrid(hi, lon, lat) - v) * k : v; };
+const real = (lon: number, lat: number): number => { if (!dem || lat > 44.98) return sampleGrid(hi, lon, lat); const v = sampleGrid(dem, lon, lat) + sampleGrid(edit!, lon, lat), k = smooth(44.6, 44.97, lat); return k > 0 ? v + (sampleGrid(hi, lon, lat) - v) * k : v; };
+
+setCity(RIVER.filter((_, i) => i % 8 === 0).map(q => [q[0] / 1000, -q[1] / 1000])); const belt = corridor(real); // 南部平原带
+const top = (lon: number, lat: number): number => belt(lon, lat, real(lon, lat));
 
 // ── 干流：顺流水位 ──
 interface Main { id: string; p: [number, number][]; lv: number[]; hw: number[] }
@@ -86,8 +91,8 @@ function riverField(g: Grid, reach: number): { d: Float32Array; lv: Float32Array
   return { d, lv };
 }
 
-/** 定点校准：没有场景的城市，中心点的高度要和真实高程一致。周围两公里的起伏收到三成（城建在缓坡上；成品取样时还会偏几百米，坡太陡就对不准），也不让侵蚀把中心放到细小的山脊或沟里。[经度, 纬度, 真实高程, 半径（米）] */
-const ANCHOR: [number, number, number, number][] = [[108.02, 32.87, 838, 2000], [107.2, 33.6, 1639, 2000]];
+/** 定点校准：没有场景的城市（瑞谷市在南部平原带里，不用校准），中心点的高度要和真实高程一致。周围两公里的起伏收到三成（城建在缓坡上；成品取样时还会偏几百米，坡太陡就对不准），也不让侵蚀把中心放到细小的山脊或沟里。[经度, 纬度, 真实高程, 半径（米）] */
+const ANCHOR: [number, number, number, number][] = [[107.2, 33.6, 1639, 2000]];
 function anchor(g: Grid, f: (c: number, w: number, a: number) => void): void { ANCHOR.forEach(([lo, la, , r], a) => { const cx = (lo - BOX.lon0) * g.k, cy = (BOX.lat1 - la) * g.k, m = Math.ceil(r * 2.4 / g.dy); for (let y = Math.max(1, Math.floor(cy) - m); y < Math.min(g.h - 1, cy + m); y++) for (let x = Math.max(1, Math.floor(cx - m * 1.4)); x < Math.min(g.w - 1, cx + m * 1.4); x++) { const w = 1 - smooth(r * .6, r * 2.2, Math.hypot((x + .5 - cx) * g.dx[y], (y + .5 - cy) * g.dy)); if (w > 0) f(y * g.w + x, w, a); } }); }
 
 const DX = [-1, 0, 1, -1, 1, -1, 0, 1], DY = [-1, -1, -1, 0, 0, 1, 1, 1];
@@ -151,11 +156,12 @@ const s = S!, base2 = s.base, g = s.g, { w, h, n } = g, z = s.z;
 interface Line { lon: number[]; lat: number[]; lv: number[]; hw: number[]; main?: string }
 const arid = (lon: number, lat: number) => smooth(37.8, 40, lat + (109 - lon) * .25), lines: Line[] = MAIN.map(m => ({ lon: m.p.map(p => p[0]), lat: m.p.map(p => p[1]), lv: m.lv, hw: m.hw, main: m.id }));
 {
-  const thr = (c: number) => { const lo = g.lon(c % w), la = g.lat(c / w | 0), a = arid(lo, la); return la > 40.9 || la > 39.2 && lo < 107.3 ? 1e18 : (110 + 700 * a) * 1e6; }, isC = new Uint8Array(n), best = new Int32Array(n).fill(-1), into = new Uint8Array(n);
+  const thr = (c: number) => { const lo = g.lon(c % w), la = g.lat(c / w | 0), a = arid(lo, la); return la > 40.9 || la > 39.2 && lo < 107.3 ? 1e18 : (dry(lo, la) ? 900 : 110 + 700 * a) * 1e6; }, isC = new Uint8Array(n), best = new Int32Array(n).fill(-1), into = new Uint8Array(n);
   for (let c = 0; c < n; c++) if (s.A[c] > thr(c) && !s.fix[c]) isC[c] = 1;
   // 汇水面积从上游往下只增不减，但干旱区门槛会升高：一旦成河就一直往下画
   for (let i = n - 1; i >= 0; i--) { const c = s.order[i]; if (isC[c]) { const r = s.rec[c]; if (r !== c && !s.fix[r]) isC[r] = 1; } }
   for (let c = 0; c < n; c++) if (isC[c]) { const r = s.rec[c]; if (r === c) continue; if (best[r] < 0 || s.A[c] > s.A[best[r]]) best[r] = c; into[r] = 1; }
+  const raw: { L: Line; cells: number[] }[] = [];
   let tot = 0; for (let c0 = 0; c0 < n; c0++) { if (!isC[c0] || into[c0]) continue; const L: Line = { lon: [], lat: [], lv: [], hw: [] }; let c = c0, cells: number[] = [c0];
     for (;;) { const r = s.rec[c]; if (r === c) break; cells.push(r); if (s.fix[r] || best[r] !== c) break; c = r; }
     if (cells.length < 6) continue; tot += cells.length;
@@ -164,7 +170,12 @@ const arid = (lon: number, lat: number) => smooth(37.8, 40, lat + (109 - lon) * 
     const step = 2, last = cells.length - 1; for (let i = 0; i <= last; i += step) { const j = i + step > last ? last : i; const a = A[j] / 1e6, lon = X[j], lat = Y[j], hw = clamp(Math.pow(a, .5) * (1 - .55 * arid(lon, lat)), 6, 260) * (.35 + .65 * smooth(0, 12, j)); L.lon.push(lon); L.lat.push(lat); L.lv.push(V[j] - .8); L.hw.push(hw); if (j === last) break; }
     // 汇入干流时一直接到河心
     const e = cells[last]; if (s.fix[e]) { let bd = 1e9, bp: number[] | undefined; for (const m of MAIN) for (let i = 0; i < m.p.length; i++) { const d = Math.hypot((m.p[i][0] - X[last]) * Math.cos(Y[last] * D2R), m.p[i][1] - Y[last]); if (d < bd) { bd = d; bp = [m.p[i][0], m.p[i][1], m.lv[i]]; } } if (bp && bd < .1) { const u = Math.min(1, .013 / Math.max(.001, bd)); L.lon.push(bp[0]); L.lat.push(bp[1]); L.lv.push(bp[2]); L.hw.push(L.hw.at(-1)! * 1.25); for (let i = L.lv.length - 2; i >= 0 && L.lv[i] < bp[2]; i--) L.lv[i] = bp[2]; void u; } }
-    lines.push(L); }
+    raw.push({ L, cells }); lines.push(L); }
+  // 汇入别的支流时接到人家磨顺以后的河线上：磨顺会让河线偏开原来的格子一两百米，不接回去，支流就在河边断头
+  { const own = new Int32Array(n).fill(-1), at = new Int32Array(n); raw.forEach(({ cells }, k) => { for (let i = 0; i + 1 < cells.length; i++) { own[cells[i]] = k; at[cells[i]] = i; } });
+    const done = new Uint8Array(raw.length), snap = (j: number): void => { if (done[j]) return; done[j] = 1; const { L, cells } = raw[j], e = cells[cells.length - 1], k = own[e]; if (s.fix[e] || k < 0 || k === j) return; snap(k); /* 先接好下游那条 */
+      const T = raw[k].L, q = at[e] / 2, m = L.lon.length - 1, c = Math.cos(L.lat[m] * D2R); let b = 1e9, X = 0, Y = 0, V = 0; for (let i = Math.max(0, Math.floor(q) - 4); i <= Math.min(T.lon.length - 2, q + 4); i++) { const ex = (T.lon[i + 1] - T.lon[i]) * c, ey = T.lat[i + 1] - T.lat[i], px = (L.lon[m] - T.lon[i]) * c, py = L.lat[m] - T.lat[i], t = clamp((px * ex + py * ey) / (ex * ex + ey * ey || 1)), d = Math.hypot(px - ex * t, py - ey * t); if (d < b) { b = d; X = T.lon[i] + (T.lon[i + 1] - T.lon[i]) * t; Y = T.lat[i] + ey * t; V = T.lv[i] + (T.lv[i + 1] - T.lv[i]) * t; } }
+      if (b > .02) return; const dx = X - L.lon[m], dy = Y - L.lat[m], W = Math.min(6, m); for (let i = 0; i < W; i++) { const f = smooth(0, 1, 1 - i / W); L.lon[m - i] += dx * f; L.lat[m - i] += dy * f; } L.lv[m] = V; for (let i = m - 1; i >= 0 && L.lv[i] < L.lv[i + 1]; i--) L.lv[i] = L.lv[i + 1]; }; for (let j = 0; j < raw.length; j++) snap(j); }
   log('河网', lines.length, '条，点', lines.reduce((a, l) => a + l.lon.length, 0), '约', Math.round(tot * .4), '公里');
 }
 // ── 谷底：沿平滑后的河线把谷底压平，河漫滩宽度随汇水面积变化 ──

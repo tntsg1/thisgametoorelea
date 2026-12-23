@@ -22,6 +22,10 @@ interface Node { f: number; l: number; x: number; y: number; par?: Node; kids?: 
 const STRIDE = 28, SHN = 400;
 /** 交给 Worker 的高程数据直接移交，不复制 */ const moved = (c: Crops) => [c.lo, c.hi, c.pv, c.tp].flatMap(g => g ? [g.data.buffer as ArrayBuffer] : []);
 
+// 启动时处理底图的三步，见 stack、landOnly
+const STACK_FS = Pass.once(`uniform sampler2D a,b;out vec4 o;void main(){ivec2 q=ivec2(gl_FragCoord.xy);o=q.y<${CHI.py - 8}?texelFetch(a,min(q,ivec2(${CHI.w - 1},${CHI.h - 1})),0):texelFetch(b,clamp(q-ivec2(0,${CHI.py}),ivec2(0),ivec2(${CHI.pw - 1},${CHI.ph - 1})),0);o.a=1.;}`),
+  LAND_FS = Pass.once('uniform sampler2D s,h;out vec4 o;void main(){vec4 c=texture(s,v);float m=smoothstep(.2,1.5,texture(h,v).r*32767.)*step(c.b,max(c.r,c.g)*1.25+.004);o=vec4(c.rgb*m,m);}'),
+  FILL_FS = Pass.once('uniform sampler2D s;out vec4 o;void main(){vec4 c=texture(s,v);float k=c.a;vec3 r=c.rgb;for(int i=1;i<11&&k<.98;i++){vec4 d=textureLod(s,v,float(i)+.5);float w=(1.-k)*smoothstep(0.,.35,d.a);if(d.a>.001){r+=d.rgb/d.a*w;k+=w;}}o=vec4(r/max(k,.001),1.);}');
 export class Ground {
   /** 河谷行省的精细高程和谷地程度，各级缩小 */ pv?: HeightGrid[]; tp?: HeightGrid[];
   readonly group = new THREE.Group(); readonly mesh: THREE.Mesh; /** 粗网格画的地块 */ readonly meshH: THREE.Mesh; readonly water: THREE.Mesh; readonly waterH: THREE.Mesh; readonly mat: THREE.ShaderMaterial; readonly uniforms: Record<string, THREE.IUniform>;
@@ -51,7 +55,7 @@ export class Ground {
     const wm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: WATER_FS, uniforms: u, defines: { WATER: 1 }, transparent: true, depthWrite: true }); this.water = new THREE.Mesh(this.wgeo, wm); this.waterH = new THREE.Mesh(this.whgeo, wm); this.water.renderOrder = this.waterH.renderOrder = 5;
     const dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_DEPTH_FS, uniforms: u, defines: { SHADOW: 1 }, colorWrite: false, side: THREE.DoubleSide }); dm.allowOverride = false; this.sh = Array.from({ length: CASC }, (_, i) => { const a = new Float32Array(SHN * STRIDE), [g, b] = build(a, i > 0), m = new THREE.Mesh(g, dm); m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(2); return { a, b, g, m }; });
     { const a = new Float32Array(SHN * STRIDE), [g, b] = build(a), v = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, uniforms: { ...u, uVU: { value: new THREE.Vector4() } }, defines: { VEGMAP: 1 }, depthTest: false, depthWrite: false }), m = new THREE.Mesh(g, v); m.frustumCulled = false; m.matrixAutoUpdate = false; this.top = { a, b, g, m }; }
-    this.plain = [this.mat, wm, dm]; this.cutMats = this.plain.map(m => { const c = m.clone(); c.uniforms = u; c.defines = { ...m.defines, CUT: 1 }; c.allowOverride = m.allowOverride; fallback.set(c, m); return c; });
+    this.plain = [this.mat, wm, dm]; this.cutMats = this.plain.map(m => { const own = m.uniforms; m.uniforms = {}; /* 参数共用同一份，不复制贴图 */ const c = m.clone(); m.uniforms = own; c.uniforms = u; c.defines = { ...m.defines, CUT: 1 }; c.allowOverride = m.allowOverride; fallback.set(c, m); return c; });
     for (const m of [this.mesh, this.meshH, this.water, this.waterH]) { m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); }
     this.roots = [0, 1, 2, 3, 4, 5].map(f => this.mk(f, 0, 0, 0));
   }
@@ -70,13 +74,13 @@ export class Ground {
   }
   /** 把省级底图拼到高清底图下面，合成一张 */
   private stack(hi: THREE.WebGLRenderTarget, pv: THREE.Texture) {
-    const t = new THREE.WebGLRenderTarget(CHI.w, CHI.H, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }), p = new Pass(`uniform sampler2D a,b;out vec4 o;void main(){ivec2 q=ivec2(gl_FragCoord.xy);o=q.y<${CHI.py - 8}?texelFetch(a,min(q,ivec2(${CHI.w - 1},${CHI.h - 1})),0):texelFetch(b,clamp(q-ivec2(0,${CHI.py}),ivec2(0),ivec2(${CHI.pw - 1},${CHI.ph - 1})),0);o.a=1.;}`, { a: { value: hi.texture }, b: { value: pv } });
+    const t = new THREE.WebGLRenderTarget(CHI.w, CHI.H, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }), p = new Pass(STACK_FS, { a: { value: hi.texture }, b: { value: pv } });
     p.run(this.r, t); p.dispose(); hi.dispose(); return t;
   }
   /** 底图里海洋是深蓝色，直接用会在海岸内侧留一圈脏边。这里把海面像素换成附近陆地颜色的外推，海的颜色另按水深算。 */
   private landOnly(src: THREE.Texture, h: THREE.Texture, w: number, hh: number, wrap: boolean) {
     const mk = (srgb: boolean) => new THREE.WebGLRenderTarget(w, hh, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace, anisotropy: 8 });
-    const a = mk(true), b = mk(true), p1 = new Pass('uniform sampler2D s,h;out vec4 o;void main(){vec4 c=texture(s,v);float m=smoothstep(.2,1.5,texture(h,v).r*32767.)*step(c.b,max(c.r,c.g)*1.25+.004);o=vec4(c.rgb*m,m);}', { s: { value: src }, h: { value: h } }), p2 = new Pass('uniform sampler2D s;out vec4 o;void main(){vec4 c=texture(s,v);float k=c.a;vec3 r=c.rgb;for(int i=1;i<11&&k<.98;i++){vec4 d=textureLod(s,v,float(i)+.5);float w=(1.-k)*smoothstep(0.,.35,d.a);if(d.a>.001){r+=d.rgb/d.a*w;k+=w;}}o=vec4(r/max(k,.001),1.);}', { s: { value: a.texture } });
+    const a = mk(true), b = mk(true), p1 = new Pass(LAND_FS, { s: { value: src }, h: { value: h } }), p2 = new Pass(FILL_FS, { s: { value: a.texture } });
     p1.run(this.r, a); p2.run(this.r, b); a.dispose(); p1.dispose(); p2.dispose(); return b;
   }
   private async materials(assets: Assets) {

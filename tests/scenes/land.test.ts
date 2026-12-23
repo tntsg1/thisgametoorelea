@@ -8,7 +8,8 @@ import { RAILS } from '../../src/scenes/city/sites/xizhou/plan.ts';
 import { build } from '../../src/scenes/land/build.ts';
 import { WAGONS, carLights, shuttle, vehicle } from '../../src/scenes/land/cars.ts';
 import { link, links } from '../../src/scenes/land/links.ts';
-import { bits, huts, part, spots, things } from '../../src/scenes/land/plan.ts';
+import { YARD, yardPatch, yardTop } from '../../src/scenes/land/yard.ts';
+import { bits, huts, part, parts, spots, things } from '../../src/scenes/land/plan.ts';
 import { overlays, patches } from '../../src/scenes/land/terrain.ts';
 
 const off = (id: string, end: 0 | 1, key: string, p: readonly [number, number]) => { const l = link(id), i = end ? l.n - 1 : 0, q = site(key).fromLL(l.lon[i], l.lat[i]); return Math.hypot(q[0] - p[0], q[1] - p[1]); };
@@ -32,8 +33,13 @@ test('线路小段的面数和数值', () => {
   const L = links(), B = bits(); for (const [lod, cap, step] of [[0, 1500, 23], [1, 9000, 53], [3, 20000, 53]] as const) for (let i = 0; i < B.length; i += step) { const b = B[i]; if (!lod && !b.big) continue; const q = part(b.l, b.c), g = Float32Array.from(spots(q, b.a, b.b, lod), h => h.y - (h.kind === 'pier' ? 15 : 0)), { m } = build({ k: L.indexOf(b.l), c: b.c, a: b.a, b: b.b, lod, g, ch: 900 }); assert.ok(m.ni / 3 <= cap, `${b.l.id}@${b.a | 0} 级别 ${lod} 面数 ${m.ni / 3}`); if (m.ni) { const o = m.done(); assert.ok(Number.isFinite(o.sx) && Number.isFinite(o.sy)); } m.free(); }
   for (const k of WAGONS) { const m = vehicle(k, 3); assert.ok(m.ni / 3 < 4000, k); m.free(); }
 });
+test('黎明城过来的输电线落在变电站：最后一座塔在线路尽头，场地平整、没有树', () => {
+  const l = link('power_n'), q = part(l, parts(l).length - 1), b = bits().filter(e => e.l === l).at(-1)!, h = spots(q, b.a, b.b, 3).at(-1)!; assert.ok(Math.abs(h.s - l.len) < 1); assert.ok(off('power_n', 1, YARD.key, [YARD.x, YARD.z]) < 110);
+  for (const [x, z] of [[0, 0], [30, 20], [-30, -20]]) { const g = { h: yardTop() + 2, water: -Infinity, veg: 1, surf: 0, surfW: 0 }; yardPatch.apply(YARD.x + x, YARD.z + z, 700, g); assert.ok(Math.abs(g.h - yardTop()) < .1 && g.veg < .01 && g.surf === 13); }
+  const m = build({ k: links().indexOf(l), c: b.c, a: b.a, b: b.b, lod: 3, g: Float32Array.from(spots(q, b.a, b.b, 3), e => e.y), ch: 700 }).m; assert.ok(m.ni / 3 > 6000 && m.ni / 3 < 40000, String(m.ni / 3)); m.free();
+});
 test('地面改动和贴图的编号不重复', () => { const s = new Set(patches.map(p => p.id)); assert.equal(s.size, patches.length); /* 输电线下没有大树：走廊中间是草，外面照旧 */ { const p = patches.find(q => q.id === 'land:power_n:1')!, q = part(link('power_n'), 1), i = q.x.length >> 1, dx = q.x[i + 1] - q.x[i], dz = q.z[i + 1] - q.z[i], n = Math.hypot(dx, dz), at = (u: number) => { const g: any = { h: 900, water: -Infinity, surf: 0, surfW: 0, veg: 1, ridge: 0, detail: 4 }; p.apply(q.x[i] - dz / n * u, q.z[i] + dx / n * u, 700, g); return g; }; assert.ok(at(0).veg < .35); assert.equal(at(55).veg, 1); }
-  /* 汉江和输电线走廊只改地面，没有路面贴图 */ assert.equal(overlays.length + 1, patches.filter(p => !p.id.startsWith('land:power')).length); });
+  /* 输电线走廊只改地面，没有路面贴图 */ assert.equal(overlays.length, patches.filter(p => !p.id.startsWith('land:power')).length); });
 test('单线铁路上的列车不会迎面碰上，往返都有车', () => {
   const L = 128000, n = 4; let out = 0, back = 0; for (let w = 0; w < 7 * L; w += 370) { const a = Array.from({ length: n }, (_, i) => shuttle(i, n, L, w)).filter(e => !!e); for (const e of a) { assert.ok(e[0] >= 0 && e[0] <= L); if (e[1] > 0) out++; else back++; } assert.ok(new Set(a.map(e => e[1])).size <= 1, `走到 ${w} 时有对开的车`); const s = a.map(e => e[0]).sort((x, y) => x - y); for (let k = 1; k < s.length; k++) assert.ok(s[k] - s[k - 1] > 5000); }
   assert.ok(out > 100 && Math.abs(out - back) < out * .05);

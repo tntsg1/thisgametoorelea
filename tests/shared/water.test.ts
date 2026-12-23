@@ -34,13 +34,17 @@ test('河边地面连续，走 1 米高差不超过 3 米', () => {
 // ── 河谷行省的精细高程和河网 ──
 const raw = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; };
 const st = await decodeStreams(raw('streams')), pq = buildRivers(src, (a, b) => t.raw(a, b), st), pt = new Terrain(t.lo, t.hi, []); pt.pv = await decodeHeights(raw('province')); pt.tp = prominence(pt.pv); pt.rivers = new Rivers(pq);
-test('没有场景的城市，中心点和真实高程相差不超过六十米', () => {
-  for (const [n, lon, lat, h] of [['瑞谷市', 108.02, 32.87, 838], ['落叶城', 107.2, 33.6, 1639]] as const) { const g = G(); pt.sample(llToDir(lon, lat), 700, [], g, 4); assert.ok(Math.abs(g.h - h) < 60, `${n} ${g.h}`); }
+test('没有场景的城市，中心点高程对：落叶城按真实地形，瑞谷市在南部平原带的西头', () => {
+  for (const [n, lon, lat, h] of [['瑞谷市', 108.02, 32.87, 470], ['落叶城', 107.2, 33.6, 1639]] as const) { const g = G(); pt.sample(llToDir(lon, lat), 700, [], g, 4); assert.ok(Math.abs(g.h - h) < 60, `${n} ${g.h}`); }
 });
 test('省内河网：每条河顺流不升，抽查的河段都有水，走 1 米高差不超过 3 米', () => {
   let hit = 0, tot = 0, worst = 0; for (let r = pq.fine + 1; r + 1 < pq.off.length; r++) { let up = 0; for (let i = pq.off[r] + 1; i < pq.off[r + 1]; i++) up = Math.max(up, pq.p[i * ST + 3] - pq.p[(i - 1) * ST + 3]); assert.ok(up < 1, `第 ${r} 条河水位升高 ${up}`); }
   for (let r = pq.fine + 1; r + 1 < pq.off.length; r += 23) { const i = (pq.off[r] + pq.off[r + 1] >> 1) * ST, a = [0, 1, 2].map(k => pq.p[i + k] / R), e = [0, 1, 2].map(k => pq.p[i + ST + k] - pq.p[i + k]), l = Math.hypot(...e) || 1, n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l); let p = NaN, wet = false;
     for (let k = -1500; k < 1500; k += 1) { const g = G(), v = a.map((c, j) => c + n[j] * k / R), m = Math.hypot(...v); pt.sample(v.map(c => c / m), 700, [], g); if (waterTop(g) > g.h) wet = true; if (!Number.isNaN(p)) worst = Math.max(worst, Math.abs(g.h - p)); p = g.h; } tot++; if (wet) hit++; }
   assert.ok(hit / tot > .95, `有水 ${hit}/${tot}`); assert.ok(worst < 3, `高差 ${worst}`);
+});
+test('支流一直流进干流的水面，不在河边断头', () => {
+  let n = 0; const bad: string[] = [], { p, off } = pq; for (let r = pq.fine + 1; r + 1 < off.length; r += 5) { const e = (off[r + 1] - 1) * ST; let m = 1e9; for (let q = pq.fine; q + 1 < off.length; q++) { if (q === r) continue; for (let i = off[q]; i + 1 < off[q + 1]; i++) { const o = i * ST, dx = p[e] - p[o], dy = p[e + 1] - p[o + 1], dz = p[e + 2] - p[o + 2]; if (dx * dx + dy * dy + dz * dz > 9e6) continue; const ex = p[o + ST] - p[o], ey = p[o + ST + 1] - p[o + 1], ez = p[o + ST + 2] - p[o + 2], t = Math.max(0, Math.min(1, (dx * ex + dy * ey + dz * ez) / (ex * ex + ey * ey + ez * ez || 1))); m = Math.min(m, Math.hypot(dx - ex * t, dy - ey * t, dz - ez * t) - p[o + 4] - (p[o + ST + 4] - p[o + 4]) * t); } } if (m > 900) continue; n++; if (m > 4) bad.push(`${r}:${m.toFixed(0)}`); }
+  assert.ok(n > 300); assert.ok(bad.length / n < .02, `${bad.length}/${n} ${bad.slice(0, 12).join(' ')}`);
 });
 test('省级高程的边缘接得上外面的底图', () => { const g = pt.pv!; for (let i = 0; i < 40; i++) { const f = (i + .5) / 40, lat = g.lat0 + (g.lat1 - g.lat0) * f, lon = g.lon0 + (g.lon1 - g.lon0) * f; for (const [x, y, dx, dy] of [[g.lon0, lat, 1, 0], [g.lon1, lat, 1, 0], [lon, g.lat0, 0, 1], [lon, g.lat1, 0, 1]]) { const a = G(), b = G(); pt.sample(llToDir(x - dx * 1e-5, y - dy * 1e-5), 700, [], a); pt.sample(llToDir(x + dx * 1e-5, y + dy * 1e-5), 700, [], b); assert.ok(Math.abs(a.h - b.h) < 6, `${x},${y} ${a.h} ${b.h}`); } } });

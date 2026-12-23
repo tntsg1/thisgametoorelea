@@ -32,7 +32,8 @@ float bil(highp sampler2D t,vec2 u,int n){vec2 q=u*float(n)-.5,f=fract(q);ivec2 
 float cov(highp sampler2D t,vec2 u,int n){ivec2 i=ivec2(floor(u*float(n)-.5)),m=ivec2(n-1);return min(min(texelFetch(t,clamp(i,ivec2(0),m),0).a,texelFetch(t,clamp(i+ivec2(1,0),ivec2(0),m),0).a),min(texelFetch(t,clamp(i+ivec2(0,1),ivec2(0),m),0).a,texelFetch(t,clamp(i+1,ivec2(0),m),0).a));}
 const vec4 GONE=vec4(2.,2.,2.,1.);
 /** 树叶总是绿的：旷野上的树只能取到地面的颜色，草地发黄时不能跟着黄 */
-vec3 treeK(vec3 a){return mix(dot(a,vec3(.21,.72,.07))*vec3(.52,.74,.32),a,smoothstep(.02,.11,(a.g-.5*(a.r+a.b))/(a.r+a.g+a.b+1e-4)));}
+/* 近处的树比地面亮三成，和城里的树一个颜色；越往外越靠回地面的颜色，和更远处没有树模型的林子接得上。d 是离镜头多远 */
+vec3 treeK(vec3 a,float d){float g=(a.g-.5*(a.r+a.b))/(a.r+a.g+a.b+1e-4),f=smoothstep(250.,1500.,d);return mix(1.24,1.,f)*mix(dot(a,vec3(.21,.72,.07))*mix(vec3(.45,.77,.31),vec3(.52,.74,.32),f),a,smoothstep(.02,mix(.15,.11,f),g));}
 /** 枯草：地面的浅黄色放到竖着的叶子上，正对太阳会发白，压暗一些 */
 vec3 dryK(vec3 a){return a*mix(vec3(.64,.60,.48),vec3(1.),smoothstep(.015,.09,(a.g-.5*(a.r+a.b))/(a.r+a.g+a.b+1e-4)));}
 int kindOf(ivec4 b,int e){int h1=(b.r*7+b.g*13)&255,h2=(b.r*31+b.g*5)&255,wet=(e>>16)&255;if(h1<6)return 3;if(h2<((e>>8)&255))return 4;if(b.b<(e&255))return wet<90?6:2;if(wet>150&&(b.b&63)<wet-150)return 5;return ((b.b*5)&255)<128?0:1;}
@@ -42,13 +43,13 @@ bool tree(ivec2 c,float env,out vec3 P,out float s,out int k,out float yaw,out v
  // 林中空地：二十多米一片，偶尔出现
  float gap=texelFetch(tSc,((c>>2)+ivec2(71,29))&${SN - 1},0).a;vec2 e=vec2(1.4/${FN}.);float f=min(cov(tVT,u-e,${FN}),cov(tVT,u+e,${FN})),g=cov(tVG,u,${FN}),m=max(smoothstep(.16,.85,f)*mix(.93,.10,smoothstep(.10,.05,gap)),smoothstep(.3,.9,g)*(k==4?.22:k==3?.03:.030)*(gap>.66?3.2:.55));/* 草地上的灌木和小树一小片一小片地长 */if(m<q.a)return false;P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(bil(tVH,u,${FN})-uCL.y);float d=length(P);
  // 大小：多数是成年树，两成是幼树；林缘的树矮
- float y=fract(q.b*13.7+q.a*5.3);s=(k==4?.45+.95*rk*rk:y<.2?.34+.9*y:.70+.62*rk*rk+.10*y)*mix(.62,1.,smoothstep(.16,.7,f));s*=1.-smoothstep(.62+.3*rk,.70+.3*rk,d/uRg.x);if(s<.05)return false;P-=uA*.25*s;vec4 t=textureLod(tVT,u,0.);col=t.rgb*t.rgb;if(f<.05){t=textureLod(tVG,u,0.);col=t.rgb*t.rgb*.8;}col=treeK(col);return true;}
+ float y=fract(q.b*13.7+q.a*5.3);s=(k==4?.45+.95*rk*rk:y<.2?.34+.9*y:.70+.62*rk*rk+.10*y)*mix(.62,1.,smoothstep(.16,.7,f));s*=1.-smoothstep(.62+.3*rk,.70+.3*rk,d/uRg.x);if(s<.05)return false;P-=uA*.25*s;vec4 t=textureLod(tVT,u,0.);col=t.rgb*t.rgb;if(f<.05){t=textureLod(tVG,u,0.);col=t.rgb*t.rgb*.8;}col=treeK(col,d);return true;}
 mat3 rot(float a){float c=cos(a),s=sin(a);vec3 S=-uN;return mat3(uE*c+S*s,uA,S*c-uE*s);}
 `;
 const LEAF = /* glsl */`
 /** 叶片受光：正面柔和过渡，背光时透出黄绿色 */
 vec3 leaf(vec3 alb,vec3 N,vec3 rel,float ao,float low,float tr){vec3 up=normalize(rel+uCam),V=-normalize(rel);Sky s=skyAt(rel,up);bool mk=uKeyMoon>.5;vec3 L=mk?uMoon:uSun,E=mk?s.moon:s.sun;float kl=dot(N,L),vis=E.g>0.?shadow(rel,L,1.,jitN())*low:0.;
- float w=max(0.,(kl+.30)/1.30),b=(.34+.9*pow(max(0.,dot(-V,L)),5.))*sat(.6-kl*.6);vec3 a=alb/PI;return a*(E*vis*w*w*(1.3-.3*w)+(skyDif(normalize(N+up*.5),up,s,alb)+E*max(0.,dot(up,L))*alb*.6+lampE(rel,normalize(N+up*.4),up)*.8)*ao*aoS(rel))+a*vec3(1.02,1.10,.72)*mix(vec3(lum(E)),E,.6)*vis*b*tr;}
+ float w=max(0.,(kl+.30)/1.30),b=(.34+.9*pow(max(0.,dot(-V,L)),5.))*sat(.6-kl*.6);vec3 a=alb/PI;return a*(E*vis*w*w*(1.3-.3*w)+(skyDif(normalize(N+up*.5),up,s,alb)+E*max(0.,dot(up,L))*alb*.6)*ao*aoS(rel))+lampA(alb)/PI*lampE(rel,normalize(N+up*.4),up)*.6*ao*aoS(rel)+a*vec3(1.02,1.10,.72)*mix(vec3(lum(E)),E,.6)*vis*b*tr;}
 float cut(float a,vec2 px,float lod){a*=1.+max(0.,lod)*.22;a=(a-.42)/max(fwidth(a),1e-3)+.5;return a;}
 /** 叶簇：近处按叶缘切齐；远处一个像素里有许多叶子和空隙，按覆盖率随机留，靠多帧累积成半透的枝叶，不会糊成一整片 */
 bool leafOff(float a,float lod){float k=smoothstep(.6,2.6,lod);return a*(1.+.10*max(0.,lod))<mix(.42,.10+.62*fract(jitN()*5.13+.29),k);}
@@ -110,7 +111,7 @@ uniform sampler2D tWT,tWG;uniform highp sampler2D tWH;uniform vec4 uWM,uCSp[${NC
 /** 一丛树。沿坡面错切，丛的底边贴着山坡 */
 bool clu(ivec2 c,float env,out vec3 P,out float s,out int k,out float yaw,out vec3 col,out float rk,out vec2 sl){
  vec4 q=texelFetch(tSc,(c+ivec2(19,47))&${SN - 1},0);ivec4 b=ivec4(q*255.+.5);P=vec3(0);s=0.;k=kindOf(b,int(env+.5));k=k==4?2:k==2||k==6?1:0;rk=fract(q.r*7.31+q.g*3.17);yaw=q.g*40.;col=vec3(0);sl=vec2(0);vec2 x=(vec2(c)+.5+(q.rg-.5)*.7)*${CLW}.,u=(x-uWM.xy)/uWM.z+.5;if(min(u.x,u.y)<.002||max(u.x,u.y)>.998)return false;
- vec4 t=textureLod(tWT,u,0.);float sh=0.;if(t.a<.18+.55*q.a){vec4 g=textureLod(tWG,u,0.);if(g.a<.45||q.a>.15)return false;t.rgb=g.rgb*.82;k=2;sh=1.;}/* 草地上零星的灌丛 */const float e=1./${FN}.;float h=bil(tWH,u,${FN});P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(h-uCL.y);sl=vec2(bil(tWH,u+vec2(e,0),${FN})-bil(tWH,u-vec2(e,0),${FN}),bil(tWH,u+vec2(0,e),${FN})-bil(tWH,u-vec2(0,e),${FN}))/(uWM.z*2.*e);s=(.82+.40*rk)*(k==2?.8:1.)*(1.-sh*(.35+.3*rk));P-=uA*1.2;col=treeK(t.rgb*t.rgb);return true;}
+ vec4 t=textureLod(tWT,u,0.);float sh=0.;if(t.a<.18+.55*q.a){vec4 g=textureLod(tWG,u,0.);if(g.a<.45||q.a>.15)return false;t.rgb=g.rgb*.82;k=2;sh=1.;}/* 草地上零星的灌丛 */const float e=1./${FN}.;float h=bil(tWH,u,${FN});P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(h-uCL.y);sl=vec2(bil(tWH,u+vec2(e,0),${FN})-bil(tWH,u-vec2(e,0),${FN}),bil(tWH,u+vec2(0,e),${FN})-bil(tWH,u-vec2(0,e),${FN}))/(uWM.z*2.*e);s=(.82+.40*rk)*(k==2?.8:1.)*(1.-sh*(.35+.3*rk));P-=uA*1.2;col=treeK(t.rgb*t.rgb,length(P));return true;}
 #endif
 out vec2 vA,vB,vCc;flat out vec3 vW;flat out ivec3 vFr;flat out vec3 vC;flat out vec4 vI;out vec3 vR;out float vY;flat out float vF;
 void main(){int t=gl_VertexID>>2,q=gl_VertexID&3;vec3 P,c;float s,yaw,rk;int k;ivec2 id=ivec2(iB.xy)*${BK}+ivec2(t&${BK - 1},t/${BK});
@@ -177,7 +178,7 @@ void main(){if(cutAway(vR))discard;float j=jitN(),j2=fract(j*7.77+.31);vec2 u=j2
 #endif
 }`;
 /** 草：一块 16×16 丛，每丛两片交叉的面片 */
-const GRASS_VS = HEAD + /* glsl */`in float dummy;in vec3 iB;out vec2 vU;out vec3 vR,vC;out float vT;flat out float vF;
+const GRASS_VS = HEAD + /* glsl */`in float dummy;in vec3 iB;out vec2 vU;out vec3 vR,vC;out float vT;flat out float vF,vS;
 #ifdef FARG
 #define CELL_ ${GF}
 #define FR_ min(${GMAX}.,uRg.z*${GFAR})
@@ -195,15 +196,16 @@ void main(){int t=gl_VertexID>>3,q=gl_VertexID&3,w=(gl_VertexID>>2)&1;ivec2 c=iv
  W=.9+.9*h2.r;
 #endif
  vec3 r=uE*cos(a)+uN*sin(a),hv=normalize(P-uA*dot(P,uA)+1e-3);r=normalize(r-hv*dot(r,hv)*.65);/* 侧对镜头的片子只剩一条线，往镜头转过来一些 */vec3 wd=(uE*.8+uN*.6)*(sin(uTime*1.7+x.x*.35+x.y*.21)+.6*sin(uTime*3.1+x.x*1.3))*.045;vec3 t0=textureLod(tNG,u,0.).rgb;
- vR=P+r*sx*W+uA*(sy*H-.03)+(wd+(uE*(h.r-.5)+uN*(h.g-.5))*.25)*sy*H*2.;
+ /* 从高处往下看，竖着的片子只剩一条线，像撒了一地短棍：让它往远处倒，正对视线 */float sv=sat(-dot(P,uA)/d),le=asin(sv)*.85*smoothstep(5.,14.,d);vS=smoothstep(.3,.75,sv)*smoothstep(5.,14.,d);
+ vR=P+r*sx*W+(uA*cos(le)+hv*sin(le))*sy*H-uA*.03+(wd+(uE*(h.r-.5)+uN*(h.g-.5))*.25)*sy*H*2.;
 #ifdef FARG
  /* 片子宽，两端要各自贴住坡面 */{vec2 k=vec2(dot(r,uE),dot(r,uN))*W*.5/uNM.z;vR+=uA*(sx*(bil(tNH,u+k,${NN})-bil(tNH,u-k,${NN})));}
 #endif
  vU=vec2((float(${CELL.grass % COLS}+int(h2.r*2.99))+.01+.98*(sx+.5))/${COLS}.,(${CELL.grass / COLS | 0}.+.01+.98*(1.-sy))/${ROWS}.);vC=dryK(t0*t0)*(.95+.45*h.r)*mix(vec3(1.),vec3(1.42,1.14,.74),step(.80,h2.b)*.6);/* 五丛里有一丛是枯黄的 */vT=sy;gl_Position=projectionMatrix*viewMatrix*vec4(vR,1.);}`;
-const GRASS_FS = COMMON + /* glsl */`in vec2 vU;in vec3 vR,vC;in float vT;flat in float vF;out vec4 oC;uniform sampler2D tAt;uniform vec3 uA;
+const GRASS_FS = COMMON + /* glsl */`in vec2 vU;in vec3 vR,vC;in float vT;flat in float vF,vS;out vec4 oC;uniform sampler2D tAt;uniform vec3 uA;
 #include <lighting>
 ${LEAF}
-void main(){if(cutAway(vR))discard;vec4 t=texture(tAt,vU);vec2 px=fwidth(vU)*vec2(${COLS * 512}.,${ROWS * 512}.);if(leafOff(t.a,log2(max(1e-3,max(px.x,px.y)))-1.5))discard;vec3 a=vC*mix(vec3(1.),mix(vec3(lum(t.rgb)),t.rgb,.5)*4.2,.85);/* 按草叶贴图的平均亮度归一，整体亮度跟着地面走 */oC=vec4(air(leaf(a,normalize(uA+geoN(vR)*.25),vR,mix(.6,1.,vT),mix(.75,1.,vT),.6*vT),vR),1.);}`;
+void main(){if(cutAway(vR))discard;vec4 t=texture(tAt,vU);vec2 px=fwidth(vU)*vec2(${COLS * 512}.,${ROWS * 512}.);if(leafOff(t.a,log2(max(1e-3,max(px.x,px.y)))-1.5))discard;vec3 a=vC*mix(vec3(1.),mix(vec3(lum(t.rgb)),t.rgb,.5-.35*vS)*4.2,.85-.4*vS);/* 按草叶贴图的平均亮度归一，整体亮度跟着地面走 */oC=vec4(air(leaf(a,normalize(uA+geoN(vR)*.25),vR,mix(.6,1.,vT),mix(.75,1.,vT),.6*vT),vR),1.);}`;
 /** 烘焙：把模型从各个方向拍成图片 */
 const BAKE_VS = /* glsl */`in vec4 uvw;uniform vec3 uR,uU,uD,uC;out vec4 vU;out vec3 vN;void main(){vec3 p=(position-vec3(0,uC.y,0))/uC.x;vU=uvw;vN=normal;gl_Position=vec4(dot(p,uR),dot(p,uU),dot(p,uD)*.45+.5,1.);}`;
 const BAKE_FS = /* glsl */`precision highp float;in vec4 vU;in vec3 vN;layout(location=0)out vec4 oA;layout(location=1)out vec4 oN;uniform sampler2D tAt;uniform vec3 uBk;void main(){vec4 t=texture(tAt,vU.xy,-.5);if(vU.z>.5&&t.a<.4)discard;vec3 N=normalize(vN);if(vU.z<.5&&!gl_FrontFacing)N=-N;oA=vec4(vU.z>.5?t.rgb:t.rgb*uBk,1.);oN=vec4(N*.5+.5,vU.w);}`;

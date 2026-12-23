@@ -1,4 +1,4 @@
-// 分块生成（Worker）。七级边长，每级分成 2×2；细节分五档：-1 只用实例方块、0 远景（巨楼用网格，矮楼用方块）、1 中景、2 近景、3 街道。每级都从同一份建筑记录出发。
+// 分块生成（Worker）。八级边长，每级分成 2×2；细节分五档：-1 只用实例方块、0 远景（巨楼用网格，矮楼用方块）、1 中景、2 近景、3 街道。每级都从同一份建筑记录出发。
 import type { LampSet, Tasks } from '../../../contracts/world.ts';
 import { M, type Bld } from './city.ts';
 import { BoxSet, boxy, type Boxes } from './boxes.ts';
@@ -13,7 +13,11 @@ import { skirt, yard } from './yard.ts';
 import { town } from './town.ts';
 import { lightSet } from './lights.ts';
 
-export const SIZE = [16384, 8192, 4096, 2048, 1024, 512, 256], LOD = [-1, 0, 0, 1, 1, 2, 3];
+export const SIZE = [16384, 8192, 4096, 2048, 1024, 512, 256, 128], LOD = [-1, 0, 0, 1, 1, 2, 3, 3];
+/** 离地块多近（米）时换成下一级 */
+export const NEAR = [14000, 6800, 3100, 1250, 850, 250, 150];
+/** 第 6 级（150–250 米外）的楼、路、大件用街道级细节，小件用近景那档的简化样子：自行车、晾衣绳、摊上的货在这个距离不到三个像素，一块地却要多出十来万个三角形 */
+const itemLod = (level: number, it: { r: number; min: number; small?: boolean }) => level === 6 && (it.small || it.r < 15) ? Math.max(2, it.min) : LOD[level];
 export interface ChunkReq { /** 场地 id，不写是清泉市 */ site?: string; lv: number; i: number; j: number; ch: number }
 /** 投影用的外轮廓：细节 1 单独生成；细节 0 借用主网格里楼的那一段（cast 为索引数）；细节 2、3 直接用主网格 */
 export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; sh?: Shell; box?: Boxes; /** 方块的 [高度, 实例数]，矩阵交给显卡后还要用 */ cutBox?: [number, number][]; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 细节 0：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 见 Geo.part，数组交给显卡后还要用 */ part?: number[]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; /** 最远一级：矮楼夜里的窗光，x、y、z、强度 */ lamps?: Float32Array; /** 会照亮周围的灯，见 lights.ts */ lights?: LampSet; n: number; ms: number }
@@ -40,7 +44,7 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
   else if (lv === 0) { // 网格只收巨楼和形状特别的楼，按高度排序；离得越远只画越高的那一段
     const H = Float64Array.from({ length: tall.n }, () => 0), o1 = blank(); for (let k = 0; k < tall.n; k++) { tall.read(k, o1); H[k] = o1.h * o1.keep; } const ord = Array.from(H, (_, k) => k).sort((p, q) => H[q] - H[p]); cut = []; for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(m, groundY(it.x, it.z), 0, groundY); cut.push([1e4, m.ni]); let next = 1e9; for (const k of ord) { const q = tall.at(k), h = H[k]; if (h < next) { cut.push([h, m.ni]); next = h * .9; } build(m, q, footY(q), 0, level === 1 || q.h < 280); } bridges(); cast = m.ni; cut.push([30, m.ni]); roadsMesh(T, m, undefined, box, 0, [], ch); cut.push([26, m.ni]);
   } else {
-    for (const q of bs) build(m, q, footY(q), lv); bridges(); if (sh) { for (const q of bs) if (level > 3 || q.h * q.keep > 12) build(sh, q, footY(q), 0, true); for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(sh, groundY(it.x, it.z), 0, groundY); roadsMesh(T, sh, undefined, box, 0, [], ch); } for (const e of eras) for (const it of e.items) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), lv, groundY, lf);
+    for (const q of bs) build(m, q, footY(q), level === 6 ? 2.5 : lv); bridges(); if (sh) { for (const q of bs) if (level > 3 || q.h * q.keep > 12) build(sh, q, footY(q), 0, true); for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(sh, groundY(it.x, it.z), 0, groundY); roadsMesh(T, sh, undefined, box, 0, [], ch); } for (const e of eras) for (const it of e.items) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), itemLod(level, it), groundY, lf);
     const bl = cs.flatMap(c => T.blocks(c, b)), occ = new Grid(bs), sts = lv > 1 ? [...cs.flatMap(c => T.streets(c, b)), ...T.mainRoads(b), ...eras.flatMap(e => e.near(b))].filter(s => hitBox(bbox(s.p), b, s.hw)) : []; for (const s of sts) { if (s.from) at.add(s.from); if (s.to) at.add(s.to); }
     if (lv > 1) for (const q of bl) if (q.c[0] >= b.x0 && q.c[0] < b.x1 && q.c[1] >= b.z0 && q.c[1] < b.z1) slab(T, m, q, lv); roadsMesh(T, m, lf, box, lv, sts, ch); for (const q of bl) greenery(T, m, lf, q, box, lv, occ, level === 3);
     if (lv > 1) { for (const q of bs) if (!T.s.place(q.x, q.z, 0) && here(q)) skirt(T, m, lf, q, lv, T.s.wild(q.x, q.z), (x, z, r) => occ.hit(x, z, r)); for (const q of bl) yard(T, m, lf, q, box, lv, occ); }

@@ -8,6 +8,7 @@ import { COMMON } from './shared.ts';
 
 const N = 512, WAVES = 96;
 /** RG 坡度，B 浪高（0–1，越高越接近浪尖），A 坡度平方和。总坡度方差归一到 1，用的时候再乘风速对应的量 */
+const WAVE_FS = Pass.once(/* glsl */`uniform vec4 W[${WAVES}];out vec4 o;void main(){vec2 s=vec2(0);float h=0.;for(int i=0;i<${WAVES};i++){vec4 w=W[i];float k=length(w.xy),a=6.2831853*dot(w.xy,v)+w.z,e=exp(.75*(sin(a)-1.)),d=cos(a)*e*1.62;s+=w.xy/k*w.w*d;h+=w.w/k*(e-.53)*6.;}o=vec4(s,clamp(.5+h*.42,0.,1.),dot(s,s));}`);
 export function waveTex(r: THREE.WebGLRenderer): THREE.Texture {
   // 每条波取整数波数，保证平铺；各倍频程坡度能量相同（海浪谱的饱和区），方向以主风向为中心散开
   let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, W: THREE.Vector4[] = []; let v = 0;
@@ -17,7 +18,7 @@ export function waveTex(r: THREE.WebGLRenderer): THREE.Texture {
   }
   for (const w of W) w.w /= Math.sqrt(v); while (W.length < WAVES) W.push(new THREE.Vector4(1, 0, 0, 0));
   const t = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
-  const p = new Pass(/* glsl */`uniform vec4 W[${WAVES}];out vec4 o;void main(){vec2 s=vec2(0);float h=0.;for(int i=0;i<${WAVES};i++){vec4 w=W[i];float k=length(w.xy),a=6.2831853*dot(w.xy,v)+w.z,e=exp(.75*(sin(a)-1.)),d=cos(a)*e*1.62;s+=w.xy/k*w.w*d;h+=w.w/k*(e-.53)*6.;}o=vec4(s,clamp(.5+h*.42,0.,1.),dot(s,s));}`, { W: { value: W } });
+  const p = new Pass(/* glsl */WAVE_FS, { W: { value: W } });
   p.run(r, t); p.dispose(); return t.texture;
 }
 

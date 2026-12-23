@@ -42,10 +42,14 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
 #endif
 #ifdef WATER
  // 近处的水是半透明的，裙边会从邻块的水面底下透出来
- sk*=smoothstep(4e3,9e3,length(r));
+ sk*=smoothstep(4e3,9e3,length(r))*(1.-smoothstep(10.,30.,iC.z*RE/${MESH}.)); // 粗格子的水面下面会往镜头挪，裙边跟着挪就挡在邻块前面，成一条黑线
 #endif
  r-=up*sk*iE.w;vUV=uv;vP=(uv+qd)*.5;vR=r;vH=h;vL=ivec3(int(iA.w),int(iB.w),int(mod(iC.w,8.)));vF=iF;vG=iG;
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
+#ifdef WATER
+ // 远处一格比河还宽，网格把谷底抹平，地面反而高过水面，河会断成一截一截。岸线由贴图逐像素裁，所以把水面朝镜头挪一点就行，画面上的位置不变
+ {float c=iC.z*RE/${MESH}.,D=length(r);r*=1.-min(c*.7*smoothstep(30.,90.,c),D*.03)/D;}
+#endif
  gl_Position=projectionMatrix*viewMatrix*vec4(r,1.);}`;
 
 /** 地面几何属性：法线、沟脊、水深、材质，供地面和水面共用 */
@@ -130,7 +134,7 @@ void main(){
  float pat=(n1.x-.5)*1.1+(n2.y-.5)*1.+(n3.x-.5)*.6-ridge*.2-(slope-.1)*.7+(n0.y-.5)*.7-cav*.12;
  float vb=tb.z;pat+=vly*.30+asp*.5;
  // 两百年没人种的田：平地上还认得出田块，有的长草，有的长灌木，田埂和沟渠长成一行行树
- float field=smoothstep(.012,.002,slope)*smoothstep(-.35,.25,vly+.2)*(1.-smoothstep(18.,70.,fp))*smoothstep(.05,.35,vegF+.25*smoothstep(.05,.2,L))*(1.-snowF)*smoothstep(.34,.52,n1.w*.6+n0.w*.4),fRow=0.;vec2 fTone=vec2(0);
+ float field=smoothstep(.012,.002,slope)*smoothstep(-.35,.25,vly+.2)*(1.-smoothstep(18.,70.,fp))*smoothstep(.05,.35,vegF+.25*smoothstep(.05,.2,L))*mix(1.,smoothstep(.12,.28,vegF),smoothstep(.595,.609,abs(l.p.y)))/* 北边的沙地没有田 */*(1.-snowF)*smoothstep(.34,.52,n1.w*.6+n0.w*.4),fRow=0.;vec2 fTone=vec2(0);
  if(field>.01){float r=floor(n0.z*5.+n1.z*4.),a=r*1.9+.4,ca=cos(a),sa=sin(a);vec2 q=vec2(ca*m.x+sa*m.y,ca*m.y-sa*m.x)+(n3.xy-.5)*7.,w=vec2(170.+60.*fract(r*.37),70.+45.*fract(r*.61));float row=floor(q.y/w.y);q.x+=h22(vec2(row,r)).x*w.x;vec2 id=vec2(floor(q.x/w.x),row),e=(.5-abs(fract(q/w)-.5))*w;
   fTone=(h22(id+r*17.)-.5)*field;fRow=field*(1.-smoothstep(2.5,7.+fp,min(e.x,e.y)))*step(.35,h22(id.yx+r).y)*(1.-smoothstep(6.,24.,fp));pat+=fTone.x*.9+fRow*.9-field*.12;}
  // 像素变大时过渡带同步加宽，否则林缘会变成一格一格的锯齿

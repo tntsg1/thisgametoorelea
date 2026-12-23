@@ -1,7 +1,7 @@
 // 生物剖开以后的样子：半边肌肉（带皮下脂肪、筋膜、骨的断面），里面是整件的心、肺、肝、胃、肠、肾、脑和血管。
 // 约定：剖切面是 x = 0，去掉 +x 一侧。皮按剖切面切开；这里的东西都不受剖切，没剖开时藏在皮里面。
 import { B, TAU, add, clamp, cross, curve, frame, lerp, mul, noise3, norm, sub, type V3 } from './geo.ts';
-import { Field, cell, fbm, type Spot } from './sdf.ts';
+import { Field, cell, fbm, type Spot, pace } from './sdf.ts';
 import { thin } from './thin.ts';
 import type { Model } from './skin.ts';
 
@@ -26,7 +26,7 @@ export interface Flesh { /** 皮厚 */ skin?: number; /** 皮下脂肪厚 */ fat
 export const flesh = (b: B, f: Field, o: Flesh) => {
   const w = o.skin ?? .006, fat = o.fat ?? .012, g = new Field(), x0 = (o.x ?? 0) - .002; g.p = (o.only ? f.p.filter(q => o.only!.includes(q.tag)) : f.p).map(q => ({ ...q })); o.cav?.(g); g.fn(x => x0 + w - x, [-999, -999, -999], [999, 999, 999], 1e-4, true); g.amp = w * 1.05; g.skin = () => -w;
   const T = o.tone ?? [.36, .060, .046], G = o.grain ?? 1, paint = (s: Spot): V3 => { const [x, y, z] = s.p, cutf = s.n[0] > .82 && x > x0 - o.h * .7, dep = -f.d(x, y, z) - w; if (!cutf) { const k = .62 + .5 * fbm(x * 9 * G, y * 9 * G, z * 9 * G, 2); return [T[0] * 1.5 * k, T[1] * 3.4 * k, T[2] * 3.2 * k]; } if (o.bone) { const d = o.bone(x, y, z); if (d < 0) { const k = d > -.006 / G ? 1.0 : .62 + .3 * noise3(y * 90 * G, z * 90 * G, 3); return [.86 * k, .72 * k, .50 * k]; } } if (dep < fat) return [.90, .74 - dep / fat * .10, .44]; const [, e] = cell(3, y * 5.5 * G, z * 5.5 * G), fib = noise3(y * 34 * G + z * 9 * G, z * 34 * G - y * 9 * G, 1.5), k = .70 + fib * .62; return e < .06 ? [.52, .20, .15] : [T[0] * k, T[1] * k, T[2] * k]; };
-  b.m('flesh'); const n = o.n ?? 26000, F = o.fine; b.raw(thin(g.mesh(o.h, { ao: o.h * 5, paint, lo: o.lo, hi: o.hi, skip: F ? [[F[0].map(v => v + o.h * .8) as V3, F[1].map(v => v - o.h * .8) as V3]] : undefined }), F ? n * .72 : n), true); if (F) b.raw(thin(g.mesh(F[2], { ao: o.h * 5, paint, lo: F[0], hi: F[1] }), n * .28), true); return g;
+  b.m('flesh'); if (pace.k > 1) return g; const n = o.n ?? 26000, F = o.fine; b.raw(thin(g.mesh(o.h, { ao: o.h * 5, paint, lo: o.lo, hi: o.hi, skip: F ? [[F[0].map(v => v + o.h * .8) as V3, F[1].map(v => v - o.h * .8) as V3]] : undefined }), F ? n * .72 : n), true); if (F) b.raw(thin(g.mesh(F[2], { ao: o.h * 5, paint, lo: F[0], hi: F[1] }), n * .28), true); return g;
 };
 
 /** 心脏：肌肉锥体、冠状沟、主动脉弓、肺动脉。d 朝心尖 */

@@ -10,8 +10,8 @@ export type Lod = 0 | 1 | 2;
 export interface Chunk { key: string; lod: Lod; /** 只在这些章号之间存在 */ when?: [number, number]; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; /** 遮蔽、是否朝向岩体、动画种类、动画相位 */ ext: Uint8Array; idx: Uint32Array; /** 索引的前 base 个是主体，后面是只在近处画的倒角 */ base: number; centre: [number, number, number]; radius: number; /** 用哪一份光照 */ region: number; /** 重复摆放的设备：每件一个 4×4 矩阵（列主序）；几何以设备自己为原点 */ inst?: Float32Array; /** 单件的半径，远处按它决定画不画 */ size: number }
 interface Buf { p: number[]; n: number[]; u: number[]; c: number[]; f: number[]; i: number[]; j: number[]; when?: [number, number]; lod: Lod; key: string }
 interface Proto { bufs: Map<string, Buf>; occ: number[]; lights: Light[]; glow: number[]; tally: [string, number][] }
-/** 动画种类：1 状态灯慢闪，2 数据灯乱闪，3 缓慢起伏的辉光，4 传送带，5 炉火，6 滚动的屏幕，7 扫描线，8 流动的液体，9 竖井里各层各间的灯（亮不亮由 Level.lamps 定），10 虫壳的虹彩，11 电弧焊 */
-export type Anim = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+/** 动画种类：1 状态灯慢闪，2 数据灯乱闪，3 缓慢起伏的辉光，4 传送带，5 炉火，6 滚动的屏幕，7 扫描线，8 流动的液体，9 竖井里各层各间的灯（亮不亮由 Level.lamps 定），10 虫壳的虹彩，11 电弧焊，12 地下城市的窗（窗后画出一间屋子），13 标本罐里发光的培养液，只画朝里的一面 */
+export type Anim = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 const cl = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v;
 /** 半径小于这个数的设备（人、椅子、台灯）在七层全貌里不画 */
 export const SMALL = 1.1;
@@ -200,5 +200,5 @@ function ears(p: number[][]): number[][] {
 /** 印刷字的字表，8×8 排在一张贴图里 */
 /** 字牌里用到、字库里没有的字，测试用 */
 export const MISSING = new Set<string>();
-export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场菜单今日餐具收告时早晚汤饭面包肉鱼豆节约用产喧哗回给营沼净意识上载止内低温开关柜无尘物北南售票车篮球绝与东';
+export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场菜单今日餐具收告时早晚汤饭面包肉鱼豆节约用产喧哗回给营沼净意识上载止内低温开关柜无尘物北南售票车篮球绝与东登记体检值班合学标本解剖测序央枪装外骨骼黑箱洗衣型辆';
 export const buffers = (c: Chunk[]): Transferable[] => c.flatMap(k => [k.pos.buffer, k.nor.buffer, k.uv.buffer, k.col.buffer, k.ext.buffer, k.idx.buffer, ...(k.inst ? [k.inst.buffer] : [])] as Transferable[]);
