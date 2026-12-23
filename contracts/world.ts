@@ -26,6 +26,8 @@ export interface TerrainPatch {
   /** 数字小的先执行。区域地貌 0，河湖 10，城市地基 20，单体地基 30。 */ order: number;
   /** 会随时代变化的 patch 列出变化的章号，引擎只重建受影响的地块。 */ changesAt?: number[];
   apply(x: number, z: number, chapter: number, g: Ground): void;
+  /** 地面由网格铺出来、地形沉在网格下面的地方，返回网格地面的海拔；镜头按它算离地高度，不会钻到楼板下面。别处返回 undefined。 */
+  deck?(x: number, z: number): number | undefined;
 }
 
 /** 把道路、屋顶、农田、铁路画进地块贴图，让城市从太空到近处一直都在。ctx 已变换到局部坐标（1 单位 = 1 米，x 向东，y 轴即局部 z 向南）。 */
@@ -109,7 +111,7 @@ export interface World {
   site(key: string): SiteFrame;
   /** 地面海拔（含全部 patch），同步，可在主线程随时调用。 */
   groundAt(siteKey: string, x: number, z: number): number;
-  /** 批量取一片网格的地面海拔，在 Worker 里算，结果按行排列（先 x 后 z），与 groundAt 完全一致。上千个点以上用这个。 */
+  /** 批量取一片网格的地面海拔，在 Worker 里算，结果按行排列（先 x 后 z），与 groundAt 一致（只差 deck：这里给的是地形本身）。上千个点以上用这个。 */
   groundGrid(siteKey: string, x0: number, z0: number, dx: number, dz: number, nx: number, nz: number): Promise<Float32Array>;
   /**
    * 把物体挂到世界里。物体以 (x, y, z) 为原点，朝向为该处的东/上/南；引擎每帧按相机位置更新矩阵，不会抖动。
