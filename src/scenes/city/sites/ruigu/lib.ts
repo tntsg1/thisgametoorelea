@@ -160,3 +160,7 @@ export function hole(S: Site, s: number, t: number, R: number, seed: number, old
   bushes(S, s, t, R * 1.5, Math.round(R * 6), seed + 7, .86, .66);
 }
 const r2k = (i: number) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+/** 城缘和野地里的场地地面：两圈边缘不齐的底子，不留方框；场地边长 2a × 2b */
+export function sod(S: Site, a: number, b: number, c: RGB, k: number, seed: number) {
+  for (const [g, u] of [[2, .4], [-5, .5], [-13, .62]] as const) { const q: P[] = [], n = 40; for (let i = 0; i < n; i++) { const w = i / n * 6.28318, C = Math.cos(w), Z = Math.sin(w), l = Math.min((a + g) / Math.max(1e-6, Math.abs(C)), (b + g) / Math.max(1e-6, Math.abs(Z))), e = l * (.9 - .06 * Math.abs(C * Z) * 2) + 9 * noise2(C * 3.1 + seed, Z * 3.1 + g, 61); q.push([C * e, Z * e]); } S.area(q, c, k * u); }
+}

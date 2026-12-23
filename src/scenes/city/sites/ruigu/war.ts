@@ -7,7 +7,7 @@ import { Occ, booth, crate, crater, fire, jersey, junk, oil, pile, razor, rubble
 import { car } from '../../roads.ts';
 
 import { shine } from '../xizhou/lib.ts';
-import { MC, Site, T, claw, ditch, hole, ivy, jig, lane, mix, mx, noise2, overgrown, patchWall, rng, rowsAlong, toLine, trolley, type Era, type P, type RGB, bushes, people } from './lib.ts';
+import { MC, Site, T, claw, ditch, hole, sod, ivy, jig, lane, mix, mx, noise2, overgrown, patchWall, rng, rowsAlong, toLine, trolley, type Era, type P, type RGB, bushes, people } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { attacker, chain, holed, ifv, mg, slabs, wing } from './wreck.ts';
 
@@ -64,7 +64,7 @@ function swgate(ch: number, e: Era) {
 // ───────── 南城工事 ─────────
 function south(ch: number, e: Era) {
   const { S, loc } = open('trench', e), r = rng(403), on = ch >= 397, man = ch >= 400 && ch < 405, old = ch >= 414, occ = new Occ(), rd = [[-358.5, 2780], [-397.9, 2960]].map(v => loc(v[0], v[1])) /* 中山路在这里的走向，和 plan.ts 的 zhongshan 一致 */, rs = (t: number) => mix(rd[0][0], rd[1][0], (t - rd[0][1]) / (rd[1][1] - rd[0][1]));
-  S.area([[-149, -109], [149, -109], [149, 109], [-149, 109]], mx(T.dirt, T.grass, .45), .8); const way: P[] = [[rs(-112), -112], [rs(0), 0], [rs(112), 112]];
+  sod(S, 149, 109, mx(T.dirt, MC.olive, .5), .7, 7); const way: P[] = [[rs(-112), -112], [rs(0), 0], [rs(112), 112]];
   // 广场北边的旧楼：工事的后盾
   [[-128, -90, 15, 8, 5], [-92, -92, 13, 7.6, 4], [8, -92, 16, 8, 6], [48, -90, 14, 8, 5], [84, -94, 13, 7.4, 4], [122, -90, 16, 8, 5], [128, -52, 8, 13, 3], [-134, -48, 7.4, 14, 4]].forEach(([s, t, a, b, fl], i) => { ruin(S, s, t, a, b, fl, i % 3 === 1 ? 'shop' : 'flat', 90 + i, (i % 3 - 1) * .03, { green: .3 + r() * .4 }); occ.add(s, t, Math.max(a, b)); if (on && i % 2 === 0 && i < 6) S.put(s, t + b + .3, Math.PI / 2, 3, 2, p => sandbags(p, [[.5, -2], [1.2, -1.4], [1.2, 1.4], [.5, 2]], 6, i)); });
   if (on) { // 三道战壕：折线，不成直线；隔一段一个机枪位，后面是避弹坑和弹药垛

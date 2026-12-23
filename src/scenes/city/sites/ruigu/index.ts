@@ -11,7 +11,7 @@ import type { Ground } from '../../../../../contracts/world.ts';
 
 /** 7.4 公里以东和 6.4 公里以北只有山里几十小块，没有街道和通用的楼 */
 const hills = (x: number, z: number) => x > 7400 || z < -6400, g0: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, weight = (x: number, z: number) => hills(x, z) ? eastWeight(x, z) : weightAt(x, z), ground = (x: number, z: number, g: Ground) => hills(x, z) ? eastGround(x, z, g) : city(x, z, g);
-const OPEN = new Set(['shengdao', 'zhongshan', 'dongyi', 'xiyi', 'nanyi', 'w1', 'w3', 'd_417', 'xiangling', 'fuji', 'swroad']), place = within(LOTS.map(q => [q.id, q.p]));
+const OPEN = new Set(['shengdao', 'zhongshan', 'dongyi', 'xiyi', 'xier', 'nanyi', 'w1', 'w3', 'd_417', 'xiangling', 'fuji', 'swroad']), place = within(LOTS.map(q => [q.id, q.p]));
 /** 切分的范围：比完全归规划管的地方再大一圈，西边和落叶城的交界是一条直线 */
 const REGION = LAND.map(([x, z]) => { const l = Math.hypot(x - 500, z - 1500); return [x + (x - 500) / l * 480, z + (z - 1500) / l * 480] as [number, number]; });
 const open = (): Site => ({

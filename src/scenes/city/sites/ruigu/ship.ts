@@ -4,7 +4,7 @@
 import { place, type Place } from '../../kit.ts';
 import { Occ, crane, crater, fire, junk, pile, rubble, ruin, tent, trees, truck } from '../../north/kit.ts';
 import { shine } from '../xizhou/lib.ts';
-import { MC, Site, T, hole, jig, lane, mx, overgrown, rng, rowsAlong, toLine, type Era, type P, type RGB, bushes, people } from './lib.ts';
+import { MC, Site, T, hole, jig, lane, mx, overgrown, rng, rowsAlong, sod, toLine, type Era, type P, type RGB, bushes, people } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { barrel, nacelle, wing } from './wreck.ts';
 
@@ -15,7 +15,7 @@ const plates = (S: Site, s: number, t: number, a: number, n: number, seed: numbe
 
 function wreck(ch: number, e: Era) {
   const L = lotOf('wing'), S = new Site(e, [L.x, L.z], L.r), r = rng(402), c = Math.cos(L.r), d = Math.sin(L.r), loc = (x: number, z: number): P => [(x - L.x) * c + (z - L.z) * d, (z - L.z) * c - (x - L.x) * d], down = ch >= 402, cut = ch >= 406, old = ch >= 414, occ = new Occ(), road: P[] = [[-4502, -3170], [-4481, -2640]].map(v => loc(v[0], v[1])), off = (s: number, t: number) => toLine(road, s, t);
-  S.area([[-87, -71], [87, -71], [87, 71], [-87, 71]], mx(T.dirt, T.grass, .5), .8);
+  sod(S, 87, 71, mx(T.dirt, MC.olive, .55), .62, 3);
   if (down) { for (const [s, t, R] of [[-6, 0, 26], [34, -26, 15], [-42, 34, 13]]) occ.add(s, t, R * .8); }
   // 路口的旧房子：断翼从一排平房上犁过去
   rowsAlong(S, occ, road, 9, 402, { fl: [1, 3], kinds: ['house', 'shop', 'flat'], gap: .4, skip: (s, t) => Math.abs(t) > 62, look: (s, t) => down && Math.hypot(s, t) < 46 ? { keep: .3 + r() * .4, soot: .7, wear: 1 } : {} });
@@ -36,7 +36,7 @@ function wreck(ch: number, e: Era) {
 }
 /** 运输机：四发、上单翼，机身摔成三截，划出一道长沟 */
 function plane(ch: number, e: Era) {
-  const L = lotOf('plane'), S = new Site(e, [L.x, L.z], L.r), r = rng(22), down = ch >= 402, cut = ch >= 406, old = ch >= 414, occ = new Occ(); S.area([[-81, -55], [81, -55], [81, 55], [-81, 55]], mx(T.grass, T.dirt, .4), .7);
+  const L = lotOf('plane'), S = new Site(e, [L.x, L.z], L.r), r = rng(22), down = ch >= 402, cut = ch >= 406, old = ch >= 414, occ = new Occ(); sod(S, 81, 55, mx(MC.olive, T.dirt, .4), .55, 5);
   if (down) { S.area([[-76, -3], [-40, -4.4], [-8, -3.6], [22, -5], [34, 0], [24, 6], [-10, 4], [-44, 3], [-76, 2]], mx(T.mud, MC.graphite, .45), old ? .45 : .9); for (let i = -7; i < 4; i++) occ.add(i * 11, 0, 8); occ.add(24, 20, 9); occ.add(20, -22, 10); }
   overgrown(S, occ, 79, 53, 405, .85, (s, t) => down ? Math.min(toLine([[-76, 0], [22, 0]], s, t) - 15, Math.hypot(s - 21, t + 17) - 15, Math.hypot(s + 4, t - 12) - 13) : 9); ruin(S, 58, -38, 7, 5, 1, 'house', 131, .4, { keep: .5, green: .6 }); ruin(S, 66, 30, 6, 4.6, 2, 'house', 132, -.3, { green: .6 }); rubble(S, -58, 36, 6, 5, 1.6, 133);
   if (!down) return; const k = old ? .22 : cut ? .5 : .86, soot = old ? .25 : .65, g = old ? .4 : 0;
