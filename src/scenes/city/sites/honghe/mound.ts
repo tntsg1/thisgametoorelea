@@ -31,7 +31,9 @@ function pitY(p: Pit, s: number, t: number, thick: number): number | undefined {
 }
 /** 最近一条运料路：离路中心多远、路面高、半宽 */
 export function trackAt(m: Mine, s: number, t: number): { d: number; y: number; hw: number } | undefined {
-  let o: { d: number; y: number; hw: number } | undefined; for (const k of m.tracks) for (let i = 0; i + 1 < k.p.length; i++) { const [a, b] = [k.p[i], k.p[i + 1]], dx = b[0] - a[0], dz = b[1] - a[1], u = clamp(((s - a[0]) * dx + (t - a[1]) * dz) / (dx * dx + dz * dz || 1)), d = Math.hypot(s - a[0] - dx * u, t - a[1] - dz * u); if (d < 26 && (!o || d < o.d)) o = { d, y: mix(a[2], b[2], u), hw: k.hw }; } return o;
+  // 地形每个顶点都要问一遍：循环里不建对象，只记最近的那一段
+  let best = 676, bk: Track | undefined, bi = 0, bu = 0; for (const k of m.tracks) for (let i = 0, p = k.p; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], u = clamp(((s - a[0]) * dx + (t - a[1]) * dz) / (dx * dx + dz * dz || 1)), x = s - a[0] - dx * u, z = t - a[1] - dz * u, d = x * x + z * z; if (d < best) { best = d; bk = k; bi = i; bu = u; } }
+  return bk && { d: Math.sqrt(best), y: mix(bk.p[bi][2], bk.p[bi + 1][2], bu), hw: bk.hw };
 }
 /** 离山脚的高度。cut 说明在哪种面上：0 原来的坡面，1 坑底和台阶，2 运料路 */
 export interface Spot { h: number; cut: number; /** 坑里属于哪个坑 */ pit?: Pit }

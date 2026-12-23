@@ -1,5 +1,6 @@
 [
 {"add": "beijie", "coord": {"from": "v404", "e": 0.05, "n": 10.42}, "facts": []},
+{"add": "qq_ring2", "coord": {"from": "v404", "e": 0.497, "n": -13.396}, "facts": [{"type": "appearance", "text": "站口放在环线南侧的一个街坊里，正面对着环线；站房、广场和背后的残楼是推测。", "ch": 639, "basis": "推演"}]},
 {"add": "shuguang_avenue", "coord": {"from": "v404", "e": 0.056, "n": 9.13}, "facts": [{"type": "appearance", "text": "大道两边铺了砖，种着行道树，隔一段一个下水道的铁箅子；一楼都是铺面，宽窄和层数是推测。", "ch": 647, "basis": "推演"}]},
 {"add": "tengteng", "coord": {"from": "v404", "e": 0.034, "n": 10.55}, "facts": []},
 {"add": "shuguang_yezhicheng", "coord": {"from": "v404", "e": 0.112, "n": 10.73}, "facts": [{"type": "appearance", "text": "盖楼以前这块地是北街的第二处集市；楼做成十二层，正面一整块大屏，楼顶投影一条鲸鱼，都是推测。", "ch": 901, "basis": "推演"}]},

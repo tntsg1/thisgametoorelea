@@ -2,7 +2,8 @@
 // 这里的函数在主线程和 Worker 里都会执行，必须是坐标的纯函数：不碰 DOM、不碰 Three.js、不用 Math.random。
 import type { Ground, TerrainPatch } from '../../../contracts/world.ts';
 import { noise2 } from '../../shared/noise.ts';
-import type { Ctx } from './city.ts';
+import type { Bld, Block, Ctx } from './city.ts';
+import type { Mesh } from './mesh.ts';
 import type { Fire } from './fx.ts';
 import type { Pic, View } from './paper.ts';
 import type { Place } from './kit.ts';
@@ -57,8 +58,11 @@ export interface Site {
   /** 院子、空地长草的程度 0–1，只改地面颜色，不多种树；不写按 wild。荒了很久、又不想把树加得太密时用 */ turf?(x: number, z: number): number;
   /** 路面标线还剩多少 0–1，不写是 1，也就是只按路面磨损淡化。两百年没人管的城写 .2–.4。有人维护的路（损毁低于 .15，或联盟新修的）不受影响 */ marks?(x: number, z: number): number;
   /** 自动切出来的街道的损毁程度 0–1，默认 .5。低于 .15 的街有人维护：有路灯、没有弃车 */ worn?(x: number, z: number): number;
+  /** 某一章起有一片街区的旧楼变样（清泉市东区第 646 章）：在 b 范围里、到了 from 章，逐栋楼改一遍 */ turn?: { b: Box; from: number; run(q: Bld): void };
   /** 菌毯覆盖程度 0–1，只有清泉市有 */ hive?(x: number, z: number): number;
   /** 每种用地的目标面积（平方米）：[大街区, 街坊] */ sizes?: Partial<Record<Z, [number, number]>>;
+  /** 850 米以内，沿街坊边再摆些零碎（摊子、板车、行人）：直接画进网格，不占楼的记录。lod：2 是 250 米外，2.5 是 150 米外，3 是跟前；here 判断是不是归这一块画 */ fringe?(m: Mesh, bl: Block, y: (x: number, z: number) => number, lod: number, here: (q: { x: number; z: number }) => boolean): void;
+  /** 写 false：瓦砾街坊不铺通用的大瓦砾堆，也交给 build */ debris?: boolean;
   /** 自己盖某些街坊：往 c.out 里加楼（add、fit、lots 等见 city.ts），盖了返回 true；返回 false 就交给通用生成器 */ build?(c: Ctx): boolean;
   /** 田在这一章是没有、荒着还是有人种，默认荒着 */ farm?(x: number, z: number, ch: number): 'none' | 'idle' | 'crop';
 
@@ -93,8 +97,10 @@ export const wn = (x: number, z: number, s: number, k: number) => { const a = (x
 export function relief(o: { x0: number; z0: number; step: number; nx: number; data: string }) {
   const s = atob(o.data), n = s.length >> 1, H = new Float32Array(n), nx = o.nx, nz = n / nx; for (let i = 0; i < n; i++) H[i] = (s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8) << 16 >> 18; // 单位四分之一米，高 14 位是整米
   for (let i = 0; i < n; i++) H[i] += (s.charCodeAt(i * 2) & 3) / 4;
-  const at = (i: number, j: number) => H[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))], c = (a: number, b: number, d: number, e: number, t: number) => b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
-  return (x: number, z: number): number => { const u = Math.max(0, Math.min(nx - 1, (x - o.x0) / o.step)), v = Math.max(0, Math.min(nz - 1, (z - o.z0) / o.step)), i = Math.floor(u), j = Math.floor(v), r = (k: number) => c(at(i - 1, j + k), at(i, j + k), at(i + 1, j + k), at(i + 2, j + k), u - i); return c(r(-1), r(0), r(1), r(2), v - j); };
+  const c = (a: number, b: number, d: number, e: number, t: number) => b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
+  // 每个点都要算，不在里面建函数和数组：原来一座城一次加载要多分配一吉多的临时内存
+  return (x: number, z: number): number => { const u = Math.max(0, Math.min(nx - 1, (x - o.x0) / o.step)), v = Math.max(0, Math.min(nz - 1, (z - o.z0) / o.step)), i = Math.floor(u), j = Math.floor(v), t = u - i, i0 = i > 0 ? i - 1 : 0, i2 = i < nx - 1 ? i + 1 : nx - 1, i3 = i < nx - 2 ? i + 2 : nx - 1, a = (j > 0 ? j - 1 : 0) * nx, b = j * nx, d = (j < nz - 1 ? j + 1 : nz - 1) * nx, e = (j < nz - 2 ? j + 2 : nz - 1) * nx;
+    return c(c(H[a + i0], H[a + i], H[a + i2], H[a + i3], t), c(H[b + i0], H[b + i], H[b + i2], H[b + i3], t), c(H[d + i0], H[d + i], H[d + i2], H[d + i3], t), c(H[e + i0], H[e + i], H[e + i2], H[e + i3], t), v - j); };
 }
 /** 由一组多边形做出 Site.place */
 export function within(list: [string, P[]][]) {

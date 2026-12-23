@@ -33,8 +33,9 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
   sweep(); const t0 = performance.now(), T = town(site), { places, weight: regionW, rail = [] } = T.s, groundY = T.y, footY = foot(groundY), S = SIZE[level], lv = LOD[level], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = T.cellsIn(b), at = new Set<number>(), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
   const live = (q: Bld) => { if (q.from) at.add(q.from); if (q.to) at.add(q.to); return (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); }, P = places.filter(p => hitBox(p.b, b, 60)); for (const p of P) for (const c of p.changesAt) at.add(c);
   const eras = P.map(p => p.era(ch)), its = (e: Built) => e.within?.(b, lv) ?? e.items; let count = 0, hive = false;
+  const turn = T.s.turn && hitBox(T.s.turn.b, b) ? T.s.turn : undefined; if (turn) at.add(turn.from);
   /** 逐栋取这一块里的楼。第 0 级一次要扫过几百格，每格的楼算出来、用完就丢，不留在内存里 */
-  const each = function* (one?: Bld): Generator<Bld> { const out = (q: Bld) => { count++; if (q.hive > .02) hive = true; if (ch >= 660) q.hive = 0; return q; }; for (const c of cs) for (const q of T.scan(c, b, level > 0, one)) if (live(q) && regionW(q.x, q.z) >= 1) yield out(q); for (const e of eras) for (const q of e.recs.in(b, one)) if (live(q)) yield out(q); };
+  const each = function* (one?: Bld): Generator<Bld> { const out = (q: Bld) => { count++; if (q.hive > .02) hive = true; if (ch >= 660) q.hive = 0; if (turn && ch >= turn.from && here(q)) turn.run(q); return q; }; for (const c of cs) for (const q of T.scan(c, b, level > 0, one)) if (live(q) && regionW(q.x, q.z) >= 1) yield out(q); for (const e of eras) for (const q of e.recs.in(b, one)) if (live(q)) yield out(q); };
   let cast: number | undefined; const sh = lv === 1 ? new Mesh(cx, cz, cy, true) : undefined, m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; m.far = level < 6; let cut: [number, number][] | undefined;
   const bridges = () => { for (const c of cs) for (const l of T.links(c)) if (here({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2 }) && regionW(l.p[0], l.p[1]) >= 1) link(m, ch >= 660 ? { ...l, hive: 0 } : l, footY(l.a), footY(l.b), lv); };
   const glim = (q: Bld) => q.h * q.keep <= 58 && q.lit > .02 && !q.fallen, la: number[] = [], lamp = (q: Bld) => { const H = q.h * q.keep; if (glim(q)) la.push(q.x - cx, footY(q) + H * .7 - cy, q.z - cz, Math.min(q.lit * (q.a + q.b) * H * .05, 14) * (.008 + .11 * ((q.seed >>> 3) % 97 / 97) ** 3)); };
@@ -48,7 +49,7 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
     for (const q of bs) if (level > 3 || q.tag !== 'slum' || q.h > 4 || q.seed % 2) build(m, q, footY(q), level === 6 ? 2.5 : lv); /* 4 公里外一间窝棚只有一两个像素，画一半 */ bridges(); if (sh) { for (const q of bs) if (level > 3 || q.h * q.keep > 12) build(sh, q, footY(q), 0, true); for (const e of eras) for (const it of its(e)) if (it.min === 0 && here(it)) it.build(sh, groundY(it.x, it.z), 0, groundY); roadsMesh(T, sh, undefined, box, 0, [], ch); } for (const e of eras) for (const it of its(e)) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), itemLod(level, it), groundY, lf);
     const bl = cs.flatMap(c => T.blocks(c, b)), occ = new Grid(bs), sts = lv > 1 ? [...cs.flatMap(c => T.streets(c, b, 14)), ...T.mainRoads(b, 14), ...eras.flatMap(e => e.near(b, 14))].filter(s => hitBox(bbox(s.p), b, s.hw + 14)) : []; /* 多取外面 14 米：路口可能正好在区块边上，要知道旁边有哪些路 */ for (const s of sts) { if (s.from) at.add(s.from); if (s.to) at.add(s.to); }
     if (lv > 1) for (const q of bl) if (q.c[0] >= b.x0 && q.c[0] < b.x1 && q.c[1] >= b.z0 && q.c[1] < b.z1) slab(T, m, q, lv); roadsMesh(T, m, lf, box, lv, sts, ch); for (const q of bl) greenery(T, m, lf, q, box, lv, occ, level === 3);
-    if (lv > 1) { for (const q of bs) if (!T.s.place(q.x, q.z, 0) && here(q)) skirt(T, m, lf, q, lv, T.s.wild(q.x, q.z), (x, z, r) => occ.hit(x, z, r)); for (const q of bl) yard(T, m, lf, q, box, lv, occ); }
+    if (lv > 1) { for (const q of bs) if (!T.s.place(q.x, q.z, 0) && here(q)) skirt(T, m, lf, q, lv, T.s.wild(q.x, q.z), (x, z, r) => occ.hit(x, z, r)); for (const q of bl) { yard(T, m, lf, q, box, lv, occ); T.s.fringe?.(m, q, groundY, level === 6 ? 2.5 : lv, here); } }
   }
   if (cs.length) for (const l of rail) if (l.from) at.add(l.from); let { r, top } = m.reach();
   if (box8) { const f = new Float32Array(box8.tex.buffer); for (let i = 0, k = 4; i < box8.n; i++, k += 12) { const x = f[k], z = f[k + 2], y = f[k + 1] + f[k + 3]; if (y > top) top = y; r = Math.max(r, x * x + z * z + Math.max(y * y, f[k + 1] ** 2)); } }
@@ -59,6 +60,8 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
 }
 
 export const cityTasks: Tasks = {
+  /** 先把一处场地的布局排好留着，镜头到了就能直接用。i 是第几处，返回一共几处；i 小于 0 只切路网 */
+  'scenes:plan'({ site, i, ch }: { site: string; i: number; ch: number }) { sweep(); const T = town(site), P = T.s.places; if (i < 0) { T.cells(); return [P.map(p => [p.id, p.b.x0, p.b.z0, p.b.x1, p.b.z1]), []]; } P[i]?.era(ch); return [0, []]; },
   'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : []), ...(r.sh ? buffers(r.sh) : []), ...(r.box ? buffers(r.box) : []), ...(r.occ ? [r.occ.buffer as ArrayBuffer] : []), ...(r.lamps ? [r.lamps.buffer as ArrayBuffer] : []), ...(r.lights ? [r.lights.p.buffer, r.lights.c.buffer, r.lights.o.buffer] as ArrayBuffer[] : [])]]; },
   /** 解码并缩放一张贴图；叶片拼成枝叶簇 */
   async 'scenes:tex'({ buf, cut, size }: { buf: ArrayBuffer; cut: string; size: number }) {

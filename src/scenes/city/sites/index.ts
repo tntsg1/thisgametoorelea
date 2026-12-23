@@ -4,9 +4,10 @@ import { bugela } from './bugela/index.ts';
 import { honghe } from './honghe/index.ts';
 import { huishou } from './huishou/index.ts';
 import { jiaogu } from './jiaogu/index.ts';
+import { laji } from './laji/index.ts';
 import { luoye } from './luoye/index.ts';
 import { qingquan } from './qingquan/index.ts';
 import { ruigu } from './ruigu/index.ts';
 import { xizhou } from './xizhou/index.ts';
 
-export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, jiaogu];
+export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu];

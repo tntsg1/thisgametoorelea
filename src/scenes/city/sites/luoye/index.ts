@@ -6,6 +6,7 @@ import { sdPoly } from '../../poly.ts';
 import { places } from './places.ts';
 import { AIR, BASE, BOX, CITY, FENCE, LINES, LOBES, POND, POW, SITE, STONE, creekAt, hwyAt, riverAt, weightAt } from './plan.ts';
 import { CHANGES, ground, patch, plain } from './terrain.ts';
+import { WRECKS, wreckPatch } from './wreckplan.ts';
 
 const spots: [string, (x: number, z: number) => number][] = [['town', (x, z) => sdPoly(CITY, x, z)], ['camp', (x, z) => sdPoly(FENCE, x, z)], ['base', (x, z) => Math.hypot(x - BASE.x, z - BASE.z) - BASE.r - 90], ['air', (x, z) => Math.max(Math.abs(x - AIR.x) - AIR.L - 60, Math.abs(z - AIR.z) - 150)], ['pow', (x, z) => Math.hypot(x - POW.x, z - POW.z) - 210], ['stone', (x, z) => Math.hypot(x - STONE[0], z - STONE[1]) - 34], ['shore', (x, z) => Math.hypot(x + 6625, z + 6880) - 62], ...LOBES.map((l): [string, (x: number, z: number) => number] => [l.id, (x, z) => Math.hypot(x - l.x, z - l.z) - l.r])];
 const place = (x: number, z: number, m: number) => spots.find(([, f]) => f(x, z) < m)?.[0];
@@ -21,10 +22,12 @@ export const FLUES: Record<number, [number, number, number][]> = {
   618: [[-7892, -1408, 24], [-8228, -1366, 36], [-7737, -1240, 24], [-6674, -2661, 24], [-8894, -1312, 24], [-7470, -1296, 36], [-9012, -1416, 24], [-7181, -1345, 24]],
 };
 const ring = (n: number, R: number, x0: number, z0: number, h: number): [number, number, number, number][] => Array.from({ length: n }, (_, i) => { const a = i * 2.399, d = R * Math.sqrt((i + .5) / n); return [x0 + Math.cos(a) * d, z0 + Math.sin(a) * d, h * (.7 + i * 37 % 60 / 100), .5 + i % 4 * .09]; });
+const down = (lift: boolean, n: number, h: number) => WRECKS.filter(w => w.lift === lift).slice(0, n).map((w, i): [number, number, number, number] => [w.x + 2, w.z, h * (.7 + i * 37 % 50 / 80), .5 + i % 3 * .1]);
 const smoke: Fire[] = [
+  { at: down(false, 12, 85), from: 376, to: 378, black: true }, { at: down(true, 12, 110), from: 402, to: 404, black: true },
   { at: ring(14, 118, BASE.x, BASE.z, 170), from: 404, to: 405, black: true }, { at: ring(8, 110, BASE.x, BASE.z, 70), from: 405, to: 407 },
   { at: [[-7610, -5080, 90, .6], [-7560, -5020, 70, .5], [-7690, -5060, 80, .55], [-7470, -4960, 60, .5], [-7330, -4560, 55, .45], [-7180, -4120, 75, .6], [-7420, -4300, 60, .5], [-7560, -4420, 50, .45]], from: 405, to: 406, black: true, R: 900 },
   ...Object.entries(FLUES).map(([c, q]): Fire => ({ at: q.map(([x, z, h], i) => [x, z, 70 + i * 47 % 70, .3 + i % 3 * .08, h]), from: +c, to: 1e9, R: 2200 })),
 ];
 const changes = new Set<number>([...CHANGES, ...places.flatMap(p => p.changesAt), ...LINES.flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined)]);
-export const luoye: SiteDef = { id: 'luoye', siteKey: SITE, bounds: [...BOX], top: 46, changesAt: [...changes].filter(c => c > 1).sort((a, b) => a - b), patches: [patch(weightAt)], smoke, open };
+export const luoye: SiteDef = { id: 'luoye', siteKey: SITE, bounds: [...BOX], top: 46, changesAt: [...changes].filter(c => c > 1).sort((a, b) => a - b), patches: [patch(weightAt), wreckPatch], smoke, open };

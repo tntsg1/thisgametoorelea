@@ -13,9 +13,8 @@ import { cross, dot, norm } from '../src/shared/vec.ts';
 import { BUILD, tasks } from '../src/vaults/tasks.ts';
 import { LAB, lab } from './vault_lab.ts';
 import * as mod from '../src/vaults/view.ts';
-import { M1, M2, M3, M4 } from '../src/vaults/smetro.ts';
 
-BUILD.lab = lab; mod.SPECS.push(LAB, M1, M2, M3, M4); // 地铁线四处还没做完，没有登记到正式界面，只在这里能看
+BUILD.lab = lab; mod.SPECS.push(LAB);
 const D = Math.PI / 180, bytes = async (n: string) => (await fetch('/' + n)).arrayBuffer();
 interface View { mode?: 'off' | 'all' | number; vault?: string; ch?: number; hour?: number; /** 目标点（相对避难所中心和入口地面） */ at?: V3; dist?: number; tilt?: number; heading?: number; /** 走进去看：眼睛位置和看向的点 */ eye?: V3; look?: V3; fov?: number; frames?: number; /** 只生成这几层，出图更快 */ levels?: number[]; quality?: string }
 let renderer: THREE.WebGLRenderer, atm: Atmosphere, post: Post; const cam = new THREE.PerspectiveCamera(50, 1, .15, 1e13), scene = new THREE.Scene(), ups: { fn: () => void; pri: number }[] = [], mounts = new Set<any>(); let busy = 0, chapter = 630, night = 0, cut: Cut | undefined, room = { lit: 0, enclosed: false };

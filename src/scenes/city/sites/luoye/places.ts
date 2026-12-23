@@ -7,4 +7,5 @@ import { farms } from './fields.ts';
 import { outers } from './outer.ts';
 import { stations } from './station.ts';
 import { towns } from './town.ts';
-export const places: Place[] = [...camps, ...bases, ...towns, ...stations, ...rails, ...outers, ...farms];
+import { wrecks } from './wrecks.ts';
+export const places: Place[] = [...camps, ...bases, ...towns, ...stations, ...rails, ...outers, ...farms, ...wrecks];

@@ -133,8 +133,16 @@ export class CityStream {
   /** 把一个场地的区块全部丢掉，包括正在算的 */
   private close(t: Field) { for (const n of [...this.all]) if (n.t === t) this.drop(n); const stop = (n: Node) => { n.ac?.abort(); n.ac = undefined; n.kids?.forEach(stop); }; t.roots.forEach(stop); t.roots = []; }
 
+  /** 每个 Worker 都要自己排一遍城市布局，大的一处要两三秒。镜头还没到就趁空闲排好，一次只占两个 Worker */
+  private prep = { id: '', left: [] as number[][], run: [] as boolean[], box: [] as [string, number, number, number, number][] };
+  private ahead(t: Field) {
+    const J = this.w.jobs, n = J.size ?? 0, q = this.prep; if (!n || this.frame < 120) return; if (q.id !== t.def.id) { q.id = t.def.id; q.left = Array.from({ length: n }, () => [-1]); q.run = Array.from({ length: n }, () => false); q.box = []; }
+    if (q.run.filter(Boolean).length > 1) return; const k = q.left.findIndex((l, i) => l.length && !q.run[i]); if (k < 0) return; const l = q.left[k], [x, , z] = t.hp, far = (i: number) => { const b = q.box[i]; return b ? Math.hypot(Math.max(b[1] - x, x - b[3], 0), Math.max(b[2] - z, z - b[4], 0)) - (b[3] - b[1]) : 0; };
+    const i = l.splice(l.reduce((a, _, j) => far(l[j]) < far(l[a]) ? j : a, 0), 1)[0], id = q.id; q.run[k] = true;
+    void J.run<[string, number, number, number, number][] | 0>('scenes:plan', { site: id, i, ch: this.w.chapter }, { priority: k < 2 ? 1 : -1, only: k }).then(r => { if (q.id !== id) return; if (r) { q.box = r; l.push(...r.keys()); } }).catch(e => console.warn('提前排布局', id, i, e)).finally(() => { if (q.id === id) q.run[k] = false; });
+  }
   update(dt: number) {
-    const w = this.w, c = w.camera; this.frame++; for (const t of this.fields) this.look(t, dt); const t = this.fields.reduce((a, b) => b.d < a.d ? b : a); this.mat.near(t.d); if (t.d === Infinity) return;
+    const w = this.w, c = w.camera; this.frame++; for (const t of this.fields) this.look(t, dt); const t = this.fields.reduce((a, b) => b.d < a.d ? b : a); this.mat.near(this.frame > 240 ? Math.min(t.d, 1e6) : t.d); this.ahead(t.d > 6e5 ? this.fields[0] : t); /* 停在高空时先备好清泉市：故事大半在那里，多半接着就要飞过去 */ if (t.d === Infinity) return;
     const f = w.site(t.def.siteKey), U = f.dir(t.hp[0], t.hp[2]), F = c.forward;
     const s = w.sun, day = Math.max(0, Math.min(1, ((U[0] * s[0] + U[1] * s[1] + U[2] * s[2]) + .12) / .34)), V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]]; this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.mat.update(day, this.sv, w.time);
     const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0; this.lt.fill(0); if (this.drawn) this.shown = this.drawn; this.gov.step(this.drawn, this.share); this.drawn = 0; this.lampMat.uniforms.uPx.value = 1 / k; this.lampMat.uniforms.uOn.value = w.night;
