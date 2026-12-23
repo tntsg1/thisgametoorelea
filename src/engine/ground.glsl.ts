@@ -106,13 +106,13 @@ void main(){
   base*=mix(vec3(1.),vec3(.76,.90,.72),g*e*.85)*mix(vec3(1.),vec3(1.26,1.12,.90),r*.75*(1.-snowF))*mix(vec3(1.),vec3(.80,.88,.84),s*(.35+.45*e))*mix(vec3(1.),vec3(1.16,1.08,.90),q*.7*(1.-snowF));
   vegF=clamp(vegF+(1.-vegF)*(g*.42+s*.25)-r*.14-q*.16*(1.-vegF),0.,1.);forF=clamp(forF*(1.+.35*s+.25*g-.30*r-.28*q),0.,1.)*(1.-smoothstep(2900.,3500.,h+(abs(l.p.y)*57.2958-33.)*115.+(n2.x-.5)*500.));L=lum(base);}
  float pat=(n1.x-.5)*1.1+(n2.y-.5)*1.+(n3.x-.5)*.6-ridge*.2-(slope-.1)*.7+(n0.y-.5)*.7-cav*.12;
- float vb=tb.z;pat+=vly*.42+asp*.8;
+ float vb=tb.z;pat+=vly*.30+asp*.5;
  // 两百年没人种的田：平地上还认得出田块，有的长草，有的长灌木，田埂和沟渠长成一行行树
  float field=smoothstep(.012,.002,slope)*smoothstep(-.35,.25,vly+.2)*(1.-smoothstep(18.,70.,fp))*smoothstep(.05,.35,vegF+.25*smoothstep(.05,.2,L))*(1.-snowF)*smoothstep(.34,.52,n1.w*.6+n0.w*.4),fRow=0.;vec2 fTone=vec2(0);
  if(field>.01){float r=floor(n0.z*5.+n1.z*4.),a=r*1.9+.4,ca=cos(a),sa=sin(a);vec2 q=vec2(ca*m.x+sa*m.y,ca*m.y-sa*m.x)+(n3.xy-.5)*7.,w=vec2(170.+60.*fract(r*.37),70.+45.*fract(r*.61));float row=floor(q.y/w.y);q.x+=h22(vec2(row,r)).x*w.x;vec2 id=vec2(floor(q.x/w.x),row),e=(.5-abs(fract(q/w)-.5))*w;
   fTone=(h22(id+r*17.)-.5)*field;fRow=field*(1.-smoothstep(2.5,7.+fp,min(e.x,e.y)))*step(.35,h22(id.yx+r).y)*(1.-smoothstep(6.,24.,fp));pat+=fTone.x*.9+fRow*.9-field*.12;}
  // 像素变大时过渡带同步加宽，否则林缘会变成一格一格的锯齿
- float ww=smoothstep(10.,140.,fp)*.26;float veg=mix(smoothstep(-.3-ww,.3+ww,vegF*1.35-.6+pat),vegF,far)*vb,fr=mix(smoothstep(-.17-ww,.17+ww,forF*1.25-.66-field*.35+fRow*.5+pat*1.15+(n2.z-.5)*.45+(n3.w-.5)*.4),forF*.8,far)*veg;
+ float ww=smoothstep(4.,140.,fp)*.30+.05;float veg=mix(smoothstep(-.3-ww,.3+ww,vegF*1.35-.6+pat),vegF,far)*vb,fr=mix(smoothstep(-.17-ww,.17+ww,forF*1.25-.50-field*.45+fRow*.5+pat*.95+(n2.z-.5)*.75+(n3.w-.5)*.55),forF*.8,far)*veg;
  float rock=smoothstep(.14,.36,slope-.13*vegF+(n3.y-.5)*.16+(n2.y-.5)*.10+ridge*.05+cav*.03)*(1.-.35*fr),alt=abs(l.p.y)*57.2958,line=5950.-2600.*smoothstep(31.,48.,alt)-1500.*smoothstep(48.,70.,alt)-1700.*smoothstep(70.,82.,alt),hi=smoothstep(-250.,650.,h-line+(n2.x-.5)*700.+(n1.y-.5)*500.-rock*900.);snowF=max(snowF,hi);float snow=mix(smoothstep(.35,.65,snowF+(n2.x-.5)*.5+(n1.y-.5)*.3-rock*.45),snowF,far);
  // 各类地表的颜色都以底图颜色为基准：林地偏暗、空地偏亮偏黄，按覆盖比例混合后平均值等于底图
  base=mix(base,vec3(L)*vec3(1.06,1.,.90),.12+.16*vegF)+.003;
@@ -120,22 +120,30 @@ void main(){
  // 岩层：颜色沿高度成带，带子随噪声起伏；近处还有竖向的水渍
  if(rock>.02){float hh=vH+(n2.w-.5)*150.+(n3.w-.5)*26.,q=fp*max(slope,.08)*2.;float s1=textureLod(tN,vec2(hh/310.,.31),clamp(log2(q/310.*512.),0.,9.)).x,s2=textureLod(tN,vec2(hh/53.,.73),clamp(log2(q/53.*512.),0.,9.)).y;rk*=(.62+.52*s1+.36*s2)*mix(vec3(1.),vec3(1.12,1.,.86),smoothstep(.4,.7,n2.z));}
  float dryness=smoothstep(.12,.03,gr)*(1.-snowF),sandF=dryness*smoothstep(.16,.3,L);
- tree*=mix(vec3(1.),vec3(1.22,1.08,.8),smoothstep(.42,.75,n2.w))*(1.+(n1.w-.5)*.7);
+ // 林分：针叶林和阔叶林各成片，颜色不同；林缘是灌木，颜色在两者之间
+ tree*=mix(vec3(1.),vec3(1.22,1.08,.8),smoothstep(.42,.75,n2.w))*(1.+(n1.w-.5)*.7)*mix(vec3(.74,.84,.88),vec3(1.14,1.10,.92),smoothstep(.40,.58,n2.z*.55+n3.x*.45));
  soil*=1.+(n2.x-.5)*.35+(n1.y-.5)*.3;grs*=1.+(n3.z-.5)*.3+(n2.x-.5)*.5;grs=mix(grs,grs*vec3(1.3,1.03,.72),smoothstep(.45,.7,n2.y+fTone.y*.8));grs*=1.+fTone.x*.55;
- {float q=smoothstep(8.,150.,fp)*.6;soil=mix(soil,base*mix(1.,1.35,vegF),q);grs=mix(grs,base*mix(1.,1.3,forF),q);}float k=n3.y*.5+n2.x*.5;gAlb=vec3(0);gNrm=vec3(0);gRgh=gAO=gHgt=0.;
+ {float q=smoothstep(8.,150.,fp)*.6;soil=mix(soil,base*mix(1.,1.35,vegF),q);grs=mix(grs,base*mix(1.,1.3,forF),q);}grs=mix(grs,tree*1.35,smoothstep(.02,.6,fr)*.7);float k=n3.y*.5+n2.x*.5;gAlb=vec3(0);gNrm=vec3(0);gRgh=gAO=gHgt=0.;
  float wS=snow,wR=rock*(1.-wS),rest=max(0.,1.-wS-wR),wF=fr*rest,wG=max(0.,veg-fr)*rest,wD=max(0.,rest-wF-wG);
- vec3 mt=vec3(0);
+ float scr0=0.;
+ // 草地和黄土坡不是一片匀色：几米到几十米的灌丛斑、枯草斑、裸土斑。斑块比像素小时按平均值淡出
+ {float open=(wG+wD*.8)*(1.-snowF);if(open>.02){vec4 n4=nr(p+37.,128.,lf),n5=nr(m+911.,1024.,lf);float ft=1.-smoothstep(6.,40.,fp),w=.05+smoothstep(.3,6.,fp)*.12,dry=1.-vegF;
+  float cov=clamp(.20+.34*vegF+vly*.22+asp*.35+(n5.x-.5)*1.3-slope*.3,0.,.85),sc=smoothstep(cov+w,cov-w,n4.x*.62+n4.y*.38),scA=mix(cov*.75,sc,ft);
+  float bc=clamp(.10+.42*dry+slope*.9-vly*.15+(n5.y-.5)*.9,0.,.8),ba=smoothstep(bc+w,bc-w,n4.w*.6+n4.z*.4),baA=mix(bc*.7,ba,ft)*(1.-scA);
+  vec3 scr=mix(L*vec3(.70,.72,.42),tree*1.05,clamp(vegF*1.4,0.,1.)),brn=mix(L*vec3(1.35,1.12,.78),soil*1.05,.6);float dg=(n4.z-.5)*.6+(n5.w-.5)*.5;
+  grs=mix(grs*(1.+dg*.6)*mix(vec3(1.),vec3(1.18,1.04,.78),smoothstep(.45,.7,n4.y)),scr,scA*.82);grs=mix(grs,brn,baA*.55);soil=mix(soil*(1.+dg*.45),scr,scA*.7);soil=mix(soil,soil*vec3(.80,.77,.74),baA*.7);scr0=scA;}}
  // 场景指定的材质
  vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9;vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
  vec4 ov=overlay();float oa=ov.a;nw*=1.-oa*.999;
 #ifdef VEGMAP
  // 植被图：高度、林地和草地的覆盖、颜色。水里、路上、屋顶上为 0
- float land=smoothstep(-.05,-.35,dep);int sg=sf>0?SL[min(sf,16)]:-1;oC=vec4(dot(vR,uVU.xyz)+uVU.w,0.,0.,1.);oT=vec4(sqrt(clamp(tree,0.,1.)),clamp((wF*nw+(sg==2?sw*(1.-oa):0.))*land,0.,1.));oG=vec4(sqrt(clamp(grs,0.,1.)),clamp(((wG+wF*.35)*nw+(sg==0||sg==1?sw*(1.-oa):0.))*land,0.,1.));return;
+ float land=smoothstep(-.05,-.35,dep);int sg=sf>0?SL[min(sf,16)]:-1;oC=vec4(dot(vR,uVU.xyz)+uVU.w,clamp((wR+wD*(1.-sandF)*.5)*nw+(sf==8?sw*(1.-oa):0.),0.,1.)*smoothstep(.7,.2,dep),0.,1.);oT=vec4(sqrt(clamp(tree,0.,1.)),clamp((wF*nw+(sg==2?sw*(1.-oa):0.))*land,0.,1.));oG=vec4(sqrt(clamp(grs,0.,1.)),clamp(((wG*(.7+.3*scr0)+wF*.35+wD*scr0*.75)*nw+(sg==0||sg==1?sw*(1.-oa):0.))*land,0.,1.));return;
 #endif
  if(oa<.995){
  addMat(7,wS*nw,mix(base,vec3(.84,.87,.91),.8),p,k,dx,dy,fp);
  addMat(slope>.3?6:5,wR*nw,rk,p,k,dx,dy,fp);
- addMat(2,wF*nw,tree,p,k,dx,dy,fp);
+ // 立体的树盖在上面时，地面露出的是落叶和腐殖土，不是树冠的颜色
+ {float fl=uVeg.x>0.?uVeg.y*(1.-smoothstep(.55,.95,dist/uVeg.x)):0.,lt=smoothstep(.35,.62,n3.y*.6+n2.x*.4);vec3 fc=mix(mix(vec3(.060,.050,.034),vec3(.110,.074,.040),lt)*(.75+.5*n3.x),tree*.8,.18+.30*smoothstep(.55,.75,n3.z));vec3 ft=mix(tree,fc,fl);if(fl>.02&&fp<.8){addMat(14,wF*nw*lt*fl,ft,p,k,dx,dy,fp);addMat(2,wF*nw*(1.-lt*fl),ft,p,k,dx,dy,fp);}else addMat(2,wF*nw,ft,p,k,dx,dy,fp);}
  addMat(dryness>.5?1:0,wG*nw,grs,p,k,dx,dy,fp);
  addMat(sandF>.5?4:3,wD*nw,soil,p,k,dx,dy,fp);
  if(sw>0.){int id=SL[min(sf,16)];if(id>=0){vec3 c=uAvg[id].rgb;c=mix(c,c*(.6+.8*(n2.x*.5+n3.x*.5)),.8);if(id<4||id==9)c=mix(c,base*1.1,.35);addMat(id,sw*(1.-oa*.999),c,p,k,dx,dy,fp);}}
@@ -145,8 +153,12 @@ void main(){
  float tw=max(.001,wS*nw+wR*nw+wF*nw+wG*nw+wD*nw+sw*(1.-oa*.999)+oa*.999);gAlb/=tw;gNrm/=tw;gRgh/=tw;gAO/=tw;
  // 树冠：远看是一颗颗圆顶，补上底图没有的中尺度质感
  float cf=wF*nw*(1.-smoothstep(3.,18.,fp))*smoothstep(.02,.12,fp)*(uVeg.x>0.?mix(1.,smoothstep(.7,1.,dist/uVeg.x),uVeg.y):1.);if(cf>.01){vec4 c=texture(tCan,p/128.),c2=texture(tCan,p.yx/93.0909+.37);c=mix(c,c2,smoothstep(.4,.6,n3.w));gNrm.xy+=(c.xy*2.-1.)*cf*1.5;float o=.42+.95*c.z;gAlb*=mix(1.,o*(.72+.56*c.w),cf);}
+ // 更远处树冠看不清了，看到的是一丛一丛的起伏
+ {float cg=wF*nw*(1.-smoothstep(18.,75.,fp))*smoothstep(1.,6.,fp);if(cg>.01){vec4 c=texture(tCan,p/1024.),c2=texture(tCan,p.yx/744.7273+.61);c=mix(c,c2,smoothstep(.4,.6,n2.w));gNrm.xy+=(c.xy*2.-1.)*cg*.55;gAlb*=mix(1.,.62+.62*c.z,cg*.8);}}
+ // 立体树丛之间露出的是林下的暗地
+ if(uVeg.x>0.)gAlb*=mix(1.,.8,wF*nw*uVeg.y*(1.-smoothstep(.7,1.,dist/uVeg.x))*smoothstep(150.,600.,dist));
  // 斜着看林地时，看到的多是树冠背光面和空隙，所以比正上方看暗；与立体的树对齐，太空里不加
- {float cz=1.-abs(dot(normalize(vR),up)),fk=wF*nw*cz*cz*(1.-smoothstep(60.,400.,fp));gAlb*=mix(vec3(1.),vec3(.27,.29,.20),fk);}
+ {float cz=1.-abs(dot(normalize(vR),up)),fk=wF*nw*cz*cz*(1.-smoothstep(60.,400.,fp));gAlb*=mix(vec3(1.),vec3(.42,.44,.36),fk);}
  // 水下和岸边变湿
  float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);gRgh=mix(gRgh,.35,wet*.8);}
  gRgh=mix(max(gRgh,.45),1.,clamp(wF+wG+wS*.6+.35*wD,0.,1.)*.75*(1.-oa)*(1.-wet));

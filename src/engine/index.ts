@@ -84,7 +84,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const shScene = new THREE.Scene(); shScene.overrideMaterial = shadows.mat; shScene.matrixWorldAutoUpdate = false; scene.matrixWorldAutoUpdate = false;
   const drawShadow = (L: V3) => (c: THREE.OrthographicCamera, i: number, r: number, C: V3) => {
     c.layers.set(2); const p = camera.pos, tx = r * 2 / shadows.size; for (const m of mounts) { const x = m.w[0] - p[0] - C[0], y = m.w[1] - p[1] - C[1], z = m.w[2] - p[2] - C[2], t = x * L[0] + y * L[1] + z * L[2]; const v = m.vis && m.cast && m.r > tx * 1.5 && t > -r * 1.5 - m.r && x * x + y * y + z * z - t * t < (r * 1.42 + m.r) ** 2; m.o.visible = v; if (v) place(m); }
-    const tm = veg.shadowMesh(i, r); shScene.children = tm ? [ground.shadowMesh(i, r, C, L, c.far * .5), tm, root] : [ground.shadowMesh(i, r, C, L, c.far * .5), root]; renderer.render(shScene, c);
+    shScene.children = [ground.shadowMesh(i, r, C, L, c.far * .5), ...veg.shadowMeshes(i, r), root]; renderer.render(shScene, c);
   };
   const texCache = new Map<string, TexSet>(); const texInfo = (await assets.json<Record<string, { metres: number }>>('assets/tex/tex.json')) ?? {};
   const ray = new THREE.Raycaster();
