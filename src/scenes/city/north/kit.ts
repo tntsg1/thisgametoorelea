@@ -82,7 +82,7 @@ export function stump(p: Pen, r = .24, seed = 1) { const m = p.f(); m.mat('plain
 // ───────── 小件 ─────────
 /** 原木：两端露出浅色的断面 */
 export function log(m: Mesh, a: number[], b: number[], r: number, n: number, c: RGB = T.log, seed = 1, cut = true) {
-  m.mat('plain', 'bark', c, { seed, wear: .7 }); m.limb([a, b], [r, r * .9], n); if (!cut || n < 5) return;
+  m.mat('plain', 'bark', c, { seed, wear: .7 }); if (m.far) { m.limb([a, b], [r, r * .9], 4, cut); return; } m.limb([a, b], [r, r * .9], n); if (!cut || n < 5) return;
   m.mat('plain', 'bark', T.cut, { seed, wear: .3 }); const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, e = d.map(v => v / l);
   m.limb([a.map((v, i) => v - e[i] * .012), a], [r * .9, r * .9], n, true); m.limb([b, b.map((v, i) => v + e[i] * .012)], [r * .8, r * .8], n, true);
 }
@@ -97,12 +97,12 @@ export const rod = (m: Mesh, a: number[], b: number[], w: number) => m.limb([a, 
 /** 竖着的薄板：只有正反两面。篱笆条、横杆用；n 是朝外的水平法线 */
 export const slat = (m: Mesh, a: number[], b: number[], w: number, up: boolean, n: number[]) => { const d = up ? [-n[1] * w / 2, 0, n[0] * w / 2] : [0, w / 2, 0], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = up ? [[0, 0], [w, 0], [w, L], [0, L]] : [[0, 0], [0, w], [L, w], [L, 0]]; for (const f of [-1, 1]) { const o = [n[0] * f * .012, 0, n[1] * f * .012], q = (p: number[], k: number) => [p[0] + d[0] * k + o[0], p[1] + d[1] * k, p[2] + d[2] * k + o[2]]; m.quad([q(a, -1), q(a, 1), q(b, 1), q(b, -1)], [n[0] * f, 0, n[1] * f], g); } };
 export const wheel = (m: Mesh, s: number, t: number, R: number, w: number, n = 12, y = R) => {
-  m.mat('plain', 'asphalt', T.tire, { seed: 3, wear: .7 }); m.limb([[s, y, t - w / 2], [s, y, t + w / 2]], [R, R], n, true);
+  m.mat('plain', 'asphalt', T.tire, { seed: 3, wear: .7 }); if (m.far) n = 5; m.limb([[s, y, t - w / 2], [s, y, t + w / 2]], [R, R], n, true);
   if (n > 9) { m.mat('metal', 'rust', T.steel, { seed: 5, wear: .8 }); for (const e of [-1, 1]) face(m, Array.from({ length: 7 }, (_, i) => [s + Math.cos(i * .8976) * R * .55, y + Math.sin(i * .8976) * R * .55, t + e * (w / 2 + .015)]), [0, 0, e]); }
 };
-export const oil = (m: Mesh, s: number, t: number, c: RGB, seed: number, n = 12) => { m.mat('plain', 'rust', c, { seed, wear: .8 }); m.tube(s, 0, t, .29, .88, .29, n); if (n > 9) for (const h of [.02, .29, .58, .85]) m.tube(s, h, t, .305, h + .03, .305, n, false); };
+export const oil = (m: Mesh, s: number, t: number, c: RGB, seed: number, n = 12) => { if (m.far) n = 5; m.mat('plain', 'rust', c, { seed, wear: .8 }); m.tube(s, 0, t, .29, .88, .29, n); if (n > 9) for (const h of [.02, .29, .58, .85]) m.tube(s, h, t, .305, h + .03, .305, n, false); };
 export const crate = (m: Mesh, s: number, t: number, a: number, h: number, b: number, c: RGB = T.plank, y = 0, seed = 1) => {
-  m.mat('plain', 'bark', c, { seed, wear: .6 }); m.box(s, y, t, a, y + h, b); m.mat('plain', 'bark', jig(c, .8), { seed: seed + 1, wear: .6 });
+  m.mat('plain', 'bark', c, { seed, wear: .6 }); m.box(s, y, t, a, y + h, b); if (m.far) return; m.mat('plain', 'bark', jig(c, .8), { seed: seed + 1, wear: .6 });
   // 包边的木条只有两毫米厚薄，做成贴在两个长面和顶面上的薄片
   const u = [[0, 0], [.09, 0], [.09, h], [0, h]], v = [[0, 0], [2 * a, 0], [2 * a, .09], [0, .09]]; for (const f of [-1, 1]) { const z = t + f * (b + .015); for (const e of [-1, 1]) { const x = s + e * (a - .04); m.quad([[x - .045, y, z], [x + .045, y, z], [x + .045, y + h + .012, z], [x - .045, y + h + .012, z]], [0, 0, f], u); const y0 = e > 0 ? y + h - .09 : y; m.quad([[s - a, y0, z], [s + a, y0, z], [s + a, y0 + .09, z], [s - a, y0 + .09, z]], [0, 0, f], v); } } for (const e of [-1, 1]) m.flat(s + e * (a - .04) - .045, t - b - .015, s + e * (a - .04) + .045, t + b + .015, y + h + .012);
 };
@@ -129,7 +129,7 @@ export function bagAt(m: Mesh, s: number, y: number, t: number, x: number, z: nu
   // 截面是底边朝下的五边形；底面总是压在地上或别的袋子上，不画
   const l = Math.hypot(x, z) || 1, u = [x / l, z / l], v = [-u[1], u[0]], sec = [[-l, .55, .5], [-l * .72, 1, 1], [l * .72, 1, 1], [l, .55, .5]], n = 5, ang = (w: number) => -.942 + w / n * 6.28318;
   const q = (k: number, w: number) => { const [a, f, g] = sec[k], c = ang(w); return [s + u[0] * a + v[0] * Math.cos(c) * b * f * 1.06, y + Math.max(-.86, Math.sin(c) * 1.06) * h * g, t + u[1] * a + v[1] * Math.cos(c) * b * f * 1.06]; };
-  for (let i = 0; i < 3; i++) for (let j = 0; j < n - 1; j++) { const c = ang(j + .5), e = i === 1 ? 0 : i ? .6 : -.6; m.quad([q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)], [v[0] * Math.cos(c) + u[0] * e, Math.sin(c), v[1] * Math.cos(c) + u[1] * e], [[0, j * .1], [.3, j * .1], [.3, j * .1 + .1], [0, j * .1 + .1]], .92); }
+  for (let i = m.far ? 1 : 0; i < (m.far ? 2 : 3); i++) for (let j = 0; j < n - 1; j++) { const c = ang(j + .5), e = i === 1 ? 0 : i ? .6 : -.6; m.quad([q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)], [v[0] * Math.cos(c) + u[0] * e, Math.sin(c), v[1] * Math.cos(c) + u[1] * e], [[0, j * .1], [.3, j * .1], [.3, j * .1 + .1], [0, j * .1 + .1]], .92); }
   for (const k of [0, 3]) { const f = k ? 1 : -1; m.quad([q(k, 0), q(k, 1), q(k, 3), q(k, 4)], [u[0] * f, 0, u[1] * f], [[0, 0], [.1, 0], [.1, .1], [0, .1]]); }
 }
 /** 沙袋墙：沿局部折线码 k 层，上下错缝 */
@@ -298,7 +298,18 @@ export function laundry(p: Pen, L = 6, seed = 1) {
 // ───────── 车辆、路障 ─────────
 export interface Truck { kind?: 'cargo' | 'pickup'; c?: RGB; burn?: boolean; load?: 'canvas' | 'logs' | 'crates' | 'armor' | 'none'; seed?: number; lights?: boolean }
 /** 六轮卡车、皮卡：车架、驾驶室、挡泥板、货厢。车头朝 +s */
+/** 250 米以外的卡车：车头、玻璃、货斗、装的东西的轮廓，不到真车模型的四分之一 */
+function truckFar(p: Pen, o: Truck) {
+  const m = p.f(), { kind = 'cargo', burn, seed = 1 } = o, pk = kind === 'pickup', c = burn ? mx(rust, graphite, .62, .75) : o.c ?? T.olive, st = { seed, wear: burn ? 1 : .55, soot: burn ? .8 : .1 }, L = pk ? 2.55 : 3.7, W = pk ? .92 : 1.18, y0 = pk ? .47 : .62, cab0 = pk ? -.35 : .75, cab1 = pk ? 1.05 : 2.05, belt = pk ? 1.12 : 1.55, roof = pk ? 1.72 : 2.45, fl = y0 + .2, top = fl + (pk ? .45 : .82), b1 = cab0 - .08, bc = (b1 - L) / 2, bl = (b1 + L) / 2;
+  m.mat('plain', 'concrete', T.dark); for (const s of pk ? [-1.55, 1.6] : [-1.9, 2.45]) m.box(s, 0, 0, pk ? .36 : s < 0 ? 1.05 : .46, y0 + .1, W - .02, { top: false });
+  m.mat('plain', burn ? 'rust' : 'concrete', c, st); m.box((cab0 + L) / 2, y0, 0, (L - cab0) / 2, belt - .04, W); m.box(bc, y0, 0, bl, top, W); m.box((cab0 + cab1) / 2 - .16, roof - .07, 0, (cab1 - cab0) / 2 - .2, roof, W * .88);
+  m.mat('plain', 'concrete', burn ? T.dark : T.glass, { wear: .1 }); m.loft([[cab0 + .06, -W * .95], [cab1 - .02, -W * .95], [cab1 - .02, W * .95], [cab0 + .06, W * .95]], [[cab0 + .1, -W * .86], [cab1 - .42, -W * .86], [cab1 - .42, W * .86], [cab0 + .1, W * .86]], belt - .04, roof - .06);
+  const load = burn ? 'none' : o.load ?? (kind === 'cargo' ? 'canvas' : 'none'); if (load === 'canvas') { m.mat('plain', 'plaster', mx(T.khaki, olive, .3), { seed, wear: .6 }); m.loft([[-L, -W], [b1, -W], [b1, W], [-L, W]], [[-L, -W * .6], [b1, -W * .6], [b1, W * .6], [-L, W * .6]], top, top + .95, { flat: true }); }
+  else if (load === 'logs') { m.mat('plain', 'bark', T.log, { seed }); m.loft([[-L - 1.2, -W * .9], [b1, -W * .9], [b1, W * .9], [-L - 1.2, W * .9]], [[-L - 1.2, -W * .5], [b1, -W * .5], [b1, W * .5], [-L - 1.2, W * .5]], fl + .3, fl + 1.2, { flat: true }); }
+  else if (load === 'crates') for (const [i, s] of [-.6, .35].entries()) { m.mat('plain', 'bark', i ? T.olive : T.plank, { seed }); m.box(bc + s * bl, top, 0, bl * .4, top + .4, W * .8); }
+}
 export function truck(p: Pen, o: Truck = {}) {
+  if ((p.lod < 2 || p.m.far) && o.load !== 'armor') return truckFar(p, o);
   const m = p.f(), { kind = 'cargo', burn, seed = 1 } = o, pk = kind === 'pickup', n = p.lod > 2 ? 11 : 6, c = burn ? mx(rust, graphite, .62, .75) : o.c ?? T.olive, st = { seed, wear: burn ? 1 : .55, soot: burn ? .8 : .1 }, L = pk ? 2.55 : 3.7, W = pk ? .92 : 1.18, R = pk ? .38 : .5, y0 = R * 1.25;
   const paint = (k = 1) => m.mat('plain', burn ? 'rust' : 'concrete', jig(c, k), st), body = (s0: number, s1: number, a: number, b: number, w = W) => m.box((s0 + s1) / 2, a, 0, (s1 - s0) / 2, b, w, { bottom: true }), ax = pk ? [-1.55, 1.6] : [-2.55, -1.3, 2.45];
   if (!burn || seed % 2) for (const s of ax) for (const e of [-1, 1]) wheel(m, s, e * (W - .14), R, pk ? .24 : .34, n); else { m.mat('metal', 'rust', T.rust, { wear: 1 }); for (const s of ax) for (const e of [-1, 1]) m.limb([[s, R * .62, e * (W - .2)], [s, R * .62, e * W]], [R * .6, R * .6], n, true); }
@@ -354,8 +365,8 @@ export function flag(p: Pen, h: number, c: RGB, c2?: RGB) {
 /** 集装箱或板房 */
 export function container(p: Pen, o: { c?: RGB; L?: number; office?: boolean; lit?: boolean; seed?: number; y?: number } = {}) {
   const m = p.f(o.y ?? 0), { c = T.blue, L = 3.03, seed = 1 } = o, W = 1.22, H = 2.6; m.mat('plain', 'corrugated', c, { seed, wear: .75 }); m.box(0, .12, 0, L, H, W); m.mat('plain', 'rust', jig(c, .82), { seed, wear: .8 }); for (const e of [-1, 1]) for (const f of [-1, 1]) m.box(e * (L - .06), 0, f * (W - .06), .09, H + .04, .09); if (p.lod < 2) return;
-  for (const y of [0, H - .1]) for (const f of [-1, 1]) m.box(0, y, f * (W - .05), L, y + .14, .08);
-  if (o.office) { if (o.lit) m.mat('lamp', 'concrete', T.warm, { lit: .5 }); else m.mat('plain', 'concrete', T.glass); for (const s of [-L * .55, L * .15]) m.box(s, 1.05, -W - .01, .6, 1.95, .02); m.mat('plain', 'concrete', T.white, { wear: .6 }); m.box(L * .68, .12, -W - .02, .42, 2.1, .02); } else { m.mat('metal', 'rust', T.iron); for (const f of [-.75, -.3, .3, .75]) m.bar([L + .03, .3, f * W * .8], [L + .03, H - .2, f * W * .8], .035); }
+  if (!m.far) for (const y of [0, H - .1]) for (const f of [-1, 1]) m.box(0, y, f * (W - .05), L, y + .14, .08);
+  if (o.office) { if (o.lit) m.mat('lamp', 'concrete', T.warm, { lit: .5 }); else m.mat('plain', 'concrete', T.glass); for (const s of [-L * .55, L * .15]) m.box(s, 1.05, -W - .01, .6, 1.95, .02); m.mat('plain', 'concrete', T.white, { wear: .6 }); m.box(L * .68, .12, -W - .02, .42, 2.1, .02); } else if (!m.far) { m.mat('metal', 'rust', T.iron); for (const f of [-.75, -.3, .3, .75]) m.bar([L + .03, .3, f * W * .8], [L + .03, H - .2, f * W * .8], .035); }
 }
 
 // ───────── 工地 ─────────

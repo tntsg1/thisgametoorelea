@@ -16,8 +16,8 @@ import { lightSet } from './lights.ts';
 export const SIZE = [16384, 8192, 4096, 2048, 1024, 512, 256, 128], LOD = [-1, 0, 0, 1, 1, 2, 3, 3];
 /** 离地块多近（米）时换成下一级 */
 export const NEAR = [14000, 6800, 3100, 1250, 850, 250, 150];
-/** 第 6 级（150–250 米外）的楼、路、大件用街道级细节，小件用近景那档的简化样子：自行车、晾衣绳、摊上的货在这个距离不到三个像素，一块地却要多出十来万个三角形 */
-const itemLod = (level: number, it: { r: number; min: number; small?: boolean }) => level === 6 && (it.small || it.r < 15) ? Math.max(2, it.min) : LOD[level];
+/** 第 6 级（150–250 米外）的楼、路、大件用街道级细节，小件用近景那档的简化样子：自行车、晾衣绳、摊上的货在这个距离不到三个像素，一块地却要多出十来万个三角形。第 5 级（250–850 米）的日常杂物再简一档 */
+const itemLod = (level: number, it: { r: number; min: number; small?: boolean }) => level === 6 && (it.small || it.r < 15) ? Math.max(2, it.min) : level === 5 && it.small ? 1.5 : LOD[level];
 export interface ChunkReq { /** 场地 id，不写是清泉市 */ site?: string; lv: number; i: number; j: number; ch: number }
 /** 投影用的外轮廓：细节 1 单独生成；细节 0 借用主网格里楼的那一段（cast 为索引数）；细节 2、3 直接用主网格 */
 export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; sh?: Shell; box?: Boxes; /** 方块的 [高度, 实例数]，矩阵交给显卡后还要用 */ cutBox?: [number, number][]; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 细节 0：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 见 Geo.part，数组交给显卡后还要用 */ part?: number[]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; /** 最远一级：矮楼夜里的窗光，x、y、z、强度 */ lamps?: Float32Array; /** 会照亮周围的灯，见 lights.ts */ lights?: LampSet; n: number; ms: number }
@@ -34,7 +34,7 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
   const eras = P.map(p => p.era(ch)); let count = 0, hive = false;
   /** 逐栋取这一块里的楼。第 0 级一次要扫过几百格，每格的楼算出来、用完就丢，不留在内存里 */
   const each = function* (one?: Bld): Generator<Bld> { const out = (q: Bld) => { count++; if (q.hive > .02) hive = true; if (ch >= 660) q.hive = 0; return q; }; for (const c of cs) for (const q of T.scan(c, b, level > 0, one)) if (live(q) && regionW(q.x, q.z) >= 1) yield out(q); for (const e of eras) for (const q of e.recs.in(b, one)) if (live(q)) yield out(q); };
-  let cast: number | undefined; const sh = lv === 1 ? new Mesh(cx, cz, cy, true) : undefined, m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; let cut: [number, number][] | undefined;
+  let cast: number | undefined; const sh = lv === 1 ? new Mesh(cx, cz, cy, true) : undefined, m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; m.far = level < 6; let cut: [number, number][] | undefined;
   const bridges = () => { for (const c of cs) for (const l of T.links(c)) if (here({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2 }) && regionW(l.p[0], l.p[1]) >= 1) link(m, ch >= 660 ? { ...l, hive: 0 } : l, footY(l.a), footY(l.b), lv); };
   const glim = (q: Bld) => q.h * q.keep <= 58 && q.lit > .02 && !q.fallen, la: number[] = [], lamp = (q: Bld) => { const H = q.h * q.keep; if (glim(q)) la.push(q.x - cx, footY(q) + H * .7 - cy, q.z - cz, Math.min(q.lit * (q.a + q.b) * H * .05, 14) * (.008 + .11 * ((q.seed >>> 3) % 97 / 97) ** 3)); };
   // 中景、近景的楼直接留在手里；远景只收方块，手里只留要做成网格的巨楼和断楼
