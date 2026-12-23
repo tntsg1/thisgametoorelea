@@ -14,7 +14,7 @@ import type { Ground } from '../../contracts/world.ts';
 export const SINCE: Record<string, number> = { jushi: 1, shuguang: 164, park: 16, factory: 193, beite: 1, niuma: 87, brown: 1, airport: 286, yuanxi: 240 };
 /** 路灯：强度（辐亮度 × 平方米）、照亮的半径（米）、灯头离地高度（米） */
 export const LAMP = { I: 5, R: 13, H: 6.5 };
-export interface Lamps { id: string; /** 坐标系 */ site: string; /** 在这个坐标系里的中心 */ x: number; y: number; z: number; r: number; /** 每盏五个数：相对中心的 x、y、z，强度，半径。路灯强度取负数，和窗光区分 */ data: Float32Array }
+export interface Lamps { id: string; /** 坐标系 */ site: string; /** 在这个坐标系里的中心 */ x: number; y: number; z: number; r: number; /** 每盏五个数：相对中心的 x、y、z，强度，半径。路灯强度取负数，和窗光区分；冷白灯半径取负数 */ data: Float32Array }
 
 /** 一条路上的灯头位置。和 roads.ts 的 furniture 同一算法：每 36 米一盏，左右交替；哪些路有灯由 lamped 决定 */
 export function heads(s: Street): [number, number][] {

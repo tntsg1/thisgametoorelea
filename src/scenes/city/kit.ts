@@ -10,7 +10,7 @@ import type { Layer, StyName } from './styles.ts';
 
 export interface Area { p: P[]; c: RGB; a?: number; /** 田垄：方向、垄距、垄沟颜色、起算点 */ rows?: { u: P; s: number; c: RGB; o: P } }
 /** 专门构件。r 为水平半径，min/max 为出现的 LOD 范围（0 远 … 3 近） */
-export interface Item { x: number; z: number; r: number; min: number; max?: number; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void; /** 夜里照亮地面的灯，每盏五个数：x、z、离地高度、强度、照亮的半径（高度的两倍）。夜景由 engine/nightlights.ts 画 */ lamps?: number[] }
+export interface Item { x: number; z: number; r: number; min: number; max?: number; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void; /** 夜里照亮地面的灯，每盏五个数：x、z、离地高度、强度、照亮的半径（高度的两倍，冷白灯取负数）。夜景由 engine/nightlights.ts 画 */ lamps?: number[] }
 export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[] }
 /** 建好以后的场地。楼只留紧凑记录，blds 每次现解 */
 export interface Built extends Readonly<Era> { recs: Recs }
