@@ -33,6 +33,8 @@ const NETS = new Set<Cell>(), NET_MAX = 4000;
 const REC_MAX = 280;
 function hot(m: Map<number, Cell>, max: number, c: Cell, drop: (c: Cell) => void) { m.delete(c.i); m.set(c.i, c); if (m.size > max) { const [i, o] = m.entries().next().value!; m.delete(i); drop(o); } }
 const far = () => 1e4, no = () => 0;
+/** 建成密度低于这个值的街坊算城缘：没有台地和路缘石，地面按荒村画 */
+export const THIN = .56;
 /** 街道的破损度：场地写明完好（0）的城区有人维护，路灯、电线杆齐全；其余按两百年没人管 */
 const upkeep = (s: Full, x: number, z: number) => s.ruin(x, z, s.wild(x, z)) < .05 ? .07 : .5;
 export class Town {
