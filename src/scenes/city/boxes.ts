@@ -1,4 +1,4 @@
-// 实例方块：远处的矮楼，以及 26 公里以外的全部楼。一栋楼一个实例，80 字节，十个三角形；同样的楼做成网格要几百到上千字节。
+// 实例方块：远处的矮楼，以及 14 公里以外的全部楼（高楼叠成两三段，保住收分的轮廓）。一栋楼一个实例，80 字节，十个三角形；同样的楼做成网格要几百到上千字节。
 // 位置、朝向、高度、颜色取自同一份建筑记录，和近处的网格重合。按高度从高到低排好，离得越远只画前面那一段。
 import { clamp } from '../../shared/noise.ts';
 import { M, type Bld } from './city.ts';
@@ -8,10 +8,10 @@ export interface Boxes { /** 实例矩阵 */ mat: Float32Array; /** 墙：层、
 /** 这些楼远处用方块就够；更高的要看得出收分和楼顶，断楼和瓦砾要看得出形状 */
 export const boxy = (q: Bld) => q.h * q.keep <= 130 && q.h <= 150 && !q.fallen && q.m !== M.Custom && q.m !== M.Rubble;
 const u8 = (v: number) => Math.round(clamp(v) * 255), SINK = 2.5;
-/** all：连巨楼也画成两段方块 */
+/** all：连巨楼也画成几段方块 */
 export function boxes(list: Bld[], foot: (q: Bld) => number, cx: number, cy: number, cz: number, all: boolean, dark?: (q: Bld) => boolean): Boxes | undefined {
   const L: { q: Bld; h: number; y0: number; k: number }[] = [];
-  for (const q of list) { if (all ? q.fallen || q.m === M.Custom || q.m === M.Rubble : !boxy(q)) continue; const h = q.h * q.keep + (q.m === M.House ? q.b * .35 : 0), tall = h > 260 && q.keep >= 1; L.push({ q, h: tall ? h * .7 : h, y0: 0, k: 1 }); if (tall) L.push({ q, h, y0: h * .7, k: .7 }); }
+  for (const q of list) { if (all ? q.fallen || q.m === M.Custom || q.m === M.Rubble : !boxy(q)) continue; const h = q.h * q.keep + (q.m === M.House ? q.b * .35 : 0), t = q.seed % 13 / 13, st = q.keep < 1 || h < 130 ? [[1, 1]] : h < 260 ? [[.8 + .1 * t, 1], [1, .66]] : [[.55 + .16 * t, 1], [.84 + .06 * t, .78], [1, .42 + .16 * t]]; let y0 = 0; for (const [e, k] of st) { L.push({ q, h: h * e, y0, k }); y0 = h * e; } }
   if (!L.length) return; L.sort((p, q) => q.h - p.h); const n = L.length, mat = new Float32Array(n * 16), a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), c = new Uint8Array(n * 4), d = new Uint8Array(n * 4), cut: [number, number][] = []; let next = 1e9;
   L.forEach(({ q, h, y0, k }, i) => {
     if (h < next) { cut.push([h, i]); next = h * .9; } const x = q.x - cx, z = q.z - cz, A = q.a * k, B = q.b * k, j = i * 4, sink = y0 ? 0 : SINK;

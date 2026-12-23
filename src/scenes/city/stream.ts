@@ -12,9 +12,9 @@ import type { Geo, Shell } from './mesh.ts';
 import { REGION_BOUNDS, SITE } from './plan.ts';
 
 /** 每级换到下一级的距离（米） */
-const NEAR = [26000, 6800, 3100, 1250, 850, 250], FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
+const NEAR = [14000, 6800, 3100, 1250, 850, 250], FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
 /** 没在画的区块最多留这么多字节，超出时先扔掉最久没用的 */
-const SPARE = 250e6;
+const SPARE = 120e6;
 /** 同时在算和等待上传的区块数；太多会在内存里堆着等画面 */
 const FLIGHT = 7;
 /** 投影网格的材质：普通材质，引擎会换成统一的深度材质，不跑立面着色器 */
@@ -56,7 +56,7 @@ export class CityStream {
     const fit = (m: THREE.Mesh, q: Shell) => { m.scale.set(q.sx, q.sy, q.sx); m.updateMatrix(); m.matrixAutoUpdate = false; }, shell = (q: Shell) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(q.pos, 4, true)); e.setIndex(new THREE.BufferAttribute(q.idx, 1)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), r.r / Math.max(q.sx, q.sy)); return e; };
     const count = (m: THREE.Mesh, f: (G: THREE.BufferGeometry) => number) => { m.onBeforeRender = (_r, _s, _c, G, mat) => { if (mat === m.material) this.drawn += f(G); }; }, shadow = <T extends THREE.Mesh>(c: T): T => { c.layers.set(2); c.castShadow = true; g.add(c); return c; };
     const add = (q: Geo, leaf: boolean) => {
-      const e = shell(q), nor = new THREE.BufferAttribute(q.nor, 4, true); e.setAttribute('aQ', e.getAttribute('position')); e.setAttribute('normal', nor); e.setAttribute('aN', nor); e.setAttribute('aU', new THREE.BufferAttribute(q.uv, 2, true)); e.setAttribute('aA', new THREE.BufferAttribute(q.a0, 4, true)); e.setAttribute('aB', new THREE.BufferAttribute(q.a1, 4, true)); e.setAttribute('aC', new THREE.BufferAttribute(q.a2, 4, true)); lean(e, sent);
+      const e = shell(q), nor = new THREE.BufferAttribute(q.nor, 4, true); e.setAttribute('normal', nor); e.setAttribute('aN', nor); e.setAttribute('aU', new THREE.BufferAttribute(q.uv, 2, true)); e.setAttribute('aA', new THREE.BufferAttribute(q.a0, 4, true)); e.setAttribute('aB', new THREE.BufferAttribute(q.a1, 4, true)); e.setAttribute('aC', new THREE.BufferAttribute(q.a2, 4, true)); lean(e, sent);
       const m = new THREE.Mesh(e, this.mat.get(1, leaf ? 'leaf' : far ? 'far' : 'solid')); count(m, G => Math.min(G.drawRange.count, G.index!.count) / 3); m.receiveShadow = true; m.castShadow = leaf; if (!leaf) m.userData.noShadow = true; fit(m, q); g.add(m); return m;
     };
     if (r.geo) {

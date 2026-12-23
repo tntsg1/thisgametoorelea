@@ -1,5 +1,5 @@
 // 合并网格构造器。所有几何体都写进同一种顶点格式，一个区块只需一次绘制。
-// 顶点 28 字节：坐标 i16×4（第四个是三轴余量）| 法线 i8×4（第四个是贴图坐标的倍率）| uv i16×2（米）| a0 u8×4 层、样式、种子、遮蔽 | a1 u8×4 底色 rgb、磨损 | a2 u8×4 绿化、熏黑、灯光、菌毯
+// 顶点 28 字节：坐标 i16×4（第四个空着，凑成显卡原生的四分量）| 法线 i8×4（第四个是贴图坐标的倍率）| uv i16×2（米）| a0 u8×4 层、样式、种子、遮蔽 | a1 u8×4 底色 rgb、磨损 | a2 u8×4 绿化、熏黑、灯光、菌毯
 // 每项都是四分量或两分量，显卡驱动不用再转换一份。
 import type { P } from './poly.ts';
 import { LY, SI, STY, type Layer, type StyName } from './styles.ts';
@@ -8,12 +8,16 @@ import type { RGB } from './city.ts';
 export interface Shell { pos: Int16Array; /** 坐标的水平、竖直半径 */ sx: number; sy: number; idx: Uint32Array | Uint16Array }
 export interface Geo extends Shell { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array }
 const b8 = (v: number) => v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+/** 工作数组反复使用：每块新建要几十兆，等回收期间会在各个 Worker 里堆起来 */
+interface Bag { pos: Float32Array; nor: Int8Array; uv: Float32Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array; idx: Uint32Array }
+const BAGS: Bag[] = [], bag = (): Bag => BAGS.pop() ?? { pos: new Float32Array(3 * 4096), nor: new Int8Array(4 * 4096), uv: new Float32Array(2 * 4096), a0: new Uint8Array(4 * 4096), a1: new Uint8Array(4 * 4096), a2: new Uint8Array(4 * 4096), idx: new Uint32Array(3 * 8192) };
 export class Mesh {
-  pos = new Float32Array(3 * 4096); nor = new Int8Array(4 * 4096); uv = new Float32Array(2 * 4096); a0 = new Uint8Array(4 * 4096); a1 = new Uint8Array(4 * 4096); a2 = new Uint8Array(4 * 4096); idx = new Uint32Array(3 * 8192); n = 0; ni = 0;
+  pos!: Float32Array; nor!: Int8Array; uv!: Float32Array; a0!: Uint8Array; a1!: Uint8Array; a2!: Uint8Array; idx!: Uint32Array; n = 0; ni = 0;
   // 当前局部坐标系：原点 + 三个基向量（s 沿建筑长边，y 向上，t 沿短边）
   private o = [0, 0, 0]; private X = [1, 0, 0]; private Y = [0, 1, 0]; private Z = [0, 0, 1];
   private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6;
-  /** 区块中心：按地球曲率把离中心远的顶点压低 */ constructor(readonly cx: number, readonly cz: number, readonly cy = 0) {}
+  /** 区块中心：按地球曲率把离中心远的顶点压低 */ constructor(readonly cx: number, readonly cz: number, readonly cy = 0) { Object.assign(this, bag()); }
+  /** 用完归还工作数组；之后不能再写 */ free() { const { pos, nor, uv, a0, a1, a2, idx } = this; BAGS.push({ pos, nor, uv, a0, a1, a2, idx }); this.n = this.ni = 0; }
   private grow(v: number, i: number) {
     if ((this.n + v) * 3 > this.pos.length) { const q = <T extends Float32Array | Int8Array | Uint8Array>(a: T): T => { const b = new (a.constructor as any)(Math.max(a.length * 2, a.length + v * 4)); b.set(a); return b; }; this.pos = q(this.pos); this.nor = q(this.nor); this.uv = q(this.uv); this.a0 = q(this.a0); this.a1 = q(this.a1); this.a2 = q(this.a2); }
     if (this.ni + i > this.idx.length) { const b = new Uint32Array(Math.max(this.idx.length * 2, this.ni + i * 2)); b.set(this.idx); this.idx = b; }
@@ -80,7 +84,7 @@ export class Mesh {
     const at = (b: number[], i: number, j: number) => [b[0] + r[0] * w * i / 2 + u[0] * h * j / 2, b[1] + r[1] * w * i / 2 + u[1] * h * j / 2, b[2] + r[2] * w * i / 2 + u[2] * h * j / 2];
     for (const [i0, j0, i1, j1, n] of [[-1, 1, 1, 1, u], [1, 1, 1, -1, r], [1, -1, -1, -1, u.map(v => -v)], [-1, -1, -1, 1, r.map(v => -v)]] as [number, number, number, number, number[]][]) this.quad([at(p, i0, j0), at(p, i1, j1), at(q, i1, j1), at(q, i0, j0)], n, [[0, 0], [w, 0], [w, L], [0, L]], .95);
   }
-  /** 压成显卡直接能读的格式，每个顶点 28 字节。坐标分两段存：16 位主值，加每轴 5 位余量，精度是区块半径的百万分之一 */
+  /** 压成显卡直接能读的格式，每个顶点 28 字节。坐标精度是区块半径的三万分之一：街道级 3 毫米，8 公里级 9 厘米（只在 7 公里以外显示）。不加余量位，深度预绘和投影才能直接用同一份坐标 */
   done(): Geo {
     const k = this.n, q = pack(this.pos, k), nor = this.nor.slice(0, k * 4), uv = new Int16Array(k * 2);
     for (let i = 0; i < k; i++) { let c = 0; for (let j = 0; j < 2; j++) { const v = this.uv[i * 2 + j], a = Math.abs(v), e = a < 7.99 ? 12 : Math.max(2, 14 - Math.floor(Math.log2(a * 1.00004))); uv[i * 2 + j] = Math.max(-32767, Math.min(32767, Math.round(v * 2 ** e))); c += (e - 2) * (j ? 11 : 1); } nor[i * 4 + 3] = c; }
@@ -97,9 +101,9 @@ export class Mesh {
 /** 坐标量化。sx 是水平两轴的半径，sy 是竖直半径，画的时候乘回来 */
 function pack(p: Float32Array, n: number): { pos: Int16Array; sx: number; sy: number } {
   let sx = 1, sy = 1; for (let i = 0; i < n * 3; i += 3) { sx = Math.max(sx, Math.abs(p[i]), Math.abs(p[i + 2])); sy = Math.max(sy, Math.abs(p[i + 1])); }
-  const pos = new Int16Array(n * 4), kx = 32767 * 32 / sx, ky = 32767 * 32 / sy; for (let i = 0; i < n; i++) { const a = Math.min(1048544, Math.round(p[i * 3] * kx)), b = Math.min(1048544, Math.round(p[i * 3 + 1] * ky)), c = Math.min(1048544, Math.round(p[i * 3 + 2] * kx)); pos[i * 4] = a >> 5; pos[i * 4 + 1] = b >> 5; pos[i * 4 + 2] = c >> 5; pos[i * 4 + 3] = a & 31 | (b & 31) << 5 | (c & 31) << 10; }
+  const pos = new Int16Array(n * 4), kx = 32767 / sx, ky = 32767 / sy; for (let i = 0; i < n; i++) { pos[i * 4] = Math.round(p[i * 3] * kx); pos[i * 4 + 1] = Math.round(p[i * 3 + 1] * ky); pos[i * 4 + 2] = Math.round(p[i * 3 + 2] * kx); }
   return { pos, sx, sy };
 }
 /** 还原坐标和贴图坐标，检查和测试用 */
-export const unpack = (g: Shell & { uv?: Int16Array; nor?: Int8Array }) => { const n = g.pos.length / 4, pos = new Float32Array(n * 3), uv = new Float32Array(g.uv ? n * 2 : 0); for (let i = 0; i < n; i++) { const w = g.pos[i * 4 + 3]; for (let j = 0; j < 3; j++) pos[i * 3 + j] = (g.pos[i * 4 + j] + (w >> 5 * j & 31) / 32) / 32767 * (j === 1 ? g.sy : g.sx); if (g.uv && g.nor) { const c = g.nor[i * 4 + 3]; uv[i * 2] = g.uv[i * 2] / 2 ** (c % 11 + 2); uv[i * 2 + 1] = g.uv[i * 2 + 1] / 2 ** ((c / 11 | 0) + 2); } } return { pos, uv }; };
+export const unpack = (g: Shell & { uv?: Int16Array; nor?: Int8Array }) => { const n = g.pos.length / 4, pos = new Float32Array(n * 3), uv = new Float32Array(g.uv ? n * 2 : 0); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = g.pos[i * 4 + j] / 32767 * (j === 1 ? g.sy : g.sx); if (g.uv && g.nor) { const c = g.nor[i * 4 + 3]; uv[i * 2] = g.uv[i * 2] / 2 ** (c % 11 + 2); uv[i * 2 + 1] = g.uv[i * 2 + 1] / 2 ** ((c / 11 | 0) + 2); } } return { pos, uv }; };
 export const buffers = (g: object): Transferable[] => Object.values(g).filter(a => ArrayBuffer.isView(a)).map(a => (a as Uint8Array).buffer as ArrayBuffer);

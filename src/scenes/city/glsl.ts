@@ -3,7 +3,7 @@ import { EMIT, MAT, lin } from '../../shared/style.ts';
 const v3 = (c: readonly number[], k = 1) => `vec3(${c.map(v => (v * k).toFixed(4)).join(',')})`;
 // 城市着色器。一份程序画全部建筑、道路、车辆和树：窗格按样式表解析计算，远处自动滤成平均色，近处有窗洞进深、室内、破窗和天空反射。
 export const VERT_PARS = /* glsl */`
-attribute vec4 aQ,aN,aA,aB,aC,aD;attribute vec2 aU;
+attribute vec4 aN,aA,aB,aC,aD;attribute vec2 aU;
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
 vec3 cityS(){return vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));}
 `;
@@ -19,7 +19,7 @@ export const VERT = /* glsl */`
 vM=top?vec2(position.x*e.x,-position.z*e.z):vec2(aU.x*2.*(abs(normal.x)>.5?e.z:e.x),position.y*e.y-2.5);vS=top?vec3(mod(rf,128.),rf>127.5?float(SI_ROOFG):float(SI_ROOF),a.z):a;vAO=top?1.:mix(aA.w,1.,position.y);
 vT=vec4(pow(top?aD.rgb:aB.rgb,vec3(2.2)),aB.a);vW=vec4(aC.xyz,aC.w*(top?.8:1.));vO=(instanceMatrix*vec4(position,1.)).xyz;}
 #else
-{float w=floor(aQ.w*32767.+.5),y=floor(w/32.);transformed+=vec3(w-32.*y,mod(y,32.),floor(y/32.))/1048544.;float k=floor(aN.w*127.+.5),v=floor(k/11.);vM=aU*32767.*exp2(-vec2(k-11.*v,v)-2.);}
+{float k=floor(aN.w*127.+.5),v=floor(k/11.);vM=aU*32767.*exp2(-vec2(k-11.*v,v)-2.);}
 vS=floor(aA.xyz*255.+.5);vAO=aA.w;vT=vec4(pow(aB.rgb,vec3(2.2)),aB.a);vW=aC;vO=transformed*cityS();
 #endif
 vUp=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);

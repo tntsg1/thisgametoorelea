@@ -30,7 +30,7 @@ export class CityMaterial {
   again() { if (this.begun & 2) void this.load(); }
   /** 后台并行编译四个着色器变体：远景、远景方块、近景、枝叶。淡入淡出共用同一份程序，只改一个数。渲染目标的色彩空间要与正式画面一致，否则会得到另一份程序，进城时再卡一次 */
   private async warm() {
-    const { renderer, scene } = this.w, t0 = performance.now(), g = new THREE.Group(), e = new THREE.BufferGeometry(), a = (n: string, s: number) => e.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * s), s)); a('position', 4); a('normal', 4); a('aQ', 4); a('aN', 4); a('aU', 2); a('aA', 4); a('aB', 4); a('aC', 4);
+    const { renderer, scene } = this.w, t0 = performance.now(), g = new THREE.Group(), e = new THREE.BufferGeometry(), a = (n: string, s: number) => e.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * s), s)); a('position', 4); a('normal', 4); a('aN', 4); a('aU', 2); a('aA', 4); a('aB', 4); a('aC', 4);
     for (const k of KINDS) { const m = this.sets[k][STEPS * 2]; g.add(k === 'box' ? new THREE.InstancedMesh(e, m, 1) : new THREE.Mesh(e, m)); } const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const done = renderer.compileAsync(g, new THREE.PerspectiveCamera(), scene); renderer.setRenderTarget(old);
     try { await done; } catch (e) { console.error('城市着色器', e); } this.compileMs = Math.round(performance.now() - t0); this.ready = true; e.dispose(); rt.dispose();
   }
@@ -42,6 +42,7 @@ export class CityMaterial {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cMetal;').replace('#include <normal_fragment_maps>', 'normal=cN;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=cEm;')
         // 玻璃上的太阳高光会超出半精度范围变成无穷大，泛光再把它扩散成黑斑，所以输出前限幅
         .replace('#include <opaque_fragment>', 'for(int i=0;i<3;i++){float v=outgoingLight[i];uint q=floatBitsToUint(v);if(q==0x7f800000u)outgoingLight[i]=120.;else if((q&0x7f800000u)==0x7f800000u||v<0.)outgoingLight[i]=diffuseColor[i]*.1;}outgoingLight=min(outgoingLight,vec3(120.));\n#include <opaque_fragment>').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;'); };
+    if (fade === undefined && !leaf) m.userData.solid = true; // 不镂空、顶点不改动，可以参加引擎的深度预绘
     m.customProgramCacheKey = () => 'city' + (leaf ? 'L' : '') + (far ? 'D' : ''); return m;
   }
   /** fade：1 完整；0–1 淡入；负数为与之互补的淡出 */
