@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Mesh } from '../../src/scenes/city/mesh.ts';
-import { DAM, LV, SIXIN, T, WELL, dawnR } from '../../src/scenes/city/sites/xizhou/plan.ts';
+import { CREEK, DAM, LV, PORT, SIXIN, T, WELL, dawnR } from '../../src/scenes/city/sites/xizhou/plan.ts';
 import { lampsAt } from '../../src/engine/lamps.ts';
 import { places } from '../../src/scenes/city/sites/xizhou/places.ts';
 import { Net } from '../../src/scenes/city/recs.ts';
 import { RoadCls } from '../../src/scenes/city/site.ts';
 import { street } from '../../src/scenes/city/kit.ts';
-import { groundInfo, groundY, patches } from '../../src/scenes/city/sites/xizhou/terrain.ts';
+import { base, groundInfo, groundY, patches } from '../../src/scenes/city/sites/xizhou/terrain.ts';
 
 test('西洲：四新区竣工前泡在湖里，竣工后露出来（331、618）', () => {
   const c = [SIXIN.reduce((s, p) => s + p[0], 0) / SIXIN.length, SIXIN.reduce((s, p) => s + p[1], 0) / SIXIN.length], a = groundInfo(c[0], c[1], 331), b = groundInfo(c[0], c[1], T.dam1);
@@ -44,4 +44,8 @@ test('西洲：竣工的铸造井，井口里的地面全部挖到底，不留�
 });
 test('西洲：有人住的新楼磨损都压在 .08 以下，不会出现破窗（618、985）', () => {
   for (const id of ['dam', 'xz:dawn', 'xz:industry', 'xz:industry2', 'xz:airbase', 'xz:101camp']) for (const ch of [618, 985]) { let n = 0; for (const b of places.find(q => q.id === id)!.era(ch).blds) if (b.lit > .2 && b.keep >= 1 && !b.pre) { n++; assert.ok(b.wear < .08, `${id} ${ch} ${b.sty} 磨损 ${b.wear}`); } if (id === 'xz:dawn') assert.ok(n > 2000); }
+});
+test('西洲：小河一路贴着谷底往低处流，不悬空；河港的码头前沿在水里，堆场是干的', () => {
+  let last = 1e9; for (const [x, z] of CREEK) { const g = groundInfo(x, z, 335), b = base(x, z); assert.ok(g.water > g.h && g.water <= last + 1e-6 && (g.water < b + .2 || g.water < 510), `${x | 0},${z | 0} 水 ${g.water} 岸 ${b}`); last = g.water; }
+  for (const ch of [618, 985]) { for (const s of [-50, 0, 50]) { const q = groundInfo(PORT[0] + s, PORT[1] - 12, ch), y = groundInfo(PORT[0] + s, PORT[1] + 60, ch); assert.ok(q.water - q.h > 1.5, `码头前沿水深 ${q.water - q.h}`); assert.ok(y.h > y.water + 1, '堆场是干的'); } }
 });

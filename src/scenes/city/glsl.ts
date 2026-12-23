@@ -93,7 +93,7 @@ export const FRAG = /* glsl */`
 #ifndef CITY_FAR
   if(uReady>.5&&px<.9){vec3 c=textureGrad(uC,vec3(tuv,float(L)),dx/LI.w,dy/LI.w).rgb;det=clamp(c/max(LI.rgb,.02),0.,3.);det=mix(mix(vec3(dot(det,vec3(.333))),det,.6),vec3(1.),smoothstep(.45,.9,px));}
 #endif
-  g1=fb(mg*.07+seed);col=tint*mix(vec3(1.),det,L==${LY.corrugated}?mix(.08,.6,smoothstep(.2,.7,wear)) /* 贴图是锈透的铁皮，新板不能满墙锈斑 */:L==${LY.rust}?.6:.85)*(.8+.4*g1);
+  g1=fb(mg*.07+seed);col=tint*mix(vec3(1.),det,L==${LY.corrugated}?mix(.06,.6,smoothstep(.2,.75,wear*(.3+1.15*fb(mg*.32+seed+3.)))) /* 贴图是锈透的铁皮：新板不能满墙锈斑，旧板的锈也有轻有重，不然看得出贴图在重复 */:L==${LY.rust}?.6:.85)*(.8+.4*g1);
  }
  float vines=0.;vec2 gn=vec2(0.);float glassy=0.;
  if(K==7){vec4 t=vec4(LI.rgb,1.);if(uReady>.5)t=textureGrad(uC,vec3(vM,float(L)),dx,dy);float mip=max(0.,log2(max(px*512.,1.)));if(t.a*(1.+mip*.25)<.42)discard;col=tint*clamp(t.rgb/max(LI.rgb,.02),.3,2.2)*(.75+.5*h1(vec3(seed,floor(vM*2.))));if(!gl_FrontFacing)col*=.85;cRough=.72;float bk=max(0.,dot(-N,uSunV));cEm+=col*vec3(.9,1.,.35)*bk*.16*uDay*uDay*uDay*vAO;}

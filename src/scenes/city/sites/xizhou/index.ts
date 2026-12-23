@@ -6,13 +6,13 @@ import { cutBy, within, type Line, type Site, type SiteDef } from '../../site.ts
 import { build, ruinAt } from './build.ts';
 import { blackLand } from './paint.ts';
 import { places } from './places.ts';
-import { CITY_LINES, LINES, LOTS, OLD, RAILS, SITE, T, Z, dense, wildness, zoneAt } from './plan.ts';
-import { BOUNDS, REGION, base, creekAt, ground, lakeAt, patches, regionW, riverAt } from './terrain.ts';
+import { CITY_LINES, LINES, LOTS, OLD, PORT, RAILS, SITE, T, Z, dense, wildness, zoneAt } from './plan.ts';
+import { BOUNDS, REGION, base, creekAt, ground, groundY, lakeAt, patches, regionW, riverAt } from './terrain.ts';
 
 /** 向外推开 m 米（只用于大致凸的多边形） */
 const grow = (p: P[], m: number): P[] => { const c = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]; return p.map(([x, z]) => { const l = Math.hypot(x - c[0], z - c[1]) || 1; return [x + (x - c[0]) / l * m, z + (z - c[1]) / l * m]; }); };
 const open = (): Site => ({
-  center: [0, 0], weight: regionW, ground: (x, z, g) => ground(x, z, 630, g), plain: base, lake: lakeAt, river: riverAt, creek: creekAt,
+  center: [0, 0], weight: regionW, ground: (x, z, g) => ground(x, z, 630, g), plain: (x, z) => Math.abs(x - PORT[0]) < 240 && z > PORT[1] + 20 && z < PORT[1] + 230 ? groundY(x, z, 630) /* 河港的堆场是填平的，场内的路贴地走，不当成过河的桥 */ : base(x, z), lake: lakeAt, river: riverAt, creek: creekAt,
   region: grow(REGION, 500), lines: LINES, rail: RAILS,
   // 先圈出旧城，再用干道切；同一走向的旧路和新路只切一次，高架和堤上的路不切地
   split: () => [{ id: 'old', pts: grow(OLD, 480), hw: 2, cls: 5, closed: true } as Line, ...CITY_LINES, ...['nport', 'dawnN', 'snakeroad', 'qew'].map(id => LINES.find(l => l.id === id)!)].reduce(cutBy, [{ p: grow(REGION, 500), e: REGION.map(() => 0) }]),
