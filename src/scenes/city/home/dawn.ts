@@ -15,7 +15,7 @@ import { mill, publicLots, publics } from './dawn_public.ts';
 import { more } from './dawn_more.ts';
 import { works, worksLots } from './dawn_works.ts';
 import { mainRoad, onStreet, streets as shopStreets } from './dawn_street.ts';
-import { built, gapTo, lively, mend, parkAt, quarters, streetsOf } from './dawn_plan.ts';
+import { TRACK, built, gapTo, lively, mend, parkAt, quarters, streetsOf } from './dawn_plan.ts';
 import { bench, bikes, cart, cistern, goods, life, stall } from '../life.ts';
 import { bollard, fountain, gate, joints, pave, planter, portico, spill, stone, white, yardFloor } from './kit.ts';
 import { bushes, barrow, board, booth, container, crate, flag, glow, jig, lampPost, pile, Pen, rebar, Site, T, trees, truck } from '../north/kit.ts';
@@ -59,13 +59,15 @@ const LOTS = [[-124, -9786, 8, -9650], [-116, -9866, -8, -9812], [-228, -10098, 
 /** 厂区里没盖厂房的地块：露天料场、集装箱、停车场、还没开工的荒地（推测） */
 function open(S: Site, e: Era, p: P[], bs: Bld[], st: Street[], off: (x: number, z: number) => boolean) {
   const b = bbox(p), r = rng(286 + Math.round(b.x0)), D = [blend(MC.soil, MC.graphite, .4, .8), blend(MC.sand, MC.soil, .4, .95), blend(MC.rust, MC.soil, .5, .8)], heap: [RGB, 'gravel' | 'dirt' | 'rubble'][] = [[blend(MC.graphite, MC.asphalt, .35, .8), 'gravel'], [blend(MC.concrete, MC.sand, .4), 'gravel'], [blend(MC.rust, MC.soil, .55, .8), 'dirt'], [blend(MC.sand, MC.soil, .2), 'gravel']], got: number[][] = [], tries = Math.min(9000, 300 + areaOf(p) / 150);
+  /** 半径 R 的东西放在这里压不压路、铁轨和单独布置的地块 */
+  const fits = ([x, z]: P, R: number) => inside(p, x, z) && distLine(p, x, z, true) > R + 5 && !st.some(s => distLine(s.p, x, z) < s.hw + R + .8) && distLine(TRACK, x, z) > R + 5 && !Array.from({ length: 8 }, (_, i): P => [x + Math.cos(i * .7854) * R, z + Math.sin(i * .7854) * R]).some(q => off(q[0], q[1]));
   for (let i = 0; i < tries; i++) { const x = b.x0 + r() * (b.x1 - b.x0), z = b.z0 + r() * (b.z1 - b.z0), big = i < tries * .4, A = big ? 26 + r() * 24 : 11 + r() * 13, B = big ? 18 + r() * 16 : 9 + r() * 9, R = Math.hypot(A, B), k = r(); if (!inside(p, x, z) || off(x, z) || got.some(q => Math.hypot(q[0] - x, q[1] - z) < (q[2] + R) * .8)) continue; if (bs.some(q => Math.hypot(q.x - x, q.z - z) < Math.hypot(q.a, q.b) * .86 + R * .72)) continue;
     let dir = 0, near = 1e9; for (const s of st) { const d = distLine(s.p, x, z) - s.hw; if (d < near) { near = d; const q = s.p[0], v = s.p[s.p.length - 1]; dir = Math.atan2(v[1] - q[1], v[0] - q[0]); } } const c = Math.cos(dir), d = Math.sin(dir), w = (s: number, t: number): P => [x + c * s - d * t, z + d * s + c * t]; if ([[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]].some(([u, v]) => { const q = w(u * A, v * B); return st.some(s => distLine(s.p, q[0], q[1]) < s.hw + 2.5); })) continue; got.push([x, z, R]); const n = got.length;
     if (k < (big ? .16 : .42)) { S.area([w(-A, -B), w(A, -B), w(A, B), w(-A, B)], blend(MC.olive, MC.straw, .3 + r() * .4, .8), .5); bushes(S, x, z, R * .8, 60, n, .7, .8); continue; }
-    S.area([w(-A, -B), w(A, -B), w(A, B), w(-A, B)], blend(CONC, [MC.soil, MC.asphalt, MC.sand][n % 3], .4, .9), .8); for (let j = 0; j < 5; j++) spill(S, ...w((r() - .5) * A * 1.5, (r() - .5) * B * 1.4), 2 + r() * 5, D[j % 3], n * 7 + j);
-    if (k < .5) for (let j = 0; j < 4; j++) { const q = w(-A * .62 + j * A * .42, (j % 2 - .5) * B * .7), [h, l] = heap[(n + j) % 4], P0 = 5 + r() * 4; spill(S, q[0], q[1], P0, h, n + j); S.put(q[0], q[1], j, P0 + 2, 0, t => pile(t, P0, P0 * .5, l, jig(h, .95), n + j, .85)); }
-    else if (k < .76) for (let j = 0; j < 9; j++) { if ((j * 7 + n) % 5 === 0) continue; const q = w(-A * .66 + (j % 3) * A * .6, -B * .6 + Math.floor(j / 3) * B * .55); S.put(q[0], q[1], dir + (j % 4 === 3 ? 1.571 : 0), 5, 1, t => { container(t, { seed: n + j, c: jig([T.rust, T.blue, T.olive, T.tin][(n + j) % 4], .85) }); }); }
-    else for (let j = 0; j < 10; j++) { if ((j * 3 + n) % 4 === 0) continue; const q = w(-A * .7 + (j % 5) * A * .34, j < 5 ? -B * .45 : B * .45); S.put(q[0], q[1], dir + 1.571, 5, 1, t => truck(t, { c: jig([T.olive, T.rust, T.blue][(n + j) % 3], .85), load: (['none', 'crates', 'canvas'] as const)[j % 3], seed: n * 9 + j })); }
+    S.area([w(-A, -B), w(A, -B), w(A, B), w(-A, B)], blend(CONC, [MC.soil, MC.asphalt, MC.sand][n % 3], .4, .9), .8); for (let j = 0; j < 5; j++) { const q = w((r() - .5) * A * 1.5, (r() - .5) * B * 1.4), R = 2 + r() * 5; if (fits(q, R)) spill(S, ...q, R, D[j % 3], n * 7 + j); }
+    if (k < .5) for (let j = 0; j < 4; j++) { const q = w(-A * .62 + j * A * .42, (j % 2 - .5) * B * .7), [h, l] = heap[(n + j) % 4], P0 = 5 + r() * 4; if (!fits(q, P0)) continue; spill(S, q[0], q[1], P0, h, n + j); S.put(q[0], q[1], j, P0 + 2, 0, t => pile(t, P0, P0 * .5, l, jig(h, .95), n + j, .85)); }
+    else if (k < .76) for (let j = 0; j < 9; j++) { if ((j * 7 + n) % 5 === 0) continue; const q = w(-A * .66 + (j % 3) * A * .6, -B * .6 + Math.floor(j / 3) * B * .55); if (!fits(q, 4)) continue; S.put(q[0], q[1], dir + (j % 4 === 3 ? 1.571 : 0), 5, 1, t => { container(t, { seed: n + j, c: jig([T.rust, T.blue, T.olive, T.tin][(n + j) % 4], .85) }); }); }
+    else for (let j = 0; j < 10; j++) { if ((j * 3 + n) % 4 === 0) continue; const q = w(-A * .7 + (j % 5) * A * .34, j < 5 ? -B * .45 : B * .45); if (!fits(q, 4)) continue; S.put(q[0], q[1], dir + 1.571, 5, 1, t => truck(t, { c: jig([T.olive, T.rust, T.blue][(n + j) % 3], .85), load: (['none', 'crates', 'canvas'] as const)[j % 3], seed: n * 9 + j })); }
   }
 }
 
