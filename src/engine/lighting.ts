@@ -107,6 +107,11 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
 });
 function noop() {}
 /** 自己写 customProgramCacheKey 的材质必须把它接在后面，否则挖开剖面时仍沿用没有挖空的旧着色器，坑口上会飘着没剪掉的东西 */
+/** 给材质打上或去掉“要挖空”的标记。单面的不透明材质同时改成双面，断口露出的背面填剖面色 */
+export function cutMark(m: THREE.Material, on: boolean): void {
+  const u = m.userData; if (!on) { delete u.cutOn; if (u.cutFill) { delete u.cutFill; m.side = THREE.FrontSide; } return; }
+  u.cutOn = true; if (m.side === THREE.FrontSide && !m.transparent) { m.side = THREE.DoubleSide; u.cutFill = true; }
+}
 export const cutKey = (m: THREE.Material) => { const u = m.userData; return (u.noCut ? 'n' : '') + (u.cutOn ? 'c' : '') + (u.cutFill ? 'f' : ''); };
 /** 场景自己改了顶点的材质要用原着色器画阴影，不能换成统一的深度材质 */
 export const customised = (m: THREE.Material) => !!hooks.get(m)?.user || (m as any).isShaderMaterial;

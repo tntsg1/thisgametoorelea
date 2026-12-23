@@ -12,7 +12,7 @@ import riverSrc from '../../world/rivers.json';
 import { patches } from '../scenes/ground.ts';
 import { assets } from './assets.ts';
 import { JobPool } from './jobs.ts';
-import { customised, EU, LU } from './lighting.ts';
+import { customised, cutMark, EU, LU } from './lighting.ts';
 import { Atmosphere, AU, SKY_DRAW } from './atmosphere.ts';
 import { sky as ephem } from './ephem.ts';
 import { CutAway } from './cut.ts';
@@ -25,6 +25,7 @@ import { COMMON, U } from './shared.ts';
 import { GpuTimer } from './timer.ts';
 import { Vram } from './vram.ts';
 import { fallback, Gate } from './gate.ts';
+import { Swap } from './swap.ts';
 import { Clouds, CU } from './clouds.ts';
 import { WeatherState } from './weather.ts';
 import { Veg } from './veg.ts';
@@ -85,7 +86,9 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   /** 投影标记：不透明网格进阴影层；镂空和改过顶点的材质用自己的着色器画阴影 */
   const tag = (m: M) => m.o.traverse(o => { const q = o as THREE.Mesh; if (!q.isMesh || o.userData.noShadow) return; const ms = Array.isArray(q.material) ? q.material : [q.material]; if (!m.cast || ms.every(x => x.transparent)) { o.layers.disable(2); return; } o.layers.enable(2); for (const x of ms) if (x.allowOverride && (x.alphaTest > 0 || x.alphaHash || customised(x))) { x.allowOverride = false; x.needsUpdate = true; } });
   /** 剖面盒碰到的建筑：断口露出的背面填上剖面色。地下的物体不受剖面影响 */
-  const filled: THREE.Material[] = [], cutOn: THREE.Material[] = []; let cutAt = 0; const mark = (m: M) => m.o.traverse(o => { const q = o as THREE.Mesh; if (!q.isMesh) return; for (const x of Array.isArray(q.material) ? q.material : [q.material]) { if (!m.cut) { if (!x.userData.noCut) { x.userData.noCut = true; x.allowOverride = false; x.needsUpdate = true; } } else if (pit.near(m.w, m.r) && !x.userData.noCut && !x.userData.cutOn) { x.userData.cutOn = true; x.needsUpdate = true; cutOn.push(x); } if (m.cut && pit.near(m.w, m.r) && x.side === THREE.FrontSide && !x.transparent && !x.userData.noCut) { x.side = THREE.DoubleSide; x.userData.cutFill = true; x.needsUpdate = true; filled.push(x); } } });
+  const cutOn = new Set<THREE.Material>(); let cutAt = 0;
+  const swap = new Swap(gate, o => { const rt = renderer.getRenderTarget(); renderer.setRenderTarget(post.rt); renderer.compile(o, cam, scene); renderer.setRenderTarget(rt); }, x => { cutOn.add(x); cutMark(x, true); x.needsUpdate = true; }, x => { cutOn.delete(x); cutMark(x, false); x.needsUpdate = true; });
+  const mark = (m: M) => m.o.traverse(o => { const q = o as THREE.Mesh; if (!q.isMesh) return; for (const x of Array.isArray(q.material) ? q.material : [q.material]) { if (!m.cut) { if (!x.userData.noCut) { x.userData.noCut = true; x.allowOverride = false; x.needsUpdate = true; } } else if (pit.near(m.w, m.r) && !x.userData.noCut && !x.userData.cutOn) swap.add(q, x); } });
   const mountList: M[] = []; let tagAt = 0; const retag = () => { for (let i = 0; i < 60 && mountList.length; i++) { tagAt = (tagAt + 1) % mountList.length; const m = mountList[tagAt], n = m.o.children.length; if (n !== m.n || frame % 8 === 0) { if (n !== m.n) uploader.add(m.o); m.n = n; tag(m); if (!m.cut || pit.cut) mark(m); } } };
   const shScene = new THREE.Scene(); shScene.overrideMaterial = shadows.mat; shScene.matrixWorldAutoUpdate = false; scene.matrixWorldAutoUpdate = false;
   const drawShadow = (L: V3) => (c: THREE.OrthographicCamera, i: number, r: number, C: V3) => {
@@ -110,7 +113,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     setInterior(lit: number, enclosed = false) { room.lit = Math.min(1, Math.max(0, lit)); room.enclosed = enclosed; },
     setCut(c: Cut | undefined) {
       // 盒子连续变化时只补标新碰到的材质，阴影等盒子停下再整体重画；关闭时一次还原
-      const was = !!pit.cut; if (!c) { for (const x of filled) { x.side = THREE.FrontSide; delete x.userData.cutFill; x.needsUpdate = true; } for (const x of cutOn) { delete x.userData.cutOn; x.needsUpdate = true; } filled.length = cutOn.length = 0; }
+      const was = !!pit.cut; if (!c) { swap.clear(); for (const x of cutOn) { cutMark(x, false); x.needsUpdate = true; } cutOn.clear(); }
       pit.set(c); if (c) for (const m of mounts) mark(m); if (was !== !!c) { ground.setCut(!!c); shScene.overrideMaterial = c ? shadows.matCut : shadows.mat; shadows.invalidate(); cutAt = 0; } else cutAt = performance.now(); emit('cut', c);
     },
     setChapter(ch) { if (ch === chapter) return; const a = chapter; chapter = ch; ground.setChapter(a, ch); pit.refresh(); for (const m of modules) m.setChapter?.(ch); emit('chapter', ch); },
@@ -139,7 +142,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     cam.updateProjectionMatrix(); pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); ipv.copy(pv).invert(); const key = light(); lamps.update(clouds.towns); ground.update(camera, pv, chapter, time);
     for (const m of modules) try { m.update?.(world, dt); } catch (e) { console.error(m.id, e); } uploader.fresh = 0; pool.flush(camera.moving ? 3 : 6, () => uploader.fresh > PER_FRAME); sender.run(camera.moving ? 2.5 * 1048576 : PER_FRAME); ground.sync(); retag(); if (vram.total < 2.2e9) uploader.run(renderer); renderer.info.reset(); post.begin(cam, camera.pos);
     gpu.begin('lut'); { const u = norm(camera.pos); weather.update(dt, settings.weather, hour, Math.asin(u[1]) / D2R); const w = weather.sky, n = 1 - Math.min(1, Math.max(0, (camera.alt - 4e4) / 1.6e5)), z = Math.round(w.haze * n * 400) / 400; AU.uHazeS.value.set(z * .94 * w.tint[0], z * .94 * w.tint[1], z * .94 * w.tint[2]); AU.uHazeE.value.setScalar(z + 1e-9); clouds.update(camera.pos, camera.forward, camera.alt, camera.agl, key, w, time); } atm.update(camera.pos, ipv); gpu.next('veg'); veg.update(camera.pos, camera.agl, pv, key.L, time); gpu.next('shadow'); if (cutAt && performance.now() - cutAt > 120) { cutAt = 0; shadows.invalidate(); } if (shLate && !gate.waiting) { shLate = false; shadows.invalidate(); } const sk = gate.skipped; EU.uPass.value = 1; gate.on = true; shadows.update(camera.pos, camera.forward, camera.agl, key.L, key.on, ground.version, drawShadow(key.L)); gate.on = false; EU.uPass.value = 0; if (gate.skipped > sk) shLate = true; /* 有物体的投影还没画上，编译好后重画一次 */ gpu.next('main');
-    lampMap.update(renderer, camera.pos, camera.agl, night); updateMounts(); for (const o of scene.children) if (o !== root) { if (!o.matrixAutoUpdate) o.matrixWorldNeedsUpdate = true; o.updateMatrixWorld(); } renderer.setRenderTarget(post.rt); renderer.setClearColor(0, 0); for (const m of mounts) if (m.show) prepass.add(m.o, cam, !!pit.cut, gate); gate.on = true; renderer.autoClear = !prepass.render(renderer, cam, !!pit.cut); main.pre = renderer.info.render.triangles; renderer.render(scene, cam); gate.on = false; renderer.autoClear = true; main.calls = renderer.info.render.calls; main.tris = renderer.info.render.triangles;
+    lampMap.update(renderer, camera.pos, camera.agl, night); updateMounts(); swap.step(); for (const o of scene.children) if (o !== root) { if (!o.matrixAutoUpdate) o.matrixWorldNeedsUpdate = true; o.updateMatrixWorld(); } renderer.setRenderTarget(post.rt); renderer.setClearColor(0, 0); for (const m of mounts) if (m.show) prepass.add(m.o, cam, !!pit.cut, gate); gate.on = true; renderer.autoClear = !prepass.render(renderer, cam, !!pit.cut); main.pre = renderer.info.render.triangles; renderer.render(scene, cam); gate.on = false; renderer.autoClear = true; main.calls = renderer.info.render.calls; main.tris = renderer.info.render.triangles;
     gpu.next('cloud'); clouds.render(post.rt, post.base, cam, camera.pos, pv); gpu.next('post'); post.end(cam, camera.pos, pv, dt, camera.moving); if (overlay.children.length) { OVER.tDepth.value = post.rt.depthTexture; OVER.uPx.value.set(1 / post.w, 1 / post.hh); renderer.autoClear = false; renderer.setRenderTarget(null); gate.on = true; renderer.render(overlay, cam); gate.on = false; renderer.autoClear = true; } gpu.end(); look(); busy = performance.now() - t0; cpu += (busy - cpu) * .05;
   };
   // 指针下的真实表面（含楼顶）：每帧异步读一个深度，缩放和拖动以它为准；读数过期就退回地形求交
