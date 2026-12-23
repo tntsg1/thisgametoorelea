@@ -120,6 +120,8 @@ export interface World {
   prime(...g: (THREE.BufferGeometry | undefined)[]): void;
   baked(files: string[], o: { size: number; kind: 'color' | 'data'; aniso?: number }): Promise<{ tex: THREE.Texture; bytes: number } | undefined>;
   setCut(c: Cut | undefined): void;
+  /** 室内测光：lit 是画面里亮着灯的室内所占的程度 0–1，夜里不设会过曝；enclosed 表示镜头就在室内，这时不再参考室外地面的亮度。用完要设回 0 */
+  setInterior(lit: number, enclosed?: boolean): void;
   /** 图鉴展台：设置后停止画地图，每帧改为调用 render，直接画到画布；传 undefined 回到地图 */ setStage(s: Stage | undefined): void;
   setChapter(ch: number): void;
   /** 飞过去；distance 不给时按目标大小自动取。飞行可被用户随时打断。 */
