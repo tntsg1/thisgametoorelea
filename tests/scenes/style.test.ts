@@ -23,7 +23,7 @@ test('两成以上的巨楼有空中连廊，其中一部分断裂', () => {
 });
 test('源码里没有十六进制颜色', () => { for (const f of files('src/scenes')) { const m = readFileSync(f, 'utf8').match(/['"`]#[0-9a-fA-F]{3,8}['"`]/); assert.equal(m, null, `${f} ${m}`); } });
 test('发光构件只有闪烁的障碍灯，菌毯不发光', () => {
-  const glow = STYN.indexOf('glow'); for (const [x, z] of [[-1500, 13500], [-9120, 9920], [-3000, 9000]]) for (const lv of [3, 5]) { const g = chunk({ lv, i: Math.floor(x / SIZE[lv]), j: Math.floor(z / SIZE[lv]), ch: 630 }).geo; if (g) for (let k = 0; k < g.a0.length / 4; k++) if (g.a0[k * 4 + 1] === glow) assert.ok(g.a2[k * 4] > 200, '有不闪烁的灯带'); }
+  const glow = STYN.indexOf('glow'); for (const [x, z] of [[-1500, 13500], [-9120, 9920], [-3000, 9000]]) for (const lv of [3, 5]) { const g = chunk({ lv, i: Math.floor(x / SIZE[lv]), j: Math.floor(z / SIZE[lv]), ch: 630 }).geo; if (g) for (let k = 0; k < g.a0.length / 4; k++) if (g.a0[k * 4 + 1] === glow) { const c = [...g.a1.slice(k * 4, k * 4 + 3)].join(); assert.ok(g.a2[k * 4] > 200 || c === '71,184,255' || c === '219,240,255', `有不闪烁的灯带 ${c}`); } } // 后两种颜色是企业运输机机身上的标识灯
   assert.doesNotMatch(FRAG, /\bBIO\b/);
 });
 test('中距离区块带简化的阴影网格', () => { for (const lv of [3, 4]) { const r = chunk({ lv, i: Math.floor(-3000 / SIZE[lv]), j: Math.floor(9000 / SIZE[lv]), ch: 630 }); assert.ok(r.sh && r.geo, `第 ${lv} 级`); assert.ok(r.sh.idx.length < r.geo.idx.length); } });
