@@ -12,7 +12,7 @@ import { C as MC, mx as blend } from '../pal.ts';
 import { FACTORY } from '../plan.ts';
 import { curve, distLine, inset, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
-import { brick, canopy, gate, stone } from './kit.ts';
+import { brick, canopy, gate, stone, worn } from './kit.ts';
 
 const GZ = -4001, E90 = Math.PI / 2, IRON = blend(MC.asphalt, MC.rust, .45, 1.16), SHELL = blend(MC.alloy, MC.graphite, .3), PIPE = blend(MC.rust, MC.sand, .3, .95), ORE = blend(MC.rust, MC.soil, .55, .74), COAL = blend(MC.graphite, MC.asphalt, .35, .75), SLAG = blend(MC.concrete, MC.graphite, .45), HOT: RGB = [1, .42, .1];
 const MAIN: P[] = curve([[380, -3950], [380, -4040], [345, -4350], [334, -4800], [312, -5130]], 24), CROSS: P[] = [[-110, -4560], [130, -4560], [336, -4560], [540, -4560]];
@@ -54,7 +54,7 @@ function plant(ch: number, S: Site, e: Era, W: P[]) {
   // 主厂房屋顶凿开的洞和伸出来的红砖烟囱（195）
   for (const [i, [x, z, h]] of ([[64, -4800, 34], [120, -4806, 38], [178, -4797, 32], [92, -4712, 30], [156, -4716, 33]] as number[][]).entries()) { blds.push(bx(x, z, 2.3, 2.3, h, 'plain', 'brick', jig(brick, .82 + i * .03), { m: M.Chimney, tag: i % 2 ? undefined : 'smoke', wear: .7, soot: .5 })); S.put(x, z, i, 7, 1, p => { const m = p.f(), r = rng(i + 3), y0 = z < -4760 ? 21.9 : 18.6; for (let k = 0; k < 11; k++) { const a = k * .571; m.mat('plain', 'corrugated', jig(T.rust, .7 + r() * .4), { seed: k, wear: 1 }); const c = Math.cos(a), d = Math.sin(a), R = 2.7 + r() * .5, y = y0 - Math.abs(z < -4760 ? d * R * .2 : d * R * .2); face(m, [[c * R - d * .8, y, d * R + c * .8], [c * R + d * .8, y, d * R - c * .8], [c * (R + 1.3), y + .5 + r() * .5, d * (R + 1.3)]], [0, 1, 0]); } }); }
   // 高炉区
-  areas.push({ p: ell(130, -4622, 180, 46, 30, .05, 4), c: blend(MC.soil, COAL, .5, .95), a: .9 }); S.put(60, -4640, 0, 30, 0, p => blast(p, 32, 1)); S.put(176, -4640, 0, 30, 0, p => blast(p, 30, 2)); for (const x of [34, 150]) S.put(x - 2, -4622, 0, 14, 0, p => stoves(p, x)); for (const [x, z, h] of [[232, -4640, 48], [244, -4640, 44], [8, -4626, 40], [118, -4612, 42]]) blds.push(bx(x, z, 2.7, 2.7, h, 'plain', 'brick', jig(brick, x % 3 ? .9 : .98), { m: M.Chimney, tag: 'smoke', soot: .5, wear: .6 }));
+  worn(S, 130, -4622, 176, 44, blend(MC.soil, COAL, .5, .92), 4, .88); S.put(60, -4640, 0, 30, 0, p => blast(p, 32, 1)); S.put(176, -4640, 0, 30, 0, p => blast(p, 30, 2)); for (const x of [34, 150]) S.put(x - 2, -4622, 0, 14, 0, p => stoves(p, x)); for (const [x, z, h] of [[232, -4640, 48], [244, -4640, 44], [8, -4626, 40], [118, -4612, 42]]) blds.push(bx(x, z, 2.7, 2.7, h, 'plain', 'brick', jig(brick, x % 3 ? .9 : .98), { m: M.Chimney, tag: 'smoke', soot: .5, wear: .6 }));
   blds.push(bx(78, -4606, 13, 7, 8, 'shed', 'corrugated', T.rust, { m: M.Shed, roof: 'corrugated', rtint: jig(T.rust, .8), lit: .8, wear: .9, soot: .6, seed: 4 }), bx(194, -4606, 13, 7, 8, 'shed', 'corrugated', jig(T.steel, .8), { m: M.Shed, roof: 'corrugated', rtint: jig(T.rust, .9), lit: .8, wear: .9, soot: .6, seed: 7 }), bx(-40, -4640, 22, 8, 7.4, 'shed', 'brick', brick, { m: M.Shed, roof: 'corrugated', rtint: jig(T.tin, .7), lit: .7, wear: .7, soot: .4 }));
   // 料场：矿石、煤、石灰石、废钢，混凝土矮墙隔开，龙门吊横在上面
   areas.push({ p: [[-122, -4536], [318, -4536], [318, -4384], [-122, -4386]], c: blend(MC.asphalt, COAL, .5, 1.1), a: .85 }); const bay: [RGB, 'gravel' | 'dirt' | 'rubble'][] = [[ORE, 'gravel'], [COAL, 'gravel'], [blend(MC.concrete, MC.sand, .4), 'gravel'], [ORE, 'dirt'], [COAL, 'gravel']];

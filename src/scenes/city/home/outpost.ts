@@ -14,7 +14,7 @@ import { C as MC, mx as blend } from '../pal.ts';
 import { curve, distLine, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import { creekD } from '../terrain.ts';
-import { bollard, brick, canopy, cheval, furnace, gate, joints, kiln, lanterns, pave, planter, trench, windmill } from './kit.ts';
+import { bollard, brick, canopy, cheval, furnace, gate, joints, kiln, lanterns, pave, planter, trench, windmill, worn } from './kit.ts';
 
 const HIDE = blend(MC.canvas, MC.soil, .35), E90 = Math.PI / 2, W: P[] = [[-52, -50], [50, -52], [54, 48], [-50, 52]], MAIN: P[] = curve([[0, 56], [0, 150], [0, 250], [-14, 420], [-10, 540], [10, 920]], 20), NORTH: P[] = [[0, -56], [0, -230], [0, -420]], EAST: P[] = curve([[56, 0], [260, 14], [480, -10], [655, 0]], 20), WEST: P[] = curve([[-56, 0], [-150, 20], [-225, 50]], 20);
 /** 221 起南门外的横街 */
@@ -24,7 +24,7 @@ const lime = blend(MC.ceramic, MC.canvas, .3, 1.11), walls = [blend(MC.ceramic, 
 export function outpost(ch: number, e: Era) {
   const { items, blds, areas, streets } = e, S = new Site(e, [0, 0]), now = ch >= 221, town = ch >= 286, near = (l: P[], x: number, z: number, d: number) => distLine(l, x, z) < d;
   const hw = town ? 6 : now ? 5.4 : 3, cls = ch >= 47 ? RoadCls.New : RoadCls.Dirt; for (const p of [MAIN, NORTH, EAST, WEST]) streets.push(street(p, ch < 47 ? 1.6 : p === WEST ? Math.min(hw, 3.4) : hw, cls, { lamps: ch >= 83 }));
-  areas.push({ p: ell(0, 0, 105, 100, 22, .12, 4), c: blend(MC.canvas, MC.olive, .15, .78), a: .8 });
+  worn(S, 0, 0, 102, 97, blend(MC.canvas, MC.olive, .2, .78), 4, .78);
   blds.push(bx(0, 6, 19, 8.5, 10.2, 'flatOld', 'plaster', blend(MC.canvas, MC.ceramic, .4, 1.03), { m: M.Ell, tag: 'v404', roof: 'roof_tile', rtint: blend(MC.asphalt, MC.rust, .25, 1.2), wear: .7, green: .25, lit: ch >= 16 ? .8 : 0 })); if (ch < 16) return;
   areas.push({ p: W, c: now ? pave : ch >= 47 ? CONC : DIRT });
   if (ch < 47) { for (const p of [[[-5, -51], W[0], W[3], [-6, 51]], [[5, -51], W[1], W[2], [6, 51]]] as P[][]) wallLine(items, p, 3, .45, { wire: true, min: 1 }); S.put(-26, -34, 0, 14, 1, p => { for (let i = 0; i < 5; i++) woodpile(p.at(-8 + i * 4, 0, .1 * i, true), 3, 1, i); if (p.lod > 1) { crate(p.f(), 4, 5, .5, .7, .45); } }); walk([[14, -36], [40, -36]], 8, (x, z, _a, i) => S.put(x, z, 0, 5, 1, p => tent(p, { seed: i, lit: .4 }))); return; }
@@ -69,7 +69,7 @@ function fields(ch: number, S: Site, areas: Era['areas']) {
 }
 /** 东门外两座村子：低矮的木屋和毛毡帐篷围着火堆，都不高过东墙 */
 function tribes(ch: number, S: Site, now: boolean) {
-  for (const [k, [x, z]] of ([[132, -46], [136, 66]] as P[]).entries()) { if (k && !now) continue; S.e.areas.push({ p: ell(x, z, 40, 36, 20, .08, k + 3), c: blend(MC.sand, MC.soil, .45, .95), a: .9 }); S.put(x, z, 0, 5, 1, p => fire(p, true, true, k + 2)); if (k) S.put(x - 9, z + 7, 0, 3, 1, p => well(p));
+  for (const [k, [x, z]] of ([[132, -46], [136, 66]] as P[]).entries()) { if (k && !now) continue; worn(S, x, z, 38, 34, blend(MC.sand, MC.soil, .45, .92), k + 3, .85); S.put(x, z, 0, 5, 1, p => fire(p, true, true, k + 2)); if (k) S.put(x - 9, z + 7, 0, 3, 1, p => well(p));
     for (let i = 0; i < 27; i++) { const a = i * .6981 + (i > 8 ? .35 : 0) + (i > 17 ? .2 : 0) + k * .2, R = i < 9 ? 15.5 : i < 18 ? 24.5 : 33.5; if (Math.abs(Math.sin(a)) < .22 && Math.cos(a) < 0) continue; const u = x + Math.cos(a) * R * 1.05, v = z + Math.sin(a) * R; if (Math.abs(v - 7) < 14) continue; S.put(u, v, a - E90, 5, 1, p => { if (i % 3 === 0 && !(now && k)) tent(p, { w: 2.5, d: 2.2, c: jig(HIDE, 1.1), seed: i + k * 20, lit: .4 }); else cabin(p, { w: 2.7 + (i % 3) * .3, d: 2.1, h: 2.2, seed: i + k * 31, lit: .7, roof: (['plank', 'turf', 'tin'] as const)[i % 3], chim: i % 4 === 0 }); }); if (i % 2) S.put(x + Math.cos(a + .24) * R, z + Math.sin(a + .24) * R, a, 3, 2, p => i % 4 === 1 ? laundry(p, 4, i) : woodpile(p, 2.2, .9, i)); }
     for (let i = 0; i < 4; i++) S.put(x + 8 * Math.cos(i * 1.57 + .5), z + 8 * Math.sin(i * 1.57 + .5), i * 1.57 + 2.07, 2, 2, p => { const m = p.f(); log(m, [-1.2, .22, 0], [1.2, .22, 0], .2, 8); }); }
 }
