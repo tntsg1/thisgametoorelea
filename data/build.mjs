@@ -61,7 +61,8 @@ for (const r of d.relations) {
 const terms = {}; for (const [t, id] of Object.entries(d.terms)) if (ids.has(id) && !meta.dropAlias.some(x => t.startsWith(x))) terms[t] = id;
 for (const p of places) if (!terms[p.name]) terms[p.name] = p.id;
 const idx = new Map(places.map((p, i) => [p.id, i])), coverage = {};
-for (const c of d.coverage) (coverage[c.c] ??= new Set()), c.m.forEach(id => idx.has(id) && coverage[c.c].add(idx.get(id)));
+// 数组下标就是章号；字段 c 是该章的条目数，不是章号
+d.coverage.forEach((c, ch) => { if (ch < 1) return; coverage[ch] = new Set(c.m.filter(id => idx.has(id)).map(id => idx.get(id))); });
 
 const out = {
   regions: d.regions.map(r => [r.name, clean(r.summary)]), places, relations, resolved,

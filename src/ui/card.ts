@@ -36,7 +36,7 @@ export function card(id: string, c: CardCtx): HTMLElement {
       h('div', { class: 'sub' }, KIND[p.kind] ?? '', ...crumbs.flatMap(q => ['　', h('button', { onclick: () => c.open(q.id, true) }, bare(q.name))])), h('h2', { class: bare(p.name).length > 7 ? 'long' : '' }, p.name),
       ll ? h('div', { class: 'at' }, `${Math.abs(ll.lat).toFixed(2)} ${ll.lat < 0 ? 'S' : 'N'}`, h('span', null, `${Math.abs(ll.lon).toFixed(2)} ${ll.lon < 0 ? 'W' : 'E'}`)) : '', p.alias?.length ? h('div', { class: 'sub', style: 'margin-top:4px' }, '又名 ' + p.alias.slice(0, 4).join('、')) : '',
       chs.length ? h('dl', { class: 'nums' }, h('div', null, h('dt', null, '首次出现'), h('dd', null, String(chs[0]))), h('div', null, h('dt', null, '提到的章数'), h('dd', null, String(chs.length))), own ? h('div', { style: 'min-width:0' }, h('dt', null, '归属'), h('dd', { class: 't' }, META.factions[own].name)) : '') : '',
-      h('div', { class: 'acts' }, h('button', { class: 'btn pri', disabled: !at, onclick: () => c.open(p.id, true) }, '前往'), chs.length && priv ? h('button', { class: 'btn', onclick: () => c.read(p.facts[0]?.[2] ?? chs[0], rows[0]?.quote) }, '阅读原文') : '')));
+      h('div', { class: 'acts' }, h('button', { class: 'btn pri', disabled: !at, onclick: () => c.open(p.id, true) }, under(p.id) ? '查看地下' : '前往'), chs.length && priv ? h('button', { class: 'btn', onclick: () => c.read(p.facts[0]?.[2] ?? chs[0], rows[0]?.quote) }, '阅读原文') : '')));
   const bd = h('div', { class: 'bd' });
   if (!existsAt(p, ch)) bd.append(h('p', { class: 'note' }, `这个地方在第 ${META.born[p.id] ?? p.ch[0]} 章以后才有。`)); if (!at) bd.append(h('p', { class: 'note' }, META.offEarth.some(i => i === p.id || crumbs.some(q => q.id === i)) ? '不在地球表面，太空部分接入后可以前往。' : '原文没有写位置，地图上没有标出。'));
   bd.append(...sec('介绍', ...intro.map(fact)), ...sec('现状', st && h('p', null, h('b', null, st[0]), st[3] ? '：' + st[3] : '')), ...sec('人口', cut(pops.reverse().map(r => () => fact(r)), 3)),
@@ -51,7 +51,10 @@ export function card(id: string, c: CardCtx): HTMLElement {
     ...sec('出处', chs.length > 0 && h('p', { class: 'note' }, `共 ${chs.length} 章提到。`), chs.length > 0 && cut([() => h('div', { class: 'chs' }, chs.slice(0, 24).map(n => chip(n))), ...(chs.length > 24 ? [() => h('div', { class: 'chs', style: 'margin-top:4px' }, chs.slice(24).map(n => chip(n)))] : [])], 1), at && h('p', { class: 'note' }, '坐标：' + HOW[at.how] + '。')));
   el.append(bd); return el;
 }
+/** 404 号避难所各层由避难所模块取景并打开剖面 */
+const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id); return m && (m[1] ?? 'all'); };
 /** 飞到地点。大范围俯视，小地方斜着看。 */
 export function flyToPlace(w: World, id: string) {
+  const lv = under(id); if (lv) { w.emit('open', { panel: 'vault', arg: lv }); return true; }
   const s = spot(id, w.chapter); if (!s) return false; const d = viewDistance(primary(id)); w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, distance: d, tilt: d > 3e5 ? 8 : d > 4e4 ? 35 : 55, heading: 0 }); return true;
 }
