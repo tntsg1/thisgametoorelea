@@ -47,12 +47,12 @@ export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 
 export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开，默认会。地下设施要保持完整就传 false，并用自己单独的材质，不要和地上物体共用 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
 
 /** 一组灯，位置相对这一组的中心（东、上、南，米） */
-export interface LampSet { /** 每盏四个数：x、y、z、光强 */ p: Float32Array; /** 每盏四个字节：颜色 */ c: Uint8Array; /** 每盏八个整数：32 个方向（从东往南转）上到最近墙面的距离，每个方向一字节，单位 0.25 米 */ o: Uint32Array }
-export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boolean; dispose(): void }
+export interface LampSet { /** 昼夜都亮：隧道、谷底、厂房里的灯。不写就只在夜里亮 */ always?: boolean; /** 每盏四个数：x、y、z、光强 */ p: Float32Array; /** 每盏四个字节：颜色 */ c: Uint8Array; /** 每盏八个整数：32 个方向（从东往南转）上到最近墙面的距离，每个方向一字节，单位 0.25 米 */ o: Uint32Array }
+export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boolean; /** 挪到新位置（车灯用）。yaw：绕竖直轴转多少弧度，和 three 的 rotation.y 同向；灯的位置和 32 个方向跟着转 */ move(x: number, y: number, z: number, yaw?: number): void; dispose(): void }
 
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
-  run<T = unknown>(task: string, payload: unknown, o?: { priority?: number; signal?: AbortSignal; transfer?: Transferable[] }): Promise<T>;
+  run<T = unknown>(task: string, payload: unknown, o?: { /** 越大越先做。给函数时，每次挑任务都重新问一遍：用户点开了才急的任务用它。低于 0 是预备用的，等别的都做完再做 */ priority?: number | (() => number); signal?: AbortSignal; transfer?: Transferable[] }): Promise<T>;
   /** 把建几何体、传显存这类工作排进分帧队列，每帧有毫秒预算，避免卡顿。 */
   upload(fn: () => void, priority?: number): void;
   readonly pending: number;
@@ -123,6 +123,8 @@ export interface World {
   /** 预先压缩好的贴图数组（tools/bake.py 生成，在 assets/bake/）。files 每项一层，空字符串表示留空；color 含透明度，data 只有红绿两个通道。没有烘焙文件或显卡不支持时返回 undefined，调用方改用自己的读取方式。 */
   /** 立刻把几何数据交给显卡。生成好就调用（放在 jobs.upload 里），不要等第一次画到：那样会卡一下，没画到的还会一直占着内存 */
   prime(...g: (THREE.BufferGeometry | undefined)[]): void;
+  /** 提前在后台编译一组物体的着色器，编译好才完成。要和别的东西同时切换时，等它完成再切换，免得中间空一下 */
+  warm(o: THREE.Object3D): Promise<void>;
   /** 同上，但分几帧传，移动镜头时不掉帧；超过 1 MB 的都该用它。全部传完得到 true，这时再 mount；signal 取消时得到 false，已传的由引擎收回 */
   send(list: (THREE.BufferGeometry | THREE.Texture | undefined)[], signal?: AbortSignal): Promise<boolean>;
   baked(files: string[], o: { size: number; kind: 'color' | 'data'; aniso?: number }): Promise<{ tex: THREE.Texture; bytes: number } | undefined>;

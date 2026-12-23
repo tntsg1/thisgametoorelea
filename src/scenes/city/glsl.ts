@@ -58,7 +58,6 @@ float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));r
 #define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42)
 // 发光面白天要看得见，夜里不能刺眼：强度随日光收放
 #define NG mix(.10,1.,uDay)
-#define LAMP_POOL 210.
 #define LGRASS ${LY.grass}
 `;
 /** 替换 color_fragment：算出反照率、法线、粗糙度、遮蔽、自发光。
@@ -88,12 +87,17 @@ export const FRAG = /* glsl */`
 #endif
   skin=M<.998||side||sec||wall<.3;
  }
- float g1=.5;vec3 col=tint;
+ float g1=.5;vec3 col=tint;bool tin=L==${LY.corrugated}||L==${LY.rust};float rf=L==${LY.rust}?.5:.36;
  if(skin){
 #ifndef CITY_FAR
-  if(uReady>.5&&px<.9){vec3 c=textureGrad(uC,vec3(tuv,float(L)),dx/LI.w,dy/LI.w).rgb;det=clamp(c/max(LI.rgb,.02),0.,3.);det=mix(mix(vec3(dot(det,vec3(.333))),det,.6),vec3(1.),smoothstep(.45,.9,px));}
+  if(uReady>.5&&px<.9){vec3 c=textureGrad(uC,vec3(tuv,float(L)),dx/LI.w,dy/LI.w).rgb;float k=L==${LY.rubble}?smoothstep(.05,.22,px):smoothstep(.45,.9,px);det=clamp(c/max(LI.rgb,.02),0.,3.);
+   if(tin){rf=mix(L==${LY.rust}?smoothstep(.08,.26,c.r-c.b):smoothstep(-.18,.05,c.r-c.b),rf,k);det=vec3(mix(clamp(dot(c,vec3(.45)),.45,1.25),.8,k));}
+   else det=mix(mix(vec3(dot(det,vec3(.333))),det,.6),vec3(1.),k);}
 #endif
-  g1=fb(mg*.07+seed);col=tint*mix(vec3(1.),det,L==${LY.corrugated}||L==${LY.rust}?.6:.85)*(.8+.4*g1);
+  g1=fb(mg*.07+seed);
+  // 铁皮：贴图只用来分漆面和锈斑，漆用自己的颜色，锈就是锈色。直接相乘的话，浅色漆会乘出一格格粉红。锈多锈少看新旧和大片的深浅，不跟着贴图重复；离远了贴图里的锈点会排成一格一格，提前淡掉
+  if(tin){float sh=mix(h1(vec3(floor(vM.x/.96),floor(vM.y/2.6),seed)),.5,smoothstep(.4,1.2,px)),rv=mix(rf,.35,smoothstep(.06,.28,px))*.22+smoothstep(.36,.64,fb(mg*vec2(.33,.19)+seed*1.7))*.5+smoothstep(.36,.64,g1)*.2+(sh-.5)*.26,rt=1.04-.52*wear,ra=smoothstep(rt-.07,rt+.12,rv);col=mix(tint*(.74+.3*g1+.22*sh),RUST*(.45+.6*det.r),ra*.88);det=vec3(1.);}
+  else{col=tint*mix(vec3(1.),det,.85)*(.8+.4*g1);if(L==${LY.rubble})col*=.62+.5*fb(mg*.19+seed*.7)+.26*fb(mg*.83);}
  }
  float vines=0.;vec2 gn=vec2(0.);float glassy=0.;
  if(K==7){vec4 t=vec4(LI.rgb,1.);if(uReady>.5)t=textureGrad(uC,vec3(vM,float(L)),dx,dy);float mip=max(0.,log2(max(px*512.,1.)));if(t.a*(1.+mip*.25)<.42)discard;col=tint*clamp(t.rgb/max(LI.rgb,.02),.3,2.2)*(.75+.5*h1(vec3(seed,floor(vM*2.))));if(!gl_FrontFacing)col*=.85;cRough=.72;float bk=max(0.,dot(-N,uSunV));cEm+=col*vec3(.9,1.,.35)*bk*.16*uDay*uDay*uDay*vAO;}
@@ -145,7 +149,7 @@ export const FRAG = /* glsl */`
  else if(K==5){ // 路面：u 为到中线的距离，v 沿路
   float lw=T0.y,n=T0.z,st=T0.w,u=vM.x,v=vM.y,au=abs(u),wu=max(length(vec2(dx.x,dy.x)),.01),wv=max(length(vec2(dx.y,dy.y)),.01);float hw=lw*n;vec3 wh=vec3(.62,.61,.57),ye=vec3(.55,.40,.10);
   float tr=1.-.10*(ln(mod(au,lw),lw*.27,.35,wu+.2)+ln(mod(au,lw),lw*.73,.35,wu+.2));col*=tr;col*=.82+.36*fb(vM*.13+3.);
-  if(st==6.){float rut=ln(au,.85,.4,wu+.3);col=mix(col,col*.62,rut*.8);col=mix(col,vec3(.10,.12,.045),(1.-smoothstep(.0,.35,au))*.45*green+smoothstep(1.7,2.6,au+md(mg*.43+seed*1.7,px))*.5);}
+  if(st==6.){float rut=ln(au,.85,.4,wu+.3);float rn=fb(vM*vec2(.5,.17)+seed);col=mix(col,col*.7,rut*smoothstep(.3,.62,rn)*.85);col*=.86+.3*fb(vM*.45+seed*2.3);col=mix(col,vec3(.10,.115,.05),min(1.,((1.-smoothstep(.0,.4,au))*.55+smoothstep(1.5,2.7,au+(rn-.5)*2.4))*(.05+.8*green)));}
   else if(st==3.){float sl=pul(v/.62,.0,.42,wv/.62)*step(au,1.3);if(sl>0.)col=mix(col,vec3(.105,.085,.07)*(.7+.6*md(mg*.43+seed*1.7,px)),sl);}
   else if(st==4.){float z=pul(u/1.,.0,.5,wu)*step(au,hw+3.);if(z>0.)col=mix(col,wh,z*KEEP*.85);}
   else if(st!=5.&&st!=1.){
@@ -155,18 +159,17 @@ export const FRAG = /* glsl */`
   float cr=abs(vn(vM*.55+vn(vM*1.9)*1.6+seed)-.5);float ck=(1.-smoothstep(.0,.02+px*.35,cr))*wear*(1.-smoothstep(.1,.5,px));col*=1.-.62*ck;if(wear>0.)col=mix(col,col*.7,smoothstep(.70,.72,vn(floor(vM*vec2(.35,.13)+seed)*.77+.5))*wear*.6);
   float nq=1.-smoothstep(.03,.12,px),tg=.80-green*.34;float lo=tg-mix(.06,.02,nq),gs=0.,gb=fb(vM*.21+seed*.3)+(1.-smoothstep(0.,.07,cr))*.18+smoothstep(hw*.55,hw*1.1,au)*.22;if(gb+nq*.27>lo){if(nq>0.)gb+=nq*(.22*(vn(vM*5.3)-.5)+.20*(vn(vM*17.)-.5)+.12*(vn(vM*47.)-.5));gs=smoothstep(lo,tg+mix(.06,.03,nq),gb);}
   if(gs>.002&&green>=.05){vec3 gc=mix(vec3(.055,.082,.026),STRAW*.34,vn(vM*1.7)*.55)*(.6+.9*vn(vM*6.));if(nq>0.)gc*=mix(1.,.4+1.2*vn(vM*vec2(53.,21.)),nq);col=mix(col,gc,gs*.92);}cRough=mix(.86,.95,gs);
-  if(lit>.5&&uDay<.6){float d0=mod(v+36.,72.)-36.,d1=mod(v,72.)-36.,lu=soot*32.;float a0=d0*d0+(u+lu)*(u+lu)+42.,a1=d1*d1+(u-lu)*(u-lu)+42.;cEm+=col*vec3(1.,.74,.42)*NG*(1./(a0*sqrt(a0))+1./(a1*sqrt(a1)))*LAMP_POOL;} // 路灯隔 36 米一盏、两边交错，灯高 6.5 米
  }
  else if(K==6){ // 屋面：卷材接缝、积水痕、碎石
   float sm=max(ln(mod(vM.x,1.05),.5,.02,px),0.)*(1.-smoothstep(.1,.4,px));T4=ST(4);float g2=md(mg*.43+seed*1.7,px);col*=1.-.25*sm;float pd=smoothstep(.56,.70,fb(vO.xz*.11+seed));col*=1.-.38*pd;cRough=mix(cRough,.35,pd*.5);col=mix(col,col*vec3(1.05,.98,.9),g2*.5);if(T4.w>.5){float gg=smoothstep(.25,.45,g1+g2*.4);col=mix(col,vec3(.06,.09,.028)*(.6+.9*vn(vM*3.)),gg);}
  }
- else if(K==9){ // 彩钢板：波纹靠贴图，高处一条采光带，锈水往下流
-  float y=vM.y;float win=pul(vM.x/6.,.1,.9,length(vec2(dx.x,dy.x))/6.+.002)*smoothstep(5.2,5.25,y)*(1.-smoothstep(6.6,6.65,y));vec3 R2=sky(reflect(-V,N));col=mix(col,vec3(.05),win);cEm+=R2*win*(.06+.3*pow(1.-clamp(dot(V,N),0.,1.),4.));float dr=step(abs(mod(vM.x+seed,37.)-18.),2.6)*step(y,4.4)*step(0.,y);col=mix(col,vec3(.05,.052,.055),dr*.9);cRough=.55;cMetal=.0;
+ else if(K==9){ // 彩钢板：竖向压型槽，六米一道横向搭接缝，高处一条采光带
+  float y=vM.y,rf=1.-smoothstep(.05,.13,px),rb=fract(vM.x*3.3333);col*=1.-rf*.2*smoothstep(.6,.66,rb)*(1.-smoothstep(.94,1.,rb))+rf*.07*smoothstep(.0,.06,rb)*(1.-smoothstep(.06,.14,rb));col*=1.-.16*rf*step(fract(y/5.8),.012);float win=pul(vM.x/6.,.1,.9,length(vec2(dx.x,dy.x))/6.+.002)*smoothstep(5.2,5.25,y)*(1.-smoothstep(6.6,6.65,y));vec3 R2=sky(reflect(-V,N));col=mix(col,vec3(.05),win);cEm+=R2*win*(.06+.3*pow(1.-clamp(dot(V,N),0.,1.),4.));float dr=step(abs(mod(vM.x+seed,37.)-18.),2.6)*step(y,4.4)*step(0.,y);col=mix(col,vec3(.05,.052,.055),dr*.9);cRough=.55;cMetal=.0;
  }
  else if(K==11){vec2 c=vM*vec2(1.3,1.);float b=step(.22,vM.y)*step(vM.y,.8)*step(.2,fract(c.x))*step(fract(c.x),.85);float s=step(.5,h2(floor(vec2(c.x*5.,vM.y*7.)+seed)));vec3 ink=vT.g>.4?vec3(.08):vec3(.55,.52,.42);col=mix(col,ink,b*s*.75*(1.-smoothstep(.05,.2,px)));cEm+=(mix(vT.rgb,ink,b*s)*lit*(1.-uDay))*.4;}
  else if(K==14){ // 院内地面：铺面老化后草从缝里长起来，铺面、泥土、枯草、青草按噪声交错；green 越大草越多
   float n0=fb(vO.xz*.055+seed),n1=fb(vO.xz*.31+seed*1.7),nq=1.-smoothstep(.03,.16,px),f=n0*.66+n1*.34;if(nq>0.)f+=nq*(.13*(vn(vM*3.1)-.5)+.11*(vn(vM*11.)-.5));float th=.80-green*.55,g=smoothstep(th,th+.09,f),so=smoothstep(th-.15,th-.02,f);
-  float ck=max(ln(mod(vM.x,4.2),2.1,.05,px),ln(mod(vM.y,4.2),2.1,.05,px))*(1.-smoothstep(.15,.6,px))*smoothstep(.35,.55,vn(vM*.7+seed));col*=.80+.36*n1;col*=1.-.4*ck*(1.-so);col=mix(col,SOIL*(.65+.6*n1),so*.75);
+  float ck=max(ln(mod(vM.x,4.2),2.1,.05,px),ln(mod(vM.y,4.2),2.1,.05,px))*(1.-smoothstep(.15,.6,px))*smoothstep(.35,.55,vn(vM*.7+seed));col*=.80+.36*n1;col*=1.-.4*ck*(1.-so);col=mix(col,SOIL*(.65+.6*n1),so*.58);
   if(g>.002||ck>.01){vec3 gc=mix(OLIVE*.80,mix(OLIVE,STRAW,.42)*.92,smoothstep(.35,.68,fb(vO.xz*.13+seed*2.3)));
 #ifndef CITY_FAR
    if(uReady>.5&&px<.9){vec4 GL=uLay[LGRASS];vec3 c=textureGrad(uC,vec3(vM/GL.w,float(LGRASS)),dx/GL.w,dy/GL.w).rgb;gc*=mix(clamp(c/max(GL.rgb,.02),.25,2.4),vec3(1.),smoothstep(.45,.9,px));}

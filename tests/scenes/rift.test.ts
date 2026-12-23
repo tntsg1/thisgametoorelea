@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { spot } from '../../src/atlas/places.ts';
 import { FIELD, heaps, list, shape } from '../../src/scenes/rift/crater.ts';
 import { BOX, DECKS } from '../../src/scenes/rift/energy.ts';
-import { ABYSS, CITY, DEEP, HALL, PAD, RIM, SITE, TN, WALL, Y0, height, pit, tierA, tierY } from '../../src/scenes/rift/plan.ts';
+import { ABYSS, CITY, DEEP, HALL, MID, PAD, RIM, SITE, TN, WALL, Y0, height, pit, tierA, tierY } from '../../src/scenes/rift/plan.ts';
 import { LONG, powerSpots, road, roadPatch } from '../../src/scenes/rift/track.ts';
 import { site } from '../../src/shared/geo.ts';
+import { HOOK, sunLine } from '../../src/scenes/rift/vale.ts';
 import { STORE, find, gap, make, roots, type Node } from '../../src/scenes/rift/tree.ts';
 
 const tris = (n: Node) => { const m = make(n); return ((m.geo?.idx.length ?? 0) + (m.rock?.idx.length ?? 0)) / 3; };
@@ -41,3 +43,8 @@ test('门前长路：从广场出发一路向南，坡度平缓，路面不进�
   const g = { h: 260, water: -Infinity, veg: 1, surf: 0, surfW: 0 }; roadPatch.apply(road(5000)[0], 5000, 630, g); assert.ok(Math.abs(g.h - road(5000)[1]) < .5); const e = { h: 150, water: 178, veg: 1, surf: 0, surfW: 0 }; roadPatch.apply(road(5000)[0], 5000, 630, e); assert.ok(e.h > e.water);
 });
 test('输电线：塔距不超过一千一百米，从谷边一直到布格拉', () => { const P = powerSpots(); assert.ok(P.length > 200); for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); assert.ok(d > 250 && d <= 1100, `${i} ${d}`); } const f = site('daliegu:'), b = site('bugela:'), l = f.toLL(P[P.length - 1].x, P[P.length - 1].z), e = b.fromLL(l.lon, l.lat); assert.ok(Math.hypot(...e) < 8000, String(e)); });
+test('谷内日照：只有正午照到谷底，偏一小时阴影已过半山腰的一半，偏两小时半山腰以下全在阴影里，坡顶一直有太阳', () => {
+  assert.ok(sunLine(0) < Y0 - 20 && sunLine(.1) < Y0 - 20); assert.ok(sunLine(.26) > (Y0 + MID) / 2); assert.ok(sunLine(.5) >= MID && sunLine(-.5) === sunLine(.5)); assert.ok(sunLine(1) < RIM - 20); for (let e = 0; e < 1; e += .02) assert.ok(sunLine(e + .02) >= sunLine(e));
+  // 引擎光照里要接上的两句还在
+  const src = readFileSync('src/engine/lighting.ts', 'utf8'); for (const s of Object.values(HOOK)) assert.equal(src.split(s).length, 2, s);
+});

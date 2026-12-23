@@ -6,19 +6,19 @@ import { cutBy, within, type Line, type Site, type SiteDef } from '../../site.ts
 import { build, ruinAt } from './build.ts';
 import { blackLand } from './paint.ts';
 import { places } from './places.ts';
-import { CITY_LINES, LINES, LOTS, OLD, RAILS, SITE, T, Z, dense, wildness, zoneAt } from './plan.ts';
-import { BOUNDS, REGION, base, creekAt, ground, lakeAt, patches, regionW, riverAt } from './terrain.ts';
+import { CITY_LINES, LINES, LOTS, OLD, PORT, RAILS, SITE, T, Z, dense, wildness, zoneAt } from './plan.ts';
+import { BOUNDS, REGION, base, creekAt, ground, groundY, lakeAt, patches, regionW, riverAt } from './terrain.ts';
 
 /** 向外推开 m 米（只用于大致凸的多边形） */
 const grow = (p: P[], m: number): P[] => { const c = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]; return p.map(([x, z]) => { const l = Math.hypot(x - c[0], z - c[1]) || 1; return [x + (x - c[0]) / l * m, z + (z - c[1]) / l * m]; }); };
 const open = (): Site => ({
-  center: [0, 0], weight: regionW, ground: (x, z, g) => ground(x, z, 630, g), plain: base, lake: lakeAt, river: riverAt, creek: creekAt,
+  center: [0, 0], weight: regionW, ground: (x, z, g) => ground(x, z, 630, g), plain: (x, z) => Math.abs(x - PORT[0]) < 270 && z > PORT[1] + 20 && z < PORT[1] + 280 ? groundY(x, z, 630) /* 河港的堆场是填平的，场内的路贴地走，不当成过河的桥 */ : base(x, z), lake: lakeAt, river: riverAt, creek: creekAt,
   region: grow(REGION, 500), lines: LINES, rail: RAILS,
   // 先圈出旧城，再用干道切；同一走向的旧路和新路只切一次，高架和堤上的路不切地
   split: () => [{ id: 'old', pts: grow(OLD, 480), hw: 2, cls: 5, closed: true } as Line, ...CITY_LINES, ...['nport', 'dawnN', 'snakeroad', 'qew'].map(id => LINES.find(l => l.id === id)!)].reduce(cutBy, [{ p: grow(REGION, 500), e: REGION.map(() => 0) }]),
   zone: zoneAt, wild: wildness, ruin: ruinAt, height: (_x, _z, _b, r) => 9 + 12 * r(),
   dense(x, z) { const k = dense(x, z); return k > .5 ? 1 : clamp((.25 + 1.5 * k) / 1.1) * smooth(0, .12, k); },
-  sizes: { [Z.Urban]: [4.6e5, 2.5e4], [Z.Industry]: [5e5, 5.6e4], [Z.Estate]: [4.6e5, 4.4e4], [Z.OldRes]: [4.6e5, 2.2e4], [Z.Village]: [6e5, 2.6e4] },
+  sizes: { [Z.Urban]: [4.6e5, 2.5e4], [Z.Industry]: [5e5, 5.6e4], [Z.Estate]: [4.6e5, 4.4e4], [Z.OldRes]: [4.6e5, 2.2e4], [Z.Village]: [6e5, 2.6e4], [Z.Place]: [4.6e5, 4.4e4] /* 场地占着的大街区照常切，场地以外的部分才有街坊 */ },
   lit: () => true /* 灯只装在有人的地方：每章的楼、路、构件自己说明 */, under: blackLand, build, places, place: within(LOTS.map(q => [q.id, q.p])),
 });
 const at = new Set<number>([...patches.flatMap(p => p.changesAt ?? []), ...places.flatMap(p => p.changesAt), ...[...LINES, ...RAILS].flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined), T.dawn]);

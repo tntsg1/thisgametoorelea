@@ -14,7 +14,7 @@ import { C as MC, mx as blend } from '../pal.ts';
 import { curve, distLine, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import { creekD } from '../terrain.ts';
-import { bollard, brick, canopy, cheval, furnace, gate, joints, kiln, lanterns, pave, planter, trench, windmill } from './kit.ts';
+import { bollard, brick, canopy, cheval, commons, furnace, gate, joints, kiln, lanterns, pave, planter, trench, windmill, worn } from './kit.ts';
 
 const HIDE = blend(MC.canvas, MC.soil, .35), E90 = Math.PI / 2, W: P[] = [[-52, -50], [50, -52], [54, 48], [-50, 52]], MAIN: P[] = curve([[0, 56], [0, 150], [0, 250], [-14, 420], [-10, 540], [10, 920]], 20), NORTH: P[] = [[0, -56], [0, -230], [0, -420]], EAST: P[] = curve([[56, 0], [260, 14], [480, -10], [655, 0]], 20), WEST: P[] = curve([[-56, 0], [-150, 20], [-225, 50]], 20);
 /** 221 起南门外的横街 */
@@ -24,7 +24,7 @@ const lime = blend(MC.ceramic, MC.canvas, .3, 1.11), walls = [blend(MC.ceramic, 
 export function outpost(ch: number, e: Era) {
   const { items, blds, areas, streets } = e, S = new Site(e, [0, 0]), now = ch >= 221, town = ch >= 286, near = (l: P[], x: number, z: number, d: number) => distLine(l, x, z) < d;
   const hw = town ? 6 : now ? 5.4 : 3, cls = ch >= 47 ? RoadCls.New : RoadCls.Dirt; for (const p of [MAIN, NORTH, EAST, WEST]) streets.push(street(p, ch < 47 ? 1.6 : p === WEST ? Math.min(hw, 3.4) : hw, cls, { lamps: ch >= 83 }));
-  areas.push({ p: ell(0, 0, 105, 100, 22, .12, 4), c: blend(MC.canvas, MC.olive, .15, .78), a: .8 });
+  worn(S, 0, 0, 102, 97, blend(MC.canvas, MC.olive, .2, .78), 4, .78);
   blds.push(bx(0, 6, 19, 8.5, 10.2, 'flatOld', 'plaster', blend(MC.canvas, MC.ceramic, .4, 1.03), { m: M.Ell, tag: 'v404', roof: 'roof_tile', rtint: blend(MC.asphalt, MC.rust, .25, 1.2), wear: .7, green: .25, lit: ch >= 16 ? .8 : 0 })); if (ch < 16) return;
   areas.push({ p: W, c: now ? pave : ch >= 47 ? CONC : DIRT });
   if (ch < 47) { for (const p of [[[-5, -51], W[0], W[3], [-6, 51]], [[5, -51], W[1], W[2], [6, 51]]] as P[][]) wallLine(items, p, 3, .45, { wire: true, min: 1 }); S.put(-26, -34, 0, 14, 1, p => { for (let i = 0; i < 5; i++) woodpile(p.at(-8 + i * 4, 0, .1 * i, true), 3, 1, i); if (p.lod > 1) { crate(p.f(), 4, 5, .5, .7, .45); } }); walk([[14, -36], [40, -36]], 8, (x, z, _a, i) => S.put(x, z, 0, 5, 1, p => tent(p, { seed: i, lit: .4 }))); return; }
@@ -35,6 +35,9 @@ export function outpost(ch: number, e: Era) {
   const put = (p: P[], k: Kind, s: number, o: Partial<Opt> = {}) => fill(e, { p, e: p.map(() => 3) }, k, { t: 5200, hw: 3, seed: s, dens: .8, keepOut: (x, z) => creekD(x, z) < 20 || [MAIN, NORTH, EAST].some(l => near(l, x, z, hw + 7)), ...o });
   if (town) { put([[78, -300], [560, -290], [600, -110], [200, -92], [80, -96]], 'town', 286, { keepOut: (x, z) => creekD(x, z) < 20 || Math.abs(x - 126) < 38 && Math.abs(z + 116) < 24 }); put([[196, 96], [560, 60], [560, 330], [100, 330], [100, 256]], 'town', 287); put([[-190, 262], [-26, 262], [-34, 620], [-150, 600]], 'town', 288); blds.push(bx(126, -116, 26, 11, 9.6, 'hotel', 'brick', blend(MC.rust, MC.canvas, .35, 1.08), { m: M.Box, roof: 'concrete' }, Math.PI)); }
   if (ch >= 401) put([[-222, 118], [-100, 112], [-96, 240], [-205, 238]], 'villa', 418, { t: 2600, hw: 2.2, dens: .9 });
+  // 街后和营地外的空地：建成街以后分成菜地、荒地，留下几处拆掉的老房基（推测）
+  if (now) { const live = streets.slice(), box = blds.slice(), clear = (x: number, z: number, R: number) => creekD(x, z) > 16 + R && !live.some(l => distLine(l.p, x, z) < l.hw + R + 1.5) && !box.some(b => Math.hypot(b.x - x, b.z - z) < Math.hypot(b.a, b.b) + R * .8) && !(x > HEART[0] - 16 - R && x < HEART[2] + 16 + R && z > HEART[1] - 16 - R && z < HEART[3] + 16 + R) && !(x < -54 && x > -230 && z > -116 && z < 108) && Math.hypot(x - 132, z + 46) > 44 + R && Math.hypot(x - 136, z - 66) > 44 + R && !(town && Math.abs(x - 126) < 34 + R && Math.abs(z + 116) < 20 + R);
+    commons(S, { x0: 20, z0: -300, x1: 210, z1: -56 }, { seed: 222, n: 130, crops: .5, ruins: .06, free: clear, dir: () => 0 }); commons(S, { x0: -150, z0: -290, x1: -20, z1: -120 }, { seed: 223, n: 60, crops: .5, ruins: .06, free: clear, dir: () => 0 }); commons(S, { x0: 60, z0: 10, x1: 240, z1: 100 }, { seed: 224, n: 60, crops: .5, ruins: .06, free: clear, dir: () => 0 }); commons(S, { x0: 96, z0: 90, x1: 200, z1: 330 }, { seed: 225, n: 60, crops: .5, ruins: .06, free: clear, dir: () => 1.571 }); }
   if (town) e.yard = [blend(MC.soil, MC.concrete, .3, .9), blend(MC.soil, MC.olive, .35, .9), blend(MC.concrete, MC.sand, .4, .82), blend(MC.sand, MC.soil, .5, .85), blend(MC.rust, MC.concrete, .7, .75)];
   if (ch >= 83) life(e, { seed: 470 + ch, cars: town ? .45 : .15, trees: .45, yards: .9, walls: town ? .5 : .15, infill: town ? .5 : .3, keep: (x, z) => x > HEART[0] - 9 && x < HEART[2] + 9 && z > HEART[1] - 9 && z < HEART[3] + 9 || x < -58 && x > -225 && z > -112 && z < 104 || Math.hypot(x - 132, z + 46) < 42 || Math.hypot(x - 136, z - 66) < 42 || !now && z > 56 && z < 240, busy: (x, z) => Math.abs(x) < 26 && z < -56 && z > -300 ? 1 : clamp(.62 - .3 * smooth(90, 420, Math.hypot(x, z))) });
 }
@@ -69,7 +72,7 @@ function fields(ch: number, S: Site, areas: Era['areas']) {
 }
 /** 东门外两座村子：低矮的木屋和毛毡帐篷围着火堆，都不高过东墙 */
 function tribes(ch: number, S: Site, now: boolean) {
-  for (const [k, [x, z]] of ([[132, -46], [136, 66]] as P[]).entries()) { if (k && !now) continue; S.e.areas.push({ p: ell(x, z, 40, 36, 20, .08, k + 3), c: blend(MC.sand, MC.soil, .45, .95), a: .9 }); S.put(x, z, 0, 5, 1, p => fire(p, true, true, k + 2)); if (k) S.put(x - 9, z + 7, 0, 3, 1, p => well(p));
+  for (const [k, [x, z]] of ([[132, -46], [136, 66]] as P[]).entries()) { if (k && !now) continue; worn(S, x, z, 38, 34, blend(MC.sand, MC.soil, .45, .92), k + 3, .85); S.put(x, z, 0, 5, 1, p => fire(p, true, true, k + 2)); if (k) S.put(x - 9, z + 7, 0, 3, 1, p => well(p));
     for (let i = 0; i < 27; i++) { const a = i * .6981 + (i > 8 ? .35 : 0) + (i > 17 ? .2 : 0) + k * .2, R = i < 9 ? 15.5 : i < 18 ? 24.5 : 33.5; if (Math.abs(Math.sin(a)) < .22 && Math.cos(a) < 0) continue; const u = x + Math.cos(a) * R * 1.05, v = z + Math.sin(a) * R; if (Math.abs(v - 7) < 14) continue; S.put(u, v, a - E90, 5, 1, p => { if (i % 3 === 0 && !(now && k)) tent(p, { w: 2.5, d: 2.2, c: jig(HIDE, 1.1), seed: i + k * 20, lit: .4 }); else cabin(p, { w: 2.7 + (i % 3) * .3, d: 2.1, h: 2.2, seed: i + k * 31, lit: .7, roof: (['plank', 'turf', 'tin'] as const)[i % 3], chim: i % 4 === 0 }); }); if (i % 2) S.put(x + Math.cos(a + .24) * R, z + Math.sin(a + .24) * R, a, 3, 2, p => i % 4 === 1 ? laundry(p, 4, i) : woodpile(p, 2.2, .9, i)); }
     for (let i = 0; i < 4; i++) S.put(x + 8 * Math.cos(i * 1.57 + .5), z + 8 * Math.sin(i * 1.57 + .5), i * 1.57 + 2.07, 2, 2, p => { const m = p.f(); log(m, [-1.2, .22, 0], [1.2, .22, 0], .2, 8); }); }
 }
@@ -89,7 +92,7 @@ function south(e: Era, S: Site) {
 }
 /** 北门外的集市，221 起成街，222 起挂灯笼 */
 function north(ch: number, e: Era, S: Site, hw: number) {
-  const { blds, areas } = e, now = ch >= 221; if (ch < 57) return; areas.push({ p: [[-24, -60], [24, -60], [28, -228], [-26, -230]], c: now ? blend(pave, MC.sand, .25) : blend(MC.sand, MC.soil, .4, .95), a: .95 });
+  const { blds, areas } = e, now = ch >= 221; if (ch < 57) return; areas.push({ p: [[-24, -60], [24, -60], [28, -228], [-26, -230]], c: now ? blend(pave, MC.asphalt, .3, .86) : blend(MC.sand, MC.soil, .4, .95), a: .95 });
   if (!now) { for (let i = 0; i < 18; i++) { const s = i % 2 ? 1 : -1; S.put(s * (hw + 2.6), -80 - (i >> 1) * 7.4, s > 0 ? -E90 : E90, 3, 1, p => i % 5 === 4 ? cart(p.at(0, 0, .3), i) : stall(p, { seed: i + 3, w: 1.3 + (i % 3) * .3, lit: i % 3 ? .5 : 0 })); } for (let i = 0; i < 6; i++) S.put((i % 2 ? 15 : -15), -86 - i * 11, i, 4, 1, p => i % 2 ? tent(p, { seed: i, lit: .3 }) : goods(p, 4, i)); return; }
   const r = rng(222); for (let i = 0; i < 11; i++) for (const s of [-1, 1]) { const a = 5.6 + r() * 1.2, b = 4.4 + r() * .8, q = Math.floor(r() * 5), three = ch >= 286 && r() < .4; blds.push(bx(s * (hw + 4.4 + b), -72 - i * 14.6, a, b, three ? 9.2 : r() < .7 ? 6.4 : 3.6, 'shop', q % 2 ? 'brick' : 'plaster', walls[q], { m: three || r() < .3 ? M.Box : M.House, roof: 'roof_tile', rtint: TILE[(i + q) % 5], lit: .85, seed: 40 + i * 6 + s }, s > 0 ? -E90 : E90)); }
   if (ch >= 222 || ch === 221) for (let i = 0; i < 14; i++) { const z = i < 3 ? -20 - i * 12 : -60 - (i - 3) * 14.4; S.put(0, z, 0, hw + 4, 1, p => lanterns(p, i < 3 ? 12.6 : hw * 2 + 2.6, i)); }

@@ -82,7 +82,7 @@ export class Post {
   /** 画场景之前：给投影矩阵加亚像素抖动，并算好取上一帧遮蔽用的矩阵 */
   begin(cam: THREE.PerspectiveCamera, pos: V3) {
     this.n++; EU.uFrame.value = this.n % 1024; const N = Math.max(8, Math.round(8 / (this.scale * LEVELS[this.level]) ** 2)), i = this.n % N + 1, { width: W, height: H } = this.rt; this.jitter.set(halton(i, 2) - .5, halton(i, 3) - .5); cam.projectionMatrix.elements[8] = -2 * this.jitter.x / W; cam.projectionMatrix.elements[9] = -2 * this.jitter.y / H;
-    const d = sub(pos, this.prev.pos); EU.uAoOn.value = this.aoOn && this.prev.ok ? 1 : 0; EU.tAO.value = this.aoTex ?? this.ao[1].texture; EU.uAoM.value.copy(this.prev.pv).multiply(this.tmp.makeTranslation(d[0], d[1], d[2])); this.u.uPrev.value.copy(EU.uAoM.value);
+    const d = sub(pos, this.prev.pos); EU.uAoOn.value = this.aoOn && this.prev.ok ? 1 : 0; EU.tAO.value = this.aoTex ?? this.ao[1].texture; EU.tPrev.value = this.h[1 - (this.n & 1)].texture; EU.uAoM.value.copy(this.prev.pv).multiply(this.tmp.makeTranslation(d[0], d[1], d[2])); this.u.uPrev.value.copy(EU.uAoM.value);
   }
   /** 画场景之后：出图。pv 为不带抖动的相机相对投影视图矩阵 */
   end(cam: THREE.PerspectiveCamera, pos: V3, pv: THREE.Matrix4, dt: number, moving: boolean, canvas: THREE.WebGLRenderTarget | null = null) {

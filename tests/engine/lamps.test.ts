@@ -26,6 +26,9 @@ test('路灯约 36 米一盏、左右交替；土路和荒废的路没有', () =
 test('前哨基地和曙光城的主路有路灯', () => {
   for (const [id, x, z, R, least] of [['park', 0, 300, 330, 6], ['shuguang', 60, -9800, 500, 20]] as [string, number, number, number, number][]) { const q = lampsAt(630).find(q => q.id === id)!; let n = 0; for (let i = 0; i < q.data.length; i += 5) if (q.data[i + 3] < 0 && Math.abs(q.x + q.data[i] - x) < 60 && Math.abs(q.z + q.data[i + 2] - z) < R) n++; assert.ok(n >= least, id + ' ' + n); }
 });
+test('布朗农庄的岗台、电线杆和门廊上的灯，远处也看得到', () => {
+  const q = lampsAt(630).find(q => q.id === 'brown')!; let n = 0; for (let i = 3; i < q.data.length; i += 5) if (q.data[i] < 0) n++; assert.equal(n, 10);
+});
 test('画出来的灯头折算成照亮周围的灯；被楼挡住的方向记下距离', () => {
   const m = new Mesh(0, 0); m.frame(0, 0, 0); m.mat('plain', 'concrete', [.5, .5, .5]); m.box(0, 0, 0, 1, 1, 1); m.mat('lamp', 'concrete', [1, 1, 1], { lit: 1 }); m.box(0, 6, 0, .3, 6.2, .2, { bottom: true }); m.box(40, 6, 0, .3, 6.2, .2, { bottom: true }); m.mat('plain', 'concrete', [.5, .5, .5]);
   m.mat('glow', 'concrete', [1, .1, .1], { lit: 1, green: 1 }); m.box(0, 20, 0, .3, 20.5, .3); m.done(); assert.equal(m.lamps.length, 14, '两盏灯，航空障碍灯不算'); assert.ok(Math.abs(m.lamps[7] - 40) < .01 && Math.abs(m.lamps[1] - 6.1) < .01);

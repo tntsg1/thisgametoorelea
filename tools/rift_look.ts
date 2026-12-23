@@ -3,8 +3,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { site } from '../src/shared/geo.ts';
-import { decodeHeights, Terrain, type GroundX } from '../src/shared/terrain.ts';
-import { buildRivers, Rivers } from '../src/shared/water.ts';
+import { decodeHeights, prominence, Terrain, type GroundX } from '../src/shared/terrain.ts';
+import { buildRivers, decodeStreams, Rivers } from '../src/shared/water.ts';
 import { lin, MAT } from '../src/shared/style.ts';
 import riverSrc from '../world/rivers.json';
 import { patches } from '../src/scenes/ground.ts';
@@ -15,7 +15,7 @@ import { BOX, FIELD, visible, type Part } from '../src/scenes/rift/look.ts';
 const arg = (n: string, d: number) => { const a = process.argv.find(x => x.startsWith('--' + n + '=')); return a ? +a.slice(n.length + 3) : d; }, str = (n: string, d: string) => process.argv.find(x => x.startsWith('--' + n + '='))?.slice(n.length + 3) ?? d;
 const SITE = str('site', 'daliegu:').replace('craters', FIELD), X = arg('x', 0), Z = arg('z', 0), D = arg('dist', 3000), T = arg('tilt', 60) * Math.PI / 180, H = arg('heading', 0) * Math.PI / 180, W = arg('w', 1400), Q = arg('h', 700), hour = arg('hour', 13), ch = arg('ch', 630), EV = arg('ev', 0), bare = process.argv.includes('--bare'), STORE = process.argv.includes('--store');
 const ab = (f: string) => { const b = readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; };
-const terr = new Terrain(undefined, await decodeHeights(ab('assets/earth/height_hi.bin')), patches); terr.rivers = new Rivers(buildRivers(riverSrc as never, (a, b) => terr.raw(a, b)));
+const terr = new Terrain(undefined, await decodeHeights(ab('assets/earth/height_hi.bin')), patches); terr.rivers = new Rivers(buildRivers(riverSrc as never, (a, b) => terr.raw(a, b), await decodeStreams(ab('assets/earth/streams.bin')))); terr.pv = await decodeHeights(ab('assets/earth/province.bin')); terr.tp = prominence(terr.pv);
 const F0 = site(SITE), t0 = performance.now(), gy = terr.heightAt(F0, X, Z, ch), Y = arg('y', Math.max(gy, 0));
 const f = [Math.sin(H) * Math.sin(T), -Math.cos(T), -Math.cos(H) * Math.sin(T)], E = [X - f[0] * D, Y - f[1] * D, Z - f[2] * D], rt = [Math.cos(H), 0, Math.sin(H)], up = [rt[1] * f[2] - rt[2] * f[1], rt[2] * f[0] - rt[0] * f[2], rt[0] * f[1] - rt[1] * f[0]], FL = Q / 2 / Math.tan(.42);
 // 太阳：按 38.9° 纬度、冬半年的赤纬近似

@@ -63,7 +63,7 @@ export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) 
 }
 
 /** 查询结果：d 为到河岸的距离（负数在水里），lv 水位，hw 半宽，wf 河漫滩宽（0 表示粗河道），s 沿河距离，l 横向位置（米，河心为 0，左岸为正） */
-export const RV = { d: 1e9, lv: 0, hw: 0, wf: 0, s: 0, l: 0 };
+export const RV = { d: 1e9, lv: 0, hw: 0, wf: 0, s: 0, l: 0, /** 水流方向（单位向量，拐弯处已接顺） */ tx: 1, ty: 0, tz: 0, /** 坡降：每走一米下降多少米 */ fall: 0 };
 /** 第二近的另一条河，汇流处用来把两边的河岸接顺；没有时 d 为 1e9 */ export const RV2 = { ...RV };
 export class Rivers {
   private cells = new Map<number, number[]>(); private rid: Int32Array; readonly count: number;
@@ -89,5 +89,9 @@ export class Rivers {
   private put(V: typeof RV, m: number, bi: number, t: number, x: number, y: number, z: number): void {
     const p = this.q.p;    if (bi < 0) { V.d = 1e9; return; } const o = bi, e = o + ST, ex = p[e] - p[o], ey = p[e + 1] - p[o + 1], ez = p[e + 2] - p[o + 2], dx = x - p[o], dy = y - p[o + 1], dz = z - p[o + 2];
     V.d = m; V.lv = p[o + 3] + (p[e + 3] - p[o + 3]) * t; V.hw = p[o + 4] + (p[e + 4] - p[o + 4]) * t; V.s = p[o + 5] + (p[e + 5] - p[o + 5]) * t; V.wf = p[o + 6] + (p[e + 6] - p[o + 6]) * t; V.l = (x * (ey * dz - ez * dy) + y * (ez * dx - ex * dz) + z * (ex * dy - ey * dx)) < 0 ? -(m + V.hw) : m + V.hw;
+    // 流向：两端顶点各取前后两点的连线，中间按位置过渡
+    const i = bi / ST, id = this.rid[i], a = i > 0 && this.rid[i - 1] === id ? o - ST : o, b = e + ST < p.length && this.rid[i + 2] === id ? e + ST : e; let X = 0, Y = 0, Z = 0;
+    for (const [f, g, w] of [[a, e, 1 - t], [o, b, t]] as const) { const x0 = p[g] - p[f], y0 = p[g + 1] - p[f + 1], z0 = p[g + 2] - p[f + 2], k = w / (Math.hypot(x0, y0, z0) || 1); X += x0 * k; Y += y0 * k; Z += z0 * k; }
+    const L = Math.hypot(X, Y, Z) || 1; V.tx = X / L; V.ty = Y / L; V.tz = Z / L; V.fall = Math.max(0, p[a + 3] - p[b + 3]) / Math.max(1, p[b + 5] - p[a + 5]);
   }
 }

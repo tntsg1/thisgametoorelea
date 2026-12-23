@@ -1,7 +1,7 @@
 // 在显卡上把一张 RGBA8 贴图（含各级缩小图）编码成 BC1，占用降到八分之一。只在载入时运行一次。
 import * as THREE from 'three';
 import { Pass } from './gl.ts';
-const FS = /* glsl */`precision highp float;precision highp int;uniform sampler2D s;uniform int L;layout(location=0) out highp uvec4 o;
+const FS = Pass.once(/* glsl */`precision highp float;precision highp int;uniform sampler2D s;uniform int L;layout(location=0) out highp uvec4 o;
 vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(1e-6)),vec3(1./2.4))-.055,step(vec3(.0031308),c));}
 uvec3 q565(vec3 c){return uvec3(clamp(c,0.,1.)*vec3(31.,63.,31.)+.5);}
 vec3 d565(uvec3 q){return vec3(q)/vec3(31.,63.,31.);}
@@ -15,7 +15,7 @@ void main(){ivec2 b=ivec2(gl_FragCoord.xy)*4,m=textureSize(s,L)-1;vec3 c[16],a=v
   for(int i=0;i<16;i++){float t=dd>0.?clamp(dot(c[i]-p1,d)/dd,0.,1.):1.;int k=int(t*3.+.5);float w=float(k)/3.;ix|=(k==3?0u:k==0?1u:k==2?2u:3u)<<uint(i*2);aa+=w*w;bb+=(1.-w)*(1.-w);ab+=w*(1.-w);ax+=w*c[i];bx+=(1.-w)*c[i];}
   best=ix;float det=aa*bb-ab*ab;if(r==2||det<1e-4)break;q0=q565((ax*bb-bx*ab)/det);q1=q565((bx*aa-ax*ab)/det);}
  uint a0=q0.r<<11|q0.g<<5|q0.b,a1=q1.r<<11|q1.g<<5|q1.b;if(a0<a1){uint z=a0;a0=a1;a1=z;best^=0x55555555u;}else if(a0==a1)best=0u;
- o=uvec4(a0,a1,best&65535u,best>>16);}`;
+ o=uvec4(a0,a1,best&65535u,best>>16);}`);
 /** 成功时返回压缩贴图并释放原图；显卡不支持时原样返回 */
 export async function toBC1(r: THREE.WebGLRenderer, src: THREE.WebGLRenderTarget): Promise<THREE.Texture> {
   const gl = r.getContext() as WebGL2RenderingContext, ext = gl.getExtension('WEBGL_compressed_texture_s3tc_srgb'), { width: w, height: h } = src; if (!ext || w % 4 || h % 4) return src.texture;

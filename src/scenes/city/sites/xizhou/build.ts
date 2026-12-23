@@ -6,13 +6,13 @@ import { inside, obb, rectIn } from '../../poly.ts';
 import { C as MC, mx } from '../../pal.ts';
 import { STY, type Layer, type StyName } from '../../styles.ts';
 import { wetTag } from '../../wet.ts';
-import { LV, Z, inSixin, lotAt, wooded } from './plan.ts';
+import { LV, Z, inSixin, lotAt, onDeck, wooded } from './plan.ts';
 import { groundY } from './terrain.ts';
 
 type F = { x: number; z: number; ux: number; uz: number; a: number; b: number };
 // ───────── 建筑 ─────────
 function put(c: Ctx, f: F, h: number, m: M, sty: StyName, o: Partial<Bld> = {}): Bld | undefined {
-  const { r, bl } = c; if (lotAt(f.x, f.z, Math.max(f.a, f.b) + 5) || wooded(f.x, f.z) > .42) return undefined; const q = STY[sty], n = Math.max(1, Math.round(h / q.fh)); h = n * q.fh;
+  const { r, bl } = c; if (lotAt(f.x, f.z, Math.max(f.a, f.b) + 5) || wooded(f.x, f.z) > .42 || inSixin(f.x, f.z) && onDeck(f.x, f.z, f.ux, f.uz, f.a, f.b)) return undefined; const q = STY[sty], n = Math.max(1, Math.round(h / q.fh)); h = n * q.fh;
   let keep = 1, lean = 0; const R = c.ruin, t = r(), dir = r() * 6.283; if (t < R * .16) keep = .08 + r() * .16; else if (t < R * .4) keep = .34 + r() * .4; else if (t < R * .8) keep = .8 + r() * .18; if (r() < R * .06 && h > 14) lean = .015 + r() * .05;
   const b: Bld = { ...f, h, m, sty, mat: 'concrete_worn', tint: jit(r, pick(r, PAL.old)), roof: 'concrete_worn', rtint: jit(r, pick(r, PAL.roof), .1), seed: Math.floor(r() * 65535), keep, lean, dir, wear: clamp(.6 + R * .4 + (r() - .5) * .3), green: clamp(bl.wild * .95 - .08 + (r() - .5) * .3, .05, .85), soot: r() < .1 ? .3 + r() * .6 : r() * .12, lit: 0, hive: 0, tag: inSixin(bl.c[0], bl.c[1]) ? wetTag(LV.flood - groundY(f.x, f.z)) : undefined, ...o }; c.out.push(b); return b;
 }

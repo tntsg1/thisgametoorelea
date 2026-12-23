@@ -1,0 +1,93 @@
+[
+ {
+  "n": "夜车_45m",
+  "ll": [
+   109.60892,
+   33.32057
+  ],
+  "dist": 45,
+  "tilt": 72,
+  "heading": 70,
+  "hour": 21,
+  "ch": 700,
+  "js": "for(let i=0;i<200&&!(dbg.land&&dbg.land.fleets.length);i++)await new Promise(r=>requestAnimationFrame(r));console.log(dbg.land.stage('rail_n',109.60892,33.32057,6,0));"
+ },
+ {
+  "n": "夜车_250m",
+  "ll": [
+   109.60892,
+   33.32057
+  ],
+  "dist": 250,
+  "tilt": 62,
+  "heading": 40,
+  "hour": 21,
+  "ch": 700,
+  "js": "for(let i=0;i<200&&!(dbg.land&&dbg.land.fleets.length);i++)await new Promise(r=>requestAnimationFrame(r));console.log(dbg.land.stage('rail_n',109.60892,33.32057,20,2));"
+ },
+ {
+  "n": "车队夜_60m",
+  "ll": [
+   109.13579,
+   32.77536
+  ],
+  "dist": 60,
+  "tilt": 70,
+  "heading": 271,
+  "hour": 21,
+  "ch": 700,
+  "js": "for(let i=0;i<200&&!(dbg.land&&dbg.land.fleets.length);i++)await new Promise(r=>requestAnimationFrame(r));console.log(dbg.land.stage('hwy_l',109.13579,32.77536,20,0));for(let i=0;i<200&&!(dbg.land&&dbg.land.fleets.length);i++)await new Promise(r=>requestAnimationFrame(r));console.log(dbg.land.stage('hwy_w',109.13579,32.77536,20,1));"
+ },
+ {
+  "n": "列车_45m",
+  "ll": [
+   109.60892,
+   33.32057
+  ],
+  "dist": 45,
+  "tilt": 72,
+  "heading": 70,
+  "hour": 15,
+  "ch": 700,
+  "js": "for(let i=0;i<200&&!(dbg.land&&dbg.land.fleets.length);i++)await new Promise(r=>requestAnimationFrame(r));console.log(dbg.land.stage('rail_n',109.60892,33.32057,6,0));"
+ },
+ {
+  "n": "客车近_14m",
+  "ll": [
+   109.60892,
+   33.32057
+  ],
+  "dist": 14,
+  "tilt": 72,
+  "heading": 20,
+  "hour": 15,
+  "ch": 700,
+  "js": "for(let i=0;i<200&&!(dbg.land&&dbg.land.fleets.length);i++)await new Promise(r=>requestAnimationFrame(r));console.log(dbg.land.stage('rail_n',109.60892,33.32057,40,2));"
+ },
+ {
+  "n": "货车近_16m",
+  "ll": [
+   109.60892,
+   33.32057
+  ],
+  "dist": 16,
+  "tilt": 74,
+  "heading": 20,
+  "hour": 15,
+  "ch": 700,
+  "js": "for(let i=0;i<200&&!(dbg.land&&dbg.land.fleets.length);i++)await new Promise(r=>requestAnimationFrame(r));console.log(dbg.land.stage('rail_n',109.60892,33.32057,30,0));"
+ },
+ {
+  "n": "机车近_16m",
+  "ll": [
+   109.60892,
+   33.32057
+  ],
+  "dist": 17,
+  "tilt": 74,
+  "heading": 335,
+  "hour": 15,
+  "ch": 700,
+  "js": "for(let i=0;i<200&&!(dbg.land&&dbg.land.fleets.length);i++)await new Promise(r=>requestAnimationFrame(r));console.log(dbg.land.stage('rail_n',109.60892,33.32057,10,0));"
+ }
+]
