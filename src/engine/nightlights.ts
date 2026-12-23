@@ -30,13 +30,13 @@ ${COMMON}
 #include <lighting>
 void main(){vec2 d=(gl_PointCoord-.5)*vS.x,e=d/vS.yz,t=d-vec2(vH.x,-vH.y);float g=vA.x*exp(-dot(e,e));if(vS.x>9.)g*=1.-smoothstep(.3,.5,length(gl_PointCoord-.5));/* 大光斑到图块边缘收干净 */g+=vA.y*exp(-dot(t,t)/.6);if(g<1e-6||cutAway(eRel))discard;gl_FragDepth=gl_FragCoord.z+vZ.x*d.x-vZ.y*d.y;gl_FragColor=vec4(mix(uTint*vC,uCool,vS.w)*g*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
 
-interface Lit { m: Mount; far: FarLamps; g: THREE.BufferGeometry; n: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }
-interface City { id: string; key: string; at: THREE.Vector3; /** 已经要过哪一章 */ asked: number; list: Lit[] }
+interface Lit { /** 场景自己画光点的城市没有 */ m?: Mount; far: FarLamps; g: THREE.BufferGeometry; n: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }
+interface City { id: string; /** 场景自己画远处的光点，这里只提供照亮街道的灯 */ own: boolean; key: string; at: THREE.Vector3; /** 已经要过哪一章 */ asked: number; list: Lit[] }
 
 export class NightLights {
   /** 灯的总数 */ count = 0; private cities: City[]; private busy = false; private dead = false;
   private mat = new THREE.ShaderMaterial({ name: '夜间灯光', uniforms: { ...LU, uOn: { value: 0 }, /* 和近处的路灯（scenes/city/lights.ts 的 WARM）、投光灯同色，放大时不变色 */ uTint: { value: new THREE.Vector3(.84, .54, .27) }, uCool: { value: new THREE.Vector3(.6, .64, .68) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  constructor(private w: World, private map: LampMap) { this.cities = SITES.filter(d => !d.ownLights).map(d => ({ id: d.id, key: d.siteKey, at: new THREE.Vector3(...w.site(d.siteKey).toWorld((d.bounds[0] + d.bounds[2]) / 2, 0, (d.bounds[1] + d.bounds[3]) / 2)), asked: NaN, list: [] })); }
+  constructor(private w: World, private map: LampMap) { this.cities = SITES.map(d => ({ id: d.id, own: !!d.ownLights, key: d.siteKey, at: new THREE.Vector3(...w.site(d.siteKey).toWorld((d.bounds[0] + d.bounds[2]) / 2, 0, (d.bounds[1] + d.bounds[3]) / 2)), asked: NaN, list: [] })); }
   /** 换了时期：重算一座城市里有人住的地方。旧的画到新的到齐为止；同一时间只算一座城，拖动时间轴时不会排成队 */
   private load(c: City, ch: number) {
     c.asked = ch; this.busy = true;
@@ -45,14 +45,14 @@ export class NightLights {
   private add(c: City, q: Lamps) {
     const g = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(q.data, 5), o = new THREE.Points(g, this.mat); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), q.r); o.frustumCulled = false; o.renderOrder = 9; o.userData.noShadow = true; o.raycast = () => {};
     let sum = 0; for (let i = 3; i < q.data.length; i += 5) sum += Math.abs(q.data[i]); const n = q.data.length / 5;
-    c.list.push({ g, n, far: this.map.far(g, c.key, q.x, q.y, q.z, q.r), glow: new THREE.Vector4(...this.w.site(c.key).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, c.key, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += n;
+    c.list.push({ g, n, far: this.map.far(g, c.key, q.x, q.y, q.z, q.r), glow: new THREE.Vector4(...this.w.site(c.key).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: c.own ? undefined : this.w.mount(o, c.key, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += n;
   }
-  private clear(c: City) { for (const { m, g, n, far } of c.list) { far.dispose(); m.dispose(); g.dispose(); this.count -= n; } c.list.length = 0; }
+  private clear(c: City) { for (const { m, g, n, far } of c.list) { far.dispose(); m?.dispose(); g.dispose(); this.count -= n; } c.list.length = 0; }
   /** 每帧调用。白天不算也不画，第一次入夜才生成，离镜头近的城市先算；照到云底的只算最近的那座城 */
   update(towns: THREE.Vector4[]) {
     const { w } = this, on = w.night > .01 && w.camera.alt < TOP, c = w.camera.pos, far = (q: City) => Math.hypot(c[0] - q.at.x, c[1] - q.at.y, c[2] - q.at.z); let near = this.cities[0]; for (const q of this.cities) if (far(q) < far(near)) near = q;
     if (on && !this.busy) { const q = near.asked !== w.chapter ? near : this.cities.find(q => q.asked !== w.chapter); if (q) this.load(q, w.chapter); } this.mat.uniforms.uOn.value = w.night;
-    for (const q of this.cities) for (const { m } of q.list) m.visible = on;
+    for (const q of this.cities) for (const { m } of q.list) if (m) m.visible = on;
     towns.forEach((t, i) => { const q = near.list[i]; if (q && on) t.copy(q.glow); else t.set(0, 0, 0, 0); });
   }
   dispose() { this.dead = true; for (const c of this.cities) this.clear(c); this.mat.dispose(); }

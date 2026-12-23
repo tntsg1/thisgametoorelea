@@ -1,14 +1,14 @@
 // 城际线路：铁路、公路、战前高速公路、输电线。数据由 world/routes.ts 按 world/links.json 选线生成。
 // 主线程和 Worker 都用，纯函数。高程是设计高程（路面、轨底）；类型 0 贴地 1 桥 2 隧道。
-import { clamp, noise2, smooth } from '../../shared/noise.ts';
+import { clamp, mix, noise2, smooth } from '../../shared/noise.ts';
 import { D2R, R, site, type SiteFrame } from '../../shared/geo.ts';
 import { B64, LINKS } from './data.ts';
 
 export type LinkKind = 'rail' | 'road' | 'exp' | 'power';
-export interface Link { id: string; kind: LinkKind; name: string; /** 半宽（米） */ hw: number; /** 出现的章号 */ from: number; /** 损毁程度 0–1 */ ruin: number; n: number; lon: Float64Array; lat: Float64Array; y: Float32Array; /** 地面比设计高程高多少 */ dg: Float32Array; t: Uint8Array; /** 从起点算的里程（米） */ s: Float64Array; len: number; seed: number }
+export interface Link { id: string; kind: LinkKind; name: string; /** 半宽（米） */ hw: number; /** 出现的章号 */ from: number; /** 损毁程度 0–1 */ ruin: number; n: number; lon: Float64Array; lat: Float64Array; y: Float32Array; /** 地面比设计高程高多少 */ dg: Float32Array; t: Uint8Array; /** 两头接着的城市道路：起点的半宽、损毁程度，终点的半宽、损毁程度；半宽 0 是没有接城市 */ ends: readonly number[]; /** 从起点算的里程（米） */ s: Float64Array; len: number; seed: number }
 function decode(): Link[] {
   const bin = atob(B64), out: Link[] = []; LINKS.forEach((l, q) => {
-    let i = l.at, a = 0, b = 0, c = 0; const vi = () => { let u = 0, m = 1, v = 0; do { v = bin.charCodeAt(i++); u += (v & 127) * m; m *= 128; } while (v & 128); return u % 2 ? -(u + 1) / 2 : u / 2; }, n = l.n, L: Link = { id: l.id, kind: l.kind as LinkKind, name: l.name, hw: l.hw, from: l.from, ruin: l.ruin, n, lon: new Float64Array(n), lat: new Float64Array(n), y: new Float32Array(n), dg: new Float32Array(n), t: new Uint8Array(n), s: new Float64Array(n), len: 0, seed: q * 101 + 7 };
+    let i = l.at, a = 0, b = 0, c = 0; const vi = () => { let u = 0, m = 1, v = 0; do { v = bin.charCodeAt(i++); u += (v & 127) * m; m *= 128; } while (v & 128); return u % 2 ? -(u + 1) / 2 : u / 2; }, n = l.n, L: Link = { id: l.id, kind: l.kind as LinkKind, name: l.name, hw: l.hw, from: l.from, ruin: l.ruin, ends: l.ends, n, lon: new Float64Array(n), lat: new Float64Array(n), y: new Float32Array(n), dg: new Float32Array(n), t: new Uint8Array(n), s: new Float64Array(n), len: 0, seed: q * 101 + 7 };
     for (let k = 0; k < n; k++) { a += vi(); b += vi(); c += vi(); L.lon[k] = a / 1e6; L.lat[k] = b / 1e6; L.y[k] = c / 10; L.dg[k] = vi() / 5; L.t[k] = bin.charCodeAt(i++); if (k) L.s[k] = L.s[k - 1] + Math.hypot((L.lon[k] - L.lon[k - 1]) * Math.cos(L.lat[k] * D2R), L.lat[k] - L.lat[k - 1]) * D2R * R; }
     L.len = L.s[n - 1]; out.push(L);
   }); return out;
@@ -28,6 +28,10 @@ export const chunk = (l: Link, a: number, b: number): Local => local(l, a, b, ke
 
 /** 0–1 的平滑噪声 */
 export const nz = (x: number, y: number, s: number): number => .5 + .5 * noise2(x, y, s);
+/** 路面半宽。从城里接出来的头九十米由城里那条路的宽度渐变过来 */
+export function half(l: Link, s: number): number { const [a, , b] = l.ends, t = l.len - s, d = (c: number) => Math.min(6, c - l.hw); if (l.kind === 'rail') return l.hw; return l.hw + (a && s < 90 ? d(a) * (1 - smooth(0, 90, s)) : b && t < 90 ? d(b) * (1 - smooth(0, 90, t)) : 0); }
+/** 损毁程度。城边一公里内有人走，跟城里那条路一样，往外才荒下去 */
+export function worn(l: Link, s: number, top = 1): number { const [a, p, b, q] = l.ends, t = l.len - s, k = (c: number) => Math.min(l.ruin, c < .4 ? .12 : c, top); return a && s < 1200 ? mix(k(p), l.ruin, smooth(60, 1200, s)) : b && t < 1200 ? mix(k(q), l.ruin, smooth(60, 1200, t)) : l.ruin; }
 /** 路面被泥土和草盖住的程度 0–1：s 里程，u 离中线（向右为正）。地面、贴图、近处的路面都按它来，三者对得上 */
-export function buried(l: Link, s: number, u: number): number { const r = l.ruin; if (r < .1 || l.kind === 'rail') return 0; const e = Math.abs(u) / l.hw, big = nz(s / 210, l.seed, 41), mid = nz(s / 26, u / 9 + l.seed * 3, 42), fine = nz(s / 6.5, u / 4 + l.seed, 43); return clamp(smooth(1.04 - r * .74, 1.26 - r * .74, big * .75 + mid * .42 + fine * .14 + e * e * .3)); }
+export function buried(l: Link, s: number, u: number): number { const r = worn(l, s, .12); const free = l.ends[0] && s < 420 ? smooth(40, 420, s) : l.ends[2] && l.len - s < 420 ? smooth(40, 420, l.len - s) : 1; if (r < .1 || free <= 0 || l.kind === 'rail') return 0; const e = Math.abs(u) / half(l, s), big = nz(s / 210, l.seed, 41), mid = nz(s / 26, u / 9 + l.seed * 3, 42), fine = nz(s / 6.5, u / 4 + l.seed, 43); return clamp(smooth(1.04 - r * .74, 1.26 - r * .74, /* 一块块地盖，中间露着路面，不会几百米连成一条光秃秃的土带 */ big * .46 + mid * .58 + fine * .30 + e * e * .3 - (1 - free) * .9)); }
 /** 高速公路中间的隔离带半宽 */ export const MED = 1.3;

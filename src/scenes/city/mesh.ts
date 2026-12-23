@@ -23,7 +23,7 @@ export class Mesh {
   n = 0; ni = 0; private P: Float32Array[] = []; private A: Att[] = []; private I: Uint32Array[] = []; private p!: Float32Array; private t!: Att; private x!: Uint32Array;
   // 当前局部坐标系：原点 + 三个基向量（s 沿建筑长边，y 向上，t 沿短边）
   private o = [0, 0, 0]; private X = [1, 0, 0]; private Y = [0, 1, 0]; private Z = [0, 0, 1];
-  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6;
+  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6; /** 这一块只在 250 米以外看：木箱、油桶、麻袋、车轮、圆木用最省的形状，见 north/kit.ts */ far = false;
   /** 区块中心：按地球曲率把离中心远的顶点压低。bare：只要外形，不记颜色和贴图坐标 */ constructor(readonly cx: number, readonly cz: number, readonly cy = 0, private bare = false) {}
   private lamp?: { n: number; c: RGB | number[]; J: number; warm: boolean }; /** 画进来的发光构件折算成的灯：x、y、z、光强、红、绿、蓝 */ readonly lamps: number[] = [];
   /** 一段发光构件画完了：每 5 米以内的归成一盏灯，放在正中，光强按表面积算 */

@@ -6,11 +6,13 @@ import { rockFloor, rockWall, type Bench, type Dig } from './rock.ts';
 import { build as b101 } from './v101.ts';
 import { build as b100 } from './v100.ts';
 import { build as b117 } from './v117.ts';
+import { build as b401 } from './v401.ts';
 import { build as b404 } from './v404.ts';
 import { build as b79 } from './v79.ts';
+import { build as bhive } from './vhive.ts';
 import type { Chunk } from './kit.ts';
 import type { Baked } from './bake.ts';
-export const BUILD: Record<string, (level: number) => { chunks: Chunk[]; baked: Baked[] }> = { 404: b404, 101: b101, 100: b100, 117: b117, 79: b79 };
+export const BUILD: Record<string, (level: number) => { chunks: Chunk[]; baked: Baked[] }> = { 404: b404, 101: b101, 100: b100, 117: b117, 79: b79, 401: b401, hive: bhive };
 export const tasks: Tasks = {
   ...atlas,
   'vault:build': ({ id, level }: { id: string; level: number }) => { const r = BUILD[id](level); return [r, [...buffers(r.chunks), ...r.baked.flatMap(m => [m.map.buffer, m.v0.buffer, m.v1.buffer])]]; },

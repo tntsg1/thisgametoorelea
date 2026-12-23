@@ -8,7 +8,7 @@ const W = 5.4, H = 6, F = 8, BACK = -12;
 export function portal(p: Pen, open: boolean) {
   const m = p.f(), hi = p.lod > 1, c: RGB = mx(MC.concrete, MC.canvas, .2, .9), st = (k: number, seed = 101) => m.mat('bigwall', 'concrete_worn', jig(c, k), { wear: .9, green: open ? .15 : .55, seed });
   // 覆土：四面斜坡和长草的顶
-  m.mat('plain', 'grass', mx(MC.olive, MC.straw, .3, .9)); const E = W + .5; for (const e of [-1, 1]) { const up: P[] = [[e * E, -13], [e * 12, -13], [e * 13.6, 7.2], [e * E, 7.2]]; m.loft([[e * E, -24], [e * 24, -24], [e * 22, 7.2], [e * E, 7.2]], up, -1, 8.6, { flat: true }); }
+  m.mat('plain', 'grass', mx(MC.olive, MC.straw, .55, .95)); const E = W + .5; for (const e of [-1, 1]) { /* 前面的坡绕过翼墙，像锥子一样铺到地面 */ const up: P[] = [[e * E, -13], [e * 12, -13], [e * 13.6, -2], [e * 13.8, 5], [e * 13.8, 6.4], [e * 13.6, 7.2], [e * E, 7.2]]; m.loft([[e * E, -24], [e * 24, -24], [e * 26.5, -4], [e * 26, 9], [e * 22.5, 15], [e * 17.6, 14.5], [e * E, 7.2]], up, -1, 8.6, { flat: true }); }
   m.loft([[-E, -24], [E, -24], [E, BACK - .6], [-E, BACK - .6]], [[-E, -13], [E, -13], [E, BACK - .6], [-E, BACK - .6]], -1, 8.6, { flat: true }); m.cap([[-12, -13], [12, -13], [13.6, 7.2], [-13.6, 7.2]], 8.6);
   // 门脸：左右墙垛、门楣、压顶；分格缝和模板孔是凹进去的
   for (const s of [-1, 1]) { st(1); m.box(s * (W + 4.6), -1, F - 1, 4.6, 9.2, 1); m.box(s * (W + 1.1), -1, F + 2.6, 1.1, 7.1, 3.6); st(.96, 7); m.loft([[s * (W + 9.2) - 2.6, F - 1.2], [s * (W + 9.2) + 2.6, F - 1.2], [s * (W + 9.2) + 2.6, F + .4], [s * (W + 9.2) - 2.6, F + .4]], [[s * (W + 9.2) - .3, F - 1.2], [s * (W + 9.2) + .3, F - 1.2], [s * (W + 9.2) + .3, F - .2], [s * (W + 9.2) - .3, F - .2]], -1, 9.2, { flat: true }); }

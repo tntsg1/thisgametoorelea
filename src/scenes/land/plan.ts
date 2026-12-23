@@ -45,7 +45,7 @@ export const POLE = 48, TOWER = 390;
 /** a–b 这一段里要查高度的点，lod 0 只有桥墩和输电塔 */
 export function spots(q: Local, a: number, b: number, lod: number): Spot[] {
   const l = q.l, o: Spot[] = [], add = (kind: Spot['kind'], s: number, u: number, k: number, run?: Run) => { const p = at(q, s); o.push({ kind, s, u, x: p.x - p.tz * u, z: p.z + p.tx * u, y: p.y, tx: p.tx, tz: p.tz, k, h: 0, run }); };
-  if (l.kind === 'power') { for (let k = Math.ceil(a / TOWER); k * TOWER < b + TOWER; k++) if (k * TOWER <= l.len) add('tower', k * TOWER, 0, k); return o; }
+  if (l.kind === 'power') { const n = Math.round(l.len / TOWER), d = l.len / n; for (let k = Math.ceil(a / d - 1e-6); k * d < b + d && k <= n; k++) add('tower', k * d, 0, k); return o; }
   for (const r of things(l).runs) if (r.a < b && r.b > a) for (let i = 0; i <= r.n; i++) { const s = r.a + (r.b - r.a) * i / r.n; if (s >= a - .01 && s < b - .01 || i === r.n && s === b) add('pier', s, 0, i, r); }
   if (lod > 0) { const u = l.kind === 'rail' ? -(l.hw + 5) : l.kind === 'road' ? l.hw + 3.4 : 0; if (u) for (let k = Math.ceil(a / POLE); k * POLE < b + POLE; k++) { const s = k * POLE; if (s > l.len) break; const i = seg(l, s); if (l.t[i] === 2 || l.t[i + 1] === 2) continue; add('pole', s, u, k); } for (const t of things(l).stops) if (t.s >= a && t.s < b) for (const h of huts(l, t)) for (let c = 0; c < 5; c++) add('hut', h.s + (c ? c & 1 ? h.w : -h.w : 0), h.u + (c ? c > 2 ? h.d : -h.d : 0), c); }
   return o;

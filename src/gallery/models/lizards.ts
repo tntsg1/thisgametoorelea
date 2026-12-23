@@ -1,13 +1,14 @@
 // 长嘴的爬行异种：沼泽里的变种鳄鱼、死亡巨蜥、野蜥蜴战骑、龙蜥，还有鳄嘴巨兽。
-import { add, clamp, lerp, mul, norm, type B, type V3 } from './geo.ts';
+import { add, clamp, lerp, mul, noise3, norm, type B, type V3 } from './geo.ts';
 import type { Model } from './skin.ts';
 import { fbm, spike } from './sdf.ts';
 import { WILD } from './beasts.ts';
-import { GUTS } from './anatomy.ts';
+import { GUTS, blob } from './anatomy.ts';
 import { strap, type Saur } from './saur.ts';
 import { sheet } from './drakes.ts';
-import { armour, reptile, type Jaw } from './jaws.ts';
+import { armour, hinge, reptile, type Jaw } from './jaws.ts';
 import { ss } from './quad.ts';
+import { ground } from './shells.ts';
 
 /** 鳄鱼的头，全长 k 倍（1 = 嘴长 1.35 米） */
 export const crocJaw = (k = 1, open = .42): Jaw => ({ c: [.36 * k, .235 * k, .36 * k], up: [[.05, .03, .33, .150], [.34, .015, .285, .125], [.66, -.02, .215, .088], [.98, -.035, .185, .074], [1.20, -.030, .205, .082], [1.35, -.035, .150, .070]].map(v => v.map(q => q * k)) as unknown as Jaw['up'], lo: [[-.05, -.135, .30, .110], [.30, -.150, .265, .085], [.65, -.135, .200, .062], [.98, -.120, .165, .052], [1.18, -.115, .170, .056], [1.31, -.110, .120, .046]].map(v => v.map(q => q * k)) as unknown as Jaw['lo'], open, piv: [-.09 * k, -.16 * k], eye: [.205 * k, .205 * k, .10 * k], er: .050 * k, iris: [.75, .62, .10], teeth: 17, tl: .088 * k, splay: .42, tongue: 'flat', brow: 1.2, more: f => { f.both(() => { f.t([[.13 * k, .160 * k, .22 * k], [.10 * k, .098 * k, .55 * k], [.085 * k, .052 * k, .90 * k]], [.034 * k, .026 * k, .014 * k], .075 * k); for (let i = 0; i < 5; i++) f.e([.235 * k - i * .012 * k, .02 * k - i * .016 * k, (.45 + i * .17) * k], [.035 * k, .040 * k, .055 * k], .03 * k); }); } });
@@ -26,7 +27,7 @@ const croc: Model = {
     armour(b, f, body, 21, t => t < .12 ? [-.11, .11, -.30, .30] : t < .20 ? [-.10, .10] : [-.085, .085, -.255, .255, -.42, .42], (t, x) => { const k = (.80 + .35 * Math.sin(Math.PI * Math.min(1, t * 1.1))) * (1 - Math.abs(x) * .55); return [.092 * k, .105 * k, (.125 + .05 * Math.sin(t * 40)) * k]; }, { tone: (_, x) => { const v = 1 - Math.abs(x) * .3; return [v, v, v * .94]; } });
     armour(b, f, tail, 19, t => t < .52 ? [-.13 * (1 - t), .13 * (1 - t)] : [0], t => { const k = 1 - t * .55; return [.040 * k, .095 * k, .215 * k * (.9 + .35 * Math.sin(Math.PI * t))]; });
   },
-  rows: [['栖息地', '彷徨沼泽', 499], ['背甲', '成排的骨质鳞甲', 668], ['体长', '约 8.4 米，含尾', undefined, true], ['咬合', '上下各 34 颗锥形牙交错', undefined, true]],
+  rows: [['栖息地', '彷徨沼泽，会潜伏', 499], ['更大的一种', '体形堪比恐龙', 668], ['背甲', '成排的骨质鳞甲', 668], ['体长', '约 8.4 米，含尾', undefined, true], ['咬合', '上下各 34 颗锥形牙交错', undefined, true]],
   parts: [{ name: '成排骨鳞', at: [.10, 1.74, .30], ch: 668 }, { name: '鳄吻', at: [.18, 1.08, 3.35], ch: 499 }, { name: '尾脊', at: [-.45, .86, -3.10], guess: true }, { name: '前爪', at: [1.0, .20, 1.35], guess: true }, { name: '肺', at: [-.05, 1.10, .60], inner: true, guess: true }, { name: '胃', at: [-.02, .96, -.35], inner: true, guess: true }, { name: '颌骨', at: [.10, .72, 2.90], inner: true, guess: true }],
 };
 /** 巨蜥的头。k = 1 时嘴长 1 米 */
@@ -42,17 +43,31 @@ export const crawl = (s: number, o: { step?: number; neckUp?: number; tail?: V3[
 const topline = (o: Saur, k = 1.25): V3[] => [...[...o.neck].reverse().map((p, i) => [p[0], p[1] + o.nr[3 - i]! * k, p[2]] as V3), ...[...o.spine].reverse().slice(1).map((p, i) => [p[0], p[1] + o.r[Math.max(0, 3 - i)]! * k, p[2]] as V3), ...o.tail.slice(1).map((p, i) => [p[0], p[1] + o.tr[i + 1]! * k, p[2]] as V3)];
 const LIZ = (color: string, sz: number, o: object = {}): Model['mats'] => ({ ...WILD, ...GUTS, hide: ['skin', { color, rough: .70, chip: 0, dust: .32, dustColor: '#5a5142', alt: '#6b2f29', sheen: '', hide: [sz, .88, .55, 0], ...o }], scale: ['bone', { color: '#7d7260', rough: .56, dust: .3 }], claw: ['bone', { color: '#2b2620', rough: .28, dust: .15 }], horn: ['bone', { color: '#6b5d49', rough: .5, dust: .2 }] });
 
-/** 死亡巨蜥。第 1038、1039 章：大到妮蔻只能当个零食。外形按巨蜥推测 */
+/** 死亡巨蜥。第 1038–1040 章：头上没有成对的大眼睛，嘴两侧密密麻麻长满黄豆似的小眼睛，像破裂的脓泡，瞳孔琥珀色；鳞片漆黑，不反光；身上光秃，没有背刺。体长、牙和舌为推测 */
 const deathlizard: Model = {
-  view: [40, 11, 1], cut: [-1, 0, 0, 0], tol: .012, mats: LIZ('#3b372e', .070),
+  view: [52, 7, 1], cut: [-1, 0, 0, 0], tol: .0046, mats: { ...LIZ('#0c0c0d', .033, { rough: .97, dust: .05, dustColor: '#1a1817', alt: '#2a0c0b' }), claw: ['bone', { color: '#141213', rough: .5, dust: .1 }], acid: ['skin', { color: '#2c0b12', rough: .10, chip: 0, dust: 0, sheen: '' }], pit: ['leather', { color: '#15130f', rough: .95, dust: .05, cap: '#15130f' }], stone: ['paper', { color: '#24211c', rough: .9, dust: .1 }] },
   make(b: B) {
-    const s = 5.2, o = crawl(s, { step: .15, neckUp: .30, turn: .16, m: 1.05, claw: 1.05 }), at: V3 = [.62 * .16 * s, 1.30 * s, 1.44 * s], d: V3 = [.12, -.16, 1], line = topline(o);
-    const { f } = reptile(b, o, at, d, varJaw(4.6, .52, { teeth: 19, tl: .33, brow: 2.2, more: g => { g.both(() => { for (let i = 0; i < 4; i++) g.e([(.86 - i * .10), (.92 - i * .10), (.35 + i * .62)], [.20, .20, .34], .16); }); g.t([[0, -.95, -.2], [0, -1.35, .5], [0, -1.30, 1.3]], [.62, .55, .30], .4, { flat: .7, up: [0, 1, 0] }); } }), { h: .084, hf: .044, line, half: .34 * s, fr: 2.6, amp: 5.6, flesh: 26000, wear: { scars: 9, seed: 4 }, paint: { tint: [1.02, 1, .94], belly: [2.0, 1.85, 1.5], stripe: .42, f: .20 }, more: S => { S.f.both(() => S.f.t([[.26 * s, .72 * s, .45 * s], [.30 * s, .66 * s, 0], [.25 * s, .66 * s, -.5 * s]], [.10 * s, .13 * s, .09 * s], .08 * s)); } });
-    b.m('scale'); armour(b, f, line, 58, t => t < .10 ? [-.07 * s, .07 * s] : t < .60 ? [0, -.115 * s, .115 * s, -.225 * s, .225 * s] : t < .8 ? [0, -.06 * s, .06 * s] : [0], (t, x) => { const k = (x === 0 ? 1.35 : 1 - Math.abs(x) / s * 1.3) * (t > .6 ? 1 - (t - .6) * 1.7 : .75 + .4 * Math.sin(Math.PI * t / .6)); return [.034 * s * k, .046 * s * k, .068 * s * k * (x === 0 ? 1.5 : 1)]; }, { tone: (_, x) => x === 0 ? [.9, .86, .8] : [.72, .70, .64] });
+    const s = 2.4, K = 2.25, o = crawl(s, { step: .15, neckUp: .30, turn: .16, m: 1.08, claw: 1.05, r: 1.03 }), at: V3 = [.62 * .16 * s, 1.30 * s, 1.44 * s], d: V3 = [.12, -.13, 1], line = topline(o);
+    const jaw = varJaw(K, .50, { teeth: 21, tl: .155, blind: true, more: g => { g.t([[0, -.44, -.09], [0, -.63, .23], [0, -.62, .62]], [.29, .26, .14], .19, { flat: .7, up: [0, 1, 0] }); } });
+    const { f, H } = reptile(b, o, at, d, jaw, { h: .039, hf: .0186, line, half: .34 * s, fr: 5.7, amp: 3.2, flesh: 26000, wear: { scars: 12, seed: 4 }, paint: { tint: [1, 1, 1.02], belly: [1.35, 1.25, 1.2], stripe: .10, f: .43 }, more: S => { S.f.both(() => S.f.t([[.26 * s, .72 * s, .45 * s], [.30 * s, .66 * s, 0], [.25 * s, .66 * s, -.5 * s]], [.10 * s, .13 * s, .09 * s], .08 * s)); } });
+    // 眼睛：沿上下颌外侧成簇排开，越靠嘴角越密，大小不一，每只外面一圈红肿的破口
+    const J = hinge(jaw), R = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, sta = (S: Jaw['up'], t: number) => { const q = t * (S.length - 1), i = Math.min(S.length - 2, Math.floor(q)); return [0, 1, 2, 3].map(j => S[i]![j]! + (S[i + 1]![j]! - S[i]![j]!) * (q - i)); }, put: [V3, number][] = [];
+    const seed = (S: Jaw['up'], n: number, up: boolean, k0: number) => { for (const x of [-1, 1]) for (let i = 0; i < n; i++) { const e = i * 2 + (x > 0 ? 1 : 0), t = .01 + .95 * Math.pow(R(e, k0), 1.25), q = sta(S, t), v = up ? -.42 + 1.25 * Math.pow(R(e, k0 + 1), 1.3) : .38 - 1.15 * Math.pow(R(e, k0 + 1), 1.4), r = (.017 + .028 * Math.pow(R(e, k0 + 2), 2)) * (1 - t * .3), L = (X: number): V3 => { const y = q[1]! + q[3]! * v; return H.P(...(up ? [X, y, q[0]!] as V3 : J(X, y, q[0]!))); }, a = L(x * q[2]! * 2.4), c = L(0), l = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), u = mul([c[0] - a[0], c[1] - a[1], c[2] - a[2]], 1 / l) as V3, [p, m] = f.hit(a, u, l); if (Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < q[2]! * .25 || put.some(([w, g]) => Math.hypot(w[0] - p[0], w[1] - p[1], w[2] - p[2]) < (g + r) * 1.12)) continue; put.push([p, r]); bead(b, p, m, r, R(e, k0 + 3)); } };
+    seed(jaw.up, 380, true, 1); seed(jaw.lo, 240, false, 11);
+    // 正在长好的伤口往下滴血，血把地面蚀出坑
+    { const [p, n] = f.hit([2.4, .92 * s, -.10 * s], [-1, 0, 0], 4); b.m('acid'); for (let i = 0; i < 6; i++) { const y0 = -.02 - .03 * i, a = add(add(p, [0, y0, (i - 2.5) * .055]), n, .012), L = .16 + .20 * Math.abs(Math.sin(i * 2.1)); b.tube([a, add(a, [.012, -L * .5, .01]), add(a, [-.02, -L, .0])], t => .011 + .008 * t, { n: 10, seg: 8 }); blob(b, add(a, [-.02, -L - .01, 0]), [.021, .030, .021], { seg: 9 }); }
+      const c: V3 = [p[0] + .06, 0, p[2]]; ground(b, [c[0], 0, c[2]], [.62, .030, .50], { hs: .022, seed: 11, mat: 'pit', stones: 16, size: .035 }); for (let i = 0; i < 6; i++) { const a = i * 2.4, r = .16 * Math.sqrt(i), q = [.17, .10, .085, .07, .09, .05][i]!, e: V3 = [c[0] + Math.cos(a) * r, .030 - r * .035, c[2] + Math.sin(a) * r], N = 40, R = (v: number) => q * (1 + .30 * noise3(Math.cos(v) * 1.7 + i, Math.sin(v) * 1.7, 2) + .10 * noise3(Math.cos(v) * 6, Math.sin(v) * 6, i)), ring = (k: number, y: number): V3[] => Array.from({ length: N }, (_, j) => { const v = j / N * 6.28318; return [e[0] + Math.cos(v) * R(v) * k, e[1] + y, e[2] + Math.sin(v) * R(v) * k]; }); b.m('acid').grid([ring(1.03, -.012), ring(.96, .006), ring(.5, .009), ring(.01, .009)], { closed: true, crease: 70 }); for (let j = 0; j < 9; j++) { const v = j * 2.4 + i, k = q * .75 * Math.sqrt((j + .5) / 9), z1 = .007 + .010 * Math.abs(Math.sin(j * 1.7 + i)); blob(b, [e[0] + Math.cos(v) * k, e[1] + .009, e[2] + Math.sin(v) * k], [z1, z1 * .8, z1], { seg: 9 }); } } }
   },
-  rows: [['体形', '妮蔻在它面前只够当零食', 1038], ['体长', '约 25 米，含尾', undefined, true], ['肩高', '约 5 米', undefined, true], ['舌', '分叉，用来嗅气味', undefined, true]],
-  parts: [{ name: '头', at: [.9, 7.9, 9.4], ch: 1038 }, { name: '背脊鳞', at: [0, 6.7, 1.0], guess: true }, { name: '前爪', at: [3.0, .6, 4.0], guess: true }, { name: '分叉舌', at: [1.4, 5.6, 13.0], guess: true }, { name: '肺', at: [-.2, 4.9, 2.2], inner: true, guess: true }, { name: '胃', at: [-.2, 4.6, -.6], inner: true, guess: true }, { name: '脑', at: [.3, 7.2, 7.3], inner: true, guess: true }],
+  rows: [['眼睛', '黄豆似的小眼睛密布在嘴的两侧，数量不定', 1038], ['瞳孔', '琥珀色', 1038], ['鳞片', '漆黑，几乎不反光', 1038], ['血液', '红到发黑，腐蚀性很强', 1038], ['再生', '巴掌大的伤口几秒长好，半截身子也能再长', 1039], ['语言', '会说一点人类的语言', 1039], ['死后', '尸体和血样虚化消失', 1039], ['来历', '第七研究所的穿孔仪引来的虚空生物', 1040], ['体长', '约 14 米，含尾', undefined, true], ['肩高', '约 2.3 米', undefined, true]],
+  parts: [{ name: '成片的眼睛', at: [0.77, 3.1, 4.57], ch: 1038 }, { name: '黑鳞', at: [0, 2.86, 0.46], ch: 1038 }, { name: '狭长的嘴', at: [0.48, 2.88, 5.61], ch: 1038 }, { name: '正在长好的伤口', at: [.80, 2.15, -.24], ch: 1039 }, { name: '前爪', at: [1.39, 0.28, 1.86], ch: 1038 }, { name: '分叉舌', at: [0.58, 1.47, 5.81], guess: true }, { name: '肺', at: [-0.09, 2.25, 1.01], inner: true, guess: true }, { name: '胃', at: [-0.09, 2.09, -0.27], inner: true, guess: true }, { name: '脑', at: [0.14, 3.33, 3.37], inner: true, guess: true }],
 };
+/** 一只小眼睛：红肿的破口围着半球，中间一道竖瞳 */
+const bead = (b: B, p: V3, m: V3, r: number, k: number) => b.aim(p, m, () => {
+  const ring = (R: number, z: number, n: number): V3[] => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, w = 1 + .10 * Math.sin(a * 3 + k * 20); return [Math.cos(a) * R * w, Math.sin(a) * R * w, z]; });
+  b.m('gum'); const c0 = b.col; b.col = [.42 + k * .22, .30, .28]; b.grid([ring(r * 1.62, -r * .22, 12), ring(r * 1.42, r * .20, 12), ring(r * 1.14, r * .34, 12), ring(r * .90, r * .05, 12)], { closed: true }); b.col = [1, 1, 1];
+  b.m('eye').grid([0, .28, .55, .82, 1].map(t => ring(r * Math.sin(t * 1.5), r * (Math.cos(t * 1.5) * .92 - .12), 12)).map((q, i) => i ? q : q.map(() => [0, 0, r * .80] as V3)), { closed: true, flip: true, c: q => { const e = Math.hypot(q[0], q[1]) / r, g = .75 + .5 * k; return e > .9 ? [.10, .05, .02] : [.95 * g, .47 * g, .06 * g]; } });
+  const n = 8, sl: V3[] = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * r * .13, Math.sin(a) * r * .58, r * (.86 - .10 * Math.abs(Math.sin(a)))]; }); b.grid([sl, sl.map(() => [0, 0, r * .90] as V3)], { closed: true, c: () => [.004, .003, .003] }); b.col = c0;
+});
 /** 野蜥蜴。第 1004、1005、1012 章：盖亚星球上披鳞甲的猛兽，山谷里的罪民把它驯成战骑。鞍、面甲和长矛为推测 */
 const wildlizard: Model = {
   view: [40, 11, 1], cut: [-1, 0, 0, 0], tol: .0028, mats: { ...LIZ('#6a4f34', .024), hide2: ['leather', { color: '#4e3322', rough: .66, dust: .35, wear: .4 }], cloth: ['cloth', { color: '#7c2f22', rough: .9, dust: .4, sheen: '' }], iron: ['steel', { color: '#5f5a53', rough: .5, metal: .85, chip: .6, bare: '#a49a8a', dust: .4, dustColor: '#6a4128' }], wood: ['wood', { color: '#5d452c' }], rope: ['cloth', { color: '#8a7650' }], bone2: ['bone', { color: '#b8a988', rough: .5, dust: .3 }] },

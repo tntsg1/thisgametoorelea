@@ -28,7 +28,7 @@ export function edge(x: number, n: number): number {
 /** 1 = 完全是平原，0 = 完全是真实地形 */
 export const plainW = (x: number, n: number) => smooth(-11, 7, edge(x, n));
 /** 零星丘陵：0–1 */
-export const hill = (x: number, n: number) => { const e = edge(x, n), a = nz(x, n, 23, 21.5) + .35 * nz(x, n, 9, 3.9), town = Math.min(Math.hypot(x + 148, n - 13) / 9, Math.hypot(x - 65, n + 3) / 9, Math.hypot(x - 79.5, n + 27.6) / 9, 1) ** 2; return smooth(.12, .42, a + .14 * (1 - smooth(0, 14, e))) * town * smooth(2, 9, riverKm(x, n)); };
+export const hill = (x: number, n: number) => { const e = edge(x, n), a = nz(x, n, 23, 21.5) + .35 * nz(x, n, 9, 3.9), town = Math.min(Math.hypot(x + 149, Math.max(0, n - 15, -5 - n)) / 11, Math.hypot(x - 59, n + 9) / 10, Math.hypot(x - 79.5, n + 27.6) / 9, 1) ** 2; return smooth(.12, .42, a + .14 * (1 - smooth(0, 14, e))) * town * smooth(2, 9, riverKm(x, n)); };
 
 /** 主河：x、n、水位、半宽。清泉市里面那一段由 scenes/city/plan.ts 的 RIVER 接手，两头的走向一致 */
 export const COURSE: [number, number, number][] = [[-296, 33, 551], [-272, 37, 530], [-242, 33.5, 507], [-218, 27, 490], [-196, 15, 474], [-174, 4, 457], [-152, -5, 440], [-130, -14, 420], [-110, -10, 402], [-90, -18.5, 385], [-72, -13, 369], [-57, -19, 351], [-45, -14, 338], [-36, -17.4, 327]];

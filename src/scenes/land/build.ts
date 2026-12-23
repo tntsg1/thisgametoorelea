@@ -8,7 +8,8 @@ import { C as MC, PAL, mx } from '../city/pal.ts';
 import type { P } from '../city/poly.ts';
 import { car } from '../city/roads.ts';
 import type { StyName } from '../city/styles.ts';
-import { MED, buried, links, nz, type Link, type Local } from './links.ts';
+import { MED, buried, half, links, nz, worn, type Link, type Local } from './links.ts';
+import { yard } from './yard.ts';
 import { TOWER, at, gate, huts, part, spanState, spots, things, type At, type Mouth, type Run, type Spot, type Stop } from './plan.ts';
 
 /** lod：0 远处只有桥和铁塔的轮廓，1 中等，3 近处 */
@@ -52,7 +53,7 @@ function bridge(M: Maker, r: Run) {
       m.mat('plain', 'concrete_worn', l.kind === 'rail' ? CONC : WORN, { seed: sd, wear, green: l.ruin * .4 });
       if (lod === 0) { M.sweep([[u0, .5], [u1, .5], [u1, -.5], [c + g, -D], [c - g, -D], [u0, -.5], [u0, .5]], ss, { ...o, caps: st > 0 }); return; }
       // 箱梁：翼缘、腹板、底板
-      M.sweep([[u1, .02], [u1, -.42], [c + g + .5, -.85], [c + g, -D], [c - g, -D], [c - g - .5, -.85], [u0, -.42], [u0, .02]], ss, o); if (fall || i === 0 || i === r.n - 1 || spanState(l, r, i - 1) || spanState(l, r, i + 1)) M.sweep([[u0, 0], [u1, 0], [u1, -.42], [c + g, -D], [c - g, -D], [u0, -.42]], [ss[0], ss[ss.length - 1]].map((s, k) => s + (k ? -.02 : .02)), { ...o, caps: true });
+      M.sweep([[u1, .02], [u1, -.42], [c + g + .5, -.85], [c + g, -D], [c - g, -D], [c - g - .5, -.85], [u0, -.42], [u0, .02]], ss, o); if (fall || i === 0 || i === r.n - 1 || spanState(l, r, i - 1) || spanState(l, r, i + 1)) /* 封口只做两端各一小段：整跨拉一块直板的话，凹曲线上板的中段会高出弧形路面 */ for (const e of [ss[0] + .02, ss[ss.length - 1] - .06]) M.sweep([[u0, -.01], [u1, -.01], [u1, -.42], [c + g, -D], [c - g, -D], [u0, -.42]], [e, e + .04], { ...o, caps: true });
       // 桥面
       const q = SURF[l.kind]; if (l.kind === 'rail') { m.mat('plain', 'concrete', mx(CONC, MC.alloy, .1), { seed: sd, wear: .4 }); M.sweep([[u0, 0], [u1, 0]], ss, o); track(M, ss, lod); }
       else { m.mat(q.sty, q.mat, q.c, { seed: sd, wear, green: l.ruin * .35 }); M.sweep([[u0, 0], [u1, 0]], ss, { ...o, road: true, uo: l.kind === 'exp' ? Math.sign(c) * MED : 0 }); }
@@ -105,16 +106,21 @@ function ground(M: Maker) {
   const { m, l, j } = M, { a, b, lod } = j, ok = (s: number) => { const i = M.q.i0, t = l.t; let k = segAt(l, s); void i; return !t[k] && !t[k + 1]; }; if (lod < 2) return;
   if (l.kind === 'rail') { runs(a, b, 10, ok, (s0, s1) => track(M, M.cuts(s0, s1, 8), 3, 0)); return; }
   const q = SURF[l.kind], exp = l.kind === 'exp', bands: [number, number, number][] = exp ? [[-l.hw, -MED, 5], [MED, l.hw, 5]] : [[-l.hw, l.hw, 4]], st = l.ruin < .1 ? 8 : 3.6;
-  runs(a, b, st, ok, (s0, s1) => { const n = Math.max(1, Math.round((s1 - s0) / st)); if (l.ruin < .1) { m.mat(q.sty, q.mat, q.c, { seed: l.seed & 255, wear: .25, green: .05 }); for (const [u0, u1] of bands) M.sweep([[u0, .07], [u1, .07]], M.cuts(s0, s1, st), { road: true }); return; } for (let i = 0; i < n; i++) { const x0 = mix(s0, s1, i / n), x1 = mix(s0, s1, (i + 1) / n), sm = (x0 + x1) / 2; for (const [u0, u1, c] of bands) for (let k = 0; k < c; k++) { const p = mix(u0, u1, k / c), r = mix(u0, u1, (k + 1) / c), bu = l.ruin < .1 ? 0 : buried(l, sm, (p + r) / 2); if (bu > .8) continue; m.mat(q.sty, q.mat, q.c, { seed: l.seed & 255, wear: clamp(.24 + l.ruin * .45), green: clamp(bu * 1.6 + l.ruin * .15) }); M.sweep([[p, .07], [r, .07]], [x0, x1], { road: true, uo: exp ? Math.sign(u0 + u1) * MED : 0 }); } } });
+  // 顶点共用的网格：盖住的地方路面沉到土里去，边缘是曲线；草的多少在格子之间渐变。干旱区只有沙土，不长草
+  runs(a, b, st, ok, (s0, s1) => { const n = Math.max(1, Math.round((s1 - s0) / st)), wet = 1 - smooth(36, 37.4, l.lat[segAt(l, s0)]);
+    for (const [u0, u1, c] of bands) { const cols = l.ruin < .1 ? 1 : c, id: number[] = [], bs: number[] = [], z = M.zero(), uo = exp ? Math.sign(u0 + u1) * MED : 0, lap = Math.floor(s0 / LAP) * LAP;
+      for (let i = 0; i <= n; i++) { /* 和城里的路搭接一米多，盖住接缝 */ const s = mix(s0, s1, i / n) - (i === 0 && s0 < .1 && l.ends[0] ? 1.4 : 0) + (i === n && s1 > l.len - .1 && l.ends[2] ? 1.4 : 0), g = half(l, s) / l.hw, w = worn(l, s), near = l.ends[0] ? 1 - smooth(0, 500, s) : l.ends[2] ? 1 - smooth(0, 500, l.len - s) : 0;
+        for (let k = 0; k <= cols; k++) { const e = mix(u0, u1, k / cols), u = Math.abs(e) > MED + .01 ? e * g : e, bu = l.ruin < .1 ? 0 : buried(l, s, u), q0 = M.p(s, u, .07 - .5 * smooth(.42, 1, bu)); z.mat(q.sty, q.mat, mx(q.c, MC.asphalt, near * .2, 1 - near * .04), { seed: l.seed & 255, wear: clamp(.24 + w * .45), green: l.ruin < .1 ? .05 : wet * clamp(bu * 1.5 + w * .15) }); bs.push(bu); id.push(z.v(q0[0], q0[1], q0[2], 0, 1, 0, e - uo, s - lap)); } }
+      for (let i = 0; i < n; i++) for (let k = 0; k < cols; k++) { const A = i * (cols + 1) + k, B = A + 1, C = A + cols + 1, D = C + 1; if (Math.min(bs[A], bs[B], bs[C], bs[D]) > .8) continue; z.tri(id[A], id[B], id[C]); z.tri(id[B], id[D], id[C]); } } });
   const live = l.ruin < .25; // 护栏：填方高的一侧、隔离带
-  runs(a, b, 24, ok, (s0, s1) => { for (let s = s0; s < s1 - 1; s += 24) { const e = Math.min(s1, s + 24), k = segAt(l, (s + e) / 2), fill = -l.dg[k]; for (const u of exp ? [-l.hw - .6, l.hw + .6] : [-l.hw - .4, l.hw + .4]) { if (fill < 2.2 || hash3(s | 0, u | 0, l.seed) < l.ruin * .75) continue; m.mat('metal', 'rust', live ? STEEL : K.rust, { wear: .5 + l.ruin * .5, seed: 3 }); const f = u > 0 ? -1 : 1, ss = M.cuts(s, e, 8); M.sweep(f > 0 ? [[u - .03, .42], [u - .03, .74], [u + .05, .74], [u + .05, .42]] : [[u - .05, .42], [u - .05, .74], [u + .03, .74], [u + .03, .42]], ss); for (let t = s; t < e; t += 4) m.bar(M.p(t, u - f * .12, -.3), M.p(t, u - f * .12, .76), .11); }
+  runs(a, b, 24, ok, (s0, s1) => { for (let s = s0; s < s1 - 1; s += 24) { const e = Math.min(s1, s + 24), k = segAt(l, (s + e) / 2), fill = -l.dg[k], H = half(l, (s + e) / 2) + (exp ? .6 : .4); for (const u of [-H, H]) { if (fill < 2.2 || hash3(s | 0, u | 0, l.seed) < l.ruin * .75) continue; m.mat('metal', 'rust', live ? STEEL : K.rust, { wear: .5 + l.ruin * .5, seed: 3 }); const f = u > 0 ? -1 : 1, ss = M.cuts(s, e, 8); M.sweep(f > 0 ? [[u - .03, .42], [u - .03, .74], [u + .05, .74], [u + .05, .42]] : [[u - .05, .42], [u - .05, .74], [u + .03, .74], [u + .03, .42]], ss); for (let t = s; t < e; t += 4) m.bar(M.p(t, u - f * .12, -.3), M.p(t, u - f * .12, .76), .11); }
     if (exp && hash3(s | 0, 1, l.seed) > l.ruin * .4) { m.mat('plain', 'concrete_worn', CONC, { wear: .8, seed: 7, green: .2 }); M.sweep([[-.32, .02], [-.13, .4], [-.09, .9], [.09, .9], [.13, .4], [.32, .02]], M.cuts(s + .3, e - .3, 12), { caps: true }); } } });
   // 弃车：战前旧路上隔一段就有（推测）
   if (l.ruin > .25) for (let s = a + M.r() * 40; s < b; s += 26 + M.r() * 120) { if (!ok(s)) continue; const u = (M.r() - .5) * 1.7 * l.hw; if (exp && Math.abs(u) < 2) continue; const e = at(M.q, s, M.e), x = e.x - e.tz * u, z = e.z + e.tx * u, y = e.y; car(m, x, y - .04 - buried(l, s, u) * .25, z, Math.atan2(e.tz, e.tx) + (u > 0 ? 0 : Math.PI) + (M.r() - .5) * (M.r() < .3 ? 2 : .3), M.r, 3, .25 + l.ruin * .6); }
 }
 const segAt = (l: Link, s: number) => { let a = 0, b = l.n - 2; while (a < b) { const m = a + b + 1 >> 1; if (l.s[m] <= s) a = m; else b = m - 1; } return a; };
 /** 把 a–b 里满足 ok 的里程连成一段段。边界精确到线路上的点 */
-function runs(a: number, b: number, _st: number, ok: (s: number) => boolean, f: (s0: number, s1: number) => void) { let s0 = -1; const st = 3; for (let s = a; ; s += st) { const e = Math.min(s, b), y = e < b ? ok(e + .01) : false; if (y && s0 < 0) s0 = e; if (!y && s0 >= 0) { if (e - s0 > .5) f(s0, e); s0 = -1; } if (s >= b) break; } }
+function runs(a: number, b: number, _st: number, ok: (s: number) => boolean, f: (s0: number, s1: number) => void) { let s0 = -1; const st = 3, /* 每三米探一次，起止点再折半找准，不然桥头、洞口会空出一条缝 */ edge = (p: number, q: number, v: boolean) => { for (let k = 0; k < 9; k++) { const m = (p + q) / 2; if (ok(m + .01) === v) p = m; else q = m; } return q; }; for (let s = a; ; s += st) { const e = Math.min(s, b), y = e < b ? ok(e + .01) : false; if (y && s0 < 0) s0 = e > a ? edge(Math.max(a, e - st), e, false) : e; if (!y && s0 >= 0) { const t = e < b || !ok(e - .01) ? edge(Math.max(s0, e - st), e, true) : e; if (t - s0 > .5) f(s0, t); s0 = -1; } if (s >= b) break; } }
 
 // ───────── 电线杆、里程碑、标志牌 ─────────
 function pole(M: Maker, h: Spot, nx?: Spot) {
@@ -170,7 +176,7 @@ function stop(M: Maker, q: Stop) {
 /** 一小段的全部东西。g 是 spots() 那些点的地面高度 */
 export function build(j: LandJob): { m: Mesh; x: number; y: number; z: number } {
   const l = links()[j.k], q = part(l, j.c), c = at(q, (j.a + j.b) / 2), m = new Mesh(c.x, c.z, c.y), hs = spots(q, j.a, j.b, j.lod), M = new Maker(m, q, j, hs), T = things(l), x = c.x, y = c.y, z = c.z; hs.forEach((h, i) => { h.h = j.g[i] ?? h.y; });
-  const own = (h: Spot) => h.kind !== 'hut' && (h.s < j.b - .01 || h.kind === 'pier'); hs.forEach((h, i) => { if (!own(h)) return; const nx = hs[i + 1]?.kind === h.kind ? hs[i + 1] : undefined; if (h.kind === 'pier') pier(M, h); else if (h.kind === 'pole') pole(M, h, nx); else tower(M, h, nx); }); if (l.kind === 'power') return { m, x, y, z };
+  const end = j.b > l.len - 1, own = (h: Spot) => h.kind !== 'hut' && (h.s < j.b - .01 || h.kind === 'pier' || end && h.kind === 'tower'); hs.forEach((h, i) => { if (!own(h)) return; const nx = hs[i + 1]?.kind === h.kind ? hs[i + 1] : undefined; if (h.kind === 'pier') pier(M, h); else if (h.kind === 'pole') pole(M, h, nx); else tower(M, h, nx); }); if (l.kind === 'power') { const h = hs[hs.length - 1]; if (end && h) yard(m, q, j.lod, ARM.flatMap(([y, w]) => [-1, 1].map(e => [h.x - h.tz * e * w, h.h + y - 2.75, h.z + h.tx * e * w]))); return { m, x, y, z }; }
   for (const r of T.runs) if (r.a < j.b && r.b > j.a) bridge(M, r); for (const o of T.mouths) if (o.s >= j.a && o.s < j.b) mouth(M, o); if (j.lod === 0) return { m, x, y, z };
   for (const o of T.stops) if (o.s >= j.a && o.s < j.b) stop(M, o); ground(M); if (j.lod > 1) signs(M); void smooth; void TOWER; return { m, x, y, z };
 }

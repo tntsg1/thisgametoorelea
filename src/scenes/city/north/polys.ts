@@ -1,5 +1,6 @@
 // 北郊手工场地的范围、林草和挖土。只有数据，不引用 plan.ts（plan.ts 和 terrain.ts 都要用它）。
 import { noise2, smooth } from '../../../shared/noise.ts';
+import { PA, PODAO } from '../home/cut_n.ts';
 import { bbox, inside, sdPoly, type Box, type P } from '../poly.ts';
 
 export interface NorthSite { id: string; p: P[]; b: Box; /** 林草多少 0–1，引擎按它长树 */ veg(x: number, z: number): number; /** 相对原地面的挖填，米 */ dig?(x: number, z: number): number }
@@ -53,8 +54,24 @@ const posts = [post('shao_bei', NORTH_O, -1.758, 82, 15), post('shao_xi', WEST_O
 /** 花园街站：站口、街区和南面的防线 */
 export const HUAYUAN_O: P = [2147, 3190];
 const huayuan = site('huayuan', rect(HUAYUAN_O, 1.7, -152, 332, -132, 148), (x, z) => .12 + .2 * smooth(.1, .6, noise2(x / 40, z / 40, 88)));
+/** 新世界百货和 7 号线地铁站：占满路口的一个街坊 */
+export const MALL_O: P = [2955, 2001], MALL_A = .038;
+const mall = site('xinshijie', [[3028.6, 1966.3], [3024.8, 2044.5], [2882, 2039.1], [2883.8, 1958.1]], () => .04);
 
-export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan];
+/** 曙光城南的隧道坡道：工地和铁路两边不长树，外圈还是林子 */
+const podao = site('podao', rect(PODAO, PA, -150, 270, -34, 46), (x, z) => { const s = PODAO[1] - z, t = x - PODAO[0]; return .8 * smooth(0, 12, Math.max(-128 - s, t - 34 - 5 * noise2(z / 23, 3, 90), Math.min(s - 120, Math.abs(t + 8) - 13), -t - 27)); });
+
+/** 65 号街钟楼：长菱高架和 65 号街路口的东北角，正门朝南对着街 */
+export const BELL_O: P = [1674, 5888];
+const bell = site('zhonglou', rect(BELL_O, 0, -58, 58, -46, 44), () => .04);
+/** 新联合加油站：旧县道北侧 */
+export const GAS_O: P = [4880, -16100], GAS_A = -.32;
+const gas = site('jiayouzhan', rect(GAS_O, GAS_A, -52, 52, -36, 50), (x, z) => { const s = Math.cos(GAS_A) * (x - GAS_O[0]) + Math.sin(GAS_A) * (z - GAS_O[1]), t = -Math.sin(GAS_A) * (x - GAS_O[0]) + Math.cos(GAS_A) * (z - GAS_O[1]); return .6 * smooth(-4, 10, Math.max(Math.abs(s) - 40, -26 - t, t - 24)); });
+/** 新屋社区大学：长久农庄正北约两公里半的旧城区 */
+export const XINWU_O: P = [0, -12700];
+const college = site('xinwu', rect(XINWU_O, .06, -126, 126, -78, 132), (x, z) => .2 + .5 * smooth(70, 120, Math.max(Math.abs(x - XINWU_O[0]), Math.abs(z - XINWU_O[1]))));
+
+export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);

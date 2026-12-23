@@ -4,7 +4,7 @@ import { atlas } from '../atlas/index.ts';
 import { Panel } from './panel.ts';
 import { open, SPECS, type Mode, type Shelter } from './view.ts';
 
-let all: Shelter[] = [], s: Shelter | undefined, panel: Panel, world: World, hold = 0, muted = false, dismissed = false, came = false, spin = 0; const ms: number[] = [];
+let all: Shelter[] = [], s: Shelter | undefined, panel: Panel, world: World, hold = 0, muted = false, dismissed = false, came = false, spin = 0, away = 0; const ms: number[] = [];
 /** 视线中心落在地面上的位置（相对入口）和距离 */
 function aim(s: Shelter): { off: number; dist: number } { const e = s.eye, f = world.camera.forward, b = s.site.basis(s.cx, s.cz), d = [0, 1, 2].map(i => f[0] * b[i * 3] + f[1] * b[i * 3 + 1] + f[2] * b[i * 3 + 2]); if (e.y <= 0 || d[1] > -.05) return { off: 1e9, dist: 1e9 }; const t = -e.y / d[1]; return { off: Math.hypot(e.x + d[0] * t - s.spec.entry[0], e.z + d[2] * t - s.spec.entry[1]), dist: t }; }
 /** 换到另一个避难所：先把上一个关掉，坑和测光都是全局的 */
@@ -26,8 +26,8 @@ const mod: WorldModule & { readonly shelter?: Shelter; readonly shelters: Shelte
     if (s?.site) {
       const near = s.look(), a = near < 2500 ? aim(s) : { off: 1e9, dist: 1e9 };
       if (s.mode === 'off') { if (a.off > 400 || a.dist > 1200 * s.big) dismissed = false; hold = !dismissed && a.off < 60 && a.dist < 350 ? hold + dt : 0; if (hold > .4) { hold = 0; came = true; s.set('all'); } if (near > 9000) s.unload(); }
-      else { if (near < 900 * s.big) came = true; if (came && near > 1500 * s.big) s.set('off'); }
-      s.update(dt); const on = s.mode !== 'off' || !!s.inside; panel.update(on || near < 900 * s.big); if (on !== muted) { muted = on; atlas.labels.mute = on ? 1 : 0; }
+      else { if (near < 900 * s.big) came = true; away = came && !s.inside && a.off > 420 * s.big && a.dist < 1e8 ? away + dt : 0; if (came && near > 1500 * s.big || away > .5) { away = 0; s.set('off'); } }
+      s.update(dt); const on = s.mode !== 'off' || !!s.inside; panel.update(on || near < 900 * s.big && a.off < 300 * s.big); if (on !== muted) { muted = on; atlas.labels.mute = on ? 1 : 0; }
     }
     ms.push(performance.now() - t0); if (ms.length > 600) ms.shift(); void w;
   },

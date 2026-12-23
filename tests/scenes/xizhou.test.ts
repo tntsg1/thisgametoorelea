@@ -49,3 +49,13 @@ test('西洲：小河一路贴着谷底往低处流，不悬空；河港的码�
   let last = 1e9; for (const [x, z] of CREEK) { const g = groundInfo(x, z, 335), b = base(x, z); assert.ok(g.water > g.h && g.water <= last + 1e-6 && (g.water < b + .2 || g.water < 510), `${x | 0},${z | 0} 水 ${g.water} 岸 ${b}`); last = g.water; }
   for (const ch of [618, 985]) { for (const s of [-50, 0, 50]) { const q = groundInfo(PORT[0] + s, PORT[1] - 12, ch), y = groundInfo(PORT[0] + s, PORT[1] + 60, ch); assert.ok(q.water - q.h > 1.5, `码头前沿水深 ${q.water - q.h}`); assert.ok(y.h > y.water + 1, '堆场是干的'); } }
 });
+test('西洲：黎明城和工业区的楼不压在路上，公路和铁路把地块切开（630、985）', () => {
+  for (const id of ['xz:dawn', 'xz:industry']) for (const ch of [630, 985]) { const e = places.find(p => p.id === id)!.era(ch), G = 60, at = new Map<string, number[][]>();
+    for (const s of e.streets) { if (s.cls === RoadCls.Rail) continue; for (let i = 0; i + 1 < s.p.length; i++) { const [a, b] = [s.p[i], s.p[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n, q = `${Math.floor(x / G)},${Math.floor(z / G)}`; let l = at.get(q); if (!l) at.set(q, l = []); l.push([x, z, s.hw]); } } }
+    const bad: string[] = []; for (const b of e.blds) for (let I = -1; I < 2; I++) for (let J = -1; J < 2; J++) for (const [x, z, hw] of at.get(`${Math.floor(b.x / G) + I},${Math.floor(b.z / G) + J}`) ?? []) { const u = (x - b.x) * b.ux + (z - b.z) * b.uz, v = (z - b.z) * b.ux - (x - b.x) * b.uz; if (Math.hypot(Math.max(0, Math.abs(u) - b.a), Math.max(0, Math.abs(v) - b.b)) < hw - 1) bad.push(`${b.x | 0},${b.z | 0}`); }
+    assert.equal(new Set(bad).size, 0, `${id} ${ch} 压路 ${[...new Set(bad)].slice(0, 5).join(' ')}`); }
+});
+test('西洲：黎明城的街接得上路口，不漏土缝（630）', () => {
+  const R = places.find(p => p.id === 'xz:dawn')!.era(630).streets.filter(s => s.cls !== RoadCls.Rail), d = (p: number[][], x: number, z: number) => { let m = 1e9; for (let i = 0; i + 1 < p.length; i++) { const [a, b] = [p[i], p[i + 1]], s = b[0] - a[0], t = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t || 1))); m = Math.min(m, Math.hypot(x - a[0] - s * k, z - a[1] - t * k)); } return m; };
+  let bad = 0; for (const s of R) for (const q of [s.p[0], s.p[s.p.length - 1]]) { const g = Math.min(...R.filter(o => o !== s).map(o => d(o.p, q[0], q[1]) - o.hw)); if (g > .2 && g < 10) bad++; } assert.ok(bad < R.length * .03, `${bad} 处没接上，共 ${R.length} 条街`);
+});

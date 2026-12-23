@@ -19,11 +19,7 @@ class Plumes {
 const RUST: V3 = [.86, .70, .54], BUFF: V3 = [1.55, 1.36, 1.10], DARK: V3 = [.20, .155, .125], PALE: V3 = [2.25, 2.10, 1.85];
 const mixc = (a: V3, c: V3, t: number): V3 => lerp(a, c, clamp(t));
 
-/** 变异雕鸮。第 982 章：棕羽褐斑，替人送信。个头、落桩的姿势、脚上的信筒为推测 */
-const owl: Model = {
-  view: [24, 6, 1], cut: [-1, 0, 0, 0], tol: .0012, fuzz: .9,
-  mats: { ...WILD, ...GUTS, skin: ['skin', { color: '#8a6a4e', rough: .6, chip: 0, dust: 0, sheen: '' }], fea: ['cloth', { color: '#7e664e', double: true, dust: 0, cap: '#3a2c20' }], quill: ['bone', { color: '#6e5a40', rough: .35 }], beak: ['bone', { color: '#1c1a1a', rough: .22 }], toe: ['skin', { color: '#7a6a52', rough: .55, chip: 0, dust: .1, sheen: '', hide: [.010, .5, .4, 0] }], post: ['wood', { color: '#54483a', dust: .35, cap: '#7a6248' }], iron: ['steel', { color: '#5a5552', rough: .55, chip: .8, dust: .4, dustColor: '#7a4526' }], tube: ['copper', { color: '#9a7a48', rough: .3, chip: .3 }], strap: ['leather', { color: '#3a271a' }], paper: ['paper', { color: '#c8b88e' }], wax: ['skin', { color: '#7a1a16', rough: .25, chip: 0, dust: 0, sheen: '' }], lamp: ['lamp', { color: '#6ac8ff', glow: .8 }] },
-  make(b) {
+const owlFull = (b: B) => {
     const R = rng(7), f = new Field(), HC: V3 = [0, 1.545, .085], hd = norm([-.10, -.04, 1]);
     f.t([[0, .985, -.075], [0, 1.09, -.03], [0, 1.24, .015], [0, 1.37, .030], [0, 1.46, .055]], [.085, .135, .158, .132, .095], .05).e([0, 1.22, .065], [.120, .145, .115], .06).e(HC, [.128, .112, .108], .04, hd).e(add(HC, hd, .045), [.105, .098, .070], .03, hd).t([[0, 1.00, -.08], [0, .90, -.13]], [.075, .040], .04);
     const T = { hip: [.075, 1.03, .015] as V3, knee: [.105, .905, .110] as V3, ank: [.090, .800, .035] as V3 }; ([1, -1] as const).forEach(k => f.t([T.hip, T.knee].map(p => [p[0] * k, p[1], p[2]] as V3), [.080, .058], .04).t([T.knee, T.ank, [T.ank[0], .755, T.ank[2] + .010]].map(p => [p[0] * k, p[1], p[2]] as V3), [.050, .030, .026], .02));
@@ -72,8 +68,14 @@ const owl: Model = {
       for (const k of [1, -1]) { const m = (p: V3): V3 => [p[0] * k, p[1], p[2]]; b.tube([m(T.hip), lerp(m(T.hip), m(T.knee), .5), m(T.knee)], t => .0088 * (1.2 - .5 * Math.sin(Math.PI * t)), { n: 12, seg: 9 }).tube([m(T.knee), lerp(m(T.knee), m(T.ank), .5), m(T.ank)], t => .0078 * (1.2 - .5 * Math.sin(Math.PI * t)), { n: 12, seg: 9 }).tube([m(T.ank), m([T.ank[0], .752, T.ank[2] + .008])], .0068, { n: 6, seg: 8 }); b.ball(m(T.knee), .0125, 12); }
       const sk = new Field(); sk.e(add(HB, hd, .005), [.062, .054, .062], .01, hd).t([add(HB, hd, .05), H(0, .0, .115)], [.030, .012], .02); for (const k of [1, -1]) sk.e(H(E[0] * .92 * k, E[1], .072), [.034, .034, .034], .008, undefined, undefined, true); sk.e(add(HB, hd, .002), [.052, .044, .048], .004, hd, [0, 1, 0], true); b.m('wbone').raw(sk.mesh(.0055, { ao: .02 })); brain(b, add(HB, hd, .000), .042, hd); blob(b.m('stom'), [-.012, 1.085, .045], [.040, .046, .040], { seg: 22 });
       flesh(b, f, { h: .0095, n: 20000, skin: .004, fat: .003, grain: 9, cav: g => { cv(g); g.e(add(HB, hd, .005), [.058, .050, .058], .003, hd, [0, 1, 0], true); } }); }
-  },
-  rows: [['羽色', '棕羽，褐色斑', 982], ['用处', '送信', 982], ['体高', '约 0.95 米', undefined, true], ['翼展', '约 2.2 米', undefined, true]],
-  parts: [{ name: '面盘', at: [.02, 1.56, .24], guess: true }, { name: '带横斑的初级飞羽', at: [.95, 1.80, -.12], ch: 982 }, { name: '脚上的信筒', at: [-.09, .80, .12], ch: 982 }, { name: '龙骨突和胸肌', at: [-.01, 1.24, .13], inner: true, guess: true }, { name: '砂囊', at: [-.02, 1.09, .05], inner: true, guess: true }, { name: '翼骨', at: [.35, 1.40, -.09], inner: true, guess: true }],
+  };
+/** 变异雕鸮。第 982 章：棕羽褐斑，替人送信。个头、落桩的姿势、脚上的信筒为推测 */
+const owl: Model = {
+  view: [24, 6, 1], cut: [-1, 0, 0, 0], tol: .0012, fuzz: .9,
+  mats: { ...WILD, ...GUTS, skin: ['skin', { color: '#8a6a4e', rough: .6, chip: 0, dust: 0, sheen: '' }], fea: ['cloth', { color: '#7e664e', double: true, dust: 0, cap: '#3a2c20' }], quill: ['bone', { color: '#6e5a40', rough: .35 }], beak: ['bone', { color: '#1c1a1a', rough: .22 }], toe: ['skin', { color: '#7a6a52', rough: .55, chip: 0, dust: .1, sheen: '', hide: [.010, .5, .4, 0] }], post: ['wood', { color: '#54483a', dust: .35, cap: '#7a6248' }], iron: ['steel', { color: '#5a5552', rough: .55, chip: .8, dust: .4, dustColor: '#7a4526' }], tube: ['copper', { color: '#9a7a48', rough: .3, chip: .3 }], strap: ['leather', { color: '#3a271a' }], paper: ['paper', { color: '#c8b88e' }], wax: ['skin', { color: '#7a1a16', rough: .25, chip: 0, dust: 0, sheen: '' }], lamp: ['lamp', { color: '#6ac8ff', glow: .8 }] },
+  // 尺寸按 1.95 米总高写，整体缩到真雕鸮的上限：体高约 0.72 米
+  make(b) { b.at([0, 0, 0], 0, () => owlFull(b), .76); },
+  rows: [['羽色', '棕羽，褐色斑', 982], ['用处', '送信，能停在人的肩膀上', 982], ['体高', '约 0.72 米', undefined, true], ['翼展', '约 1.7 米', undefined, true]],
+  parts: [{ name: '面盘', at: [0.015, 1.186, 0.182], guess: true }, { name: '带横斑的初级飞羽', at: [0.722, 1.368, -0.091], ch: 982 }, { name: '脚上的信筒', at: [-0.068, 0.608, 0.091], ch: 982 }, { name: '龙骨突和胸肌', at: [-0.008, 0.942, 0.099], inner: true, guess: true }, { name: '砂囊', at: [-0.015, 0.828, 0.038], inner: true, guess: true }, { name: '翼骨', at: [0.266, 1.064, -0.068], inner: true, guess: true }],
 };
 export const birds: Record<string, Model> = { f_owl: owl };

@@ -6,6 +6,8 @@
 import { clamp, noise2, rng, smooth } from '../../../shared/noise.ts';
 import { M, PAL, clip, jit, pick, type Bld, type RGB, type Street } from '../city.ts';
 import { CONC, GRASS, PAINT, TILE, bunker, bx, ell, fill, street, wallLine, type Era } from '../kit.ts';
+import { alliance } from './alliance.ts';
+import { civic, civicAll, inn } from './dawn_civic.ts';
 import { bench, bikes, cart, cistern, goods, life, stall } from '../life.ts';
 import { bollard, fountain, gate, joints, pave, planter, portico, spill, stone, white, yardFloor } from './kit.ts';
 import { bushes, barrow, board, booth, container, crate, flag, glow, jig, lampPost, pile, Pen, rebar, Site, T, tent, trees, truck, walk } from '../north/kit.ts';
@@ -56,7 +58,7 @@ export function dawn(ch: number, e: Era) {
     const base = blend(MC.canvas, MC.graphite, .3, .92), edge = rim(20, 14, 1); areas.push({ p: rim(52, 34, 5), c: blend(base, MC.olive, .45, .95), a: .4 }, { p: edge, c: base, a: .75 }); const r = rng(286); for (let i = 0; i < edge.length; i++) for (let k = 0; k < 2; k++) { const [x, z] = edge[i], l = Math.hypot(x - C[0], z - C[1]), d = 10 + r() * r() * 170, R = 4 + r() * 13, f = r() * 40; areas.push({ p: Array.from({ length: 9 }, (_, j) => { const w = j / 9 * 6.28318, q = R * (.75 + .5 * noise2(Math.cos(w) * 1.5 + f, Math.sin(w) * 1.5, 63)); return [x + (x - C[0]) / l * d + Math.cos(w) * q * 1.4, z + (z - C[1]) / l * d + Math.sin(w) * q] as P; }), c: [base, blend(MC.soil, MC.olive, .4, .8), blend(MC.olive, MC.straw, .5, .8)][(i + k) % 3], a: .5 }); } }
   areas.push({ p: CORE, c: blend(CONC, MC.asphalt, .2) });
   const live = roads.filter(l => ch >= (l.from ?? 0) && (city || l.hw > 8)); for (const l of live) streets.push(street(city ? l.p : l.p.filter(q => near(q[0], q[1])), city ? l.hw : 5, RoadCls.New, { lamps: true }));
-  const pt: [P, number][] = [[TOWER, 48], [SQ, 72], [TRADE, 78], [[2600, -9560], 70], [ARCH, 95]], busyLot = (x: number, z: number, g: number) => pt.some(([q, r]) => Math.hypot(x - q[0], z - q[1]) < r + g), off = (x: number, z: number) => !near(x, z) || sdPoly(CORE, x, z) < 10 || busyLot(x, z, 0) || live.some(l => near2(l.p, x, z, l.hw + 7));
+  const pt: [P, number][] = [[TOWER, 66], [SQ, 84], [TRADE, 78], [ARCH, 95]], lots = civic(ch), busyLot = (x: number, z: number, g: number) => lots.some(q => inR(x, z, q, g)) || pt.some(([q, r]) => Math.hypot(x - q[0], z - q[1]) < r + g), off = (x: number, z: number) => !near(x, z) || sdPoly(CORE, x, z) < 10 || busyLot(x, z, 0) || live.some(l => near2(l.p, x, z, l.hw + 7));
   /** 小街不穿过老城和单独布置的地块 */
   const carve = (s0: number, mask: (x: number, z: number) => boolean) => { e.streets = [...e.streets.slice(0, s0), ...e.streets.slice(s0).flatMap(t => clip(t.p, mask, 4).filter(p => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) > 12).map(p => ({ ...t, p })))]; };
   if (city) {
@@ -68,8 +70,8 @@ export function dawn(ch: number, e: Era) {
       e.streets = [...e.streets.slice(0, s0), ...e.streets.slice(s0).flatMap(t => { const m = t.p[t.p.length >> 1], a = t.p[0], b = t.p[t.p.length - 1]; return near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || near(m[0], m[1]) ? [t] : []; })]; carve(s0, (x, z) => sdPoly(CORE, x, z) < 6 || busyLot(x, z, -14)); if (north) open(S, e, q.p, e.blds.slice(n0), e.streets.slice(s0), off); e.pack(); });
     core(ch, e, S, carve); square(ch, S, e); triumph(ch, S, e); trade(ch, S, e);
   } else farm(ch, e, S);
-  if (ch >= 401) for (let i = 0; i < 12; i++) blds.push(bx(2320 + (i % 6) * 92, -9620 + Math.floor(i / 6) * 96, 15, 11, 10.2 + (i % 3) * 3.4, 'hotel', 'plaster', PAINT[i % 8], { m: i % 4 ? M.Box : M.Ell })); if (ch >= 525) blds.push(bx(2600, -9545, 26, 15, 68, 'hotel', 'plaster', blend(MC.ceramic, MC.canvas, .3), { m: M.Tower, lit: .95, tag: 'hotel' }));
-  if (ch >= 618) blds.push(bx(TOWER[0], TOWER[1], 28, 20, 96, 'curtain', 'concrete', blend(MC.canvas, MC.vaultBlue, .35, 1.25), { m: M.Tower, lit: .95, tag: 'alliance' }));
+  if (city) civicAll(ch, S, e);
+  alliance(ch, e, S, TOWER, SQ);
   if (ch >= 913) { const r = rng(913); for (let i = 0; i < 46; i++) { const x = 2300 + r() * 1700, z = -8700 - r() * 3000; if (inside(SHUGUANG, x, z)) blds.push(bx(x, z, 16 + r() * 8, 13 + r() * 6, 60 + r() * 130, i % 2 ? 'curtain' : 'hotel', 'concrete', jit(r, pick(r, r() < .5 ? PAL.glass : PAINT)), { m: M.Tower }, .1)); } }
   if (city) e.yard = [blend(MC.soil, MC.concrete, .35, .9), blend(MC.concrete, MC.sand, .4, .82), blend(MC.soil, MC.olive, .3, .9), blend(MC.rust, MC.concrete, .65, .75), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.sand, MC.soil, .5, .85)];
   const own = city ? LOTS : [[-240, -10110, 260, -9540]]; life(e, { seed: 1640 + ch, cars: ch >= 401 ? .7 : .35, trees: 1.2, yards: 1, walls: .55, infill: .75, keep: (x, z) => own.some(q => inR(x, z, q)) || city && busyLot(x, z, 0) || gates.some(([q]) => Math.hypot(x - q[0], z - q[1]) < G + 12), busy: (x, z) => { if (!near(x, z)) return 0; const c = Math.hypot(x - 40, z + 9800), n = Math.hypot((x - 60) * 1.6, z + 10400), t = Math.hypot(x - 2560, z + 9560); return clamp(.26 + .8 * (1 - smooth(120, 900, Math.min(c, n))) + .4 * (1 - smooth(100, 500, t))); } });
@@ -139,7 +141,7 @@ function triumph(ch: number, S: Site, e: Era) {
 /** 贸易站：大库房、磅秤、车队、牲口栏；旁边是公路旅馆和五层小公寓 */
 function trade(ch: number, S: Site, e: Era) {
   const [x, z] = TRADE; e.areas.push({ p: ell(x + 10, z + 4, 84, 58, 20, .06, 3), c: blend(CONC, MC.asphalt, .3) }); e.blds.push(bx(x, z - 26, 44, 14, 9.5, 'shed', 'corrugated', blend(MC.sand, MC.concrete, .2, .9), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.rust, MC.alloy, .25, .9), seed: 7 }, Math.PI), bx(x - 58, z + 4, 8, 20, 9.6, 'shop', 'brick', blend(MC.rust, MC.ceramic, .1, 1.18), { m: M.Slab }));
-  e.blds.push(bx(x + 76, z + 6, 9, 22, ch >= 401 ? 12.8 : 6.4, 'hotel', 'brick', blend(MC.rust, MC.canvas, .35, 1.1), { roof: 'concrete' })); if (ch >= 401) e.blds.push(bx(x + 76, z + 44, 9, 11, 16, 'flat', 'plaster', PAINT[1]));
+  inn(S, e, x + 76, z + 2, ch); if (ch >= 401) e.blds.push(bx(x + 76, z + 44, 9, 11, 16, 'flat', 'plaster', PAINT[1]));
   S.put(x, z + 10, 0, 62, 1, p => { const near = p.lod > 2, r = rng(303), C = [T.olive, T.khaki, T.blue, T.red, T.rust]; for (let i = 0; i < 9; i++) truck(p.at(-36 + i * 8.6, i % 3 === 1 ? -7 : -8.2, 1.571 + (i % 4 === 2 ? Math.PI : 0)), { c: jig(C[i % 5], .82), kind: i % 5 === 4 ? 'pickup' : 'cargo', load: (['canvas', 'crates', 'logs'] as const)[i % 3], seed: i + 60 }); for (let i = 0; i < 6; i++) container(p.at(-38 + (i % 3) * 7.2, 20 + (i > 2 ? 3 : 0)), { c: jig(C[(i * 2 + 1) % 5], .85), seed: i });
     for (let i = 0; i < 7; i++) stall(p.at(-4 + i * 6, 25, Math.PI), { seed: i + 11, lit: i % 2 ? .7 : 0, w: 1.7 }); for (const [s, t] of [[-46, 14], [0, 14], [46, 14]]) lampPost(p.at(s, t), 7.5, true); if (!near) return; const m = p.f(); for (let i = 0; i < 24; i++) { const s = 4 + (i % 8) * 1.3, t = 8 + Math.floor(i / 8) * 1.4, h = .6 + r() * .4; crate(m, s, t, .5, h, .45, i % 5 ? T.plank : T.olive, 0, i); if (r() < .45) crate(m, s, t, .42, .5, .4, T.plank, h, i); }
     m.mat('plain', 'concrete_worn', T.conc); m.box(34, -.3, 14, 5, .1, 1.9); m.mat('metal', 'rust', T.iron); m.box(34, .1, 14, 4.8, .13, 1.7); booth(p.at(41, 14, 1.571), { lit: true, seed: 5 }); board(p.at(-48, 27, 1.571), { w: 2.2, h: 1.5, c: T.red, lines: 5, seed: 8 }); });

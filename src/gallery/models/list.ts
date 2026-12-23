@@ -9,6 +9,7 @@ import { biosuit } from './nightmare.ts';
 import { aircraft } from './aircraft.ts';
 import { drakes } from './drakes.ts';
 import { packs } from './packs.ts';
+import { hunch } from './hunch.ts';
 import { herd } from './herd.ts';
 import { lizards } from './lizards.ts';
 import { worms } from './worms.ts';
@@ -87,6 +88,7 @@ export const MODELS: Record<string, Model> = {
   ...biosuit,
   ...drakes,
   ...packs,
+  ...hunch,
   ...herd,
   ...lizards,
   ...worms,
