@@ -36,6 +36,8 @@ export class Wrecks {
     const w = this.w, K = this.k, N = K.n, lod = t.want, gen = this.gen; t.busy = true; this.flight++;
     try { const h = Float32Array.from(await w.groundGrid(K.site, t.q.x - K.half, t.q.z - K.half, K.d, K.d, N, N)), base = h[(N * N - 1) / 2], q = K.next ? this.piles[t.q.id + 1]?.q : undefined, dy = q ? w.groundAt(K.site, q.x, q.z) - base : 0; const m = await w.jobs.run<Made>('scenes:riftpit', { kind: K.task, id: t.q.id, lod, h, base, dy, half: K.half, d: K.d, n: N } satisfies Job, { priority: 30 }); await w.jobs.upload(() => { if (gen !== this.gen || !this.mat || t.want < 0) return; const a = assemble(m, this.mat.get(1, 'solid'), undefined, this.pts!, this.pool); this.drop(t); t.mount = w.mount(a.g, K.site, t.q.x, base, t.q.z, { radius: m.r, castShadow: true, minPx: 3 }); t.geo = a.list; t.tris = a.tris; t.lod = lod; w.prime(...a.list); }, 15); } catch (e) { if ((e as Error)?.name !== 'AbortError') console.error('残骸', t.q.id, e); t.lod = lod; } finally { t.busy = false; this.flight--; }
   }
+  /** 见 WorldModule.trim：东西小，第二级全部放掉，回来再补 */
+  trim(level: 0 | 1 | 2) { if (level > 1) this.shut(); }
   private drop(t: Pile) { t.mount?.dispose(); for (const g of t.geo) g?.dispose(); t.mount = undefined; t.geo = []; t.lod = -1; t.tris = 0; }
   private shut() { this.gen++; for (const t of this.piles) this.drop(t); this.piles = []; this.mat?.dispose(); this.pts?.dispose(); this.pool?.dispose(); this.mat = undefined; this.pts = this.pool = undefined; }
   stats(): Record<string, number> { return this.mat ? { [this.k.name]: this.calls, [this.k.name + '三角']: Math.round(this.tris) } : {}; }

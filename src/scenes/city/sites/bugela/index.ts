@@ -10,7 +10,7 @@ import { areaOf, inside, type P } from '../../poly.ts';
 import { RoadCls, Z, road, within, wn, type Site, type SiteDef } from '../../site.ts';
 import type { Layer, StyName } from '../../styles.ts';
 import { EGG, egg, huoshi, pipeRack, plant } from '../../../bugela/landmarks.ts';
-import { GLOW, WORDS, blade, icon, row } from '../../../bugela/signs.ts';
+import { GLOW, WORDS, blade, icon, lin3, row, type Neon } from '../../../bugela/signs.ts';
 import { bridge, tower } from '../../../bugela/tower.ts';
 import { dem } from './dem.ts';
 
@@ -44,16 +44,17 @@ function steel(_ch: number, e: Era) {
   for (let i = 0; i < 20; i++) { const d = r() < .5 ? -1 : 1, z = -2080 + r() * 1660; e.items.push(sign(260 + d * (27 + r() * 3), z, 2.2 + r() * 1.8, i)); }
 }
 /** 街边独立的灯箱柱 */
-const sign = (x: number, z: number, w: number, k: number): Item => ({ x, z, r: 9, min: 1, build(m, y, lod) { m.frame(x, y, z); m.mat('plain', 'rust', mx(MC.graphite, MC.alloy, .3), { wear: .6 }); m.box(0, -.5, 0, .28, 6, .28); blade(m, 0, 6, 0, WORDS[(k * 7 + 3) % WORDS.length], w, GLOW[k * 5 % GLOW.length], .8, k * 13 & 255, lod); } });
+const sign = (x: number, z: number, w: number, k: number): Neon => ({ glow: [x, 6 + WORDS[(k * 7 + 3) % WORDS.length].length * w * .67, z, WORDS[(k * 7 + 3) % WORDS.length].length * w * w * .42, ...lin3(GLOW[k * 5 % GLOW.length])], x, z, r: 9, min: 1, build(m, y, lod) { m.frame(x, y, z); m.mat('plain', 'rust', mx(MC.graphite, MC.alloy, .3), { wear: .6 }); m.box(0, -.5, 0, .28, 6, .28); blade(m, 0, 6, 0, WORDS[(k * 7 + 3) % WORDS.length], w, GLOW[k * 5 % GLOW.length], .8, k * 13 & 255, lod); } });
 /** 给一栋旧楼的某一面挂招牌：伸出来的竖招牌、贴墙的横招牌、店招图标。f 是面的编号，0、2 是长边 */
-function hang(b: Bld, f: number, seed: number): Item {
-  const s = f < 2 ? 1 : -1, long = !(f & 1), nx = (long ? -b.uz : b.ux) * s, nz = (long ? b.ux : b.uz) * s, D = long ? b.b : b.a, L = long ? b.a : b.b; return { x: b.x + nx * D, z: b.z + nz * D, r: 8, min: 1, build(m, y, lod) {
-    const r = rng(seed), t = r(), x = b.x + nx * D, z = b.z + nz * D, w = Math.min(2.4, 1 + b.h * .04 + r() * .6), word = pick(r, WORDS), col = pick(r, GLOW), H = word.length * w * 1.35, Y = 3.6 + r() * Math.max(.5, b.h - H - 5);
-    if (t < .5 && b.h > H + 5) { m.frame(x, y, z, nx, nz); blade(m, 1.1 + w * .7, Y, (r() - .5) * 1.6 * (L - 1), word, w, col, .75, seed & 255, lod); } else if (t < .78) { m.frame(x, y, z, nz, -nx); row(m, 0, 3.5, .5, word, Math.min(w * .8, L * 1.7 / (word.length * 1.05)), col, .75, seed & 255, lod); } else { m.frame(x, y, z, nz, -nx); icon(m, Math.floor(r() * 3), (r() - .5) * L, Math.min(b.h - 2.5, 5.5 + r() * 6), .5, 2.4 + r() * 2, col, .8, seed & 255, lod); }
+function hang(b: Bld, f: number, seed: number): Neon {
+  const s = f < 2 ? 1 : -1, long = !(f & 1), nx = (long ? -b.uz : b.ux) * s, nz = (long ? b.ux : b.uz) * s, D = long ? b.b : b.a, L = long ? b.a : b.b, r = rng(seed), t = r(), x = b.x + nx * D, z = b.z + nz * D, w = Math.min(2.4, 1 + b.h * .04 + r() * .6), word = pick(r, WORDS), col = pick(r, GLOW), n = word.length, H = n * w * 1.35, Y = 3.6 + r() * Math.max(.5, b.h - H - 5), u = r() - .5, k = t < .5 && b.h > H + 5 ? 0 : t < .78 ? 1 : 2, wr = Math.min(w * .8, L * 1.7 / (n * 1.05)), Yi = Math.min(b.h - 2.5, 5.5 + r() * 6), wi = 2.4 + r() * 2, kind = Math.floor(r() * 3);
+  return { glow: [x + nx, k === 0 ? Y + H / 2 : k === 1 ? 4.2 : Yi, z + nz, k === 0 ? n * w * w * .42 : k === 1 ? n * wr * wr * .42 : wi * wi * .9, ...lin3(col)], x, z, r: 8, min: 1, build(m, y, lod) {
+    if (k === 0) { m.frame(x, y, z, nx, nz); blade(m, 1.1 + w * .7, Y, u * 1.6 * (L - 1), word, w, col, .75, seed & 255, lod); } else { m.frame(x, y, z, nz, -nx); if (k === 1) row(m, 0, 3.5, .5, word, wr, col, .75, seed & 255, lod); else icon(m, kind, u * L, Yi, .5, wi, col, .8, seed & 255, lod); }
   } };
 }
 /** 临街的楼挂招牌：near 返回到最近街道的距离，越近挂得越多 */
-function signage(e: Era, seed: number, much: (b: Bld) => number) { const r = rng(seed); for (const b of [...e.blds]) { const k = b.h > 6 && b.lit > 0 && b.keep > .95 ? much(b) : 0; for (let f = 0; f < 4; f++) if (r() < k) e.items.push(hang(b, f, Math.floor(r() * 1e6))); } }
+function signage(e: Era, seed: number, much: (b: Bld) => number) { const r = rng(seed); for (const b of e.blds) if (b.lit > 0) { const t = r(); b.lit = t < .15 ? .03 : b.lit * (.12 + .75 * t * t); } // 每栋楼亮灯的多少差得很远
+  for (const b of [...e.blds]) { const k = b.h > 6 && b.lit > 0 && b.keep > .95 ? much(b) : 0; for (let f = 0; f < 4; f++) if (r() < k) e.items.push(hang(b, f, Math.floor(r() * 1e6))); } }
 
 /** 南区。1061 起：楼打穿、烧黑、灯灭；1066 起：清出空地，搭起框架和塔吊（章号按“内战后重建”估的，推测） */
 function south(ch: number, e: Era) {
@@ -83,7 +84,7 @@ function park(ch: number, e: Era) {
 /** 普通城区的楼：两三块来历不同的体量紧贴着拼成一栋，高低差得很远 */
 const LOOKS: [StyName, Layer, RGB[]][] = [['megaB', 'concrete', PAL.dark], ['grid', 'concrete', PAL.off], ['ribbon', 'concrete', PAL.off], ['office', 'concrete_worn', PAL.off], ['curtain', 'concrete', PAL.glass], ['curtainG', 'concrete', PAL.glass], ['flatOld', 'concrete_worn', PAL.old], ['slumflat', 'plaster', PAL.old], ['plant', 'concrete_worn', PAL.dark]];
 function patchwork(c: Ctx, top: number) {
-  const { r } = c; for (const q of lots(c.bl.lot, 1250 + r() * 2300, 3 + r() * 3, r)) { const f = fit(q, 32, 25, .97); if (!f || f.b < 6) continue; const n = f.a > 13 ? 2 + Math.floor(r() * 2) : 1, h0 = r() < .22 ? top * (.55 + .45 * r()) : top * (.12 + .3 * r()); let s = -f.a; for (let i = 0; i < n; i++) { const w = i === n - 1 ? (f.a - s) / 2 : (f.a - s) / (n - i) * (.55 + r() * .5) / 1, u = s + w, b = f.b * (.68 + r() * .32), H = Math.max(9, h0 * (i ? .35 + r() * .9 : 1)), h = Math.min(w, b) < 15 ? Math.min(H, 60 + Math.min(w, b) * 5.5) : H, [sty, mat, pal] = pick(r, LOOKS); if (w < 3) break; add(c, { x: f.x + f.ux * u, z: f.z + f.uz * u, ux: f.ux, uz: f.uz, a: w - .05, b }, h, h > 70 && Math.min(w, b) > 8 ? M.Tower : M.Box, sty, { mat, tint: jit(r, pick(r, pal), .06), keep: 1, lean: 0, fallen: false, wear: .35 + r() * .4, green: .03, soot: r() * .35, lit: .45 + r() * .5 }); s += w * 2; }
+  const { r } = c; for (const q of lots(c.bl.lot, 1250 + r() * 2300, 3 + r() * 3, r)) { const f = fit(q, 32, 25, .97); if (!f || f.b < 6) continue; const n = f.a > 13 ? 2 + Math.floor(r() * 2) : 1, h0 = r() < .22 ? top * (.55 + .45 * r()) : top * (.12 + .3 * r()); let s = -f.a; for (let i = 0; i < n; i++) { const w = i === n - 1 ? (f.a - s) / 2 : (f.a - s) / (n - i) * (.55 + r() * .5) / 1, u = s + w, b = f.b * (.68 + r() * .32), H = Math.max(9, h0 * (i ? .35 + r() * .9 : 1)), h = Math.min(w, b) < 15 ? Math.min(H, 60 + Math.min(w, b) * 5.5) : H, [sty, mat, pal] = pick(r, LOOKS); if (w < 3) break; add(c, { x: f.x + f.ux * u, z: f.z + f.uz * u, ux: f.ux, uz: f.uz, a: w - .05, b }, h, h > 70 && Math.min(w, b) > 8 ? M.Tower : M.Box, sty, { mat, tint: jit(r, pick(r, pal), .06), keep: 1, lean: 0, fallen: false, wear: .35 + r() * .4, green: .03, soot: r() * .35, lit: r() < .15 ? .03 : .1 + .55 * r() * r() }); s += w * 2; }
     if (r() < .3) { const d = r() < .5 ? 1 : -1, u = f.a * (r() - .5) * 1.6; c.out.push({ ...c.out[c.out.length - 1], x: f.x + f.ux * u - f.uz * d * (f.b + .5), z: f.z + f.uz * u + f.ux * d * (f.b + .5), ux: f.ux, uz: f.uz, a: .8 + r() * 1.6, b: .22, h: 5 + r() * 12, m: M.Box, sty: 'glow', mat: 'concrete', roof: 'concrete', tint: pick(r, GLOW), rtint: MC.graphite, keep: 1, green: 0, lit: .16, seed: Math.floor(r() * 255) }); } }
 }
 
@@ -104,7 +105,7 @@ function open(): Site {
     dense: (x, z) => 1 - smooth(.94, 1.13, out(x, z)), wild: (x, z) => clamp(.04 + (out(x, z) - .8) * .5), ruin: () => 0, sizes: { [Z.Urban]: [90000, 15000], [Z.OldRes]: [70000, 9500], [Z.Village]: [60000, 7000] },
     build(c) {
       const [x, z] = c.bl.c, e = out(x, z), r = c.r; if (areaOf(c.bl.lot) < 90) return false; if (c.bl.z === Z.Urban) { patchwork(c, 58 + 130 * (1 - smooth(.18, .56, e)) + r() * 30); return true; }
-      if (c.bl.z === Z.OldRes) { if (r() < .16) { patchwork(c, 62); return true; } stuff(Object.assign(c, { kept: true, lit: .7 }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * (1.35 - e) }); return true; } if (c.bl.z === Z.Village) { stuff(Object.assign(c, { kept: true, lit: .55 }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .5 * smooth(.98, 1.14, e), h: () => 5.4 }); return true; } return false;
+      if (c.bl.z === Z.OldRes) { if (r() < .16) { patchwork(c, 62); return true; } stuff(Object.assign(c, { kept: true, lit: .15 + .4 * r() }), 'dense', { t: 0, hw: 2, seed: 1, dens: .95, h: (_x, _z, q) => 8 + q() * q() * 26 * (1.35 - e) }); return true; } if (c.bl.z === Z.Village) { stuff(Object.assign(c, { kept: true, lit: .1 + .35 * r() }), r() < .7 ? 'shack' : 'dense', { t: 0, hw: 2, seed: 1, dens: .85 - .5 * smooth(.98, 1.14, e), h: () => 5.4 }); return true; } return false;
     },
     places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south)], place: where,
   };

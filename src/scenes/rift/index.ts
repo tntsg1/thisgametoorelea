@@ -26,6 +26,7 @@ const mod: WorldModule & { stream?: RiftStream; show: typeof show } = {
     // 飞近过一次以后再离开，就自动关上
     if (d < 9000) came = true; else if (came && d > 16000) { came = false; want = shield.want = false; } store.set(want && s.open && d < 24000); shield.update(dt, s.open); panel?.update(d < 9000 || want || shield.want, want, shield.want); ms.push(performance.now() - t); if (ms.length > 600) ms.shift();
   },
+  trim(l) { if (l) { want = shield!.want = false; store?.set(false); } s?.trim(l); for (const q of wrecks) q.trim(l); },
   stats() { const q = [...ms].sort((a, b) => a - b); return { ...(s?.stats() ?? {}), ...Object.assign({}, ...wrecks.map(q => q.stats())), 裂谷主线程p99: +(q[q.length * .99 | 0] ?? 0).toFixed(2) }; },
   dispose() { panel?.dispose(); store?.dispose(); shield?.dispose(); for (const q of wrecks) q.dispose(); wrecks = []; s?.dispose(); s = mod.stream = undefined; },
 };

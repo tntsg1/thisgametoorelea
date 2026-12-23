@@ -6,14 +6,14 @@ import type { Item } from '../city/kit.ts';
 import type { Mesh } from '../city/mesh.ts';
 import { C as MC, mx, PAL } from '../city/pal.ts';
 import type { Layer, StyName } from '../city/styles.ts';
-import { BEACON, GLOW, WORDS, blade, icon, row } from './signs.ts';
+import { BEACON, GLOW, WORDS, blade, icon, lin3, row, type Neon } from './signs.ts';
 
 type R = () => number;
 export interface Seg { s: number; t: number; a: number; b: number; y0: number; y1: number; sty: StyName; mat: Layer; tint: RGB; lit: number; seed: number }
 const STEEL: [StyName, Layer, RGB[]][] = [['megaB', 'concrete', PAL.dark], ['mega', 'concrete_panel', PAL.mega], ['curtain', 'concrete', PAL.glass], ['curtainG', 'concrete', PAL.glass], ['grid', 'concrete', PAL.dark], ['ribbon', 'concrete', PAL.off], ['armor', 'concrete', [mx(MC.graphite, MC.alloy, .4), mx(MC.alloy, MC.graphite, .3)]], ['plant', 'concrete_worn', PAL.off], ['office', 'concrete_worn', PAL.off], ['slumflat', 'concrete_worn', PAL.old]];
 /** 一栋楼由哪几段组成。同一个编号各级用同一份 */
 export function segments(seed: number, a: number, b: number, h: number): Seg[] {
-  const r = rng(seed), o: Seg[] = [], seg = (s: number, t: number, A: number, B: number, y0: number, y1: number, k = -1): void => { const q = k < 0 ? pick(r, STEEL) : STEEL[k]; o.push({ s, t, a: A, b: B, y0, y1, sty: q[0], mat: q[1], tint: jit(r, pick(r, q[2]), .05), lit: .35 + r() * .6, seed: r() * 255 }); };
+  const r = rng(seed), o: Seg[] = [], seg = (s: number, t: number, A: number, B: number, y0: number, y1: number, k = -1): void => { const q = k < 0 ? pick(r, STEEL) : STEEL[k]; o.push({ s, t, a: A, b: B, y0, y1, sty: q[0], mat: q[1], tint: jit(r, pick(r, q[2]), .05), lit: .12 + r() * r() * .6, seed: r() * 255 }); };
   const base = 14 + r() * 16; seg(0, 0, a, b, -3, base, r() < .5 ? 8 : 9); let y = base, s = (r() - .5) * a * .2, t = (r() - .5) * b * .2, A = a * (.66 + r() * .16), B = b * (.66 + r() * .16); const n = 3 + Math.floor(r() * 3), main = Math.floor(r() * 6);
   for (let i = 0; i < n; i++) { const e = i === n - 1 ? h : y + (h - y) / (n - i) * (.7 + r() * .6); seg(s, t, A, B, y, e, r() < .55 ? main : -1); // 旁边再贴一条，高低和主体错开
     if (r() < .75) { const d = r() < .5 ? -1 : 1, w = A * (.22 + r() * .3), u = r() < .5, y0 = Math.max(base * .4, y - (e - y) * r() * .5), y1 = y0 + (e - y0) * (.45 + r() * .75); if (u) seg(s + d * (A + w * .8), t + (r() - .5) * B * .6, w, B * (.4 + r() * .4), y0, Math.min(y1, h * 1.04)); else seg(s + (r() - .5) * A * .6, t + d * (B + w * .6), A * (.35 + r() * .4), w * .8, y0, Math.min(y1, h * 1.04)); }
@@ -24,8 +24,19 @@ const wallBox = (m: Mesh, q: Seg, far: boolean) => { m.mat(q.sty, q.mat, q.tint,
 /** 斜撑：从墙面撑到悬挑体量底下 */
 const brace = (m: Mesh, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, w: number) => m.bar([x0, y0, z0], [x1, y1, z1], w);
 export const steel = (m: Mesh, r: R, w = .55) => m.mat('plain', 'rust', mx(MC.graphite, r() < .3 ? MC.rust : MC.alloy, .15 + r() * .3), { wear: w, seed: r() * 255 });
-export function tower(x: number, z: number, a: number, b: number, h: number, seed: number, ux = 1, uz = 0, lit = 1): Item {
-  return { x, z, r: Math.hypot(a, b) * 1.7, min: 0, build(m, y, lod) {
+/** 楼上的招牌：k 0 竖排、1 横排、2–4 店招图标；坐标在楼的局部系里，f 为 -1 时转到背面 */
+interface Neon1 { k: number; f: number; s: number; y: number; t: number; w: number; word: string; col: RGB; seed: number }
+function neon(S: Seg[], h: number, seed: number): Neon1[] {
+  const r = rng(seed ^ 0x9e37), o: Neon1[] = [], low = S[0], add = (k: number, f: number, s: number, y: number, t: number, w: number): void => { o.push({ k, f, s, y, t, w, word: pick(r, WORDS), col: pick(r, GLOW), seed: Math.floor(r() * 255) }); };
+  for (let i = 0; i < 3; i++) if (r() < .75) { const f = r() < .5 ? 1 : -1, w = 2.2 + r() * 1.6; add(0, f, f * low.s + (r() - .5) * 1.8 * low.a, 6 + r() * 4, f * low.t + low.b + 3.2, w); }
+  for (let i = 0; i < 2; i++) if (r() < .7) { const f = r() < .5 ? 1 : -1; add(2 + Math.floor(r() * 3), f, f * low.s + (r() - .5) * low.a, low.y1 * .6, f * low.t + low.b + .5, 5 + r() * 4); }
+  // 塔身上的巨幅招牌：竖着贴在转角外侧，三四十米到七八十米高，隔着半个城也看得见
+  for (const q of S) { if (q.y1 - q.y0 < 48 || q.y0 < 10 || q.a < 9 || r() < .35) continue; const f = r() < .5 ? 1 : -1; if (r() < .7) { const w = Math.min(10, (q.y1 - q.y0 - 8) / 8.8) * (.7 + r() * .3), d = r() < .5 ? 1 : -1; add(0, f, f * q.s + d * (q.a + w * .7 + 1.4), q.y0 + 5 + r() * 6, f * q.t + q.b * (r() - .5), w); } else if (r() < .5) add(1, f, f * q.s, q.y1 - 6 - r() * 20, f * q.t + q.b + .9, Math.min(9, q.a * .26)); else add(2 + Math.floor(r() * 3), f, f * q.s, q.y1 - 14 - r() * 16, f * q.t + q.b + .9, Math.min(17, q.a * 1.2)); }
+  return o.filter(q => q.y < h);
+}
+export function tower(x: number, z: number, a: number, b: number, h: number, seed: number, ux = 1, uz = 0, lit = 1): Neon {
+  const N0 = lit ? neon(segments(seed, a, b, h), h, seed) : [], glow = N0.flatMap(q => { const s = q.s * q.f, t = q.t * q.f, L = q.k < 2 ? q.word.length : 2.2, up = q.k === 0 ? L * q.w * .67 : q.k === 1 ? q.w * .7 : 0; return [x + ux * s - uz * t, q.y + up, z + uz * s + ux * t, L * q.w * q.w * .42, ...lin3(q.col)]; });
+  return { glow, x, z, r: Math.hypot(a, b) * 1.7, min: 0, build(m, y, lod) {
     const S = segments(seed, a, b, h), r = rng(seed ^ 0x51f); m.frame(x, y, z, ux, uz); m.aoLo = .8; for (const q of S) wallBox(m, { ...q, lit: q.lit * lit }, lod < 1); const top = S.reduce((p, q) => q.y1 > p.y1 ? q : p);
     // 楼顶：水箱、冷却机组、天线、停机坪或吊机
     steel(m, r); const M = 14 + r() * 26; m.box(top.s + top.a * .3, top.y1, top.t, .5, top.y1 + M, .5); m.box(top.s - top.a * .35, top.y1, top.t + top.b * .2, top.a * .28, top.y1 + 5 + r() * 5, top.b * .4); if (h > 150) { m.mat('glow', 'concrete', BEACON, { lit: .8, green: 1, seed }); m.box(top.s + top.a * .3, top.y1 + M, top.t, .4, top.y1 + M + .9, .4); }
@@ -38,9 +49,7 @@ export function tower(x: number, z: number, a: number, b: number, h: number, see
     { const q = S[1], d = r() < .5 ? 1 : -1; m.mat('curtain', 'concrete', mx(MC.alloy, MC.graphite, .4), { lit: .9 * lit, seed: 3 }); m.box(q.s + d * (q.a + 2.6), 0, q.t + q.b * .3, 2.4, q.y1 + 4, 2.4); steel(m, r); for (let Y = 8; Y < q.y1; Y += 14) m.box(q.s + d * (q.a + 2.6), Y, q.t + q.b * .3, 2.8, Y + .7, 2.8); }
     // 低处贴满的小屋：铁皮盒子，出挑一两米，高低乱排
     const low = S[0], N = lod > 1 ? 34 : 14; for (let i = 0; i < N; i++) { const side = Math.floor(r() * 4), long = side & 1, d = side < 2 ? 1 : -1, w = 1.6 + r() * 2.2, D = .9 + r() * 1.1, H = 2.5 + r() * .5, Y = low.y0 + 7 + Math.floor(r() * (low.y1 - 7) / 3) * 3, u = (r() - .5) * 1.8 * (long ? low.b : low.a), X = long ? low.s + d * (low.a + D) : low.s + u, Z = long ? low.t + u : low.t + d * (low.b + D); if (Y + H > low.y1 + 5) continue; m.mat('shack', pick(r, ['corrugated', 'rust', 'plaster'] as Layer[]), jit(r, pick(r, [mx(MC.alloy, MC.rust, .4), mx(MC.canvas, MC.concrete, .5), mx(MC.vaultBlue, MC.concrete, .6), mx(MC.concrete, MC.graphite, .3)]), .1), { seed: r() * 255, wear: .8, lit: .8 * lit }); m.box(X, Y, Z, long ? D : w, Y + H, long ? w : D, { bottom: true }); }
-    // 招牌：竖的挂在裙房转角，大的横在塔身低处
-    const k = lit > 0 ? .8 : 0; if (r() < .8) blade(m, low.s + (r() < .5 ? 1 : -1) * low.a * .75, low.y1 * .35, low.t + (low.b + 3.4) * (r() < .5 ? 1 : -1), pick(r, WORDS), 3 + r() * 2.4, pick(r, GLOW), k, seed & 255, lod); if (h > 120 && r() < .45) { const q = S[1]; row(m, q.s, q.y0 + 10 + r() * 18, q.t + q.b + 1, pick(r, WORDS), Math.min(9, q.a * .26), pick(r, GLOW), k, seed >> 3 & 255, lod); }
-    if (r() < .5) { const f = r() < .5 ? 1 : -1; m.frame(x, y, z, ux * f, uz * f); icon(m, Math.floor(r() * 3), (r() - .5) * low.a, low.y1 * .62, low.b * 1 + .5 + low.t * f, 5 + r() * 4, pick(r, GLOW), k, seed >> 2 & 255, lod); m.frame(x, y, z, ux, uz); }
+    for (const q of N0) { const f = q.f; m.frame(x, y, z, ux * f, uz * f); if (q.k === 0) blade(m, q.s, q.y, q.t, q.word, q.w, q.col, .8, q.seed, lod); else if (q.k === 1) row(m, q.s, q.y, q.t, q.word, q.w, q.col, .8, q.seed, lod); else icon(m, q.k - 2, q.s, q.y, q.t, q.w, q.col, .8, q.seed, lod); } m.frame(x, y, z, ux, uz);
     if (lod < 2) return;
     // 近景：屋顶栏杆、碟形天线、晾着的布、散热扇、底层雨棚
     for (const q of S) { if (q.a < 9) continue; steel(m, r); for (const [s0, t0, s1, t1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) for (const e of [.55, 1.1]) m.bar([q.s + s0 * q.a, q.y1 + e, q.t + t0 * q.b], [q.s + s1 * q.a, q.y1 + e, q.t + t1 * q.b], .06); for (let i = 0; i < 6; i++) { const X = q.s + (r() - .5) * 1.6 * q.a, Z = q.t + (r() - .5) * 1.6 * q.b, t = r(); if (t < .5) { m.mat('plant', 'concrete_panel', mx(MC.alloy, MC.concrete, r()), { seed: i, wear: .5, lit: 0 }); m.box(X, q.y1, Z, 1.2 + r() * 2, q.y1 + 1.4 + r() * 1.6, 1 + r() * 1.4); } else if (t < .75) { m.mat('metal', 'rust', mx(MC.concrete, MC.alloy, .5), { wear: .6 }); m.tube(X, q.y1 + .8, Z, 1.3, q.y1 + 3.6, 1.3, 12); } else { steel(m, r); m.bar([X, q.y1, Z], [X, q.y1 + 4 + r() * 6, Z], .1); } } }

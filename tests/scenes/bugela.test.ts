@@ -6,6 +6,7 @@ import { SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { M } from '../../src/scenes/city/city.ts';
 import { inside } from '../../src/scenes/city/poly.ts';
 import { town } from '../../src/scenes/city/town.ts';
+import { lights } from '../../src/scenes/bugela/lights.ts';
 import { WORDS } from '../../src/scenes/bugela/signs.ts';
 import { segments } from '../../src/scenes/bugela/tower.ts';
 import anchors from '../../reference/anchors.json';
@@ -26,3 +27,7 @@ test('南区随章节变化：内战前完好，1061 起残破且没有灯，106
 test('生态公园的网壳只在内战期间有破口', () => { const n = (ch: number) => { const g = chunk({ site: 'bugela', lv: 5, i: Math.floor(DOME[0] / SIZE[5]), j: Math.floor(DOME[1] / SIZE[5]), ch }); return g.geo?.idx.length ?? 0; }; const [a, b, c] = [630, 1062, 1068].map(n); assert.ok(b < a, `${a} ${b}`); assert.equal(a, c); });
 test('招牌用虚构的词，字母都画得出来', () => { assert.ok(WORDS.length >= 12); for (const w of WORDS) assert.match(w, /^[A-Z0-9-]{3,7}$/); });
 test('各级区块都能生成，顶点都在合理范围', () => { for (const [lv, i, j] of [[0, 0, 0], [2, 0, -1], [3, 0, -2], [4, 0, -4], [5, 1, -6]]) { const g = chunk({ site: 'bugela', lv, i, j, ch: 630 }); assert.ok(g.geo || g.box, `第 ${lv} 级`); if (g.geo) assert.ok(g.geo.idx.length / 3 < 420000, `第 ${lv} 级 ${g.geo.idx.length / 3}`); } });
+test('夜灯：路灯、霓虹、窗光都有，红蓝两色占霓虹的多数，内战期间南区的灯灭掉一大片', () => {
+  const n = (ch: number) => { const q = lights(ch).pts; let lamp = 0, win = 0, red = 0, blue = 0, neon = 0, south = 0; for (let i = 0; i < q.length; i += 8) { assert.ok(Number.isFinite(q[i + 3]) && q[i + 3] > 0); if (inside(SOUTH, q[i], q[i + 2])) south++; if (q[i + 7]) { win++; continue; } const [r, g, b] = [q[i + 4], q[i + 5], q[i + 6]]; if (Math.abs(g / r - .525) < .01) lamp++; else { neon++; if (r > .9 && g < .2) red++; if (b > .9 && r < .3) blue++; } } return { lamp, win, red, blue, neon, south }; }, a = n(630), b = n(1062);
+  assert.ok(a.lamp > 3000 && a.win > 12000 && a.neon > 3000, JSON.stringify(a)); assert.ok(a.red + a.blue > a.neon * .5, JSON.stringify(a)); assert.ok(b.south < a.south * .6, `${a.south} ${b.south}`);
+});
