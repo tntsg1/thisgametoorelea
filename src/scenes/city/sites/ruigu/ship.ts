@@ -4,7 +4,7 @@
 import { place, type Place } from '../../kit.ts';
 import { Occ, crane, crater, fire, junk, pile, rubble, ruin, tent, trees, truck } from '../../north/kit.ts';
 import { shine } from '../xizhou/lib.ts';
-import { MC, Site, T, jig, lane, mx, overgrown, rng, rowsAlong, toLine, type Era, type P, type RGB, bushes, people } from './lib.ts';
+import { MC, Site, T, hole, jig, lane, mx, overgrown, rng, rowsAlong, toLine, type Era, type P, type RGB, bushes, people } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { barrel, nacelle, wing } from './wreck.ts';
 
@@ -43,7 +43,7 @@ function plane(ch: number, e: Era) {
   for (const s of [-1, 1]) S.put(-34, s * 5.4, .03 * s, 20, 1, p => { const m = p.f(); m.mat('plain', 'dirt', jig(T.dirt, .9), { wear: .7, green: g }); for (let i = 0; i < 9; i++) { const x = -20 + i * 5, a = p.h(x, 0), h = .5 + .5 * Math.sin(i * 1.7) ** 2; m.loft([[x - 2.7, -1.3], [x + 2.7, -1.3], [x + 2.7, 1.3], [x - 2.7, 1.3]], [[x - 2, -.3], [x + 2, -.3], [x + 2, .3], [x - 2, .3]], a - .3, a + h); } });
   S.put(-2, .6, .1, 9, 0, p => barrel(p, 12.5, 1.75, 1.75, k, 3, { c: OD, soot, sink: .5, green: g })); S.put(12.5, 3.4, .55, 5, 0, p => barrel(p, 7, 1.7, .55, k * .9, 7, { c: OD, soot, sink: .7, green: g })); S.put(-21, -2.6, -.35, 8, 0, p => { barrel(p, 11, .5, 1.6, k, 11, { c: OD, soot, sink: .1, green: g }); const m = p.f(); m.mat('plain', 'rust', jig(OD, .95), { wear: 1, soot: soot * .5, green: g }); if (!old) { for (const f of [-1, 1]) { m.poly([[-5, 1.8, f * .06], [-1.6, 2.4, f * .06], [-3.8, 6.6, f * .06], [-5.6, 6.6, f * .06]], [0, 0, f]); } } for (const f of [-1, 1]) m.bar([-4.6, 1.7, f * .4], [-5.2, 1.9 + (f > 0 ? .9 : -.7), f * 4.6], 1.8, .12); });
   S.put(18, -20, .9, 9, 0, p => wing(p, 15, 3.6, 2.2, .75, k, 4, { c: OD, soot, roll: .12, green: g, step: 1.2 })); S.put(-4, 12, 1.35, 7, 0, p => wing(p, 11, 3.8, 3, .75, k * .9, 9, { c: OD, soot, roll: -.2, green: g, step: 1.2 })); ([[24, 19, 1], [28, -13, 2], [-13, 16, 3], [6, -10, 4]] as const).forEach(([s, t, i]) => { if (old && i > 2) return; S.put(s, t, i * 1.7, 3, 1, p => nacelle(p, 3.2, .62, 2, i + 5, { soot })); });
-  crater(S, 16, 4, 4.2, 151, old ? .1 : .8); for (let i = 0; i < 34; i++) { const s = -50 + r() * 100, t = (r() + r() - 1) * 34, l = .4 + r() * 1.3; S.put(s, t, r() * 6.28, l + .4, 2, p => { const m = p.f(); m.mat('plain', 'rust', jig(OD, .7 + r() * .4), { seed: i, wear: 1, soot: soot * r() }); m.bar([-l, .05, 0], [l, .08 + r() * .4, (r() - .5) * .6], .3 + r() * .8, .03); }); }
+  hole(S, 16, 4, 4.2, 151, old, .8); for (let i = 0; i < 34; i++) { const s = -50 + r() * 100, t = (r() + r() - 1) * 34, l = .4 + r() * 1.3; S.put(s, t, r() * 6.28, l + .4, 2, p => { const m = p.f(); m.mat('plain', 'rust', jig(OD, .7 + r() * .4), { seed: i, wear: 1, soot: soot * r() }); m.bar([-l, .05, 0], [l, .08 + r() * .4, (r() - .5) * .6], .3 + r() * .8, .03); }); }
   if (cut && !old) { S.put(4, 14, 1.2, 4, 1, p => truck(p, { load: 'crates', c: T.khaki, seed: 6 })); plates(S, 12, 14, .3, 9, 8); people(S, [[2, 6, 3, 4, 'worker'], [12, 11, 2, 2, 'worker']], 72); } else if (old) { bushes(S, -2, 1, 6, 30, 95, .6, .9); bushes(S, -21, -2, 5, 26, 96, .7, .8); trees(S, [[-9, 5, 5], [8, -3, 4], [-28, 3, 6]], 97); }
 }
 export const ship: Place[] = [place('wing', lotOf('wing').p, [402, 404, 406, 414], wreck), place('plane', lotOf('plane').p, [402, 406, 414], plane)];

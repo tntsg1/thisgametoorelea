@@ -30,8 +30,8 @@ const hash2 = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311
 export function ground(x: number, z: number, g: Ground): void {
   const o = outAt(x, z); let h = level(x, z, base(x, z)); const n = wn(x, z, 260, 44), w = wildAt(x, z); g.water = -Infinity;
   // 城里露出来的地是长了草的院子和空地；越往城缘树越多，城外一两百米就是林子
-  if (o < -40) { const e = smooth(-430, -60, o + 90 * n); g.veg = .12 + .3 * w * smooth(-.1, .5, n) + .42 * e * smooth(-.35, .25, wn(x, z, 130, 48)); g.surf = n > .1 ? Surf.Grass : Surf.DryGrass; g.surfW = mix(.8, .3, e); }
-  else { g.veg = clamp(.3 + .7 * smooth(-60, 200, o + 120 * n + 160 * wn(x, z, 900, 45))); g.surf = Surf.Auto; g.surfW = 0; const f = smooth(.12, .34, wn(x, z, 620, 46)) * (1 - smooth(700, 1500, o)); if (f > 0) fields(x, z, f, g); }
+  if (o < -40) { const e = smooth(-430, -60, o + 90 * n); g.veg = .12 + .3 * w * smooth(-.1, .5, n) + .62 * e * smooth(-.45, .15, wn(x, z, 130, 48)); g.surf = n > .22 ? Surf.Grass : Surf.DryGrass; g.surfW = mix(.8, .2, e); }
+  else { g.veg = clamp(.5 + .55 * smooth(-60, 110, o + 70 * n + 90 * wn(x, z, 900, 45))); g.surf = Surf.Auto; g.surfW = 0; const f = smooth(.12, .34, wn(x, z, 620, 46)) * (1 - smooth(700, 1500, o)); if (f > 0) fields(x, z, f, g); }
   const l = inLot(x, z); if (l > 0) g.veg = mix(g.veg, .14, l);
   const r = riverAt(x, z), c = creekAt(x, z);
   if (r && r.d < 130) h = shore(h, r.d, r.lv, 9 + 30 * (1 - wall(x, z)), Math.min(4, .5 - r.d / 6), g, wall(x, z));

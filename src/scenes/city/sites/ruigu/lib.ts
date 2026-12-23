@@ -4,7 +4,7 @@ import type { RGB } from '../../city.ts';
 import type { Mesh } from '../../mesh.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
-import { Occ, Pen, Site, T, jig, rod, ruin, trees, type Era } from '../../north/kit.ts';
+import { Occ, Pen, Site, crater, T, jig, rod, ruin, trees, type Era } from '../../north/kit.ts';
 import { shrub, tree } from '../../roads.ts';
 import type { Layer } from '../../styles.ts';
 import { people as folk } from '../xizhou/folk.ts';
@@ -130,7 +130,8 @@ export function rowsAlong(S: Site, occ: Occ, l: P[], hw: number, seed: number, o
 }
 
 /** 一丛灌木和草。近处一棵棵画，两百米以外换成少而大的几片 */
-export function bushes(S: Site, s: number, t: number, R: number, n: number, seed = 1, grass = .5, size = 1) { S.put(s, t, 0, R + 1, 2, p => { if (!p.lf) return; const r = rng(seed * 37 + 11), near = p.lod > 2 && !p.m.far, N = near ? n : Math.max(2, n * .26), big = near ? 1 : 1.7; for (let i = 0; i < N; i++) { const a = r() * 6.283, d = R * Math.sqrt(r()), q = p.w(Math.cos(a) * d, Math.sin(a) * d), g = r() < grass; shrub(p.lf, q[0], p.gy(q[0], q[1]), q[1], (g ? .5 + r() * .5 : .8 + r() * 1.1) * size * big, r, g); } }); }
+export function bushes(S: Site, s: number, t: number, R: number, n: number, seed = 1, grass = .5, size = 1) { S.put(s, t, 0, R + 1, 2, p => { if (!p.lf) return; const r = rng(seed * 37 + 11), near = p.lod > 2 && !p.m.far, N = near ? n : Math.max(2, n * .26), big = near ? 1 : 1.7; for (let i = 0; i < N; i++) { const a = r() * 6.283, d = R * Math.sqrt(r()), q = p.w(Math.cos(a) * d, Math.sin(a) * d), g = r() < grass; const z = (g ? .5 + r() * .5 : .8 + r() * 1.1) * size * big, y = p.gy(q[0], q[1]); if (g || !near) { shrub(p.lf, q[0], y, q[1], z, r, g); continue; }
+    for (let j = 0; j < 4; j++) { const w = j * 2.1 + r(), e = j ? z * (.3 + r() * .25) : 0; shrub(p.lf, q[0] + Math.cos(w) * e, y + (j ? r() * z * .3 : z * .35), q[1] + Math.sin(w) * e, z * (.42 + r() * .16), r, false); } } }); } // 近处一丛分成几小团，叶片才不会比巴掌大几倍
 /** 人群：近处用细的，两百多米外只有几个像素，换成两截方块 */
 export const people: typeof folk = (S, groups, seed) => folk(Object.create(S, { put: { value: (s: number, t: number, da: number, r: number, min: number, make: (p: Pen) => void) => S.put(s, t, da, r, min, p => { if (p.lod > 2) return make(p); const m = p.f(), k = Math.abs(Math.round(s * 13 + t * 7)) % 5; m.mat('plain', 'concrete', mx(MC.graphite, MC.soil, k * .2), { wear: .4 }); m.box(0, 0, 0, .15, .85, .13); m.mat('plain', 'concrete', [T.khaki, T.olive, T.bag, MC.graphite, T.plank][k], { wear: .4 }); m.box(0, .85, 0, .2, 1.7, .14); }) } }) as Site, groups, seed);
 /** 山里的大树：一根粗干分几枝，枝头是几十团小叶丛。城里的树模型放大到这么高，叶片会大得离谱，只给远处用 */
@@ -151,3 +152,11 @@ export function ditch(S: Site, pts: P[], seed = 1, old = false) {
 }
 /** 一块斜面：法线朝上、向 e 那一侧偏 k */
 function hill(m: Mesh, p: number[][], e: number, k: number) { const l = Math.hypot(1, k), n = [0, 1 / l, e * k / l]; let y = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; y += (a[2] - b[2]) * (a[0] + b[0]); } let z = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; z += (a[0] - b[0]) * (a[1] + b[1]); } m.poly(y * n[1] + z * n[2] < 0 ? p.slice().reverse() : p, n); }
+/** 弹坑：打完那几章是新翻的焦土；old 是过了一两年，坑沿塌平长满草，只有坑底和坡上几道冲沟还露着土 */
+export function hole(S: Site, s: number, t: number, R: number, seed: number, old: boolean, fresh = .85) {
+  if (!old) return crater(S, s, t, R, seed, fresh); S.spot(s, t, R * .8, jig(mx(T.mud, MC.olive, .3), .8), .7, .3, seed + 3);
+  S.put(s, t, seed, R * 2, 2, p => { const m = p.f(), n = p.lod > 2 ? 18 : 9, ring: [number, number][] = [[.55, -.04], [.86, .02 + R * .02], [1.12, R * .085], [1.42, R * .03], [1.8, -.12]], at = (i: number, k: number) => { const w = i / n * 6.28318, [q, h] = ring[k], e = R * q * (1 + .17 * noise2(Math.cos(w) * 2 + seed, Math.sin(w) * 2 + k * .3, 35)), a = Math.cos(w) * e, c = Math.sin(w) * e; return [a, p.h(a, c) + h * (1 + .7 * noise2(Math.cos(w) * 3 + seed, Math.sin(w) * 3, 36)), c]; };
+    for (let i = 0; i < n; i++) { const w = (i + .5) / n * 6.283, c = Math.cos(w), d = Math.sin(w), bare = noise2(c * 2.6 + seed, d * 2.6, 37); for (let k = 0; k < ring.length - 1; k++) { const g = k === 0 ? .25 : k === 1 ? .62 + .5 * bare : .9 + .3 * bare, q = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], o = k < 2 ? -1 : 1; m.mat('plain', g > .5 ? 'grass' : 'dirt', jig(mx(mx(T.mud, MC.soil, .4), mx(MC.olive, MC.straw, .38), Math.max(0, Math.min(1, g))), .86 + .2 * r2k(seed + i * 5 + k)), { seed: seed + k, wear: .6, green: .3 }); m.poly(q, [c * o * .35, .94, d * o * .35]); } } });
+  bushes(S, s, t, R * 1.5, Math.round(R * 9), seed + 7, .86, .62);
+}
+const r2k = (i: number) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
