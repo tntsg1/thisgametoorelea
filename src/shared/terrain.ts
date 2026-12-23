@@ -163,6 +163,8 @@ export class Terrain {
     const { hw, lv, wf, s, l } = V, far = smooth(1.6, 3, detail * .55 / hw), wide = Math.min(Math.max(0, detail * .55 - hw), hw * 1.8), fine = detail < hw * .9 + 6, side = l < 0 ? -3.7 : 3.7, creek = hw < 45 ? (1 - smooth(24, 45, hw)) * (1 - smooth(hw * .4, hw * .9 + 5, detail)) : 0; let d = V.d - wide * (1 - far), pool = 0;
     // 山溪：岸线随石头进进出出，浅滩和深潭交替
     if (creek > 0) { gnoise3(s / (hw * 2.3), side, 4.4); d += creek * hw * .36 * G.v; gnoise3(s / (hw * .8 + 2), l / (hw * .8 + 2), 6.1); d += creek * (hw * .13 + .4) * G.v; gnoise3(s / (hw * 5 + 20), 1.7, 8.3); pool = smooth(-.2, .25, G.v); }
+    // 大一些的河：岸线缓缓进退几米，不是两条平行线
+    if (creek < 1 && fine) { const a = (1 - creek) * Math.min(hw * .10, 9); gnoise3(s / (hw * 1.1 + 45), side, 12.6); d += a * G.v * 1.5; gnoise3(s / 24, l / 24, 14.2); d += Math.min(a, 3) * .55 * G.v; }
     g.wet = Math.max(g.wet ?? .5, 1 - .5 * smooth(0, wf + 120, Math.max(0, d)));
     if (d < 0 && far < 1) {
       let dep = .5 + Math.min(1.2 + hw * .03, -d / (8 + hw * .035)), bar = 0; if (creek > 0) dep += creek * (.12 + (.22 + .75 * pool) * smooth(0, hw * .55, -d) - dep);
@@ -177,7 +179,7 @@ export class Terrain {
     const beach = 5 + hw * .5 * (1 - steep), bank = 1.1 + steep * Math.min(3.2, 1.2 + hw * .012), prof = lv + .25 - (.75 - .38 * creek) * (1 - smooth(0, 3.4, e)) /* 缓缓入水。直上直下的小坎落在网格上会成一串锯齿 */ + bank * (steep > .5 ? smooth(1, 5 + bank * 1.6, e) : smooth(0, beach, e)) + Math.min(3, e * .006), out = Math.max(0, e - wf), top = prof + out * .34 + out * out * .0012, R1 = bankW(hw);
     const flat = prof + clamp(h - prof, -1.5, 3) * smooth(beach * .6, beach * 2 + wf * .5, e); // 漫滩上只留一两米的起伏
     let t = flat + (h - flat) * smooth(wf * .45, wf + 30, e); if (t > top) t = top + (t - top) * smooth(wf + R1 * .08, wf + R1, e); const low = Math.min(prof, lv + .3 - out * .1); if (t < low) t = low + (t - low) * smooth(wf + R1 * .08, wf + R1, e);
-    g.h = h + (t - h) * f; g.veg = 1 - (1 - smooth(beach * .45, beach * 1.25, e)) * f; const q = (1 - smooth(beach * .5, beach * 1.1, e)) * f; if (q > .02) { g.surf = hw < 60 || lv > 420 ? GRAVEL : SAND; g.surfW = q * (steep > .5 ? .45 : .95); }
+    g.h = h + (t - h) * f; let b = e; if (fine) { /* 草一舌一舌地伸进滩里 */ gnoise3(s / 21, l / 13, 16.4); b += beach * .62 * G.v * smooth(0, beach * .35, e); gnoise3(s / 6.5, l / 5, 18.8); b += beach * .22 * G.v * smooth(0, beach * .3, e); } g.veg = 1 - (1 - smooth(beach * .45, beach * 1.05, b)) * f; const q = (1 - smooth(beach * .5, beach * .95, b)) * f; if (q > .02) { g.surf = hw < 60 || lv > 420 ? GRAVEL : SAND; g.surfW = q * (steep > .5 ? .45 : .95); }
   }
   /** 高程原图的高度，不含细节和场景改动 */
   raw(lon: number, lat: number): number { this.base(lon, lat); return B.h; }

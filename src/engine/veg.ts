@@ -13,9 +13,9 @@ import { COMMON } from './shared.ts';
 import { CELL, clump, COLS, kindOf, KINDS, propOf, props, ROWS, scatter, species, type Species } from './trees.ts';
 import { MATS } from './ground.glsl.ts';
 
-const FAR = 4096, FN = 1024, NEAR = 144, NN = 512, WIDE = 16384; // 远、近、最外圈三张植被图的边长（米）和像素数（最外圈也是 FN）
+const FAR = 4096, FN = 1024, NEAR = 384, NN = 1024, WIDE = 16384; // 远、近、最外圈三张植被图的边长（米）和像素数（最外圈也是 FN）
 const CLW = 24, CLP = 128, NC = 3;                 // 树丛格边长、树丛图片的像素、树丛种类：阔叶、针叶、灌丛
-const CW = 6, BK = 16, GW = .42, SN = 256;         // 树格边长、每块格数、草格边长、散布表边长
+const CW = 6, BK = 16, GW = .42, GF = .95, GFAR = 4.8, GMAX = 160, SN = 256;         // 树格边长、每块格数、草格边长、远处草格边长、远处的草画到近处的几倍远和上限（米）、散布表边长
 const PW = 2.2, PB = 15;                          // 小东西的格子边长、巨石的格子边长
 const FR = 8, FP = 96, NS = KINDS;                     // 图片每边视角数、每个视角的像素、树的种类数
 const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THREE.Vector4() }), tx = () => ({ value: null as THREE.Texture | null });
@@ -30,6 +30,10 @@ float bil(highp sampler2D t,vec2 u,int n){vec2 q=u*float(n)-.5,f=fract(q);ivec2 
 /** 四角里最小的覆盖，让树离开道路和墙 */
 float cov(highp sampler2D t,vec2 u,int n){ivec2 i=ivec2(floor(u*float(n)-.5)),m=ivec2(n-1);return min(min(texelFetch(t,clamp(i,ivec2(0),m),0).a,texelFetch(t,clamp(i+ivec2(1,0),ivec2(0),m),0).a),min(texelFetch(t,clamp(i+ivec2(0,1),ivec2(0),m),0).a,texelFetch(t,clamp(i+1,ivec2(0),m),0).a));}
 const vec4 GONE=vec4(2.,2.,2.,1.);
+/** 树叶总是绿的：旷野上的树只能取到地面的颜色，草地发黄时不能跟着黄 */
+vec3 treeK(vec3 a){return mix(dot(a,vec3(.21,.72,.07))*vec3(.52,.74,.32),a,smoothstep(.02,.11,(a.g-.5*(a.r+a.b))/(a.r+a.g+a.b+1e-4)));}
+/** 枯草：地面的浅黄色放到竖着的叶子上，正对太阳会发白，压暗一些 */
+vec3 dryK(vec3 a){return a*mix(vec3(.64,.60,.48),vec3(1.),smoothstep(.015,.09,(a.g-.5*(a.r+a.b))/(a.r+a.g+a.b+1e-4)));}
 int kindOf(ivec4 b,int e){int h1=(b.r*7+b.g*13)&255,h2=(b.r*31+b.g*5)&255,wet=(e>>16)&255;if(h1<6)return 3;if(h2<((e>>8)&255))return 4;if(b.b<(e&255))return wet<90?6:2;if(wet>150&&(b.b&63)<wet-150)return 5;return ((b.b*5)&255)<128?0:1;}
 /** 某一格的树：根部相对镜头的位置、缩放、种类、朝向、颜色。env 是这块地的环境。没有树时返回 false */
 bool tree(ivec2 c,float env,out vec3 P,out float s,out int k,out float yaw,out vec3 col,out float rk){
@@ -37,7 +41,7 @@ bool tree(ivec2 c,float env,out vec3 P,out float s,out int k,out float yaw,out v
  // 林中空地：二十多米一片，偶尔出现
  float gap=texelFetch(tSc,((c>>2)+ivec2(71,29))&${SN - 1},0).a;vec2 e=vec2(1.4/${FN}.);float f=min(cov(tVT,u-e,${FN}),cov(tVT,u+e,${FN})),g=cov(tVG,u,${FN}),m=max(smoothstep(.16,.85,f)*mix(.93,.10,smoothstep(.10,.05,gap)),smoothstep(.3,.9,g)*(k==4?.22:k==3?.03:.030)*(gap>.66?3.2:.55));/* 草地上的灌木和小树一小片一小片地长 */if(m<q.a)return false;P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(bil(tVH,u,${FN})-uCL.y);float d=length(P);
  // 大小：多数是成年树，两成是幼树；林缘的树矮
- float y=fract(q.b*13.7+q.a*5.3);s=(k==4?.45+.95*rk*rk:y<.2?.34+.9*y:.70+.62*rk*rk+.10*y)*mix(.62,1.,smoothstep(.16,.7,f));s*=1.-smoothstep(.62+.3*rk,.70+.3*rk,d/uRg.x);if(s<.05)return false;P-=uA*.25*s;vec4 t=textureLod(tVT,u,0.);col=t.rgb*t.rgb;if(f<.05){t=textureLod(tVG,u,0.);col=t.rgb*t.rgb*.8;}return true;}
+ float y=fract(q.b*13.7+q.a*5.3);s=(k==4?.45+.95*rk*rk:y<.2?.34+.9*y:.70+.62*rk*rk+.10*y)*mix(.62,1.,smoothstep(.16,.7,f));s*=1.-smoothstep(.62+.3*rk,.70+.3*rk,d/uRg.x);if(s<.05)return false;P-=uA*.25*s;vec4 t=textureLod(tVT,u,0.);col=t.rgb*t.rgb;if(f<.05){t=textureLod(tVG,u,0.);col=t.rgb*t.rgb*.8;}col=treeK(col);return true;}
 mat3 rot(float a){float c=cos(a),s=sin(a);vec3 S=-uN;return mat3(uE*c+S*s,uA,S*c-uE*s);}
 `;
 const LEAF = /* glsl */`
@@ -45,6 +49,8 @@ const LEAF = /* glsl */`
 vec3 leaf(vec3 alb,vec3 N,vec3 rel,float ao,float low,float tr){vec3 up=normalize(rel+uCam),V=-normalize(rel);Sky s=skyAt(rel,up);bool mk=uKeyMoon>.5;vec3 L=mk?uMoon:uSun,E=mk?s.moon:s.sun;float kl=dot(N,L),vis=E.g>0.?shadow(rel,L,1.,jitN())*low:0.;
  float w=max(0.,(kl+.30)/1.30),b=(.34+.9*pow(max(0.,dot(-V,L)),5.))*sat(.6-kl*.6);vec3 a=alb/PI;return a*(E*vis*w*w*(1.3-.3*w)+(skyDif(normalize(N+up*.5),up,s,alb)+E*max(0.,dot(up,L))*alb*.6)*ao*aoS(rel))+lampA(alb)/PI*lampE(rel,normalize(N+up*.4),up)*.6*ao*aoS(rel)+a*vec3(1.02,1.10,.72)*mix(vec3(lum(E)),E,.6)*vis*b*tr;}
 float cut(float a,vec2 px,float lod){a*=1.+max(0.,lod)*.22;a=(a-.42)/max(fwidth(a),1e-3)+.5;return a;}
+/** 叶簇：近处按叶缘切齐；远处一个像素里有许多叶子和空隙，按覆盖率随机留，靠多帧累积成半透的枝叶，不会糊成一整片 */
+bool leafOff(float a,float lod){float k=smoothstep(.6,2.6,lod);return a*(1.+.10*max(0.,lod))<mix(.42,.10+.62*fract(ign(gl_FragCoord.xy+uFrame*5.588)*5.13+.29),k);}
 `;
 /** 近处的树：每棵一个实例 */
 const MESH_VS = HEAD + /* glsl */`in vec4 uvw;in vec3 iC;uniform vec2 uBand;out vec4 vU;out vec3 vR,vN,vC;out float vF,vY;
@@ -53,8 +59,8 @@ void main(){vec3 P,c;float s,yaw,rk;int k;if(!tree(ivec2(iC.xy),iC.z,P,s,k,yaw,c
 const MESH_FS = COMMON + /* glsl */`in vec4 vU;in vec3 vR,vN,vC;in float vF,vY;out vec4 oC;uniform sampler2D tAt;uniform vec3 uTint;uniform float uTr;
 #include <lighting>
 ${LEAF}
-void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588);if(vF<=j||length(vR)<1.5+4.5*j)discard;vec4 t=texture(tAt,vU.xy);vec2 px=fwidth(vU.xy)*vec2(${COLS * 512}.,${ROWS * 512}.);
- if(vU.z>.5){if(cut(t.a,px,log2(max(1e-3,max(px.x,px.y))))<.5)discard;}vec3 N=normalize(vN);if(vU.z<.5&&!gl_FrontFacing)N=-N;vec3 a=vU.z>.5?vC*uTint*mix(vec3(lum(t.rgb)),t.rgb,.5)*vec3(4.5,4.6,4.9):mix(vec3(lum(t.rgb)),t.rgb,.45)*vec3(.27,.25,.22);
+void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588);if(vF<=j||length(vR)<1.+1.8*j)discard;vec4 t=texture(tAt,vU.xy);vec2 px=fwidth(vU.xy)*vec2(${COLS * 512}.,${ROWS * 512}.);
+ if(vU.z>.5&&(abs(dot(geoN(vR),vR))<(.10+.26*fract(j*7.31+.17))*length(vR)/* 侧对镜头的叶片只会拉成一条糊线，不画 */||leafOff(t.a,log2(max(1e-3,max(min(px.x,px.y),max(px.x,px.y)*.25)))-1.)))discard;vec3 N=normalize(vN);if(vU.z<.5&&!gl_FrontFacing)N=-N;vec3 a=vU.z>.5?vC*uTint*mix(vec3(lum(t.rgb)),t.rgb,.5)*vec3(4.5,4.6,4.9):mix(vec3(lum(t.rgb)),t.rgb,.45)*vec3(.22,.205,.182);
  float low=mix(.72,1.,smoothstep(.12,.55,vY));oC=vec4(air(leaf(a,N,vR,vU.w*mix(.78,1.,vY),low,vU.z*uTr),vR),1.);}`;
 /** 近处的石头、倒木、蕨、落枝、高草。每件一个实例，去留和大小由顶点着色器按植被图决定 */
 const PROP_VS = HEAD + /* glsl */`in vec4 uvw;in vec3 iC;uniform vec4 uPr,uOn;uniform float uTilt;out vec4 vU;out vec3 vR,vN,vC,vQ,vM;out float vF;
@@ -75,7 +81,7 @@ void main(){ivec2 c=ivec2(iC.xy);vec4 q=texelFetch(tSc,(c+ivec2(91,17))&${SN - 1
  float T=cov(MT,u,MN_),G=cov(MG,u,MN_),S=texelFetch(MH,ivec2(u*float(MN_)),0).g;if(T+G+S<.35||max(T*uOn.x,max(G*uOn.y,S*uOn.z))<q2.a)return;
  vec3 P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(bil(MH,u,MN_)-uCL.y);float d=length(P),far=uPr.z*(.7+.3*q2.r);vF=1.-smoothstep(far*.75,far,d);if(vF<=0.)return;float e=1.5/float(MN_),k=MM.z*2.*e;vec2 sl=vec2(bil(MH,u+vec2(e,0),MN_)-bil(MH,u-vec2(e,0),MN_),bil(MH,u+vec2(0,e),MN_)-bil(MH,u-vec2(0,e),MN_))/k;vec3 n=normalize(uA-(uE*sl.x+uN*sl.y)*uTilt);
  float s=mix(uPr.x,uPr.y,q2.g*q2.g*(uOn.z>.5?q2.b:1.)),a=q.b*40.;vec3 X=normalize(cross(uN*cos(a)+uE*sin(a),n)),Z=cross(X,n);mat3 M=mat3(X,n,Z);vec3 p=position;if(uvw.z>.5&&uvw.z<1.5)p.xz+=max(0.,p.y-.1)*.05*vec2(sin(uTime*1.9+x.x),cos(uTime*1.5+x.y));
- vR=P+M*p*s-n*uPr.w*s;vN=M*normal;vQ=position*s+q.rgb*40.;vM=normal;vU=uvw;vec4 t=T>G?textureLod(MT,u,0.):textureLod(MG,u,0.);vC=t.rgb*t.rgb;gl_Position=projectionMatrix*viewMatrix*vec4(vR,1.);}`;
+ vR=P+M*p*s-n*uPr.w*s;vN=M*normal;vQ=position*s+q.rgb*40.;vM=normal;vU=uvw;vec4 t=T>G?textureLod(MT,u,0.):textureLod(MG,u,0.);vC=t.rgb*t.rgb;if(uvw.z>.5&&uvw.z<1.5)vC=dryK(vC);gl_Position=projectionMatrix*viewMatrix*vec4(vR,1.);}`;
 const PROP_FS = COMMON + /* glsl */`in vec4 vU;in vec3 vR,vN,vC,vQ,vM;in float vF;
 #ifdef SHADOW
 uniform sampler2D tAt;void main(){if(vU.z>.5&&vU.z<1.5&&texture(tAt,vU.xy).a<.4)discard;}
@@ -103,7 +109,7 @@ uniform sampler2D tWT,tWG;uniform highp sampler2D tWH;uniform vec4 uWM,uCSp[${NC
 /** 一丛树。沿坡面错切，丛的底边贴着山坡 */
 bool clu(ivec2 c,float env,out vec3 P,out float s,out int k,out float yaw,out vec3 col,out float rk,out vec2 sl){
  vec4 q=texelFetch(tSc,(c+ivec2(19,47))&${SN - 1},0);ivec4 b=ivec4(q*255.+.5);P=vec3(0);s=0.;k=kindOf(b,int(env+.5));k=k==4?2:k==2||k==6?1:0;rk=fract(q.r*7.31+q.g*3.17);yaw=q.g*40.;col=vec3(0);sl=vec2(0);vec2 x=(vec2(c)+.5+(q.rg-.5)*.7)*${CLW}.,u=(x-uWM.xy)/uWM.z+.5;if(min(u.x,u.y)<.002||max(u.x,u.y)>.998)return false;
- vec4 t=textureLod(tWT,u,0.);float sh=0.;if(t.a<.18+.55*q.a){vec4 g=textureLod(tWG,u,0.);if(g.a<.45||q.a>.15)return false;t.rgb=g.rgb*.82;k=2;sh=1.;}/* 草地上零星的灌丛 */const float e=1./${FN}.;float h=bil(tWH,u,${FN});P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(h-uCL.y);sl=vec2(bil(tWH,u+vec2(e,0),${FN})-bil(tWH,u-vec2(e,0),${FN}),bil(tWH,u+vec2(0,e),${FN})-bil(tWH,u-vec2(0,e),${FN}))/(uWM.z*2.*e);s=(.82+.40*rk)*(k==2?.8:1.)*(1.-sh*(.35+.3*rk));P-=uA*1.2;col=t.rgb*t.rgb;return true;}
+ vec4 t=textureLod(tWT,u,0.);float sh=0.;if(t.a<.18+.55*q.a){vec4 g=textureLod(tWG,u,0.);if(g.a<.45||q.a>.15)return false;t.rgb=g.rgb*.82;k=2;sh=1.;}/* 草地上零星的灌丛 */const float e=1./${FN}.;float h=bil(tWH,u,${FN});P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(h-uCL.y);sl=vec2(bil(tWH,u+vec2(e,0),${FN})-bil(tWH,u-vec2(e,0),${FN}),bil(tWH,u+vec2(0,e),${FN})-bil(tWH,u-vec2(0,e),${FN}))/(uWM.z*2.*e);s=(.82+.40*rk)*(k==2?.8:1.)*(1.-sh*(.35+.3*rk));P-=uA*1.2;col=treeK(t.rgb*t.rgb);return true;}
 #endif
 out vec2 vA,vB,vCc;flat out vec3 vW;flat out ivec3 vFr;flat out vec3 vC;flat out vec4 vI;out vec3 vR;out float vY;flat out float vF;
 void main(){int t=gl_VertexID>>2,q=gl_VertexID&3;vec3 P,c;float s,yaw,rk;int k;ivec2 id=ivec2(iB.xy)*${BK}+ivec2(t&${BK - 1},t/${BK});
@@ -165,14 +171,32 @@ void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588),j2=
 }`;
 /** 草：一块 16×16 丛，每丛两片交叉的面片 */
 const GRASS_VS = HEAD + /* glsl */`in float dummy;in vec3 iB;out vec2 vU;out vec3 vR,vC;out float vT;flat out float vF;
-void main(){int t=gl_VertexID>>3,q=gl_VertexID&3,w=(gl_VertexID>>2)&1;ivec2 c=ivec2(iB.xy)*${BK}+ivec2(t&${BK - 1},t/${BK});vec4 h=texelFetch(tSc,(c*ivec2(1,1)+ivec2(37,91))&${SN - 1},0),h2=texelFetch(tSc,(c.yx+ivec2(11,53))&${SN - 1},0);vec2 x=(vec2(c)+h.rg*1.3)*${GW},u=(x-uNM.xy)/uNM.z+.5;if(min(u.x,u.y)<.004||max(u.x,u.y)>.996){gl_Position=GONE;return;}
- float m=cov(tNG,u,${NN});if(smoothstep(.2,.9,m)*.95<h.a){gl_Position=GONE;return;}vec3 P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(bil(tNH,u,${NN})-uCL.y);float d=length(P);vF=1.-smoothstep(uRg.z*(.15+.5*h2.r),uRg.z*(.45+.55*h2.r),d);if(vF<=0.){gl_Position=GONE;return;}
- float a=h2.g*6.28+float(w)*1.57,H=(.26+.34*h2.a*h2.a)*(.6+.4*m)*vF,W=.46+.34*h2.r,sx=q==1||q==2?.5:-.5,sy=q>1?1.:0.;vec3 r=uE*cos(a)+uN*sin(a),wd=(uE*.8+uN*.6)*(sin(uTime*1.7+x.x*.35+x.y*.21)+.6*sin(uTime*3.1+x.x*1.3))*.045;vec3 t0=textureLod(tNG,u,0.).rgb;
- vR=P+r*sx*W+uA*(sy*H-.03)+(wd+(uE*(h.r-.5)+uN*(h.g-.5))*.25)*sy*H*2.;vU=vec2((float(${CELL.grass % COLS}+int(h2.r*2.99))+.01+.98*(sx+.5))/${COLS}.,(${CELL.grass / COLS | 0}.+.01+.98*(1.-sy))/${ROWS}.);vC=t0*t0*(.80+.45*h.r);vT=sy;gl_Position=projectionMatrix*viewMatrix*vec4(vR,1.);}`;
+#ifdef FARG
+#define CELL_ ${GF}
+#define FR_ min(${GMAX}.,uRg.z*${GFAR})
+#else
+#define CELL_ ${GW}
+#endif
+void main(){int t=gl_VertexID>>3,q=gl_VertexID&3,w=(gl_VertexID>>2)&1;ivec2 c=ivec2(iB.xy)*${BK}+ivec2(t&${BK - 1},t/${BK});/* 一格两片，各有各的位置和朝向，不交叉成十字 */vec4 h=texelFetch(tSc,(c+ivec2(37,91)+w*ivec2(71,23))&${SN - 1},0),h2=texelFetch(tSc,(c.yx+ivec2(11,53)+w*ivec2(29,97))&${SN - 1},0);vec2 x=(vec2(c)+h.rg*1.3)*CELL_,u=(x-uNM.xy)/uNM.z+.5;if(min(u.x,u.y)<.004||max(u.x,u.y)>.996){gl_Position=GONE;return;}
+ float m=cov(tNG,u,${NN});/* 林中空地晒得到太阳，草长得密 */{float gap=texelFetch(tSc,((ivec2(floor(x/${CW}.))>>2)+ivec2(71,29))&${SN - 1},0).a;m=max(m,cov(tNT,u,${NN})*.78*smoothstep(.10,.05,gap));m*=1.-smoothstep(.3,.7,texelFetch(tNH,ivec2(u*${NN}.),0).g);/* 石壁上不长 */}if(smoothstep(.2,.9,m)*.95<h.a){gl_Position=GONE;return;}vec3 P=uE*(x.x-uCL.x)+uN*(x.y-uCL.z)+uA*(bil(tNH,u,${NN})-uCL.y);float d=length(P);vF=1.-smoothstep(uRg.z*(.15+.5*h2.r),uRg.z*(.45+.55*h2.r),d);
+#ifdef FARG
+ /* 远处的草：一片代表一米多宽的一簇，在近处的草变稀的地方接上，再往外逐渐变矮 */vF=(1.-vF)*(1.-smoothstep(FR_*(.45+.3*h2.r),FR_*(.7+.3*h2.r),d));
+#endif
+ if(vF<=0.){gl_Position=GONE;return;}
+ float a=h2.g*6.28+h.b*2.,H=(.34+.42*h2.a*h2.a)*(.6+.4*m)*vF,W=.50+.40*h2.r,sx=q==1||q==2?.5:-.5,sy=q>1?1.:0.;
+#ifdef FARG
+ W=.9+.9*h2.r;
+#endif
+ vec3 r=uE*cos(a)+uN*sin(a),hv=normalize(P-uA*dot(P,uA)+1e-3);r=normalize(r-hv*dot(r,hv)*.65);/* 侧对镜头的片子只剩一条线，往镜头转过来一些 */vec3 wd=(uE*.8+uN*.6)*(sin(uTime*1.7+x.x*.35+x.y*.21)+.6*sin(uTime*3.1+x.x*1.3))*.045;vec3 t0=textureLod(tNG,u,0.).rgb;
+ vR=P+r*sx*W+uA*(sy*H-.03)+(wd+(uE*(h.r-.5)+uN*(h.g-.5))*.25)*sy*H*2.;
+#ifdef FARG
+ /* 片子宽，两端要各自贴住坡面 */{vec2 k=vec2(dot(r,uE),dot(r,uN))*W*.5/uNM.z;vR+=uA*(sx*(bil(tNH,u+k,${NN})-bil(tNH,u-k,${NN})));}
+#endif
+ vU=vec2((float(${CELL.grass % COLS}+int(h2.r*2.99))+.01+.98*(sx+.5))/${COLS}.,(${CELL.grass / COLS | 0}.+.01+.98*(1.-sy))/${ROWS}.);vC=dryK(t0*t0)*(.95+.45*h.r)*mix(vec3(1.),vec3(1.42,1.14,.74),step(.80,h2.b)*.6);/* 五丛里有一丛是枯黄的 */vT=sy;gl_Position=projectionMatrix*viewMatrix*vec4(vR,1.);}`;
 const GRASS_FS = COMMON + /* glsl */`in vec2 vU;in vec3 vR,vC;in float vT;flat in float vF;out vec4 oC;uniform sampler2D tAt;uniform vec3 uA;
 #include <lighting>
 ${LEAF}
-void main(){if(cutAway(vR))discard;vec4 t=texture(tAt,vU);vec2 px=fwidth(vU)*vec2(${COLS * 512}.,${ROWS * 512}.);if(cut(t.a,px,log2(max(1e-3,max(px.x,px.y))))<.5)discard;vec3 a=vC*mix(vec3(1.),t.rgb*2.6,.75);oC=vec4(air(leaf(a,normalize(uA+geoN(vR)*.25),vR,mix(.6,1.,vT),mix(.75,1.,vT),.6*vT),vR),1.);}`;
+void main(){if(cutAway(vR))discard;vec4 t=texture(tAt,vU);vec2 px=fwidth(vU)*vec2(${COLS * 512}.,${ROWS * 512}.);if(leafOff(t.a,log2(max(1e-3,max(px.x,px.y)))-1.5))discard;vec3 a=vC*mix(vec3(1.),mix(vec3(lum(t.rgb)),t.rgb,.5)*4.2,.85);/* 按草叶贴图的平均亮度归一，整体亮度跟着地面走 */oC=vec4(air(leaf(a,normalize(uA+geoN(vR)*.25),vR,mix(.6,1.,vT),mix(.75,1.,vT),.6*vT),vR),1.);}`;
 /** 烘焙：把模型从各个方向拍成图片 */
 const BAKE_VS = /* glsl */`in vec4 uvw;uniform vec3 uR,uU,uD,uC;out vec4 vU;out vec3 vN;void main(){vec3 p=(position-vec3(0,uC.y,0))/uC.x;vU=uvw;vN=normal;gl_Position=vec4(dot(p,uR),dot(p,uU),dot(p,uD)*.45+.5,1.);}`;
 const BAKE_FS = /* glsl */`precision highp float;in vec4 vU;in vec3 vN;layout(location=0)out vec4 oA;layout(location=1)out vec4 oN;uniform sampler2D tAt;uniform vec3 uBk;void main(){vec4 t=texture(tAt,vU.xy,-.5);if(vU.z>.5&&t.a<.4)discard;vec3 N=normalize(vN);if(vU.z<.5&&!gl_FrontFacing)N=-N;oA=vec4(vU.z>.5?t.rgb:t.rgb*uBk,1.);oN=vec4(N*.5+.5,vU.w);}`;
@@ -182,7 +206,7 @@ export class Veg {
   readonly group = new THREE.Group(); ready = false; on = true; /** 树、树丛、草的最远距离，按画质定 */ range = 1500; clumps = 5000; grass = 48; readonly stat = { trees: 0, blocks: 0, grass: 0, clumps: 0, props: 0 };
   private sp: Species[] = species(); private sc = scatter(); private far: [Map3, Map3]; private near: Map3; private wide: Map3; private wc: [number, number] = [1e9, 0]; private wver = -1; private wat = -9; private env = new Map<number, number>(); private fi = 0; private slice = -1; private ver = -1; private nver = -1; private at = -9; private nat = -9;
   private A: V3 = [0, 1, 0]; private E: V3 = [1, 0, 0]; private N: V3 = [0, 0, 1]; private key = ''; private c: V3 = [0, 0, 0]; private fc: [number, number] = [1e9, 0]; private pend: [number, number] = [0, 0]; private nc: [number, number] = [1e9, 0];
-  private meshes: { m: THREE.Mesh; b: THREE.InstancedBufferAttribute; k: number; l: number }[] = []; private imp!: THREE.Mesh; private clu!: THREE.Mesh; private gr!: THREE.Mesh; private sh: THREE.Mesh[] = []; private pr: { m: THREE.Mesh; s: THREE.Mesh; b: THREE.InstancedBufferAttribute; k: number; far: number }[] = []; private planes = new Float64Array(16); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private gs = new THREE.Scene(); private pos: V3 = [0, 0, 0]; private active = false;
+  private meshes: { m: THREE.Mesh; b: THREE.InstancedBufferAttribute; k: number; l: number }[] = []; private imp!: THREE.Mesh; private clu!: THREE.Mesh; private gr!: THREE.Mesh; private gf!: THREE.Mesh; private sh: THREE.Mesh[] = []; private pr: { m: THREE.Mesh; s: THREE.Mesh; b: THREE.InstancedBufferAttribute; k: number; far: number }[] = []; private planes = new Float64Array(16); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private gs = new THREE.Scene(); private pos: V3 = [0, 0, 0]; private active = false;
   constructor(private r: THREE.WebGLRenderer, private ground: Ground) {
     const mk = (n: number): Map3 => { const t = new THREE.WebGLRenderTarget(n, n, { count: 3, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); t.textures[0].format = THREE.RGFormat; t.textures[0].type = THREE.FloatType; for (const i of [1, 2]) t.textures[i].minFilter = t.textures[i].magFilter = THREE.LinearFilter; t.scissorTest = true; return t; };
     this.far = [mk(FN), mk(FN)]; this.near = mk(NN); this.wide = mk(FN); const s = new THREE.DataTexture(this.sc, SN, SN, THREE.RGBAFormat); s.minFilter = s.magFilter = THREE.NearestFilter; s.needsUpdate = true; VU.tSc.value = s; this.cam.matrixAutoUpdate = false; this.gs.matrixWorldAutoUpdate = false; this.group.visible = false;
@@ -198,13 +222,19 @@ export class Veg {
     // 每种叶片先缩小并做出六档亮度，再反复贴；逐片套滤镜要好几秒
     type Set6 = { c: OffscreenCanvas[]; cols: number; rows: number; w: number; h: number }; const prep = (im: ImageBitmap, cols: number, rows: number, h: number): Set6 => { const w = Math.round(h * (im.width / cols) / (im.height / rows)); return { cols, rows, w, h, c: Array.from({ length: 6 }, (_, k) => { const o = new OffscreenCanvas(w * cols, h * rows), q2 = o.getContext('2d', { willReadFrequently: true })!; q2.imageSmoothingQuality = 'high'; q2.filter = `brightness(${.38 + k * .17})`; q2.drawImage(im, 0, 0, w * cols, h * rows); return o; }) }; };
     const leaf = (im: Set6, px: number, py: number, a: number, s: number, br: number) => { const { w, h } = im, i = Math.floor(r() * im.cols), j = Math.floor(r() * im.rows), c = im.c[Math.max(0, Math.min(5, Math.round((br - .38) / .17)))]; x.save(); x.translate(px, py); x.rotate(a); x.scale(r() < .5 ? -1 : 1, .75 + .3 * r()); x.drawImage(c, i * w, j * h, w, h, -s / 2 * w / h, -s, s * w / h, s); x.restore(); };
-    const A6 = prep(la, 3, 3, 72), B6 = prep(lb, 3, 2, 72), N6 = prep(fo, 9, 1, 96), G6 = prep(fo, 9, 1, 420);
+    const A6 = prep(la, 3, 3, 40), B6 = prep(lb, 3, 2, 40), N6 = prep(fo, 9, 1, 96);
     const twig = (x0: number, y0: number, x1: number, y1: number, w: number) => { x.strokeStyle = '#5a4a38'; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo((x0 + x1) / 2 + (r() - .5) * 30, (y0 + y1) / 2, x1, y1); x.stroke(); };
-    for (const [c, im, n, s] of [[CELL.broadA, A6, 230, 50], [CELL.broadB, B6, 240, 54]] as const) cell(c, () => { const tips: number[][] = []; for (let i = 0; i < 11; i++) { const a = (i / 10 - .5) * 2.7, L = 250 + 190 * r() * Math.cos(a * .6), X = Math.sin(a) * L * .55, Y = -L * Math.cos(a * .75); twig(0, 0, X, Y, 3); tips.push([X, Y, a]); }
-      for (let i = 0; i < n; i++) { const t = tips[i % 11], f = .22 + .84 * Math.sqrt((i + r() * 40) / (n + 40)), sp = 40 + 70 * (1 - f); leaf(im, t[0] * f + (r() - .5) * sp * 1.6, t[1] * f + (r() - .5) * sp + 18, t[2] + (r() - .5) * 2.6, s * (.7 + .5 * r()), .34 + .55 * (i / n) + .42 * r() * r()); } });
+    // 阔叶：一根平展的枝条，主枝两侧互生小枝，小枝上再长叶。枝与枝之间留出空隙，叠起来才像树冠而不是布片
+    const spray = (im: Set6, X: number, Y: number, a: number, L: number, s: number, d: number) => { const bend = (r() - .5) * .5, n = d ? (d > 1 ? 7 : 8) : Math.max(4, Math.round(L / (s * .42))); let x0 = X, y0 = Y; const kids: [number, number, number, number][] = [];
+      for (let i = 1; i <= n; i++) { const f = i / n, b = a + bend * f, x1 = x0 + Math.sin(b) * L / n, y1 = y0 - Math.cos(b) * L / n; twig(x0, y0, x1, y1, d ? 1 + d * 1.5 * (1.15 - f) : 1); x0 = x1; y0 = y1; const e = i & 1 ? 1 : -1; if (d) { if (i > 1 || d < 2) kids.push([x1, y1, b + e * (.62 + .35 * r()) * (1 - .25 * f), L * (d > 1 ? .40 : .42) * (1 - .45 * f) * (.8 + .4 * r())]); } else for (const k of i === n ? [0, .7, -.7] : [e * (.75 + .5 * r())]) if (r() < .93) leaf(im, x1, y1, b + k + (r() - .5) * .5, s * (.75 + .5 * r()), .34 + .75 * r() ** .8); }
+      for (const k of kids) spray(im, k[0], k[1], k[2], Math.max(s * 1.6, k[3]), s, d - 1); if (d) spray(im, x0, y0, a + bend, L * .16, s, 0); };
+    for (const [c, im, s] of [[CELL.broadA, A6, 17], [CELL.broadB, B6, 18]] as const) cell(c, () => { for (const [a, L] of [[-.66, 350], [.64, 360], [.02, 440]]) spray(im, 0, 0, a, L, s, 2); });
     cell(CELL.pine, () => { twig(0, 0, 0, -470, 7); for (let s = 0; s < 17; s++) for (const d of [-1, 1]) { const y = -22 - s * 26, L = (236 - s * 11) * (.8 + .3 * r()), X = d * L, Y = y - L * .42; twig(0, y, X, Y, 3); for (let i = 0; i < 26; i++) { const f = (i + .5) / 26, a = Math.atan2(X, -(Y - y)) + (i & 1 ? 1 : -1) * (.5 + .4 * r()); leaf(N6, X * f, y + (Y - y) * f, a, 62 + 26 * r(), .4 + .75 * r()); } } });
     cell(CELL.twig, () => { const br = (X: number, Y: number, a: number, L: number, w: number, d: number) => { const X2 = X + Math.sin(a) * L, Y2 = Y - Math.cos(a) * L; twig(X, Y, X2, Y2, w); if (d) for (let i = 0; i < 3; i++) { const f = .4 + .6 * r(); br(X + (X2 - X) * f, Y + (Y2 - Y) * f, a + (r() - .5) * 1.7, L * (.45 + .3 * r()), w * .6, d - 1); } }; for (let i = 0; i < 4; i++) br(0, 0, (i / 3 - .5) * 1.1, 230 + 60 * r(), 9, 3); });
-    for (let g = 0; g < 3; g++) cell(CELL.grass + g, () => { for (let i = 0; i < 46 + g * 8; i++) { const X = (r() - .5) * 250, a = X / 420 + (r() - .5) * (.7 + g * .2), L = (250 + 240 * r()) * (g === 2 ? .8 : 1); x.save(); x.translate(X, 0); x.rotate(a); const c = Math.floor(r() * 9), g6 = G6.c[1 + Math.floor(r() * 5)]; x.drawImage(g6, c * G6.w, G6.h * .06, G6.w, G6.h * .86, -L * .05, -L, L * .10, L); x.restore(); } });
+    // 草：细长的叶子从根部散开，越长越往外弯、尖上垂下来；一成多是枯叶，第三种带草穗
+    const blade = (X: number, dx: number, L: number, w: number, droop: number, c: readonly number[]) => { const x1 = X + dx * .25, y1 = -L * .62, x2 = X + dx, y2 = -L * (1 - droop), g = x.createLinearGradient(0, 0, 0, -L); for (const [t, k] of [[0, .42], [.35, .82], [1, 1.12]]) g.addColorStop(t, `rgb(${c.map(v => Math.min(255, v * k) | 0).join(',')})`); x.fillStyle = g; x.beginPath(); x.moveTo(X - w, 0); x.quadraticCurveTo(x1 - w, y1, x2, y2); x.quadraticCurveTo(x1 + w, y1 + w, X + w, 0); x.fill(); };
+    for (let g = 0; g < 3; g++) cell(CELL.grass + g, () => { const N = 84; for (let i = 0; i < N; i++) { const f = i / N, tall = r(), X = (r() - .5) * 170, L = (130 + 345 * tall * (g === 1 ? 1 : .86)) * (.62 + .38 * f + .1 * r()) * (1 - .35 * Math.abs(X / 85) ** 3), dry = r() < .14 + g * .05, k = .62 + .55 * r(), out = (X / 85) * 120 + (r() - .5) * 190 * tall; blade(X, Math.max(-250 - X, Math.min(250 - X, out)), Math.min(488, L), 3.4 + 3.6 * r(), .03 + .26 * r() * r() + Math.abs(out) / 900, (dry ? [196, 172, 112] : r() < .3 ? [142, 168, 74] : [104, 146, 62]).map(v => v * k)); }
+      if (g === 2) for (let i = 0; i < 11; i++) { const X = (r() - .5) * 230, L = 340 + 130 * r(), dx = (r() - .5) * 90; blade(X, dx, L, 2.6, .02, [170, 160, 104]); x.fillStyle = 'rgb(186,162,112)'; for (let k = 0; k < 15; k++) { const t = 1 - k * .012; x.beginPath(); x.ellipse(X + dx * t * t + (k & 1 ? 3 : -3), -L * .98 * t, 3.4, 7.5, (k & 1 ? .5 : -.5), 0, 7); x.fill(); } } });
     x.drawImage(bark, 0, 0, bark.width, bark.height, CELL.bark % COLS * S, (CELL.bark / COLS | 0) * S, S, S);
     // 除以每格平均亮度；透明处填平均色，缩小后边缘不发黑
     const im = x.getImageData(0, 0, W, H), d = im.data, L = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); for (let c = 0; c < COLS * ROWS; c++) { const X = c % COLS * S, Y = (c / COLS | 0) * S; let R0 = 0, G0 = 0, B0 = 0, n = 0; for (let y = Y; y < Y + S; y++) for (let i = (y * W + X) * 4, e = i + S * 4; i < e; i += 4) if (d[i + 3] > 128) { R0 += L[d[i]]; G0 += L[d[i + 1]]; B0 += L[d[i + 2]]; n++; }
@@ -230,9 +260,9 @@ export class Veg {
     const mat = (vs: string, fs: string, u: Record<string, THREE.IUniform> = {}, o: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...LU, ...VU, ...u }, side: THREE.DoubleSide, ...o }), add = (m: THREE.Mesh) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = -2; this.group.add(m); return m; };
     for (const l of [0, 1]) this.sp.forEach((s, k) => { const g = this.geo(s.lod[l]), b = new THREE.InstancedBufferAttribute(new Float32Array(l ? 3600 : 900), 3); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iC', b); g.instanceCount = 0; this.meshes.push({ m: add(new THREE.Mesh(g, mat(MESH_VS, MESH_FS, { uTint: { value: new THREE.Vector3(...s.tint) }, uTr: { value: s.trans }, uBand: { value: new THREE.Vector2(l ? 45 : 0, l ? 150 : 45) } }))), b, k, l }); });
     const blocks = (quads: number, max: number) => { const g = new THREE.InstancedBufferGeometry(), n = quads * 4, ix = new Uint16Array(quads * 6); for (let i = 0; i < quads; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); g.setAttribute('dummy', new THREE.BufferAttribute(new Uint8Array(n), 1)); g.setIndex(new THREE.BufferAttribute(ix, 1)); const b = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iB', b); g.instanceCount = 0; return g; };
-    this.imp = add(new THREE.Mesh(blocks(BK * BK, 1400), mat(IMP_VS, IMP_FS))); this.clu = add(new THREE.Mesh(blocks(BK * BK, 500), mat(IMP_VS, IMP_FS, { tIC: VU.tCC, tIN: VU.tCN }, { defines: { CLUMP: 1 } }))); this.gr = add(new THREE.Mesh(blocks(BK * BK * 2, 500), mat(GRASS_VS, GRASS_FS))); const sm = mat(IMP_VS, IMP_FS, {}, { defines: { SHADOW: 1 }, colorWrite: false }); sm.allowOverride = false;
+    this.imp = add(new THREE.Mesh(blocks(BK * BK, 1400), mat(IMP_VS, IMP_FS))); this.clu = add(new THREE.Mesh(blocks(BK * BK, 500), mat(IMP_VS, IMP_FS, { tIC: VU.tCC, tIN: VU.tCN }, { defines: { CLUMP: 1 } }))); this.gr = add(new THREE.Mesh(blocks(BK * BK * 2, 500), mat(GRASS_VS, GRASS_FS))); this.gf = add(new THREE.Mesh(blocks(BK * BK * 2, 420), mat(GRASS_VS, GRASS_FS, {}, { defines: { FARG: 1 } }))); const sm = mat(IMP_VS, IMP_FS, {}, { defines: { SHADOW: 1 }, colorWrite: false }); sm.allowOverride = false;
     for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(blocks(BK * BK, 500), sm); m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(2); this.sh.push(m); }
-    const G = this.ground.uniforms; props().forEach((q, k) => { const g = this.geo(q.mesh), big = q.far > 100, b = new THREE.InstancedBufferAttribute(new Float32Array(1500), 3), u = { tMA: G.tMA, uAvg: G.uAvg, uMatOn: G.uMatOn, uPr: { value: new THREE.Vector4(...q.size, q.far, q.sink) }, uOn: { value: new THREE.Vector4(...q.on, 0) }, uTilt: { value: q.tilt }, uTint: { value: new THREE.Vector3(...([[1, 1, 1], [1, 1, 1], [1, 1, 1], [1.15, 1.12, .8], [1.5, 1.05, .66], [.95, .96, .74], [1, 1, 1]][k])) } }, def = big ? { BIG: 1 } : {}; b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iC', b); g.instanceCount = 0;
+    const G = this.ground.uniforms; props().forEach((q, k) => { const g = this.geo(q.mesh), big = q.far > 100, b = new THREE.InstancedBufferAttribute(new Float32Array(1500), 3), u = { tMA: G.tMA, uAvg: G.uAvg, uMatOn: G.uMatOn, uPr: { value: new THREE.Vector4(...q.size, q.far, q.sink) }, uOn: { value: new THREE.Vector4(...q.on, 0) }, uTilt: { value: q.tilt }, uTint: { value: new THREE.Vector3(...([[1, 1, 1], [1, 1, 1], [1, 1, 1], [1.15, 1.12, .8], [1.05, .62, .34], [.98, .96, .72], [1, 1, 1]][k])) } }, def = big ? { BIG: 1 } : {}; b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iC', b); g.instanceCount = 0;
       const m = add(new THREE.Mesh(g, mat(PROP_VS, PROP_FS, u, { defines: def }))), sm2 = mat(PROP_VS, PROP_FS, u, { defines: { ...def, SHADOW: 1 }, colorWrite: false }); sm2.allowOverride = false; const s = new THREE.Mesh(g, sm2); s.frustumCulled = false; s.matrixAutoUpdate = false; s.layers.set(2); m.visible = false; this.pr.push({ m, s, b, k, far: q.far }); });
   }
   /** 预编译用：阴影版本 */
@@ -263,9 +293,9 @@ export class Veg {
     // 远图分四条、四帧画完再换上；近图小，一次画完
     const first = this.fc[0] > 1e8, moved = Math.hypot(c[0] - this.fc[0], c[2] - this.fc[1]) > FAR * .08; if (trees && this.slice < 0 && (first || moved || (this.ver !== g.version && time - this.at > .8))) { this.slice = 0; this.pend = [rs(c[0], ft * 8), rs(c[2], ft * 8)]; this.ver = g.version; this.at = time; }
     if (this.slice >= 0) { const t = this.far[1 - this.fi], q = FN / 4; do { this.draw(t, FAR / 2, this.pend[0], this.pend[1], FN, this.slice * q, (this.slice + 1) * q); this.slice++; } while (first && this.slice < 4); if (this.slice >= 4) { this.slice = -1; this.fi = 1 - this.fi; this.fc = this.pend; VU.tVH.value = t.textures[0]; VU.tVT.value = t.textures[1]; VU.tVG.value = t.textures[2]; VU.uFM.value.set(this.fc[0], this.fc[1], FAR, FN); } }
-    const low = agl < this.grass * 1.2; if (low && (Math.hypot(c[0] - this.nc[0], c[2] - this.nc[1]) > (NEAR / 2 - this.grass) * .7 || (this.nver !== g.version && time - this.nat > .5))) { this.nc = [rs(c[0], nt * 8), rs(c[2], nt * 8)]; this.nver = g.version; this.nat = time; this.draw(this.near, NEAR / 2, this.nc[0], this.nc[1], NN, 0, NN); const t = this.near; VU.tNH.value = t.textures[0]; VU.tNT.value = t.textures[1]; VU.tNG.value = t.textures[2]; VU.uNM.value.set(this.nc[0], this.nc[1], NEAR, NN); }
+    const low = agl < this.grass * 1.2, gfar = Math.min(GMAX, this.grass * GFAR), mid = agl < gfar * .8; if (mid && (Math.hypot(c[0] - this.nc[0], c[2] - this.nc[1]) > (NEAR / 2 - gfar) * .7 || (this.nver !== g.version && time - this.nat > .5))) { this.nc = [rs(c[0], nt * 8), rs(c[2], nt * 8)]; this.nver = g.version; this.nat = time; this.draw(this.near, NEAR / 2, this.nc[0], this.nc[1], NN, 0, NN); const t = this.near; VU.tNH.value = t.textures[0]; VU.tNT.value = t.textures[1]; VU.tNG.value = t.textures[2]; VU.uNM.value.set(this.nc[0], this.nc[1], NEAR, NN); }
     const e = pv.elements, P = this.planes; for (let i = 0; i < 4; i++) { const h = i >> 1, s = i & 1 ? -1 : 1, x = e[3] + s * e[h], y = e[7] + s * e[4 + h], z = e[11] + s * e[8 + h], k = 1 / Math.sqrt(x * x + y * y + z * z); P[i * 4] = x * k; P[i * 4 + 1] = y * k; P[i * 4 + 2] = z * k; P[i * 4 + 3] = (e[15] + s * e[12 + h]) * k; }
-    st.blocks = trees ? this.put(this.imp, this.blocks(CW * BK, this.range, agl, agl > 170 ? 0 : 60, true)) : (this.imp.visible = false, 0); st.grass = low ? this.put(this.gr, this.blocks(GW * BK, this.grass, agl, 0, true)) : (this.gr.visible = false, 0);
+    st.blocks = trees ? this.put(this.imp, this.blocks(CW * BK, this.range, agl, agl > 170 ? 0 : 60, true)) : (this.imp.visible = false, 0); st.grass = low ? this.put(this.gr, this.blocks(GW * BK, this.grass, agl, 0, true)) : (this.gr.visible = false, 0); st.grass += mid ? this.put(this.gf, this.blocks(GF * BK, gfar, agl, 0, true)) : (this.gf.visible = false, 0);
     st.clumps = ck > 0 ? this.put(this.clu, this.blocks(CLW * BK, this.clumps, agl, agl < this.range * .6 ? Math.sqrt(Math.max(0, (this.range * .6) ** 2 - agl * agl)) : 0, true)) : (this.clu.visible = false, 0);
     // 近处逐棵列出
     const L: number[][] = this.meshes.map(() => []), rr = 158, i0 = Math.floor((c[0] - rr) / CW), i1 = Math.ceil((c[0] + rr) / CW), j0 = Math.floor((c[2] - rr) / CW), j1 = Math.ceil((c[2] + rr) / CW), n = this.sp.length, sc = this.sc; let sum = 0;
