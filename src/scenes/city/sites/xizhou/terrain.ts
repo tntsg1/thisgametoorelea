@@ -90,8 +90,8 @@ export const QSPIT = { o: [-2150, 23080] as P, a: -.3, s: -150, t: -150, A: 134,
 const QP = { d: 0, face: 0 }, qc = Math.cos(QSPIT.a), qd = Math.sin(QSPIT.a);
 export function minePit(x: number, z: number): number {
   const X = x - QSPIT.o[0], Z = z - QSPIT.o[1], s = qc * X + qd * Z - QSPIT.s, t = qc * Z - qd * X - QSPIT.t; QP.d = QP.face = 0; const q = Math.hypot(s / QSPIT.A, t / QSPIT.B); if (q > 1.2) return 0;
-  const v = (1 - q * (1 + .13 * noise2(x / 52, z / 52, 114) + .04 * noise2(x / 17, z / 17, 115))) * QSPIT.B / 13, w = (Math.atan2(t, s) - .2) / 6.28318, f = w - Math.floor(w), u = v + f, k = Math.floor(u), e = smooth(0, .34, u - k), d = 8 * (k - 1 + e - f);
-  const cap = mix(31, 14.6, smooth(-4, 34, -s - 6 + 14 * noise2(t / 30, 5, 116))) + .5 * noise2(x / 9, z / 9, 117); if (d <= 0) return 0; QP.d = Math.min(d, cap); QP.face = d < cap && k > 0 ? 1 - smooth(.6, 1, e) : 0; return QP.d;
+  const v = (1 - q * (1 + .13 * noise2(x / 52, z / 52, 114) + .04 * noise2(x / 17, z / 17, 115))) * QSPIT.B / 13, w = (Math.atan2(t, s) - .2) / 6.28318, f = w - Math.floor(w), u = v + f, k = Math.floor(u), e = smooth(0, .74, u - k) /* 坡面放到四十来度，再陡地形网格会出锯齿 */, d = 8 * (k - 1 + e - f);
+  const cap = mix(31, 14.6, smooth(-4, 34, -s - 6 + 14 * noise2(t / 30, 5, 116))) + .5 * noise2(x / 9, z / 9, 117); if (d <= 0) return 0; QP.d = Math.min(d, cap); QP.face = d < cap && k > 0 ? 4 * e * (1 - e) : 0; return QP.d;
 }
 /** 不随章节变化的地面，不含河道、土堤和铸造井 */
 export function base(x: number, z: number): number {
