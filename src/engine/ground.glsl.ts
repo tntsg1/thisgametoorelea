@@ -42,7 +42,7 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
 #endif
 #ifdef WATER
  // 近处的水是半透明的，裙边会从邻块的水面底下透出来
- sk*=smoothstep(4e3,9e3,length(r));
+ sk*=smoothstep(4e3,9e3,length(r))*(1.-smoothstep(10.,30.,iC.z*RE/${MESH}.)); // 粗格子的水面下面会往镜头挪，裙边跟着挪就挡在邻块前面，成一条黑线
 #endif
  r-=up*sk*iE.w;vUV=uv;vP=(uv+qd)*.5;vR=r;vH=h;vL=ivec3(int(iA.w),int(iB.w),int(mod(iC.w,8.)));vF=iF;vG=iG;
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
