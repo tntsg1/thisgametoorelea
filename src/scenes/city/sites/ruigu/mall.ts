@@ -5,10 +5,10 @@ import { hanzi } from '../../hanzi.ts';
 import { place, type Place } from '../../kit.ts';
 import { M } from '../../city.ts';
 import { planter } from '../../home/kit.ts';
-import { Occ, bushes, container, crate, crater, drum, face, junk, lampPost, pile, rubble, trees } from '../../north/kit.ts';
+import { Occ, container, crate, crater, drum, face, junk, lampPost, pile, rubble, trees } from '../../north/kit.ts';
 import { car, shrub } from '../../roads.ts';
 import { Marks } from '../xizhou/lib.ts';
-import { MC, Pen, Site, T, W, front, ivy, jig, mx, noise2, rng, roofBits, roofSkin, trolley, type Era, type P, type RGB } from './lib.ts';
+import { MC, Pen, Site, T, W, front, ivy, jig, mx, noise2, rng, roofBits, roofSkin, trolley, type Era, type P, type RGB, bushes } from './lib.ts';
 import { lotOf } from './plan.ts';
 
 /** 楼的半长、半宽、中心；各层楼面；天井半径、穹顶半径和矢高 */
@@ -67,7 +67,7 @@ function entrance(p: Pen, hit: boolean) {
 const mannequin = (p: Pen, seed: number) => { const m = p.f(.12), r = rng(seed * 7), tilt = r() < .3 ? 1 : 0; if (tilt) m.frame(p.x, p.y + .25, p.z, Math.cos(p.a), Math.sin(p.a), 1.4, p.a); m.mat('plain', 'plaster', mx(MC.ceramic, MC.sand, .25, .9), { seed, wear: .8 }); for (const e of [-1, 1]) { m.limb([[e * .09, .9, 0], [e * .1, .45, 0], [e * .1, 0, .02]], [.08, .055, .04], 6); m.limb([[e * .19, 1.42, 0], [e * .24, 1.12, .02], [e * .22, .86, .12]], [.045, .036, .028], 5); } m.limb([[0, .88, 0], [0, 1.1, 0], [0, 1.44, 0]], [.15, .12, .17], 8, true); m.limb([[0, 1.45, 0], [0, 1.6, 0], [0, 1.78, 0]], [.05, .085, .05], 8, true); m.mat('plain', 'plaster', jig([T.red, T.blue, T.khaki][seed % 3], .6), { wear: 1 }); m.loft([[-.22, -.16], [.22, -.16], [.22, .16], [-.22, .16]], [[-.18, -.13], [.18, -.13], [.18, .13], [-.18, .13]], .8, 1.35 - r() * .3); };
 
 function build(ch: number, e: Era) {
-  const L = lotOf('mall'), S = new Site(e, [L.x, L.z], L.r), hit = ch >= 399, r = rng(1399), occ = new Occ(), pave = mx(MC.concrete, MC.graphite, .16, .84), B1 = CT + B;
+  const L = lotOf('mall'), S = new Site(e, [L.x, L.z], L.r), hit = ch >= 399, r = rng(1399), occ = new Occ(), pave = mx(mx(MC.concrete, MC.graphite, .34, .8), MC.olive, .18), B1 = CT + B;
   S.area([[-100, B1 + 2], [100, B1 + 2], [100, 88], [-100, 88]], pave, .95); S.area([[-100, -88], [100, -88], [100, CT - B - 1], [-100, CT - B - 1]], mx(MC.asphalt, MC.concrete, .3), .92); S.area([[A + 1, CT - B - 1], [100, CT - B - 1], [100, B1 + 3], [A + 1, B1 + 3]], mx(MC.asphalt, MC.concrete, .22), .92); S.area([[-100, CT - B - 1], [-A - 1, CT - B - 1], [-A - 1, B1 + 3], [-100, B1 + 3]], mx(T.dirt, MC.concrete, .3), .9);
   S.put(0, CT, 0, 75, 0, p => hull(p, hit)); S.put(0, CT, 0, 28, 0, hit ? wreck : dome); S.put(0, B1, 0, 22, 0, p => entrance(p, hit)); if (hit) S.bld(0, CT, 15, 14, 4.6, M.Rubble, 'plain', 'rubble', jig(T.conc, .8), { seed: 991, wear: 1, green: .35, y: undefined });
   for (const [s, t, l, d, k] of [[-44, CT, 32, 70, 1], [44, CT, 32, 70, 2]] as const) S.put(s, t, 1.571, 40, 1, p => roofBits(new Pen(p.m, p.lf, p.lod, p.gy, p.x, p.z, p.a, p.y + Y[5]), d, l, k + 10, 1.3));

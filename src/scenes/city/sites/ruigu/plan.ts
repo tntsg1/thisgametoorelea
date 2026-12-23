@@ -73,7 +73,7 @@ export const LINES: Line[] = [
   // 几处打过仗的地方门前的街（393、388、396）。走向是推测
   road('fuji', [[2893, 308], [3210, 324], [3450, 336], [3607, 344]], 6.4, S, { ruin: .7, through: true }), road('swroad', [[-4600, 3060], [-4330, 2760], [-4152, 2592], [-4070, 2560], [-4010, 2480], [-3980, 2380]], 6, S, { ruin: .7, through: true }), road('w6', [[-4288, 40], [-4070, 66], [-3930, 60], [-3220, 90]], 5, S, { ruin: .4 }),
   // 南郊的土路，通到驿站和小聚居地（推测）
-  road('d_kating', [[-5320, 7700], [-4900, 7350], [-4490, 6860]], 3, RoadCls.Dirt, { to: 700 }), road('d_forest', [[-2700, 4700], [-1500, 5000], [-1240, 5300]], 3.2, RoadCls.Dirt), road('d_east', [[3720, 4700], [4600, 4400], [5300, 4100]], 3, RoadCls.Dirt),
+  road('d_kating', [[-5320, 7700], [-4900, 7350], [-4490, 6860]], 3, RoadCls.Dirt, { to: 700 }), road('d_forest', [[-2700, 4700], [-1500, 5000], [-1240, 5300]], 3.2, RoadCls.Dirt), road('d_417', [[-877, 5838], [-874, 5930], [-877, 6031]], 5, S, { ruin: .5 }), road('d_east', [[3720, 4700], [4600, 4400], [5300, 4100]], 3, RoadCls.Dirt),
 ];
 
 // ───────── 城际线路的走廊 ─────────
@@ -117,4 +117,6 @@ export function zoneAt(x: number, z: number, place?: string): Z {
 }
 export const denseAt = (x: number, z: number) => { const o = outAt(x, z); return z > 2500 && side(x, z) < 0 && o > -100 ? Math.max(.3 * (1 - smooth(700, 1500, o)), 1 - smooth(-420, 60, o)) : 1 - smooth(-460, 40, o); };
 /** 城里的草木：空了两百年，多数街区的院子已经长满灌木和半大的树，几片成林；香菱街一带有人走动，路面踩得出来（384） */
-export const wildAt = (x: number, z: number) => clamp(.52 + .34 * smooth(-900, 100, outAt(x, z)) + .36 * wn(x, z, 1100, 30) + .2 * noise2(x / 300, z / 300, 31) - .22 * (1 - smooth(160, 620, Math.hypot(x - 3860, z + 90))) - .8 * (1 - smooth(70, 130, Math.hypot(x + 4500, z + 3050))) /* 断翼砸过的一段路边没有大树 */, .06, 1);
+export const wildAt = (x: number, z: number) => clamp(.42 + .34 * smooth(-900, 100, outAt(x, z)) + .32 * wn(x, z, 1100, 30) + .2 * noise2(x / 300, z / 300, 31) - .22 * (1 - smooth(160, 620, Math.hypot(x - 3860, z + 90))) - .8 * (1 - smooth(70, 130, Math.hypot(x + 4500, z + 3050))) /* 断翼砸过的一段路边没有大树 */, .06, .8);
+/** 院子和空地上的草：比树多得多，几乎每个院子都长满了；香菱街馆前一带有人踩，稀一些 */
+export const turfAt = (x: number, z: number) => clamp(.68 + .22 * wn(x, z, 700, 33) + .14 * noise2(x / 210, z / 210, 34) - .26 * (1 - smooth(120, 460, Math.hypot(x - 3860, z + 90))), .3, .95);

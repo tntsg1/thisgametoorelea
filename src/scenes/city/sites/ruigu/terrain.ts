@@ -3,7 +3,7 @@ import { Surf, type Ground } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { city } from './dem.ts';
-import { LIFT, LOTS, TURN, creekAt, outAt, riverAt, side, wildAt } from './plan.ts';
+import { LIFT, LOTS, TURN, creekAt, outAt, riverAt, wildAt } from './plan.ts';
 
 /** 不含河道的地面 */
 export function base(x: number, z: number): number { return city(x, z) + noise2(x / 74, z / 74, 41) * .35 + noise2(x / 23, z / 23, 42) * .08; }
@@ -24,7 +24,9 @@ const inLot = (x: number, z: number): number => { let k = 0; for (const q of RIM
 export function ground(x: number, z: number, g: Ground): void {
   const o = outAt(x, z); let h = level(x, z, base(x, z)); const n = wn(x, z, 260, 44), w = wildAt(x, z); g.water = -Infinity;
   // 城外：林子、荒草、旧田；城里露出来的地都是长了草的院子和空地
-  g.veg = o < -40 ? .12 + .3 * w * smooth(-.1, .5, n) : clamp(.25 + .75 * smooth(-.25, .35, wn(x, z, 900, 45) + (z < 0 ? .3 : side(x, z) > 0 ? .1 : -.28)) * smooth(-40, 260, o)); g.surf = o < -40 ? n > .1 ? Surf.Grass : Surf.DryGrass : g.veg > .55 ? Surf.Auto : Surf.Grass; g.surfW = o < -40 ? .8 : g.veg > .55 ? 0 : .5;
+  g.veg = o < -40 ? .12 + .3 * w * smooth(-.1, .5, n) : clamp(.2 + .8 * smooth(-60, 240, o + 120 * n + 160 * wn(x, z, 900, 45))); g.surf = o < -40 ? n > .1 ? Surf.Grass : Surf.DryGrass : Surf.Auto; g.surfW = .8;
+  // 城外两百米以内长回林子，和真实地形的林地接上；中间夹几块荒掉的旧田
+  if (o >= -40) { const f = smooth(.3, .42, wn(x, z, 620, 46)) * (1 - smooth(500, 1100, o)); if (f > .1) { g.veg *= 1 - .75 * f; g.surf = Surf.DryGrass; g.surfW = .55 * f; } else { g.surf = Surf.Grass; g.surfW = .5 * (1 - smooth(-40, 90, o + 60 * n)); } }
   const l = inLot(x, z); if (l > 0) g.veg = mix(g.veg, .14, l);
   const r = riverAt(x, z), c = creekAt(x, z);
   if (r && r.d < 130) h = shore(h, r.d, r.lv, 9 + 30 * (1 - wall(x, z)), Math.min(4, .5 - r.d / 6), g, wall(x, z));

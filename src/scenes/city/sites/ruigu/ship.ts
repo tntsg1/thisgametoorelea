@@ -2,10 +2,10 @@
 // 飞艇本身、锚坑和驻地在 x < −5320，归落叶城一侧。406–409 章飞艇把大块断翼吊回去修好飞走，留在这里的是蒙皮、翼肋、短舱和桨；以后被人一块块切走（拆解的经过是推测）。
 // 落点按飞艇的位置和风向推的，都在离飞艇一到两公里内。
 import { place, type Place } from '../../kit.ts';
-import { Occ, bushes, crane, crater, fire, junk, pile, rubble, ruin, tent, trees, truck } from '../../north/kit.ts';
+import { Occ, crane, crater, fire, junk, pile, rubble, ruin, tent, trees, truck } from '../../north/kit.ts';
 import { people } from '../xizhou/folk.ts';
 import { shine } from '../xizhou/lib.ts';
-import { MC, Site, T, jig, lane, mx, overgrown, rng, rowsAlong, toLine, type Era, type P, type RGB } from './lib.ts';
+import { MC, Site, T, jig, lane, mx, overgrown, rng, rowsAlong, toLine, type Era, type P, type RGB, bushes } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { barrel, nacelle, wing } from './wreck.ts';
 

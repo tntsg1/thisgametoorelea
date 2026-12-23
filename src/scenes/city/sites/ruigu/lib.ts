@@ -4,7 +4,7 @@ import type { RGB } from '../../city.ts';
 import type { Mesh } from '../../mesh.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
-import { Occ, Pen, Site, T, bushes, jig, rod, ruin, trees, type Era } from '../../north/kit.ts';
+import { Occ, Pen, Site, T, jig, rod, ruin, trees, type Era } from '../../north/kit.ts';
 import { shrub } from '../../roads.ts';
 import type { Layer } from '../../styles.ts';
 export { MC, Pen, Site, T, jig, mix, mx, noise2, rng, type Era, type Mesh, type P, type RGB };
@@ -15,7 +15,7 @@ export interface Front {
   /** 各层楼面标高，最后一项是屋面 */ y: number[]; /** 开间 */ bay: number; /** 窗台、窗顶离楼面多高；底层可以单独给 */ sill: number; head: number; sill0?: number; head0?: number;
   /** 柱宽、柱子凸出墙面多少、墙厚 */ pier: number; prj?: number; d?: number; /** 墙脚埋深 */ deep?: number;
   c: RGB; pc?: RGB; mat?: Layer; seed?: number; wear?: number; green?: number; /** 每层横带的熏黑程度 */ soot?: (k: number, u: number) => number;
-  win: (i: number, k: number, n: number) => W; /** 窗洞后面多深处有内墙；0 表示里面另外画了 */ back?: number;
+  win: (i: number, k: number, n: number) => W; /** 窗洞后面多深处有内墙；0 表示里面另外画了 */ back?: number; /** 空窗洞里还留着窗框的比例，默认 .55 */ sash?: number;
 }
 /** 一面真实开窗的墙：横带、柱子、窗洞、玻璃或木板都是实体。从 a 走到 b，外侧在行进方向的左手（和 Mesh.wall 一致：a→b 向 +s 走时外侧是 −t） */
 export function front(p: Pen, a: P, b: P, o: Front) {
@@ -33,7 +33,7 @@ export function front(p: Pen, a: P, b: P, o: Front) {
     if (st === W.Lit) m.mat('lamp', 'concrete', T.warm, { lit: .16 + r() * .2 }); else m.mat('plain', 'concrete', st === W.Hole ? T.dark : T.glass, { wear: .3, seed: i });
     if (st !== W.Hole || o.back) pane(st === W.Hole ? -d - (o.back ?? 2) : -d * .72); if (st === W.Hole && o.back) { m.mat('plain', 'concrete_worn', T.dark); pane(-d - .02, y0, y0 + .02); }
     if (st === W.Board || st === W.Shut) { const N = p.lod > 2 ? Math.max(3, Math.round((y1 - y0) / .3)) : 1; if (N === 1) { m.mat('plain', 'bark', jig(T.old, .8 + r() * .35), { seed: i, wear: .95 }); pane(-d * .3); } else for (let j = 0; j < N; j++) { if (r() < .06) continue; const y = y0 + (j + .5) * (y1 - y0) / N, t = (r() - .5) * .12; m.mat('plain', st === W.Shut ? 'corrugated' : 'bark', jig(st === W.Shut ? T.tin : T.old, .72 + r() * .5), { seed: i * 5 + j, wear: .95, green: .15 }); m.bar(at(u0 - .08, y - t, -d * .3 + r() * .03), at(u1 + .08, y + t, -d * .3 + r() * .03), .04, .26); } }
-    if (p.lod > 2 && (st === W.Glass || st === W.Lit || r() < .55)) { m.mat('metal', 'rust', mx(T.steel, MC.rust, .3), { seed: i, wear: .9 }); const e = -d * .6; for (const v of u1 - u0 > 2.4 ? [.33, .67] : [.5]) m.bar(at(mix(u0, u1, v), y0, e), at(mix(u0, u1, v), y1, e), .06); m.bar(at(u0, mix(y0, y1, .68), e), at(u1, mix(y0, y1, .68), e), .05); }
+    if (p.lod > 2 && (st === W.Glass || st === W.Lit || r() < (o.sash ?? .55))) { m.mat('metal', 'rust', mx(T.steel, MC.rust, .3), { seed: i, wear: .9 }); const e = -d * .6; for (const v of u1 - u0 > 2.4 ? [.33, .67] : [.5]) m.bar(at(mix(u0, u1, v), y0, e), at(mix(u0, u1, v), y1, e), .06); m.bar(at(u0, mix(y0, y1, .68), e), at(u1, mix(y0, y1, .68), e), .05); }
   }
 }
 /** 平面桁架：上下弦加人字腹杆。g 是节间长，h 是高 */
@@ -43,7 +43,7 @@ export function truss(m: Mesh, lod: number, a: number[], b: number[], h: number,
 }
 /** 一段爬满墙的藤：叶片贴着墙往上长，越高越稀。沿局部 s 方向，外侧是 −t */
 export function ivy(p: Pen, L: number, H: number, n: number, seed: number, t = -.25) {
-  if (!p.lf) return; const r = rng(seed * 57 + 3), N = p.lod > 2 ? n : n * .5; for (let i = 0; i < N; i++) { const s = (r() - .5) * L, top = H * (.45 + .55 * (.5 + .5 * noise2(s / 2.6 + seed, seed * .7, 61))), y = top * r() ** .8, q = p.w(s, t - r() * .2); shrub(p.lf, q[0], p.y + y - .4, q[1], .42 + r() * .5, r, false); }
+  if (!p.lf) return; const r = rng(seed * 57 + 3), near = p.lod > 2 && !p.m.far, N = near ? n : n * .18, big = near ? 1 : 2; for (let i = 0; i < N; i++) { const s = (r() - .5) * L, top = H * (.45 + .55 * (.5 + .5 * noise2(s / 2.6 + seed, seed * .7, 61))), y = top * r() ** .8, q = p.w(s, t - r() * .2); shrub(p.lf, q[0], p.y + y - .4, q[1], (.42 + r() * .5) * big, r, false); }
 }
 /** 加固过的围墙：下半是旧的混凝土墙，上半是钢条、木板和铁皮，里侧有斜撑。每 5 米一段；gone(s, t) 大于 r 的地方已经炸塌 */
 export function patchWall(S: Site, pts: P[], h: number, seed: number, gone: (s: number, t: number) => number = () => 0) {
@@ -51,7 +51,7 @@ export function patchWall(S: Site, pts: P[], h: number, seed: number, gone: (s: 
     for (let k = 0; k < n; k++) { const c: P = [mix(a[0], b[0], (k + .5) / n), mix(a[1], b[1], (k + .5) / n)], sd = seed * 97 + i * 41 + k, g = gone(c[0], c[1]); S.put(c[0], c[1], w, l / 2 + 1, 1, p => {
       const m = p.f(), r = rng(sd), lo = 2.1 + r() * .3, H = h * (.9 + r() * .2); if (g > .75) { m.mat('plain', 'rubble', T.conc, { seed: sd, wear: 1, green: .3 }); m.box(0, -.6, 0, l / 2, .15 + r() * .5, .3); return; }
       m.mat('plain', 'concrete_worn', jig(T.conc, .86 + r() * .16), { seed: sd, wear: .95, green: .3, soot: g * .7 }); m.box(0, -1, 0, l / 2, lo * (g > .4 ? .55 : 1), .12); if (g > .4) return;
-      if (p.lod < 2) { m.mat('plain', r() < .4 ? 'corrugated' : 'bark', jig(r() < .4 ? T.tin : T.old, .75 + r() * .3), { seed: sd, wear: 1 }); m.box(0, lo, .05, l / 2, H, .06); return; }
+      if (p.lod < 3) { for (let i = 0; i < (p.lod > 1 ? 3 : 1); i++) { const n = p.lod > 1 ? 3 : 1, w = l / n, tin = r() < .4, z = -.02 - i * .01; m.mat('plain', tin ? 'corrugated' : 'bark', jig(tin ? mx(T.tin, MC.rust, r() * .6) : T.old, .72 + r() * .35), { seed: sd + i, wear: 1 }); const s0 = -l / 2 + i * w, y1 = H - r() * .5; for (const f of [-1, 1]) m.quad([[s0, lo - .1, z], [s0 + w, lo - .1, z], [s0 + w, y1, z], [s0, y1, z]], [0, 0, f], [[0, 0], [w, 0], [w, 1.4], [0, 1.4]]); } return; }
       m.mat('metal', 'rust', T.rust, { seed: sd, wear: 1 }); for (const s of [-l / 2, -l / 6, l / 6]) m.bar([s, lo - 1, .16], [s + (r() - .5) * .1, H + .35 + r() * .3, .16], .08); for (const y of [lo + .3, H - .4]) m.bar([-l / 2, y, .2], [l / 2, y + (r() - .5) * .1, .2], .06);
       let s = -l / 2; while (s < l / 2 - .1) { const tin = r() < .3, e = Math.min(l / 2, s + (tin ? .9 + r() * .5 : .2 + r() * .1)), y0 = lo - .1 - r() * .5, y1 = H - r() * (tin ? .3 : .75); if (r() > .04) { m.mat('plain', tin ? 'corrugated' : 'bark', jig(tin ? mx(T.tin, MC.rust, r() * .7) : T.old, .7 + r() * .45), { seed: sd + (s * 9 | 0), wear: 1, green: .12 }); if (p.lod > 2 || tin) m.box((s + e) / 2, y0, -.02 - r() * .03, (e - s) / 2 - .012, y1, .02); else { const q = (e - s) / 2; for (const f of [-1, 1]) m.quad([[(s + e) / 2 - q, y0, f * .02], [(s + e) / 2 + q, y0, f * .02], [(s + e) / 2 + q, y1, f * .02], [(s + e) / 2 - q, y1, f * .02]], [0, 0, f], [[0, 0], [.3, 0], [.3, 2], [0, 2]]); } } s = e; }
       if (k % 2) { m.mat('plain', 'bark', T.old, { wear: .9 }); m.bar([0, .1, 2.1], [0, H - .5, .2], .14); }
@@ -127,3 +127,6 @@ export function overgrown(S: Site, occ: Occ, a: number, b: number, seed: number,
 export function rowsAlong(S: Site, occ: Occ, l: P[], hw: number, seed: number, o: { sides?: number[]; fl?: [number, number]; kinds?: ('shop' | 'flat' | 'office' | 'house')[]; skip?: (s: number, t: number) => boolean; look?: (s: number, t: number, i: number) => Partial<import('../../city.ts').Bld>; gap?: number } = {}) {
   const r = rng(seed * 677 + 3), [f0, f1] = o.fl ?? [2, 5], kinds = o.kinds ?? ['shop', 'shop', 'flat']; let n = 0; for (const e of o.sides ?? [-1, 1]) for (let i = 0; i < l.length - 1; i++) { const p = l[i], q = l[i + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L, w = Math.atan2(uz, ux); for (let u = 2 + r() * 3; u < L - 5;) { const a = 5 + r() * 7, b = 5.6 + r() * 4, d = e * (hw + 4.2 + b + r() * 1.4), s = p[0] + ux * (u + a) - uz * d, t = p[1] + uz * (u + a) + ux * d; u += a * 2 + (r() < (o.gap ?? .2) ? 3 + r() * 7 : .15); if (u > L + 3 || o.skip?.(s, t) || toLine(l, s, t) < hw + b * .9 + 2) continue; let ok = true; for (const v of [-a * .7, 0, a * .7]) if (!occ.free(s + ux * v, t + uz * v, b * .8)) ok = false; if (!ok) continue; const add: P[] = []; for (let v = -a + b * .6; v <= a - b * .5 + .1; v += b) add.push([s + ux * v, t + uz * v]); ruin(S, s, t, a, b, f0 + Math.floor(r() * (f1 - f0 + 1)), kinds[r() * kinds.length | 0], seed * 31 + n++, w + (e > 0 ? Math.PI : 0), { green: .25 + r() * .45, ...o.look?.(s, t, n) }); for (const v of add) occ.add(v[0], v[1], b * .98); } }
 }
+
+/** 一丛灌木和草。近处一棵棵画，两百米以外换成少而大的几片 */
+export function bushes(S: Site, s: number, t: number, R: number, n: number, seed = 1, grass = .5, size = 1) { S.put(s, t, 0, R + 1, 2, p => { if (!p.lf) return; const r = rng(seed * 37 + 11), near = p.lod > 2 && !p.m.far, N = near ? n : Math.max(2, n * .26), big = near ? 1 : 1.7; for (let i = 0; i < N; i++) { const a = r() * 6.283, d = R * Math.sqrt(r()), q = p.w(Math.cos(a) * d, Math.sin(a) * d), g = r() < grass; shrub(p.lf, q[0], p.gy(q[0], q[1]), q[1], (g ? .5 + r() * .5 : .8 + r() * 1.1) * size * big, r, g); } }); }
