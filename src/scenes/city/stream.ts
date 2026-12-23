@@ -17,6 +17,8 @@ import { SITES } from './sites/index.ts';
 const NEAR = [14000, 6800, 3100, 1250, 850, 250], FADE = .35, LAST = SIZE.length - 1, /** 子块没到齐时，先拿这两级占位 */ HOLD = [0, 3];
 /** 没在画的区块最多留这么多字节，超出时先扔掉最久没用的 */
 const SPARE = 120e6;
+/** 打开图鉴时几何最多留多少：刚打开、停留超过 20 秒。平时最多约 480 MB（在画的 360 加 SPARE），先缩到三分之一 */
+const KEEP = [0, 160e6, 40e6];
 /** 一个场地看不见多少秒以后，把它的区块全部丢掉 */
 const REST = 20;
 /** 同时在算和等待上传的区块数；太多会在内存里堆着等画面 */
@@ -74,7 +76,7 @@ export class CityStream {
     if (r.leaf) n.leaf = add(r.leaf, true);
     if (r.box) {
       const q: Boxes = r.box, e = new THREE.BufferGeometry(), im = new THREE.InstancedBufferAttribute(q.mat, 16), N = q.mat.length / 16, at = (k: string, a: Float32Array, s: number) => e.setAttribute(k, new THREE.BufferAttribute(a, s)); at('position', CUBE.pos, 3); at('normal', CUBE.nor, 3); at('aU', CUBE.uv, 2); e.setIndex(new THREE.BufferAttribute(CUBE.idx, 1));
-      const own = (['a', 'b', 'c', 'd'] as const).map(k => { const a = new THREE.InstancedBufferAttribute(q[k], 4, true); e.setAttribute('a' + k.toUpperCase(), a); return a; }), inst = (mat: THREE.Material) => { const m = new THREE.InstancedMesh(e, mat, 0); m.instanceMatrix = im; m.count = N; m.boundingSphere = ball; return m; };
+      const own = (['a', 'b', 'c', 'd'] as const).map(k => { const a = new THREE.InstancedBufferAttribute(q[k], 4, true); e.setAttribute('a' + k.toUpperCase(), a); return a; }); e.setAttribute('iM', im); /* 着色器不读它，只为和别的数据一起提前上传：否则要等第一次画到才传，没画到的块一直占着内存 */ const inst = (mat: THREE.Material) => { const m = new THREE.InstancedMesh(e, mat, 0); m.instanceMatrix = im; m.count = N; m.boundingSphere = ball; return m; };
       for (const a of [...own, im]) a.onUpload(function (this: THREE.BufferAttribute) { sent(this.array.byteLength); this.array = new (this.array.constructor as new (n: number) => typeof this.array)(0); });
       const m = n.box = inst(this.mat.get(1, 'box')); m.receiveShadow = true; m.userData.noShadow = true; count(m, () => m.count * 10); g.add(m); n.boxShade = shadow(inst(CAST));
     }
@@ -139,14 +141,14 @@ export class CityStream {
     if (!n.mount!.object.visible) return; for (const m of [n.mesh, n.leaf, n.box]) if (m?.visible) { const t = m === n.box ? n.box!.count * 10 : Math.min(m.geometry.drawRange.count, m.geometry.index!.count) / 3; this.calls++; this.tris += t; this.lt[n.lv] += t; }
   }
   private prune(n: Node) { if (!n.kids) return; for (const k of n.kids) { this.prune(k); if (k.ac && this.frame - k.seen > 20) { k.ac.abort(); k.ac = undefined; } } if (n.kids.every(k => !k.kids && !k.ac && !k.res && k.f <= 0 && this.frame - k.seen > 60)) n.kids = undefined; }
-  /** 见 WorldModule.trim。把细的子块收掉，换回盖着同一片地的粗块，所以回来时不会有空白；1 缩到 SPARE 以内，2 再缩到它的三分之一 */
+  /** 见 WorldModule.trim。把细的子块收掉，换回盖着同一片地的粗块，所以回来时不会有空白。从远到近收，近处的细节留到最后 */
   trim(level: 0 | 1 | 2) {
-    if (!level) return; const stop = (n: Node) => { n.ac?.abort(); n.ac = undefined; n.kids?.forEach(stop); }; this.want.length = 0; const backs: Node[] = [], cap = level > 1 ? SPARE / 3 : SPARE;
+    if (!level) return; const stop = (n: Node) => { n.ac?.abort(); n.ac = undefined; n.kids?.forEach(stop); }; this.want.length = 0; const backs: Node[] = [], cap = KEEP[level];
     const under = (n: Node): boolean => n.kids?.some(k => k.on || under(k)) ?? false, find = (n: Node) => { if (n.res && under(n)) backs.push(n); n.kids?.forEach(find); }; for (const t of this.fields) for (const r of t.roots) { stop(r); find(r); }
     // 能顶替的粗块先记着，其余没在画的先丢
     const hold = new Set(backs); for (const n of [...this.all]) if (!n.on && n.lv && !hold.has(n)) this.drop(n);
-    const fold = (n: Node) => { for (const k of n.kids ?? []) { if (k.res) this.drop(k); k.f = 0; k.on = false; fold(k); } }; // 从细到粗、从远到近
-    for (const n of backs.sort((a, b) => b.lv - a.lv || b.d - a.d)) { if (this.bytes <= cap) break; if (!under(n)) continue; fold(n); n.on = true; n.out = false; n.f = 1; }
+    const fold = (n: Node) => { for (const k of n.kids ?? []) { if (k.res) this.drop(k); k.f = 0; k.on = false; fold(k); } };
+    for (const n of backs.sort((a, b) => b.d - a.d || b.lv - a.lv)) { if (this.bytes <= cap) break; if (!under(n)) continue; fold(n); n.on = true; n.out = false; n.f = 1; }
     for (const n of hold) if (!n.on && n.lv && level > 1) this.drop(n);
   }
   setChapter(ch: number) { for (const n of this.all) if (n.res && n.res.at.some(c => (n.ch < c) !== (ch < c))) { n.stale = true; n.ac?.abort(); n.ac = undefined; } else if (n.res) n.ch = ch; }

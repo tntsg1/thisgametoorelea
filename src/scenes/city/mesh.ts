@@ -2,6 +2,7 @@
 // 顶点 28 字节：坐标 i16×4（第四个空着，凑成显卡原生的四分量）| 法线 i8×4（第四个是贴图坐标的倍率）| uv i16×2（米）| a0 u8×4 层、样式、种子、遮蔽 | a1 u8×4 底色 rgb、磨损 | a2 u8×4 绿化、熏黑、灯光、菌毯
 // 每项都是四分量或两分量，显卡驱动不用再转换一份。
 import type { P } from './poly.ts';
+import { release } from './mem.ts';
 import { LY, SI, STY, type Layer, type StyName } from './styles.ts';
 import type { RGB } from './city.ts';
 
@@ -11,6 +12,8 @@ const b8 = (v: number) => v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
 /** 工作数组按页使用：一页 8192 个顶点或三角形，用完放回来给下一块。整块连续的大数组翻倍时要同时占着新旧两份，每种用途又各留一份最大的 */
 const BIT = 13, PG = 1 << BIT, MASK = PG - 1; interface Att { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array }
 const POS: Float32Array[] = [], ATT: Att[] = [], IDX: Uint32Array[] = [], newAtt = (): Att => { const b = new ArrayBuffer(PG * 20), u = (i: number) => new Uint8Array(b, PG * 4 * i, PG * 4); return { nor: new Int8Array(b, 0, PG * 4), uv: new Int16Array(b, PG * 4, PG * 2), a0: u(2), a1: u(3), a2: u(4) }; };
+/** 手里最多留这么多页，多的当场还回去：最大的一块要一百多页，留着的话每个线程要一直占 40 MB */
+const SPARE = 20, back = <T>(pool: T[], pages: T[], one: (p: T) => ArrayBufferView) => { for (const p of pages) if (pool.length < SPARE) pool.push(p); else release(one(p)); pages.length = 0; };
 /** 量化坐标和去重时用的临时数组，只增不减，一个线程一份 */
 let TMP = new ArrayBuffer(0); const tmp = (bytes: number) => TMP.byteLength >= bytes ? TMP : TMP = new ArrayBuffer(Math.ceil(bytes * 1.2 / 65536) * 65536);
 const fu = Math.fround;
@@ -20,7 +23,7 @@ export class Mesh {
   private o = [0, 0, 0]; private X = [1, 0, 0]; private Y = [0, 1, 0]; private Z = [0, 0, 1];
   private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6;
   /** 区块中心：按地球曲率把离中心远的顶点压低。bare：只要外形，不记颜色和贴图坐标 */ constructor(readonly cx: number, readonly cz: number, readonly cy = 0, private bare = false) {}
-  /** 用完归还工作数组；之后不能再写 */ free() { POS.push(...this.P); ATT.push(...this.A); IDX.push(...this.I); this.P.length = this.A.length = this.I.length = 0; this.n = this.ni = 0; }
+  /** 用完归还工作数组；之后不能再写 */ free() { back(POS, this.P, p => p); back(ATT, this.A, p => p.nor); back(IDX, this.I, p => p); this.n = this.ni = 0; }
   frame(x: number, y: number, z: number, ux = 1, uz = 0, lean = 0, dir = 0): this {
     this.o = [x - this.cx, y - this.cy, z - this.cz]; this.X = [ux, 0, uz]; this.Y = [0, 1, 0]; this.Z = [-uz, 0, ux];
     if (lean) { const ax = -Math.sin(dir), az = Math.cos(dir), c = Math.cos(lean), s = Math.sin(lean), rot = (v: number[]) => { const d = ax * v[0] + az * v[2], q = d * (1 - c); return [v[0] * c + -az * v[1] * s + ax * q, v[1] * c + (az * v[0] - ax * v[2]) * s, v[2] * c + ax * v[1] * s + az * q]; }; this.X = rot(this.X); this.Y = rot(this.Y); this.Z = rot(this.Z); }
@@ -89,8 +92,8 @@ export class Mesh {
   private indices(): Uint32Array | Uint16Array { const o = this.n > 65535 ? new Uint32Array(this.ni) : new Uint16Array(this.ni); this.I.forEach((x, g) => o.set(this.ni - g * PG * 3 < PG * 3 ? x.subarray(0, this.ni - g * PG * 3) : x, g * PG * 3)); return o; }
   /** 压成显卡直接能读的格式，每个顶点 28 字节。坐标精度是区块半径的三万分之一：街道级 3 毫米，8 公里级 9 厘米（只在 7 公里以外显示）。不加余量位，深度预绘和投影才能直接用同一份坐标 */
   done(): Geo {
-    const k = this.n, q = pack(this.P, k, new Int16Array(k * 4)), all = <T extends Int8Array | Uint8Array | Int16Array>(o: T, s: number, f: (a: Att) => T): T => { this.A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); return o; };
-    return { ...q, nor: all(new Int8Array(k * 4), 4, a => a.nor), uv: all(new Int16Array(k * 2), 2, a => a.uv), a0: all(new Uint8Array(k * 4), 4, a => a.a0), a1: all(new Uint8Array(k * 4), 4, a => a.a1), a2: all(new Uint8Array(k * 4), 4, a => a.a2), idx: this.indices() };
+    const k = this.n, idx = this.indices(); back(IDX, this.I, p => p); const q = pack(this.P, k, new Int16Array(k * 4)); back(POS, this.P, p => p); const all = <T extends Int8Array | Uint8Array | Int16Array>(o: T, s: number, f: (a: Att) => T): T => { this.A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); return o; };
+    return { ...q, nor: all(new Int8Array(k * 4), 4, a => a.nor), uv: all(new Int16Array(k * 2), 2, a => a.uv), a0: all(new Uint8Array(k * 4), 4, a => a.a0), a1: all(new Uint8Array(k * 4), 4, a => a.a1), a2: all(new Uint8Array(k * 4), 4, a => a.a2), idx };
   }
   /** 只要外形：投影用。位置相同的顶点合成一个，去掉压扁的三角形 */
   outline(): Shell {
