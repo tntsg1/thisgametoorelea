@@ -1,3 +1,8 @@
-// 西洲的手工场地，格式同清泉市的 Place。每处按章节生成，边界内外的街区由 gen.ts 避开。
+// 西洲的手工场地，格式同清泉市的 Place。每处按章节生成，通用街坊由 plan.ts 里的 LOTS 让开。
 import type { Place } from '../../kit.ts';
-export const places: Place[] = [];
+import { airbase } from './airbase.ts';
+import { camp101, vault101 } from './camp101.ts';
+import { dam } from './dam.ts';
+import { dawn } from './dawn.ts';
+import { industry, industry2 } from './industry.ts';
+export const places: Place[] = [dam, dawn, industry, industry2, airbase, camp101, vault101];

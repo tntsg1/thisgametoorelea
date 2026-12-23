@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { spot } from '../../src/atlas/places.ts';
+import { FIELD, heaps, list, shape } from '../../src/scenes/rift/crater.ts';
+import { BOX, DECKS } from '../../src/scenes/rift/energy.ts';
+import { ABYSS, CITY, DEEP, HALL, PAD, RIM, SITE, TN, WALL, Y0, height, pit, tierA, tierY } from '../../src/scenes/rift/plan.ts';
+import { STORE, find, gap, make, roots, type Node } from '../../src/scenes/rift/tree.ts';
+
+const tris = (n: Node) => { const m = make(n); return ((m.geo?.idx.length ?? 0) + (m.rock?.idx.length ?? 0)) / 3; };
+
+test('标注的位置和总平面一致', () => {
+  const near = (id: string, x: number, z: number, r: number) => { const s = spot(id, 630)!; assert.ok(s, id); const p = s.site.key === SITE ? [s.x, s.z] : NaN; assert.ok(Array.isArray(p) && Math.hypot(p[0] - x, p[1] - z) < r, `${id} 在 ${p}`); };
+  near('dlg_gate', 0, 0, 120); near('dlg_top_hall', ...HALL, 200); near('dlg_helipad', ...PAD, 200); near('dlg_lower_complex', 2000, 0, 300);
+  const c = spot('dlg_crater', 630)!, q = c.site.toLL(c.x, c.z), [a, b] = FIELD.slice(3).split(',').map(Number); assert.ok(Math.abs(q.lon - a) < .001 && Math.abs(q.lat - b) < .001, `核弹坑 ${q.lon},${q.lat} ${FIELD}`);
+});
+test('地形不会从阶地、幕墙和谷底穿出来', () => {
+  for (let x = 160; x < CITY - 60; x += 97) for (const s of [1, -1]) for (const e of [1, 10, 60, 160]) { for (let k = 1; k <= TN; k++) { const h = height(x, s * (tierA(k) + 14), 900, e); assert.ok(h < tierY(k) + .05, `x ${x} 第 ${k} 级 让 ${e}：${h}`); } assert.ok(height(x, s * (WALL - 2), 900, e) < RIM - 50, '幕墙'); assert.ok(height(x, s * 200, 900, e) <= Y0 + .05); }
+});
+test('深渊有底，两端封口，不会漏出海面', () => {
+  assert.ok(DEEP < -1000); assert.ok(pit(2600, 0) && pit(2600, ABYSS - 5) && !pit(2600, ABYSS + 5)); assert.ok(!pit(300, 0)); let n = 0; for (const r of roots()) { const go = (q: Node) => { if (q.id.startsWith('f.') && q.lod === 3) n++; q.kids.forEach(go); }; go(r); } assert.ok(n >= 32);
+});
+test('每一级区块都罩得住下一级，编号不重复', () => {
+  const ids = new Set<string>(), go = (n: Node) => { assert.ok(!ids.has(n.id), n.id); ids.add(n.id); assert.equal(find(n.id), n); for (const k of n.kids) { assert.equal(k.lod, n.lod + 1); for (let i = 0; i < 3; i++) { assert.ok(k.box[i] >= n.box[i] - 420 && k.box[i + 3] <= n.box[i + 3] + 420, `${k.id} 超出 ${n.id}`); } go(k); } }; roots().forEach(go); STORE.forEach(go); assert.ok(ids.size > 300);
+});
+test('同一个编号每次生成都一样', () => { for (const id of ['h1.1.2.0.7', 'f.1.2.1', 's.1.2', 'gate2', 'e1.0.1', 'store1']) { const a = make(find(id)!), b = make(find(id)!); assert.deepEqual(a.geo?.idx.length, b.geo?.idx.length, id); if (a.geo) assert.deepEqual(a.geo.pos, b.geo!.pos, id); if (a.rock) assert.deepEqual(a.rock.pos, b.rock!.pos, id); assert.ok(a.r > 0 && Number.isFinite(a.r)); } });
+test('几个典型机位的三角数在预算内', () => {
+  for (const [name, eye, max] of [['60 公里', [2600, 50000, 30000], 9e5], ['12 公里', [2600, 9000, 8000], 1.3e6], ['3 公里', [-1500, 1700, 1800], 2.2e6], ['400 米', [2300, 620, -200], 3.6e6], ['90 米', [2300, 340, -380], 3.6e6]] as const) { let t = 0; const go = (n: Node) => { if (n.kids.length && gap(n.box, eye[0], eye[1], eye[2]) < n.near) n.kids.forEach(go); else t += tris(n); }; roots().forEach(go); assert.ok(t < max, `${name} ${Math.round(t / 1000)}k`); }
+});
+test('能源储备的五层都在剖面盒里，前沿上方留有岩层', () => {
+  for (const [k, d] of DECKS.entries()) { assert.ok(d.y >= BOX[1] && d.y + d.h < BOX[4] && d.z1 <= BOX[5] && d.z1 - d.d >= BOX[2] - 1, d.name); if (k) { assert.ok(d.y + d.h < DECKS[k - 1].y, d.name); assert.ok(d.z1 > DECKS[k - 1].z1, '越往下越靠近谷底'); } const n = Math.floor((-d.z1 - tierA(1)) / 31) + 1; assert.ok((n > TN ? RIM : tierY(n)) > d.y + d.h, `${d.name} 露出山坡`); }
+});
+test('核弹坑连绵上百公里，坑有深浅，残骸落在坑的附近', () => {
+  const p = list(), xs = p.map(q => q.x); assert.ok(p.length > 150 && Math.max(...xs) - Math.min(...xs) > 95000); for (const q of p.slice(0, 20)) assert.ok(shape(q.x, q.z).burnt > .5); const deep = p.filter(q => shape(q.x, q.z).h < -20).length; assert.ok(deep / p.length > .7, `${deep}/${p.length}`); assert.ok(heaps().length > 300);
+  // 地面连续：相邻两米高差不突变（滑塌陡坎最陡约七十五度）
+  for (let i = 0; i < 4000; i++) { const q = p[i % p.length], a = i * 2.399, r = q.r * (i % 23) / 10, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r, h0 = shape(x, z).h, h1 = shape(x + 2, z).h; assert.ok(Math.abs(h1 - h0) < 8, `${x | 0},${z | 0} ${h0} ${h1}`); }
+});

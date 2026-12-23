@@ -1,6 +1,7 @@
 // 手工场地：巨石城、曙光城、菱湖公园与前哨基地、轮胎厂、贝特街、砖厂、布朗农庄、机场、远溪镇、公路镇。
 // 每个场地输出和通用城区相同的数据：建筑记录、道路、地面色块，外加专门的构件（巨壁、城门、城堡、高炉）。注释里的数字是章号；没有章号的布置是推测。
 import { LOOK, SIGNAL } from '../../shared/style.ts';
+import { dawn } from './home/dawn.ts';
 import { C as MC, hexRGB, mx as blend } from './pal.ts';
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, PAL, clip, jit, pick, type RGB } from './city.ts';
@@ -107,33 +108,11 @@ function greatWall(items: Item[]) {
 /** 四边形，按给定法线自动选择绕向 */
 function wind(m: Mesh, p: number[][], n: number[], uv: number[][], ao: number[]) { const e1 = p[1].map((v, i) => v - p[0][i]), e2 = p[2].map((v, i) => v - p[0][i]), c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; if (c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < 0) { p = [p[0], p[3], p[2], p[1]]; uv = [uv[0], uv[3], uv[2], uv[1]]; ao = [ao[0], ao[3], ao[2], ao[1]]; } m.quad(p, n, uv, ao); }
 
-// ───────── 曙光城（长久农庄一带）─────────
-const sgRoads: { p: P[]; hw: number; from?: number }[] = [
-  { hw: 9, p: curve([[60, -8150], [60, -9200], [20, -9800], [60, -10600], [300, -11500], [480, -12200]], 40) }, { hw: 9, p: curve([[-1500, -9700], [-700, -9800], [20, -9800], [900, -9760], [1900, -9900], [3000, -10150], [4300, -10400]], 40) },
-  { hw: 7, p: curve([[-1350, -10500], [-500, -10580], [60, -10600], [1000, -10700], [2100, -10900], [3500, -11300]], 40) }, { hw: 7, p: curve([[1050, -8050], [980, -9000], [900, -9760], [1000, -10700], [1200, -12200]], 40) }, { hw: 7, p: curve([[2400, -8350], [2250, -9100], [1950, -9900], [2100, -10900], [2300, -12400]], 40), from: 401 },
-  { hw: 6, p: curve([[-650, -8350], [-620, -9100], [-700, -9800], [-500, -10580], [-450, -11500]], 40) }, { hw: 6, p: curve([[-1300, -8900], [-620, -9000], [60, -9000], [980, -9000], [2250, -9100], [3900, -9200]], 40) } ];
-const SG_CORE: P[] = [[-240, -9540], [240, -9540], [260, -10090], [-240, -10110]];
-const shuguang = place('shuguang', SHUGUANG, [164, 286, 401, 525, 550, 618, 913], (ch, e) => {
-  const { items, blds, areas, streets } = e; if (ch < 164) return; const wall = (p: P[]) => wallLine(items, [...p, p[0]], 3, .5, { tint: blend(MC.concrete, MC.alloy, 0, 1.21) });
-  areas.push({ p: SG_CORE, c: CONC }); wall(SG_CORE.map(([x, z]) => [x, z])); for (const q of SG_CORE) items.push(bunker(q[0], q[1])); // 三米高围墙，四角五米高梯形炮楼（164）
-  const grow = ch >= 913 ? 9 : ch >= 618 ? 3600 : ch >= 401 ? 2700 : ch >= 286 ? 1500 : 420, C: P = [60, -9850], near = (x: number, z: number) => Math.hypot((x - C[0]) * (x > C[0] ? .72 : 1.25), z - C[1]) + 330 * noise2(x / 500, z / 500, 33) < (ch >= 913 ? 1e9 : grow);
-  if (ch >= 286) areas.push({ p: ell(C[0] + grow * .12, C[1], Math.min(2500, grow * .95), Math.min(1900, grow * .8), 40, .22, 9), c: blend(MC.canvas, MC.graphite, .3, .92), a: .75 });
-  const live = sgRoads.filter(l => ch >= (l.from ?? 0) && (ch >= 286 || l.hw > 8)); for (const l of live) streets.push(street(ch >= 286 ? l.p : l.p.filter(q => near(q[0], q[1])), l.hw)); const pt = [[60, -8650], [330, -10380], [2600, -9560], [440, -9330]] as P[]; // 联盟大厦、贸易站、使馆街、凯旋广场
-  const off = (x: number, z: number) => !near(x, z) || sdPoly(SG_CORE, x, z) < 10 || pt.some((q, i) => Math.hypot(x - q[0], z - q[1]) < (i === 3 ? 95 : 70)) || live.some(l => { for (let i = 0; i < l.p.length - 1; i++) { const a = l.p[i], b = l.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < l.hw + 7) return true; } return false; });
-  if (ch >= 286) { let ps: Poly[] = [{ p: SHUGUANG, e: SHUGUANG.map(() => 6) }]; for (const l of sgRoads) { const a = l.p[0], b = l.p[1], y = l.p[l.p.length - 1], x = l.p[l.p.length - 2], L: P[] = [[a[0] * 4 - b[0] * 3, a[1] * 4 - b[1] * 3], ...l.p, [y[0] * 4 - x[0] * 3, y[1] * 4 - x[1] * 3]]; ps = ps.flatMap(q => split(q, L, l.hw)); }
-    ps.forEach((q, i) => { const c = centroid(q.p), east = c[0] > 2200, west = c[0] < -500, north = c[1] < -10650 && c[0] > 300 && c[0] < 2100; const s0 = e.streets.length; fill(e, q, east && ch >= 550 ? 'panel' : west ? 'villa' : north ? 'ind' : 'town', { t: east && ch >= 550 ? 21000 : west ? 13000 : north ? 26000 : 9500, hw: west ? 3 : 4, seed: 2860 + i, dens: west ? .8 : .88, keepOut: off, h: (x, z, r) => { const d = Math.hypot(x - 260, z + 9750); return (ch >= 618 ? 2.2 : 1.4) + 3.4 * r() * (1 - smooth(200, 1500, d)) + (d < 700 && r() < .3 ? 2.5 : 0) + r(); } });
-      e.streets = [...e.streets.slice(0, s0), ...e.streets.slice(s0).flatMap(t => { const m = t.p[t.p.length >> 1], a = t.p[0], b = t.p[t.p.length - 1]; return near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || near(m[0], m[1]) ? [t] : []; })]; }); }
-  // 市政厅、仓库、宿舍楼
-  blds.push(bx(-60, -9700, 22, 11, 12.8, 'office', 'concrete', blend(MC.ceramic, MC.sand, .5, 1.03), { m: M.Ell }), bx(120, -9690, 26, 9, 9.6, 'house', 'brick', blend(MC.rust, MC.concrete, .1, 1.19)), bx(-150, -9960, 30, 12, 9, 'shed', 'corrugated', blend(MC.canvas, MC.vaultBlue, .35, 1.12), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.sand, MC.vaultBlue, .3, 1.05) }), bx(150, -9980, 34, 7, 12.8, 'panel', 'concrete', blend(MC.alloy, MC.sand, .45, 1.19), { m: M.Slab }));
-  if (ch >= 286) { areas.push({ p: ell(440, -9330, 78, 62, 26, .02), c: CONC }, { p: ell(440, -9330, 44, 34, 20, .03), c: GRASS }); blds.push(bx(330, -10380, 44, 16, 11, 'shed', 'corrugated', blend(MC.sand, MC.concrete, .2, .9), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.rust, MC.alloy, .25, .9) }), bx(560, -10350, 38, 9, 9.6, 'shop', 'brick', blend(MC.rust, MC.ceramic, .1, 1.18), { m: M.Slab })); }
-  if (ch >= 401) for (let i = 0; i < 12; i++) blds.push(bx(2320 + (i % 6) * 92, -9620 + Math.floor(i / 6) * 96, 15, 11, 10.2 + (i % 3) * 3.4, 'hotel', 'plaster', PAINT[i % 8], { m: i % 4 ? M.Box : M.Ell })); if (ch >= 525) blds.push(bx(2600, -9545, 26, 15, 68, 'hotel', 'plaster', blend(MC.ceramic, MC.canvas, .3), { m: M.Tower, lit: .95, tag: 'hotel' }));
-  if (ch >= 618) blds.push(bx(60, -8650, 28, 20, 96, 'curtain', 'concrete', blend(MC.canvas, MC.vaultBlue, .35, 1.25), { m: M.Tower, lit: .95, tag: 'alliance' }));
-  if (ch >= 913) { const r = rng(913); for (let i = 0; i < 46; i++) { const x = 2300 + r() * 1700, z = -8700 - r() * 3000; if (inside(SHUGUANG, x, z)) blds.push(bx(x, z, 16 + r() * 8, 13 + r() * 6, 60 + r() * 130, i % 2 ? 'curtain' : 'hotel', 'concrete', jit(r, pick(r, r() < .5 ? PAL.glass : PAINT)), { m: M.Tower }, .1)); } }
-});
+const shuguang = place('shuguang', SHUGUANG, [164, 286, 401, 525, 550, 618, 913], dawn);
 
 // ───────── 菱湖湿地公园与前哨基地 ─────────
 const park = place('park', PARK, [16, 47, 83, 221, 286], (ch, e) => {
-  const { items, blds, areas, streets } = e; for (const p of [curve([[10, 920], [-10, 520], [-20, 130], [0, 60]], 20), curve([[0, -60], [0, -230], [0, -420]], 20), curve([[60, 0], [260, 20], [480, -10], [655, 0]], 20), curve([[-55, 0], [-150, 30], [-220, 60]], 20)]) streets.push(street(p, ch >= 47 ? 3.4 : 1.6, ch >= 47 ? RoadCls.New : RoadCls.Dirt));
+  const { items, blds, areas, streets } = e; for (const p of [curve([[10, 920], [-10, 520], [-20, 130], [0, 60]], 20), curve([[0, -60], [0, -230], [0, -420]], 20), curve([[60, 0], [260, 20], [480, -10], [655, 0]], 20), curve([[-55, 0], [-150, 30], [-220, 60]], 20)]) streets.push(street(p, ch >= 47 ? 3.4 : 1.6, ch >= 47 ? RoadCls.New : RoadCls.Dirt, { lamps: ch >= 83 })); // 主路的路灯：推测，和第 83 章的扩建同时
   areas.unshift({ p: ell(0, 0, 105, 100, 22, .12, 4), c: blend(MC.canvas, MC.olive, .15, .78), a: .8 }); blds.push(bx(0, 6, 19, 8.5, 10.2, 'flatOld', 'plaster', blend(MC.canvas, MC.ceramic, .4, 1.03), { m: M.Ell, tag: 'v404', roof: 'roof_tile', rtint: blend(MC.asphalt, MC.rust, .25, 1.2), wear: .7, green: .25, lit: ch >= 16 ? .8 : 0 })); if (ch < 16) return;
   const W: P[] = [[-52, -50], [50, -52], [54, 48], [-50, 52]]; areas.push({ p: W, c: ch >= 47 ? CONC : DIRT }); wallLine(items, [[-5, -51], W[0], W[3], [-6, 51]], 3, .45, { wire: true, min: 1, tint: ch >= 221 ? blend(MC.ceramic, MC.canvas, .3, 1.11) : undefined }); wallLine(items, [[5, -51], W[1], W[2], [6, 51]], 3, .45, { wire: true, min: 1, tint: ch >= 221 ? blend(MC.ceramic, MC.canvas, .3, 1.11) : undefined }); if (ch < 47) return;
   for (const q of W) items.push(bunker(q[0], q[1], 6, 2.4)); for (const [x, z, a, b, h, t] of [[-34, -28, 9, 5, 6, 0], [30, -30, 10, 6, 5, 1], [32, 26, 12, 5, 6, 0], [-34, 28, 9, 6, 6, 1], [-36, 0, 6, 4, 3, 2]] as number[][]) blds.push(bx(x, z, a, b, h, 'house', t === 1 ? 'brick' : 'plaster', t === 1 ? blend(MC.rust, MC.alloy, .1, 1.19) : PAINT[t + 1], { m: M.House, roof: 'roof_tile', rtint: TILE[t] }));

@@ -4,8 +4,9 @@ import { clamp, smooth } from '../../../../shared/noise.ts';
 import type { P } from '../../poly.ts';
 import { cutBy, within, type Line, type Site, type SiteDef } from '../../site.ts';
 import { build, ruinAt } from './build.ts';
+import { blackLand } from './paint.ts';
 import { places } from './places.ts';
-import { CITY_LINES, LINES, LOTS, OLD, RAILS, SITE, T, Z, cityD, dense, wildness, wooded, zoneAt } from './plan.ts';
+import { CITY_LINES, LINES, LOTS, OLD, RAILS, SITE, T, Z, dense, wildness, zoneAt } from './plan.ts';
 import { BOUNDS, REGION, base, creekAt, ground, lakeAt, patches, regionW, riverAt } from './terrain.ts';
 
 /** 向外推开 m 米（只用于大致凸的多边形） */
@@ -15,10 +16,10 @@ const open = (): Site => ({
   region: grow(REGION, 500), lines: LINES, rail: RAILS,
   // 先圈出旧城，再用干道切；同一走向的旧路和新路只切一次，高架和堤上的路不切地
   split: () => [{ id: 'old', pts: grow(OLD, 480), hw: 2, cls: 5, closed: true } as Line, ...CITY_LINES, ...['nport', 'dawnN', 'snakeroad', 'qew'].map(id => LINES.find(l => l.id === id)!)].reduce(cutBy, [{ p: grow(REGION, 500), e: REGION.map(() => 0) }]),
-  zone: zoneAt, wild: wildness, ruin: ruinAt, belt: (x, z) => wooded(x, z) > .05 && cityD(x, z) < 300 ? 5 : 6, height: (_x, _z, _b, r) => 9 + 12 * r(),
+  zone: zoneAt, wild: wildness, ruin: ruinAt, height: (_x, _z, _b, r) => 9 + 12 * r(),
   dense(x, z) { const k = dense(x, z); return k > .5 ? 1 : clamp((.25 + 1.5 * k) / 1.1) * smooth(0, .12, k); },
   sizes: { [Z.Urban]: [4.6e5, 2.5e4], [Z.Industry]: [5e5, 5.6e4], [Z.Estate]: [4.6e5, 4.4e4], [Z.OldRes]: [4.6e5, 2.2e4], [Z.Village]: [6e5, 2.6e4] },
-  build, places, place: within(LOTS.map(q => [q.id, q.p])),
+  under: blackLand, build, places, place: within(LOTS.map(q => [q.id, q.p])),
 });
 const at = new Set<number>([...patches.flatMap(p => p.changesAt ?? []), ...places.flatMap(p => p.changesAt), ...[...LINES, ...RAILS].flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined), T.dawn]);
 export const xizhou: SiteDef = { id: 'xizhou', siteKey: SITE, bounds: BOUNDS, top: 80, changesAt: [...at].sort((a, b) => a - b), patches, open };

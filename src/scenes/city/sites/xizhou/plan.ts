@@ -109,11 +109,17 @@ export const dense = (x: number, z: number) => { if (z > 21000) return 1 - smoot
 export const wildness = (x: number, z: number) => Math.max(0, Math.min(1, .56 + .3 * wn(x, z, 760, 62) + .35 * smooth(-1200, 300, cityD(x, z)) + .5 * wooded(x, z)));
 export function zoneAt(x: number, z: number): Z {
   if (z > 5000 || z < -4200 || x > 11000 || x < -8000) { if (lotAt(x, z)) return Z.Place; const q = qsD(x, z); return q < -420 ? Z.OldRes : q < 60 ? Z.Village : q < 700 && Math.abs(x) < 1500 && wn(x, z, 500, 68) > .1 ? Z.Field : Z.Wild; }
-  const d = cityD(x, z) + 160 * wn(x, z, 520, 63); if (d > 620) return Z.Wild; if (lotAt(x, z)) return Z.Place; if (wooded(x, z) > .3) return Z.Wild; if (d > 60) return Z.Village; if (inSixin(x, z)) return noise2(x / 700, z / 700, 64) > .1 ? Z.Estate : Z.Urban;
+  const d = cityD(x, z) + 160 * wn(x, z, 520, 63); if (d > 620) return Z.Wild; if (lotAt(x, z)) return Z.Place; if (wooded(x, z) > .3) return Z.Wild; if (d > 60) return !inSixin(x, z) && z > -3600 && wn(x, z, 640, 69) - (d - 60) / 900 > .02 ? Z.Village : Z.Wild; if (inSixin(x, z)) return noise2(x / 700, z / 700, 64) > .1 ? Z.Estate : Z.Urban;
   if (x > 6700 && x < 8900 && z > -2300 && z < -350 || x > 1700 && x < 3400 && z > -3300 && z < -2200) return Z.Industry;
   const c = Math.min(Math.hypot(x, z - 100) / 1500, Math.hypot(x - 6100, z - 1000) / 1100, Math.hypot(x - 3300, z - 700) / 700); if (c + .3 * wn(x, z, 480, 65) < 1) return Z.Urban;
   return noise2(x / 620, z / 620, 66) > -.02 ? Z.OldRes : Z.Estate;
 }
+/** 黎明城长到离起点多远（335 → 913）。街坊、清地、修路都用它 */
+const GROW: [number, number][] = [[T.dawn, 385], [345, 640], [T.rail, 980], [417, 1350], [T.boom, 1700], [540, 2150], [T.big, 3000], [800, 3300], [T.move, 9999]];
+export const dawnR = (ch: number) => { let r = 0; for (const [c, v] of GROW) if (ch >= c) r = v; return r; };
+export const dawnO = (x: number, z: number) => Math.hypot((x - 330) * 1.1, z - 5150);
+/** 各场地清出来的空地：从 from 章起野草木只剩 v。e 是边上过渡的宽度 */
+export const CLEAR: { p: P[]; b: Box; from: number; v: number; e: number }[] = ([...LOTS.filter(l => !['dawn', 'well', 'dam', 'songlinN', 'songlinS', 'industry', 'industry2', 'airbase', 'univ', 'port'].includes(l.id)).map(l => [l.p, 0, .14, 14]), [INDUSTRY, 417, .06, 40], [INDUSTRY2, T.move, .05, 40], [AIRBASE, T.airbase, .02, 50], [UNIV, T.campUniv, .06, 16], [rect(800, -9290, 200, 100), T.boom, .05, 20], [LOTS.find(l => l.id === 'dam')!.p, T.dam0, .05, 50]] as [P[], number, number, number][]).map(([p, from, v, e]) => ({ p, b: bbox(p), from, v, e }));
 export const pathOf = (p: P[], reach: number, v?: number[]) => new Path([p], reach, v);
 export { RoadCls, Z, wn };
 export type { Line };

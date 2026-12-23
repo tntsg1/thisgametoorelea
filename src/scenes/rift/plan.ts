@@ -60,7 +60,7 @@ export const bedY = (s: number) => s < 9500 ? Y0 : Y0 + (RIM - Y0) * smooth(9500
 export const footA = (s: number, side: number) => { const k = 1 - .75 * smooth(10500, END, s); return (300 - buttress(s, side > 0 ? 31 : 41) * .8) * k; };
 export const rimA = (s: number, side: number) => { const k = 1 - .55 * smooth(10500, END, s); return (1010 - buttress(s, side > 0 ? 36 : 46) * 1.35) * k; };
 /** 城区段的阶地高度；天然段的岩壁高度。a 为到谷轴的距离，edge 往下让出的米数已经由调用方减进 a */
-const tiers = (a: number) => a < A0 ? Y0 : a < tierA(TN) + TW ? tierY(Math.min(TN, Math.floor((a - A0) / TW) + 1)) : a < WALL + 18 ? YWALL : RIM;
+export const tiers = (a: number) => a < A0 ? Y0 : a < tierA(TN) + TW ? tierY(Math.min(TN, Math.floor((a - A0) / TW) + 1)) : a < WALL + 18 ? YWALL : RIM;
 /** 岩层走向的错动：同一层陡壁沿途忽前忽后，不会像拉出来的型材 */
 export const fault = (u: number, t: number, seed: number) => (nz(u / 240, t * 2.6, seed + 60) * .13 + nz(u / 85, t * 5, seed + 61) * .05) * Math.sin(Math.PI * clamp(t));
 export function natural(s: number, a: number, side: number, top: number): number { const f = footA(s, side), r = rimA(s, side), y = bedY(s); if (a <= f) return y; if (a >= r) return top; const t = (a - f) / (r - f); return y + (top - y) * bands(t + fault(s, t, side)); }

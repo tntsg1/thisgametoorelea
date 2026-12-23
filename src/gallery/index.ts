@@ -8,44 +8,65 @@ import { Studio } from './stage.ts';
 import type { Exhibit } from './types.ts';
 
 const CSS = `#ui.has-stage>:not(.rail):not(.side):not(.stage):not(.sheet):not(.toast):not(.reader){visibility:hidden}#ui.has-stage{background:none}
-.stage{position:absolute;inset:0 var(--sheet,380px) 0 var(--l);cursor:grab;touch-action:none}.stage:active{cursor:grabbing}.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.stage line{stroke:${UI.text};stroke-width:1}.stage .pt{position:absolute;left:0;top:0;font-size:13px;line-height:20px;white-space:nowrap;pointer-events:none;color:var(--fg);will-change:transform}.stage .pt i{font-style:normal;color:var(--dim);margin-left:8px;font-family:var(--num)}
-.sheet{position:absolute;right:0;top:0;bottom:0;width:380px;padding:26px 36px 28px 0;overflow:auto;scrollbar-width:none}.sheet .x{position:absolute;right:20px;top:18px}.sheet .k{color:var(--dim);font-size:13px}.sheet h2{margin:4px 30px 0 0;font-size:36px;line-height:1.28;font-weight:600;overflow-wrap:anywhere}.sheet .sub{margin:12px 0 0;color:var(--fg);line-height:1.75}.sheet dl{margin:26px 0 0;display:grid;grid-template-columns:auto 1fr}.sheet dt,.sheet dd{margin:0;padding:10px 0;border-top:1px solid var(--line);line-height:26px}.sheet dt{color:var(--dim);font-size:13px;padding-right:20px}.sheet dd{text-align:right;font:300 21px/28px var(--num),"Noto Sans SC",sans-serif}.sheet dd small{display:block;font-size:12px;line-height:16px;color:var(--dim)}.sheet h3{font-size:13px;font-weight:400;color:var(--dim);margin:28px 0 8px}
-@media(max-width:1180px){#ui{--sheet:300px}.sheet{width:300px}.sheet h2{font-size:28px}}`;
+.stage{position:absolute;inset:0 var(--sheet,400px) 0 var(--l);cursor:grab;touch-action:none;overflow:hidden}.stage:active{cursor:grabbing}.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.stage line{stroke:${UI.text};stroke-width:1}.stage .pt{position:absolute;left:0;top:0;font-size:13px;line-height:20px;white-space:nowrap;pointer-events:none;color:var(--fg);will-change:transform}.stage .pt.go{pointer-events:auto;cursor:pointer}.stage .pt.go:hover{text-decoration:underline;text-underline-offset:5px}.stage .cap{position:absolute;left:28px;bottom:24px;display:flex;gap:22px;align-items:baseline;font-size:22px}.stage .cap .btn{font-size:14px;height:28px}.stage .note{position:absolute;left:28px;top:50%;margin:0;color:var(--fg)}.stage .pt i{font-style:normal;color:var(--dim);margin-left:8px;font-family:var(--num)}
+.sheet{position:absolute;right:0;top:0;bottom:0;width:400px;padding:26px 36px 28px 28px;overflow:auto;scrollbar-width:none;background:var(--ink)}.sheet .x{position:absolute;right:20px;top:18px}.sheet .k{color:var(--dim);font-size:13px}.sheet h2{margin:4px 30px 0 0;font-size:36px;line-height:1.28;font-weight:600;overflow-wrap:anywhere}.sheet .sub{margin:12px 0 0;color:var(--fg);line-height:1.75}.sheet dl{margin:26px 0 0;display:grid;grid-template-columns:auto 1fr}.sheet dt,.sheet dd{margin:0;padding:10px 0;border-top:1px solid var(--line);line-height:26px}.sheet dt{color:var(--dim);font-size:13px;padding-right:20px}.sheet dd{text-align:right;font:300 21px/28px var(--num),"Noto Sans SC",sans-serif}.sheet dd small{display:block;font-size:12px;line-height:16px;color:var(--dim)}.sheet h3{font-size:13px;font-weight:400;color:var(--dim);margin:28px 0 8px}
+@media(max-width:1180px){#ui{--sheet:320px}.sheet{width:320px;padding:26px 24px 28px 22px}.sheet h2{font-size:28px}}`;
 
-let world: World, studio: Studio | undefined, root: HTMLElement, stage: HTMLElement | undefined, sheet: HTMLElement | undefined, cur: string | undefined, lines: { l: SVGLineElement; e: HTMLElement; p: NonNullable<Exhibit['parts']>[number]; w: number; y: number }[] = [], turn = 0;
+type Part = NonNullable<Exhibit['parts']>[number]; interface Line { l: SVGLineElement; e: HTMLElement; p: Part; w: number; /** 标签现在的位置，缓慢跟随目标 */ x: number; y: number; on: boolean }
+let world: World, studio: Studio | undefined, root: HTMLElement, stage: HTMLElement | undefined, sheet: HTMLElement | undefined, cap: HTMLElement | undefined, note: HTMLElement | undefined, cutBtn: HTMLElement | undefined, at = '', cur: string | undefined, lines: Line[] = [], turn = 0;
 const NS = 'http://www.w3.org/2000/svg';
 export const has = (id: string) => id in EXHIBITS;
 export const current = () => cur;
 
+/** 剖开或合上 */
+const open = (on: boolean) => { studio!.open(on); if (cutBtn) cutBtn.textContent = studio!.cutOn ? '合上' : '剖开'; };
+/** 走近一处 */
+const go = (p: Part) => { if (p.inner && !studio!.cutOn) open(true); at = p.name; studio!.focus(p.at, p.r ?? studio!.radius * .16); };
 const fill = (it: GalleryItem, e: Exhibit | undefined, read: (ch: number) => void, close: () => void) => {
-  const guess = (g?: boolean, ch?: number) => g ? h('small', null, '推测') : ch !== undefined ? h('small', null, h('button', { class: 'ch', onclick: () => read(ch) }, `第 ${ch} 章`)) : '', cut = e?.cut && h('button', { class: 'btn pri', onclick: () => { studio!.cutOn = !studio!.cutOn; (cut as HTMLElement).textContent = studio!.cutOn ? '合上' : '剖开'; } }, '剖开');
+  const guess = (g?: boolean, ch?: number) => g ? h('small', null, '推测') : ch !== undefined ? h('small', null, h('button', { class: 'ch', onclick: () => read(ch) }, `第 ${ch} 章`)) : '', cut = cutBtn = e?.cut ? h('button', { class: 'btn pri', onclick: () => open(!studio!.cutOn) }, '剖开') : undefined, rooms = (e?.parts ?? []).filter(p => p.inner && p.r);
   sheet!.replaceChildren(h('button', { class: 'x', 'aria-label': '回到地图', title: '回到地图', onclick: close }, icon('close')), h('div', { class: 'k' }, it.cat), h('h2', null, it.name), it.sub ? h('p', { class: 'sub' }, it.sub) : '', cut ? h('div', { class: 'acts' }, cut) : '',
-    e?.rows?.length ? h('dl', null, ...e.rows.flatMap(([a, b, ch, g]) => [h('dt', null, a), h('dd', null, b, guess(g, ch))])) : '', e ? '' : h('p', { class: 'note', style: 'margin-top:26px' }, '这一件的三维模型还在制作。'),
+    e?.rows?.length ? h('dl', null, ...e.rows.flatMap(([a, b, ch, g]) => [h('dt', null, a), h('dd', null, b, guess(g, ch))])) : '', rooms.length ? h('div', null, h('h3', null, '内部'), h('div', { class: 'chs' }, ...rooms.map(p => h('button', { class: 'ch', title: `剖开并走近${p.name}`, onclick: () => go(p) }, p.name)))) : '', e ? '' : h('p', { class: 'note', style: 'margin-top:26px' }, '这一件的三维模型还在制作。'),
     h('h3', null, '出处'), h('div', { class: 'chs' }, ...it.ch.slice(0, 12).map(n => h('button', { class: 'ch', title: chapterName(n), onclick: () => read(n) }, `第 ${n} 章`))));
 };
 /** 展示一件；read 打开原文，close 回到地图 */
 export async function show(id: string, read: (ch: number) => void, close: () => void) {
   const it = GALLERY.find(g => g.id === id); if (!it) return; cur = id; const n = ++turn; studio ??= new Studio(world);
   if (!stage) { stage = h('div', { class: 'stage' }); sheet = h('div', { class: 'sheet' }); root.append(stage, sheet); root.classList.add('has-stage'); bind(stage); world.setStage(studio); }
-  await studio.show(undefined); let e: Exhibit | undefined; try { e = await EXHIBITS[id]?.(); } catch (x) { console.error('图鉴模型', id, x); } if (n !== turn || !stage) return; fill(it, e, read, close); stage.replaceChildren(); lines = [];
-  if (!e) return; await studio.show(e); if (n !== turn || !stage) return; const svg = document.createElementNS(NS, 'svg'); stage.append(svg); for (const p of e.parts ?? []) { const l = document.createElementNS(NS, 'line') as SVGLineElement, t = h('div', { class: 'pt' }, p.name, p.guess ? h('i', null, '推测') : p.ch !== undefined ? h('i', null, String(p.ch)) : ''); svg.append(l); stage.append(t); lines.push({ l, e: t, p, w: t.offsetWidth, y: 0 }); }
+  await studio.show(undefined); let e: Exhibit | undefined; try { e = await EXHIBITS[id]?.(); } catch (x) { console.error('图鉴模型', id, x); } if (n !== turn || !stage) return; fill(it, e, read, close); stage.replaceChildren(); lines = []; note = undefined; at = '';
+  if (!e) return; let ok = false; try { ok = await studio.show(e); } catch (x) { console.error('图鉴模型', id, x); if (n === turn) say(); return; } if (!ok || n !== turn || !stage) return;
+  const svg = document.createElementNS(NS, 'svg'); cap = h('div', { class: 'cap', style: 'visibility:hidden' }, h('span'), h('button', { class: 'btn', onclick: () => studio!.focus() }, '看全景')); stage.append(svg, cap);
+  for (const p of e.parts ?? []) { const l = document.createElementNS(NS, 'line') as SVGLineElement, t = h('div', { class: 'pt go', title: `走近${p.name}`, onclick: () => go(p) }, p.name, p.guess ? h('i', null, '推测') : p.ch !== undefined ? h('i', null, String(p.ch)) : ''); svg.append(l); stage.append(t); lines.push({ l, e: t, p, w: t.offsetWidth, x: NaN, y: 0, on: false }); }
+  const W = Math.max(0, ...lines.map(q => q.w)); studio.margin = lines.length ? studio.wide ? { x: 40, y: 150 } : { x: W + 56, y: 44 } : { x: 48, y: 44 };
 }
-export function hide() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet!.remove(); stage = sheet = undefined; lines = []; root.classList.remove('has-stage'); void studio!.show(undefined); world.setStage(undefined); }
+/** 没画出来时在画面里说明，不留空白 */
+const say = () => { if (stage && !note) stage.append(note = h('p', { class: 'note' }, '这件模型在这台电脑上没有画出来。回到地图再打开一次试试。')); };
+export function hide() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet!.remove(); stage = sheet = cap = note = cutBtn = undefined; lines = []; root.classList.remove('has-stage'); void studio!.show(undefined); world.setStage(undefined); }
 
-/** 引线：左右两侧各成一列，纵向错开，不互相遮挡 */
+/** 引线和标签。长条形的展品：标签像小旗一样排在上下两侧，引线竖直；其余排成左右两列。标签之间、标签和模型之间都不重叠。走近看时只留左下角的名字 */
 const lay = () => {
-  if (!stage || !studio?.obj) return; const box = stage.getBoundingClientRect(), o = root.getBoundingClientRect(), ox = box.left - o.left, cx = studio.project(studio.centre.toArray()).x - ox, L: { q: typeof lines[number]; x: number; y: number }[] = [], Rr: typeof L = [];
-  const vis = studio.cutOn; for (const q of lines) { const s = studio.project(q.p.at, q.p.dir); if (!Number.isFinite(s.x + s.y)) return; const show = (s.front > (q.p.dir ? .08 : -.15) || !!q.p.inner) && (!q.p.inner || vis); q.e.style.opacity = show ? '1' : '0'; q.l.style.opacity = show ? '.7' : '0'; if (show) (s.x - ox < cx ? L : Rr).push({ q, x: s.x - ox, y: s.y }); }
-  for (const [S, side] of [[L, -1], [Rr, 1]] as const) { S.sort((a, b) => a.y - b.y); let last = -1e9; for (const { q, x, y } of S) { const want = Math.max(last + 26, 24, Math.min(box.height - 30, y - 18)); q.y += (want - q.y) * (q.y && Math.abs(want - q.y) < 160 ? .3 : 1); last = want; const tx = side < 0 ? Math.max(q.w + 8, cx - studio.pr - 22) : Math.min(box.width - q.w - 8, cx + studio.pr + 22); q.e.style.transform = `translate(${(side < 0 ? tx - q.w : tx).toFixed(1)}px,${(q.y - 10).toFixed(1)}px)`; const at = { x1: x, y1: y, x2: tx - side * 8, y2: q.y }; for (const [k, v] of Object.entries(at)) q.l.setAttribute(k, v.toFixed(1)); } }
+  if (!stage || !studio?.obj || !cap) return; const s = studio, box = stage.getBoundingClientRect(), o = root.getBoundingClientRect(), ox = box.left - o.left, E = s.ext, l = E.l - ox, r = E.r - ox, near = s.close, W = box.width, H = box.height, A: { q: Line; x: number; y: number }[] = [];
+  cap.style.visibility = near ? 'visible' : 'hidden'; if (!near) at = ''; cap.firstElementChild!.textContent = at;
+  for (const q of lines) { const v = s.project(q.p.at, q.p.dir); if (!Number.isFinite(v.x + v.y)) return; const on = !near && (s.cutOn ? !!q.p.inner : !q.p.inner && v.front > (q.p.dir ? .08 : -.15)); q.e.style.visibility = q.l.style.visibility = on ? 'visible' : 'hidden'; if (on) A.push({ q, x: v.x - ox, y: v.y }); q.on = on; }
+  /** 把标签放到目标位置，引线从 (ax, ay) 连到模型上的点 */ const put = (q: Line, x: number, y: number, ax: number, ay: number, px: number, py: number) => { const k = q.on && Number.isFinite(q.x) && Math.hypot(x - q.x, y - q.y) < 60 ? .35 : 1; q.x = Number.isFinite(q.x) ? q.x + (x - q.x) * k : x; q.y += (y - q.y) * k; const dx = q.x - x, dy = q.y - y; q.e.style.transform = `translate(${q.x.toFixed(1)}px,${(q.y - 10).toFixed(1)}px)`; for (const [k, v] of Object.entries({ x1: px, y1: py, x2: ax + dx, y2: ay + dy })) q.l.setAttribute(k, v.toFixed(1)); };
+  if (s.wide) {
+    const up: typeof A = [], dn: typeof A = [], mid = (E.t + E.b) / 2; for (const a of A) (a.y < mid ? up : dn).push(a); for (const [a, b] of [[up, dn], [dn, up]]) { a.sort((p, q) => Math.abs(q.y - mid) - Math.abs(p.y - mid)); while (a.length > b.length + 3) b.push(a.pop()!); }
+    for (const [S, g] of [[up, -1], [dn, 1]] as const) { S.sort((a, b) => b.x - a.x); const T: { l: number; r: number; x: number; t: number }[] = []; for (const { q, x, y } of S) { const L = Math.max(4, Math.min(x, W - q.w - 14)), R = L + q.w + 22; let t = 0; for (const o of T) if (o.x > L - 8 && o.x < R) t = Math.max(t, o.t + 1); while (T.some(o => o.t === t && o.l < R && o.r > L)) t++; T.push({ l: L, r: R, x, t }); const Y = g < 0 ? Math.max(16, E.t - 26 - t * 27) : Math.min(H - 16, E.b + 26 + t * 27); put(q, L + 7, Y, L, Y - g * -8, x, y); } }
+    return;
+  }
+  const cx = (l + r) / 2, L = A.filter(a => a.x < cx), R = A.filter(a => a.x >= cx);
+  for (const [S, g] of [[L, -1], [R, 1]] as const) { S.sort((a, b) => a.y - b.y); const Y = S.map(a => a.y - 14); for (let i = 0; i < Y.length; i++) Y[i] = Math.max(22, Y[i], i ? Y[i - 1] + 27 : 0); for (let i = Y.length - 1, m = H - 22; i >= 0; m = Y[i--] - 27) Y[i] = Math.min(Y[i], m); S.forEach(({ q, x, y }, i) => { const e = g < 0 ? Math.max(q.w + 10, l - 26) : Math.min(W - q.w - 10, r + 26); put(q, g < 0 ? e - q.w : e, Y[i], e - g * 8, Y[i], x, y); }); }
 };
 const bind = (el: HTMLElement) => {
-  let p: [number, number] | undefined; const s = studio!; el.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); s.idle = 0; });
-  el.addEventListener('pointermove', e => { if (!p) return; s.want.yaw -= (e.clientX - p[0]) * .0075; s.want.pitch = Math.max(-1.3, Math.min(1.45, s.want.pitch + (e.clientY - p[1]) * .006)); p = [e.clientX, e.clientY]; s.idle = 0; });
-  for (const k of ['pointerup', 'pointercancel'] as const) el.addEventListener(k, () => { p = undefined; }); el.addEventListener('wheel', e => { e.preventDefault(); s.want.zoom = Math.max(.12, Math.min(2.2, s.want.zoom * Math.exp(e.deltaY * .0011))); s.idle = 0; }, { passive: false });
+  let p: [number, number] | undefined, slide = false; const s = studio!; el.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('.pt,.btn')) return; p = [e.clientX, e.clientY]; slide = e.button === 2 || e.button === 1 || e.shiftKey; el.setPointerCapture(e.pointerId); s.idle = 0; });
+  el.addEventListener('pointermove', e => { if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; if (slide) s.pan(dx, dy); else { const k = s.close ? .45 : 1; s.want.yaw -= dx * .0075 * k; s.want.pitch = Math.max(-1.3, Math.min(1.45, s.want.pitch + dy * .006 * k)); } p = [e.clientX, e.clientY]; s.idle = 0; });
+  for (const k of ['pointerup', 'pointercancel'] as const) el.addEventListener(k, () => { p = undefined; }); el.addEventListener('contextmenu', e => e.preventDefault());
+  // 滚轮朝指针下的位置走近；双击剖面上的一处直接走过去
+  const o = () => root.getBoundingClientRect(); el.addEventListener('wheel', e => { e.preventDefault(); const z = s.want.zoom, to = Math.max(s.closest, Math.min(2.2, z * Math.exp(e.deltaY * .0011))); if (to < z) { const q = s.pick(e.clientX - o().left, e.clientY - o().top); if (q) s.aim.lerp(q, 1 - to / z); at = ''; } else if (to > .9) s.aim.lerp(s.centre, .3); s.want.zoom = to; s.idle = 0; }, { passive: false });
+  el.addEventListener('dblclick', e => { const q = s.pick(e.clientX - o().left, e.clientY - o().top); if (q) { at = ''; s.focus(q.toArray(), Math.max(4, s.radius * .035)); } });
 };
 
 const mod: WorldModule = {
   id: 'gallery', init(w) { world = w; root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); },
-  update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.free = v - b.width; studio.shift = (b.left + b.right) / 2 - v / 2; lay(); },
+  update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.free = v - b.width; studio.shift = (b.left + b.right) / 2 - v / 2; if (studio.fault) say(); lay(); },
 };
 export default mod;
