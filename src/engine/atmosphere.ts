@@ -51,12 +51,14 @@ float phR(float c){return 3./(16.*PI)*(1.+c*c);}
 float phM(float c){const float g=.8;float k=3./(8.*PI)*(1.-g*g)/(2.+g*g);return k*(1.+c*c)/pow(max(1e-4,1.+g*g-2.*g*c),1.5);}
 /** 距离 o 最近点的参数和距离平方；用投影向量求，镜头很远时也不丢精度 */
 vec2 sph(vec3 o,vec3 d,float R2){float b=-dot(o,d);vec3 q=o+d*b;float s=R2*R2-dot(q,q);if(s<0.)return vec2(1.,-1.);s=sqrt(s);return vec2(b-s,b+s);}
+/** 三种按高度指数衰减的密度（空气、气溶胶、雾霾）在一段路上的平均值，按两端高度解析求得，步数少也不出条纹 */
+vec3 denA(vec3 e0,vec3 e1,float dh){vec3 H=vec3(8.,1.2,uHazeH);return mix((e0+e1)*.5,H*(e0-e1)/(abs(dh)<1e-5?1e-5:dh),step(vec3(.08),abs(dh)/H));}
 /** 沿 o+d*t 从 t0 到 t1 积分。步点向离地最近处加密。L 为散射进来的光（已乘光源辐照度），T 为透过率 */
 void march(vec3 o,vec3 d,float t0,float t1,int n,float jit,out vec3 L,out vec3 T){
  L=vec3(0);T=vec3(1);if(t1<=t0)return;float tp=clamp(-dot(o,d),t0,t1);int na=int(float(n)*clamp((tp-t0)/(t1-t0),0.,1.)+.5);if(tp-t0>.001*(t1-t0))na=max(na,3);else na=0;if(t1-tp>.001*(t1-t0))na=min(na,n-3);else na=n;
- float cs=dot(d,uSun),cm=dot(d,uMoon),pr=phR(cs),pm=phM(cs),qr=phR(cm),qm=phM(cm);bool mo=uMoonE.g>0.;
+ float cs=dot(d,uSun),cm=dot(d,uMoon),pr=phR(cs),pm=phM(cs),qr=phR(cm),qm=phM(cm);bool mo=uMoonE.g>0.&&min(dot(normalize(o+d*t0),uSun),dot(normalize(o+d*t1),uSun))<.15;float ha=max(0.,length(o+d*t0)-RG);vec3 e0=exp(-ha/vec3(8.,1.2,uHazeH));
  for(int i=0;i<n;i++){float a,b;if(i<na){float x=float(i)/float(na),y=float(i+1)/float(na);a=tp-(tp-t0)*(1.-x)*(1.-x);b=tp-(tp-t0)*(1.-y)*(1.-y);}else{float x=float(i-na)/float(n-na),y=float(i-na+1)/float(n-na);a=tp+(t1-tp)*x*x;b=tp+(t1-tp)*y*y;}
-  float dt=b-a;vec3 p=o+d*(a+dt*jit);float r=length(p),h=r-RG;vec3 sR,sM,ex;medium(h,sR,sM,ex);vec3 up=p/r;float mu=dot(up,uSun);vec3 S=(sunTr(r,mu)*(sR*pr+sM*pm)+msL(r,mu)*(sR+sM))*uSunE;
+  float dt=b-a;vec3 p=o+d*(a+dt*jit);float r=length(p),h=r-RG,hb=max(0.,length(o+d*b)-RG);vec3 e1=exp(-hb/vec3(8.,1.2,uHazeH)),e=denA(e0,e1,hb-ha),sR=uRay*e.x,sM=uMieS*e.y+uHazeS*e.z,ex=sR+uMieE*e.y+uHazeE*e.z+uOzo*max(0.,1.-abs(h-25.)/15.);ha=hb;e0=e1;vec3 up=p/r;float mu=dot(up,uSun);vec3 S=(sunTr(r,mu)*(sR*pr+sM*pm)+msL(r,mu)*(sR+sM))*uSunE;
   if(mo){float mm=dot(up,uMoon);S+=(sunTr(r,mm)*(sR*qr+sM*qm)+msL(r,mm)*(sR+sM))*uMoonE;}
   vec3 st=exp(-ex*dt);L+=T*(S-S*st)/max(ex,1e-7);T*=st;}}
 vec2 skyUV(vec3 d){float mu=clamp(dot(d,uCU),-1.,1.),vh=sqrt(max(0.,uCR*uCR-RG*RG)),be=acos(clamp(vh/uCR,-1.,1.)),zh=PI-be,a=acos(mu),v;if(a<zh){v=1.-sqrt(max(0.,1.-a/zh));v=v*.5*(1.-1./${SH}.)+.25/${SH}.;}else v=.5+.5/${SH}.+sqrt(clamp((a-zh)/be,0.,1.))*(.5-1./${SH}.);return vec2(atan(dot(d,uCE),dot(d,uCN))/(2.*PI)+.5,v);}
@@ -65,7 +67,7 @@ vec3 skyRad(vec3 d){return A_SK(skyUV(d)).rgb;}
 vec3 airLut(vec2 uv,float km,out vec3 T){float z=log(1.+km/uAPm*402.43)/6.*${AZ}.;z=min(z,${AZ}.-.001);float i=floor(z),f=z-i;vec2 q=(clamp(uv,0.,1.)*vec2(${AW - 1}.,${AH - 1}.)+.5)/vec2(${AW}.,${AH}.);
 #define SL(k) (q+vec2(mod((k),${AC}.),floor((k)/${AC}.)))/vec2(${AC}.,${AR}.)
  vec3 b=A_PL(SL(i)).rgb,B=A_PT(SL(i)).rgb,a=vec3(0),A=vec3(1);if(i>0.){a=A_PL(SL(i-1.)).rgb;A=A_PT(SL(i-1.)).rgb;}T=mix(A,B,f);return mix(a,b,f);}
-vec3 airMarch(vec3 rel,float jit,out vec3 T){vec3 o=uCam*1e-3;float D=length(rel)*1e-3;vec3 d=rel*1e-3/D;vec2 s=sph(o,d,RT);T=vec3(1);if(s.y<0.)return vec3(0);vec3 L;march(o,d,max(s.x,0.),min(s.y,D),14,jit,L,T);return L;}
+vec3 airMarch(vec3 rel,float jit,out vec3 T){vec3 o=uCam*1e-3;float D=length(rel)*1e-3;vec3 d=rel*1e-3/D;vec2 s=sph(o,d,RT);T=vec3(1);if(s.y<0.)return vec3(0);float t1=min(s.y,D),c=abs(dot(d,normalize(o+d*t1)));vec3 L;march(o,d,max(s.x,0.),t1,int(mix(12.,5.,smoothstep(.08,.45,c))+.5),.5,L,T);return L;}
 vec3 airTo(vec3 rel,vec2 uv,float jit,out vec3 T){vec3 L=vec3(0);T=vec3(1);if(uSpace<1.)L=airLut(uv,length(rel)*1e-3,T);if(uSpace>0.){vec3 t2,l2=airMarch(rel,jit,t2);L=mix(L,l2,uSpace);T=mix(T,t2,uSpace);}
  float k=mix(uClear,1.,smoothstep(.2,.9,1.-T.g));T=mix(vec3(1),T,mix(.35,1.,k));return L*k;}
 /** 水平面上来自整个天空的辐照度（不含直射） */

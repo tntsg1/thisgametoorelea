@@ -69,7 +69,7 @@ function inject(this: THREE.Material, s: THREE.WebGLProgramParametersWithUniform
   s.vertexShader = s.vertexShader.replace('void main() {', 'varying highp vec3 eRel;\nvoid main() {').replace(/#include <project_vertex>/, '#include <project_vertex>\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
   if (!s.vertexShader.includes('eRel=')) s.vertexShader = s.vertexShader.replace(/(vec4 mvPosition[^;]*;)/, '$1\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
   const head = depth ? 'varying highp vec3 eRel;\n' + CUT_GLSL.replace(/cutAway/g, 'e_cutAway') : 'varying highp vec3 eRel;\n' + INJ;
-  let f = s.fragmentShader.replace('void main() {', head + '\nvoid main() {'); if (!ud.noCut) f = f.replace('#include <clipping_planes_fragment>', 'if(e_cutAway(eRel))discard;\n#include <clipping_planes_fragment>');
+  let f = s.fragmentShader.replace('void main() {', head + '\nvoid main() {'); if (ud.cutOn && !ud.noCut) f = f.replace('#include <clipping_planes_fragment>', 'if(e_cutAway(eRel))discard;\n#include <clipping_planes_fragment>');
   if (!depth) {
     if (m.alphaTest > 0 || m.alphaHash || m.allowOverride === false) f = f.replace(/#include <alphahash_fragment>/, '#include <alphahash_fragment>\n if(uPass>.5){gl_FragColor=vec4(0.);return;}');
     if (lit) f = f.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n' + LIT);
@@ -82,7 +82,7 @@ function inject(this: THREE.Material, s: THREE.WebGLProgramParametersWithUniform
 const hooks = new WeakMap<THREE.Material, { user?: Function; fn: Function; key: string }>();
 Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
   configurable: true, get(this: THREE.Material) {
-    const m = this as any; if (m.isShaderMaterial || m.isRawShaderMaterial || m.isShadowMaterial) return hooks.get(this)?.user ?? noop; const h = hooks.get(this), key = `${m.userData?.night ? 1 : 0}${m.userData?.noCut ? 1 : 0}${m.userData?.cutFill ? 1 : 0}${m.fog === false ? 1 : 0}${m.blending === THREE.AdditiveBlending ? 1 : 0}${m.alphaTest > 0 || m.alphaHash || m.allowOverride === false ? 1 : 0}`; if (h && h.key === key) return h.fn;
+    const m = this as any; if (m.isShaderMaterial || m.isRawShaderMaterial || m.isShadowMaterial) return hooks.get(this)?.user ?? noop; const h = hooks.get(this), key = `${m.userData?.night ? 1 : 0}${m.userData?.noCut ? 1 : 0}${m.userData?.cutFill ? 1 : 0}${m.userData?.cutOn ? 1 : 0}${m.fog === false ? 1 : 0}${m.blending === THREE.AdditiveBlending ? 1 : 0}${m.alphaTest > 0 || m.alphaHash || m.allowOverride === false ? 1 : 0}`; if (h && h.key === key) return h.fn;
     const user = h?.user, fn = function (this: THREE.Material, s: any, r: any) { inject.call(m, s); user?.call(m, s, r); }; fn.toString = () => 'earth' + key + (user ? user.toString() : ''); hooks.set(this, { user, fn, key }); return fn;
   }, set(this: THREE.Material, user: Function) { hooks.set(this, { user, fn: noop, key: '-' }); },
 });
