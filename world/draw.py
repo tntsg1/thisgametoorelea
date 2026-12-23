@@ -1,5 +1,5 @@
 """画平面草图：python world/draw.py <输出目录>。经 run_limited.py 启动。"""
-import sys, os, math
+import sys, os, math, json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -86,8 +86,8 @@ def warp_(a, amp, out):
 # ── 面积核对
 del hgt, n1, dry, Hlo, Hhi, Clo, Chi
 cosw = np.cos(np.radians(lat[:, 0])) * (111.195 / S) ** 2 / 1e4; prov = {}
-lab = Image.new('L', (W, H)); ld = ImageDraw.Draw(lab); names = list(L.PROVINCES)
-for i, n in enumerate(names): ld.polygon([(X(a), Y(b)) for a, b in L.PROVINCES[n]], fill=i + 1)
+lab = Image.new('L', (W, H)); ld = ImageDraw.Draw(lab); names = list(L.PROVINCES); poly = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'layout.json'), encoding='utf8'))['provinces']
+for i, n in enumerate(names): ld.polygon([(X(a), Y(b)) for a, b in poly[n]], fill=i + 1)
 lab = warp_(np.asarray(lab), AMP * .26, np.zeros((H, W), np.uint8)) * land
 for i, n in enumerate(names): print(n, round(float(((lab == i + 1).sum(axis=1) * cosw).sum())), '万平方公里')
 base_im = Image.fromarray(img)

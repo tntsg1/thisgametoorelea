@@ -42,7 +42,7 @@ const page = async () => readFile(join(ROOT, 'src/app/index.html'), 'utf8');
 if (SERVE) {
   const port = +(arg('port') || process.env.PORT || 5180);
   let cache = null;
-  const stamp = async () => { let m = 0; for (const f of [...await walk(join(ROOT, 'src')), ...await walk(join(ROOT, 'contracts')), ...await walk(join(ROOT, 'reference'))]) m = Math.max(m, statSync(f).mtimeMs); return m; };
+  const stamp = async () => { let m = 0; for (const f of [...await walk(join(ROOT, 'src')), ...await walk(join(ROOT, 'contracts')), ...await walk(join(ROOT, 'reference')), ...await walk(join(ROOT, 'world')), ...await walk(join(ROOT, 'data'))]) m = Math.max(m, statSync(f).mtimeMs); return m; };
   createServer(async (req, res) => {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'access-control-allow-origin': '*' }); res.end(body); };
