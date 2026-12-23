@@ -1,6 +1,9 @@
 // 各避难所共用的数据格式：楼层、烘焙范围、剖切方式、取景和说明。主线程和 Worker 都会用到，只放数据，不放几何。
 import type { Region } from './bake.ts';
-export interface Level { /** 楼层编号，从 1 起 */ k: number; /** 地面相对入口地面的高度 */ y: number; /** 净高 */ h: number; /** 大致半径，取景和标注用 */ r: number; name: string; /** 按钮上的字 */ tag: string; /** 从第几章起开放 */ open: number; /** 开放前和开放后的室内亮度倍数，默认 [0.3, 1] */ on?: [number, number]; /** 墙面下部的漆色和高度 */ dado?: [number, number, number, number] }
+import type { Bench } from './rock.ts';
+export interface Level { /** 楼层编号，从 1 起 */ k: number; /** 地面相对入口地面的高度 */ y: number; /** 净高 */ h: number; /** 大致半径，取景和标注用 */ r: number; name: string; /** 按钮上的字 */ tag: string; /** 从第几章起开放 */ open: number; /** 开放前和开放后的室内亮度倍数，默认 [0.3, 1] */ on?: [number, number]; /** 墙面下部的漆色和高度 */ dado?: [number, number, number, number]; /** 灯光随章节变化：[从第几章起, 按哪一章的样子烘焙]，从早到晚；不给就只有第 630 章一份 */ lit?: [number, number][]; /** 说明里代替“第几章起可以进入”的话 */ say?: string }
+/** 这一层要烘焙几份灯光 */
+export const lits = (l: Level): [number, number][] => l.lit ?? [[-1e9, 630]];
 /** 房间标注：[名称, x, z, 起始章, 终止章] */
 export type Room = [string, number, number, number?, number?];
 export interface Frame { x: number; y: number; z: number; d: number; tilt: number; heading: number; fov?: number }
@@ -13,5 +16,6 @@ export interface Spec {
   /** 不参与阶梯剖切、但在全貌里揭掉顶板的分区 */ open: string[]; /** 只在走进去时才画的分区 */ hidden: string[]; /** 只在全貌或室内才画、单层时不画的分区 */ tall: string[]; /** 只在单层显示的分区 */ apron: string[]; /** 从不剖切的分区 */ core: string[];
   /** 镜头在不在第 k 层的室内 */ within(k: number, x: number, y: number, z: number): boolean;
   view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number];
+  /** 全貌坑底留着没挖的岩台：[x0, z0, x1, z1, 高出坑底多少米]，伸出去的翼和隧道坐在上面 */ bench?: Bench[]; /** 坑底中央这个半径内不起岩台 */ clear?: number;
   /** 坑壁朝镜头放宽的上限，默认 165 米 */ reach?: number; solids: Solid[]; rooms: Record<number, Room[]>; about: Record<number, string>; note: string;
 }

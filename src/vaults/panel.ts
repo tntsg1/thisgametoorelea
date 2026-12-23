@@ -22,7 +22,7 @@ export class Panel {
   }
   private fill(cur: Mode) {
     const { s, world: w } = this, ch = w.chapter, { levels: LEVELS, rooms: ROOMS, about: ABOUT, title, sub, note } = s.spec; for (const [m, b] of this.btns) { b.classList.toggle('on', m === cur); b.setAttribute('aria-pressed', String(m === cur)); if (typeof m === 'number') b.classList.toggle('shut', ch < LEVELS[m - 1].open); } for (const t of this.tags) t.e.remove(); this.tags = [];
-    const L = typeof cur === 'number' ? LEVELS[cur - 1] : undefined; if (L) { const shut = ch < L.open; this.text.replaceChildren(h('b', null, L.name), h('small', null, `地下 ${-L.y} 米（推测）· ${shut ? `这一章还没有开放，第 ${L.open} 章开放` : `第 ${L.open} 章起可以进入`}`), h('p', null, ABOUT[L.k])); }
+    const L = typeof cur === 'number' ? LEVELS[cur - 1] : undefined; if (L) { const shut = ch < L.open; this.text.replaceChildren(h('b', null, L.name), h('small', null, `地下 ${-L.y} 米（推测）· ${L.say ? L.say : shut ? `这一章还没有开放，第 ${L.open} 章开放` : `第 ${L.open} 章起可以进入`}`), h('p', null, ABOUT[L.k])); }
     else this.text.replaceChildren(h('b', null, title), h('small', null, `${sub} · ${chapterName(ch)}`), h('p', null, cur === 'all' ? '拖动可以绕着看，剖面始终朝向镜头。选择楼层可以从上往下看这一层。' : '选择“全貌”或楼层查看地下。'), h('p', null, note));
     const ui = this.el.parentElement!, tag = (e: HTMLElement, at: () => [number, number, number]) => { ui.insertBefore(e, this.el); this.tags.push({ e, at, w: 0 }); };
     if (L) for (const [n, x, z, a, b] of ROOMS[L.k] ?? []) { if (ch < (a ?? -9) || ch > (b ?? 1e9)) continue; tag(h('span', { class: 'vtag' }, n), () => [x, L.y + 2.6, z]); } else if (cur === 'all') for (const l of LEVELS) tag(h('button', { class: 'vtag', type: 'button', onclick: () => this.pick(l.k) }, l.name), () => s.edge(l.k));
