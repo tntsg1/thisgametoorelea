@@ -39,16 +39,27 @@ ${COMMON}
 highp vec3 at(ivec2 i){highp float d=texelFetch(tD,i,0).r;return vec3(((vec2(i)+.5)*uVp*2.-1.+vJ.zw)*vJ.xy,-1.)*(d<=0.?1e7:.15/d);}
 void main(){ivec2 I=ivec2(gl_FragCoord.xy);highp vec3 p=at(I),l=vL-p;float H=vI.x,h=dot(l,vUp),d2=dot(l,l),q=(d2-h*h)/(H*H);if(q>9.||h<-.6*H)discard;
  highp vec3 a=at(I+ivec2(1,0)),b=at(I-ivec2(1,0)),c=at(I+ivec2(0,1)),d=at(I-ivec2(0,1));vec3 X=abs(a.z-p.z)<abs(p.z-b.z)?a-p:p-b,Y=abs(c.z-p.z)<abs(p.z-d.z)?c-p:p-d,N=normalize(cross(X,Y));if(dot(N,p)>0.)N=-N;
- vec3 L=l/sqrt(d2);float nl=max(0.,(dot(N,L)+.12)/1.12),g=vI.y*(max(0.,dot(L,vUp))+.05)*nl/max(d2,.6)*(1.-smoothstep(4.,9.,q))*smoothstep(-.6*H,-.1*H,h);if(g<1e-6)discard;
- vec3 rel=p*mat3(viewMatrix),up=normalize(rel+uCam);Sky s=skyAt0(rel,up);vec3 k=texelFetch(tC,I,0).rgb*PI/(s.sky+s.moon*max(0.,s.mm)*.6);k=max(k*min(1.,.45/max(1e-4,lum(k))),vec3(.03));
- gl_FragColor=vec4(uTint*g*k*5.*uOn*nightF(up)*airT(rel),0.);}`;
+ /* 直射，加上被照亮的地面反上来的一点光：背着灯的面和树冠内侧不会全黑 */
+ vec3 L=l/sqrt(d2);float dn=max(0.,dot(L,vUp)),nl=max(0.,(dot(N,L)+.12)/1.12),g=vI.y/max(d2,.6)*((dn+.05)*nl+.07*(1.-dot(N,vUp)*.5))*(1.-smoothstep(4.,9.,q))*smoothstep(-.6*H,-.1*H,h);if(g<1e-6)discard;
+ vec3 rel=p*mat3(viewMatrix);gl_FragColor=vec4(uTint*g*texelFetch(tC,I,0).rgb*5.*uOn*nightF(normalize(rel+uCam))*airT(rel),0.);}`;
+/** 表面颜色：主画面除以那里收到的天光、月光（含月影）。比白纸还亮的是自己发光的窗户和灯头，不再受照 */
+const ALB = /* glsl */`
+uniform highp sampler2D tD;uniform highp sampler2D tC;uniform mat4 uCamM;uniform vec4 uJ;out vec4 o;
+${COMMON}
+#include <lighting>
+highp vec3 at(ivec2 i){highp float d=texelFetch(tD,i,0).r;return vec3(((vec2(i)+.5)*uVp*2.-1.+uJ.zw)*uJ.xy,-1.)*(d<=0.?1e7:.15/d);}
+void main(){ivec2 I=ivec2(gl_FragCoord.xy);highp vec3 p=at(I);if(p.z<-1600.){o=vec4(0.);return;}
+ highp vec3 a=at(I+ivec2(1,0)),b=at(I-ivec2(1,0)),c=at(I+ivec2(0,1)),d=at(I-ivec2(0,1));vec3 X=abs(a.z-p.z)<abs(p.z-b.z)?a-p:p-b,Y=abs(c.z-p.z)<abs(p.z-d.z)?c-p:p-d,N=normalize(cross(X,Y));if(dot(N,p)>0.)N=-N;
+ vec3 rel=mat3(uCamM)*p,up=normalize(rel+uCam);N=mat3(uCamM)*N;Sky s=skyAt(rel,up);float ns=max(0.,dot(N,uSun)),nm=max(0.,dot(N,uMoon));vec3 E=skyDif(N,up,s,vec3(.16,.15,.13))*aoS(rel);
+ if(uKeyMoon>.5)E+=s.moon*nm*keySh(rel,nm)+s.sun*ns;else E+=s.moon*nm+(s.sun.g>0.?s.sun*ns*keySh(rel,ns):vec3(0.));
+ vec3 k=texelFetch(tC,I,0).rgb*PI/max(E,vec3(1e-6));float l=lum(k),e=max(0.,l-.5)*2.2;o=vec4(max(k,vec3(.025))*min(1.,.5/max(1e-4,l))/(1.+e*e),1.);}`;
 const CUBE = new Float32Array([-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1]), FACE = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
 
 export class NightLights {
   /** 灯的总数 */ count = 0; private list: { m: Mount; g: THREE.BufferGeometry; o: THREE.Object3D; near: THREE.Mesh; r: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }[] = []; private asked = NaN; private busy = false; private dead = false;
   private mat = new THREE.ShaderMaterial({ name: '夜间灯光', uniforms: { ...LU, uOn: { value: 0 }, uTint: { value: new THREE.Vector3(...EMIT.life.map(v => v ** 1.5)) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   private pool = new THREE.ShaderMaterial({ name: '灯光照亮近处', uniforms: { ...this.mat.uniforms, tD: { value: null }, tC: { value: null } }, vertexShader: VP, fragmentShader: FP, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, /* 只加颜色，不动透明度 */ blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
-  /** 近处的灯单独一遍画，不进主场景 */ private near = new THREE.Scene(); private src: THREE.WebGLRenderTarget | null = null; private out = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); private fb: WebGLFramebuffer | null = null; private last: WebGLTexture | null = null; private copy = new Pass('uniform highp sampler2D t;out vec4 o;void main(){o=texelFetch(t,ivec2(gl_FragCoord.xy),0);}', { t: { value: null } });
+  /** 近处的灯单独一遍画，不进主场景 */ private near = new THREE.Scene(); private src: THREE.WebGLRenderTarget | null = null; private out = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); private fb: WebGLFramebuffer | null = null; private last: WebGLTexture | null = null; private albedo = new Pass(ALB, { ...LU, tD: { value: null }, tC: { value: null }, uCamM: { value: new THREE.Matrix4() }, uJ: { value: new THREE.Vector4() } });
   constructor(private w: World) {}
   /** 换了时期：重算有人住的地方。旧的画到新的到齐为止；同一时间只算一份，拖动时间轴时不会排成队 */
   private load(ch: number) {
@@ -63,15 +74,15 @@ export class NightLights {
   }
   private clear() { for (const { m, g, near } of this.list) { m.dispose(); g.dispose(); near.geometry.dispose(); this.near.remove(near); } this.list.length = this.count = 0; }
   /** 主画面画完、叠云之前调用：近处的灯照亮周围。rt 带深度贴图；base 是最高档的尺寸，动态分辨率换档时不重新分配。附近没有灯时什么也不做 */
-  light(r: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, base: { width: number; height: number }, cam: THREE.Camera, gate: { on: boolean }) {
+  light(r: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, base: { width: number; height: number }, cam: THREE.PerspectiveCamera, gate: { on: boolean }) {
     let any = false; for (const { m, o, near, r: R } of this.list) { const e = o.matrixWorld.elements; if (near.visible = m.visible && Math.hypot(e[12], e[13], e[14]) < R + 1400) { near.matrixWorld.copy(o.matrixWorld); any = true; } }
     if (!any) { if (this.src && this.w.night <= .01) { this.src.dispose(); this.src = null; } return; }
-    this.src ??= target(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const { src, out, near } = this, w = rt.width, h = rt.height; if (src.width !== base.width || src.height !== base.height) src.setSize(base.width, base.height); src.viewport.set(0, 0, w, h); this.copy.u.t.value = rt.texture; this.copy.run(r, src);
+    this.src ??= target(4, 4, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const { src, out, near } = this, w = rt.width, h = rt.height; if (src.width !== base.width || src.height !== base.height) src.setSize(base.width, base.height); src.viewport.set(0, 0, w, h); const A = this.albedo.u, P = cam.projectionMatrix.elements; A.tC.value = rt.texture; A.tD.value = rt.depthTexture; A.uCamM.value.copy(cam.matrixWorld); A.uJ.value.set(1 / P[0], 1 / P[5], P[8], P[9]); this.albedo.run(r, src);
     // 只带颜色的帧缓冲，指向主画面的颜色贴图。这样叠加时可以读主画面的深度
     const gl = r.getContext() as WebGL2RenderingContext, t = (r as any).properties.get(rt.texture).__webglTexture as WebGLTexture; if (t !== this.last || out.width !== w || out.height !== h) { this.last = t; this.fb ??= gl.createFramebuffer()!; const old = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, old); out.width = w; out.height = h; out.viewport.set(0, 0, w, h); out.scissor.set(0, 0, w, h); (r as any).setRenderTargetFramebuffer(out, this.fb); }
     const u = this.pool.uniforms; u.tD.value = rt.depthTexture; u.tC.value = src.texture; near.matrixWorldAutoUpdate = false; const on = gate.on, ac = r.autoClear; r.autoClear = false; r.setRenderTarget(out); gate.on = true; r.render(near, cam); gate.on = on; r.autoClear = ac;
   }
   /** 每帧调用。白天不算也不画，第一次入夜才生成 */
   update(towns: THREE.Vector4[]) { const { w } = this, on = w.night > .01 && w.camera.alt < TOP; if (on && !this.busy && this.asked !== w.chapter) this.load(w.chapter); this.mat.uniforms.uOn.value = w.night; for (const { m } of this.list) m.visible = on; towns.forEach((t, i) => { const q = this.list[i]; if (q && on) t.copy(q.glow); else t.set(0, 0, 0, 0); }); }
-  dispose() { this.dead = true; this.clear(); this.mat.dispose(); this.pool.dispose(); this.copy.dispose(); this.src?.dispose(); }
+  dispose() { this.dead = true; this.clear(); this.mat.dispose(); this.pool.dispose(); this.albedo.dispose(); this.src?.dispose(); }
 }

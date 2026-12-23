@@ -139,5 +139,5 @@ export const dawn: Place = place('xz:dawn', DAWN2, [CH.dawn, 345, CH.rail, 417, 
   // 街面：住宅楼临街的一侧开店，路边有货摊、停着的车、长椅、行道树。离车站越近越热闹；营地和工地里面不摆
   if (stage > 3) { const d = (x: number, z: number) => Math.hypot(x - 520, z - 6250), st = new Site(e, [STATION.x - 6, STATION.z], Math.PI / 2 + .014), c = Math.cos(st.a), q = Math.sin(st.a), closed = bare.map(l => ({ l, R: Math.sqrt(l.A) * 1.1 })); for (const [l, b] of fronts) shops(e, l.p, b, l.seed + Math.round(b.x), Math.max(.35, 1 - d(b.x, b.z) / 3200));
     life(e, { seed: 618, busy: (x, z) => on(x, z, 20) ? Math.max(.3, Math.min(1, 1.1 - d(x, z) / 2400)) : 0, keep: (x, z) => { const s = (x - st.o[0]) * c + (z - st.o[1]) * q, t = (z - st.o[1]) * c - (x - st.o[0]) * q; return Math.abs(s) < 130 && t > -50 && t < 176 || closed.some(k => Math.abs(k.l.c[0] - x) < k.R && Math.abs(k.l.c[1] - z) < k.R && inside(k.l.p, x, z)); }, cars: .8, yards: .35, trees: .55 }); }
-  tidy(e, .1);
+  tidy(e, .06);
 });

@@ -21,7 +21,7 @@ export function railT(m: Mesh, t0: number, t1: number, y: number, s: number, lod
 export const lampBox = (m: Mesh, s: number, y: number, t: number, a = .3, b = .14, lit = 1, c: RGB = WARM) => { m.mat(lit ? 'lamp' : 'plain', 'concrete', lit ? c : HUE.dark, { lit }); m.box(s, y, t, a, y + .1, b, { bottom: true }); };
 /** 高杆灯：作业区照明，四到六个灯头朝下 */
 /** 有人住的新楼：外墙磨损压低。窗户破不破由着色器按磨损度算，不压低的话新楼会有破玻璃 */
-export const tidy = (e: Era, w = .1) => { for (const b of e.blds) if (b.keep >= 1 && !b.pre) b.wear = Math.min(b.wear, w + (b.seed & 7) * .006); };
+export const tidy = (e: Era, w = .1) => { for (const b of e.blds) if (b.keep >= 1 && !b.pre) b.wear = Math.min(b.wear, w + (b.seed & 7) * .002); };
 /** 给刚登记的构件加一盏照地的灯 */
 export const lit = (S: Site, s: number, t: number, h: number, I: number) => { const q = S.w(s, t), i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(q[0], q[1], h, I, h * 2); };
 export function floodMast(S: Site, s: number, t: number, h = 20, on = true, c: RGB = WARM) {

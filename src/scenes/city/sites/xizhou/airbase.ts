@@ -60,6 +60,6 @@ export const airbase: Place = place('xz:airbase', AIRBASE, [CH.airbase, 426, CH.
   { const G = new Site(e, gate, 0); for (const s of [-15, 15]) G.put(s, 0, 0, 5, 1, p => lancer(p, 8)); G.put(0, -2, 0, 16, 1, p => { const m = p.f(); m.mat('plain', 'concrete', SHELL, { wear: .06 }); for (const s of [-1, 1]) m.loft([[s * 10 - 1.4, -1.6], [s * 10 + 1.4, -1.6], [s * 10 + 1.4, 1.6], [s * 10 - 1.4, 1.6]], [[s * 8.6 - 1.1, -1.2], [s * 8.6 + 1.1, -1.2], [s * 8.6 + 1.1, 1.2], [s * 8.6 - 1.1, 1.2]], -.6, 6.6, { flat: true }); m.box(0, 6.6, 0, 10, 7.7, 1.3, { bottom: true }); m.mat('glow', 'concrete', CYAN, { lit: .8 }); m.box(0, 6.5, 0, 7.4, 6.6, .3, { bottom: true }); }); }
   const way = (p: P[], hw: number) => e.streets.push({ p, hw, cls: RoadCls.New, seed: 5, ruin: 0 }); way([[2900, -7700], [2900, -7774], [2905, -7980], [2900, -8090]], 6); way([[2560, -8030], [2900, -8036], [3400, -8040], [4230, -8045], [4420, -7960]], 5); way([[4300, -8045], [4310, -8500], [4290, -8640]], 5);
   trees(S, Array.from({ length: 44 }, (_, i): [number, number, number] => { const r = rng(i * 11 + 3); return [-760 + r() * 1650, 790 + r() * 190, 4 + r() * 5]; }), 416); if (ch >= CH.dam1) damLinesAt(e);
-  tidy(e, .08);
+  tidy(e, .06);
 });
 const r0 = (n: number) => rng(n * 91 + 7)();

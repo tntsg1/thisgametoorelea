@@ -102,11 +102,11 @@ export const industry: Place = place('xz:industry', INDUSTRY, [CH.airbase, 417, 
   if (ch >= CH.boom) train(e, SPUR, 900, 14, 3, { lights: true }); lampRow(e.items, L_POWER.slice(1).map(p => [p[0], p[1] - 9] as P), 40); convoy(e, [[2300, 7690], [2900, 7770], [3700, 7630], [4500, 7490]], 70, 6.6, 99, { lights: true }); if (ch >= CH.big) e.streets.push({ p: SIX.filter(p => p[0] > 2200), hw: 13.5, cls: RoadCls.Art, seed: 3, ruin: 0 });
   e.streets.push({ p: [[3400, 7690], [3408, 8318], [3950, 8325], [4900, 8330]], hw: 6, cls: RoadCls.New, seed: 9, ruin: 0 });
   powerLine(e, [[4270, 8700], [5450, 8000], [5700, 5900], [7600, 4600], [9900, 2800], [10250, -900], [9500, -3900], [7000, -6500], [4950, -7750]], 36, 380); powerLine(e, [[3800, 8960], [3150, 9350], [1900, 8950], [1150, 8450]], 30, 300);
-  tidy(e, .12);
+  tidy(e, .08);
 });
 /** 南边的产业园区（913 起；986 章十字蛛从这里用卡车送去铸造井） */
 export const industry2: Place = place('xz:industry2', INDUSTRY2, [CH.move, 985], (ch, e) => {
   if (ch < CH.move) return; const G = parcels(e, INDUSTRY2, [[[[850, 9300], [905, 10700], [1500, 11700]], 13]], 120000, 913, [700, 9900]), n = ch < 985 ? Math.ceil(G.lots.length * .7) : G.lots.length; for (const c of G.cuts) { e.streets.push({ p: c.p, hw: 6.5, h0: c.h0, h1: c.h1, cls: RoadCls.New, seed: 7, ruin: 0 }); lampRow(e.items, c.p, 40); }
   G.lots.slice(0, n).forEach((q, i) => i === n - 1 && ch < 985 ? building(e, q, q.S) : plant(e, q, [0, 0, 4, 0, 3][i % 5], q.S));
-  tidy(e, .1);
+  tidy(e, .07);
 });
