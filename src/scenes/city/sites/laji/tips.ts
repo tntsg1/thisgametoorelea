@@ -106,7 +106,9 @@ function beishan(q: Rig) {
 const MAKE: Record<string, (q: Rig) => void> = { dongshan, dongnan, beishan };
 /** 三座山的轮廓外扩一圈，把山脚的院子和窝棚一起包进来 */
 const around = (m: Mine): P[] => Array.from({ length: 26 }, (_, i) => { const w = i / 26 * 6.28318, c = Math.cos(w), q = Math.sin(w), [s, t] = down(m, w, .3), R = Math.hypot(s, t) + (m.id === 'dongshan' ? q > 0 ? 170 : 30 : c < -.3 ? 190 : 40), x = Math.cos(m.r), z = Math.sin(m.r); return [m.x + (c * x - q * z) * R, m.z + (c * z + q * x) * R]; });
-export const tips: Place[] = TIPS.map(m => place('lj:' + m.id, around(m), [], (_, e: Era) => { const S = new Site(e, [m.x, m.z], m.r); dress(S, m); MAKE[m.id]({ S, m, r: rng(m.seed * 97) }); }));
+/** 山脚一圈踩实的灰土，把山和外面的院子连起来，不留草缝 */
+function apron(S: Site, m: Mine) { const c = m.look === 'rust' ? mx(mx(rust, soil, .5), TRACK, .6) : m.look === 'pale' ? mx(DUST, TRACK, .5) : mx(CINDER, TRACK, .4), n = Math.round((m.a + m.b) * 3.14 / 34); for (let i = 0; i < n; i++) { const w = i / n * 6.283, [s, t] = down(m, w, 1), L = Math.hypot(s, t), d = 14 + 12 * noise2(i * .7, m.seed, 61); S.spot(s + s / L * d, t + t / L * d, 30 + i % 4 * 4, jig(c, .94 + i % 3 * .05), .5, .4, m.seed * 50 + i); } }
+export const tips: Place[] = TIPS.map(m => place('lj:' + m.id, around(m), [], (_, e: Era) => { const S = new Site(e, [m.x, m.z], m.r); dress(S, m); apron(S, m); MAKE[m.id]({ S, m, r: rng(m.seed * 97) }); }));
 
 /** 出城的路边：等着搭车的、歇脚的、摆茶摊的，路两边零零散散的窝棚 */
 const WAYS: [string, [number, number, number][]][] = [['d_bei', [[.2, 1, 5], [.36, -1, 7], [.52, 1, 6], [.68, -1, 8], [.84, 1, 7]]], ['d_dongnan', [[.22, 1, 6], [.45, -1, 5], [.7, 1, 7]]], ['d_nan', [[.2, 1, 6], [.4, -1, 7], [.6, 1, 8]]]];

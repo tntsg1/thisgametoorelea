@@ -1,13 +1,14 @@
 // 垃圾城各片的房子。写到的只有几十万人、工厂和许多拾荒者（255、549），房子的样子全是推测：
 // 旧县城的楼补过、加盖过；窝棚一排挤一排；车厢楼是把旧集装箱和货车厢垒起来住人；工厂区是战前厂房接着用。
 import { clamp, noise2, rng } from '../../../../shared/noise.ts';
-import { M, PAL, fit, jit, lots, pick, type Bld, type Ctx, type RGB } from '../../city.ts';
+import { M, PAL, Use, fit, jit, lots, pick, type Bld, type Ctx, type RGB } from '../../city.ts';
 import { TIN } from '../../kit.ts';
 import { CUSTOM } from '../../mass.ts';
 import type { P } from '../../poly.ts';
 import { C as MC, mx } from '../../pal.ts';
-import { wn } from '../../site.ts';
+import { wn, type Site } from '../../site.ts';
 import type { Layer, StyName } from '../../styles.ts';
+import { curb, strips } from './curb.ts';
 import { LOTS, TIPS, wallAt, ward } from './plan.ts';
 
 const { alloy, canvas, ceramic, concrete, graphite, hazard, olive, rust, sand, soil, vaultBlue } = MC;
@@ -72,7 +73,17 @@ function works(c: Ctx) {
 /** 菜地：地头几间看地的棚子 */
 function garden(c: Ctx) { const { r, bl } = c; for (const q of lots(bl.lot, 1500, 5, r)) { if (r() < .72) continue; const f = fit(q, 4.5, 2.6, .5); if (f) put(c, f, 2.6, M.Box, 'shack', { mat: 'bark', tint: jit(r, pick(r, PLY), .15), tag: 'slum', roof: 'corrugated', rtint: shade(r, pick(r, HOOD)), lit: .3 }); } }
 
+/** 收废品的空场：一小堆一小堆按颜色分开，边上几间看场子的棚、一两垛箱子 */
+function scrapyard(c: Ctx) {
+  const { r, bl } = c; for (const q of lots(bl.lot, 150 + r() * 170, 2.4, r)) { const t = r(); if (t < .2) continue; if (t < .64) { const f = fit(q, 5.5, 4.4, .8); if (!f || f.b < 1.4) continue; const k = jit(r, mx(pick(r, BOXC), soil, .25), .14); put(c, f, 1.1 + r() * 2, M.Rubble, 'plain', { mat: r() < .7 ? 'rust' : 'rubble', roof: r() < .7 ? 'rust' : 'rubble', tint: k, rtint: k, lit: 0 }); } else if (t < .92) { const f = fit(q, 9, 3.2, .85); if (f && f.b > 1.4) put(c, f, 2.6, M.Box, 'shack', { mat: 'corrugated', tint: jit(r, pick(r, TIN), .15), tag: 'slum', roof: 'corrugated', rtint: shade(r, pick(r, HOOD)), lit: .4 }); } else { const f = fit(q, 9, 2.1, .85); if (f && f.b > 1.9) put(c, { ...f, b: 2.1 }, LV * 2, M.Box, 'shack', { mat: 'corrugated', tint: jit(r, pick(r, BOXC), .1), roof: 'corrugated', rtint: jit(r, pick(r, BOXC), .15), tag: 'stack', lit: .4 }); } }
+}
+/** 沿街坊边的摊子和人，850 米以内才画 */
+export const fringe: Site['fringe'] = (m, bl, y, lod, here) => { if (bl.use >= Use.Field) return; const [x, z] = bl.c, w = ward(x, z); if (TIPS.some(q => Math.hypot(x - q.x, z - q.z) < q.b)) return; strips(bl.lot, rng(bl.seed ^ 0x2c7), BUSY[w], f => { if (here(f) && !barred(f.x, f.z, f.a)) curb(m, f, y(f.x, f.z) + .16, lod); }); };
+const BUSY = { core: .62, west: .9, maze: .8, stack: .62, works: .16, garden: .1, none: 0 };
+
 export function build(c: Ctx): boolean {
-  const { bl } = c, [x, z] = bl.c; c.ruin = 0; if (TIPS.some(m => Math.hypot(x - m.x, z - m.z) < m.b)) return true; switch (ward(x, z)) { case 'core': core(c); break; case 'west': west(c); break; case 'maze': wn(x, z, 640, 29) > .42 ? stack(c) : wn(x, z, 520, 30) > .5 ? core(c, .7) : maze(c); break; case 'works': works(c); break; case 'stack': c.r() < .24 ? maze(c) : stack(c); break; case 'garden': garden(c); break; default: } return true;
+  const { bl } = c, [x, z] = bl.c, w = ward(x, z); c.ruin = 0; if (TIPS.some(m => Math.hypot(x - m.x, z - m.z) < m.b)) return true;
+  if (bl.use === Use.Rubble && w !== 'works') { scrapyard(c); return true; }
+  switch (w) { case 'core': core(c); break; case 'west': west(c); break; case 'maze': wn(x, z, 640, 29) > .42 ? stack(c) : wn(x, z, 520, 30) > .5 ? core(c, .7) : maze(c); break; case 'works': works(c); break; case 'stack': c.r() < .24 ? maze(c) : stack(c); break; case 'garden': garden(c); break; default: } return true;
 }
 export type { P };
