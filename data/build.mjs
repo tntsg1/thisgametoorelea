@@ -50,6 +50,7 @@ for (const p of d.places) {
   else if (p.geo && p.lon != null) coords[p.id] = { at: [p.lon, p.lat] };
   else coords[p.id] = { none: '原文没有写位置' };
 }
+Object.assign(coords, meta.at); // 手工定的位置，见 meta.json 的 at
 
 const relations = [], dropped = [];
 for (const r of d.relations) {

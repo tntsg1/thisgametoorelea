@@ -44,7 +44,7 @@ test('锚点优先，且每个锚点都有对应的资料', () => {
 });
 test('有位置的地点坐标有限、不在 (0, 0)；没有位置的都写明原因', () => {
   for (const ch of [-2, 1, 630, 1074]) for (const p of PLACES) { const s = spot(p.id, ch); if (!s) continue; const l = spotLL(s); assert.ok(Number.isFinite(l.lon) && Number.isFinite(l.lat), p.id); assert.ok(Math.abs(l.lon) + Math.abs(l.lat) > .5, p.id + ' 落在 (0, 0)'); }
-  const u = unplaced(); for (const p of u) assert.ok(p.why, p.id); assert.equal(u.filter(p => p.why === '不在地表').length, 45); assert.equal(u.filter(p => p.why !== '不在地表').length, 17);
+  const u = unplaced(); for (const p of u) assert.ok(p.why, p.id); assert.equal(u.filter(p => p.why === '不在地表').length, 45); assert.equal(u.filter(p => p.why !== '不在地表').length, 16);
   for (const id of Object.keys(COORDS)) assert.ok(byId.has(id), id);
 });
 test('112 处矛盾都有结论，矛盾项都写了另一种说法', () => {

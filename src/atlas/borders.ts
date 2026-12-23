@@ -9,7 +9,7 @@ import type { BorderReq, BorderRes } from './tasks.ts';
 const camU = { value: new THREE.Vector3() }, hU = { value: 1 };
 const split = /* glsl */`uniform vec3 uCam;vec3 rel(vec3 p){return p-uCam;}`;
 export class Borders {
-  readonly group = new THREE.Group(); lines?: THREE.Mesh; fill?: THREE.Mesh; showLines = true; showFill = false;
+  readonly group = new THREE.Group(); lines?: THREE.Mesh; fill?: THREE.Mesh; showLines = true; showFill = false; showGrid = true; net?: THREE.LineSegments; /** 经纬网当前透明度 */ get grid() { return this.ga.value; } private ga = { value: 0 };
   private a = { value: 0 }; private fa = { value: 0 }; private res?: BorderRes; private seeds: string[] = []; private tex?: THREE.DataTexture; private texCh = NaN; private w!: World;
   readonly info = { points: 0, ms: 0 };
   async init(w: World) {
@@ -21,7 +21,7 @@ export class Borders {
     const polys = polygons()?.map((q, i) => ({ p: q.id && META.provinces.includes(q.id) ? META.provinces.indexOf(q.id) : 100 + i, pts: q.p })); for (const q of polys ?? []) for (const [x, y] of q.pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); }
     const box: BorderReq['box'] = [Math.max(-180, Math.floor(a - 9)), Math.max(-80, Math.floor(c - 8)), Math.min(180, Math.ceil(b + 9)), Math.min(82, Math.ceil(e + 6))];
     this.res = await w.jobs.run<BorderRes>('atlas:borders', { lo, seeds, box, step: .15, reach: 6.5e5, polys } satisfies BorderReq, { priority: 1, transfer: [lo] });
-    this.info.ms = Math.round(performance.now() - t); w.jobs.upload(() => { this.buildLines(); this.buildFill(); });
+    this.info.ms = Math.round(performance.now() - t); w.jobs.upload(() => { this.buildLines(); this.buildFill(); this.buildGrid(); });
   }
   private buildLines() {
     const L = this.res!.lines, n = L.length / 4, pos: number[] = [], tan: number[] = [], side: number[] = [], idx: number[] = []; let start = 0;
@@ -31,8 +31,16 @@ export class Borders {
       start = i + 1; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('tan', new THREE.Float32BufferAttribute(tan, 3)); g.setAttribute('side', new THREE.Float32BufferAttribute(side, 1)); g.setIndex(idx); this.info.points = pos.length / 6;
     // 往镜头方向收 0.4%，屏幕位置不变，但不会和起伏的地面互相穿插
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCam: camU, uH: hU, a: this.a }, vertexShader: `${split}attribute vec3 tan;attribute float side;uniform float uH;varying float s,k;void main(){vec3 p=rel(position);k=abs(side);s=sign(side);vec4 c=projectionMatrix*viewMatrix*vec4(p,1.),d=projectionMatrix*viewMatrix*vec4(p+tan*length(p)*.002,1.);vec2 asp=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.),t=normalize((d.xy/d.w-c.xy/c.w)*asp+1e-9);vec3 q=p*.996;c=projectionMatrix*viewMatrix*vec4(q,1.);c.xy+=vec2(-t.y,t.x)/asp*s*(k>1.5?1.6:2.4)/uH*c.w;gl_Position=c;}`, fragmentShader: `varying float s,k;uniform float a;void main(){float e=1.-smoothstep(.35,1.,abs(s));gl_FragColor=vec4(vec3(1.,.97,.88)*.9,a*e*(k>1.5?.4:.8));}` });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCam: camU, uH: hU, a: this.a }, vertexShader: `${split}attribute vec3 tan;attribute float side;uniform float uH;varying float s,k;void main(){vec3 p=rel(position);k=abs(side);s=sign(side);vec4 c=projectionMatrix*viewMatrix*vec4(p,1.),d=projectionMatrix*viewMatrix*vec4(p+tan*length(p)*.002,1.);vec2 asp=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.),t=normalize((d.xy/d.w-c.xy/c.w)*asp+1e-9);vec3 q=p*.996;c=projectionMatrix*viewMatrix*vec4(q,1.);c.xy+=vec2(-t.y,t.x)/asp*s*(k>1.5?4.:6.)/uH*c.w;gl_Position=c;}`, fragmentShader: `varying float s,k;uniform float a;void main(){float d=abs(s),e=1.-smoothstep(.12,.3,d),g=(1.-d)*(1.-d);gl_FragColor=vec4(mix(vec3(.18,.62,.95),vec3(.74,.92,1.),e),a*(e*.85+g*.3)*(k>1.5?.5:1.));}` });
     this.lines = new THREE.Mesh(g, m); this.lines.frustumCulled = false; this.lines.renderOrder = 20; this.lines.visible = false; this.group.add(this.lines);
+  }
+  /** 经纬网：每 10° 一条，每 30° 加亮。只在高空出现 */
+  private buildGrid() {
+    const pos: number[] = [], maj: number[] = [], seg = (a: number, b: number, c: number, d: number, m: number) => { for (const [x, y] of [[a, b], [c, d]]) { const q = llToDir(x, y); pos.push(q[0] * (R + 9000), q[1] * (R + 9000), q[2] * (R + 9000)); maj.push(m); } };
+    for (let lo = -180; lo < 180; lo += 10) for (let la = -80; la < 80; la += 2) seg(lo, la, lo, la + 2, +(lo % 30 === 0)); for (let la = -80; la <= 80; la += 10) for (let lo = -180; lo < 180; lo += 2) seg(lo, la, lo + 2, la, +(la % 30 === 0));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('m', new THREE.Float32BufferAttribute(maj, 1));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uCam: camU, a: this.ga }, vertexShader: `${split}attribute float m;uniform float a;varying float v;void main(){vec3 p=rel(position);v=a*(m>.5?.26:.11)*smoothstep(.12,.5,-dot(normalize(position),normalize(p)));gl_Position=v<.003?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: `varying float v;void main(){gl_FragColor=vec4(.45,.8,1.,v);}` });
+    this.net = new THREE.LineSegments(g, m); this.net.frustumCulled = false; this.net.renderOrder = 18; this.net.visible = false; this.group.add(this.net);
   }
   private buildFill() {
     const { w, h, box } = this.res!; this.tex = new THREE.DataTexture(new Uint8Array(w * h * 4), w, h); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.colorSpace = THREE.SRGBColorSpace;
@@ -50,6 +58,7 @@ export class Borders {
   update(w: World, dt: number) {
     const c = w.camera; camU.value.set(c.pos[0], c.pos[1], c.pos[2]); hU.value = c.viewH; const k = Math.min(1, dt * 6), f = Math.max(0, Math.min(1, (c.agl - 6000) / 30000));
     this.a.value += ((this.showLines ? f : 0) - this.a.value) * k; this.fa.value += ((this.showFill ? Math.min(1, Math.max(0, (c.agl - 40000) / 160000)) : 0) - this.fa.value) * k;
+    this.ga.value += ((this.showGrid ? Math.min(1, Math.max(0, (c.agl - 1.2e6) / 1.6e6)) : 0) - this.ga.value) * k; if (this.net) this.net.visible = this.ga.value > .01;
     if (this.lines) this.lines.visible = this.a.value > .01; if (this.fill) { if (this.showFill && this.texCh !== w.chapter) this.paint(w.chapter); this.fill.visible = this.fa.value > .01; }
   }
   /** 某地点所在的势力区域颜色，图例用 */
@@ -65,9 +74,9 @@ export class Areas {
     c.textBaseline = 'middle'; c.lineJoin = 'round';
     const big = PLACES.filter(p => p.kind === 'city' && !p.same && p.n > 25).map(p => ({ n: Math.min(3, p.n / 60), s: spot(p.id, 630) })).filter(b => b.s).map(b => ({ n: b.n, w: b.s!.site.toWorld(b.s!.x, 0, b.s!.z) }));
     ids.slice(0, 32).forEach((pid, n) => {
-      const [span, ang, kind] = META.areas[pid], name = byId.get(pid)!.name.replace(/[（(／/].*$/, ''), l = spotLL(spot(pid, 630)!), x0 = (n & 1) * 1024, y0 = (n >> 1) * row; let size = 84; const gap = .42;
-      const wide = (s: number) => name.length * s + (name.length - 1) * s * gap; while (wide(size) > 980) size -= 2; const W = wide(size), H = size * 1.5; c.font = `${kind === 'water' ? 'italic 500' : '600'} ${size}px "Microsoft YaHei","PingFang SC",sans-serif`;
-      [...name].forEach((ch, i) => { const x = x0 + 16 + i * size * (1 + gap); c.lineWidth = size * .13; c.strokeStyle = kind === 'water' ? 'rgba(4,26,48,.75)' : 'rgba(14,16,14,.72)'; c.strokeText(ch, x, y0 + row / 2); c.fillStyle = kind === 'water' ? '#a9d4f2' : kind === 'mount' ? '#e9dcc0' : '#fffdf4'; c.fillText(ch, x, y0 + row / 2); });
+      const [span, ang, kind, lo, la] = META.areas[pid], name = byId.get(pid)!.name.replace(/[（(／/].*$/, ''), l = lo === undefined ? spotLL(spot(pid, 630)!) : { lon: lo, lat: la! }, x0 = (n & 1) * 1024, y0 = (n >> 1) * row; let size = 84; const gap = .42;
+      const wide = (s: number) => name.length * s + (name.length - 1) * s * gap; while (wide(size) > 980) size -= 2; const W = wide(size), H = size * 1.5; c.font = `${kind === 'water' ? 'italic 400' : '400'} ${size}px "Microsoft YaHei","PingFang SC",sans-serif`;
+      [...name].forEach((ch, i) => { const x = x0 + 16 + i * size * (1 + gap); c.lineWidth = size * .1; c.strokeStyle = kind === 'water' ? 'rgba(3,18,34,.7)' : 'rgba(4,13,22,.7)'; c.strokeText(ch, x, y0 + row / 2); c.fillStyle = kind === 'water' ? '#8fcdf2' : kind === 'mount' ? '#e8dcc0' : '#eaf6fd'; c.fillText(ch, x, y0 + row / 2); });
       let sf = w.site(`ll:${l.lon},${l.lat}`);
       // 上下挪一点，避开主要城市的标注
       if (kind === 'land') { let bz = 0, bs = 1e9; for (const o of [0, -.1, .1, -.2, .2, -.28, .28]) { const z0 = o * span * 1e3; let c = Math.abs(o) * 1.2; for (const b of big) { const q = sf.toLocal(b.w); if (Math.abs(q[0]) < span * 500) c += b.n * Math.max(0, 1 - Math.abs(q[2] - z0) / (span * 130)); } if (c < bs) { bs = c; bz = z0; } } if (bz) { const m = sf.toLL(0, bz); sf = w.site(`ll:${m.lon},${m.lat}`); } }
