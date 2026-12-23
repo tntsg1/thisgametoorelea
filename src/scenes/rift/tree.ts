@@ -1,16 +1,17 @@
 // 大裂谷的区块表：四级，从整片到一百六十米一块。主线程按距离选级，Worker 按编号生成。两边用同一张表。
 import { darken, out, type Out, type Rock } from './kit.ts';
 import type { Geo } from '../city/mesh.ts';
-import { AB0, AB1, CITY, GATE, RIM, TN, TW, Y0, YARD, fromAxis, tierA, tierY } from './plan.ts';
+import { AB0, AB1, CITY, GATE, HALL, PAD, RIM, TN, TW, Y0, YARD, fromAxis, tierA, tierY } from './plan.ts';
 import { CROSS, HUB, ISLE, TOWERS, ending, glass, hub, isle, lift, links, span, tower } from './crown.ts';
 import { gate } from './gate.ts';
+import { hall, pad } from './hall.ts';
 import { front, jaw, shaft, slide, wall } from './rock.ts';
 import { CELL, LIFTS, NC, ground, lower, scar, tiers } from './town.ts';
 
 /** box：[x0,y0,z0,x1,y1,z1]；near：镜头进到这个距离就换成下一级 */
 export interface Node { id: string; box: [number, number, number, number, number, number]; near: number; lod: number; kids: Node[]; gen(o: Out): void }
-export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock: Rock[]; lamps?: Float32Array; pools?: Float32Array; ms: number }
-export const NEAR = [6500, 1500, 420];
+export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; ms: number }
+export const NEAR = [6500, 1250, 400];
 
 /** 滑坡面：阶地的平均坡面往里凹一点 */
 function scars(o: Out, side: number, c0: number, c1: number, k0: number, k1: number) {
@@ -31,6 +32,9 @@ function build(): Node[] {
     const f2: Node[] = []; for (let j = 0; j < 4; j++) { const e = c + j * 8; f2.push(floor(`f.${i}.${j}`, 2, e, e + 8, [0, 1].map(q => floor(`f.${i}.${j}.${q}`, 3, e + q * 4, e + q * 4 + 4, [])))); } mid.push(floor(`f.${i}`, 1, c, c + 32, f2)); mid.push(over(`s.${i}`, 1, c, c + 32, [0, 1, 2, 3].map(j => over(`s.${i}.${j}`, 2, c + j * 8, c + j * 8 + 8, [0, 1].map(q => over(`s.${i}.${j}.${q}`, 3, c + j * 8 + q * 4, c + j * 8 + q * 4 + 4, [])))))); }
   roots.push(node('city', 0, [0, DEEPTOP, -1010, CITY, RIM + 20, 1010], o => { for (const s of [1, -1]) { tiers(o, s, 0, NC, 1, TN); glass(o, s, 0, NC); ending(o, s); ground(o, s, 0, NC); lower(o, s, 0, CITY); shaft(o, s, AB0, CITY); } across(o, 0, NC); }, mid));
   const door = (lod: number): Node => node(`gate${lod}`, lod, [-340, YARD - 4, -LONG, 120, GATE.top + 44, LONG], o => { gate(o); jaw(o, 1); jaw(o, -1); }, lod < 3 ? [door(lod + 1)] : []), LONG = GATE.long + 60; roots.push(door(0));
+  // 塬顶的合金大厅和停机坪：整件换级
+  const whole = (id: string, lod: number, box: Node['box'], gen: Node['gen']): Node => node(id + lod, lod, box, gen, lod < 3 ? [whole(id, lod + 1, box, gen)] : []);
+  roots.push(whole('hall', 0, [HALL[0] - 500, RIM - 40, HALL[1] - 205, HALL[0] + 500, RIM + 135, -900], hall), whole('pad', 0, [PAD[0] - 360, RIM - 4, PAD[1] - 215, PAD[0] + 440, RIM + 70, PAD[1] + 330], pad));
   // 天然段和主峡谷崖面
   const cliff = (id: string, side: number, a: number, b: number, lod: number): Node => { const n = lod === 0 ? 3 : lod === 1 ? 4 : 2, kids: Node[] = []; if (lod < 3) for (let i = 0; i < n; i++) kids.push(cliff(`${id}.${i}`, side, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, lod + 1)); return node(id, lod, bound(a, b, side), o => { wall(o, side, a, b); if (a < AB1) shaft(o, side, a, Math.min(b, AB1)); }, kids); };
   for (const s of [1, -1]) roots.push(cliff(`w${s}`, s, CITY - 8, 12400, 0));
@@ -42,5 +46,12 @@ let R: Node[] | undefined, M: Map<string, Node> | undefined;
 export const roots = (): Node[] => R ??= build();
 export const find = (id: string): Node | undefined => { if (!M) { M = new Map(); const go = (n: Node) => { M!.set(n.id, n); n.kids.forEach(go); }; roots().forEach(go); } return M.get(id); };
 export const gap = (b: Node['box'], x: number, y: number, z: number) => Math.hypot(Math.max(b[0] - x, x - b[3], 0), Math.max(b[1] - y, y - b[4], 0), Math.max(b[2] - z, z - b[5], 0));
-export function make(n: Node): Made { const t = performance.now(), b = n.box, x = Math.round((b[0] + b[3]) / 2), z = Math.round((b[2] + b[5]) / 2), y = Math.round((b[1] + b[4]) / 2), o = out(x, z, y, n.lod); n.gen(o); const geo = o.m.ni ? darken(o.m.done(), y, Y0, 260) : undefined; o.m.free(); let r = 0; if (geo) for (let i = 0; i < geo.pos.length; i += 4) r = Math.max(r, (geo.pos[i] / 32767 * geo.sx) ** 2 + (geo.pos[i + 1] / 32767 * geo.sy) ** 2 + (geo.pos[i + 2] / 32767 * geo.sx) ** 2); const rr = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + 30;
-  return { x, y, z, r: Math.max(Math.sqrt(r), o.rock.length ? rr : 0) + 1, geo, rock: o.rock, lamps: o.lamps.length ? Float32Array.from(o.lamps, (v, i) => i % 4 === 0 ? v - x : i % 4 === 1 ? v - y : i % 4 === 2 ? v - z : v) : undefined, pools: o.pools.length ? Float32Array.from(o.pools, (v, i) => i % 5 === 0 ? v - x : i % 5 === 1 ? v - y : i % 5 === 2 ? v - z : v) : undefined, ms: performance.now() - t }; }
+/** 只画进阴影的简化网格：降一级生成，岩面再往里缩一点，免得自己给自己投影 */
+export interface Shade { pos: Int16Array; idx: Uint32Array | Uint16Array; sx: number; sy: number }
+const join = (R: Rock[]): Rock | undefined => { if (R.length < 2) return R[0]; let v = 0, k = 0; for (const r of R) { v += r.pos.length / 3; k += r.idx.length; } const pos = new Float32Array(v * 3), nor = new Int8Array(v * 4), idx = v > 65535 ? new Uint32Array(k) : new Uint16Array(k) as unknown as Uint32Array; let a = 0, b = 0; for (const r of R) { pos.set(r.pos, a * 3); nor.set(r.nor, a * 4); for (let i = 0; i < r.idx.length; i++) idx[b + i] = r.idx[i] + a; a += r.pos.length / 3; b += r.idx.length; } return { pos, nor, idx }; };
+export function make(n: Node, shade = false): Made {
+  const t = performance.now(), b = n.box, x = Math.round((b[0] + b[3]) / 2), z = Math.round((b[2] + b[5]) / 2), y = Math.round((b[1] + b[4]) / 2), o = out(x, z, y, n.lod); n.gen(o); const geo = o.m.ni ? darken(o.m.done(), y, Y0, 260) : undefined; o.m.free(); let r = 0; if (geo) for (let i = 0; i < geo.pos.length; i += 4) r = Math.max(r, (geo.pos[i] / 32767 * geo.sx) ** 2 + (geo.pos[i + 1] / 32767 * geo.sy) ** 2 + (geo.pos[i + 2] / 32767 * geo.sx) ** 2); const rr = Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + 30;
+  let sh: Shade | undefined, rs: Rock | undefined; if (shade && n.lod) { const q = out(x, z, y, n.lod - 1); q.inset = 2.2; n.gen(q); if (q.m.ni) { const g = q.m.done(); sh = { pos: g.pos, idx: g.idx, sx: g.sx, sy: g.sy }; } q.m.free(); rs = join(q.rock); }
+  const rel = (a: number[], s: number) => a.length ? Float32Array.from(a, (v, i) => i % s === 0 ? v - x : i % s === 1 ? v - y : i % s === 2 ? v - z : v) : undefined, rock = join(o.rock);
+  return { x, y, z, r: Math.max(Math.sqrt(r), rock ? rr : 0) + 1, geo, rock, sh, rs, lamps: rel(o.lamps, 4), pools: rel(o.pools, 5), ms: performance.now() - t };
+}

@@ -5,5 +5,5 @@ import { snap } from './rock.ts';
 import { gap, make, roots, type Node } from './tree.ts';
 export interface Part { x: number; y: number; z: number; /** 岩面网格的原点 */ rx: number; rz: number; geo: Geo[]; rock: Rock[]; lamps: Float32Array; id: string; ms: number }
 export function visible(site: string, eye: [number, number, number], _ch: number): Part[] {
-  const o: Part[] = [], go = (n: Node) => { if (n.kids.length && gap(n.box, ...eye) < n.near) { n.kids.forEach(go); return; } const m = make(n); o.push({ x: m.x, y: m.y, z: m.z, rx: snap(m.x), rz: snap(m.z), geo: m.geo ? [m.geo] : [], rock: m.rock, lamps: m.lamps ?? new Float32Array(), id: n.id, ms: m.ms }); }; if (site === 'daliegu:') roots().forEach(go); return o;
+  const o: Part[] = [], go = (n: Node) => { if (n.kids.length && gap(n.box, ...eye) < n.near) { n.kids.forEach(go); return; } const m = make(n); o.push({ x: m.x, y: m.y, z: m.z, rx: snap(m.x), rz: snap(m.z), geo: m.geo ? [m.geo] : [], rock: m.rock ? [m.rock] : [], lamps: m.lamps ?? new Float32Array(), id: n.id, ms: m.ms }); }; if (site === 'daliegu:') roots().forEach(go); return o;
 }

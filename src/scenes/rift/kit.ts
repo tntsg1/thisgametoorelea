@@ -13,8 +13,8 @@ export const COL = Object.fromEntries(Object.entries(MAT).map(([k, v]) => [k, he
 /** 岩壁一类自己带着色器的网格：坐标相对区块中心，nor 的第四个分量是天光遮蔽 */
 export interface Rock { pos: Float32Array; nor: Int8Array; idx: Uint32Array }
 /** 一个区块的产物。lamps 每盏四个数：坐标和强度；强度为负表示只在夜里亮。pools 是灯照亮的地面：坐标、半径、强度 */
-export interface Out { m: Mesh; rock: Rock[]; lamps: number[]; pools: number[]; lod: number }
-export const out = (cx: number, cz: number, cy: number, lod: number): Out => ({ m: new Mesh(cx, cz, cy), rock: [], lamps: [], pools: [], lod });
+export interface Out { m: Mesh; rock: Rock[]; lamps: number[]; pools: number[]; lod: number; /** 岩面往里缩的米数，生成投影网格时用 */ inset: number }
+export const out = (cx: number, cz: number, cy: number, lod: number): Out => ({ m: new Mesh(cx, cz, cy), rock: [], lamps: [], pools: [], lod, inset: 0 });
 export type Rnd = () => number;
 export const seeded = (...k: (string | number)[]): Rnd => rng(k.join('|'));
 export const pick = <T>(r: Rnd, a: readonly T[]): T => a[Math.min(a.length - 1, Math.floor(r() * a.length))];

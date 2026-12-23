@@ -91,6 +91,7 @@ export function height(x: number, z: number, base: number, e = 0): number {
   toAxis(x, z); const { s, d } = AX, a = Math.abs(d), side = d < 0 ? -1 : 1, far = s < 0 ? Math.abs(z) : s > END ? Math.hypot(a, s - END) : a;
   if (far > 3300) return base; const near = 1 - smooth(200, 900, s), wp = (1 - smooth(1800 + 250 * near, 3300, far)) * (s < 0 ? 1 : 1 - smooth(END - 2600, END + 900, s)), top = mix(RIM, RIM + .4 * (base - 690), smooth(1260 + 700 * near, 1800 + 800 * near, a)); let h = mix(base, Math.max(base, top), wp);
   const f = frontX(z), o = f - x + e; if (o > 0) { const w = frontW(z), t = 1 - o / w, k = o >= w ? 0 : bands(t + fault(z, t, 5)), low = Math.min(h, mix(base, YARD, yardW(Math.min(x, -900), z))); h = low + (h - low) * k; if (o > w) h = low; }
+  if (z < -WALL - 20 && z > -2300) { const f2 = smooth(1330, 1530, x) * (1 - smooth(2900, 3100, x)) * (1 - smooth(1990, 2250, -z)); if (f2 > 0) h = mix(h, RIM, f2); } // 大厅和停机坪的平台
   if (s > -260 && s < END && a < 1400) h = Math.min(h, valley(s, a - e, side, top)); return h;
 }
 /** 深渊的地形高度：网格盖住内壁，地形只管掉到底 */
