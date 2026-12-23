@@ -38,7 +38,7 @@ export class NightLights {
     c.asked = ch; this.busy = true;
     this.w.jobs.run<Lamps[]>('earth:lamps', { ch, city: c.id }, { priority: 1e4 /* 每座城只有一份，一秒左右；排在楼房后面的话，楼没铺完之前城镇一直是黑的 */ }).then(r => this.w.jobs.upload(() => { this.busy = false; if (this.dead) return; this.clear(c); for (const q of r.sort((a, b) => b.data.length - a.data.length)) this.add(c, q); }, 20)).catch(e => { this.busy = false; console.error('夜间灯光', e); });
   }
-  private add(c: City, q: Lamps) {
+  private add(q: Lamps) {
     const g = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(q.data, 5), o = new THREE.Points(g, this.mat); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), q.r); o.frustumCulled = false; o.renderOrder = 9; o.userData.noShadow = true; o.raycast = () => {};
     let sum = 0; for (let i = 3; i < q.data.length; i += 5) sum += Math.abs(q.data[i]); const n = q.data.length / 5;
     c.list.push({ g, n, glow: new THREE.Vector4(...this.w.site(c.key).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, c.key, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += n;
