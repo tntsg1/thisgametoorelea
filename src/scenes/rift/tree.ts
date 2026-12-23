@@ -8,12 +8,13 @@ import { gate } from './gate.ts';
 import { hall, pad } from './hall.ts';
 import { pylons } from './pylons.ts';
 import { bottom, front, jaw, shaft, slide, wall } from './rock.ts';
+import { trail } from './trail.ts';
 import { CELL, LIFTS, NC, ground, lower, scar, tiers } from './town.ts';
 
 /** box：[x0,y0,z0,x1,y1,z1]；near：镜头进到这个距离就换成下一级 */
 export interface Node { id: string; box: [number, number, number, number, number, number]; near: number; lod: number; kids: Node[]; gen(o: Out): void }
 export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; ms: number }
-export const NEAR = [6500, 1250, 400];
+export const NEAR = [6500, 1250, 330];
 
 /** 滑坡面：阶地的平均坡面往里凹一点 */
 function scars(o: Out, side: number, c0: number, c1: number, k0: number, k1: number) {
@@ -38,7 +39,7 @@ function build(): Node[] {
   const whole = (id: string, lod: number, box: Node['box'], gen: Node['gen']): Node => node(id + lod, lod, box, gen, lod < 3 ? [whole(id, lod + 1, box, gen)] : []);
   roots.push(whole('hall', 0, [HALL[0] - 500, RIM - 40, HALL[1] - 205, HALL[0] + 500, RIM + 135, -900], hall), whole('pad', 0, [PAD[0] - 360, RIM - 4, PAD[1] - 215, PAD[0] + 440, RIM + 70, PAD[1] + 330], pad), whole('pyl', 0, [250, RIM - 6, -1130, 4850, RIM + 80, 1130], pylons));
   // 天然段和主峡谷崖面
-  const cliff = (id: string, side: number, a: number, b: number, lod: number): Node => { const n = lod === 0 ? 3 : lod === 1 ? 4 : 2, kids: Node[] = []; if (lod < 3) for (let i = 0; i < n; i++) kids.push(cliff(`${id}.${i}`, side, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, lod + 1)); return node(id, lod, bound(a, b, side), o => { wall(o, side, a, b); if (a < AB1) { shaft(o, side, a, Math.min(b, AB1)); if (side > 0) bottom(o, a, Math.min(b, AB1)); } }, kids); };
+  const cliff = (id: string, side: number, a: number, b: number, lod: number): Node => { const n = lod === 0 ? 3 : lod === 1 ? 4 : 2, kids: Node[] = []; if (lod < 3) for (let i = 0; i < n; i++) kids.push(cliff(`${id}.${i}`, side, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, lod + 1)); return node(id, lod, bound(a, b, side), o => { wall(o, side, a, b); trail(o, side, a, b); if (a < AB1) { shaft(o, side, a, Math.min(b, AB1)); if (side > 0) bottom(o, a, Math.min(b, AB1)); } }, kids); };
   for (const s of [1, -1]) roots.push(cliff(`w${s}`, s, CITY - 8, 12400, 0));
   const face = (id: string, side: number, a: number, b: number, lod: number): Node => { const n = lod === 0 ? 1 : lod === 1 ? 3 : 2, kids: Node[] = []; if (lod < 3) for (let i = 0; i < n; i++) kids.push(face(`${id}.${i}`, side, a + (b - a) * i / n, a + (b - a) * (i + 1) / n, lod + 1)); return node(id, lod, [-560, 190, side > 0 ? a : -b, 260, RIM + 10, side > 0 ? b : -a], o => front(o, side, a, b), kids); };
   for (const s of [1, -1]) roots.push(face(`e${s}`, s, GATE.long - 8, 1850, 0)); return roots;
