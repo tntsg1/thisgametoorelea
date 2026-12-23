@@ -1,0 +1,17 @@
+// 各避难所共用的数据格式：楼层、烘焙范围、剖切方式、取景和说明。主线程和 Worker 都会用到，只放数据，不放几何。
+import type { Region } from './bake.ts';
+export interface Level { /** 楼层编号，从 1 起 */ k: number; /** 地面相对入口地面的高度 */ y: number; /** 净高 */ h: number; /** 大致半径，取景和标注用 */ r: number; name: string; /** 按钮上的字 */ tag: string; /** 从第几章起开放 */ open: number; /** 墙面下部的漆色和高度 */ dado?: [number, number, number, number] }
+/** 房间标注：[名称, x, z, 起始章, 终止章] */
+export type Room = [string, number, number, number?, number?];
+export interface Frame { x: number; y: number; z: number; d: number; tilt: number; heading: number; fov?: number }
+/** 投影用的简单外壳：圆柱 [x, z, 半径] 或长方体 [x0, z0, x1, z1]，lv 是它属于哪一层（0 表示只在全貌里出现） */
+export interface Solid { lv: number; y0: number; y1: number; c?: [number, number, number]; b?: [number, number, number, number] }
+export interface Spec {
+  id: string; /** 坐标表里的编号 */ anchor: string; title: string; /** 副标题，如“地下七层” */ sub: string;
+  /** 入口相对避难所中心的位置，避难所中心 = 入口 − entry */ entry: [number, number];
+  levels: Level[]; regions: Region[]; /** 全貌里各层保留到朝镜头方向多少米；不给就不剖 */ step: number[];
+  /** 不参与阶梯剖切、但在全貌里揭掉顶板的分区 */ open: string[]; /** 只在走进去时才画的分区 */ hidden: string[]; /** 只在全貌或室内才画、单层时不画的分区 */ tall: string[]; /** 只在单层显示的分区 */ apron: string[]; /** 从不剖切的分区 */ core: string[];
+  /** 镜头在不在第 k 层的室内 */ within(k: number, x: number, y: number, z: number): boolean;
+  view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number];
+  /** 坑壁朝镜头放宽的上限，默认 165 米 */ reach?: number; solids: Solid[]; rooms: Record<number, Room[]>; about: Record<number, string>; note: string;
+}
