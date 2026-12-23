@@ -1,24 +1,31 @@
 import { LY } from './styles.ts';
 import { EARTH } from './pal.ts';
 import { EMIT, MAT, lin } from '../../shared/style.ts';
+import { BOX_VS } from './boxmesh.ts';
 const v3 = (c: readonly number[], k = 1) => `vec3(${c.map(v => (v * k).toFixed(4)).join(',')})`;
 // 城市着色器。一份程序画全部建筑、道路、车辆和树：窗格按样式表解析计算，远处自动滤成平均色，近处有窗洞进深、室内、破窗和天空反射。
 export const VERT_PARS = /* glsl */`
-attribute vec4 aN,aA,aB,aC,aD;attribute vec2 aU;
+#ifdef BOXES
+${BOX_VS}
+#else
+attribute vec4 aN,aA,aB,aC;attribute vec2 aU;
+#endif
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
 vec3 cityS(){return vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));}
 `;
-/** 网格矩阵带着量化的缩放，法线要先乘上它，标准流程里的逆转置才会抵消。实例方块没有这层缩放 */
+/** 网格矩阵带着量化的缩放，法线要先乘上它，标准流程里的逆转置才会抵消。方块楼没有这层缩放 */
 export const VERT_N = /* glsl */`
-#ifndef USE_INSTANCING
+#ifdef BOXES
+boxAt();objectNormal=bN.y>.5?bN:normalize(bR*(bN/bE));
+#else
 objectNormal*=cityS();
 #endif
 `;
 export const VERT = /* glsl */`
-#ifdef USE_INSTANCING
-{vec3 e=vec3(length(instanceMatrix[0].xyz),instanceMatrix[1].y,length(instanceMatrix[2].xyz));bool top=normal.y>.5;vec3 a=floor(aA.xyz*255.+.5);float rf=floor(aD.w*255.+.5);
-vM=top?vec2(position.x*e.x,-position.z*e.z):vec2(aU.x*2.*(abs(normal.x)>.5?e.z:e.x),position.y*e.y-2.5);vS=top?vec3(mod(rf,128.),rf>127.5?float(SI_ROOFG):float(SI_ROOF),a.z):a;vAO=top?1.:mix(aA.w,1.,position.y);
-vT=vec4(pow(top?aD.rgb:aB.rgb,vec3(2.2)),aB.a);vW=vec4(aC.xyz,aC.w*(top?.8:1.));vO=(instanceMatrix*vec4(position,1.)).xyz;}
+#ifdef BOXES
+{transformed=bR*bP+bT;vec4 aA=un8(bD.x),aB=un8(bD.y),aC=un8(bD.z),aD=un8(bD.w);vec3 e=bE;bool top=bN.y>.5;vec3 a=floor(aA.xyz*255.+.5);float rf=floor(aD.w*255.+.5);
+vM=top?vec2(bP.x*e.x,-bP.z*e.z):vec2(bU*2.*(abs(bN.x)>.5?e.z:e.x),bP.y*e.y-2.5);vS=top?vec3(mod(rf,128.),rf>127.5?float(SI_ROOFG):float(SI_ROOF),a.z):a;vAO=top?1.:mix(aA.w,1.,bP.y);
+vT=vec4(pow(top?aD.rgb:aB.rgb,vec3(2.2)),aB.a);vW=vec4(aC.xyz,aC.w*(top?.8:1.));vO=transformed;}
 #else
 {float k=floor(aN.w*127.+.5),v=floor(k/11.);vM=aU*32767.*exp2(-vec2(k-11.*v,v)-2.);}
 vS=floor(aA.xyz*255.+.5);vAO=aA.w;vT=vec4(pow(aB.rgb,vec3(2.2)),aB.a);vW=aC;vO=transformed*cityS();
