@@ -9,7 +9,6 @@ import { belt, bottle, box, cabinet, cyl, dome, helmet, race, radio, seat, shot,
 import { S2, antenna, black, can, crest, hull, lip, rivets, susp, sym, tools } from './scouts.ts';
 import type { Model } from './skin.ts';
 import { spear } from './tanks.ts';
-import { wheel } from './tankin.ts';
 import { inside, lampsOf, type Inside } from './wheeledin.ts';
 
 const X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1];
@@ -120,4 +119,3 @@ const scorpion: Model = {
   tick(t, n, cut) { const s = n('turret'); if (s) s.rotation.y = Math.sin(t * .17 + 1) * .40 * (1 - cut); },
 };
 export const packhunt: Record<string, Model> = { v_hyena: hyena, v_xieshi: scorpion };
-void wheel;
