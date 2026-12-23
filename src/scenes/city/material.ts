@@ -2,17 +2,25 @@
 import * as THREE from 'three';
 import type { World } from '../../../contracts/world.ts';
 import { FRAG, FRAG_PARS, VERT, VERT_PARS } from './glsl.ts';
+import { rng } from '../../shared/noise.ts';
 import { LAYERS, SI, STYN, styleTable } from './styles.ts';
 
 export const TEX = 512, STEPS = 16;
 const CUT = ['leaf_a', 'leaf_b', 'foliage'];
+/** 三层值噪声叠加，512 见方，首尾相接。着色器里原来每次要查三次，现在查一次 */
+function fbm(): THREE.DataTexture {
+  const N = 512, h = new Float32Array(N * N); for (const [P, a, s] of [[64, .5, 1], [128, .3, 2], [320, .2, 3]]) { const r = rng(0xfb00 + s), g = new Float32Array(P * P).map(() => r()), ix = new Int32Array(N), ix1 = new Int32Array(N), f = new Float32Array(N); for (let i = 0; i < N; i++) { const x = (i + .5) / N * P, k = Math.floor(x), t = x - k; ix[i] = k; ix1[i] = (k + 1) % P; f[i] = t * t * (3 - 2 * t); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const A = g[ix[j] * P + ix[i]], B = g[ix[j] * P + ix1[i]], C = g[ix1[j] * P + ix[i]], D = g[ix1[j] * P + ix1[i]], u = A + (B - A) * f[i]; h[j * N + i] += a * (u + (C + (D - C) * f[i] - u) * f[j]); } }
+  const t = new THREE.DataTexture(Uint8Array.from(h, v => v * 255), N, N, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
 export class CityMaterial {
   readonly uniforms: Record<string, THREE.IUniform>; private solid: THREE.Material[] = []; private far: THREE.Material[] = []; private leaves: THREE.Material[] = []; private arr: THREE.DataArrayTexture[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0;
   constructor(private w: World) {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
-    const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 8 : 4; return t; };
+    const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 4 : 2; return t; };
     this.arr = [mk(true), mk(false), mk(false)]; const lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
-    this.uniforms = { uSty: { value: st }, uC: { value: this.arr[0] }, uN: { value: this.arr[1] }, uR: { value: this.arr[2] }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+    const nz = new Uint8Array(65536), r = rng(0x5eed); for (let i = 0; i < nz.length; i++) nz[i] = r() * 256; const nt = new THREE.DataTexture(nz, 256, 256, THREE.RedFormat); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true; const ft = fbm();
+    this.uniforms = { uSty: { value: st }, uNz: { value: nt }, uFb: { value: ft }, uC: { value: this.arr[0] }, uN: { value: this.arr[1] }, uR: { value: this.arr[2] }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
     for (let i = 0; i <= STEPS * 2; i++) { const f = i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1); this.solid.push(this.make(f, false)); this.far.push(this.make(f, false, true)); this.leaves.push(this.make(f, true)); }
     void this.load(lay); void this.warm();
   }
@@ -41,5 +49,5 @@ export class CityMaterial {
     this.arr.forEach(t => jobs.upload(() => { t.needsUpdate = true; this.w.renderer.initTexture(t); }, -1)); jobs.upload(() => { this.uniforms.uReady.value = 1; }, -2);
   }
   update(day: number, sunView: THREE.Vector3, time: number) { this.uniforms.uDay.value = day; (this.uniforms.uSunV.value as THREE.Vector3).copy(sunView); this.uniforms.uCityT.value = time; }
-  dispose() { for (const m of [...this.solid, ...this.far, ...this.leaves]) m.dispose(); for (const t of this.arr) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); }
+  dispose() { for (const m of [...this.solid, ...this.far, ...this.leaves]) m.dispose(); for (const t of this.arr) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); (this.uniforms.uNz.value as THREE.Texture).dispose(); (this.uniforms.uFb.value as THREE.Texture).dispose(); }
 }

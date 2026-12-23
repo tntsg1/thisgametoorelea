@@ -63,9 +63,9 @@ function puffTex(): THREE.DataTexture { const N = 128, h = new Float32Array(N * 
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, v = h[k], dx = h[j * N + Math.min(N - 1, i + 1)] - h[j * N + Math.max(0, i - 1)], dy = h[Math.min(N - 1, j + 1) * N + i] - h[Math.max(0, j - 1) * N + i]; px[k * 4] = 128 - Math.max(-1, Math.min(1, dx * 5)) * 127; px[k * 4 + 1] = 128 - Math.max(-1, Math.min(1, dy * 5)) * 127; px[k * 4 + 2] = Math.min(1, v) * 255; px[k * 4 + 3] = smooth(.02, .75, v) * 255; }
   const t = new THREE.DataTexture(px, N, N); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 
-/** 远处矮楼的窗光点：最远一级区块不画矮楼，夜里用一个点代表一栋楼的亮窗。亮度按像素覆盖的面积折算，远近切换时总亮度不变 */
+/** 远处矮楼的窗光点：最远一级区块不画矮楼，夜里用一个点代表一栋楼的亮窗。亮度按像素覆盖的面积折算，远近切换时总亮度不变；颜色加深一点，抵消大气和调色的冲淡 */
 export function lampMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { ...LU, uPx: { value: 1e-3 }, uOn: { value: 0 }, uTint: { value: new THREE.Vector3(...EMIT.life) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  return new THREE.ShaderMaterial({ uniforms: { ...LU, uPx: { value: 1e-3 }, uOn: { value: 0 }, uTint: { value: new THREE.Vector3(...EMIT.life.map(v => v ** 1.6)) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
