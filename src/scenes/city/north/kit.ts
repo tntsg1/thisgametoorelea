@@ -67,6 +67,8 @@ export class Site {
   }
 }
 /** 平滑的闭合折线 */
+/** 楼上的画笔：把某一层楼板当地面 */
+export const up = (p: Pen, dy: number) => new Pen(p.m, p.lf, p.lod, () => p.y + dy, p.x, p.z, p.a, p.y + dy);
 export const ring = (n: number, a: number, b: number, k = .1, seed = 1): P[] => Array.from({ length: n }, (_, i) => { const w = i / n * 6.28318, q = 1 + k * noise2(Math.cos(w) * 1.5 + seed * 5, Math.sin(w) * 1.5, 19); return [Math.cos(w) * a * q, Math.sin(w) * b * q]; });
 /** 沿折线每隔 step 走一步：位置、方向、序号 */
 export function walk(p: P[], step: number, f: (x: number, z: number, a: number, i: number) => void, from = 0) {
