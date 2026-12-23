@@ -44,6 +44,10 @@ import { trucks } from './trucks.ts';
 import { scouts } from './scouts.ts';
 import { armored } from './armored.ts';
 import { bikes } from './bikes.ts';
+import { heavies } from './heavies.ts';
+import { slimes } from './slimetank.ts';
+import { walkers } from './bison.ts';
+import { guns as biggun } from './biggun.ts';
 import { tyrants } from './tyrant.ts';
 import { vm } from './vm.ts';
 import type { Model } from './skin.ts';
@@ -103,4 +107,8 @@ export const MODELS: Record<string, Model> = {
   ...scouts,
   ...armored,
   ...bikes,
+  ...heavies,
+  ...slimes,
+  ...walkers,
+  ...biggun,
 };
