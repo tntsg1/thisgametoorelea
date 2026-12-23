@@ -50,8 +50,12 @@ export function add(c: Ctx, f: { x: number; z: number; ux: number; uz: number; a
   if (!fallen && r() < R * (bl.wild > .7 ? .3 : .11) && slim > 1.6) lean = (.02 + r() * r() * .13) * Math.min(1, 9 / slim);
   if (c.kept) { keep = 1; lean = 0; fallen = false; } else if (r() < .025) keep = Math.min(keep, .9);
   const b: Bld = { ...f, h, m, sty, mat: 'concrete_worn', tint: jit(r, pick(r, PAL.off)), roof: 'concrete_worn', rtint: jit(r, pick(r, PAL.roof), .1), seed: Math.floor(r() * 65535), keep, lean, dir, fallen, wear: clamp(.45 + R * .4 + (r() - .5) * .3), green: clamp(bl.wild * .8 - .1 + (r() - .5) * .34, 0, .68), soot: r() < .1 * R + .03 ? .4 + r() * .6 : r() * .12, lit: c.lit ?? 0, hive: c.hive * (.55 + r() * .6), ...o };
+  // 两百年没人擦洗：没人住、没通电的楼，墙色按破损程度蒙一层灰土，每栋深浅不同
+  if (!c.kept && b.lit < .1 && b.sty !== 'curtain' && b.sty !== 'curtainG') { const g = clamp(b.wear - .35) * (.3 + (b.seed & 255) / 255 * .5); b.tint = blend(b.tint, GRIME[b.seed >> 8 & 1], g, 1 - g * .3); }
   c.out.push(b); return b;
 }
+/** 积灰：偏土的、偏黑的 */
+const GRIME: RGB[] = [blend(MC.concrete, MC.soil, .42, .8), blend(MC.concrete, MC.graphite, .4, .82)];
 export function lots(poly: P[], T: number, gap: number, r: () => number): P[][] { return subdivide({ p: poly, e: poly.map(() => 0) }, () => T, () => gap / 2, r, []).map(q => inset(q)?.p).filter((q): q is P[] => !!q && areaOf(q) > T * .22); }
 
 const FACADE: { s: StyName; m: Layer; p: RGB[]; w: number }[] = [{ s: 'mega', m: 'concrete_panel', p: PAL.mega, w: 4 }, { s: 'megaB', m: 'concrete', p: PAL.mega, w: 3.2 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 1.6 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1.2 }, { s: 'mega', m: 'concrete_panel', p: PAL.dark, w: 1 }];
