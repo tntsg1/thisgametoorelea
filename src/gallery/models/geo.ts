@@ -68,6 +68,15 @@ export class Convex {
     if (cut.length > 2) { const [u, v] = frame(n), c = mul(cut.reduce((s, p) => add(s, p), [0, 0, 0] as V3), 1 / cut.length), r = cut.map(p => ({ p, a: Math.atan2(dot(v, sub(p, c)), dot(u, sub(p, c))) })).sort((a, b) => a.a - b.a).map(q => q.p).filter((p, i, A) => dist(p, A[(i + 1) % A.length]) > 1e-7); if (r.length > 2) out.push(r); }
     return new Convex(out);
   }
+  /** 把夹角小于 deg 的相邻面并成一个平面，去掉凸包里零碎的三角面 */
+  tidy(deg = 9) {
+    const A = this.f.map(f => { const n = nrm(f); let a = 0; const c: V3 = [0, 0, 0]; for (let i = 1; i + 1 < f.length; i++) { const w = len(cross(sub(f[i], f[0]), sub(f[i + 1], f[0]))) / 2; a += w; for (let j = 0; j < 3; j++) c[j] += w * (f[0][j] + f[i][j] + f[i + 1][j]) / 3; } return { n, a, c }; }).sort((p, q) => q.a - p.a), G: { n: V3; a: number; c: V3 }[] = [], k = Math.cos(deg * D2R);
+    for (const f of A) { const g = G.filter(q => dot(norm(q.n), f.n) > k).sort((p, q) => dot(norm(q.n), f.n) - dot(norm(p.n), f.n))[0]; if (g) { g.n = add(g.n, mul(f.n, f.a)); g.a += f.a; g.c = add(g.c, f.c); } else G.push({ n: mul(f.n, f.a), a: f.a, c: [...f.c] }); }
+    const lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9]; for (const f of this.f) for (const p of f) for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], p[j]); hi[j] = Math.max(hi[j], p[j]); }
+    let c: Convex = Convex.box([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], [(hi[0] - lo[0]) * 1.2, (hi[1] - lo[1]) * 1.2, (hi[2] - lo[2]) * 1.2]); for (const g of G) { const n = norm(g.n); c = c.clip(n, dot(n, g.c) / g.a); } return c;
+  }
+  /** 从内部一点沿 d 射出，返回穿出处的点和面法线 */
+  hit(o: V3, d: V3): [V3, V3] { let t = 1e9, m: V3 = [0, 1, 0]; for (const [n, e] of this.planes()) { const k = dot(n, d); if (k > 1e-9) { const s = (e - dot(n, o)) / k; if (s < t) { t = s; m = n; } } } return [add(o, mul(d, t)), m]; }
   get empty() { return this.f.length < 4; }
   /** 用若干平面切开，留缝 gap */
   split(pl: [V3, number][], gap: number) { let P: Convex[] = [this]; for (const [n0, d0] of pl) { const l = len(n0), n = mul(n0, 1 / l), d = d0 / l; P = P.flatMap(c => [c.clip(n, d - gap / 2), c.clip(mul(n, -1), -d - gap / 2)]).filter(c => !c.empty); } return P; }
@@ -90,7 +99,7 @@ class Buf {
 }
 /** 送回主线程的一块：node 是可动部件名，mat 是材质名 */
 export interface Chunk { node: string; mat: string; pos: Float32Array; nor: Int16Array; col: Uint16Array; aux: Uint8Array; idx: Uint32Array }
-export interface Built { chunks: Chunk[]; pivots: Record<string, V3>; tris: number }
+export interface Built { chunks: Chunk[]; pivots: Record<string, V3>; tris: number; /** 喷字贴到表面后的位置和朝向 */ marks?: { at: V3; n: V3 }[] }
 type Plane = 'x' | 'y' | 'z';
 export type Surf = (u: number, v: number) => V3;
 
@@ -143,7 +152,7 @@ export class B {
     const done = new Uint8Array(V.length); F.forEach((f, fi) => f.forEach((v, k) => { if (done[v]) return; done[v] = 1; const P: V3[] = [], Q: V3[] = []; let g = fi, h = k, sn: V3 = [0, 0, 0], sp: V3 = [0, 0, 0], c = 0; for (let guard = 0; guard < 40; guard++) { const o = E.get(F[g][(h + 1) % F[g].length] * 65536 + v); P.push(ringA[g][h]); Q.push(nn[g]); sn = add(sn, nn[g]); sp = add(sp, ringA[g][h]); c++; if (!o) return; const og = o[0], oh = (o[1] + 1) % F[og].length; P.push(mid(ringA[g][h], V[v], ringA[og][oh])); Q.push(norm(add(nn[g], nn[og]))); g = og; h = oh; if (g === fi && h === k) break; } const n = norm(sn), ce = this.vert(lerp(mul(sp, 1 / c), V[v], .42), n, 1), r = P.map((p, i) => this.vert(p, Q[i], i & 1 ? 1 : .55)); for (let i = 0; i < r.length; i++) this.tri(ce, r[(i + 1) % r.length], r[i]); }));
     return this;
   }
-  private scratch: V3[] = []; private lpBase = 0; private lp(i: number): V3 { return this.scratch[i - (this.b.nv - this.scratch.length)]; }
+  private scratch: V3[] = []; private lp(i: number): V3 { return this.scratch[i - (this.b.nv - this.scratch.length)]; }
   conv(c: Convex, bevel = 0, wear?: number) { if (!c.empty) this.solid(c.f, bevel, wear); return this; }
   hull(p: V3[], bevel = 0, wear?: number) { return this.conv(Convex.hull(p), bevel, wear); }
   box(c: V3, s: V3, bevel = Math.min(...s) * .12, r?: V3) { const g = () => { this.conv(Convex.box(r ? [0, 0, 0] : c, s), bevel); }; if (r) this.at(c, r, g); else g(); return this; }
@@ -233,6 +242,12 @@ export function spline(rows: number[][]): (x: number) => number[] {
   return x => { x = clamp(x, Math.min(rows[0][0], rows[n - 1][0]), Math.max(rows[0][0], rows[n - 1][0])); let i = 0; while (i < n - 2 && x > rows[i + 1][0]) i++; const h = rows[i + 1][0] - rows[i][0], t = (x - rows[i][0]) / h, a = (1 + 2 * t) * (1 - t) ** 2, b = t * (1 - t) ** 2, c = t * t * (3 - 2 * t), d = t * t * (t - 1); return M.map((m, j) => a * rows[i][j + 1] + b * h * m[i] + c * rows[i + 1][j + 1] + d * h * m[i + 1]); };
 }
 /** 沿 z 的机身或船体。每站 [z, 半宽, 上高, 下高, 中心 y, 上指数, 下指数]；指数 2 是椭圆，越大越方。v=0 在 +x，v=.25 在顶 */
-export function body(rows: number[][]): Surf & { st: (u: number) => number[] } { const f = spline(rows.map((r, i) => [i / (rows.length - 1), ...r])), zs = rows.map(r => r[0]), z0 = zs[0], z1 = zs[zs.length - 1], g = spline(rows.map(r => [(r[0] - z0) / (z1 - z0), ...r.slice(1)])); void f; const S = ((u: number, v: number): V3 => { const [w, ht, hb, y, et, eb] = g(u), a = v * TAU, c = Math.cos(a), s = Math.sin(a), e = 2 / (s >= 0 ? et : eb); return [Math.sign(c) * Math.abs(c) ** e * w, y + Math.sign(s) * Math.abs(s) ** e * (s >= 0 ? ht : hb), z0 + (z1 - z0) * u]; }) as Surf & { st: (u: number) => number[] }; S.st = g; return S; }
+export function body(rows: number[][]): Surf & { st: (u: number) => number[] } { const zs = rows.map(r => r[0]), z0 = zs[0], z1 = zs[zs.length - 1], g = spline(rows.map(r => [(r[0] - z0) / (z1 - z0), ...r.slice(1)])); const mem = new Map<number, number[]>(), G = (u: number) => { let r = mem.get(u); if (!r) { if (mem.size > 4000) mem.clear(); mem.set(u, r = g(u)); } return r; }, S = ((u: number, v: number): V3 => { const [w, ht, hb, y, et, eb] = G(u), a = v * TAU, c = Math.cos(a), s = Math.sin(a), e = 2 / (s >= 0 ? et : eb); return [Math.sign(c) * Math.abs(c) ** e * w, y + Math.sign(s) * Math.abs(s) ** e * (s >= 0 ? ht : hb), z0 + (z1 - z0) * u]; }) as Surf & { st: (u: number) => number[] }; S.st = g; return S; }
 export const span = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 export { clamp, noise3 };
+/** 沿 -n 找到最近的表面，把喷字贴上去 */
+export const snap = (r: Built, at: V3, n: V3, h: number): { at: V3; n: V3 } => {
+  const w = norm(n), o = add(at, mul(w, h * 1.5)), far = h * 4; let best = far, m = w;
+  for (const c of r.chunks) { if (c.node) continue; const p = c.pos, q = (i: number): V3 => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]; for (let i = 0; i < c.idx.length; i += 3) { const ia = c.idx[i] * 3; if (Math.abs(p[ia] - o[0]) > far + 3 || Math.abs(p[ia + 1] - o[1]) > far + 3 || Math.abs(p[ia + 2] - o[2]) > far + 3) continue; const a = q(c.idx[i]), e = sub(q(c.idx[i + 1]), a), f = sub(q(c.idx[i + 2]), a), g = cross(e, f), k = dot(g, w); if (k < 1e-14) continue; const t = dot(g, sub(o, a)) / k; if (t < 0 || t >= best) continue; const x = sub(sub(o, mul(w, t)), a), N = dot(g, g), b1 = dot(cross(x, f), g) / N, b2 = dot(cross(e, x), g) / N; if (b1 < -1e-6 || b2 < -1e-6 || b1 + b2 > 1 + 1e-6) continue; best = t; m = norm(g); } }
+  return best < far ? { at: add(sub(o, mul(w, best)), mul(m, Math.max(.0004, h * .004))), n: m } : { at, n: w };
+};
