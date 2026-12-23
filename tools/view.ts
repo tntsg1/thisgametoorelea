@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { groundY as Y0, groundInfo } from '../src/scenes/city/terrain.ts';
 import { BoxMesh, boxTexture } from '../src/scenes/city/boxmesh.ts';
-import { LOD, SIZE, chunk, cityTasks, type ChunkRes } from '../src/scenes/city/chunk.ts';
+import { LOD, NEAR, SIZE, chunk, cityTasks, type ChunkRes } from '../src/scenes/city/chunk.ts';
 import { CityMaterial } from '../src/scenes/city/material.ts';
 import type { Geo, Shell } from '../src/scenes/city/mesh.ts';
 import { overlays } from '../src/scenes/city/overlay.ts';
@@ -10,10 +10,12 @@ import { town } from '../src/scenes/city/town.ts';
 import { noise2 } from '../src/shared/noise.ts';
 
 export interface Shot { x: number; z: number; dist: number; tilt: number; heading: number; ch: number; night: boolean; sun: [number, number]; far: number; up: number; fov: number; site: string; w: number; h: number; lv: number; tex: boolean }
-const NEAR = [14000, 6800, 3100, 1250, 850, 250], rad = Math.PI / 180;
+const rad = Math.PI / 180;
 let R: THREE.WebGLRenderer, mat: CityMaterial, ready: Promise<void>;
 export async function boot(w: number, h: number) {
   R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: false }); R.setSize(w, h); document.body.append(R.domElement); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping;
+  // 引擎的 lighting.ts 一被引用就会把整套地球光照接进所有材质；这里没有地球和大气，换回普通的写法
+  const H = new WeakMap<THREE.Material, unknown>(); Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', { configurable: true, get(this: THREE.Material) { return H.get(this) ?? (() => {}); }, set(this: THREE.Material, f: unknown) { H.set(this, f); } });
   THREE.ShaderChunk.common += '\nuniform vec3 uSunE;'; const get = async (u: string) => { const r = await fetch('/' + u); if (!r.ok) throw new Error(u); return r; };
   const world: any = { renderer: R, assets: { json: (u: string) => get(u).then(r => r.json()).catch(() => null), bytes: (u: string) => get(u).then(r => r.arrayBuffer()) }, jobs: { run: async (t: string, q: any) => { const r = await (cityTasks as any)[t](q); return Array.isArray(r) ? r[0] : r; }, upload: (f: () => void) => f() }, baked: async () => null };
   mat = new CityMaterial(world); mat.uniforms.uSunE = { value: new THREE.Vector3(3.2, 3.05, 2.85) }; ready = mat.load(); await ready;
@@ -37,7 +39,7 @@ export async function shot(o: Shot) {
   const ov = overlays.find(v => v.id === (o.site === 'qingquan' ? 'scenes:city' : 'scenes:' + o.site)); for (const [M, n, k, sink] of [[o.far * 2.2, 2048, 160, .6], [Math.min(o.far * 1.4, o.dist * 7 + 160), 2048, 180, .25], [o.dist * 2.2 + 60, 2048, 180, 0]]) { const cx = o.x + f[0] * o.dist * .2, cz = o.z + f[2] * o.dist * .2, x0 = cx - M / 2, z0 = cz - M / 2, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d')!, lo = document.createElement('canvas'); lo.width = lo.height = 128; const l = lo.getContext('2d')!; for (let u = 0; u < 128; u++) for (let v = 0; v < 128; v++) { const x = x0 + u / 128 * M, z = z0 + v / 128 * M, s = Math.max(1, M / 128 / 12), q = noise2(x / 37 / s, z / 37 / s, 8) * 10 + noise2(x / 190, z / 190, 9) * 9; l.fillStyle = `rgb(${82 + q},${88 + q},${50 + q * .6})`; l.fillRect(u, v, 1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(lo, 0, 0, n, n);
     const px = n / M; g.setTransform(px, 0, 0, px, -x0 * px, -z0 * px); ov?.draw(g as any, { minX: x0, minZ: z0, maxX: x0 + M, maxZ: z0 + M, pxPerM: px, chapter: o.ch } as any); g.setTransform(1, 0, 0, 1, 0, 0); const t = new THREE.CanvasTexture(cv); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const p = new Float32Array((k + 1) ** 2 * 3), uv = new Float32Array((k + 1) ** 2 * 2), id: number[] = []; for (let a = 0; a <= k; a++) for (let b = 0; b <= k; b++) { const q = a * (k + 1) + b, x = x0 + a / k * M, z = z0 + b / k * M; p.set([x - o.x, Y(x, z) - ty - sink, z - o.z], q * 3); uv.set([a / k, b / k], q * 2); if (a < k && b < k) id.push(q, q + 1, q + k + 2, q, q + k + 2, q + k + 1); }
     const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(p, 3)); e.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); e.setIndex(id); e.computeVertexNormals(); const m = new THREE.Mesh(e, new THREE.MeshStandardMaterial({ map: t, roughness: .95 })); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); geos.push(e); }
-  const wl = o.site === 'qingquan' ? groundInfo(o.x, o.z).water : -1e9; if (wl > -1e8) { const m = new THREE.Mesh(new THREE.PlaneGeometry(o.far, o.far).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x33443f, roughness: .15 })); m.position.y = wl - ty; scene.add(m); }
+  const wl = o.site === 'qingquan' ? Math.max(...Array.from({ length: 49 }, (_, i) => groundInfo(o.x + (i % 7 - 3) * o.dist * .5, o.z + (Math.floor(i / 7) - 3) * o.dist * .5).water)) : -1e9; if (wl > -1e8) { const m = new THREE.Mesh(new THREE.PlaneGeometry(o.far, o.far).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x33443f, roughness: .15 })); m.position.y = wl - ty; scene.add(m); }
   const t2 = performance.now(); R.render(scene, cam); R.getContext().finish(); const px = new Uint8Array(4); R.getContext().readPixels(0, 0, 1, 1, R.getContext().RGBA, R.getContext().UNSIGNED_BYTE, px); geos.forEach(g => g.dispose()); return { 块: list.length, 三角: Math.round(tris), 生成: Math.round(t1 - t0), 地面: Math.round(t2 - t1), 画: Math.round(performance.now() - t2) };
 }
 Object.assign(globalThis, { cityView: { boot, shot } });

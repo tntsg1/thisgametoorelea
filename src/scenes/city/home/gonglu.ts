@@ -11,14 +11,16 @@ import { C as MC, mx as blend } from '../pal.ts';
 import { GONGLU } from '../plan.ts';
 import { curve, distLine, sdPoly, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
-import { canopy, cheval, fountain, frontage, joints, pave, planter } from './kit.ts';
+import { canopy, cheval, commons, fountain, frontage, joints, pave, planter } from './kit.ts';
 
 const ROAD: P[] = curve([[9918, -10996], [9660, -10965], [9340, -10928], [9000, -10888]], 20), A0 = Math.atan2(108, -918), SIGN: P = [9560, -10954], C: P = [9450, -10941];
 const COL: RGB[] = [blend(T.rust, MC.concrete, .3, .85), blend(T.blue, MC.concrete, .45, .85), blend(T.olive, MC.concrete, .25), T.tin, T.tarp, blend(MC.ceramic, MC.sand, .5, .85), blend(MC.hazard, MC.concrete, .5, .75)];
 
 export function gonglu(ch: number, e: Era) {
   const { blds, areas, streets } = e, S = new Site(e, [0, 0]), alive = ch >= 201 && ch < 213, old = ch >= 213, r = rng(208); if (ch >= 1053) return city(S, e);
-  streets.push(street(ROAD, 13, RoadCls.Hwy, { lamps: alive })); areas.push({ p: ell(C[0], C[1], 430, 74, 36, .1, 6), c: blend(MC.soil, MC.olive, .35, .85), a: .7 }); const off = (x: number, z: number) => sdPoly(GONGLU, x, z) > -10 || Math.hypot(x - SIGN[0], z - SIGN[1]) < 10 || distLine(ROAD, x, z) < 4.6; let n = 0;
+  streets.push(street(ROAD, 13, RoadCls.Hwy, { lamps: alive })); const side = (d: number, k: number, s: number): P[] => { const q = curve(ROAD, 9), o = (e: number) => q.map(([x, z], i): P => { const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = e * (d + k * (noise2(x / 60 + e * 9, s, 67) + .7 * noise2(x / 17, s + e, 68) + .4 * noise2(x / 6, s - e, 69)) - (i < 2 || i > q.length - 3 ? d * .6 : 0)); return [x - (b[1] - a[1]) / l * w, z + (b[0] - a[0]) / l * w]; }); return [...o(1), ...o(-1).reverse()]; };
+  areas.push({ p: side(46, 20, 3), c: blend(MC.soil, MC.olive, .5, .82), a: .4 }, { p: side(29, 12, 5), c: blend(MC.soil, MC.olive, .3, .82), a: .72 }, { p: side(17, 5, 7), c: blend(MC.soil, MC.concrete, .4, .82), a: .6 }); // 路肩和坡上踩出来的地，越往外草越多
+  const off = (x: number, z: number) => sdPoly(GONGLU, x, z) > -10 || Math.hypot(x - SIGN[0], z - SIGN[1]) < 10 || distLine(ROAD, x, z) < 4.6; let n = 0;
   // 房子就搭在路面上，只在正中留一条走车的道；第二、三排在路肩和坡上
   frontage([{ l: ROAD, hw: 0 }], { step: 9.6, rows: 3, depth: 13, seed: 205, jitter: .16, off, make(x, z, a, q, row) {
     const k = n++, t = q(), A = 3 + q() * 1.7, B = 2.5 + q() * .8, c = jig(COL[Math.floor(q() * 7)], .8 + q() * .25), dead = old && q() < .3, w = noise2(x / 70, z / 70, 5); if (q() > .9 - row * .26 + w * .3 || row > 1 && Math.abs(x - C[0]) > 260) return false; const wear = old ? 1 : .85, green = old ? .45 : .1, lit = alive ? .6 : 0;
@@ -26,6 +28,7 @@ export function gonglu(ch: number, e: Era) {
     if (t < .34) { S.put(x, z, a, 7, 1, p => bus(p, c, k, alive)); return 6; } if (dead) { S.put(x, z, a, 5, 1, p => { junk(p, 3, k); const m = p.f(); m.mat('plain', 'bark', T.old, { wear: 1, green: .3 }); for (const s of [-A, A]) for (const u of [-B, B]) m.bar([s, -.3, u], [s + (k % 3 - 1) * .4, 1.2 + (k + s) % 2, u], .14); }); return 4; }
     const two = q() < .24, h = two ? 5.2 : 2.7; blds.push(bx(x, z, A, B, h, two ? 'house' : 'shack', ['corrugated', 'bark', 'brick', 'plaster'][Math.floor(q() * 4)] as 'brick', c, { m: q() < .6 ? M.House : M.Box, roof: 'corrugated', rtint: jig(T.tin, .7 + q() * .35), wear, green, lit, keep: old && q() < .25 ? .6 : 1, seed: k * 11 + 3 }, a)); return A + .6;
   } });
+  commons(S, { x0: 9010, z0: -11080, x1: 9890, z1: -10800 }, { seed: 209, n: 150, crops: old ? .1 : .55, ruins: old ? .16 : .06, free: (x, z, R) => distLine(ROAD, x, z) > 16 + R && distLine(ROAD, x, z) < 92 && sdPoly(GONGLU, x, z) < -R * .7 && !blds.some(b => Math.hypot(b.x - x, b.z - z) < b.a + R + 1), dir: () => A0 });
   S.put(SIGN[0], SIGN[1], A0 + Math.PI / 2, 16, 0, p => sign(p, old)); for (const s of [0, 1]) S.put(s ? 9860 : 9050, s ? -10990 : -10895, A0 + Math.PI / 2 + s * Math.PI, 18, 1, p => block(p, s, alive));
   // 修车铺、水井、摊子、菜地
   S.put(9400, -10956, A0, 12, 1, p => { canopy(p, 6, 3.4, 3.6, T.rust, 3); if (p.lod > 1) { truck(p.at(-2, 0), { c: jig(T.rust, .7), load: 'none', seed: 4 }); const m = p.f(); for (let i = 0; i < 6; i++) oil(m, 4 + (i % 3) * .7, -2 + (i > 2 ? .7 : 0), [T.blue, T.rust, T.olive][i % 3], i); } }); S.put(9490, -10936, 0, 4, 1, p => well(p)); if (!old) { for (let i = 0; i < 9; i++) S.put(9610 - i * 17, -10954 + i * 2, A0 + (i % 2 ? 0 : Math.PI), 3, 1, p => i % 4 === 3 ? cart(p, i) : stall(p, { seed: i + 11, lit: i % 2 ? .5 : 0 })); S.put(9470, -10950, 0, 3, 1, p => fire(p, true, true, 3)); }

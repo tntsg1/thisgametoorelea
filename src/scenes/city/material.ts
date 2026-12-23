@@ -5,7 +5,7 @@ import { TexArray } from '../../engine/gl.ts';
 import { FRAG, FRAG_PARS, VERT, VERT_N, VERT_PARS } from './glsl.ts';
 import { rng } from '../../shared/noise.ts';
 import { LAYERS, SI, STYN, styleTable } from './styles.ts';
-import { cutKey } from '../../engine/lighting.ts';
+import { cutKey, cutMark } from '../../engine/lighting.ts';
 
 export const TEX = 512, STEPS = 16;
 const CUT = ['leaf_a', 'leaf_b', 'foliage'];
@@ -20,23 +20,25 @@ export type Kind = 'solid' | 'far' | 'leaf'; const KINDS: Kind[] = ['far', 'soli
 /** 一块方块楼自己的材质：数据贴图和淡入程度各块不同，程序是同一份 */
 export interface BoxMat { m: THREE.MeshStandardMaterial; tex: THREE.IUniform; fade: THREE.IUniform }
 export class CityMaterial {
-  readonly uniforms: Record<string, THREE.IUniform>; private sets: Record<Kind, THREE.Material[]> = { solid: [], far: [], leaf: [] }; private spare: BoxMat[] = []; private boxes = new Set<BoxMat>(); private arr: THREE.Texture[] = []; private own: TexArray[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0; private begun = 0; private lay: THREE.Vector4[] = [];
-  constructor(private w: World) {
+  readonly uniforms: Record<string, THREE.IUniform>; private sets: Record<Kind, THREE.Material[]> = { solid: [], far: [], leaf: [] }; private spare: BoxMat[] = []; private held: THREE.Material[] = []; private boxes = new Set<BoxMat>(); private arr: THREE.Texture[] = []; private own: TexArray[] = []; loaded = 0; /** 着色器已编译好，可以显示 */ ready = false; compileMs = 0; private begun = 0; private lay: THREE.Vector4[] = [];
+  /** extra：场地给自己这一套材质加的改动，key 要能区分不同的改动 */
+  constructor(private w: World, private extra?: { key: string; patch(s: THREE.WebGLProgramParametersWithUniforms): void }) {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
     const none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true; this.arr = [none]; const lay = this.lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
     const nz = new Uint8Array(65536), r = rng(0x5eed); for (let i = 0; i < nz.length; i++) nz[i] = r() * 256; const nt = new THREE.DataTexture(nz, 256, 256, THREE.RedFormat); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true; const ft = fbm();
     this.uniforms = { uSty: { value: st }, uNz: { value: nt }, uFb: { value: ft }, uC: { value: none }, uN: { value: none }, uR: { value: none }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
     for (let i = 0; i <= STEPS * 2; i++) { const f = i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1); for (const k of KINDS) this.sets[k].push(this.make(f, k).m); }
+    for (const k of KINDS) for (const m of this.sets[k]) Object.defineProperty(m.userData, 'kin', { value: this.sets[k], enumerable: false }); // 剖面打开时一族一起换版本，见 engine/swap.ts
   }
   /** 镜头高度决定准备到哪一步：1500 公里以内编译着色器，300 公里以内读贴图。只看太空时两样都不占内存 */
-  near(h: number) { if (h < 1.5e6 && !(this.begun & 1)) { this.begun |= 1; void this.warm(); } if (h < 3e5 && !(this.begun & 2)) { this.begun |= 2; void this.load(); } }
+  near(h: number) { if (h < 1.5e6 && !(this.begun & 1)) { this.begun |= 1; void this.warm(); } if (h < 3e5 && !(this.begun & 2)) { this.begun |= 2; void this.load(); } if (h < 4e3 && this.ready && !(this.begun & 4)) { this.begun |= 4; setTimeout(() => void this.warm(true), 4000); } }
   /** 显卡上下文恢复后重读贴图 */
   again() { if (this.begun & 2) void this.load(); }
   /** 后台并行编译四个着色器变体：远景、远景方块、近景、枝叶。淡入淡出共用同一份程序，只改一个数。渲染目标的色彩空间要与正式画面一致，否则会得到另一份程序，进城时再卡一次 */
-  private async warm() {
+  private async warm(cut = false) {
     const { renderer, scene } = this.w, t0 = performance.now(), g = new THREE.Group(), e = new THREE.BufferGeometry(), a = (n: string, s: number) => e.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * s), s)); a('position', 4); a('normal', 4); a('aN', 4); a('aU', 2); a('aA', 4); a('aB', 4); a('aC', 4);
-    const bx = this.box(null); for (const m of [...KINDS.map(k => this.sets[k][STEPS * 2]), bx.m]) g.add(new THREE.Mesh(e, m)); const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const done = renderer.compileAsync(g, new THREE.PerspectiveCamera(), scene); renderer.setRenderTarget(old);
-    try { await done; } catch (e) { console.error('城市着色器', e); } this.compileMs = Math.round(performance.now() - t0); this.ready = true; this.back(bx); e.dispose(); rt.dispose();
+    const bx = cut ? this.make(1, 'box') : this.box(null), all = [...KINDS.map(k => cut ? this.make(undefined, k).m : this.sets[k][STEPS * 2]), bx.m]; if (cut) { for (const m of all) cutMark(m, true); this.held = all; } /* 打开剖面要用的挖空版本，提前编译好放着 */ for (const m of all) g.add(new THREE.Mesh(e, m)); const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const done = renderer.compileAsync(g, new THREE.PerspectiveCamera(), scene); renderer.setRenderTarget(old);
+    try { await done; } catch (e) { console.error('城市着色器', e); } if (!cut) { this.compileMs = Math.round(performance.now() - t0); this.ready = true; this.back(bx); } e.dispose(); rt.dispose();
   }
   /** 借一份方块楼材质，用完用 back 还回来 */
   box(tex: THREE.Texture | null): BoxMat { const q = this.spare.pop() ?? this.make(1, 'box'); this.boxes.add(q); q.tex.value = tex; q.fade.value = 1; return q; }
@@ -50,9 +52,9 @@ export class CityMaterial {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define NLAY ${LAYERS.length}\n#define SI_PANEL ${SI.panel}\n` + FRAG_PARS).replace('#include <color_fragment>', FRAG)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cMetal;').replace('#include <normal_fragment_maps>', 'normal=cN;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=cEm;')
         // 玻璃上的太阳高光会超出半精度范围变成无穷大，泛光再把它扩散成黑斑，所以输出前限幅
-        .replace('#include <opaque_fragment>', 'for(int i=0;i<3;i++){float v=outgoingLight[i];uint q=floatBitsToUint(v);if(q==0x7f800000u)outgoingLight[i]=120.;else if((q&0x7f800000u)==0x7f800000u||v<0.)outgoingLight[i]=diffuseColor[i]*.1;}outgoingLight=min(outgoingLight,vec3(120.));\n#include <opaque_fragment>').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;'); };
+        .replace('#include <opaque_fragment>', 'for(int i=0;i<3;i++){float v=outgoingLight[i];uint q=floatBitsToUint(v);if(q==0x7f800000u)outgoingLight[i]=120.;else if((q&0x7f800000u)==0x7f800000u||v<0.)outgoingLight[i]=diffuseColor[i]*.1;}outgoingLight=min(outgoingLight,vec3(120.));\n#include <opaque_fragment>').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;'); this.extra?.patch(s); };
     if (!leaf && !box) { if (fade === undefined) m.userData.solid = true; else m.userData.fade = fade; } // 顶点不改动，可以参加引擎的深度预绘
-    m.customProgramCacheKey = () => 'city' + (leaf ? 'L' : '') + (far ? 'D' : '') + (box ? 'B' : '') + cutKey(m); return { m, tex, fade: f };
+    m.customProgramCacheKey = () => 'city' + (leaf ? 'L' : '') + (far ? 'D' : '') + (box ? 'B' : '') + (this.extra?.key ?? '') + cutKey(m); return { m, tex, fade: f };
   }
   /** fade：1 完整；0–1 淡入；负数为与之互补的淡出 */
   get(fade: number, kind: Kind): THREE.Material { const L = this.sets[kind]; if (fade >= 1) return L[STEPS * 2]; const k = Math.max(0, Math.min(STEPS - 1, Math.round(Math.abs(fade) * (STEPS + 1)) - 1)); return L[fade < 0 ? STEPS + k : k]; }
@@ -70,5 +72,5 @@ export class CityMaterial {
     raw.forEach(t => jobs.upload(() => t.mips(), -2)); jobs.upload(() => { this.own.forEach(t => t.dispose()); this.own = raw; use(pre ? got.map(g => g!.tex) : raw.map(t => t.tex)); this.loaded = LAYERS.length * 3; U.uReady.value = 1; }, -3);
   }
   update(day: number, sunView: THREE.Vector3, time: number) { this.uniforms.uDay.value = day; (this.uniforms.uSunV.value as THREE.Vector3).copy(sunView); this.uniforms.uCityT.value = time; }
-  dispose() { for (const k of KINDS) for (const m of this.sets[k]) m.dispose(); for (const q of this.boxes) q.m.dispose(); for (const t of this.arr) t.dispose(); for (const t of this.own) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); (this.uniforms.uNz.value as THREE.Texture).dispose(); (this.uniforms.uFb.value as THREE.Texture).dispose(); }
+  dispose() { for (const k of KINDS) for (const m of this.sets[k]) m.dispose(); for (const q of this.boxes) q.m.dispose(); for (const m of this.held) m.dispose(); for (const t of this.arr) t.dispose(); for (const t of this.own) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); (this.uniforms.uNz.value as THREE.Texture).dispose(); (this.uniforms.uFb.value as THREE.Texture).dispose(); }
 }

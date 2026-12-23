@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { heads, lampsAt, SINCE } from '../../src/engine/lamps.ts';
+import { heads, lampsAt } from '../../src/engine/lamps.ts';
 import type { Bld } from '../../src/scenes/city/city.ts';
 import { lightSet } from '../../src/scenes/city/lights.ts';
 import { Mesh } from '../../src/scenes/city/mesh.ts';
@@ -8,10 +8,9 @@ import { RoadCls } from '../../src/scenes/city/plan.ts';
 import { places } from '../../src/scenes/city/places.ts';
 import { SITES } from '../../src/scenes/city/sites/index.ts';
 
-test('只有住着人的聚落亮灯：建成以前和战前全黑，废弃的公路镇不亮', () => {
-  assert.deepEqual(lampsAt(-2), []); const at = (ch: number) => lampsAt(ch).map(q => q.id);
-  for (const [id, ch] of Object.entries(SINCE)) { assert.ok(places.some(p => p.id === id), id); if (ch > 1) assert.ok(!at(ch - 1).includes(id), id); assert.ok(at(ch).includes(id), id); }
-  assert.ok(!at(630).includes('gonglu'));
+test('只有住着人的聚落亮灯：战前、建成以前和撤离以后全黑', () => {
+  assert.deepEqual(lampsAt(-2), []); const at = (ch: number) => lampsAt(ch).map(q => q.id), has = (ch: number, on: string[], off: string[]) => { const q = at(ch); for (const i of on) assert.ok(q.includes(i), `第 ${ch} 章 ${i} 应该亮`); for (const i of off) assert.ok(!q.includes(i), `第 ${ch} 章 ${i} 应该黑`); };
+  has(1, ['jushi', 'beite', 'brown'], ['shuguang', 'factory', 'yuanxi', 'linghu', 'shao_bei', 'shao_nan']); has(300, ['shuguang', 'factory', 'yuanxi', 'airport', 'shao_bei'], ['gonglu', 'shao_xi']); has(630, ['linghu', 'shuangmao', 'shao_xi', 'shao_dong', 'jie76'], ['gonglu', 'baoxin']); has(1060, ['gonglu'], []);
 });
 test('灯都落在所属聚落的范围内，数值有效，总数不过量', () => {
   let n = 0; for (const q of lampsAt(630)) { const p = places.find(p => p.id === q.id)!; n += q.data.length / 5; for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite)); assert.ok(q.x + x > p.b.x0 - 120 && q.x + x < p.b.x1 + 120 && q.z + z > p.b.z0 - 120 && q.z + z < p.b.z1 + 120, q.id); assert.ok(Math.abs(I) > 0 && Math.abs(I) <= 20 && R > 3 && R < 80); } }
@@ -25,6 +24,9 @@ test('路灯约 36 米一盏、左右交替；土路和荒废的路没有', () =
 });
 test('前哨基地和曙光城的主路有路灯', () => {
   for (const [id, x, z, R, least] of [['park', 0, 300, 330, 6], ['shuguang', 60, -9800, 500, 20]] as [string, number, number, number, number][]) { const q = lampsAt(630).find(q => q.id === id)!; let n = 0; for (let i = 0; i < q.data.length; i += 5) if (q.data[i + 3] < 0 && Math.abs(q.x + q.data[i] - x) < 60 && Math.abs(q.z + q.data[i + 2] - z) < R) n++; assert.ok(n >= least, id + ' ' + n); }
+});
+test('布朗农庄的岗台、电线杆和门廊上的灯，远处也看得到', () => {
+  const q = lampsAt(630).find(q => q.id === 'brown')!; let n = 0; for (let i = 3; i < q.data.length; i += 5) if (q.data[i] < 0) n++; assert.equal(n, 10);
 });
 test('画出来的灯头折算成照亮周围的灯；被楼挡住的方向记下距离', () => {
   const m = new Mesh(0, 0); m.frame(0, 0, 0); m.mat('plain', 'concrete', [.5, .5, .5]); m.box(0, 0, 0, 1, 1, 1); m.mat('lamp', 'concrete', [1, 1, 1], { lit: 1 }); m.box(0, 6, 0, .3, 6.2, .2, { bottom: true }); m.box(40, 6, 0, .3, 6.2, .2, { bottom: true }); m.mat('plain', 'concrete', [.5, .5, .5]);

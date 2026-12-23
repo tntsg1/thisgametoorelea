@@ -57,7 +57,7 @@ export function sampleGrid(g: HeightGrid, lon: number, lat: number): number { sa
 
 interface Placed { p: TerrainPatch; f: SiteFrame; dir: V3; ang: number }
 /** sample 写回的地面，比 Ground 多两个着色用的量 */
-export interface GroundX extends Ground { /** -1 沟底 … 1 山脊 */ ridge?: number; /** 局部起伏（米） */ relief?: number; /** 0 干燥的山脊 … .5 一般 … 1 湿润的谷底和河边 */ wet?: number; /** 这里的基准水面：海洋 0，里海 -28，干盆地为很大的负数 */ sea?: number; /** 这次取样的精细程度（米），给 patch 看：自建网格盖住地形的地方，远处的粗格子要多让出一些 */ detail?: number }
+export interface GroundX extends Ground { /** -1 沟底 … 1 山脊 */ ridge?: number; /** 局部起伏（米） */ relief?: number; /** 0 干燥的山脊 … .5 一般 … 1 湿润的谷底和河边 */ wet?: number; /** 这里的基准水面：海洋 0，里海 -28，干盆地为很大的负数 */ sea?: number; /** 这次取样的精细程度（米），给 patch 看：自建网格盖住地形的地方，远处的粗格子要多让出一些 */ detail?: number; /** 河水的流向和坡降，坡降为负表示这里没有河 */ flow?: { x: number; y: number; z: number; fall: number; /** 河面海拔。场景把水面改到别的高度时，这里就不再是河 */ lv: number; /** 半宽 */ hw: number; /** 到岸线的距离（米），负数在水里，远处的窄河已经加宽。场景改过地形的地方是 1e9 */ d: number } }
 /** 这一点的水面海拔，没有水时为 -1e9 */
 export const waterTop = (g: GroundX): number => g.water > -1e8 ? g.water : g.h < (g.sea ?? 0) ? g.sea ?? 0 : -1e9;
 
@@ -70,7 +70,7 @@ function stripes(x: number, y: number, z: number, sx: number, sy: number, sz: nu
   sincos((a * sx + b * sy + c * sz) * k); const c0 = Q.c, s0 = Q.s; sincos(sx * k); const cx = Q.c, qx = Q.s; sincos(sy * k); const cy = Q.c, qy = Q.s; sincos(sz * k); const cz = Q.c, qz = Q.s; let C = 0, S = 0;
   for (let r = 0; r < 2; r++) { const cr = r ? c0 * cz + s0 * qz : c0, sr = r ? s0 * cz - c0 * qz : s0, wr = r ? w : 1 - w; for (let q = 0; q < 2; q++) { const cq = q ? cr * cy + sr * qy : cr, sq = q ? sr * cy - cr * qy : sr, wq = wr * (q ? v : 1 - v); for (let p = 0; p < 2; p++) {
     const cp = p ? cq * cx + sq * qx : cq, sp = p ? sq * cx - cq * qx : sq, W = wq * (p ? u : 1 - u), h = ihash(X + p, Y + q, Z + r) & 4095, pc = PS[h + 1024], ps = PS[h]; C += W * (cp * pc - sp * ps); S += W * (sp * pc + cp * ps); } } }
-  const l = Math.sqrt(C * C + S * S) + .22; E.c = C / l; E.s = S / l;
+  const l = Math.sqrt(C * C + S * S + .58) * .84; E.c = C / l; E.s = S / l; // 相邻走向互相抵消的地方要平缓地过去，除得太狠会在二三十米内翻面，长出上百米的陡壁
 }
 
 const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7; // PWN：省级高程已经包含的山体噪声比例；后两个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
@@ -133,10 +133,10 @@ export class Terrain {
     // 2 山体起伏：幅度由局部起伏决定，平原只有一两米。省级高程已经有的波长不再叠加
     const amp = (rel * .55 + 1.5) * (sea ? .55 : 1);
     let a = amp, wl = 2700;
-    for (let i = 0; i < 3; i++, wl *= .47, a *= .5) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k, py * k, pz * k); const m = a * f * (1 - pw * PWN[i]); h += G.v * m; const d = (G.x * X + G.y * Y + G.z * Z), mk = m * k; sx += (G.x - d * X) * mk; sy += (G.y - d * Y) * mk; sz += (G.z - d * Z) * mk; }
+    for (let i = 0; i < 3; i++, wl *= .47, a *= .5) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k, py * k, pz * k); const m = a * f * (1 - pw * PWN[i] * (1 - soil * .75)); h += G.v * m; const d = (G.x * X + G.y * Y + G.z * Z), mk = m * k; sx += (G.x - d * X) * mk; sy += (G.y - d * Y) * mk; sz += (G.z - d * Z) * mk; }
     // 3 冲沟和支脊。细一级的走向主要跟着大坡面，只部分跟着上一级沟壁，否则会拧成漩涡。坡向翻转处方向平滑地过零，否则相位几米内转一圈，长出刀片一样的墙
-    if (!sea) { let q = 1, dx = sx, dy = sy, dz = sz; for (let i = 0, L = 1250; i < 5; i++, L *= .45) { const f = smooth(detail, detail * 2, L); if (f <= 0) break; const s = Math.sqrt(dx * dx + dy * dy + dz * dz), st = smooth(.01 - soil * .006, .42 - soil * .2, s); if (st < .003) break; const si = 1 / Math.sqrt(s * s + .03 + soil * .16), tx = (Y * dz - Z * dy) * si, ty = (Z * dx - X * dz) * si, tz = (X * dy - Y * dx) * si, k = 1 / (L * 1.15);
-        stripes(px * k + i * 17.3, py * k - i * 5.1, pz * k + i * 9.7, tx, ty, tz, 1.15); const m = L * (.092 - .008 * i) * st * f * (1 + soil * .45) * (i ? 1 - pw * .38 : 1 - pw), sk = 1 + soil * (.07 - .8 * E.c); /* 黄土：梁顶平缓，沟壁陡深。sk 是断面的斜率，必须连续，下一级的走向由它决定 */ h += (E.c * (1 + soil * (.07 - .4 * E.c)) - .3) * m; const gm = -E.s * sk * m * TAU / L; sx += tx * gm; sy += ty * gm; sz += tz * gm; dx += tx * gm * .55; dy += ty * gm * .55; dz += tz * gm * .55; ridge += E.c * st * f * q * (i ? 1 : 1 - pw); q *= .62; } }
+    if (!sea) { let q = 1, dx = sx, dy = sy, dz = sz; const dk = .55 - soil * .22; for (let i = 0, L = 1250; i < 5; i++, L *= .45) { const f = smooth(detail, detail * 2, L); if (f <= 0) break; const s = Math.sqrt(dx * dx + dy * dy + dz * dz), st = smooth(.01 - soil * .004, .34 - soil * .09, s) * (1 - .9 * smooth(.7, 2.1, Math.sqrt(sx * sx + sy * sy + sz * sz))); /* 已经够陡的地方不再加深 */ if (st < .003) break; const si = 1 / Math.sqrt(s * s + .09 + soil * .28), tx = (Y * dz - Z * dy) * si, ty = (Z * dx - X * dz) * si, tz = (X * dy - Y * dx) * si, k = 1 / (L * 1.15);
+        stripes(px * k + i * 17.3, py * k - i * 5.1, pz * k + i * 9.7, tx, ty, tz, 1.15); const m = L * (.092 - .008 * i) * st * f * (1 + soil * .36) * (i ? 1 + pw * soil * (i > 1 ? .12 : -.12) : 1 - pw), sk = 1 + soil * (.05 - .6 * E.c); /* 黄土：梁顶平缓，沟壁陡深。sk 是断面的斜率，必须连续，下一级的走向由它决定 */ h += (E.c * (1 + soil * (.05 - .3 * E.c)) - .3) * m; const gm = -E.s * sk * m * TAU / L; sx += tx * gm; sy += ty * gm; sz += tz * gm; dx += tx * gm * dk; dy += ty * gm * dk; dz += tz * gm * dk; ridge += E.c * st * f * q * (i ? 1 : 1 - pw); q *= .62; } }
     // 4 近处的坡面粗糙：山坡明显，平地只有几厘米到几十厘米
     const s2 = Math.min(1.2, Math.sqrt(sx * sx + sy * sy + sz * sz)), rough = (.10 + .9 * s2 * s2 + .25 * s2) * (1 + .35 * clamp(ridge, -1, 1)); a = 260 * .034;
     for (wl = 260; wl > 8; wl *= .48, a *= .5) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k + 3.7, py * k + 8.1, pz * k + 1.9); h += G.v * a * rough * f; }
@@ -147,35 +147,40 @@ export class Terrain {
     h += SL; g.h = h; g.sea = SL; g.water = -Infinity; g.veg = 1; g.surf = 0; g.surfW = 0; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const t = this.tp && pw > 0 ? bilinear(this.tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
     // 6 河道：和海岸线用同一套扭曲，所以河弯和山谷对得上。远处按格距加宽到能看见，格距超过一公里就不画
-    if (!sea && detail < 1100 && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { if (RV.wf > 0) {
+    if (!sea && detail < 1100 && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { const w = g.flow; if (w) { w.x = RV.tx; w.y = RV.ty; w.z = RV.tz; w.fall = RV.fall; w.lv = RV.lv; w.hw = RV.hw; w.d = RV.d; } if (RV.wf > 0) {
       this.river(g, h, detail, RV); const band = 70 + RV.hw, gap = RV2.d - RV.d;
       if (RV2.wf > 0 && gap < band) { const k = .5 * (1 - smooth(0, band, gap)) * smooth(-RV.hw * .3 - 2, 0, RV.d); if (k > .002) { const o = J; o.water = -Infinity; o.wet = g.wet; o.veg = 1; o.surf = 0; o.surfW = 0; o.h = h; this.river(o, h, detail, RV2); g.h += (o.h - g.h) * k; g.veg += (o.veg - g.veg) * k; } } // 两条河之间：两边的河岸按远近混合
     } else {
-      const f = 1 - smooth(500, 1100, detail), d = RV.d - Math.max(0, detail * .55 - RV.hw), lv = RV.lv;
+      const f = 1 - smooth(500, 1100, detail), d = RV.d - Math.max(0, detail * .4 - RV.hw), lv = RV.lv; if (w) w.d = d;
       if (d < 0) { g.h = Math.min(h, lv - (.5 + Math.min(9, -d / 14)) * f); g.water = lv; g.surfW = 0; g.veg = 0; g.ridge = 0; }
       else if (f > 0) { const top = lv + .5 + d * .16 + d * d * .0009; if (h > top) h += (top - h) * (1 - smooth(300, 2200, d)) * f; g.h = Math.max(h, lv + .4 - Math.max(0, d - 60) * .08); g.veg = smooth(4, 60, d); }
     } }
-    if (sel.length) { g.detail = detail; W3[0] = px; W3[1] = py; W3[2] = pz; for (const s of sel) { s.f.toLocal(W3, Q3); const b = s.p.bounds; if (Q3[0] >= b[0] && Q3[2] >= b[1] && Q3[0] <= b[2] && Q3[2] <= b[3]) s.p.apply(Q3[0], Q3[2], chapter, g); } }
+    if (sel.length) { const gh = g.h, gw = g.water; g.detail = detail; W3[0] = px; W3[1] = py; W3[2] = pz; for (const s of sel) { s.f.toLocal(W3, Q3); const b = s.p.bounds; if (Q3[0] >= b[0] && Q3[2] >= b[1] && Q3[0] <= b[2] && Q3[2] <= b[3]) s.p.apply(Q3[0], Q3[2], chapter, g); } if (g.flow && (g.h !== gh || g.water !== gw)) g.flow.d = 1e9; }
     return g;
   }
   /** 省内河道的断面：心滩、缓岸滩和陡岸沿河交替，外面是河漫滩，再外面回到山坡 */
   private river(g: GroundX, h: number, detail: number, V: typeof RV): void {
-    const { hw, lv, wf, s, l } = V, far = smooth(1.6, 3, detail * .55 / hw), wide = Math.min(Math.max(0, detail * .55 - hw), hw * 1.8), d = V.d - wide * (1 - far), fine = detail < hw * .9 + 6, side = l < 0 ? -3.7 : 3.7;
+    const { hw, lv, wf, s, l } = V, far = smooth(2.7, 3.1, detail * .4 / hw), wide = Math.min(Math.max(0, detail * .4 - hw), hw * 1.8), fine = detail < hw * .9 + 6, side = l < 0 ? -3.7 : 3.7, creek = hw < 45 ? (1 - smooth(24, 45, hw)) * (1 - smooth(hw * .4, hw * .9 + 5, detail)) : 0; let d = V.d - wide * (1 - far), pool = 0;
+    // 山溪：岸线随石头进进出出，浅滩和深潭交替
+    if (creek > 0) { gnoise3(s / (hw * 2.3), side, 4.4); d += creek * hw * .36 * G.v; gnoise3(s / (hw * .8 + 2), l / (hw * .8 + 2), 6.1); d += creek * (hw * .13 + .4) * G.v; gnoise3(s / (hw * 5 + 20), 1.7, 8.3); pool = smooth(-.2, .25, G.v); }
+    // 大一些的河：岸线缓缓进退几米，不是两条平行线
+    if (creek < 1 && fine) { const a = (1 - creek) * Math.min(hw * .10, 9); gnoise3(s / (hw * 1.1 + 45), side, 12.6); d += a * G.v * 1.5; gnoise3(s / 24, l / 24, 14.2); d += Math.min(a, 3) * .55 * G.v; }
+    if (V === RV && g.flow) g.flow.d = d;
     g.wet = Math.max(g.wet ?? .5, 1 - .5 * smooth(0, wf + 120, Math.max(0, d)));
     if (d < 0 && far < 1) {
-      let dep = .5 + Math.min(1.2 + hw * .03, -d / (8 + hw * .035)), bar = 0;
+      let dep = .5 + Math.min(1.2 + hw * .03, -d / (8 + hw * .035)), bar = 0; if (creek > 0) dep += creek * (.12 + (.22 + .75 * pool) * smooth(0, hw * .55, -d) - dep);
       // 心滩：沿河拉长的沙洲，宽河里才有，露出水面不到两米
       if (hw > 26 && fine) { gnoise3(s / (hw * 4.6), l / (hw * .95), 5.3); bar = smooth(.17, .42, G.v + .06) * smooth(0, hw * .22, -d); if (bar > 0) { gnoise3(s / (hw * 1.1), l / (hw * .33), 9.1); bar *= clamp(.75 + G.v * .9); } }
-      g.water = lv; g.h = far > 0 ? h + (lv - dep - h) * (1 - far) : lv - dep; g.surfW = 0; g.veg = 0; g.ridge = 0;
+      g.water = lv; g.h = far > 0 ? h + (lv - dep - h) * (1 - far) : lv - dep; g.surfW = creek * .9; if (creek > 0) g.surf = GRAVEL; g.veg = 0; g.ridge = 0;
       if (bar > 0) { const t = lv - dep + (dep + 1.5) * bar; g.h = Math.max(g.h, t); if (t > lv - .4) { const u = smooth(-.4, .1, t - lv); g.surf = hw < 60 || lv > 420 ? GRAVEL : SAND; g.surfW = u * (1 - .55 * smooth(.7, 1.3, t - lv)); g.veg = smooth(.55, 1.3, t - lv) * .8; } }
       return;
     }
     if (far >= 1) return; const f = 1 - far, e = Math.max(0, d); let steep = .5; if (fine) { gnoise3(s / (hw * 5.2 + 160), side, 2.9); steep = smooth(-.16, .2, G.v); }
     // 岸滩：缓岸几十米宽的砂砾，陡岸是一两米到四米的土坎
-    const beach = 5 + hw * .5 * (1 - steep), bank = 1.1 + steep * Math.min(3.2, 1.2 + hw * .012), prof = lv + .25 + bank * (steep > .5 ? smooth(1, 5 + bank * 1.6, e) : smooth(0, beach, e)) + Math.min(3, e * .006), out = Math.max(0, e - wf), top = prof + out * .34 + out * out * .0012, R1 = bankW(hw);
+    const beach = 5 + hw * .5 * (1 - steep), bank = 1.1 + steep * Math.min(3.2, 1.2 + hw * .012), prof = lv + .25 - (.75 - .38 * creek) * (1 - smooth(0, 3.4, e)) /* 缓缓入水。直上直下的小坎落在网格上会成一串锯齿 */ + bank * (steep > .5 ? smooth(1, 5 + bank * 1.6, e) : smooth(0, beach, e)) + Math.min(3, e * .006), out = Math.max(0, e - wf), top = prof + out * .34 + out * out * .0012, R1 = bankW(hw);
     const flat = prof + clamp(h - prof, -1.5, 3) * smooth(beach * .6, beach * 2 + wf * .5, e); // 漫滩上只留一两米的起伏
-    let t = flat + (h - flat) * smooth(wf * .45, wf + 30, e); if (t > top) t = top + (t - top) * smooth(wf + R1 * .08, wf + R1, e); const low = lv + .3 - out * .1; if (t < low) t = low + (t - low) * smooth(wf + R1 * .08, wf + R1, e);
-    g.h = h + (t - h) * f; g.veg = 1 - (1 - smooth(beach * .45, beach * 1.25, e)) * f; const q = (1 - smooth(beach * .5, beach * 1.1, e)) * f; if (q > .02) { g.surf = hw < 60 || lv > 420 ? GRAVEL : SAND; g.surfW = q * (steep > .5 ? .45 : .95); }
+    let t = flat + (h - flat) * smooth(wf * .45, wf + 30, e); if (t > top) t = top + (t - top) * smooth(wf + R1 * .08, wf + R1, e); const low = Math.min(prof, lv + .3 - out * .1); if (t < low) t = low + (t - low) * smooth(wf + R1 * .08, wf + R1, e);
+    g.h = h + (t - h) * f; let b = e; if (fine) { /* 草一舌一舌地伸进滩里 */ gnoise3(s / 21, l / 13, 16.4); b += beach * .62 * G.v * smooth(0, beach * .35, e); gnoise3(s / 6.5, l / 5, 18.8); b += beach * .22 * G.v * smooth(0, beach * .3, e); } /* 格子比滩宽时按滩占一格的比例算，只看格点会成一串点 */ const cw = detail * .9, cov = clamp((Math.min(e + cw / 2, beach * .72) - Math.max(e - cw / 2, 0)) / cw, 0, 1), crs = smooth(beach * .5, beach * 1.4, cw); const v0 = 1 - smooth(beach * .45, beach * 1.05, b), q0 = 1 - smooth(beach * .5, beach * .95, b); g.veg = 1 - (v0 + (cov - v0) * crs) * f; const q = (q0 + (cov - q0) * crs) * f; if (q > .02) { g.surf = hw < 60 || lv > 420 ? GRAVEL : SAND; g.surfW = q * (steep > .5 ? .45 : .95); }
   }
   /** 高程原图的高度，不含细节和场景改动 */
   raw(lon: number, lat: number): number { this.base(lon, lat); return B.h; }

@@ -1,5 +1,5 @@
 // 各类硬件的共用零件：导轨、枪弹、弹匣、沉头螺钉、软管、散热片、弹簧。
-import { B, Convex, TAU, path, rect, type P2, type V3 } from './geo.ts';
+import { B, Convex, TAU, circle, path, rect, type P2, type V3 } from './geo.ts';
 
 /** 沿 z 的导轨，底面在 y */
 export const rail = (b: B, z0: number, z1: number, y: number, w = .021, x = 0) => { const h = w * .42; b.prism([[x - w * .34, y], [x + w * .34, y], [x + w * .34, y + h * .4], [x - w * .34, y + h * .4]], z0, z1, { b: w * .02 }); const n = Math.max(1, Math.round((z1 - z0) / .0104)), p = (z1 - z0) / n; for (let i = 0; i < n; i++) b.prism(path([[x - w * .34, y + h * .38], [x + w * .34, y + h * .38], [x + w * .5, y + h * .66], [x + w * .5, y + h * .74], [x + w * .38, y + h], [x - w * .38, y + h], [x - w * .5, y + h * .74], [x - w * .5, y + h * .66]], w * .012), z0 + i * p + p * .02, z0 + i * p + p * .53, { b: w * .02 }); };
@@ -17,8 +17,12 @@ export const louver = (b: B, c: V3, w: number, h: number, n: number, normal: V3,
 export const hose = (b: B, p: V3[], r: number, mat = 'rubber', end = 'steel') => { b.m(mat).tube(p, r, { n: (p.length - 1) * 14, seg: 14 }); const q = p.length - 1, f = (a: V3, c: V3) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) || 1, d: V3 = [(c[0] - a[0]) / l, (c[1] - a[1]) / l, (c[2] - a[2]) / l]; b.m(end).cyl([a[0] - d[0] * r, a[1] - d[1] * r, a[2] - d[2] * r], [a[0] + d[0] * r * 3, a[1] + d[1] * r * 3, a[2] + d[2] * r * 3], r * 1.35, r * 1.35, r * .25); }; f(p[0], p[1]); f(p[q], p[q - 1]); };
 /** 圆角方管截面 */
 export const tubeSec = (w: number, h: number, t: number, r: number): { out: P2[]; hole: P2[] } => ({ out: rect(w, h, r), hole: rect(w - t * 2, h - t * 2, Math.max(.0004, r - t)) });
-/** 凸体外壳：每面一块板，按 cuts 再切开，板间留缝。skip 返回真的面不装板 */
-export const shell = (b: B, c: Convex, t: number | ((n: V3, i: number) => number), gap: number, bevel: number, cuts: [V3, number][] = [], tint = 0) => { const k = b.col; for (const p of c.plates(t, gap)) if (!p.empty) for (const q of p.split(cuts, gap)) { if (tint) { const m = 1 + (b.rnd() - .5) * tint; b.col = [k[0] * m, k[1] * m, k[2] * m]; } b.conv(q, bevel); } b.col = k; };
+/** 凸体外壳：每面一块板，按 cuts 再切开，板间留缝。厚度给 0 的面不装板；hole 在车顶开炮塔座圈孔 */
+/** 这块板是不是朝上、并且盖住了座圈中心；是就给出它的上表面 */
+const ringed = (q: Convex, z: number) => { const P = q.planes(), i = P.findIndex(([n]) => n[1] > .75); if (i < 0) return; const Z = q.f[i].map(p => p[2]), X = q.f[i].map(p => p[0]); return Math.min(...Z) < z - .2 && Math.max(...Z) > z + .2 && Math.min(...X) < -.2 && Math.max(...X) > .2 ? q.f[i] : undefined; };
+/** 开了圆孔的顶板，炮塔座圈坐在孔里 */
+const opening = (b: B, q: Convex, F: V3[], h: { r: number; z: number }) => { const [n, d] = q.planes()[q.f.indexOf(F)], D = q.f.flat().map(p => p[0] * n[0] + p[1] * n[1] + p[2] * n[2]), t = Math.max(...D) - Math.min(...D); b.at([0, (d - n[2] * h.z) / n[1], h.z], [Math.atan2(n[2], n[1]), 0, 0], () => b.prism(F.map(p => [p[0], p[2] - h.z] as P2), -t, 0, { plane: 'y', holes: [circle(h.r, 64)] })); };
+export const shell = (b: B, c: Convex, t: number | ((n: V3, i: number) => number), gap: number, bevel: number, cuts: [V3, number][] = [], tint = 0, hole?: { r: number; z: number }) => { const k = b.col; for (const p of c.plates(t, gap)) if (!p.empty) for (const q of p.split(cuts, gap)) { if (tint) { const m = 1 + (b.rnd() - .5) * tint; b.col = [k[0] * m, k[1] * m, k[2] * m]; } const F = hole && ringed(q, hole.z); if (F) opening(b, q, F, hole); else b.conv(q, bevel); } b.col = k; };
 /** 倒角矩形截面，c 是切角 */
 export const cham = (w: number, h: number, c: number, r = c * .3, x = 0, y = 0): P2[] => path([[x - w / 2 + c, y - h / 2], [x + w / 2 - c, y - h / 2], [x + w / 2, y - h / 2 + c], [x + w / 2, y + h / 2 - c], [x + w / 2 - c, y + h / 2], [x - w / 2 + c, y + h / 2], [x - w / 2, y + h / 2 - c], [x - w / 2, y - h / 2 + c]], r);
 /** 镜筒：前后各一片镜片，中间有隔圈。轴线从 a 到 c */
