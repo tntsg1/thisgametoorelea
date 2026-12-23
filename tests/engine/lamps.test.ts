@@ -17,4 +17,8 @@ test('路灯约 36 米一盏、左右交替；土路和荒废的路没有', () =
   const s = { p: [[0, 0], [720, 0]] as [number, number][], hw: 6, cls: RoadCls.New, seed: 1, ruin: 0 }, h = heads(s);
   assert.ok(h.length >= 18 && h.length <= 21, '盏数 ' + h.length); for (let i = 1; i < h.length; i++) { assert.ok(Math.abs(h[i][0] - h[i - 1][0] - 36) < 1); assert.ok(h[i][1] * h[i - 1][1] < 0); }
   assert.equal(heads({ ...s, cls: RoadCls.Dirt }).length, 0); assert.equal(heads({ ...s, ruin: .6 }).length, 0);
+  assert.equal(heads({ ...s, hw: 3.4 }).length, 0); assert.ok(heads({ ...s, hw: 3.4, lamps: true }).length > 17); // 窄路只有标了的才有
+});
+test('前哨基地和曙光城的主路有路灯', () => {
+  for (const [id, x, z, R, least] of [['park', 0, 300, 330, 6], ['shuguang', 60, -9800, 500, 20]] as [string, number, number, number, number][]) { const q = lampsAt(630).find(q => q.id === id)!; let n = 0; for (let i = 0; i < q.data.length; i += 5) if (q.data[i + 3] < 0 && Math.abs(q.x + q.data[i] - x) < 60 && Math.abs(q.z + q.data[i + 2] - z) < R) n++; assert.ok(n >= least, id + ' ' + n); }
 });

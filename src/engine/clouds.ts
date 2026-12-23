@@ -64,12 +64,12 @@ ${CLOUD}
 uniform vec3 uFwd;
 void main(){vec3 r=normalize(d);float al=length(uCam)-RE,H=RE+mix(3000.,9000.,smoothstep(5e4,3e5,al));vec3 o=uCam;float b=dot(o,r),c=(length(o)-H)*(length(o)+H),D=b*b-c;if(D<0.)discard;D=sqrt(D);float t=c>0.?-b-D:-b+D;if(t<=0.)discard;
  float w=uVol>.5?smoothstep(40e3,64e3,t):1.;if(w<=0.)discard;gl_FragDepth=${NEAR}/max(1e-3,t*dot(r,uFwd));
- vec3 rel=r*t,p=o+rel,up=normalize(p);float fp=t*uPix/max(.12,abs(dot(r,up)))*.7,ty,ty2;float m=macro(p,fp,ty);Sky S=skyAt0(rel,up);float ls=smoothstep(-.10,.22,S.mu)*mix(.715,1.,.38*max(S.mu,0.)),lm=smoothstep(-.10,.22,S.mm)*.8;bool mo=S.sun.g*ls<S.moon.g*lm;vec3 K=mo?uMoon:uSun;float mu=mo?S.mm:S.mu;vec3 kt=K-up*mu;float kl=max(1e-3,length(kt));kt/=kl;
+ vec3 rel=r*t,p=o+rel,up=normalize(p);float fp=t*uPix/max(.12,abs(dot(r,up)))*.7,ty,ty2;/* 几百公里高：小于两三个像素的起伏先滤掉，否则边缘是锯齿状的碎纸；厚薄另外加一层起伏，大片云里面才不是死白 */ float nr=1.-smoothstep(2500.,7000.,fp);fp*=1.+1.2*nr;float m=macro(p,fp,ty);Sky S=skyAt0(rel,up);float ls=smoothstep(-.10,.22,S.mu)*mix(.715,1.,.38*max(S.mu,0.)),lm=smoothstep(-.10,.22,S.mm)*.8;bool mo=S.sun.g*ls<S.moon.g*lm;vec3 K=mo?uMoon:uSun;float mu=mo?S.mm:S.mu;vec3 kt=K-up*mu;float kl=max(1e-3,length(kt));kt/=kl;
  // 朝太阳方向再取一次：前面更厚就暗，更薄就亮，云因此有体积；背面投到地上的影子用反方向的取样
  float hs=3200.*(.4+.6*ty),ofs=max(hs*min(kl/max(mu,.10),7.),fp*1.5);float m2=macro(p+kt*ofs*.55,fp,ty2),gsh=mu>0.?macro(p+kt*min(ofs+6000.*min(kl/max(mu,.1),4.),6e4),fp,ty2):0.;
- float th=m*(.25+.75*m),self=mix(.42,1.,exp(-max(0.,m2-m*.30)*1.9*(1.-.35*max(mu,0.))));
+ float th=m*(.25+.75*m)*mix(1.,.30+1.15*smoothstep(.30,.70,c3(p-uCWind,19e3,fp)*.6+c3(p-uCWind,47e3,fp)*.4),nr),self=mix(.42,1.,exp(-max(0.,m2-m*.30)*1.9*(1.-.35*max(mu,0.))));
  vec3 c0=((S.sun*ls+S.moon*lm)*self*.86+S.sky*(.62+.25*th))*(.80/PI)*(.60+.50*th)*nightK(S.mu);
- float a=(1.-exp(-th*3.6))*w,sh=(1.-exp(-gsh*2.6))*.55*w*smoothstep(0.,.12,S.mu)*(1.-a);oC=vec4(air(c0,rel)*a,1.-(1.-a)*(1.-sh));}`;
+ float a=(1.-exp(-th*mix(3.6,2.7,nr)))*w,sh=(1.-exp(-gsh*2.6))*.55*w*smoothstep(0.,.12,S.mu)*(1.-a);oC=vec4(air(c0,rel)*a,1.-(1.-a)*(1.-sh));}`;
 
 /** 云影图：镜头周围 96 公里，值为主光透过率 */
 const SHADOW_FS = COMMON + CLOUD + /* glsl */`uniform vec3 uE,uN,uK,uO;uniform float uG;out vec4 o;
@@ -96,8 +96,8 @@ void run(int id,vec3 ro,vec3 rd,float t0,float t1,float jit,vec3 K,vec3 E,vec3 a
 }
 void main(){vec2 n=(v+uJ)*2.-1.;vec3 vd=vec3(n*uTan,-1.),rd=normalize(mat3(uCamM)*vd);float ln=length(vd),z=textureLod(tD,v,0.).r,ts=z>0.?${NEAR}/z*ln:1e9,jit=jitN();vec3 ro=uCam;float al=length(ro)-RE;vec3 up=ro/length(ro);
  vec2 A=slab(ro,rd,RE+CB,RE+CT),W=vec2(1.,-1.);if(uLow.w>0.)W=slab(ro,rd,RE+uLow.x,RE+uLow.y);A.y=min(A.y,min(ts,9e4));W.y=min(W.y,min(ts,7e4));
- Sky S=skyAt0(rd*min(max(A.x,W.x),4e4),normalize(ro+rd*min(max(0.,A.x),4e4)));bool mo=S.sun.g*smoothstep(-.12,.02,S.mu)<S.moon.g*max(S.mm,0.);vec3 K=mo?uMoon:uSun,E=mo?S.moon:S.sun,am=S.sky*(mix(.52,.36,smoothstep(0.,.3,S.mu))/PI);am=mix(am,vec3(lum(S.sky)*.22+lum(S.sun)*max(0.,S.mu)*.035),uCOv);float cs=dot(rd,K);
- float nk=nightK(S.mu);E=mix(vec3(lum(E)),E,mix(.58,1.,smoothstep(.0,.30,mo?1.:S.mu)))*nk;am*=nk;vec3 E1=E*mix(1.,.16,uCOv);
+ /* 日照按云所在的位置算：高空的太阳落得晚，按镜头附近算的话傍晚的云会亮得发白 */vec3 rc=rd*min(max(A.x,W.x),9e4);Sky S=skyAt0(rc,normalize(ro+rc));bool mo=S.sun.g*smoothstep(-.12,.02,S.mu)<S.moon.g*max(S.mm,0.);vec3 K=mo?uMoon:uSun,E=mo?S.moon:S.sun,am=S.sky*(mix(.52,.36,smoothstep(0.,.3,S.mu))/PI);am=mix(am,vec3(lum(S.sky)*.22+lum(S.sun)*max(0.,S.mu)*.035),uCOv);float cs=dot(rd,K);
+ float nk=nightK(S.mu);E=mix(vec3(lum(E)),E,mix(.40,1.,smoothstep(.0,.30,mo?1.:S.mu)))*nk;am*=nk;vec3 E1=E*mix(1.,.16,uCOv);
  if(al>uLow.y){run(0,ro,rd,A.x,A.y,jit,K,E,am,cs);run(1,ro,rd,W.x,W.y,jit,K,E1,am,cs);}else{run(1,ro,rd,W.x,W.y,jit,K,E1,am,cs);run(0,ro,rd,A.x,A.y,jit,K,E,am,cs);}
  float td=tw>1e-3?tm/tw:min(ts,6e4);if(T<.999){vec3 Ta,La=airTo(rd*td,v,jit,Ta);/* 城镇的灯从下面照亮云底，隔着云透上来一点 */ if(uTown[0].w>0.&&nk<1.){vec3 q=ro+rd*td;float g=0.;for(int i=0;i<${TOWNS};i++){vec3 e=(q-uTown[i].xyz)*3.3e-4;g+=uTown[i].w*exp(-dot(e,e));}L+=vec3(1.,.62,.30)*g*(1.-T)*(.35+T);}L=L*Ta+La*(1.-T);}
  // 城市薄雾：沿视线取样主光阴影，楼间因此有光束
@@ -108,9 +108,9 @@ void main(){vec2 n=(v+uJ)*2.-1.;vec3 vd=vec3(n*uTan,-1.),rd=normalize(mat3(uCamM
  oC=vec4(min(L,vec3(200.)),T);oD=vec4(log2(max(td,1.)),log2(max(ts,1.)),0.,1.);}`;
 /** 时间累积：按云的平均距离取上一帧的结果 */
 const ACC_FS = /* glsl */`layout(location=0)out vec4 oC;layout(location=1)out vec4 oD;uniform sampler2D tL,tE,hL,hE;uniform vec2 uPx,uTan;uniform mat4 uCamM,uPrev;uniform float uReset;
-void main(){vec4 c=textureLod(tL,v,0.),d=textureLod(tE,v,0.),mn=c,mx=c,a=c;for(int i=0;i<8;i++){vec2 o=vec2(i<3?-1:i<5?0:1,i<3?i-1:i<5?(i-3)*2-1:i-6)*uPx;vec4 q=textureLod(tL,v+o,0.);mn=min(mn,q);mx=max(mx,q);a+=q;}a/=9.;
+void main(){vec4 c=textureLod(tL,v,0.),d=textureLod(tE,v,0.),a=c*4.,s2=c*c*4.;/* 权重中间大、四角小。3×3 等权平均或按最大最小值限幅，会把小块亮云抹成方块 */for(int i=0;i<8;i++){vec2 o=vec2(i<3?-1:i<5?0:1,i<3?i-1:i<5?(i-3)*2-1:i-6);vec4 q=textureLod(tL,v+o*uPx,0.);float g=o.x*o.y==0.?2.:1.;a+=q*g;s2+=q*q*g;}a/=16.;s2=sqrt(max(vec4(0.),s2/16.-a*a));
  vec3 rd=mat3(uCamM)*normalize(vec3((v*2.-1.)*uTan,-1.));vec4 pp=uPrev*vec4(rd*exp2(d.x),1.);vec2 u=pp.xy/pp.w*.5+.5;oD=d;if(uReset>.5||pp.w<=0.||min(u.x,u.y)<0.||max(u.x,u.y)>1.){oC=a;return;}
- vec4 h=textureLod(hL,u,0.),e=(mx-mn)*.35+.02*abs(a);float k=.09+.25*smoothstep(.4,2.,abs(textureLod(hE,u,0.).y-d.y));oC=mix(clamp(h,mn-e,mx+e),c,k);if(any(isnan(oC))||any(isinf(oC)))oC=vec4(0.,0.,0.,1.);}`;
+ vec4 h=textureLod(hL,u,0.),e=s2*1.4+.02*abs(a);float k=.09+.25*smoothstep(.4,2.,abs(textureLod(hE,u,0.).y-d.y));oC=mix(clamp(h,a-e,a+e),c,k);if(any(isnan(oC))||any(isinf(oC)))oC=vec4(0.,0.,0.,1.);}`;
 /** 叠到画面上：按场景距离选低分辨率样本，楼边不会漏光；雨雪也在这里 */
 const MIX_FS = COMMON + /* glsl */`out vec4 oC;
 #include <lighting>
