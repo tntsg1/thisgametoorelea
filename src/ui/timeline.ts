@@ -9,9 +9,9 @@ export const toCh = (x: number) => { let i = W.length - 1; while (i && x < X0[i]
 export const step = (ch: number, d: number) => { let c = ch + d; if (c === 0) c = d > 0 ? 1 : -1; return Math.max(-2, Math.min(LAST, c)); };
 export function timeline(w: World) {
   let ch = w.chapter, timer = 0, last = 0;
-  const now = h('div', { class: 'now', 'aria-live': 'polite' }), knob = h('div', { class: 'knob' }), eras = E.map((e, i) => h('div', { class: 'era', style: `width:${W[i]}%`, title: `${e.name}（${e.year}）\n${e.desc}` }, e.name)), num = h('input', { type: 'number', min: '1', max: String(LAST), 'aria-label': '章号', onchange: () => { const v = Math.round(+num.value); if (v >= 1 && v <= LAST) set(v); else paint(); } });
+  const now = h('div', { class: 'now', 'aria-live': 'polite' }), knob = h('div', { class: 'knob' }), eras = E.map((e, i) => h('div', { class: 'era', style: `width:${W[i]}%`, title: `${e.name}（${e.year}）\n${e.desc}` }, h('span', null, e.name))), num = h('input', { type: 'number', min: '1', max: String(LAST), 'aria-label': '章号', onchange: () => { const v = Math.round(+num.value); if (v >= 1 && v <= LAST) set(v); else paint(); } });
   const track = h('div', { class: 'track', tabIndex: 0, role: 'slider', 'aria-label': '时间轴', 'aria-valuemin': -2, 'aria-valuemax': LAST }, eras, knob);
-  const paint = () => { const e = eraAt(ch); now.replaceChildren(h('b', null, chapterName(ch)), h('span', null, e.name + '，' + e.year)); knob.style.left = toX(ch) + '%'; eras.forEach((x, i) => x.classList.toggle('on', E[i] === e)); if (document.activeElement !== num) num.value = ch > 0 ? String(ch) : ''; track.setAttribute('aria-valuenow', String(ch)); track.setAttribute('aria-valuetext', chapterName(ch)); };
+  const paint = () => { const e = eraAt(ch); now.replaceChildren(h('b', { title: chapterName(ch) }, chapterName(ch).replace(/^第 \d+ 章\s*/, '') || '第 ' + ch + ' 章'), h('span', null, ch > 0 ? `${e.name} ${e.year}` : e.year)); knob.style.left = toX(ch) + '%'; eras.forEach((x, i) => x.classList.toggle('on', E[i] === e)); if (document.activeElement !== num) num.value = ch > 0 ? String(ch) : ''; track.setAttribute('aria-valuenow', String(ch)); track.setAttribute('aria-valuetext', chapterName(ch)); };
   // 拖动时最多每 160 毫秒通知一次世界，松手时补最后一次
   const set = (c: number) => { if (c === ch) return; ch = c; paint(); clearTimeout(timer); const d = performance.now() - last, go = () => { last = performance.now(); w.setChapter(ch); }; d > 160 ? go() : timer = window.setTimeout(go, 160 - d); };
   const at = (e: PointerEvent) => { const r = track.getBoundingClientRect(); set(toCh(Math.max(0, Math.min(99.99, (e.clientX - r.left) / r.width * 100)))); };
@@ -19,5 +19,5 @@ export function timeline(w: World) {
   track.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1, PageDown: -10, PageUp: 10 }[e.key]; if (d) { e.preventDefault(); set(step(ch, d)); } });
   w.on('chapter', c => { if (c !== ch) { ch = c; } paint(); }); paint();
   const b = (n: string, t: string, d: number) => h('button', { class: 'st', 'aria-label': t, title: t, onclick: () => set(step(ch, d)) }, icon(n));
-  return { el: h('div', { class: 'pane time' }, h('div', { class: 'row' }, now, b('left', '上一章', -1), num, b('right', '下一章', 1)), track), set, repaint: paint };
+  return { el: h('div', { class: 'pane time' }, h('div', { class: 'row' }, num, now, b('left', '上一章', -1), b('right', '下一章', 1)), track), set, repaint: paint };
 }

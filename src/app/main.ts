@@ -4,13 +4,13 @@ import { createWorld } from '../engine/index.ts';
 import scenes from '../scenes/index.ts';
 import atlas from '../atlas/index.ts';
 import ui from '../ui/index.ts';
+import audio from '../audio/index.ts';
 import vaults from '../vaults/index.ts';
 import gallery from '../gallery/index.ts';
 import space from '../space/index.ts';
-import { gearPath } from '../shared/emblem.ts';
 
-const boot = document.getElementById('boot')!; boot.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 120 120"><g><path d="${gearPath(60, 60, 56, 12, 9)}"/><circle cx="60" cy="60" r="33"/><path d="M60 27v66M27 60h66M36.7 36.7l46.6 46.6M83.3 36.7 36.7 83.3"/><circle cx="60" cy="60" r="13" class="c"/></g></svg>`);
-const modules: WorldModule[] = [scenes, atlas, vaults, gallery, space, ui];
+const boot = document.getElementById('boot')!; boot.insertAdjacentHTML('afterbegin', `<svg viewBox="-30 -30 60 60"><circle r="15" stroke-width="1.4"/>${Array.from({ length: 12 }, (_, i) => `<path d="M0 -17.5V-21.5" transform="rotate(${i * 30})" style="animation-delay:${(i * .1).toFixed(1)}s"/>`).join('')}</svg>`);
+const modules: WorldModule[] = [scenes, atlas, vaults, gallery, space, ui, audio];
 (async () => { try {
   const world = await createWorld(document.getElementById('view') as HTMLCanvasElement, modules);
   (window as any).world = world; (window as any).modules = Object.fromEntries(modules.map(m => [m.id, m]));
