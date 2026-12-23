@@ -130,7 +130,11 @@ export function plaza(e: Era, l: Lot) {
   for (const [s, t] of [[x0 + 1.5, -B + 2], [A - 2, -B + 2], [A - 2, B - 2], [x0 + 1.5, B - 2]]) if (ok(s, t)) { S.put(s, t, t > 0 ? -1.571 : 1.571, 2, 1, p => lampPost(p, 6, true)); }
   if (ok(cx, B - 1.5)) S.put(cx, B - 1.6, Math.PI, 2.5, 1, p => board(p, { w: 3.4, h: 1.6, seed: l.seed, lines: 6 })); for (let i = 0; i < 9; i++) { const s = mix(-A, A, r()), t = (r() < .5 ? -1 : 1) * (B - 1.2 - r()); if (ok(s, t, 2)) trees(S, [[s, t, 5 + r() * 3]], l.seed + i); }
   people(S, [[cx, 0, 7, Math.min(12, B), 'civ'], ...(has ? [[cs, 0, 6, 6, 'worker'] as [number, number, number, number, 'worker']] : [])], l.seed);
-  court(e, l, has ? [[cs, 0, 16.5, 10], [cx, 0, (A - x0) / 2 + 1, B + 1]] : [[0, 0, A + 1, B + 1]]); /* 球场两头和小广场外面剩下的地 */
+  // 球场两头：场边一排长凳，后面是带树的花坛和乒乓球台
+  if (has) for (const q of [-1, 1]) { const h = (B - 11.5) / 2, m = 11.5 + h; for (let i = 0; i < 4; i++) if (ok(cs - 10.5 + i * 7, q * 10.6, 1)) S.put(cs - 10.5 + i * 7, q * 10.6, 0, 2, 2, p => { const m = p.f(); m.mat('plain', 'concrete', HUE.concOld, { wear: .6 }); for (const k of [-.9, .9]) m.box(k, 0, 0, .09, .42, .2); m.mat('plain', 'bark', K.plank, { wear: .7, seed: i }); m.box(0, .42, 0, 1.3, .48, .2, { bottom: true }); }); if (h < 2.2) continue;
+    for (const [i, s] of [cs - 9.4, cs + 9.4].entries()) if (ok(s, q * m, Math.min(5.4, h))) { bed(S, s, q * m, 5, Math.min(5.2, h - .6), l.seed + i * 5 + q); trees(S, [[s - 2.6, q * m, 5 + r() * 2.4], [s + 2.4, q * (m + Math.min(1.6, h * .3)), 4.4 + r() * 2]], l.seed + i + q); }
+    for (let t = m - h + 2; t < m + h - 1.4; t += 5.4) if (ok(cs, q * t, 2.4)) S.put(cs, q * t, 0, 2, 2, p => { const m = p.f(); m.mat('plain', 'concrete', HUE.concOld, { wear: .5 }); for (const k of [-.85, .85]) m.box(k, 0, 0, .1, .7, .5); m.mat('plain', 'concrete', mx(HUE.union, MC.concrete, .25), { wear: .4 }); m.box(0, .7, 0, 1.37, .78, .76, { bottom: true }); m.mat('plain', 'plaster', HUE.white); m.box(0, .78, 0, .012, .93, .8); m.box(0, .781, 0, 1.37, .784, .012); }); }
+  court(e, l, has ? [[cs, 0, 16.5, B + 1], [cx, 0, (A - x0) / 2 + 1, B + 1]] : [[0, 0, A + 1, B + 1]]); /* 球场两头和小广场外面剩下的地 */
 }
 /** 板房一批一批运来，墙板和顶板颜色各不相同（颜色是推测） */
 const HUTS: RGB[] = [HUE.white, HUE.white, mx(HUE.white, MC.sand, .4, .92), mx(MC.concrete, MC.alloy, .4), mx(HUE.white, MC.olive, .3, .85)], TOPS: RGB[] = [mx(HUE.white, HUE.union, .35), mx(HUE.union, MC.graphite, .2), mx(MC.rust, MC.concrete, .45, .85), mx(MC.graphite, MC.concrete, .4), mx(MC.concrete, MC.alloy, .35, .85)];
