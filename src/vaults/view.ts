@@ -50,6 +50,8 @@ void main(){
   if(m==0){vec2 s=seam(vU,vec2(1.8,2.6),.004);cav*=1.-.6*s.x;paint*=1.+.12*(s.y-s.x);}
   else if(m==3){vec2 s=seam(vU,vec2(.6),.0025);cav*=1.-.42*s.x;ro+=.35*s.x;}
   else if(m==15){vec2 s=seam(vU,vec2(3.6),.005);cav*=1.-.5*s.x;ro+=.3*s.x;}
+  /* 木地板：错缝的长条板，每块深浅略有差别 */
+  else if(m==10&&N.y>.9&&h<.1){float r=floor(vU.y/.15);vec2 u=vec2(vU.x+h1(r)*1.9,vU.y),s=seam(u-vec2(0.,0.),vec2(1.9,.15),.0016);float id=h1(r*7.+floor(u.x/1.9+.5)*13.);cav*=1.-.6*s.x;paint*=mix(.72,1.1,id)*(1.+.08*(s.y-s.x));ro=mix(ro,.42,.5)+.3*s.x;}
   bool outer=vF.x>127.;
   if(!outer&&(m==0||m==4)&&side>.5&&h<uH&&h>-.02){vec4 D=uDado;float f=fwidth(h);if(D.w>0.)paint=mix(paint,D.rgb*D.rgb*mix(.86,1.,smoothstep(0.,.04,abs(h-D.w+.05))),1.-smoothstep(D.w-f*.5,D.w+f*.5,h));paint=mix(paint,vec3(.045,.047,.05),(1.-smoothstep(.13-f*.5,.13+f*.5,h))*.85);}
   float ao=vA*cav,sa=ssao();vec3 alb=t.rgb*paint;float metal=m==5?.78:0.,ph=vF.z/255.+vF.w*7.;
