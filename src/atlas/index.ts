@@ -11,7 +11,10 @@ let world: World;
 const mod: WorldModule & { canvas: HTMLCanvasElement; atlas: typeof atlas } = {
   id: 'atlas', atlas, canvas: atlas.labels.canvas,
   async init(w) {
-    world = w; if (/[?&]layout=1/.test(location.search)) useLayout(true); // 预览布局草稿 const ui = document.getElementById('ui')!; ui.prepend(atlas.labels.canvas); atlas.labels.rebuild(w); atlas.labels.hidden = id => atlas.areas.shown(id);
+    world = w;
+    // 网址带 layout=1 时预览布局草稿
+    if (/[?&]layout=1/.test(location.search)) useLayout(true);
+    const ui = document.getElementById('ui')!; ui.prepend(atlas.labels.canvas); atlas.labels.rebuild(w); atlas.labels.hidden = id => atlas.areas.shown(id);
     w.jobs.upload(() => atlas.areas.init(w), -5); atlas.borders.init(w).catch(e => console.error('行省边界生成失败', e));
     w.on('select', id => { atlas.selected = id; atlas.labels.select(id); });
     // 点标注选中，拖动不算
