@@ -23,6 +23,8 @@ const site: Site = {
   zone: zoneAt, dense, wild: wildness, belt: beltAt, height: heightAt, hive: hiveAt,
   // 北郊几乎未受战略武器直接打击（31），越往市中心毁得越重
   ruin(x, z, wild) { const d = away(x, z); return clamp(.3 + wild * .3 + (1 - smooth(3500, 12000, d)) * .3 + noise2(x / 700, z / 700, 91) * .22 + hiveAt(x, z) * .2 - (d > 16000 ? .1 : 0), .1, 1); },
+  // 没人管的街，标线只剩断续的残痕。曙光城的路是新修的，或损毁写 0，不受影响
+  marks: (x, z) => clamp(.34 + .24 * noise2(x / 640, z / 640, 93)),
   farm: (x, z, ch) => z < -1500 && x < 0 && ch < 200 ? 'none' : farmed(x, z) ? 'crop' : 'idle',
   places, place: placeAt, pits: [garageHole()], under: crater, water, over(g, v) { basin(g, v); carpet(g, v); },
 };

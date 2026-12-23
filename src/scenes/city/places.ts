@@ -26,6 +26,7 @@ import { bunker, bx, ell, fill, lampRow, place, street, wallLine, CONC, DIRT, GR
 import type { Mesh } from './mesh.ts';
 import { HIVE } from './hive.ts';
 import { north } from './north/index.ts';
+import { airfield } from './home/airfield.ts';
 import { out } from './out/index.ts';
 import { AIRPORT, BEITE, BROWN, FACTORY, GONGLU, JUSHI_AREA, JUSHI_WALL, PARK, RoadCls, SHUGUANG, YUANXI } from './plan.ts';
 import { areaOf, centroid, curve, distLine, inset, inside, offsetLine, sdPoly, split, splitLoop, type P, type Poly } from './poly.ts';
@@ -109,20 +110,20 @@ function greatWall(items: Item[]) {
 /** 四边形，按给定法线自动选择绕向 */
 function wind(m: Mesh, p: number[][], n: number[], uv: number[][], ao: number[]) { const e1 = p[1].map((v, i) => v - p[0][i]), e2 = p[2].map((v, i) => v - p[0][i]), c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; if (c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < 0) { p = [p[0], p[3], p[2], p[1]]; uv = [uv[0], uv[3], uv[2], uv[1]]; ao = [ao[0], ao[3], ao[2], ao[1]]; } m.quad(p, n, uv, ao); }
 
-const shuguang = place('shuguang', SHUGUANG, [164, 286, 290, 300, 368, 397, 401, 411, 413, 420, 432, 440, 444, 455, 468, 480, 492, 500, 522, 525, 530, 545, 550, 560, 600, 618, 640, 760, 913], dawn);
+const shuguang = place('shuguang', SHUGUANG, [138, 142, 164, 168, 175, 212, 241, 247, 255, 260, 276, 286, 287, 290, 300, 304, 310, 330, 368, 397, 401, 409, 411, 413, 416, 420, 432, 440, 444, 453, 455, 468, 480, 492, 500, 517, 522, 525, 530, 532, 545, 550, 560, 600, 618, 640, 700, 760, 870, 880, 895, 913], dawn);
 
 // ───────── 菱湖湿地公园与前哨基地 ─────────
-const park = place('park', PARK, [16, 47, 57, 83, 117, 170, 208, 215, 221, 237, 262, 283, 286, 401, 427, 524, 1037], outpost);
+const park = place('park', PARK, [16, 47, 57, 83, 106, 117, 170, 208, 215, 221, 237, 262, 283, 286, 401, 427, 524, 1037], outpost);
 // ───────── 轮胎厂与 81 号钢铁厂（第 193 章迁入）─────────
-const factory = place('factory', FACTORY, [52, 101, 114, 193, 200, 215, 230, 249, 251, 263, 272, 274, 275, 277, 287, 297, 300, 302, 317], steel);
+const factory = place('factory', FACTORY, [52, 101, 114, 193, 200, 213, 215, 230, 242, 249, 251, 263, 272, 274, 275, 277, 287, 297, 300, 302, 317], steel);
 const beite1 = place('beite', BEITE, [124, 129, 221], beite);
 /** 菱湖沿岸：芦苇、栈道、鸟粪石；236 劳改营，260 水渠，415 村子，551 养殖场 */
 const rim: Place = { ...place('baoxin', RIM, [], baoxin), poly: [] }; // 坑沿一圈，远看不画底色
 const lake: Place = { ...place('linghu', LINGHU, [60, 236, 260, 300, 415, 551], linghu), poly: [] }; // 只有岸边一圈，远看不画底色
 /** 布朗农庄：第 288 章归新联盟，第 526 章起有拖拉机 */
 const brown = place('brown', BROWN, [288, 526], farm);
-const airport = place('airport', AIRPORT, [286, 456], (ch, e) => { if (ch < 286) return; const a: P = [2850, -13780], b: P = [5250, -12150], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, at = (s: number, t: number): P => [a[0] + ux * s - uz * t, a[1] + uz * s + ux * t], rc = (s0: number, t0: number, s1: number, t1: number, c: RGB) => e.areas.push({ p: [at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)], c }); rc(0, -24, L, 24, blend(MC.concrete, MC.graphite, .2, 1.06)); rc(200, 90, L - 300, 112, blend(MC.concrete, MC.graphite, .2, 1.06)); for (const s of [200, 1100, L - 322]) rc(s, 24, s + 22, 90, blend(MC.concrete, MC.graphite, .2, 1.06)); rc(700, 112, 1700, 250, CONC); for (let s = 30; s < L - 30; s += 60) rc(s, -.6, s + 32, .6, blend(MC.ceramic, MC.sand, .3, 1.12)); for (let k = -18; k < 20; k += 4) for (const s of [10, L - 45]) rc(s, k, s + 35, k + 2, blend(MC.ceramic, MC.sand, .3, 1.12));
-  const g = Math.atan2(uz, ux); for (let i = 0; i < 5; i++) { const p = at(760 + i * 115, 285); e.blds.push(bx(p[0], p[1], 46, 28, 17, 'shed', 'corrugated', blend(MC.alloy, MC.graphite, 0, .91), { m: M.Shed, roof: 'corrugated', rtint: blend(MC.alloy, MC.canvas, .25, 1.02) }, g)); } const t = at(1420, 285); e.blds.push(bx(t[0], t[1], 50, 12, 9.6, 'office', 'concrete', blend(MC.ceramic, MC.sand, .4), {}, g)); const w = at(1500, 262); e.items.push({ x: w[0], z: w[1], r: 8, min: 1, build(m, y) { m.frame(w[0], y, w[1]); m.mat('panelwall', 'concrete', blend(MC.ceramic, MC.sand, .4, 1.02)); m.tube(0, -1, 0, 3, 26, 2.6, 10); m.mat('curtain', 'concrete', blend(MC.alloy, MC.graphite, 0, .91), { lit: .9 }); m.tube(0, 26, 0, 4.4, 30, 5.4, 10); m.mat('plain', 'concrete', blend(MC.concrete, MC.alloy, .15, 1.1)); m.tube(0, 30, 0, 5.8, 30.7, 5.8, 10); } }); });
+/** 北机场、城北军营、监狱、飞艇充气站（home/airfield.ts） */
+const airport = place('airport', AIRPORT, [286, 300, 322, 406, 411, 500, 559, 640, 662], airfield);
 const yuanxi1 = place('yuanxi', YUANXI, [217, 240, 260, 300], yuanxi);
 const gonglu1 = place('gonglu', GONGLU, [201, 213, 1053], gonglu);
 export const places: Place[] = [HIVE, { ...jushi, whole: true }, shuguang, park, factory, beite1, lake, rim, brown, airport, yuanxi1, gonglu1, ...out.map(q => place(...q)), ...north.map(q => q[0] === 'huayuan' || q[0] === 'baohuyuan' ? { ...place(...q), trim: true } : place(...q))];
