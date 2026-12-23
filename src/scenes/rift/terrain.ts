@@ -50,6 +50,7 @@ const core: TerrainPatch = {
     // 河心西移：原来的河道填成台地，新河道接上两端
     const wy = P.yardW(x, z), [rx, hw] = P.riverAt(z), lv = P.riverLv(z), d = Math.abs(x - rx) - hw; let water = g.water;
     if (wy > 0 && (x < -60 || s < 0)) {
+      /* 沙滩和草跟着新河岸走，不留老河道的轮廓 */ g.surf = Surf.Sand; g.surfW = mix(g.surfW, d < 0 ? 0 : .9 * (1 - smooth(10 + 14 * Math.sin(z / 170), 62, d)), wy); g.veg = mix(g.veg, .26 * smooth(14, 80, d), wy);
       if (d < 0) { H = mix(H, Math.min(H, lv - .5 - Math.min(9, -d / 12)), wy); water = lv; } else { const bank = lv + .6 + Math.min(1, d / 170) * (P.YARD - lv - .6); if (x > rx) H = Math.max(Math.min(H, mix(base, Math.max(bank, H > P.YARD + 1 ? H : bank), wy)), mix(H, bank, wy)); else H = mix(H, Math.max(lv + .6 + d * .05, Math.min(base, lv + 1 + d * .2 + d * d * .0009)), wy); if (wet) water = -Infinity; }
     } else if (H !== base && H > water) water = -Infinity;
     if (H > water && water > -1e8) { if (!wet || H > lv + .3) water = -Infinity; }

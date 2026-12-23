@@ -1,13 +1,14 @@
-// 大裂谷门前的长路（从巨门沿河东岸往南）和裂谷到布格拉的输电线：在真实地形（含岩层改动）上找走线，存成 src/scenes/rift/road.data.ts。
+// 大裂谷门前的长路（从巨门沿河东岸往南）和裂谷到布格拉的输电线：在真实地形（含岩层改动）上找走线，存成 src/scenes/rift/road.data.ts；哪些弹坑压在河道上，存成 wet.data.ts。
 //   node tools/rift_road.mjs [--south=14300]
 import { build } from 'esbuild';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const far = +(process.argv.find(x => x.startsWith('--south='))?.slice(8) ?? 14300), DZ = 100, DX = 25, START = [420, 1560], END = [4700, -4300], dir = `dist/road-${process.pid}`; mkdirSync(dir, { recursive: true });
 try {
-  await build({ stdin: { contents: `export { Terrain, decodeHeights, prominence } from './src/shared/terrain.ts'; export { site } from './src/shared/geo.ts'; export { Rivers, buildRivers, decodeStreams } from './src/shared/water.ts'; export { patches } from './src/scenes/rift/terrain.ts'; export { riverAt } from './src/scenes/rift/plan.ts';`, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: dir + '/lib.mjs', logLevel: 'error' });
+  await build({ stdin: { contents: `export { Terrain, decodeHeights, prominence } from './src/shared/terrain.ts'; export { site } from './src/shared/geo.ts'; export { Rivers, buildRivers, decodeStreams } from './src/shared/water.ts'; export { patches } from './src/scenes/rift/terrain.ts'; export { riverAt } from './src/scenes/rift/plan.ts'; export { every, FIELD } from './src/scenes/rift/crater.ts';`, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: dir + '/lib.mjs', logLevel: 'error' });
   const L = await import(pathToFileURL(dir + '/lib.mjs').href), raw = n => { const b = readFileSync(`assets/earth/${n}.bin`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, read = n => L.decodeHeights(raw(n));
   const t = new L.Terrain(...await Promise.all([read('height_lo'), read('height_hi')]), L.patches.filter(p => p.id !== 'rift:road')); t.rivers = new L.Rivers(L.buildRivers(JSON.parse(readFileSync('world/rivers.json', 'utf8')), (a, b) => t.raw(a, b), await L.decodeStreams(raw('streams')))); t.pv = await read('province'); t.tp = L.prominence(t.pv);
+  { const c = L.site(L.FIELD), g = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, all = L.every(), hit = all.filter(p => { const R = p.r * 1.3, n = Math.ceil(R / 45); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const x = i / n * R, z = j / n * R; if (Math.hypot(x, z) > R) continue; const d = c.dir(p.x + x, p.z + z); t.sample(d, 1, [], g, 20); if (g.water > -1e8) return true; } return false; }); writeFileSync('src/scenes/rift/wet.data.ts', `// 由 tools/rift_road.mjs 生成：压在河道上、不要的弹坑（中心 x、z，米）\nexport const WET: number[] = [${hit.map(p => p.x.toFixed(1) + ',' + p.z.toFixed(1)).join(',')}];\n`); console.log(`弹坑 ${all.length} 个，压在河上的 ${hit.length} 个`); }
   const f = L.site('daliegu:'), g = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, X0 = -5600, NX = 280, NZ = Math.round((far - 300) / DZ) + 1, H = [], C = [];
   const at = (x, z) => { const d = f.dir(x, z); t.sample(d, 1, t.near(d, 0), g, 30); return g.water > g.h - .5 ? -1 : g.h; };
   // 输电塔：直线走，每 430 米一座；落在水里或陡坡上的往后挪，跨度最多 1100 米
