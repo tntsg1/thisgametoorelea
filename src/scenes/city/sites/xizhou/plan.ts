@@ -131,7 +131,7 @@ export function zoneAt(x: number, z: number): Z {
 const GROW: [number, number][] = [[T.dawn, 385], [345, 640], [T.rail, 980], [417, 1350], [T.boom, 1700], [540, 2150], [T.big, 3000], [800, 3300], [T.move, 9999]];
 export const dawnR = (ch: number) => { let r = 0; for (const [c, v] of GROW) if (ch >= c) r = v; return r; };
 /** 离市中心多远（越近越早盖）。沿着进出城的大路先长出去，别的方向有快有慢，所以城边参差不齐 */
-export const dawnO = (x: number, z: number, /** 清地时把规划边线往外放这么多，免得树压在边上的房子上 */ slack = 0) => { const d = Math.hypot((x - 330) * 1.1, z - 5150), k = smooth(300, 1100, d), rim = 40 + 620 * Math.max(0, wn(x, z, 620, 133) + .12); return (sdPoly(DAWN2, x, z) > slack - rim ? 3400 : 0) /* 规划边线以内的零星地块留到 913 章以后才盖 */ + d * (1 + k * (.34 * wn(x, z, 900, 131) + .14 * wn(x, z, 330, 132))) - k * 330 * Math.exp(-(((x - 420) / 190) ** 2)) - k * 260 * Math.exp(-(((z - 5650) / 170) ** 2)); };
+export const dawnO = (x: number, z: number, /** 清地时把规划边线往外放这么多，免得树压在边上的房子上 */ slack = 0) => { const d = Math.hypot((x - 330) * 1.1, z - 5150), k = smooth(300, 1100, d), rim = 40 + 620 * Math.max(0, wn(x, z, 620, 133) + .12), e = sdPoly(DAWN2, x, z); if (e > slack - 20 - 420 * Math.max(0, wn(x, z, 430, 134) + .05)) return 1e5; /* 城边一直空着的几块：不然盖满以后从高处看是一条光滑的椭圆 */ return (e > slack - rim ? 3400 : 0) /* 规划边线以内的零星地块留到 913 章以后才盖 */ + d * (1 + k * (.34 * wn(x, z, 900, 131) + .14 * wn(x, z, 330, 132))) - k * 330 * Math.exp(-(((x - 420) / 190) ** 2)) - k * 260 * Math.exp(-(((z - 5650) / 170) ** 2)); };
 /** 河港填出来的平地（推测） */
 export const PORTFILL: P[] = rect(800, -9212, 150, 64);
 /** 边线不规则的一圈，两个半径，用来在林子里清空地 */
