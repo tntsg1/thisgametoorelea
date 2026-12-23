@@ -33,7 +33,7 @@ export class Shadows {
    * 每一级以镜头为中心固定半径，中心对齐到纹素，镜头移动时影子边缘不会爬动。
    */
   update(pos: V3, fwd: V3, agl: number, light: V3, on: boolean, version: number, draw: (cam: THREE.OrthographicCamera, i: number, r: number, center: V3) => void) {
-    this.drawn = 0; const max = Math.min(1.2e6, Math.max(4.5e4, agl * 7)), use = on && this.enabled && agl < 9e5; SU.uShOn.value = use ? 1 : 0; if (!use) { SU.tShadow.value = this.dummy; return; } this.frame++; SU.tShadow.value = this.dummy; // 画阴影图时不能同时读它
+    this.drawn = 0; const max = Math.min(1.2e6, Math.max(4.5e4, agl * 7)), use = on && this.enabled && agl < 9e5; SU.uShOn.value = use ? 1 : 0; if (!use) { SU.tShadow.value = this.dummy; return; } if (this.gone) { this.gone = false; this.bare(this.depth); } this.frame++; SU.tShadow.value = this.dummy; // 画阴影图时不能同时读它
     const r0 = Math.min(max / 8, Math.max(22, agl * .45)), q = Math.pow(max / r0, 1 / (CASC - 1)), r = this.r; let budget = 2;
     for (let i = 0; i < CASC; i++) { const c = this.c[i], want = r0 * q ** i, fit = c.r > 0 && want < c.r * 1.25 && want > c.r * .55 ? c.r : want, moved = len(sub(pos, c.origin)), turn = 1 - dot(light, c.dir);
       c.age++; const stale = !c.ready || fit !== c.r || moved > c.r * .22 || turn > 2e-5 || (c.ver !== version && c.age > 3 + i * 3); if (!(stale || c.age >= c.every) || (budget <= 0 && c.ready && fit === c.r && moved < c.r * .4)) { continue; } if (i > 0) budget--; c.ver = version;
@@ -48,4 +48,7 @@ export class Shadows {
     SU.tShadow.value = this.depth; void fwd;
   }
   invalidate() { for (const c of this.c) c.ready = false; }
+  private gone = false;
+  /** 把阴影贴图还给显卡（2048 级是 126 MB），下次画阴影时再建 */
+  free() { if (this.gone) return; this.gone = true; const { r, rt, depth } = this, gl = r.getContext() as WebGL2RenderingContext, p = r.properties.get(depth) as any, q = r.properties.get(rt) as any; SU.tShadow.value = this.dummy; r.setRenderTarget(null); gl.deleteTexture(p.__webglTexture); gl.deleteFramebuffer(q.__webglFramebuffer); this.invalidate(); }
 }

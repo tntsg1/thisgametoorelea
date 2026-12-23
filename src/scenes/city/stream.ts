@@ -125,7 +125,7 @@ export class CityStream {
     const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0; this.lt.fill(0); if (this.drawn) this.shown = this.drawn; this.gov.step(this.drawn); this.drawn = 0; this.lampMat.uniforms.uPx.value = 1 / k; this.lampMat.uniforms.uOn.value = w.night;
     for (const n of this.all) { if (n.on ? n.f < 1 : n.f > 0) n.f = this.mat.ready || !n.on ? Math.max(0, Math.min(1, n.f + dt / FADE * (n.on ? 1 : -1))) : n.f; if (!n.mount) continue; const vis = n.f > 0 && this.mat.ready; n.mount.visible = vis; if (vis) this.pose(n, k); }
     if (this.frame % 60 === 0) for (const t of this.fields) for (const r of t.roots) this.prune(r);
-    if (this.frame % 20 === 0) { let spare = 0; const idle: Node[] = []; for (const n of this.all) if (n.f <= 0 && !n.on) { spare += n.bytes; if (n.used < this.frame - 30) idle.push(n); } if (spare > SPARE) for (const n of idle.sort((a, b) => a.used - b.used)) { spare -= n.bytes; this.drop(n); if (spare < SPARE * .9) break; } }
+    if (this.frame % 20 === 0) { let spare = 0; const idle: Node[] = []; for (const n of this.all) if (n.f <= 0 && !n.on) { spare += n.bytes; if (n.used < this.frame - 30 && n.lv) idle.push(n); } if (spare > SPARE) for (const n of idle.sort((a, b) => a.used - b.used)) { spare -= n.bytes; this.drop(n); if (spare < SPARE * .9) break; } }
     if (this.want.length) { if (this.flight < FLIGHT) for (const [n, r] of this.want.map(n => [n, this.rank(n)] as const).sort((a, b) => b[1] - a[1])) { if (this.flight >= FLIGHT) break; this.start(n, r); } this.want.length = 0; }
   }
   /** 正在画的一块：换淡入材质，按距离截断，被近楼完全挡住的不画。k 是一米外一米对应的像素数 */
@@ -139,6 +139,16 @@ export class CityStream {
     if (!n.mount!.object.visible) return; for (const m of [n.mesh, n.leaf, n.box]) if (m?.visible) { const t = m === n.box ? n.box!.count * 10 : Math.min(m.geometry.drawRange.count, m.geometry.index!.count) / 3; this.calls++; this.tris += t; this.lt[n.lv] += t; }
   }
   private prune(n: Node) { if (!n.kids) return; for (const k of n.kids) { this.prune(k); if (k.ac && this.frame - k.seen > 20) { k.ac.abort(); k.ac = undefined; } } if (n.kids.every(k => !k.kids && !k.ac && !k.res && k.f <= 0 && this.frame - k.seen > 60)) n.kids = undefined; }
+  /** 见 WorldModule.trim。把细的子块收掉，换回盖着同一片地的粗块，所以回来时不会有空白；1 缩到 SPARE 以内，2 再缩到它的三分之一 */
+  trim(level: 0 | 1 | 2) {
+    if (!level) return; const stop = (n: Node) => { n.ac?.abort(); n.ac = undefined; n.kids?.forEach(stop); }; this.want.length = 0; const backs: Node[] = [], cap = level > 1 ? SPARE / 3 : SPARE;
+    const under = (n: Node): boolean => n.kids?.some(k => k.on || under(k)) ?? false, find = (n: Node) => { if (n.res && under(n)) backs.push(n); n.kids?.forEach(find); }; for (const t of this.fields) for (const r of t.roots) { stop(r); find(r); }
+    // 能顶替的粗块先记着，其余没在画的先丢
+    const hold = new Set(backs); for (const n of [...this.all]) if (!n.on && n.lv && !hold.has(n)) this.drop(n);
+    const fold = (n: Node) => { for (const k of n.kids ?? []) { if (k.res) this.drop(k); k.f = 0; k.on = false; fold(k); } }; // 从细到粗、从远到近
+    for (const n of backs.sort((a, b) => b.lv - a.lv || b.d - a.d)) { if (this.bytes <= cap) break; if (!under(n)) continue; fold(n); n.on = true; n.out = false; n.f = 1; }
+    for (const n of hold) if (!n.on && n.lv && level > 1) this.drop(n);
+  }
   setChapter(ch: number) { for (const n of this.all) if (n.res && n.res.at.some(c => (n.ch < c) !== (ch < c))) { n.stale = true; n.ac?.abort(); n.ac = undefined; } else if (n.res) n.ch = ch; }
   /** 几何占用（MB）：mb 总量，vram 已在显卡里，script 还在脚本里等上传，spare 没在画的；blocks、shown、trisByLevel 按级列出 */
   stats() {

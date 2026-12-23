@@ -77,6 +77,8 @@ export class Post {
   use(l: number) { l = Math.min(l, this.ready - 1); if (l === this.level) return; this.level = l; this.bindSet(); }
   private bindSet() { const { width: w, height: h } = this.rt; this.u.tC.value = this.rt.texture; this.u.tD.value = this.rt.depthTexture; this.u.uRes.value.set(w, h); this.u.uOut.value.set(this.w, this.hh); EU.uVp.value.set(1 / w, 1 / h); }
   cut() { this.reset = 2; }
+  /** 把画面缓存还给显卡；尺寸还记着，下次画到时 Three.js 会照原样重建 */
+  free() { for (const { rt, ao } of this.sets) for (const t of [rt, ...ao]) t.dispose(); for (const t of [...this.h, ...this.bl, ...this.up]) t.dispose(); this.prev.ok = false; this.reset = 2; }
   /** 画场景之前：给投影矩阵加亚像素抖动，并算好取上一帧遮蔽用的矩阵 */
   begin(cam: THREE.PerspectiveCamera, pos: V3) {
     this.n++; EU.uFrame.value = this.n % 1024; const N = Math.max(8, Math.round(8 / (this.scale * LEVELS[this.level]) ** 2)), i = this.n % N + 1, { width: W, height: H } = this.rt; this.jitter.set(halton(i, 2) - .5, halton(i, 3) - .5); cam.projectionMatrix.elements[8] = -2 * this.jitter.x / W; cam.projectionMatrix.elements[9] = -2 * this.jitter.y / H;
