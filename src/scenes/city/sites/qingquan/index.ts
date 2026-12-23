@@ -1,6 +1,7 @@
 // 清泉市。规划在 ../../plan.ts，地形在 ../../terrain.ts，手工场地在 ../../places.ts（以后搬进本目录）。
 import { clamp, noise2, smooth } from '../../../../shared/noise.ts';
 import { heightAt, hiveAt } from './height.ts';
+import { garageHole } from '../../home/cut_g.ts';
 import { places } from '../../places.ts';
 import { CENTER, LINES, RAIL, REGION, REGION_BOUNDS, SITE, beltAt, dense, farmed, placeAt, wildness, zoneAt } from '../../plan.ts';
 import type { P } from '../../poly.ts';
@@ -25,6 +26,6 @@ const site: Site = {
   // 没人管的街，标线只剩断续的残痕。曙光城的路是新修的，或损毁写 0，不受影响
   marks: (x, z) => clamp(.34 + .24 * noise2(x / 640, z / 640, 93)),
   farm: (x, z, ch) => z < -1500 && x < 0 && ch < 200 ? 'none' : farmed(x, z) ? 'crop' : 'idle',
-  places, place: placeAt, under: crater, water, over(g, v) { basin(g, v); carpet(g, v); },
+  places, place: placeAt, pits: [garageHole()], under: crater, water, over(g, v) { basin(g, v); carpet(g, v); },
 };
 export const qingquan: SiteDef = { id: 'qingquan', siteKey: SITE, bounds: REGION_BOUNDS, top: 1700, changesAt: [...new Set([200, 213, 242, 286, 415, 640, 660, ...places.flatMap(p => p.changesAt)])].sort((a, b) => a - b), patches: extra, open: () => site };

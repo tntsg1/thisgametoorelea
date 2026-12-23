@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FILES, LAYERS, SRC } from '../../src/vaults/layers.ts';
-import { BED, rockFloor, rockWall } from '../../src/vaults/rock.ts';
+import { BED, rockFloor, rockWall, tile } from '../../src/vaults/rock.ts';
 import { anchorAt } from '../../src/shared/geo.ts';
-import { MISSING, SMALL } from '../../src/vaults/kit.ts';
+import { Kit, MISSING, SMALL } from '../../src/vaults/kit.ts';
 import { build, plan } from '../../src/vaults/v404.ts';
 import { LEVELS, S404 } from '../../src/vaults/s404.ts';
 import * as V101 from '../../src/vaults/v101.ts';
@@ -88,7 +88,19 @@ test('每层都有说明和房间标注，标注落在楼层范围内', () => { 
 test('101 每层都有说明和房间标注', () => { for (const l of S101.levels) { assert.ok(S101.about[l.k]); assert.ok(S101.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S101.hole(l.k); for (const [n, x, z] of S101.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 - 12 && z < z1, n); } });
 test('117 每层都有说明和房间标注', () => { for (const l of S117.levels) { assert.ok(S117.about[l.k]); assert.ok(S117.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S117.hole(l.k); for (const [n, x, z] of S117.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); } });
 test('材质引用的贴图都在素材目录里', () => { assert.equal(SRC.length, LAYERS); for (const f of FILES) assert.ok(existsSync(`assets/tex/${f}.webp`), f); });
+test('岩壁分块：一个三角形不多不少，每块的球和范围包住自己的顶点', () => {
+  const key = (p: { pos: Float32Array }, a: ArrayLike<number>) => { const k: string[] = []; for (let i = 0; i < a.length; i += 3) k.push([a[i], a[i + 1], a[i + 2]].join()); return k.sort().join(' '); };
+  const n = 40, pos = new Float32Array(n * n * 3), idx: number[] = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { pos.set([i * 9, Math.sin(i + j) * 3, j * 9], (j * n + i) * 3); if (i < n - 1 && j < n - 1) { const q = j * n + i; idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); } } const was = key({ pos }, idx), I = new Uint32Array(idx); tile(pos, I); assert.equal(key({ pos }, I), was);
+  for (const p of [...rockWall(1), ...rockFloor(true, S404.bench, S404.clear)]) { const t = p.tiles; let at = 0; for (let i = 0; i < t.length; i += 10) { assert.equal(t[i], at); at += t[i + 1]; for (let k = t[i]; k < at; k++) { const v = p.idx[k] * 3, x = p.pos[v], y = p.pos[v + 1], z = p.pos[v + 2]; if (Math.hypot(x - t[i + 2], y - t[i + 3], z - t[i + 4]) > t[i + 5] + .01 || x < t[i + 6] - .01 || x > t[i + 7] + .01 || z < t[i + 8] - .01 || z > t[i + 9] + .01) assert.fail(`${p.tex} 第 ${i / 10} 块`); } } assert.equal(at, p.idx.length); assert.ok(t.length / 10 < 420, `${p.tex} ${t.length / 10}`); }
+});
 test('开挖面：岩壁只朝坑内突出，坑底不高过楼板，索引有效', () => {
   for (let i = 0; i < 4; i++) { const sgn = i < 2 ? 1 : -1, ax = i % 2 ? 2 : 0; for (const p of rockWall(i)) { let min = 9, max = -9; for (let k = ax; k < p.pos.length; k += 3) { const v = p.pos[k] * sgn; min = Math.min(min, v); max = Math.max(max, v); } assert.ok(min > -1.2 && max < 11.5, `${i} ${p.tex} ${min} ${max}`); let top = 0; for (const v of p.idx) top = Math.max(top, v); assert.ok(top < p.pos.length / 3); } }
   const [f] = rockFloor(true, S404.bench, S404.clear), [g] = rockFloor(false); let a = -1e9, b = -1e9; for (let k = 0; k < f.pos.length; k += 3) if (Math.hypot(f.pos[k], f.pos[k + 2]) < 80) { a = Math.max(a, f.pos[k + 1]); b = Math.max(b, g.pos[k + 1]); } assert.ok(a < BED + 2.2, '全貌坑底高过筏基'); assert.ok(b < 1.55, '单层坑底高过楼板');
+});
+
+test('远处的简形：并掉一格以内的顶点，箱子的棱不裂开，朝向不翻，不加新顶点', () => {
+  const k = new Kit('t', 1); k.at('z', 1); k.inst('one', 0, 0, 0, 0, () => { k.lod(1); k.box(0, 0, 0, 2, 1, 1, { b: 0, bottom: true }); for (let i = 0; i < 40; i++) k.box(-.9 + i * .045, 2, 0, .02, .02, .02, { b: 0 }); }); for (let i = 0; i < 400; i++) k.inst('one', i * 3, 0, 0, 0, () => {});
+  const c = k.finish([{ level: 1, x0: -5, z0: -5, w: 1300, d: 10, h: 4, amb: [0, 0, 0] }]).find(q => q.inst && q.base)!; assert.ok(c.far.length > 0); const n = c.idx.length - c.far.reduce((s, e) => s + e[0], 0), [count, px] = c.far[0]; assert.ok(px < 10 && count < c.base * .2, `${count} / ${c.base}`);
+  // 大箱子六个面都还在，封闭：每条棱被两个三角形用到
+  const edge = new Map<string, number>(), at = (v: number) => [0, 1, 2].map(a => c.pos[v * 3 + a].toFixed(3)).join(); let big = 0; for (let i = n; i < n + count; i += 3) { const v = [0, 1, 2].map(j => at(c.idx[i + j])); if (Math.max(...[0, 1, 2].map(j => c.pos[c.idx[i + j] * 3 + 1])) > 1.5) continue; big++; for (let j = 0; j < 3; j++) { const e = [v[j], v[(j + 1) % 3]].sort().join('|'); edge.set(e, (edge.get(e) ?? 0) + 1); } } assert.ok(big >= 12); for (const [e, q] of edge) assert.equal(q, 2, e);
 });

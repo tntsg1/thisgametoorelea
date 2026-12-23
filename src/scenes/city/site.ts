@@ -32,6 +32,8 @@ export interface Site {
   ground(x: number, z: number, g: Ground): void;
   /** 不含河湖坑洼的地面海拔。桥面和高架按它走 */
   plain(x: number, z: number): number;
+  /** 高架只架在这里等于 1 的地方，默认同 weight。路廊伸到城外时用它把高架留在城里 */ core?(x: number, z: number): number;
+  /** 城外的桥：干道在这里不跟着地面走，返回桥面和桥下地面的海拔；没有桥返回 undefined */ deck?(x: number, z: number): { y: number; g: number } | undefined;
   /** 离岸多少米，水里是负数，不写就是没有。湖：路和楼都绕开；河：干道架桥过去，楼绕开；溪：小路让开，桥贴着地面 */
   lake?(x: number, z: number): number; river?(x: number, z: number): number; creek?(x: number, z: number): number;
 
@@ -63,6 +65,7 @@ export interface Site {
   // ── 手工场地 ──
   places: Place[];
   /** 落在哪个手工场地里（m 为外扩米数）。通用生成器全部让开 */ place?(x: number, z: number, m: number): string | undefined;
+  /** 街坊台地上要留的洞，例如下地库的坡道口：台地是平的，不留洞会把挖下去的地形盖住 */ pits?: P[][];
 
   /** 清泉市以外的场地：这个手工场地在这一章夜里有没有灯。不写就看楼房和道路自己有没有亮灯 */ lit?(id: string, ch: number): boolean;
 
