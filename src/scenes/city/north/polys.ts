@@ -70,7 +70,17 @@ const niuma = site('niuma', [[-166, -74], [-120, -86], [78, -84], [152, -70], [1
 /** 曙光城南的隧道坡道：工地和铁路两边不长树，外圈还是林子 */
 const podao = site('podao', rect(PODAO, PA, -150, 270, -34, 46), (x, z) => { const s = PODAO[1] - z, t = x - PODAO[0]; return .8 * smooth(0, 12, Math.max(-128 - s, t - 34 - 5 * noise2(z / 23, 3, 90), Math.min(s - 120, Math.abs(t + 8) - 13), -t - 27)); });
 
-export const NORTH: NorthSite[] = [niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao];
+/** 65 号街钟楼：长菱高架和 65 号街路口的东北角，正门朝南对着街 */
+export const BELL_O: P = [1674, 5888];
+const bell = site('zhonglou', rect(BELL_O, 0, -58, 58, -46, 44), () => .04);
+/** 新联合加油站：旧县道北侧 */
+export const GAS_O: P = [4880, -16100], GAS_A = -.32;
+const gas = site('jiayouzhan', rect(GAS_O, GAS_A, -52, 52, -36, 50), (x, z) => { const s = Math.cos(GAS_A) * (x - GAS_O[0]) + Math.sin(GAS_A) * (z - GAS_O[1]), t = -Math.sin(GAS_A) * (x - GAS_O[0]) + Math.cos(GAS_A) * (z - GAS_O[1]); return .6 * smooth(-4, 10, Math.max(Math.abs(s) - 40, -26 - t, t - 24)); });
+/** 新屋社区大学：长久农庄正北约两公里半的旧城区 */
+export const XINWU_O: P = [0, -12700];
+const college = site('xinwu', rect(XINWU_O, .06, -126, 126, -78, 132), (x, z) => .2 + .5 * smooth(70, 120, Math.max(Math.abs(x - XINWU_O[0]), Math.abs(z - XINWU_O[1]))));
+
+export const NORTH: NorthSite[] = [niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);

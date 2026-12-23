@@ -120,7 +120,7 @@ function ground(M: Maker) {
 }
 const segAt = (l: Link, s: number) => { let a = 0, b = l.n - 2; while (a < b) { const m = a + b + 1 >> 1; if (l.s[m] <= s) a = m; else b = m - 1; } return a; };
 /** 把 a–b 里满足 ok 的里程连成一段段。边界精确到线路上的点 */
-function runs(a: number, b: number, _st: number, ok: (s: number) => boolean, f: (s0: number, s1: number) => void) { let s0 = -1; const st = 3; for (let s = a; ; s += st) { const e = Math.min(s, b), y = e < b ? ok(e + .01) : false; if (y && s0 < 0) s0 = e; if (!y && s0 >= 0) { if (e - s0 > .5) f(s0, e); s0 = -1; } if (s >= b) break; } }
+function runs(a: number, b: number, _st: number, ok: (s: number) => boolean, f: (s0: number, s1: number) => void) { let s0 = -1; const st = 3, /* 每三米探一次，起止点再折半找准，不然桥头、洞口会空出一条缝 */ edge = (p: number, q: number, v: boolean) => { for (let k = 0; k < 9; k++) { const m = (p + q) / 2; if (ok(m + .01) === v) p = m; else q = m; } return q; }; for (let s = a; ; s += st) { const e = Math.min(s, b), y = e < b ? ok(e + .01) : false; if (y && s0 < 0) s0 = e > a ? edge(Math.max(a, e - st), e, false) : e; if (!y && s0 >= 0) { const t = e < b || !ok(e - .01) ? edge(Math.max(s0, e - st), e, true) : e; if (t - s0 > .5) f(s0, t); s0 = -1; } if (s >= b) break; } }
 
 // ───────── 电线杆、里程碑、标志牌 ─────────
 function pole(M: Maker, h: Spot, nx?: Spot) {
