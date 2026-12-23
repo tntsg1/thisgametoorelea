@@ -70,7 +70,7 @@ export interface Cut {
 export interface Settings {
   /** 清泉市地方时 0–24；undefined 表示跟随电脑时间 */ hour?: number;
   /** 不是 auto 就锁定这种天气 */ weather: 'auto' | 'clear' | 'cloudy' | 'overcast' | 'rain' | 'storm' | 'fog' | 'snow' | 'dust';
-  /** 自然航拍 / 灰黄电影色调 */ look: 'natural' | 'film';
+  /** 自然档 / 统一电影调色（默认，见 docs/style.md） */ look: 'natural' | 'cinematic';
   /** 照片档：画质全开，适合停下来看 */ photo: boolean; quality: Quality;
 }
 

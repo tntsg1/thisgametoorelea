@@ -1,4 +1,5 @@
 // 成像：时间抗锯齿（可从较低分辨率放大）、屏幕空间遮蔽、泛光、自动曝光、色调映射、锐化。
+import { GRADE_GLSL } from '../shared/style.ts';
 import * as THREE from 'three';
 import type { V3 } from '../shared/geo.ts';
 import { sub } from '../shared/vec.ts';
@@ -31,29 +32,29 @@ void main(){uExp=max(1e-4,texelFetch(tX,ivec2(0),0).r);vec4 a=S(-1.,-1.),b=S(1.,
 const UP_FS = /* glsl */`uniform sampler2D t,u;uniform vec2 uPx;uniform float uK;out vec4 o;void main(){vec3 s=vec3(0);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)s+=textureLod(t,v+vec2(x,y)*uPx,0.).rgb*float((2-abs(x))*(2-abs(y)));o=vec4(mix(textureLod(u,v,0.).rgb,s/16.,uK),1.);}`;
 /** 测光：取画面亮度的幂平均，偏向亮部，太空的黑底不计入；夜里目标亮度更低，看起来仍是夜晚 */
 const EXP_FS = /* glsl */`uniform sampler2D t,p;uniform float uDt,uReset,uBias;uniform vec2 uRef;out vec4 o;void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<16;x++){vec2 u=(vec2(x,y)+.5)/vec2(16.,9.);vec4 c=textureLod(t,u,0.);vec2 q=u-.5;float k=clamp(c.a,0.,1.)*exp(-dot(q,q)*2.2),l=max(1e-7,dot(c.rgb,vec3(.2126,.7152,.0722)));s+=k*pow(l,.4);w+=k;}float old=texelFetch(p,ivec2(0),0).r,L=w>1.?pow(s/w,2.5):.18;L=exp2(mix(log2(L),log2(max(uRef.x,1e-7)),uRef.y));float ev=clamp((log2(L)+11.)/9.,0.,1.),key=mix(.030,.235,smoothstep(0.,1.,ev)),e=clamp(key/L*uBias,.12,110.);if(!(old>0.)||uReset>.5)o=vec4(e,L,0.,1.);else{float r=e<old?3.2:1.6;o=vec4(exp2(mix(log2(old),log2(e),1.-exp(-uDt*r))),L,0.,1.);}}`;
-const OUT_FS = /* glsl */`uniform sampler2D t,b,x;uniform vec2 uPx;uniform float uBloom,uSharp,uFilm,uFrame;out vec4 o;
+const OUT_FS = /* glsl */`uniform sampler2D t,b,x;uniform vec2 uPx;uniform float uBloom,uSharp,uLook,uFrame;out vec4 o;
 vec3 agx(vec3 c){const mat3 I=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859),O=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
  const mat3 A=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956),Z=mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187);c=I*(A*c);c=clamp((log2(max(c,1e-10))+12.47393)/16.5,0.,1.);vec3 q=c*c,r=q*q;c=15.5*r*q-40.14*r*c+31.96*r-6.868*q*c+.4298*q+.1191*c-.00232;
- // 观感：自然档略加反差和饱和度；电影档压饱和、偏灰黄
- vec3 p=max(c,0.);p=min(p,1.);p=mix(p,p*p*(3.-2.*p),mix(.46,.62,uFilm));float l=dot(p,vec3(.2126,.7152,.0722));p=l+(p-l)*mix(1.30,.60,uFilm);p*=mix(vec3(1),mix(vec3(.94,.97,.90),vec3(1.05,1.,.86),smoothstep(0.,.8,l)),uFilm);
+ // 略加反差和饱和度
+ vec3 p=clamp(c,0.,1.);p=mix(p,p*p*(3.-2.*p),.46);float l=dot(p,vec3(.2126,.7152,.0722));p=l+(p-l)*1.30;
  c=O*p;c=pow(max(c,0.),vec3(2.2));return clamp(Z*c,0.,1.);}
 vec3 col(vec2 u,float e){return textureLod(t,u,0.).rgb*e;}
 void main(){float e=texelFetch(x,ivec2(0),0).r;vec3 c=col(v,e);if(uSharp>0.){vec3 a=col(v+vec2(uPx.x,0.),e),q=col(v-vec2(uPx.x,0.),e),r=col(v+vec2(0.,uPx.y),e),d=col(v-vec2(0.,uPx.y),e),mn=min(c,min(min(a,q),min(r,d))),mx=max(c,max(max(a,q),max(r,d)));vec3 k=(a+q+r+d)*.25;c=clamp(c+(c-k)*uSharp,mn*.8,mx*1.15);}
  vec3 gl=textureLod(b,v,0.).rgb*e;
  // 局部曝光：按周围平均亮度轻微提暗部、压亮部；夜里去饱和并偏冷
- float la=clamp(lum(gl)/.17,.06,12.),gn=pow(la,-.24);c=mix(c,gl,uBloom)*gn;{float q0=lum(c);c=mix(mix(vec3(q0),c,.62),c,smoothstep(0.,.10,q0));}float nt=smoothstep(12.,90.,e)*(1.-uFilm*.4),cl=lum(c);c=mix(c,mix(vec3(cl),c,.45)*vec3(.80,.93,1.22),nt*(1.-smoothstep(.15,.9,cl)));vec2 q=v-.5;c*=1.-dot(q,q)*mix(.12,.5,uFilm);vec3 s=agx(c);s=mix(s*12.92,1.055*pow(max(s,1e-6),vec3(1./2.4))-.055,step(.0031308,s));
- float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+uFrame*5.588238,vec2(.06711056,.00583715)))),n2=fract(52.9829189*fract(dot(gl_FragCoord.yx+uFrame*3.137,vec2(.06711056,.00583715))));s+=(n+n2-1.)*(1./255.+uFilm*.018*(1.-lum(s)));o=vec4(s,1.);}
-`.replace('vec3 agx(', 'float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nvec3 agx(');
+ float la=clamp(lum(gl)/.17,.06,12.),gn=pow(la,-.24);c=mix(c,gl,uBloom)*gn;{float q0=lum(c);c=mix(mix(vec3(q0),c,.62),c,smoothstep(0.,.10,q0));}float nt=smoothstep(12.,90.,e),cl=lum(c);c=mix(c,mix(vec3(cl),c,.45)*vec3(.80,.93,1.22),nt*(1.-smoothstep(.15,.9,cl)));vec2 q=v-.5;c*=1.-dot(q,q)*.12;vec3 s=agx(c);s=mix(s*12.92,1.055*pow(max(s,1e-6),vec3(1./2.4))-.055,step(.0031308,s));s=grade(clamp(s,0.,1.),uLook);
+ float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+uFrame*5.588238,vec2(.06711056,.00583715)))),n2=fract(52.9829189*fract(dot(gl_FragCoord.yx+uFrame*3.137,vec2(.06711056,.00583715))));s+=(n+n2-1.)*(1./255.);o=vec4(s,1.);}
+`.replace('vec3 agx(', 'float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\n' + GRADE_GLSL + '\nvec3 agx(');
 const PICK_FS = 'uniform highp sampler2D tD;uniform vec2 uP;out vec4 o;void main(){o=vec4(textureLod(tD,uP,0.).r);}';
 const LV = 6;
 export class Post {
   readonly rt: THREE.WebGLRenderTarget; private ao = [0, 1].map(() => target(4, 4, { format: THREE.RGFormat })); private h = [0, 1].map(() => target(4, 4)); private bl = Array.from({ length: LV }, () => target(4, 4)); private up = Array.from({ length: LV - 1 }, () => target(4, 4)); private ex = [0, 1].map(() => target(1, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); private pk = target(1, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   private u: Record<string, THREE.IUniform>; private p: Record<string, Pass>; private n = 0; private reset = 3; private prev = { pos: [0, 0, 0] as V3, pv: new THREE.Matrix4(), ok: false }; private still = 0; private tmp = new THREE.Matrix4();
-  readonly jitter = new THREE.Vector2(); /** x：按太阳高度估出的中等地面亮度；y：测光时它占的比重，让雪地保持白、森林保持暗 */ readonly ref = new THREE.Vector2(.1, 0); scale = .8; film = 0; filmT = 0; aoOn = true; exposure = 1; w = 0; hh = 0; bias = 1;
+  readonly jitter = new THREE.Vector2(); /** x：按太阳高度估出的中等地面亮度；y：测光时它占的比重，让雪地保持白、森林保持暗 */ readonly ref = new THREE.Vector2(.1, 0); scale = .8; look = 1; lookT = 1; aoOn = true; exposure = 1; w = 0; hh = 0; bias = 1;
   constructor(private r: THREE.WebGLRenderer) {
     const d = new THREE.DepthTexture(4, 4, THREE.FloatType); this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const u = this.u = { tD: { value: d }, tC: { value: this.rt.texture }, tH: { value: null }, uRes: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() }, uJit: { value: this.jitter }, uTan: { value: new THREE.Vector2() }, uPrev: { value: new THREE.Matrix4() }, uCamM: { value: new THREE.Matrix4() }, uReset: { value: 1 }, tX: { value: null }, uStill: { value: 0 }, uFrame: EU.uFrame }, f = (v: unknown) => ({ value: v }), t = () => f(null) as THREE.IUniform, V = () => f(new THREE.Vector2());
-    this.p = { ao: new Pass(AO_FS, u), aob: new Pass(AOB_FS, { t: t(), uPx: V() }), taa: new Pass(TAA_FS, u), down: new Pass(DOWN_FS, { t: t(), uPx: V(), uFirst: f(0), tX: u.tX }), up: new Pass(UP_FS, { t: t(), u: t(), uPx: V(), uK: f(.6) }), exp: new Pass(EXP_FS, { t: t(), p: t(), uDt: f(.016), uReset: f(1), uBias: f(1), uRef: { value: this.ref } }), out: new Pass(OUT_FS, { t: t(), b: t(), x: t(), uPx: V(), uBloom: f(.05), uSharp: f(.35), uFilm: f(0), uFrame: EU.uFrame }), pick: new Pass(PICK_FS, { tD: u.tD, uP: V() }) };
+    this.p = { ao: new Pass(AO_FS, u), aob: new Pass(AOB_FS, { t: t(), uPx: V() }), taa: new Pass(TAA_FS, u), down: new Pass(DOWN_FS, { t: t(), uPx: V(), uFirst: f(0), tX: u.tX }), up: new Pass(UP_FS, { t: t(), u: t(), uPx: V(), uK: f(.6) }), exp: new Pass(EXP_FS, { t: t(), p: t(), uDt: f(.016), uReset: f(1), uBias: f(1), uRef: { value: this.ref } }), out: new Pass(OUT_FS, { t: t(), b: t(), x: t(), uPx: V(), uBloom: f(.05), uSharp: f(.35), uLook: f(0), uFrame: EU.uFrame }), pick: new Pass(PICK_FS, { tD: u.tD, uP: V() }) };
   }
   /** 输出分辨率（像素）。渲染分辨率 = 输出 × scale */
   size(w: number, h: number) {
@@ -74,7 +75,7 @@ export class Post {
     u.tH.value = this.h[1 - i].texture; u.tX.value = this.ex[1 - i].texture; p.taa.run(r, H); let src = H; const D = p.down.u; this.bl.forEach((b, k) => { D.t.value = src.texture; D.uPx.value.set(1 / src.width, 1 / src.height); D.uFirst.value = k ? 0 : 1; p.down.run(r, b); src = b; });
     const E = p.exp.u; E.t.value = this.bl[4].texture; E.p.value = this.ex[1 - i].texture; E.uDt.value = dt; E.uReset.value = this.reset > 0 ? 1 : 0; E.uBias.value = this.bias; p.exp.run(r, X);
     let s = this.bl[LV - 1].texture; for (let k = LV - 2; k >= 0; k--) { const a = p.up.u; a.t.value = s; a.u.value = this.bl[k].texture; const b = this.bl[k + 1]; a.uPx.value.set(1 / b.width, 1 / b.height); p.up.run(r, this.up[k]); s = this.up[k].texture; }
-    this.film += Math.sign(this.filmT - this.film) * Math.min(Math.abs(this.filmT - this.film), dt * 2); const o = p.out.u; o.t.value = H.texture; o.b.value = s; o.x.value = X.texture; o.uPx.value.set(1 / this.w, 1 / this.hh); o.uFilm.value = this.film; p.out.run(r, canvas);
+    this.look += Math.sign(this.lookT - this.look) * Math.min(Math.abs(this.lookT - this.look), dt * 2); const o = p.out.u; o.t.value = H.texture; o.b.value = s; o.x.value = X.texture; o.uPx.value.set(1 / this.w, 1 / this.hh); o.uLook.value = this.look; p.out.run(r, canvas);
     if (this.reset > 0) this.reset--; this.prev.pos = [...pos]; this.prev.pv.copy(pv); this.prev.ok = true;
   }
   /** 读回当前曝光，只供调试 */

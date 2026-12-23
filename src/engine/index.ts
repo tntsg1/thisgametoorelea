@@ -36,7 +36,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   await ground.load(assets);
 
   let chapter = 700, time = 0, frame = 0, hour = 12, night = 0;
-  const settings: Settings = { weather: 'auto', look: 'natural', photo: false, quality: 'high' };
+  const settings: Settings = { weather: 'auto', look: 'cinematic', photo: false, quality: 'high' };
   const listeners = new Map<string, Set<(v: any) => void>>();
   const emit = (k: string, v: unknown) => listeners.get(k)?.forEach(f => { try { f(v); } catch (e) { console.error(e); } });
 
@@ -86,7 +86,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     on(k, fn) { let s = listeners.get(k); if (!s) listeners.set(k, s = new Set()); s.add(fn as any); return () => s!.delete(fn as any); }, emit: emit as any,
   };
 
-  const applySettings = () => { const q = settings.quality, P = settings.photo; post.scale = P ? 1 : { low: .6, medium: .7, high: .8, ultra: 1 }[q]; ground.K = P ? 2.6 : { low: 1.6, medium: 1.9, high: 2.1, ultra: 2.4 }[q]; shadows.enabled = q !== 'low' || P; post.aoOn = q !== 'low' || P; post.filmT = settings.look === 'film' ? 1 : 0; }; applySettings();
+  const applySettings = () => { const q = settings.quality, P = settings.photo; post.scale = P ? 1 : { low: .6, medium: .7, high: .8, ultra: 1 }[q]; ground.K = P ? 2.6 : { low: 1.6, medium: 1.9, high: 2.1, ultra: 2.4 }[q]; shadows.enabled = q !== 'low' || P; post.aoOn = q !== 'low' || P; post.lookT = settings.look === 'cinematic' ? 1 : 0; }; applySettings();
   const resize = () => { const w = canvas.clientWidth || innerWidth || 1280, h = canvas.clientHeight || innerHeight || 720, d = Math.min(1.5, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d); if (camera.viewW !== w || camera.viewH !== h || post.w !== W) { camera.viewW = w; camera.viewH = h; renderer.setPixelRatio(d); renderer.setSize(w, h, false); rig.w = w; rig.h = h; cam.aspect = w / h; } post.size(W, H); };
   const pv = new THREE.Matrix4(), ipv = new THREE.Matrix4(); let last = performance.now(), cpu = 0; const times: number[] = [];
   /** 太阳、月亮、主光和夜晚程度 */
