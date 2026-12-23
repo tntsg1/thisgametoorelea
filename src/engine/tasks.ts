@@ -12,7 +12,7 @@ let terrain: Terrain | undefined, rivers: Rivers | undefined;
 export interface Crops { lo?: HeightGrid; hi?: HeightGrid; pv?: HeightGrid; tp?: HeightGrid }
 const T = (q: Crops) => { if (!terrain) { terrain = new Terrain(undefined, undefined, patches); terrain.rivers = rivers; } terrain.lo = q.lo; terrain.hi = q.hi; terrain.pv = q.pv; terrain.tp = q.tp; return terrain; };
 export interface TileReq extends Crops { face: number; level: number; x: number; y: number; chapter: number }
-export interface TileRes { /** 地块中心（世界坐标） */ center: V3; /** 相对中心的位置 xyz + 海拔 */ pos: Float32Array; /** 半浮点：法线 u/v 分量、沟脊、水深（负为高出水面） */ a: Uint16Array; /** 材质号、材质权重、植被、湿润程度 */ b: Uint8Array; minH: number; maxH: number; /** 最高水面海拔，没有水时为 -1e9 */ maxW: number; water: boolean; /** 预乘透明度的道路贴图及其缩小级 */ ov?: Uint8Array[] }
+export interface TileRes { /** 地块中心（世界坐标） */ center: V3; /** 相对中心的位置 xyz + 海拔 */ pos: Float32Array; /** 半浮点：法线 u/v 分量、沟脊、水深（负为高出水面） */ a: Uint16Array; /** 材质号、材质权重、植被、湿润程度 */ b: Uint8Array; minH: number; maxH: number; /** 最高水面海拔，没有水时为 -1e9 */ maxW: number; water: boolean; /** 粗网格的最大偏差（米） */ err: number; /** 预乘透明度的道路贴图及其缩小级 */ ov?: Uint8Array[] }
 export interface GridReq extends Crops { key: string; x0: number; z0: number; dx: number; dz: number; nx: number; nz: number; chapter: number; detail: number }
 
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
@@ -78,7 +78,9 @@ export const tasks: Tasks = {
     // 法线存成相对当地竖直方向的 u/v 分量；基底由着色器按同一公式还原，父子两级在同一点用同一基底
     const F = AX[q.face]; for (let k = 0; k < N * N; k++) { const X = P[k * 3], Y = P[k * 3 + 1], Z = P[k * 3 + 2], dt = F[0] * X + F[1] * Y + F[2] * Z; let tx = F[0] - X * dt, ty = F[1] - Y * dt, tz = F[2] - Z * dt; const l = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz); tx *= l; ty *= l; tz *= l; const bx = Y * tz - Z * ty, by = Z * tx - X * tz, bz = X * ty - Y * tx; a[k * 4] = half(NX[k] * tx + NY[k] * ty + NZ[k] * tz); a[k * 4 + 1] = half(NX[k] * bx + NY[k] * by + NZ[k] * bz); a[k * 4 + 3] = half(SK[k] >= 1 ? SD[k] : (WAT[k] > -1e8 ? WAT[k] - H[k] : -50) * (1 - SK[k]) + SD[k] * SK[k]); }
     const M = MESH + 1, pos = new Float32Array(M * M * 4); for (let j = 0, k = 0; j < M; j++) for (let i = 0; i < M; i++, k += 4) { const e = (j * 2 + 1) * N + i * 2 + 1, r = R + H[e]; pos[k] = P[e * 3] * r - center[0]; pos[k + 1] = P[e * 3 + 1] * r - center[1]; pos[k + 2] = P[e * 3 + 2] * r - center[2]; pos[k + 3] = H[e]; }
-    const ov = drawOverlay(q, u0, v0, size), res: TileRes = { center, pos, a, b, minH, maxH, maxW, water, ov }; return [res, [pos.buffer, a.buffer, b.buffer, ...(ov ?? []).map(x => x.buffer as ArrayBuffer)]];
+    // 网格隔一个点取一次时，最多偏离多少米（含地球曲率）。偏得少的地块画粗网格
+    let err = 0; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = i & 1, y = j & 1; if (!x && !y) continue; const k = (j * M + i) * 4, d = (x ? -4 : 0) + (y ? M * 4 : 0), e = Math.hypot((pos[k + d] + pos[k - d]) / 2 - pos[k], (pos[k + d + 1] + pos[k - d + 1]) / 2 - pos[k + 1], (pos[k + d + 2] + pos[k - d + 2]) / 2 - pos[k + 2]); if (e > err) err = e; }
+    const ov = drawOverlay(q, u0, v0, size), res: TileRes = { center, pos, a, b, minH, maxH, maxW, water, err, ov }; return [res, [pos.buffer, a.buffer, b.buffer, ...(ov ?? []).map(x => x.buffer as ArrayBuffer)]];
   },
   /** 一片局部网格的地面高度，场景在 Worker 之外也能批量取 */
   'earth:grid'(q: GridReq) { const t = T(q), f = site(q.key), d: V3 = [0, 0, 0], g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, out = new Float32Array(q.nx * q.nz), sel = t.near(f.dir(q.x0 + q.dx * q.nx / 2, q.z0 + q.dz * q.nz / 2), Math.hypot(q.dx * q.nx, q.dz * q.nz) / 2 / R + 1e-7);

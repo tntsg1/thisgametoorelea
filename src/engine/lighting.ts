@@ -24,6 +24,7 @@ bool cutAway(vec3 rel){if(uCutOn<.5)return false;vec3 q=abs((uCutM*vec4(rel,1.))
 const BODY = ATM + SHADOW_GLSL + CUT_GLSL + /* glsl */`
 uniform vec2 uVp;uniform float uFrame,uKeyMoon,uAoOn,uPass;uniform vec3 uStar;uniform highp sampler2D tAO;uniform mat4 uAoM;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+/* 每帧按黄金分割步进。不要写成 ign(像素+帧号*5.588)：那样每个像素只轮换五个值，时间上平均不掉，会留下斜线网纹 */
 float jitN(){return fract(ign(gl_FragCoord.xy)+uFrame*.61803399);}
 struct Sky{vec3 sun,moon,sky;float r,mu,mm;};
 uniform sampler2D tCSh;uniform vec3 uCShE,uCShN;uniform vec4 uCShO;uniform float uCOv;

@@ -121,7 +121,7 @@ void main(){
  // 从底图颜色读出植被、森林、雪
  float vegF=smoothstep(.02,.17,gr),forF=vegF*smoothstep(.17,.035,L),snowF=smoothstep(.45,.75,L)*smoothstep(.12,.03,(max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b)))/max(L,.01)*.5);
  // 陡坡上按俯视投影贴图会顺坡拉长，改从侧面投影。按坡向一片一片地挑一个面，只在交界处随机混合：处处按像素随机挑的话，四十五度的坡上等于两张不相干的图叠在一起，全糊了
- vec2 pm=p,dxm=dx,dym=dy;float fpq=fp;{vec3 w=nl*nl;w*=w;w*=w;float q=(clamp((n3.y*.45+n3.w*.55-.5)*2.6+.5,0.,1.)*.86+.14*ign(gl_FragCoord.xy+uFrame*5.588))*(w.x+w.y+w.z);vec2 dh=vec2(dFdx(vH),dFdy(vH));if(slope>.05&&q>w.z&&fp<30.){bool X=q-w.z<w.x;pm=vec2(X?p.y:p.x,vH);dxm=vec2(X?dx.y:dx.x,dh.x);dym=vec2(X?dy.y:dy.x,dh.y);fpq=max(length(dxm),length(dym));}}
+ vec2 pm=p,dxm=dx,dym=dy;float fpq=fp;{vec3 w=nl*nl;w*=w;w*=w;float q=(clamp((n3.y*.45+n3.w*.55-.5)*2.6+.5,0.,1.)*.86+.14*jitN())*(w.x+w.y+w.z);vec2 dh=vec2(dFdx(vH),dFdy(vH));if(slope>.05&&q>w.z&&fp<30.){bool X=q-w.z<w.x;pm=vec2(X?p.y:p.x,vH);dxm=vec2(X?dx.y:dx.x,dh.x);dym=vec2(X?dy.y:dy.x,dh.y);fpq=max(length(dxm),length(dym));}}
  vec4 rl=relief(pm,m,dxm,dym,vec4(dFdx(m),dFdy(m)),fpq);float rug=smoothstep(.01,.22,slope),cav=(rl.w-.5)*2.;
  // 谷底湿润（1）、山脊干燥（-1）；阴坡（正）比阳坡湿
  vec4 tb=texture(tB,vec3(mapUV(vUV),vL.x));if(vM>0.)tb.w=mix(tb.w,texture(tB,vec3(mapUV(vP),vL.y)).w,vM);
@@ -159,11 +159,11 @@ void main(){
   vec3 scr=mix(L*vec3(.70,.72,.42),tree*1.05,clamp(vegF*1.4,0.,1.)),brn=mix(L*vec3(1.35,1.12,.78),soil*1.05,.6);float dg=(n4.z-.5)*.6+(n5.w-.5)*.5;
   grs=mix(grs*(1.+dg*.6)*mix(vec3(1.),vec3(1.18,1.04,.78),smoothstep(.45,.7,n4.y)),scr,scA*.82);grs=mix(grs,brn,baA*.55);soil=mix(soil*(1.+dg*.45),scr,scA*.7);soil=mix(soil,soil*vec3(.80,.77,.74),baA*.7);scr0=scA;
   // 一丛丛的草和矮灌木：两种大小，朝太阳的反方向拖一点影子。丛比像素小时并入平均色
-  float tf=(1.-smoothstep(.6,3.2,fp))*smoothstep(.42,.22,slope);if(tf>.01){vec2 so=vec2(dot(uSun,T),dot(uSun,B))/max(.35,dot(uSun,up)),q1=p+(n4.xy-.5)*5.;float r1=.17+.27*scA+.17*vegF,r2=.12+.30*vegF+.16*n5.z,w1=.05+fp*.35,w2=.07+fp*.9;
+  float tf=(1.-smoothstep(.6,3.2,fp))*smoothstep(.42,.22,slope);if(tf>.01){vec2 so=vec2(dot(uSun,T),dot(uSun,B))/max(.35,dot(uSun,up)),q1=p+(n4.xy-.5)*5.+(vec2(texture(tN,p/37.).w,texture(tN,p.yx/37.+.5).w)-.5)*1.7;/* 大小和疏密一片一片地变，连着的地方长成一丛，不然胞格填满以后像鱼鳞 */float rv=.25+1.5*smoothstep(.25,.75,n3.x*.6+n4.w*.4),r1=(.14+.17*scA+.12*vegF)*rv,r2=(.12+.24*vegF+.14*n5.z)*mix(1.,rv,.6),w1=.05+fp*.35,w2=.07+fp*.9;
    float a0=texture(tN,q1/16.).z,a1=texture(tN,(q1+so*.34)/16.).z,b0=texture(tN,q1.yx/5.12+.37).z,b1=texture(tN,(q1+so*.12).yx/5.12+.37).z,ta=smoothstep(r1+w1,r1-w1,a0),tb2=smoothstep(r2+w2,r2-w2,b0),tu=max(ta,tb2*.8)*tf,sd=max(smoothstep(r1+w1,r1-w1,a1),smoothstep(r2+w2,r2-w2,b1)*.7)*tf*(1.-tu);
    vec3 tc=mix(L*mix(vec3(.92,.80,.46),vec3(.52,.54,.32),smoothstep(.35,.65,n4.y)),scr*.95,vegF)*(.75+.5*n3.w);soil=mix(soil,tc,tu*.85)*(1.-.42*sd);grs=mix(grs*mix(1.,1.16,tf),mix(grs*vec3(.66,.76,.52),tc,.3),tu*.85)*(1.-.38*sd);}}}
  // 场景指定的材质
- vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9+(vec2(ign(gl_FragCoord.xy+uFrame*5.588),ign(gl_FragCoord.yx+uFrame*5.588+31.7))-.5)*smoothstep(.15,.6,fp);vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
+ vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9+(vec2(jitN(),fract(ign(gl_FragCoord.yx+31.7)+uFrame*.7548777))-.5)*smoothstep(.15,.6,fp);vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
  vec4 ov=overlay();float oa=ov.a;nw*=1.-oa*.999;
 // 林下长草和矮灌木的地方，一片一片的
  float unv=.62,unl=1.;if(wF>.02&&fp<8.){vec4 u=nr(p+71.,64.,lf);float w=.06+smoothstep(.2,3.,fp)*.4;unv=smoothstep(.43-w,.43+w,u.x*.6+u.y*.4+vly*.12);unl=.7+.6*u.w;}

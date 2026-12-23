@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { Assets } from '../../contracts/world.ts';
 import { D2R, dirToLL, llToDir, R, type V3 } from '../shared/geo.ts';
 import { dot, eastNorth } from '../shared/vec.ts';
+import { Pass } from './gl.ts';
 import type { Ground } from './ground.ts';
 import { EU, LU } from './lighting.ts';
 import { COMMON } from './shared.ts';
@@ -50,7 +51,7 @@ vec3 leaf(vec3 alb,vec3 N,vec3 rel,float ao,float low,float tr){vec3 up=normaliz
  float w=max(0.,(kl+.30)/1.30),b=(.34+.9*pow(max(0.,dot(-V,L)),5.))*sat(.6-kl*.6);vec3 a=alb/PI;return a*(E*vis*w*w*(1.3-.3*w)+(skyDif(normalize(N+up*.5),up,s,alb)+E*max(0.,dot(up,L))*alb*.6)*ao*aoS(rel))+lampA(alb)/PI*lampE(rel,normalize(N+up*.4),up)*.6*ao*aoS(rel)+a*vec3(1.02,1.10,.72)*mix(vec3(lum(E)),E,.6)*vis*b*tr;}
 float cut(float a,vec2 px,float lod){a*=1.+max(0.,lod)*.22;a=(a-.42)/max(fwidth(a),1e-3)+.5;return a;}
 /** 叶簇：近处按叶缘切齐；远处一个像素里有许多叶子和空隙，按覆盖率随机留，靠多帧累积成半透的枝叶，不会糊成一整片 */
-bool leafOff(float a,float lod){float k=smoothstep(.6,2.6,lod);return a*(1.+.10*max(0.,lod))<mix(.42,.10+.62*fract(ign(gl_FragCoord.xy+uFrame*5.588)*5.13+.29),k);}
+bool leafOff(float a,float lod){float k=smoothstep(.6,2.6,lod);return a*(1.+.10*max(0.,lod))<mix(.42,.10+.62*fract(jitN()*5.13+.29),k);}
 `;
 /** 近处的树：每棵一个实例 */
 const MESH_VS = HEAD + /* glsl */`in vec4 uvw;in vec3 iC;uniform vec2 uBand;out vec4 vU;out vec3 vR,vN,vC;out float vF,vY;
@@ -59,7 +60,7 @@ void main(){vec3 P,c;float s,yaw,rk;int k;if(!tree(ivec2(iC.xy),iC.z,P,s,k,yaw,c
 const MESH_FS = COMMON + /* glsl */`in vec4 vU;in vec3 vR,vN,vC;in float vF,vY;out vec4 oC;uniform sampler2D tAt;uniform vec3 uTint;uniform float uTr;
 #include <lighting>
 ${LEAF}
-void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588);if(vF<=j||length(vR)<1.+1.8*j)discard;vec4 t=texture(tAt,vU.xy);vec2 px=fwidth(vU.xy)*vec2(${COLS * 512}.,${ROWS * 512}.);
+void main(){if(cutAway(vR))discard;float j=jitN();if(vF<=j||length(vR)<1.+1.8*j)discard;vec4 t=texture(tAt,vU.xy);vec2 px=fwidth(vU.xy)*vec2(${COLS * 512}.,${ROWS * 512}.);
  if(vU.z>.5&&(abs(dot(geoN(vR),vR))<(.10+.26*fract(j*7.31+.17))*length(vR)/* 侧对镜头的叶片只会拉成一条糊线，不画 */||leafOff(t.a,log2(max(1e-3,max(min(px.x,px.y),max(px.x,px.y)*.25)))-1.)))discard;vec3 N=normalize(vN);if(vU.z<.5&&!gl_FrontFacing)N=-N;vec3 a=vU.z>.5?vC*uTint*mix(vec3(lum(t.rgb)),t.rgb,.5)*vec3(4.5,4.6,4.9):mix(vec3(lum(t.rgb)),t.rgb,.45)*vec3(.22,.205,.182);
  float low=mix(.72,1.,smoothstep(.12,.55,vY));oC=vec4(air(leaf(a,N,vR,vU.w*mix(.78,1.,vY),low,vU.z*uTr),vR),1.);}`;
 /** 近处的石头、倒木、蕨、落枝、高草。每件一个实例，去留和大小由顶点着色器按植被图决定 */
@@ -90,7 +91,7 @@ out vec4 oC;uniform sampler2D tAt;uniform vec3 uA;uniform mediump sampler2DArray
 #include <lighting>
 ${LEAF}
 vec3 rk(int id,vec3 q,vec3 w){float k=1./max(.6,uAvg[id].w*.6);return (texture(tMA,vec3(q.zy*k,id)).rgb*w.x+texture(tMA,vec3(q.xz*k,id)).rgb*w.y+texture(tMA,vec3(q.xy*k,id)).rgb*w.z)/uAvg[id].rgb;}
-void main(){if(cutAway(vR))discard;if(vF<=ign(gl_FragCoord.xy+uFrame*5.588))discard;vec3 N=normalize(vN);
+void main(){if(cutAway(vR))discard;if(vF<=jitN())discard;vec3 N=normalize(vN);
  if(vU.z>1.5){vec3 w=pow(abs(normalize(vM)),vec3(4));w/=w.x+w.y+w.z;float up=smoothstep(.35,.8,dot(N,uA)),wet=smoothstep(.02,.10,vC.g-.5*(vC.r+vC.b)+.03);vec3 t=mix(vec3(1),rk(${MATS.indexOf('rock')},vQ,w),uMatOn),ms=mix(vec3(1),rk(${MATS.indexOf('rock_mossy')},vQ,w),uMatOn);float m=up*wet*smoothstep(.8,1.3,lum(ms)+.35);vec3 a=mix(mix(vec3(.20,.185,.165),vC*1.15,.4)*min(t,vec3(2.2)),vC*1.1*min(ms,vec3(2.)),m*.75);oC=vec4(air(leaf(a,N,vR,vU.w,1.,0.),vR),1.);return;}
  vec4 t=texture(tAt,vU.xy);vec2 px=fwidth(vU.xy)*vec2(${COLS * 512}.,${ROWS * 512}.);if(vU.z>.5&&cut(t.a,px,log2(max(1e-3,max(px.x,px.y))))<.5)discard;if(vU.z<.5&&!gl_FrontFacing)N=-N;
  vec3 a=vU.z>.5?vC*uTint*mix(vec3(lum(t.rgb)),t.rgb,.5)*vec3(4.5,4.6,4.9):mix(mix(vec3(lum(t.rgb)),t.rgb,.45)*vec3(.24,.22,.19),vC*.9,smoothstep(.3,.9,dot(N,uA))*.55);oC=vec4(air(leaf(a,vU.z>.5?normalize(N+uA*.6):N,vR,vU.w,1.,vU.z*.6),vR),1.);}
@@ -150,12 +151,18 @@ uniform sampler2D tIC,tIN;uniform vec3 uTi[${NS}],uE,uN,uA;
 #include <lighting>
 ${LEAF}
 vec2 at(vec2 u,int f){vec2 c=vec2(f%${FR},f/${FR}+int(vI.x)*${FR});return (c+clamp(u,.01,.99))/vec2(${FR}.,${FR}.*ROWS_);}
-void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588),j2=fract(j*7.77+.31);vec2 u=j2<vW.x?vA:j2<vW.x+vW.y?vB:vCc;int f=j2<vW.x?vFr.x:j2<vW.x+vW.y?vFr.y:vFr.z;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)discard;
+void main(){if(cutAway(vR))discard;float j=jitN(),j2=fract(j*7.77+.31);vec2 u=j2<vW.x?vA:j2<vW.x+vW.y?vB:vCc;int f=j2<vW.x?vFr.x:j2<vW.x+vW.y?vFr.y:vFr.z;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)discard;
  vec2 dx=dFdx(vA)*PX_,dy=dFdy(vA)*PX_;float lod=clamp(.5*log2(max(1e-6,max(dot(dx,dx),dot(dy,dy)))),0.,4.);vec2 p=at(u,f);vec4 t=textureLod(tIC,p,lod);
 #ifdef SHADOW
  if(t.a<.30)discard;
 #else
- if(vF<=j||t.a*(1.+lod*.25)<.28+.34*fract(j*3.1+.17))discard;vec4 n=textureLod(tIN,p,lod);{float k=1./max(t.a,.12);n=min(n*k,1.);t.rgb=min(t.rgb*k,1.);}/* 缩小后边缘混进了全零的背景，按覆盖率还原，否则树有一圈黑边 */vec3 N=n.xyz*2.-1.;float c=cos(vI.y),s=sin(vI.y);vec3 S=-uN;N=normalize((uE*c+S*s)*N.x+uA*N.y+(S*c-uE*s)*N.z+1e-4);
+ 
+#ifdef CLUMP
+ if(vF<=j)discard;
+#else
+ if(vF<=1.-j)discard;/* 和近处的实体树用互补的像素，交替时合起来正好盖满，不漏背景 */
+#endif
+ if(t.a*(1.+lod*.25)<.28+.34*fract(j*3.1+.17))discard;vec4 n=textureLod(tIN,p,lod);{float k=1./max(t.a,.12);n=min(n*k,1.);t.rgb=min(t.rgb*k,1.);}/* 缩小后边缘混进了全零的背景，按覆盖率还原，否则树有一圈黑边 */vec3 N=n.xyz*2.-1.;float c=cos(vI.y),s=sin(vI.y);vec3 S=-uN;N=normalize((uE*c+S*s)*N.x+uA*N.y+(S*c-uE*s)*N.z+1e-4);
  int k=int(vI.x);
 #ifdef CLUMP
  vec3 ti=k==1?uTi[2]:k==2?uTi[4]:vec3(1.);float low=mix(.70,1.,smoothstep(.30,.75,vY)),tr=k==1?.3:.7;
@@ -213,7 +220,7 @@ export class Veg {
     this.sp.forEach((q, k) => { VU.uSp.value[k].set(q.rad, q.cy, 0, 0); VU.uTi.value[k].set(...q.tint); });
   }
   async load(assets: Assets) {
-    const [a, b, g, k] = await Promise.all(['leaf_a_c', 'leaf_b_c', 'foliage_c', 'bark_c'].map(n => assets.image(`assets/tex/${n}.webp`))); VU.tAt.value = this.atlas(a, b, g, k); for (const i of [a, b, g, k]) i.close(); [VU.tIC.value, VU.tIN.value] = this.bake(this.sp.map(s => ({ g: this.geo(s.lod[0]), rad: s.rad, cy: s.cy })), FP); this.bakeClumps(); this.build(); this.ready = true;
+    const [a, b, g, k] = await Promise.all(['leaf_a_c', 'leaf_b_c', 'foliage_c', 'bark_c'].map(n => assets.image(`assets/tex/${n}.webp`))); VU.tAt.value = this.atlas(a, b, g, k); for (const i of [a, b, g, k]) i.close(); Pass.now(() => { [VU.tIC.value, VU.tIN.value] = this.bake(this.sp.map(s => ({ g: this.geo(s.lod[0]), rad: s.rad, cy: s.cy })), FP); this.bakeClumps(); }); this.build(); this.ready = true;
   }
   /** 叶簇图集：把实拍的单片叶子排成一簇一簇。存的是与平均色之比，颜色由植被图给 */
   private atlas(la: ImageBitmap, lb: ImageBitmap, fo: ImageBitmap, bark: ImageBitmap): THREE.DataTexture {
@@ -274,7 +281,7 @@ export class Veg {
   /** 画一张植被图（或其中一条） */
   private draw(t: Map3, half: number, cx: number, cz: number, n: number, s0: number, s1: number) {
     const { E, N, A, c, cam, r } = this, dx = cx - c[0], dz = cz - c[2], H = 9000, g = this.ground, o: V3 = [E[0] * dx + N[0] * dz, E[1] * dx + N[1] * dz, E[2] * dx + N[2] * dz]; cam.left = cam.bottom = -half; cam.right = cam.top = half; cam.near = 0; cam.far = H * 2; cam.matrix.set(E[0], N[0], A[0], o[0] + A[0] * H, E[1], N[1], A[1], o[1] + A[1] * H, E[2], N[2], A[2], o[2] + A[2] * H, 0, 0, 0, 1); cam.matrixWorld.copy(cam.matrix); cam.matrixWorldInverse.copy(cam.matrix).invert(); cam.updateProjectionMatrix();
-    this.gs.children = [g.topMesh(half, o, A, c[1])]; t.viewport.set(0, 0, n, n); t.scissor.set(0, s0, n, s1 - s0); r.setRenderTarget(t); r.render(this.gs, cam);
+    this.gs.children = [g.topMesh(half, o, A, c[1])]; t.viewport.set(0, 0, n, n); t.scissor.set(0, s0, n, s1 - s0); r.setRenderTarget(t); Pass.now(() => r.render(this.gs, cam));
   }
   /** 一块地（边长 w 米）的环境：针叶、灌木的比例和湿润程度，各一个字节。只由地点决定，镜头移动时不变 */
   private envOf(i: number, j: number, w: number): number {
