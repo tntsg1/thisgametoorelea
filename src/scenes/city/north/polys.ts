@@ -14,7 +14,8 @@ const camp = site('dongliu', [[6790, -13190], [7000, -13250], [7210, -13190], [7
 
 /** 废弃工地：曙光路和长菱高架之间。基坑挖下去三米多 */
 export const YARD_O: P = [365, -1510];
-const yard = site('feigongdi', [[215, -1290], [505, -1300], [512, -1720], [272, -1730]], (x, z) => .1 + .25 * smooth(.1, .6, noise2(x / 40, z / 40, 75)), (x, z) => { const s = x - YARD_O[0] + 49, t = z - YARD_O[1] + 127, d = Math.max(Math.abs(s) - 14, Math.abs(t) - 38); return -3.4 * (1 - smooth(0, 2.4, d)); });
+/** 三个地基坑：中心和半宽，工地坐标 */ export const YARD_PITS = [[-49, -127, 14, 38], [76, -22, 18, 11], [99, -146, 11, 20]] as const;
+const yard = site('feigongdi', [[215, -1290], [505, -1300], [512, -1720], [272, -1730]], (x, z) => .1 + .25 * smooth(.1, .6, noise2(x / 40, z / 40, 75)), (x, z) => { const d = Math.min(...YARD_PITS.map(([s, t, a, b]) => Math.max(Math.abs(x - YARD_O[0] - s) - a, Math.abs(z - YARD_O[1] - t) - b))); return -3.4 * (1 - smooth(0, 2.4, d)); });
 
 /** 公园北门外的公寓区：西边是出北门的大路，东边是长菱高架 */
 export const APTS_O: P = [340, -880];
