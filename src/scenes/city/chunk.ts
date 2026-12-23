@@ -9,6 +9,7 @@ import { greenery, roadsMesh, slab, type Occ } from './roads.ts';
 import { bbox, hitBox, type Box } from './poly.ts';
 import { sweep } from './mem.ts';
 import { Recs, blank } from './recs.ts';
+import { skirt, yard } from './yard.ts';
 import { town } from './town.ts';
 import { lightSet } from './lights.ts';
 
@@ -42,6 +43,7 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
     for (const q of bs) build(m, q, footY(q), lv); bridges(); if (sh) { for (const q of bs) if (level > 3 || q.h * q.keep > 12) build(sh, q, footY(q), 0, true); for (const e of eras) for (const it of e.items) if (it.min === 0 && here(it)) it.build(sh, groundY(it.x, it.z), 0, groundY); roadsMesh(T, sh, undefined, box, 0, [], ch); } for (const e of eras) for (const it of e.items) if (here(it) && lv >= it.min && lv <= (it.max ?? 3)) it.build(m, groundY(it.x, it.z), lv, groundY, lf);
     const bl = cs.flatMap(c => T.blocks(c, b)), occ = new Grid(bs), sts = lv > 1 ? [...cs.flatMap(c => T.streets(c, b)), ...T.mainRoads(b), ...eras.flatMap(e => e.near(b))].filter(s => hitBox(bbox(s.p), b, s.hw)) : []; for (const s of sts) { if (s.from) at.add(s.from); if (s.to) at.add(s.to); }
     if (lv > 1) for (const q of bl) if (q.c[0] >= b.x0 && q.c[0] < b.x1 && q.c[1] >= b.z0 && q.c[1] < b.z1) slab(T, m, q, lv); roadsMesh(T, m, lf, box, lv, sts, ch); for (const q of bl) greenery(T, m, lf, q, box, lv, occ, level === 3);
+    if (lv > 1) { for (const q of bs) if (!T.s.place(q.x, q.z, 0) && here(q)) skirt(T, m, lf, q, lv, T.s.wild(q.x, q.z), (x, z, r) => occ.hit(x, z, r)); for (const q of bl) yard(T, m, lf, q, box, lv, occ); }
   }
   if (cs.length) for (const l of rail) if (l.from) at.add(l.from); let { r, top } = m.reach();
   if (box8) for (let k = 0; k < box8.mat.length; k += 16) { const M4 = box8.mat, x = M4[k + 12], z = M4[k + 14], y = M4[k + 13] + M4[k + 5]; if (y > top) top = y; r = Math.max(r, x * x + z * z + Math.max(y * y, M4[k + 13] ** 2)); }

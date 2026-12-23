@@ -3,7 +3,7 @@ export const LAYERS = ['concrete', 'concrete_worn', 'concrete_panel', 'brick', '
 export type Layer = typeof LAYERS[number];
 export const LY = Object.fromEntries(LAYERS.map((n, i) => [n, i])) as Record<Layer, number>;
 
-export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown, Glow }
+export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown, Glow, Ground }
 export interface Sty {
   k: K; /** 层高、开间（米） */ fh: number; bay: number; /** 底层高度，0 表示没有底商 */ gf: number;
   /** 窗宽、窗高占比，窗中心在层高中的位置，窗洞进深（米） */ ww: number; wh: number; wy: number; rec: number;
@@ -33,7 +33,7 @@ export const STY = {
   balc: s({ k: K.Window, fh: 3, bay: 3.2, ww: .94, wh: .56, wy: .67, rec: 1.1, frame: [.4, .4, .38], mull: 3, brk: .55, cur: .3 }), stair: s({ k: K.Window, fh: 3, bay: 3, ww: .4, wh: .34, wy: .7, rec: .14, brk: .6, cur: 0 }), sign: s({ k: K.Sign, lit: .5 }),
   // 巨壁：混凝土浇筑分格与对拉孔（band = 1 时画分格）
   bigwall: s({ k: K.Plain, fh: 3, bay: 6, band: 1 }), panelwall: s({ k: K.Plain, fh: 3, bay: 3, band: 1 }),
-  // 战前科幻构件：合金件、装甲板、磁轨翼缘（中间一条灯带）、肉质、发光面。band 是着色器里的花纹编号
+  // 战前科幻构件：合金件、装甲板、磁轨翼缘、肉质、发光面。band 是着色器里的花纹编号
   metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), glow: s({ k: K.Glow }),
   // 商业与低层
   shop: s({ k: K.Window, fh: 3.4, bay: 3.9, gf: 4, ww: .6, wh: .5, rec: .22, frame: [.35, .33, .3], mull: 2, brk: .5 }),
@@ -46,7 +46,7 @@ export const STY = {
   // 结构
   frame: s({ k: K.Section, fh: 3.2, bay: 6.6, rec: 6 }), section: s({ k: K.Section, fh: 3.9, bay: 7.2, rec: 5 }), sectionBig: s({ k: K.Section, fh: 4.7, bay: 9.2, rec: 8 }),
   shed: s({ k: K.Shed, fh: 9, bay: 6 }), roof: s({ k: K.Roof, bay: 12, fh: 12 }), roofGarden: s({ k: K.Roof, bay: 10, fh: 10, band: 1 }),
-  leaf: s({ k: K.Leaf }), crown: s({ k: K.Crown }), lamp: s({ k: K.Lamp, lit: 1 }), hive: s({ k: K.Hive }),
+  leaf: s({ k: K.Leaf }), crown: s({ k: K.Crown }), lamp: s({ k: K.Lamp, lit: 1 }), hive: s({ k: K.Hive }), yard: s({ k: K.Ground }),
   // 道路：fh = 车道宽，bay = 单向车道数，gf = 样式（0 干道、1 小路无标线、2 高架、3 铁路、4 人行横道、5 路口、6 土路）
   road1: s({ k: K.Road, fh: 3.4, bay: 1, gf: 1 }), road2: s({ k: K.Road, fh: 3.4, bay: 1, gf: 0 }), road4: s({ k: K.Road, fh: 3.5, bay: 2, gf: 0 }), road6: s({ k: K.Road, fh: 3.6, bay: 3, gf: 0 }),
   road8: s({ k: K.Road, fh: 3.6, bay: 4, gf: 0 }), deck12: s({ k: K.Road, fh: 3.6, bay: 6, gf: 2 }), rail: s({ k: K.Road, fh: 1.5, bay: 1, gf: 3 }), zebra: s({ k: K.Road, fh: 3.5, bay: 2, gf: 4 }), junction: s({ k: K.Road, fh: 3.5, bay: 2, gf: 5 }), dirtroad: s({ k: K.Road, fh: 3, bay: 1, gf: 6 }), newroad: s({ k: K.Road, fh: 3.6, bay: 1, gf: 7 }),
