@@ -100,20 +100,21 @@ export class Town {
   buildings(c: Cell): Bld[] { return this.records(c).all(); }
   /** 记录先写进这里，量好大小再抄出去 */ private work = new Recs([], 64);
   /** 逐个街坊生成，交出一批就丢：整格攒着会熬过小回收，在老生代里越堆越多 */
-  private *makeBlds(c: Cell): Generator<Bld> { for (const bl of this.net(c).blocks()) yield* this.finish(this.blockBlds(bl)); }
+  private *makeBlds(c: Cell): Generator<Bld> { for (const bl of this.net(c).blocks()) yield* this.finish(this.blockBlds(bl), bl.z === Z.Village && this.s.dense(bl.c[0], bl.c[1]) <= 0); }
   private blockBlds(bl: Block): Bld[] {
     const s = this.s; if (bl.use === Use.Built || bl.use === Use.Rubble) {
-      const r = rng(bl.seed ^ 0x5bd1), hv = s.hive(bl.c[0], bl.c[1]), ruin = s.ruin(bl.c[0], bl.c[1], bl.wild), x: Ctx = { s, r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : ruin, hive: hv };
+      const r = rng(bl.seed ^ 0x5bd1), hv = s.hive(bl.c[0], bl.c[1]), ruin = s.ruin(bl.c[0], bl.c[1], bl.wild), x: Ctx = { s, r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : bl.z === Z.Village && s.dense(bl.c[0], bl.c[1]) <= 0 ? Math.max(ruin, .85) : ruin, hive: hv };
       if (bl.use === Use.Rubble && r() < .55) { rubble(x); return x.out; }
       raise(x); return x.out;
     } if (bl.use === Use.Wood) { // 被森林吞没的街坊：只剩零星残楼
       const r = rng(bl.seed ^ 0x77), x: Ctx = { s, r, bl, out: [], ruin: 1.3, hive: 0 }; urbanBlock({ ...x, bl: { ...bl, wild: 1 } }); return x.out.filter(() => r() < .16);
     } return [];
   }
-  private finish(out: Bld[]): Bld[] {
+  private finish(out: Bld[], hamlet = false): Bld[] {
     const s = this.s;
     // 通用厂区会盖出两百米的装置塔和烟囱，小城市用不上：都压到 top 以内，烟囱可以再高一点
     const top = this.def.top; for (const q of out) { const lim = q.m === M.Chimney ? top + 25 : top; if (q.h > lim) { q.h = Math.round(lim * (.55 + .45 * (q.seed % 97 / 97))); if (q.m === M.Tower && q.h < 60) q.m = M.Box; } }
+    if (hamlet) return out.filter(q => hash(q.x, q.z) < .62); // 城外的村子不在城区密度里：空了两百年，塌掉三四成
     return out.filter(q => { const k = s.dense(q.x, q.z); if (k >= 1) return true; if (hash(q.x, q.z) > k * 1.15) return false; if (q.h > 14 && q.m !== M.Rubble) q.h = Math.max(4, Math.round(q.h * (.3 + .7 * k) / 3.2)) * 3.2; q.green = clamp(q.green + .3 * (1 - k), 0, .8); return true; });
   }
   /** 巨楼之间的连廊：大街区内两两配对，不穿过第三栋楼；四分之一左右断开滑落，菌毯深处的换成肉索 */
