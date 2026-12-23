@@ -7,7 +7,7 @@ import { clamp, noise2, rng, smooth } from '../../../shared/noise.ts';
 import { M, PAL, clip, jit, pick, type Bld, type RGB, type Street } from '../city.ts';
 import { CONC, GRASS, PAINT, TILE, bunker, bx, ell, fill, street, wallLine, type Era } from '../kit.ts';
 import { alliance } from './alliance.ts';
-import { EMB, civic, civicAll, inn } from './dawn_civic.ts';
+import { civic, civicAll, inn } from './dawn_civic.ts';
 import { built, gapTo, lively, mend, parkAt, quarters, streetsOf } from './dawn_plan.ts';
 import { bench, bikes, cart, cistern, goods, life, stall } from '../life.ts';
 import { bollard, fountain, gate, joints, pave, planter, portico, spill, stone, white, yardFloor } from './kit.ts';
@@ -32,17 +32,12 @@ export const roads: { p: P[]; hw: number; from?: number; to?: number; /** 没铺
   { hw: 3, dirt: true, p: curve([[-1700, -10556], [-1668, -10370], [-1583, -10155], [-1640, -9910], [-1700, -9690], [-1640, -9450], [-1500, -9241], [-1290, -8990], [-1112, -8772]], 30) }, { hw: 3, dirt: true, p: curve([[-486, -8090], [-470, -7980], [-488, -7863]], 30) }, { hw: 5, dark: true, p: curve([[1000, -8330], [1160, -8190], [1420, -8070], [1721, -7936]], 30) }, { hw: 3, dirt: true, p: curve([[470, -12200], [660, -12275], [873, -12306], [1060, -12200], [1200, -12060]], 30) } ];
 const on = (l: P[], i: 0 | 1, v: number) => { const j = 1 - i; for (let k = 0; k < l.length - 1; k++) { const a = l[k], b = l[k + 1]; if ((a[i] - v) * (b[i] - v) <= 0 && a[i] !== b[i]) return a[j] + (b[j] - a[j]) * (v - a[i]) / (b[i] - a[i]); } return l[0][j]; }, nx = (z: number) => on(NS, 1, z), ez = (x: number) => on(EW, 0, x);
 const near2 = (l: P[], x: number, z: number, d: number) => { for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < d) return true; } return false; };
-/** 使馆区的路（397 起）：使馆街和南北两条横街从斜着的大路接进来，一直通到城东；东西两头各一条竖街。楼是按这些路切出街区以后再盖的 */
-const DIAG = roads[4].p, west = (z: number): P => [on(DIAG, 1, z), z];
+/** 使馆区的路（397 起）：使馆街和南北两条横街从斜着的大路接进来，一直通到城东；东西两头各一条竖街。 */
+const DIAG = HWY[0], west = (z: number): P => [on(DIAG, 1, z), z];
 export const QUARTER: { p: P[]; hw: number }[] = [
   { hw: 7, p: curve([west(-9566), [2196, -9572], [2500, -9572], [2806, -9572], [3100, -9606], [3700, -9690], [4300, -9770]], 40) },
   { hw: 6, p: curve([west(-9688), [2196, -9699], [2500, -9699], [2806, -9699], [3100, -9742], [3700, -9850], [4300, -9960]], 40) }, { hw: 6, p: curve([west(-9436), [2196, -9447], [2500, -9447], [2806, -9447], [3100, -9468], [3700, -9518], [4300, -9566]], 40) },
   { hw: 4, p: [[2196, -9699], [2196, -9447]] }, { hw: 4, p: [[2806, -9699], [2806, -9447]] } ];
-const long = (p: P[], k = 30): P[] => { const a = p[0], b = p[1], y = p[p.length - 1], x = p[p.length - 2]; return [[a[0] * (k + 1) - b[0] * k, a[1] * (k + 1) - b[1] * k], ...p.slice(1, -1), [y[0] * (k + 1) - x[0] * k, y[1] * (k + 1) - x[1] * k]]; }; // 端点正好落在大路上，留着它交点会算漏
-/** 按使馆区的路切街坊，中间那块留给使馆街自己排 */
-function quarter(ps: Poly[]): Poly[] {
-  const c: P = [(EMB[0] + EMB[2]) / 2, -9572], mid = (q: Poly) => inside(q.p, c[0], c[1]), [M, N, S0, W, E] = QUARTER; return ps.flatMap(q => !mid(q) ? [q] : split(q, long(N.p), N.hw).flatMap(t => split(t, long(S0.p), S0.hw)).flatMap(t => !mid(t) ? [t] : split(t, long(W.p, .1), W.hw).flatMap(u => split(u, long(E.p, .1), E.hw)).flatMap(u => mid(u) ? [] : split(u, long(M.p), M.hw))));
-}
 /** 老围墙 */
 export const CORE: P[] = [[-240, -9540], [240, -9540], [260, -10090], [-240, -10110]];
 const HALL: P = [-62, -9676], FEAST: P = [-66, -9846], SAVE: P = [112, -9738], SQ: P = [150, -8530], TOWER: P = [150, -8650], TRADE: P = [330, -10380], ARCH: P = [440, -9330];
@@ -77,7 +72,7 @@ export function dawn(ch: number, e: Era) {
   /** 小街不穿过老城和单独布置的地块 */
   const carve = (s0: number, mask: (x: number, z: number) => boolean) => { e.streets = [...e.streets.slice(0, s0), ...e.streets.slice(s0).flatMap(t => clip(t.p, mask, 4).filter(p => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) > 12).map(p => ({ ...t, p })))]; };
   if (city) {
-    quarters(ch, e, S, { off, lot: busyLot, core: CORE, roads: live, all: roads, cut: emb ? quarter : undefined, poly: SHUGUANG }, (p, bs, st, no) => open(S, e, p, bs, st, no));
+    quarters(ch, e, S, { off, lot: busyLot, core: CORE, roads: live, all: [...roads, ...QUARTER], poly: SHUGUANG }, (p, bs, st, no) => open(S, e, p, bs, st, no));
     core(ch, e, S, carve); square(ch, S, e); triumph(ch, S, e); trade(ch, S, e);
   } else farm(ch, e, S);
   if (city) civicAll(ch, S, e);

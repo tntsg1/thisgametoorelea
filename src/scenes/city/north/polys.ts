@@ -16,6 +16,23 @@ const camp = site('dongliu', [[6790, -13190], [7000, -13250], [7210, -13190], [7
 export const YARD_O: P = [365, -1510];
 const yard = site('feigongdi', [[215, -1290], [505, -1300], [512, -1720], [272, -1730]], (x, z) => .1 + .25 * smooth(.1, .6, noise2(x / 40, z / 40, 75)), (x, z) => { const s = x - YARD_O[0] + 49, t = z - YARD_O[1] + 127, d = Math.max(Math.abs(s) - 14, Math.abs(t) - 38); return -3.4 * (1 - smooth(0, 2.4, d)); });
 
+/** 公园北门外的公寓区：西边是出北门的大路，东边是长菱高架 */
+export const APTS_O: P = [340, -880];
+const apts = site('beiqu', [[196, -1275], [526, -1275], [544, -1000], [594, -600], [604, -500], [44, -500], [80, -690], [122, -890]], (x, z) => { const s = x - APTS_O[0], t = z - APTS_O[1]; return smooth(285, 320, t) * .75 + (.07 + .22 * smooth(.1, .6, noise2(x / 38, z / 38, 79))) * (Math.hypot(s, t) > 40 ? 1 : 0); });
+
+/** 第七研究所：菱湖东南岸和公园之间，正面朝东南。第 1037 章以前是湖边的林子 */
+export const LAB7_O: P = [-332, 522];
+/** 湿地公园的停车场和旁边的下水道口：疗养院东南面（12） */
+export const LOT_O: P = [84, 402], PIPE: P = [152, 446], PIPE_A = 2.5;
+const pc = Math.cos(PIPE_A), ps = Math.sin(PIPE_A), lot = site('tingche', [[4, 334], [150, 334], [200, 380], [204, 506], [120, 526], [2, 500]], (x, z) => { const s = x - LOT_O[0], t = z - LOT_O[1], u = (x - PIPE[0]) * pc + (z - PIPE[1]) * ps, v = Math.abs(-(x - PIPE[0]) * ps + (z - PIPE[1]) * pc); return s < 48 && s > -57 && t > -48 && t < 42 || Math.abs(t) < 9 && s < 0 || v < 9 && u > -12 && u < 52 ? 0 : .5; },
+  // 管口前面挖出来的沟，管子上面堆的土
+  (x, z) => { const u = (x - PIPE[0]) * pc + (z - PIPE[1]) * ps, v = Math.abs(-(x - PIPE[0]) * ps + (z - PIPE[1]) * pc); return u > .6 ? -3.2 * (1 - smooth(16, 50, u)) * (1 - smooth(2.2, 6.6 + u * .05, v)) : u > -26 ? 1.25 * smooth(-26, -14, u) * (1 - smooth(4, 10, v)) : 0; });
+const lab7 = site('yan7', [[-316, 392], [-218, 486], [-216, 596], [-280, 640], [-344, 662], [-452, 548], [-420, 490]], () => .16);
+
+/** 五环线高架南沿的写字楼，第二十层是二氧化碳捕集器（160、163） */
+export const CO2_O: P = [808, 3706];
+const co2 = site('xiezilou', [[738, 3650], [880, 3650], [880, 3768], [738, 3770]], (x, z) => .12 + .3 * smooth(.05, .6, noise2(x / 30, z / 30, 160)) * smooth(24, 40, Math.hypot(x - 808, z - 3700)));
+
 /** 76 号街：公园东门对面到变种人营地，路从中间穿过 */
 export const ST76_O: P = [1950, 0];
 const st76 = site('jie76', [[1470, -230], [2430, -360], [2440, 200], [1470, 170]], (x, z) => (.3 + .4 * smooth(-.1, .6, noise2(x / 55, z / 55, 77))) * smooth(50, 72, Math.hypot(x - 2296, z + 110)) * smooth(18, 32, Math.abs(z)));
@@ -90,7 +107,7 @@ const college = site('xinwu', rect(XINWU_O, .06, -126, 126, -78, 132), (x, z) =>
 export const ECO_O: P = [19730, 8670];
 const eco = site('baohuyuan', ([[-140, -100.3], [142, -129.9], [157, 25], [159, 40], [170, 155], [-36, 175], [-47, 70], [-67.7, 70], [-71.5, 27], [-75, 9], [-140, 15.9]] as P[]).map(q => [q[0] + ECO_O[0], q[1] + ECO_O[1]]), (x, z) => { const s = x - ECO_O[0], t = z - ECO_O[1], d = Math.hypot((s - 70) / 80, (t + 12) / 68); return t > 40 && s > 0 ? .12 : .85 * smooth(1, 1.12, d) * (s < -44 && s > -80 ? .35 : 1); });
 
-export const NORTH: NorthSite[] = [niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco];
+export const NORTH: NorthSite[] = [apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);

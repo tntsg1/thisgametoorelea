@@ -9,6 +9,7 @@ import { CONC, TILE } from '../kit.ts';
 import { bench, bikes, cart, cistern, goods, plot } from '../life.ts';
 import { barrow, board, cabin, crate, face, flag, glow, hides, jig, lampPost, laundry, log, oil, Site, T, trees, truck, woodpile, type Pen } from '../north/kit.ts';
 import { plaque } from '../north/sign.ts';
+import { clawShed } from './claw.ts';
 import { C as MC, mx as blend } from '../pal.ts';
 import { bollard, brick, canopy, joints, pave, planter, portico, white } from './kit.ts';
 
@@ -68,9 +69,9 @@ export function heart(ch: number, S: Site, now: boolean) {
   if (!now) S.put(34, -8, 0, 12, 1, p => { for (const s of [-4, 3]) { const m = p.f(); m.mat('plain', 'bark', T.plank, { wear: .7 }); m.tube(s, .6, 0, 2.6, 4.6, 2.6, p.lod > 2 ? 16 : 8, false); m.mat('plain', 'corrugated', blend(MC.alloy, MC.rust, .3)); m.tube(s, 4.6, 0, 2.95, 6.4, .2, p.lod > 2 ? 16 : 8); } }); // 粮仓（128）
   outside(ch, S);
 }
-/** 门外归基地管的几处：西门外的监狱（208）、湖边的温室农场（215） */
+/** 门外归基地管的几处：西门外的监狱和关死亡之爪的木棚（208）、湖边的温室农场（215） */
 function outside(ch: number, S: Site) {
-  if (ch >= 208) { S.area([[-88, -36], [-70, -36], [-70, -18], [-88, -18]], blend(MC.soil, MC.concrete, .4, .92), .8); S.bld(-80, -27, 5.4, 3.6, 3.6, M.Box, 'plain', 'brick', brick, { roof: 'concrete', rtint: blend(MC.concrete, MC.soil, .3), wear: .5, green: .05, seed: 208 }, -E90); S.put(-80 + 3.65, -27, -E90, 6, 1, p => { bars(p, 1.6, 1.5, .55, .8); const m = p.f(); m.mat('plain', 'concrete_worn', T.conc); m.box(1.6, 1.32, .06, .75, 1.5, .1); }); S.put(-80, -27 + 5.45, 0, 4, 1, p => { const m = p.f(); m.mat('metal', 'rust', T.iron, { wear: .7 }); m.box(0, 0, .04, .62, 2.1, .05); m.box(0, 1.35, .1, .2, 1.55, .03, { bottom: true }); m.mat('plain', 'concrete_worn', T.conc); m.box(0, 2.15, .5, 1, 2.3, .55, { bottom: true }); if (p.lod > 1) bench(p.at(2.6, .8), 3); }); S.put(-72, -20, 0, 2, 1, p => lampPost(p, 5, true)); }
+  if (ch >= 208) { S.area([[-88, -36], [-70, -36], [-70, -18], [-88, -18]], blend(MC.soil, MC.concrete, .4, .92), .8); S.bld(-80, -27, 5.4, 3.6, 3.6, M.Box, 'plain', 'brick', brick, { roof: 'concrete', rtint: blend(MC.concrete, MC.soil, .3), wear: .5, green: .05, seed: 208 }, -E90); S.put(-80 + 3.65, -27, -E90, 6, 1, p => { bars(p, 1.6, 1.5, .55, .8); const m = p.f(); m.mat('plain', 'concrete_worn', T.conc); m.box(1.6, 1.32, .06, .75, 1.5, .1); }); S.put(-80, -27 + 5.45, 0, 4, 1, p => { const m = p.f(); m.mat('metal', 'rust', T.iron, { wear: .7 }); m.box(0, 0, .04, .62, 2.1, .05); m.box(0, 1.35, .1, .2, 1.55, .03, { bottom: true }); m.mat('plain', 'concrete_worn', T.conc); m.box(0, 2.15, .5, 1, 2.3, .55, { bottom: true }); if (p.lod > 1) bench(p.at(2.6, .8), 3); }); S.put(-72, -20, 0, 2, 1, p => lampPost(p, 5, true)); clawShed(S, -82, -10); }
   if (ch >= 215) { const CROP: RGB[] = [blend(MC.olive, MC.straw, .2, .8), blend(MC.olive, MC.graphite, .2, .75), blend(MC.olive, MC.rust, .25, .9)]; S.area([[-206, -56], [-166, -56], [-164, -100], [-204, -101]], blend(MC.soil, MC.sand, .3, .92), .85); for (let i = 0; i < 5; i++) S.put(-185, -61 - i * 8.6, 0, 19, 1, p => hoop(p, 17, 3.2, i + 106, CROP[i % 3])); S.put(-160, -62, .1, 5, 2, p => { cistern(p, 4); barrow(p.at(3, 1), 2); goods(p.at(-3, 2), 3, 6); }); S.put(-164.5, -80, -E90, 4, 1, p => plaque(p, '农庄', 1.5, .8, { c: T.plank, ink: T.white, seed: 130, post: true })); S.put(-158, -92, 0, 5, 2, p => plot(p, 3.6, 3, 4)); }
 }
 /** 283 起的行商工会：北门口早就盖好的三层楼，字牌立在屋檐上，楼下是柜台，门口停着要出发的货车 */
