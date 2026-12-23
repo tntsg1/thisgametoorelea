@@ -63,6 +63,7 @@ export interface Site {
   // ── 手工场地 ──
   places: Place[];
   /** 落在哪个手工场地里（m 为外扩米数）。通用生成器全部让开 */ place?(x: number, z: number, m: number): string | undefined;
+  /** 街坊台地上要留的洞，例如下地库的坡道口：台地是平的，不留洞会把挖下去的地形盖住 */ pits?: P[][];
 
   /** 清泉市以外的场地：这个手工场地在这一章夜里有没有灯。不写就看楼房和道路自己有没有亮灯 */ lit?(id: string, ch: number): boolean;
 

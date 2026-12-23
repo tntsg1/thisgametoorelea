@@ -161,6 +161,14 @@ export function earcut(p: P[]): number[] {
   if (V.length === 3) out.push(V[0], V[1], V[2]); return out;
 }
 
+/** 多边形里挖一个洞：用一条来回的缝把洞并进外圈，结果还能交给 earcut。洞不在里面就原样返回 */
+export function punch(p: P[], hole: P[]): P[] {
+  if (!hole.every(q => inside(p, q[0], q[1]))) return p; const h = area2(p) * area2(hole) > 0 ? [...hole].reverse() : hole, n = p.length, m = h.length, side = (a: P, b: P, c: P) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const free = (a: P, b: P) => [p, h].every(r => r.every((c, i) => { const d = r[(i + 1) % r.length]; return c === a || c === b || d === a || d === b || side(a, b, c) * side(a, b, d) >= 0 || side(c, d, a) * side(c, d, b) >= 0; }));
+  let bi = -1, bj = 0, bd = 1e18; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const d = (p[i][0] - h[j][0]) ** 2 + (p[i][1] - h[j][1]) ** 2; if (d < bd && free(p[i], h[j])) { bd = d; bi = i; bj = j; } }
+  return bi < 0 ? p : [...p.slice(0, bi + 1), ...h.slice(bj), ...h.slice(0, bj + 1), ...p.slice(bi)];
+}
+
 /** 懒计算的标量场，双线性插值：把昂贵的距离函数降成查表 */
 export class Field {
   private d: Float32Array; private w: number; private h: number;
