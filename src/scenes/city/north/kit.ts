@@ -35,11 +35,17 @@ function rough(p: P[], k: number, out: number, seed: number): P[] {
   for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.max(1, Math.min(40, Math.round(L / 3.2))), nx = (b[1] - a[1]) / L * w, nz = -(b[0] - a[0]) / L * w; for (let j = 0; j < n; j++) { const s = a[0] + (b[0] - a[0]) * j / n, t = a[1] + (b[1] - a[1]) * j / n, d = out + k * (noise2(s / 4.3 + seed * 7, t / 4.3, 29) + .6 * noise2(s / 1.7, t / 1.7 + seed, 30)); q.push([s + nx * d, t + nz * d]); } }
   return q;
 }
+/** Site.put 登记的一件。几万件共用一个类，每件只记位置和画法，省线程内存 */
+class Part implements Item {
+  lamps?: Item['lamps'];
+  constructor(readonly x: number, readonly z: number, readonly r: number, readonly min: number, readonly max: number | undefined, readonly a: number, readonly f: (p: Pen) => void) {}
+  build(m: Mesh, y: number, lod: number, gy: GY, lf?: Mesh) { this.f(new Pen(m, lf, lod, gy, this.x, this.z, this.a, y)); }
+}
 /** 场地作者：把构件登记进这一章的场景 */
 export class Site {
   constructor(readonly e: Era, readonly o: P, readonly a = 0) {}
   w(s: number, t: number): P { const c = Math.cos(this.a), d = Math.sin(this.a); return [this.o[0] + c * s - d * t, this.o[1] + d * s + c * t]; }
-  put(s: number, t: number, da: number, r: number, min: number, f: (p: Pen) => void, max?: number) { const q = this.w(s, t), a = this.a + da; this.e.items.push({ x: q[0], z: q[1], r, min, max, build(m, y, lod, gy, lf) { f(new Pen(m, lf, lod, gy, q[0], q[1], a, y)); } }); }
+  put(s: number, t: number, da: number, r: number, min: number, f: (p: Pen) => void, max?: number) { const q = this.w(s, t); this.e.items.push(new Part(q[0], q[1], r, min, max, this.a + da, f)); }
   /** 地面色块。边缘按噪声弄毛；a 小于 .9 的当作土和碎石，外面再加一圈淡的过渡 */
   area(p: P[], c: RGB, a?: number, rows?: { u: P; s: number; c: RGB }) {
     if (!rows) { const soft = (a ?? 1) < .9, k = soft ? 1.3 : .3; if (soft) this.patch(rough(p, 2.6, 1.6, 5), c, a! * .42); return this.patch(rough(p, k, 0, 1), c, a); }
