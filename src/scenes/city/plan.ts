@@ -19,6 +19,7 @@ const ringPts: P[][] = [
 ];
 export const RINGS: P[][] = ringPts.map(c => curve(c, 140, true));
 const ringSd = RINGS.map(r => { const t = thin(r, 3), b = bbox(r); return new Field(b.x0 - 9000, b.z0 - 9000, b.x1 + 9000, b.z1 + 9000, 400, (x, z) => sdPoly(t, x, z)); });
+export const sdRing4 = (x: number, z: number) => ringSd[4].at(x, z);
 export const sdRing5 = (x: number, z: number) => ringSd[5].at(x, z);
 /** 所在环带：0 = 内环以内 … 5 = 四五环之间，6 = 五环外 */
 export function beltAt(x: number, z: number): number { for (let i = 0; i < 6; i++) if (ringSd[i].at(x, z) < 0) return i; return 6; }
