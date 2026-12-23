@@ -6,7 +6,7 @@ import { C as MC, mx } from '../pal.ts';
 
 const HIDE = mx(MC.graphite, MC.soil, .12, .62), BONE = mx(MC.ceramic, MC.sand, .35);
 /** 蜷着睡的一头：躯干弯成半圈，头搁在前爪上，尾巴绕到鼻子跟前 */
-function claw(p: Pen) {
+export function claw(p: Pen) {
   const m = p.f(), hi = p.lod > 2, n = hi ? 12 : 7, r = rng(208), ring = (a: number, R: number, y: number) => [Math.cos(a) * R, y, Math.sin(a) * R * .86], hide = (k = 1, s = 1) => m.mat('plain', 'bark', jig(HIDE, k), { seed: s, wear: .25 });
   hide(1, 1); m.limb([ring(-.5, 1.02, .5), ring(-.1, 1.02, .58), ring(.45, 1, .66), ring(1.1, .98, .62), ring(1.75, 1, .55), ring(2.35, 1.05, .46)], [.24, .4, .5, .46, .5, .36], n, true); // 躯干
   const tail = Array.from({ length: 10 }, (_, i) => ring(2.35 + i * .4, 1.08 + Math.sin(i / 9 * 3.1) * .5, .42 - i * .03)); hide(.94, 2); m.limb(tail, tail.map((_, i) => .34 * (1 - i / 9.6) + .02), n, true);

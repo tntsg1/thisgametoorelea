@@ -119,7 +119,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     setCut(c: Cut | undefined) {
       // 盒子连续变化时只补标新碰到的材质，阴影等盒子停下再整体重画；关闭时一次还原
       const was = !!pit.cut; if (!c) { swap.clear(); for (const x of cutOn) { cutMark(x, false); x.needsUpdate = true; } cutOn.clear(); }
-      pit.set(c); if (c) for (const m of mounts) mark(m); if (was !== !!c) { ground.setCut(!!c); shScene.overrideMaterial = c ? shadows.matCut : shadows.mat; shadows.invalidate(); cutAt = 0; } else cutAt = performance.now(); emit('cut', c);
+      pit.set(c); ground.dig(c ? (w, r, lo, hi) => pit.holds(w, r, lo, hi) : undefined); if (c) for (const m of mounts) mark(m); if (was !== !!c) { ground.setCut(!!c); shScene.overrideMaterial = c ? shadows.matCut : shadows.mat; shadows.invalidate(); cutAt = 0; } else cutAt = performance.now(); emit('cut', c);
     },
     setChapter(ch) { if (ch === chapter) return; const a = chapter; chapter = ch; ground.setChapter(a, ch); pit.refresh(); for (const m of modules) m.setChapter?.(ch); emit('chapter', ch); },
     setStage(s) { const was = !!stage; stage = s; ctl.stop(); ctl.enabled = !s; if (!s) { post.cut(); clouds.cut(); } if (was !== !!s) { clearTimeout(resting); trim(s ? 1 : 0); if (s) resting = setTimeout(() => trim(2), 20e3); } },
