@@ -123,10 +123,10 @@ function wind(m: Mesh, p: number[][], n: number[], uv: number[][], ao: number[])
 const shuguang = place('shuguang', SHUGUANG, [164, 286, 290, 300, 368, 397, 401, 411, 413, 420, 432, 440, 444, 455, 468, 480, 492, 500, 522, 525, 530, 545, 550, 560, 600, 618, 640, 760, 913], dawn);
 
 // ───────── 菱湖湿地公园与前哨基地 ─────────
-const park = place('park', PARK, [16, 47, 57, 83, 117, 170, 208, 215, 221, 237, 262, 283, 286, 401, 427, 524], outpost);
+const park = place('park', PARK, [16, 47, 57, 83, 117, 170, 208, 215, 221, 237, 262, 283, 286, 401, 427, 524, 1037], outpost);
 // ───────── 轮胎厂与 81 号钢铁厂（第 193 章迁入）─────────
-const factory = place('factory', FACTORY, [52, 101, 193, 300], steel);
-const beite1 = place('beite', BEITE, [124, 221], beite);
+const factory = place('factory', FACTORY, [52, 101, 193, 200, 215, 230, 251, 263, 272, 275, 287, 297, 300, 302], steel);
+const beite1 = place('beite', BEITE, [124, 129, 221], beite);
 /** 菱湖沿岸：芦苇、栈道、鸟粪石；236 劳改营，260 水渠，415 村子，551 养殖场 */
 const rim: Place = { ...place('baoxin', RIM, [], baoxin), poly: [] }; // 坑沿一圈，远看不画底色
 const lake: Place = { ...place('linghu', LINGHU, [60, 236, 260, 300, 415, 551], linghu), poly: [] }; // 只有岸边一圈，远看不画底色
