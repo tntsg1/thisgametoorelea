@@ -31,6 +31,7 @@ export const SIXIN: P[] = [[-5900, -1900], [-5000, -2450], [-3700, -2450], [-295
 export const OLD: P[] = [[-6300, -2350], [-5000, -2750], [-3000, -2850], [-1000, -3150], [900, -3450], [2900, -3300], [5000, -3000], [7200, -2700], [8900, -1750], [9500, -100], [9450, 1700], [8300, 2900], [6200, 3300], [4200, 3500], [2500, 3650], [600, 3750], [-1500, 3500], [-3600, 3000], [-5400, 2500], [-6400, 1500], [-6600, 0]];
 /** 100 号铸造井（985）：四新区中央，井口有好几个足球场大。口径 250 米、深 150 米是推测 */
 export const WELL = { x: -4000, z: -500, r: 125, depth: 150 };
+/** 铸造井开挖期（985 之前约 25 章，推测）：四级台阶，每级 6 米，东侧留一条出土的坡道 */ export const digDepth = (s: number, t: number) => { const r = Math.hypot(s, t); if (r > WELL.r) return 0; let d = 0; for (let k = 0; k < 4; k++) { const e = (WELL.r - 4 - k * 26 - r) / 8; d += 6 * Math.max(0, Math.min(1, e)); } if (s > -12 && Math.abs(t) < 9) { const w = Math.min(1, (9 - Math.abs(t)) / 2), q = 24 * Math.max(0, Math.min(1, (WELL.r - 3 - s) / 132)); d += (q - d) * w; } return d; };
 export const V100: P = [-3820, -360], SQUARE = { x: -4000, z: 1550 }, VILLA: P = [-5300, 850], HOSP: P = [-3400, -620], TV: P = [0, 3000], METRO: P = [4000, 1000], V101: P = [5000, 120];
 /** 西洲大学旧址、101 号营地：一期三十亩，三期五百亩（365、412） */
 export const UNIV: P[] = [[5205, -1190], [5790, -1200], [5800, -615], [5210, -600]];
@@ -124,7 +125,7 @@ export const dawnO = (x: number, z: number) => Math.hypot((x - 330) * 1.1, z - 5
 /** 河港填出来的平地（推测） */
 export const PORTFILL: P[] = rect(800, -9212, 150, 64);
 /** 各场地清出来的空地：从 from 章到 to 章野草木只剩 v。e 是边上过渡的宽度 */
-export const CLEAR: { p: P[]; b: Box; from: number; to: number; v: number; e: number }[] = ([...LOTS.filter(l => !['dawn', 'well', 'dam', 'songlinN', 'songlinS', 'industry', 'industry2', 'airbase', 'univ', 'port'].includes(l.id)).map(l => [l.p, 0, .14, 14]), [TANKWAY, 324, .12, 16, 700], [rect(260, 14790, 760, 190), 317, .3, 90, 600], [rect(-60, 13060, 760, 110), 317, .34, 80, 600], [INDUSTRY, 417, .06, 40], [INDUSTRY2, T.move, .05, 40], [AIRBASE, T.airbase, .02, 50], [UNIV, T.campUniv, .06, 16], [PORTFILL, T.boom, .05, 30], [LOTS.find(l => l.id === 'dam')!.p, T.dam0, .05, 50]] as [P[], number, number, number, number?][]).map(([p, from, v, e, to = 9999]) => ({ p, b: bbox(p), from, to, v, e }));
+export const CLEAR: { p: P[]; b: Box; from: number; to: number; v: number; e: number }[] = ([...LOTS.filter(l => !['dawn', 'well', 'dam', 'songlinN', 'songlinS', 'industry', 'industry2', 'airbase', 'univ', 'port'].includes(l.id)).map(l => [l.p, 0, .14, 14]), [TANKWAY, 324, .12, 16, 700], [rect(260, 14790, 760, 190), 317, .3, 90, 600], [rect(-60, 13060, 760, 110), 317, .34, 80, 600], [INDUSTRY, 417, .06, 40], [INDUSTRY2, T.move, .05, 40], [AIRBASE, T.airbase, .02, 50], [UNIV, T.campUniv, .06, 16], [PORTFILL, T.boom, .05, 30], [rect(-2500, -5186, 42, 68), T.breach, .06, 26, 331], [LOTS.find(l => l.id === 'dam')!.p, T.dam0, .05, 50]] as [P[], number, number, number, number?][]).map(([p, from, v, e, to = 9999]) => ({ p, b: bbox(p), from, to, v, e }));
 export const pathOf = (p: P[], reach: number, v?: number[]) => new Path([p], reach, v);
 export { RoadCls, Z, wn };
 export type { Line };
