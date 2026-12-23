@@ -14,3 +14,8 @@ test('室外画面不受影响；白天的上限不会因为室内测光而变�
   for (const s of [-.5, -.05, 0, .1, .8]) { const a = meter(s, 0, 0, false); assert.ok(a.cap >= 3e-3 && a.weight >= 0 && a.weight <= .62); assert.ok(meter(s, 0, 1, false).cap >= Math.max(a.cap, ROOM_CAP) - 1e-9); }
   assert.equal(meter(DAY, 0, 0, false).cap, meter(DAY, 0, 1, false).cap); assert.equal(meter(DAY, 0, 1, true).weight, 0);
 });
+test('从坑外看同一层：傍晚和夜里的室内亮度与正午相差不超过四分之一', () => {
+  // 正午：室内、阳光下的坑壁各占一半，平均亮度按 401 号 B2 正午的实测曝光（2.07 倍）反推，约 0.074；太阳落下去以后坑壁变暗，夜里室内还要乘压暗倍数
+  const see = (s: number, wall: number, gain: number) => expose([...room.map(l => l * .5 * gain), ...room.map(() => wall)], meter(s, 0, 1, false)), noon = see(.93, .072, 1); assert.ok(Math.abs(noon - 2.07) < .15, `正午曝光 ${noon.toFixed(2)}`);
+  for (const [s, wall, gain] of [[.32, .03, 1], [.1, .012, 1], [-.005, .003, .73], [-.5, 2e-5, .2]] as const) { const r = see(s, wall, gain) * gain / noon; assert.ok(r > .75 && r < 1.25, `太阳高度正弦 ${s}：${r.toFixed(2)} 倍`); }
+});
