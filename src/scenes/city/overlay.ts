@@ -2,7 +2,7 @@
 // 远处按颜色分批填充，同色街坊合成一条路径，一个地块几十次填充就够。
 import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
-import { M, Use, type Bld, type Block, type RGB, type Street } from './city.ts';
+import { M, Use, tarred, type Bld, type Block, type RGB, type Street } from './city.ts';
 import type { Area, Built, Place } from './kit.ts';
 import { sweep } from './mem.ts';
 import { C as MC, EARTH, mx as blend } from './pal.ts';
@@ -87,6 +87,7 @@ function roofs(g: Ctx, B: Batch, rs: Recs[], v: View) {
   B.flush(g);
 }
 /** 没人走的土路：两百年下来长满了草，只剩一条颜色略浅的痕迹。聚落里和手工画的土路 ruin 低，不算 */
+const TAR = blend(asphalt, concrete, .22);
 const lost = (s: Street) => s.cls === RoadCls.Dirt && (s.ruin ?? 0) > .3, OVERGROWN = mix3(EARTH, mix3(GREEN, DRY, .5), .5);
 const roadOn = (s: Street, ch: number) => (s.from === undefined || ch >= s.from) && (s.to === undefined || ch < s.to);
 /** 道路：深色路肩、路面、标线。环线和高架在地面上投下的是桥下空间，画得更暗 */
@@ -95,7 +96,7 @@ export function roads(g: Ctx, S: Street[], v: View) {
   for (const s of S) if (roadOn(s, v.chapter) && (px > .045 || s.hw > 5 || s.cls === RoadCls.New)) { const k = s.cls + '_' + Math.round(s.hw * 2) + (lost(s) ? 'x' : '') + (s.flat ? 'f' : ''); let q = by.get(k); if (!q) by.set(k, q = []); q.push(s); }
   // 同一类里窄的先画，宽的压在上面：相邻两张贴图各自取街，次序也必须一样
   const order = [RoadCls.Dirt, RoadCls.Lane, RoadCls.St, RoadCls.Hwy, RoadCls.Art, RoadCls.Exp, RoadCls.New, RoadCls.Rail], ks = [...by.entries()].sort((a, b) => order.indexOf(a[1][0].cls) - order.indexOf(b[1][0].cls) || a[1][0].hw - b[1][0].hw);
-  for (const [, q] of ks) { const s = q[0], ps = q.map(e => e.p), old = lost(s), c = old ? OVERGROWN : ROAD[s.cls], w = Math.max(s.hw * (old ? 1.7 : 2), s.cls === RoadCls.Dirt ? min * .7 : min), exp = s.cls === RoadCls.Exp; if (s.flat && px > .1) { const d = blend(MC.soil, MC.concrete, .3, .8); for (const [k, a] of [[1.3, .22], [1.05, .3], [.8, .35]]) strokes(g, ps, w * k, css(d, a)); continue; }
+  for (const [, q] of ks) { const s = q[0], ps = q.map(e => e.p), old = lost(s), c = old ? OVERGROWN : tarred(s) ? TAR : ROAD[s.cls], w = Math.max(s.hw * (old ? 1.7 : 2), s.cls === RoadCls.Dirt ? min * .7 : min), exp = s.cls === RoadCls.Exp; if (s.flat && px > .1) { const d = blend(MC.soil, MC.concrete, .3, .8); for (const [k, a] of [[1.3, .22], [1.05, .3], [.8, .35]]) strokes(g, ps, w * k, css(d, a)); continue; }
     if (px > .2 && s.cls !== RoadCls.Dirt && s.cls !== RoadCls.Rail) strokes(g, ps, w + 1.2, css([c[0] * .7, c[1] * .7, c[2] * .68], .8)); strokes(g, ps, w, css(exp && px > .02 ? blend(MC.asphalt, MC.ceramic, .15, .94) : c, old ? .5 : s.cls === RoadCls.Dirt ? .85 : 1)); }
   if (px > .12) for (const [, q] of ks) { const s = q[0], ps = q.map(e => e.p); if (s.cls === RoadCls.Dirt) { if (s.flat) { if (px > .3) for (const o of s.hw > 4.5 ? [-s.hw * .45, s.hw * .45] : [0]) for (const d of [-.95, .95]) for (const [k, a] of [[.8, .22], [.4, .3]]) strokes(g, q.map(e => offsetLine(e.p, o + d)), k, css(blend(MC.soil, MC.graphite, .35, .72), a)); continue; } if (px > .5) for (const d of [-.85, .85]) strokes(g, q.map(e => offsetLine(e.p, d)), lost(s) ? .4 : .55, css(blend(MC.soil, MC.olive, lost(s) ? .4 : .1, 1.02), lost(s) ? .4 : .6)); continue; }
     if (s.cls === RoadCls.Rail) { if (px > .4) { strokes(g, ps, 2.6, css(blend(MC.soil, MC.graphite, .15, .9)), [.35, .35]); for (const d of [-.72, .72]) strokes(g, q.map(e => offsetLine(e.p, d)), .16, css(blend(MC.concrete, MC.rust, .5, 1.08))); } continue; }
@@ -120,7 +121,7 @@ function yards(g: Ctx, B: Batch, e: Built, v: View) {
 /** 路面一块一块地换过：新旧水泥板深浅不一，有的整段铺成沥青，板缝灌了沥青，车轮压出两道深色 */
 function worn(g: Ctx, e: Built, v: View) {
   const px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }; for (const s of e.near(vb, 3)) { if (s.cls === RoadCls.Dirt || s.cls === RoadCls.Rail || s.hw < 1.8 || !roadOn(s, v.chapter)) continue; const r = rng(s.seed * 31 + 7), W = s.hw * 2, p = [s.p], n = Math.max(1, Math.round(s.hw / 3.4));
-    const tar = r() < (s.hw > 5 ? .55 : .3), c = MC.asphalt; strokes(g, p, W - .1, css(tar ? blend(c, MC.concrete, .25) : blend(MC.concrete, MC.sand, .2, .82), tar ? .8 : .45)); for (let i = 0; i < 4; i++) { const a = 4 + r() * 13, b = 16 + r() * 60, o = (r() * 2 - 1) * s.hw * .5; strokes(g, [offsetLine(s.p, o)], s.hw * (.6 + r() * .4), css(i % 2 ? blend(c, MC.graphite, .3) : blend(MC.concrete, MC.sand, .3, .95), .12 + r() * .22), [a, b], r() * 80); }
+    const q0 = r(), tar = s.cls === RoadCls.New ? tarred(s) : q0 < (s.hw > 5 ? .55 : .3), c = MC.asphalt; strokes(g, p, W - .1, css(tar ? blend(c, MC.concrete, .25) : blend(MC.concrete, MC.sand, .2, .82), tar ? .8 : .45)); for (let i = 0; i < 4; i++) { const a = 4 + r() * 13, b = 16 + r() * 60, o = (r() * 2 - 1) * s.hw * .5; strokes(g, [offsetLine(s.p, o)], s.hw * (.6 + r() * .4), css(i % 2 ? blend(c, MC.graphite, .3) : blend(MC.concrete, MC.sand, .3, .95), (.12 + r() * .22) * (s.cls === RoadCls.New ? .35 : 1)), [a, b], r() * 80); }
     if (px > .35) { for (let k = -n; k <= n; k++) for (const d of [-.8, .8]) if (k % 2) strokes(g, [offsetLine(s.p, k * s.hw / n / 1.05 + d)], .5, css(MC.graphite, .13)); if (!tar && px > .9) { strokes(g, p, W - .2, css(MC.graphite, .42), [.09, 5.4]); for (let k = 1; k < n * 2; k++) strokes(g, [offsetLine(s.p, -s.hw + k * s.hw / n)], .07, css(MC.graphite, .35)); } if (s.hw > 5) strokes(g, p, .16, css(blend(MC.straw, MC.sand, .4, 1.2), .6), [4, 5]);} }
 }
 /** 手工场地：地面色块 → 道路 → 屋顶 */

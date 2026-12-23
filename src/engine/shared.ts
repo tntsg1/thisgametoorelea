@@ -5,6 +5,10 @@ export const U = {
   /** 镜头世界坐标（米） */ uCam: { value: new THREE.Vector3() }, uTime: { value: 0 },
   /** 像素张角：距离乘它得到像素对应的米数 */ uPix: { value: .001 },
 };
+/** 太空和远处的云画在多高的球壳上（米）：五十公里以下、三百公里以上，中间过渡 */
+export const SHELL_H = [3000, 9000];
+/** 远处水面最多朝镜头挪多少米，高度分界同上。必须小于云的高度，否则海会挡住云 */
+export const LIFT = [1800, 6000];
 export const COMMON = /* glsl */`
 #ifndef PI
 #define PI 3.14159265359

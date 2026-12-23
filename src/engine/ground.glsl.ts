@@ -1,6 +1,6 @@
 // 地面着色器。颜色在所有距离上用同一个公式：底图颜色 → 材质权重 → 各材质颜色 × 贴图细节，贴图细节随分级自动收敛到 1，所以远近亮度和色调连续。
 import { MAP, MAPW, MESH, OVL, GUT } from './cube.ts';
-import { COMMON } from './shared.ts';
+import { COMMON, LIFT } from './shared.ts';
 /** 地面材质数组的层序；Surf 枚举到层号的映射见 SURF_LAYER */
 export const MATS = ['grass', 'grass_dry', 'forest', 'dirt', 'sand', 'rock', 'cliff', 'snow', 'gravel', 'mud', 'rubble', 'asphalt', 'concrete', 'paving', 'litter', 'rock_mossy'];
 const NM = MATS.length;
@@ -48,7 +48,7 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
 #ifdef WATER
  // 远处一格比河还宽，网格把谷底抹平，地面反而高过水面，河会断成一截一截。岸线由贴图逐像素裁，所以把水面朝镜头挪一点就行，画面上的位置不变
- {float c=iC.z*RE/${MESH}.,D=length(r);r*=1.-min(c*.7*smoothstep(30.,90.,c),D*.03)/D;}
+ {float c=iC.z*RE/${MESH}.,D=length(r),top=mix(${LIFT[0]}.,${LIFT[1]}.,smoothstep(5e4,3e5,length(uCam)-RE));/* 不能挪到云的上面去，否则从太空看海上没有云 */r*=1.-min(c*.7*smoothstep(30.,90.,c),min(D*.03,top))/D;}
 #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(r,1.);}`;
 
