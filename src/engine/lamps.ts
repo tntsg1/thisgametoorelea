@@ -6,7 +6,7 @@ import { groundY } from '../scenes/city/terrain.ts';
 import type { Street } from '../scenes/city/city.ts';
 
 /** 从第几章起有人住。没列出的手工场地一律不亮；公路镇第 213–1052 章是撤离后的旧址，不亮 */
-export const SINCE: Record<string, number> = { jushi: 1, shuguang: 164, park: 16, factory: 193, beite: 1, niuma: 87, brown: 1, airport: 286, yuanxi: 240 };
+export const SINCE: Record<string, number> = { jushi: 1, shuguang: 164, park: 16, factory: 193, beite: 1, niuma: 87, brown: 1, airport: 286, yuanxi: 240, gonglu: 1053 };
 /** 路灯：强度（辐亮度 × 平方米）、照亮的半径（米）、灯头离地高度（米） */
 export const LAMP = { I: 5, R: 13, H: 6.5 };
 export interface Lamps { id: string; /** 清泉市坐标系里的中心 */ x: number; y: number; z: number; r: number; /** 每盏五个数：相对中心的 x、y、z，强度，半径。路灯强度取负数，和窗光区分 */ data: Float32Array }

@@ -113,8 +113,10 @@ export function fire(p: Pen, on: boolean, pot = false, seed = 1) {
 }
 /** 柴堆：两头看得见断面 */
 export function woodpile(p: Pen, L: number, H: number, seed = 1) {
-  const m = p.f(), r = rng(seed), d = .17; if (p.lod < 3) { m.mat('plain', 'bark', T.log, { seed, wear: .8 }); m.box(0, 0, 0, L / 2, H, .42); return; }
-  for (let y = d / 2, row = 0; y < H; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) log(m, [s, y, -.42 + r() * .08], [s, y, .42 - r() * .08], d * (.42 + r() * .1), 6, jig(T.log, .85 + r() * .3), row * 7 + s * 9 | 0);
+  const m = p.f(), r = rng(seed), d = .19; if (p.lod < 3) { m.mat('plain', 'bark', T.log, { seed, wear: .8 }); m.box(0, 0, 0, L / 2, H, .42); return; }
+  // 里面的木头只看得见两头：中间一个实心垛，两面各贴一片六边形的断口；最上一排才是整根
+  const top = H - d * .87; m.mat('plain', 'bark', jig(T.log, .7), { seed, wear: .8 }); m.box(0, 0, 0, L / 2, top, .36); for (let y = d / 2, row = 0; y < top; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) { const R = d * (.42 + r() * .1), k = r() * .07; m.mat('plain', 'bark', jig(T.cut, .75 + r() * .3), { seed: row * 7 + s * 9 | 0, wear: .6 }); for (const e of [-1, 1]) face(m, Array.from({ length: 6 }, (_, i) => [s + Math.cos(i * 1.047) * R, y + Math.sin(i * 1.047) * R, e * (.44 - k)]), [0, 0, e]); }
+  for (let y = top + d / 2, row = 0; y < H; y += d * .87, row++) for (let s = -L / 2 + (row % 2 ? d / 2 : 0); s < L / 2; s += d) log(m, [s, y, -.42 + r() * .08], [s, y, .42 - r() * .08], d * (.42 + r() * .1), 6, jig(T.log, .85 + r() * .3), row * 7 + s * 9 | 0);
   m.mat('plain', 'bark', T.log, { seed }); for (const e of [-1, 1]) m.bar([e * (L / 2 + .06), -.2, 0], [e * (L / 2 + .06), H + .25, 0], .09);
 }
 /** 一只压扁的麻袋：半长向量 (x, z)、半宽 b、半高 h */

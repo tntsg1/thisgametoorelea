@@ -2,6 +2,7 @@
 import { C as MC, mx as blend } from './pal.ts';
 import { mix, noise2, rng } from '../../shared/noise.ts';
 import { M, PAL, Use, add, fit, industryBlock, jit, lots, pick, type Bld, type Block, type Ctx, type RGB, type Street } from './city.ts';
+import { retire, revive, type Kept } from './mem.ts';
 import type { Mesh } from './mesh.ts';
 import { areaOf, bbox, centroid, inset, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Net, Recs } from './recs.ts';
@@ -11,17 +12,22 @@ import type { Layer, StyName } from './styles.ts';
 export interface Area { p: P[]; c: RGB; a?: number; /** 田垄：方向、垄距、垄沟颜色、起算点 */ rows?: { u: P; s: number; c: RGB; o: P } }
 /** 专门构件。r 为水平半径，min/max 为出现的 LOD 范围（0 远 … 3 近） */
 export interface Item { x: number; z: number; r: number; min: number; max?: number; build(m: Mesh, y: number, lod: number, gy: (x: number, z: number) => number, /** 带镂空的枝叶写进这里，只有近处两级才有 */ lf?: Mesh): void }
-export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[] }
+export interface Era { blds: Bld[]; streets: Street[]; areas: Area[]; items: Item[]; /** 排完一大片以后调一次：把 blds 里的楼压成紧凑记录、清空 blds，次序不变。上万栋楼都写成对象攒到最后会一下占掉十几兆 */ pack(): void; /** 已经压好的 */ packed: Recs; /** 有人住的街区：楼脚铺院地、门口有小路、街边有人行道。值是院地的几种颜色，在贴图里按楼现画，不占内存 */ yard?: RGB[] }
 /** 建好以后的场地。楼只留紧凑记录，blds 每次现解 */
-export interface Built extends Readonly<Era> { recs: Recs }
+export interface Built extends Readonly<Omit<Era, 'pack' | 'packed'>> { recs: Recs; /** 只还原碰得到范围的街，逐块、逐张贴图取用时用它；streets 会把整个场地的街全部还原一遍 */ near(v: Box, m?: number): Street[] }
 export interface Place { id: string; b: Box; changesAt: number[]; era(ch: number): Built; blds(ch: number): Bld[] }
 
 export const DIRT: RGB = blend(MC.sand, MC.asphalt, .3, .69), YARD: RGB = blend(MC.graphite, MC.sand, .5, 1.11), CONC: RGB = blend(MC.concrete, MC.alloy, 0, 1.01), GRASS: RGB = blend(MC.olive, MC.straw, .15, .98), PLOT: RGB = blend(MC.asphalt, MC.soil, .5, .95);
 export function place(id: string, poly: P[], changesAt: number[], make: (ch: number, e: Era) => void): Place {
-  const memo = new Map<number, Built>(), era = (ch: number) => { const k = changesAt.filter(c => ch >= c).length; let e = memo.get(k); if (!e) { const q: Era = { blds: [], streets: [], areas: [], items: [] }; make(k ? changesAt[k - 1] : 0, q); const recs = new Recs(q.blds), net = new Net([], q.streets); memo.set(k, e = { recs, get blds() { return recs.all(); }, get streets() { return [...net.streets()]; }, areas: q.areas, items: q.items }); q.blds = []; q.streets = []; /* 构件的闭包会拖住整个 q */ } return e; }; const b = bbox(poly); return { id, b, changesAt, era, blds: ch => era(ch).blds };
+  const memo = new Map<number, { e: Built } & Kept>(), b = bbox(poly); let cur = -1;
+  const make1 = (n: number): Built => {
+    const packed = new Recs([], 64), q: Era = { blds: [], streets: [], areas: [], items: [], packed, pack() { for (const b of q.blds) packed.push(b); q.blds.length = 0; /* 调用处可能把 blds 解构出去接着 push，只能原地清空 */ } }; make(n ? changesAt[n - 1] : 0, q); q.pack(); const recs = packed.copy(), net = new Net([], q.streets); packed.free(); q.streets = []; // 构件的闭包会拖住整个 q
+    const e: Built = { recs, get blds() { return recs.all(); }, get streets() { return [...net.streets()]; }, near: (v, m = 0) => [...net.streets(v, m)], areas: q.areas, items: q.items, yard: q.yard }; memo.set(n, { e, at: 0, drop() { memo.delete(n); recs.free(); net.free(); } }); return e;
+  }, era = (ch: number): Built => { const n = changesAt.filter(c => ch >= c).length, had = memo.get(n); if (n !== cur) { const old = memo.get(cur); if (old) retire(old); if (had) revive(had); cur = n; } return had?.e ?? make1(n); };
+  return { id, b, changesAt, era, blds: ch => era(ch).blds };
 }
 export type Kind = 'dense' | 'panel' | 'shack' | 'ind' | 'town' | 'house' | 'villa' | 'core' | 'plant' | 'open';
-export interface Opt { t: number; hw: number; seed: number; cls?: RoadCls; lit?: number; h?: (x: number, z: number, r: () => number) => number; dens?: number; walk?: number; keepOut?: (x: number, z: number) => boolean; rot?: boolean }
+export interface Opt { t: number; hw: number; seed: number; cls?: RoadCls; lit?: number; h?: (x: number, z: number, r: () => number) => number; dens?: number; walk?: number; keepOut?: (x: number, z: number) => boolean; rot?: boolean; /** 墙面旧的程度的下限；不写就是新刷的 */ wear?: number }
 export const blockOf = (p: P[], seed: number): Block => ({ curb: p, lot: p, c: centroid(p), b: bbox(p), z: Z.Place, seed, wild: .12, belt: 6, use: Use.Built });
 /** 把一块地切成街坊并按类型摆房子；切出来的路进 streets */
 export function fill(e: Era, poly: Poly, kind: Kind, o: Opt) {
@@ -31,6 +37,8 @@ export function fill(e: Era, poly: Poly, kind: Kind, o: Opt) {
 }
 export const M4 = <T,>(...a: T[]) => a;
 export const TILE: RGB[] = [blend(MC.rust, MC.graphite, .2), blend(MC.rust, MC.concrete, .15), blend(MC.rust, MC.graphite, .5), blend(MC.graphite, MC.alloy, .35), blend(MC.rust, MC.canvas, .4, .8), blend(MC.rust, MC.sand, .2)], TIN: RGB[] = [blend(MC.alloy, MC.graphite, .25), blend(MC.rust, MC.alloy, .4), blend(MC.concrete, MC.graphite, .2), blend(MC.alloy, MC.graphite, .4), MC.concrete, blend(MC.rust, MC.canvas, .45), blend(MC.alloy, MC.vaultBlue, .08, .85), blend(MC.concrete, MC.ceramic, .3), blend(MC.concrete, MC.olive, .4)], PAINT: RGB[] = [blend(MC.ceramic, MC.canvas, .15), blend(MC.canvas, MC.ceramic, .65), MC.ceramic, blend(MC.canvas, MC.ceramic, .4), blend(MC.rust, MC.ceramic, .6), blend(MC.concrete, MC.ceramic, .5), blend(MC.olive, MC.ceramic, .6), blend(MC.ceramic, MC.canvas, .08, 1.05)];
+/** 粉刷过几年的墙：发灰、发黄，k 越大越旧 */ const old = (c: RGB, k: number): RGB => k ? blend(c, k * 7 % 1 < .5 ? MC.concrete : MC.canvas, .16 + k * .3, .9 - k * .17) : c;
+const ROOFS: RGB[] = [blend(MC.concrete, MC.sand, .2), blend(MC.concrete, MC.graphite, .3, .9), blend(MC.canvas, MC.graphite, .3, .85), blend(MC.concrete, MC.olive, .15, .85), blend(MC.rust, MC.concrete, .7, .8)];
 export const fresh = { wear: .25, green: .02, soot: .03 };
 export function stuff(c: Ctx, kind: Kind, o: Opt) {
   const { r, bl } = c, dens = o.dens ?? 1, lot = bl.lot;
@@ -42,7 +50,7 @@ export function stuff(c: Ctx, kind: Kind, o: Opt) {
     if (r() > dens * .93) continue; const f = fit(q, 6.5, 4, .97); if (!f || f.b < 1.2) continue; const a = (r() - .5) * .22, C = Math.cos(a), S = Math.sin(a); [f.ux, f.uz] = [f.ux * C - f.uz * S, f.uz * C + f.ux * S]; const two = r() < .24; add(c, f, two ? 5.2 : 2.6, M.Box, two ? 'slumflat' : 'shack', { mat: pick(r, M4<Layer>('corrugated', 'rust', 'corrugated', 'plaster', 'brick', 'concrete_worn')), tint: jit(r, pick(r, r() < .6 ? TIN : PAL.old), .16), roof: r() < .7 ? 'corrugated' : 'rust', rtint: jit(r, pick(r, TIN), .18), wear: .7 + r() * .3, green: .03, lit: .5 }); }
   else if (kind === 'ind') { industryBlock(c); for (const b of c.out) Object.assign(b, { wear: .5, green: .02, soot: r() * .5, keep: 1, fallen: false, lean: 0 }); }
   else if (kind === 'town') for (const q of lots(lot, 420 + r() * 620, 3.4, r)) { // 联盟的新城：砖混小楼，粉刷过，坡屋顶和平屋顶混杂
-    if (r() > dens) continue; const f = fit(q, 15, 8.5, .9); if (!f || f.b < 3) continue; const fl = Math.max(1, Math.round(o.h ? o.h(f.x, f.z, r) : 1.4 + r() * 3)), gable = fl <= 3 && f.b < 7.5 && r() < .62; add(c, f, 3.2 * fl, gable ? M.House : M.Box, fl > 4 ? 'flat' : r() < .45 && !gable ? 'shop' : 'house', { mat: r() < .42 ? 'brick' : 'plaster', tint: jit(r, pick(r, r() < .3 ? PAL.brick : PAINT), .08), roof: gable ? 'roof_tile' : 'concrete', rtint: gable ? jit(r, pick(r, TILE), .1) : jit(r, blend(MC.concrete, MC.sand, .2), .1), ...fresh }); }
+    if (r() > dens) continue; const f = fit(q, 15, 8.5, .9); if (!f || f.b < 3) continue; const fl = Math.max(1, Math.round(o.h ? o.h(f.x, f.z, r) : 1.4 + r() * 3)), gable = fl <= 3 && f.b < 7.5 && r() < .62; add(c, f, 3.2 * fl, gable ? M.House : M.Box, fl > 4 ? 'flat' : r() < .45 && !gable ? 'shop' : 'house', { mat: r() < .42 ? 'brick' : 'plaster', tint: old(jit(r, pick(r, r() < .3 ? PAL.brick : PAINT), .08), o.wear === undefined ? 0 : r()), roof: gable ? 'roof_tile' : 'concrete', rtint: gable ? jit(r, pick(r, TILE), .1) : jit(r, pick(r, ROOFS), .12), ...fresh, ...(o.wear === undefined ? {} : { wear: Math.min(1, o.wear + r() * .42), soot: r() * .16, green: r() * .1 }) }); }
   else if (kind === 'house' || kind === 'villa') for (const q of lots(lot, (kind === 'villa' ? 1100 : 340) + r() * 260, 4, r)) { if (r() > dens) continue; const f = fit(q, kind === 'villa' ? 8 : 6, kind === 'villa' ? 5.5 : 4, .8); if (!f || f.b < 2.2) continue; add(c, f, 3 * (r() < .75 ? 1 : 2), M.House, 'house', { mat: r() < .55 ? 'brick' : 'plaster', tint: jit(r, pick(r, r() < .5 ? PAL.brick : PAINT), .1), roof: r() < .8 ? 'roof_tile' : 'corrugated', rtint: jit(r, pick(r, r() < .8 ? TILE : TIN), .12), ...fresh, wear: .4 }); }
   else if (kind === 'core') for (const q of lots(lot, 2400, 9, r)) { const f = fit(q, 26, 20, .84); if (f && f.b > 8) add(c, f, 120 + r() * 150, M.Tower, pick(r, M4<StyName>('hotel', 'curtain', 'office', 'curtainG')), { mat: 'concrete', tint: jit(r, pick(r, r() < .5 ? PAL.glass : PAL.off)), ...fresh, lit: .85 }); }
 }
