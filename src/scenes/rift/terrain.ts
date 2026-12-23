@@ -43,6 +43,8 @@ const core: TerrainPatch = {
       if (d < 0) { H = mix(H, Math.min(H, lv - .5 - Math.min(9, -d / 12)), wy); water = lv; } else { const bank = lv + .6 + Math.min(1, d / 170) * (P.YARD - lv - .6); if (x > rx) H = Math.max(Math.min(H, mix(base, Math.max(bank, H > P.YARD + 1 ? H : bank), wy)), mix(H, bank, wy)); else H = mix(H, Math.max(lv + .6 + d * .05, Math.min(base, lv + 1 + d * .2 + d * d * .0009)), wy); if (wet) water = -Infinity; }
     } else if (H !== base && H > water) water = -Infinity;
     if (H > water && water > -1e8) { if (!wet || H > lv + .3) water = -Infinity; }
+    // 谷底、阶地都由网格铺出来，同样高会互相穿插：地形沉到网格下面，格子越粗沉得越多
+    if (s > 60 && s < P.END) { const k = smooth(60, 90, s) * (1 - smooth(P.END - 400, P.END, s)), w = s < P.CITY ? P.WALL - 4 : P.footA(s, P.AX.d < 0 ? -1 : 1) - 4; if (a < w) H -= Math.min(24, 1.6 + dt * .5) * k; }
     if (P.pit(x, z, e)) { H = P.DEEP - 30; q.sea = -1e5; water = -Infinity; }
     const inner = s > -120 && s < P.END && a < 1000, on = H !== base; g.h = H; g.water = water;
     if (!on) return; q.ridge = (q.ridge ?? 0) * .5; g.veg *= inner ? .04 : .35;

@@ -26,4 +26,4 @@ void main(){vQ=position.xz;vD=aD;vec4 mv=modelViewMatrix*vec4(aP.xyz+vec3(positi
 uniform vec3 uTint;uniform float uK;varying vec2 vQ;varying float vD;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
-void main(){float r=dot(vQ,vQ);float on=mix(nightF(normalize(eRel+uCam)),1.,step(0.,vD));if(r>1.||on<=0.${cut ? '||cutAway(eRel)' : ''})discard;float k=pow(1.+r*5.,-1.5)*(1.-r)*(1.-r);gl_FragColor=vec4(uTint*k*on*uK*.16*airT(eRel),1.);}` });
+void main(){float r=dot(vQ,vQ);float on=mix(nightF(normalize(eRel+uCam)),1.,step(0.,vD));if(r>1.||on<=0.${cut ? '||cutAway(eRel)' : ''})discard;float k=pow(1.+r*9.,-1.5)*(1.-r)*(1.-r);gl_FragColor=vec4(uTint*k*on*uK*.062*airT(eRel),1.);}` });

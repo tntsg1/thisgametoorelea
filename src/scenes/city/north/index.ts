@@ -2,9 +2,11 @@
 import type { P } from '../poly.ts';
 import { battery } from './battery.ts';
 import { camp } from './camp.ts';
+import { huayuan } from './huayuan.ts';
 import type { Era } from './kit.ts';
 import { lab } from './lab.ts';
 import { NORTH } from './polys.ts';
+import { postE, postN, postS, postW } from './posts.ts';
 import { st76 } from './st76.ts';
 import { tribe, tribe0 } from './tribe.ts';
 import { yard } from './yard.ts';
@@ -22,4 +24,9 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['yumu', at('yumu'), [151, 157, 700], yumu],
   ['yumu_pao', at('yumu_pao'), [150, 153, 212, 400], pao],
   ['yumu_lin', at('yumu_lin'), [198, 212, 304], lin],
+  ['shao_bei', at('shao_bei'), [286], postN],
+  ['shao_xi', at('shao_xi'), [415], postW],
+  ['shao_nan', at('shao_nan'), [286], postS],
+  ['shao_dong', at('shao_dong'), [286], postE],
+  ['huayuan', at('huayuan'), [183, 267, 284, 420], huayuan],
 ];
