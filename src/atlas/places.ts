@@ -1,11 +1,11 @@
 // 地点位置：运行时按 锚点表 → 坐标补充表 → 相对父地点的偏移 解析。更换坐标表后这里不用改。
 import coordsRaw from '../../data/coords.json';
 import layoutRaw from '../../world/layout.json';
-import { R, anchorAt, llToWorld, site, type SiteFrame, type V3 } from '../shared/geo.ts';
+import { R, anchorAt, llToDir, llToWorld, site, type SiteFrame, type V3 } from '../shared/geo.ts';
 import { byId, PLACES, primary } from './data.ts';
 
 // ── 全球布局（已定稿）：坐标系的新位置由 geo.ts 从 world/sites.json 读取，这里取行省多边形和距离核对表 ──
-interface Layout { status: string; provinces: Record<string, [number, number][]>; places: { id: string; lon: number; lat: number }[]; checks: { a: string; b: string; book_km: [number, number]; chapters: string }[] }
+interface Layout { status: string; provinces: Record<string, [number, number][]>; places: { id: string; lon: number; lat: number }[]; checks: { a: string | number[]; b: string | number[]; book_km: [number, number]; chapters: string; ok: boolean }[] }
 export const LAYOUT = layoutRaw as unknown as Layout;
 const PROV: Record<string, string> = { 河谷行省: 'hegu', 落霞行省: 'luoxia', 云间行省: 'yunjian_province', 锦川行省: 'jinchuan', 海涯行省: 'haiya', 百越行省: 'baiyue', 婆罗行省: 'poluo', 大荒漠: 'dahuangmo', 巴托亚行省: 'batuoya', 威兰特行省: 'weilante', 东帝国: 'dongfang', 彷徨沼泽: 'huangzhao', 北帝国: 'beifang' };
 export const polygons = () => Object.entries(LAYOUT.provinces).map(([name, p]) => ({ name, id: PROV[name], p }));
@@ -43,7 +43,12 @@ export const spotLL = (s: Spot) => s.site.toLL(s.x, s.z);
 export const spotWorld = (s: Spot, h: number, out?: V3): V3 => s.site.toWorld(s.x, h, s.z, out);
 /** 原文写过距离的地点对：原文数字和地图上的实际数字（公里） */
 export function distances(id: string, ch: number) {
-  return LAYOUT.checks.flatMap(c => { const o = c.a === id ? c.b : c.b === id ? c.a : undefined, a = o && spot(id, ch), b = o && spot(o, ch); if (!a || !b) return []; const p = a.site.dir(a.x, a.z), q = b.site.dir(b.x, b.z), km = Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])) * R / 1e3; return [{ to: o!, km, book: c.book_km, chapters: c.chapters, ok: km >= c.book_km[0] * .97 && km <= c.book_km[1] * 1.03 }]; });
+  return LAYOUT.checks.flatMap(c => {
+    // 另一端可能是坐标（例如漩涡海最窄处）：章号后面写着地名，用地名找到对应的地点，距离按坐标算
+    const at = (v: string | number[]) => { if (typeof v !== 'string') return llToDir(v[0], v[1]); const s = spot(v, ch); return s && s.site.dir(s.x, s.z); }, [, chapters, note] = /^([\d、–\-]+)\s*(.*)$/.exec(c.chapters) ?? [, c.chapters, ''];
+    const ref = (v: string | number[]) => typeof v === 'string' ? v : PLACES.find(p => note && note.startsWith(p.name))?.id, a = ref(c.a), b = ref(c.b), to = a === id ? b : b === id ? a : undefined, p = to && at(c.a), q = to && at(c.b); if (!to || !p || !q) return [];
+    return [{ to, km: Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])) * R / 1e3, book: c.book_km, chapters: chapters!, /** 是否符合以定稿的布局表为准，不在这里另定容差 */ ok: c.ok }];
+  });
 }
 /** 取景距离（米）：有尺寸按尺寸，没有就按类别 */
 export function viewDistance(id: string): number {
