@@ -33,7 +33,7 @@ const B1 = LEVELS[0].y, B3 = LEVELS[2].y, sq = (k: number, r: number, h = 5) => 
 export const S404: Spec = {
   id: '404', anchor: 'v404', title: '404 号避难所', sub: '地下七层', entry: ENTRY, levels: LEVELS, step: [-2, 11, 24, 37, 50, 63, 78],
   regions: [{ level: 1, x0: -54, z0: -20, w: 108, d: 71, h: 6 }, { level: 2, x0: -60, z0: -60, w: 138, d: 120, h: 5 }, sq(3, 62), { level: 3, x0: 58, z0: -36, w: 120, d: 72, h: 6 }, sq(4, 65), sq(5, 69), sq(6, 74), sq(7, 81, 7.5)],
-  open: ['lab', 'grow', 'grow2', 'ware', 'gate', 'tun', 'tunN', 'tunS', 'desk', 'x', 'off'], hidden: ['tunN', 'tunS', 'ceil'], tall: ['shaft'], apron: ['apron'], core: ['core'],
+  open: ['lab', 'grow', 'grow2', 'ware', 'gate', 'tun', 'tunN', 'tunS', 'desk', 'x', 'off'], hidden: ['tunN', 'tunS', 'ceil', 'ceilE'], tall: ['shaft'], apron: ['apron'], core: ['core'],
   within(k, x, _y, z) { const r = Math.hypot(x, z); return k === 1 ? Math.abs(x) < 52 && z > -17 && z < 50 : r < LEVELS[k - 1].r || k === 3 && (x > 58 && x < 164 && Math.abs(z) < 36 || x > 165 && x < 177); },
   view(k) { if (!k) return { x: 0, y: -66, z: 8, d: 262, tilt: 50, heading: 152 }; if (k === 1) return { x: 0, y: B1, z: 13, d: 104, tilt: 36, heading: 0 }; const l = LEVELS[k - 1], wide = k === 3; return { x: wide ? 56 : 0, y: l.y, z: wide ? 0 : l.r * .16, d: wide ? 212 : l.r * 2.45, tilt: 34, heading: 0 }; },
   hole(k) { const l = k ? LEVELS[k - 1] : undefined, h = l ? l.r + 12 : 94; return [-h, -h, !l || k === 3 ? 184 : k === 2 ? 90 : h, h, l ? l.y - 2.1 : -114.5]; },

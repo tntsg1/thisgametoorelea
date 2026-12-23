@@ -37,7 +37,7 @@ export class Kit {
       this.protos.set(name, p = { bufs: this.bufs, occ: this.occ, lights: this.lights, glow: this.glow, tally: Object.entries(this.tally) }); Object.assign(this, { T, stack, bufs, b, bev, mat, tint, emi, zone, when, occ, lights, glow, tally, outer, rnd, rec: false }); }
     const q = p; for (const [n, c] of q.tally) this.tally[n] = (this.tally[n] ?? 0) + c;
     this.pose([x, y, z], [0, rot, 0], () => { const t = this.T, k = `${name}|${this.when ?? ''}`; let u = this.uses.get(k); if (!u) this.uses.set(k, u = { name, when: this.when, m: [] }); u.m.push(t[0], t[3], t[6], 0, t[1], t[4], t[7], 0, t[2], t[5], t[8], 0, t[9], t[10], t[11], 1); const l = Math.hypot(t[0], t[6]) || 1, c = t[0] / l, e = -t[6] / l, dir = (a: number, b: number): [number, number] => [a * c + b * e, -a * e + b * c];
-      if (this.gone) return; if (this.zone !== 'ceil') for (let i = 0; i < q.occ.length; i += 8) { const o = q.occ, [X, , Z] = this.w(o[i], 0, o[i + 1]), [a, b] = dir(o[i + 4], o[i + 5]); this.occ.push(X, Z, o[i + 2] * l, o[i + 3] * l, a, b, t[10] + o[i + 6] * l, t[10] + o[i + 7] * l); } for (let i = 0; i < q.glow.length; i += 6) { const o = q.glow, [X, , Z] = this.w(o[i], 0, o[i + 1]), [a, b] = dir(o[i + 4], o[i + 5]); this.glow.push(X, Z, o[i + 2], o[i + 3], a, b); }
+      if (this.gone) return; if (!this.zone.startsWith('ceil')) for (let i = 0; i < q.occ.length; i += 8) { const o = q.occ, [X, , Z] = this.w(o[i], 0, o[i + 1]), [a, b] = dir(o[i + 4], o[i + 5]); this.occ.push(X, Z, o[i + 2] * l, o[i + 3] * l, a, b, t[10] + o[i + 6] * l, t[10] + o[i + 7] * l); } for (let i = 0; i < q.glow.length; i += 6) { const o = q.glow, [X, , Z] = this.w(o[i], 0, o[i + 1]), [a, b] = dir(o[i + 4], o[i + 5]); this.glow.push(X, Z, o[i + 2], o[i + 3], a, b); }
       for (const g of q.lights) { const [X, Y, Z] = this.w(g.x, g.y, g.z), [a, b] = dir(g.ax, g.az); this.lights.push({ ...g, x: X, y: Y, z: Z, ax: a * l, az: b * l }); } }, s);
   }
   /** 光照只烘焙一份，按默认章节（第 630 章）来：那时已经搬走或还没出现的东西不挡光、不发光 */
@@ -63,7 +63,7 @@ export class Kit {
   }
   /** 登记遮挡：以 (x, y, z) 为底面中心、绕竖轴转 rot 的盒子。太细的和只在近处画的不算 */
   mark(x: number, y: number, z: number, hw: number, hd: number, h: number, rot = 0) {
-    if (this.b.lod > 1 || this.outer || this.gone || this.zone === 'ceil' || this.mat === M.Leaf && hw < .3 || Math.max(hw, hd, h / 2) < .08 || Math.min(hw, hd) < .006 && h < .3) return; const t = this.T, [X, Y, Z] = this.w(x, y, z);
+    if (this.b.lod > 1 || this.outer || this.gone || this.zone.startsWith('ceil') || this.mat === M.Leaf && hw < .3 || Math.max(hw, hd, h / 2) < .08 || Math.min(hw, hd) < .006 && h < .3) return; const t = this.T, [X, Y, Z] = this.w(x, y, z);
     if (Math.abs(t[4]) > .97 * Math.hypot(t[1], t[4], t[7])) { const l = Math.hypot(t[0], t[6]) || 1, c0 = t[0] / l, s0 = -t[6] / l, c = Math.cos(rot), s = Math.sin(rot), H = h * Math.abs(t[4]); this.occ.push(X, Z, hw * l, hd * l, c0 * c - s0 * s, -s0 * c - c0 * s, t[4] > 0 ? Y : Y - H, t[4] > 0 ? Y + H : Y); return; }
     // 倾斜的：取八个角的外包盒，略收一点
     let a = 1e9, b = -1e9, c = 1e9, d = -1e9, e = 1e9, f = -1e9; for (const u of [-hw, hw]) for (const v of [0, h]) for (const w of [-hd, hd]) { const p = this.w(x + u, y + v, z + w); a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); e = Math.min(e, p[2]); f = Math.max(f, p[2]); } this.occ.push((a + b) / 2, (e + f) / 2, (b - a) * .4, (f - e) * .4, 1, 0, c + (d - c) * .1, d - (d - c) * .1);
@@ -146,7 +146,7 @@ export class Kit {
   shine(x: number, y: number, z: number, c: RGB, i: number, r: number, p = 0) { if (this.gone) return; const q = this.w(x, y, z); this.lights.push({ x: q[0], y: q[1], z: q[2], c, i, r, p, ax: 0, az: 0 }); }
   /** 墙上的印刷字，正面朝 +z。size 是字高（米） */
   text(t: string, x: number, y: number, z: number, size: number, tint: RGB, rot = 0) {
-    const adv = (c: string) => (c.charCodeAt(0) > 255 ? 1.02 : .6) * size, W = [...t].reduce((a, c) => a + adv(c), 0), s = [this.mat, this.tint, this.emi] as const; this.m(M.Sign, tint); this.put(x, y, z, rot, () => { let q = -W / 2; for (const c of t) { const k = GLYPHS.indexOf(c), w = adv(c); if (k >= 0) { const h = size / .74, cx = q + w / 2, u = k % 16 / 16, v = Math.floor(k / 16) / 16, f = this.b.p.length / 3; for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) this.v(cx + a * h, b * h, 0, 0, 0, 1, u + (a + .5) / 16, v + (.5 - b) / 16); this.b.i.push(f, f + 1, f + 2, f, f + 2, f + 3); } q += w; } }); [this.mat, this.tint, this.emi] = s;
+    const adv = (c: string) => (c.charCodeAt(0) > 255 ? 1.02 : .6) * size, W = [...t].reduce((a, c) => a + adv(c), 0), s = [this.mat, this.tint, this.emi] as const; this.m(M.Sign, tint); this.put(x, y, z, rot, () => { let q = -W / 2; for (const c of t) { const k = GLYPHS.indexOf(c), w = adv(c); if (k < 0 && c !== ' ') MISSING.add(c); if (k >= 0) { const h = size / .74, cx = q + w / 2, u = k % 16 / 16, v = Math.floor(k / 16) / 16, f = this.b.p.length / 3; for (const [a, b] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) this.v(cx + a * h, b * h, 0, 0, 0, 1, u + (a + .5) / 16, v + (.5 - b) / 16); this.b.i.push(f, f + 1, f + 2, f, f + 2, f + 3); } q += w; } }); [this.mat, this.tint, this.emi] = s;
   }
   /** 点阵曲面：P[j][i]，i 方向可闭合。法线由相邻点算出，夹角超过 crease 度的地方断开成硬边 */
   grid(P: number[][][], o: { close?: boolean; crease?: number; flip?: boolean; near?: boolean } = {}) {
@@ -198,5 +198,7 @@ function ears(p: number[][]): number[][] {
   if (V.length === 3) out.push([V[0], V[1], V[2]]); return out;
 }
 /** 印刷字的字表，8×8 排在一张贴图里 */
-export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场';
+/** 字牌里用到、字库里没有的字，测试用 */
+export const MISSING = new Set<string>();
+export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场菜单今日餐具收告时早晚汤饭面包肉鱼豆节约用产喧哗回给';
 export const buffers = (c: Chunk[]): Transferable[] => c.flatMap(k => [k.pos.buffer, k.nor.buffer, k.uv.buffer, k.col.buffer, k.ext.buffer, k.idx.buffer, ...(k.inst ? [k.inst.buffer] : [])] as Transferable[]);
