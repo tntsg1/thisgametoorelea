@@ -152,7 +152,7 @@ export class B {
     const done = new Uint8Array(V.length); F.forEach((f, fi) => f.forEach((v, k) => { if (done[v]) return; done[v] = 1; const P: V3[] = [], Q: V3[] = []; let g = fi, h = k, sn: V3 = [0, 0, 0], sp: V3 = [0, 0, 0], c = 0; for (let guard = 0; guard < 40; guard++) { const o = E.get(F[g][(h + 1) % F[g].length] * 65536 + v); P.push(ringA[g][h]); Q.push(nn[g]); sn = add(sn, nn[g]); sp = add(sp, ringA[g][h]); c++; if (!o) return; const og = o[0], oh = (o[1] + 1) % F[og].length; P.push(mid(ringA[g][h], V[v], ringA[og][oh])); Q.push(norm(add(nn[g], nn[og]))); g = og; h = oh; if (g === fi && h === k) break; } const n = norm(sn), ce = this.vert(lerp(mul(sp, 1 / c), V[v], .42), n, 1), r = P.map((p, i) => this.vert(p, Q[i], i & 1 ? 1 : .55)); for (let i = 0; i < r.length; i++) this.tri(ce, r[(i + 1) % r.length], r[i]); }));
     return this;
   }
-  private scratch: V3[] = []; private lpBase = 0; private lp(i: number): V3 { return this.scratch[i - (this.b.nv - this.scratch.length)]; }
+  private scratch: V3[] = []; private lp(i: number): V3 { return this.scratch[i - (this.b.nv - this.scratch.length)]; }
   conv(c: Convex, bevel = 0, wear?: number) { if (!c.empty) this.solid(c.f, bevel, wear); return this; }
   hull(p: V3[], bevel = 0, wear?: number) { return this.conv(Convex.hull(p), bevel, wear); }
   box(c: V3, s: V3, bevel = Math.min(...s) * .12, r?: V3) { const g = () => { this.conv(Convex.box(r ? [0, 0, 0] : c, s), bevel); }; if (r) this.at(c, r, g); else g(); return this; }
