@@ -28,5 +28,6 @@ export class JobPool implements Jobs {
       if (best < 0) continue; const it = this.queue.splice(best, 1)[0]; s.busy = it; s.w.postMessage({ id: it.id, task: it.task, payload: it.payload }, it.transfer); }
   }
   upload(fn: () => void, pri = 0) { this.ups.push({ fn, pri }); }
-  flush(ms: number) { if (!this.ups.length) return; this.ups.sort((a, b) => b.pri - a.pri); const t = performance.now(); do { try { this.ups.shift()!.fn(); } catch (e) { console.error(e); } } while (this.ups.length && performance.now() - t < ms); }
+  /** 执行排队的上传，最多 ms 毫秒；full 返回 true 时提前停下，剩下的留到下一帧 */
+  flush(ms: number, full?: () => boolean) { if (!this.ups.length) return; this.ups.sort((a, b) => b.pri - a.pri); const t = performance.now(); do { try { this.ups.shift()!.fn(); } catch (e) { console.error(e); } } while (this.ups.length && performance.now() - t < ms && !full?.()); }
 }

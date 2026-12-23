@@ -152,13 +152,15 @@ export class Ground {
     { const cap = this.layers - 24; if (this.need > cap) this.fit = Math.max(.4, this.fit * .985); else if (this.fit < 1 && this.need < cap * .85) this.fit = Math.min(1, this.fit * 1.004); this.stat.fit = this.fit; }
     const ls = this.list; ls.sort((a, b) => a.l === b.l ? 0 : b.l - a.l); let w = 0, k = 0; for (const n of ls) { if (n.water) this.write(this.winst, w++, n, p); if (!n.deep) { if (n.water) this.inst.set(this.winst.subarray((w - 1) * STRIDE, w * STRIDE), k++ * STRIDE); else this.write(this.inst, k++, n, p); } }
     for (const [b, g, n] of [[this.ibuf, this.geo, k], [this.wbuf, this.wgeo, w]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.water.visible = w > 0; this.stat.drawn = ls.length;
-    this.want.sort((a, b) => b.pri - a.pri); const cap = this.pool.size + 3; this.stat.wanted = this.want.length; for (const n of this.want) { if (this.inflight >= cap) break; if (n.layer < 0 && this.frame - this.fullAt < 12 || n.pri < 5e4 && this.spare >= 4) continue; this.build(n, chapter); } this.stat.inflight = this.inflight; this.stat.overlays = (this.ov?.s.layers ?? 0) - this.freeOv.length; this.ovIdle = cam.alt > 2.5e6 ? this.ovIdle + 1 : 0; if (this.ovIdle === 900) this.freeOverlays();
+    this.want.sort((a, b) => b.pri - a.pri); const cap = this.pool.size + 3; this.stat.wanted = this.want.length; let made = 0; for (const n of this.want) { if (this.inflight >= cap || made >= 3) break; if (n.layer < 0 && this.frame - this.fullAt < 12 || n.pri < 5e4 && this.spare >= 4) continue; made++; this.build(n, chapter); } this.stat.inflight = this.inflight; this.stat.overlays = (this.ov?.s.layers ?? 0) - this.freeOv.length; this.ovIdle = cam.alt > 2.5e6 ? this.ovIdle + 1 : 0; if (this.ovIdle === 900) this.freeOverlays();
     if (this.frame % 30 === 0) { for (const r of this.roots) this.prune(r); let u = 0; for (const n of this.live) if (n.used >= this.frame - 2) u++; this.stat.used = u; }
   }
   /** 剖面打开时换成带丢弃的着色器；平时用不带丢弃的版本，提前深度剔除才有效 */
   setCut(on: boolean) { const m = on ? this.cutMats : this.plain; this.mesh.material = m[0]; this.water.material = m[1]; for (const s of this.sh) s.m.material = m[2]; }
   /** 预编译阴影版本要用的物体 */
   shadowProbe() { const m = new THREE.Mesh(this.sh[0].g, this.plain[2]); m.frustumCulled = false; return m; }
+  /** 预编译植被图版本要用的物体 */
+  topProbe() { const m = new THREE.Mesh(this.top.g, this.top.m.material); m.frustumCulled = false; return m; }
   /** 预编译剖面版本要用的物体 */
   cutProbe() { const s = new THREE.Scene(); for (const [i, g] of [[0, this.geo], [1, this.wgeo], [2, this.sh[0].g]] as const) { const m = new THREE.Mesh(g, this.cutMats[i]); m.frustumCulled = false; s.add(m); } return s; }
   /** 某一级阴影要画的地块：落在以 center 为轴心、沿光线方向的圆柱里的叶子，视野外的也算 */
