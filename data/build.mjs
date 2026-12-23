@@ -1,7 +1,7 @@
 // 从私有资料生成公开资料：node data/build.mjs [--gallery=旧图鉴元数据.json]
 // 公开版不含引文、章节标题和审核记录，只留章号、类型、转述和依据等级。与小说重合较长的句子用 rewrite.json 里的转述替换。
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,8 +11,9 @@ const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--gi
 const src = [join(ROOT, 'private/data.json'), join(dirname(common), 'private/data.json')].find(existsSync);
 if (!src) { console.error('没有找到 private/data.json，公开资料保持不变'); process.exit(1); }
 const d = J(src), meta = J(join(HERE, 'meta.json')), rw = J(join(HERE, 'rewrite.json')), anchors = J(join(ROOT, 'reference/anchors.json')).anchors;
-// 后来核对原文时补的地点，直接写在公开的 extra.json 里；in 是提到它的章号
-for (const { in: at, ...p } of J(join(HERE, 'extra.json'))) { d.places.push({ states: [], layout: {}, geo: 'parent', lat: null, lon: null, ...p, facts: p.facts.map(f => ({ note: '', ...f })) }); for (const c of at) d.coverage[c]?.m.push(p.id); }
+// 后来核对原文时补的地点，直接写在公开的 extra*.json 里（几个会话同时补时各写各的文件）；in 是提到它的章号，coord 是它的位置，写法同 coords.json
+const fixed = {};
+for (const f of readdirSync(HERE).filter(f => /^extra.*\.json$/.test(f)).sort()) for (const { in: at, coord, ...p } of J(join(HERE, f))) { if (coord) fixed[p.id] = coord; d.places.push({ states: [], layout: {}, geo: 'parent', lat: null, lon: null, ...p, facts: p.facts.map(f => ({ note: '', ...f })) }); for (const c of at) d.coverage[c]?.m.push(p.id); }
 const ids = new Map(d.places.map(p => [p.id, p])); if (ids.size !== d.places.length) throw new Error('地点 ID 重复');
 
 // ── 拼音首字母：按拼音排序，和各字母的第一个字比较 ──
@@ -73,7 +74,7 @@ const out = {
 };
 const rows = (o, keys) => '{\n' + keys.map(k => JSON.stringify(k) + ':' + (Array.isArray(o[k]) ? '[\n' + o[k].map(x => JSON.stringify(x)).join(',\n') + '\n]' : JSON.stringify(o[k]))).join(',\n') + '\n}\n';
 writeFileSync(join(HERE, 'atlas.json'), rows(out, Object.keys(out)));
-writeFileSync(join(HERE, 'coords.json'), '{\n' + Object.entries({ ...coords, ...(existsSync(join(HERE, 'coords.json')) ? J(join(HERE, 'coords.json')) : {}) }) /* 手工改过的坐标不覆盖，只补新的 */.map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '\n}\n');
+writeFileSync(join(HERE, 'coords.json'), '{\n' + Object.entries({ ...coords, ...(existsSync(join(HERE, 'coords.json')) ? J(join(HERE, 'coords.json')) : {}), ...fixed }) /* 手工改过的坐标不覆盖，只补新的 */.map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '\n}\n');
 const unused = Object.keys(rw).filter(k => !used.has(k) && !/^(question|gallery)\./.test(k)); if (unused.length) console.warn('没有用上的转述', unused);
 
 const gi = process.argv.find(a => a.startsWith('--gallery='))?.slice(10);
