@@ -21,7 +21,7 @@ const open = (): Site => ({
   keepOut: (x, z, m) => hills(x, z) || linkAt(x, z) < 12 + Math.min(m, 24),
   sizes: { [Z.Urban]: [3.4e5, 1.5e4], [Z.OldRes]: [3.2e5, 1.15e4], [Z.Estate]: [4e5, 3e4], [Z.Industry]: [4.4e5, 4.6e4], [Z.Village]: [6e5, 2.2e4], [Z.Place]: [3.4e5, 1.6e4] },
   // 出城以后有人走的只有几条：去小镇、驿站的和省道，别的路头都长满了草
-  trail: (x, z, id) => !(id && OPEN.has(id)) && denseAt(x, z) < .5 + .22 * wn(x, z, 210, 47),
+  trail: (x, z, id) => !(id && OPEN.has(id)) && denseAt(x, z) < .64 + .16 * wn(x, z, 210, 47),
   farm: () => 'idle', build, places, place, lit: () => true,
 });
 const at = new Set<number>([...places.flatMap(p => p.changesAt), ...LINES.flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined)]);
