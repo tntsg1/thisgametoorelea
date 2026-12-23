@@ -191,6 +191,8 @@ export class Terrain {
   raw(lon: number, lat: number): number { this.base(lon, lat); return B.h; }
   /** 一地的概况：经纬度、海拔、谷地程度（0 山脊 – 1 谷底）。不含细节和场景改动，植被按它选树种 */
   site(x: number, y: number, z: number): { lon: number; lat: number; h: number; wet: number } { const lon = Math.atan2(x, z) / D2R, lat = Math.asin(Math.max(-1, Math.min(1, y))) / D2R; this.base(lon, lat); const t = this.tp && this.pw > 0 ? bilinear(this.tp, lon, lat) * this.pw : 0; return { lon, lat, h: B.h, wet: .5 - .5 * Math.tanh(t / (14 + B.r * .3)) }; }
+  /** 网格铺出来的地面（阶地、街面）在这个方向上的海拔，没有就是负无穷 */
+  deck(d: ArrayLike<number>): number { let h = -Infinity; for (const q of this.near(d, 0)) if (q.p.deck) { W3[0] = d[0] * R; W3[1] = d[1] * R; W3[2] = d[2] * R; q.f.toLocal(W3, Q3); const b = q.p.bounds; if (Q3[0] >= b[0] && Q3[2] >= b[1] && Q3[0] <= b[2] && Q3[2] <= b[3]) h = Math.max(h, q.p.deck(Q3[0], Q3[2]) ?? -Infinity); } return h; }
   heightAt(f: SiteFrame, x: number, z: number, chapter: number): number { const d = f.dir(x, z); return this.sample(d, chapter, this.near(d, 0), scratch).h; }
 }
 const NONE: Placed[] = [], W3: V3 = [0, 0, 0], Q3: V3 = [0, 0, 0];

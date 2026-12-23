@@ -4,8 +4,9 @@ import test from 'node:test';
 import { spot } from '../../src/atlas/places.ts';
 import { FIELD, heaps, list, shape } from '../../src/scenes/rift/crater.ts';
 import { BOX, DECKS } from '../../src/scenes/rift/energy.ts';
-import { ABYSS, CITY, DEEP, HALL, MID, PAD, RIM, SITE, TN, WALL, Y0, height, pit, tierA, tierY } from '../../src/scenes/rift/plan.ts';
+import { ABYSS, CITY, DEEP, HALL, MID, PAD, LOW, RIM, SITE, TN, WALL, Y0, abyss, deck, height, pit, tierA, tierY } from '../../src/scenes/rift/plan.ts';
 import { LONG, powerSpots, road, roadPatch } from '../../src/scenes/rift/track.ts';
+import { jut } from '../../src/scenes/rift/rock.ts';
 import { site } from '../../src/shared/geo.ts';
 import { HOOK, sunLine } from '../../src/scenes/rift/vale.ts';
 import { STORE, find, gap, make, roots, type Node } from '../../src/scenes/rift/tree.ts';
@@ -19,6 +20,13 @@ test('标注的位置和总平面一致', () => {
 });
 test('地形不会从阶地、幕墙和谷底穿出来', () => {
   for (let x = 160; x < CITY - 60; x += 97) for (const s of [1, -1]) for (const e of [1, 10, 60, 160]) { for (let k = 1; k <= TN; k++) { const h = height(x, s * (tierA(k) + 14), 900, e); assert.ok(h < tierY(k) + .05, `x ${x} 第 ${k} 级 让 ${e}：${h}`); } assert.ok(height(x, s * (WALL - 2), 900, e) < RIM - 50, '幕墙'); assert.ok(height(x, s * 200, 900, e) <= Y0 + .05); }
+});
+test('镜头按街面算高度：每级阶地、谷底都不会钻到楼板下面，深渊里停在看得见楼的深度', () => {
+  for (let x = 160; x < CITY - 60; x += 97) for (const s of [1, -1]) { for (let k = 1; k <= TN; k++) assert.equal(deck(x, s * (tierA(k) + 14)), tierY(k), `x ${x} 第 ${k} 级`); assert.equal(deck(x, s * (ABYSS + 60)), Y0); }
+  const h = deck(2000, 0)!; assert.ok(h < Y0 - 200 && h > DEEP + 1000, `深渊 ${h}`); assert.equal(deck(-300, 0), undefined);
+});
+test('深渊两壁镶楼的一段，岩石凸起不超过一米半，不会把楼埋住', () => {
+  for (let x = LOW[0]; x <= LOW[1]; x += 13) for (const s of [1, -1]) for (let y = Y0 - 34; y > Y0 - 240; y -= 9) { const c = jut(x, y, s, 3.6); assert.ok(c < 1.5, `x ${x} 海拔 ${y} 凸 ${c}`); } assert.ok(abyss(LOW[0], 1) > 60);
 });
 test('深渊有底，两端封口，不会漏出海面', () => {
   assert.ok(DEEP < -1000); assert.ok(pit(2600, 0) && pit(2600, ABYSS - 5) && !pit(2600, ABYSS + 5)); assert.ok(!pit(300, 0)); let n = 0; for (const r of roots()) { const go = (q: Node) => { if (q.id.startsWith('f.') && q.lod === 3) n++; q.kids.forEach(go); }; go(r); } assert.ok(n >= 32);

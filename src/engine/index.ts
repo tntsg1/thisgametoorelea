@@ -73,7 +73,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
 
   // ── 镜头
   const camera: CameraState = { pos: [0, 0, 0], forward: [0, 0, -1], up: [0, 1, 0], fovY: 50 * D2R, viewW: 1, viewH: 1, alt: 0, agl: 0, moving: false };
-  const tmpG: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, surfaceDir = (d: ArrayLike<number>) => { const g = terrain.sample(d, chapter, terrain.near(d, 0), tmpG, 4); return Math.max(g.h, waterTop(g)); };
+  const tmpG: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, surfaceDir = (d: ArrayLike<number>) => { const g = terrain.sample(d, chapter, terrain.near(d, 0), tmpG, 4); return Math.max(g.h, waterTop(g), terrain.deck(d)); };
   const pit = new CutAway(ground.uniforms, (f, x, z) => terrain.heightAt(f, x, z, chapter)); scene.add(pit.mesh);
   const rig = new Rig({ ground: d => pit.ground(d) ?? surfaceDir(d), pit: p => pit.hold(p) }), ctl = new Controls(rig, canvas), home = anchorAt('qingquan', 1e9) ?? { site: site('qingquan:'), x: 0, z: 0 };
   rig.set({ dir: home.site.dir(home.x, home.z), h: 0, dist: 1.6e7, heading: 0, tilt: 0 });
@@ -105,7 +105,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const world: World = {
     camera, scene, overlay, renderer, assets, jobs: pool, sun, get night() { return night; }, get hour() { return hour; }, get weatherNow() { return weather.now; }, settings, get chapter() { return chapter; }, get time() { return time; }, get quality() { return settings.quality; }, site,
     set(p) { const q = settings.quality; Object.assign(settings, p); if ('hour' in p && p.hour !== undefined) settings.hour = ((p.hour % 24) + 24) % 24; applySettings(); if (q !== settings.quality) emit('quality', settings.quality); emit('settings', settings); }, stats: () => stats(),
-    groundAt: (key, x, z) => terrain.heightAt(site(key), x, z, chapter),
+    groundAt: (key, x, z) => { const f = site(key); return Math.max(terrain.heightAt(f, x, z, chapter), terrain.deck(f.dir(x, z))); },
     groundGrid: (key, x0, z0, dx, dz, nx, nz) => ground.grid({ key, x0, z0, dx, dz, nx, nz, chapter, detail: 4 }),
     mount(o, key, x, y, z, opt: MountOptions) { const f = site(key), m: M = { o, w: f.toWorld(x, y, z), r: opt.radius, minPx: opt.minPx ?? 1.5, vis: true, rot: f.basis(x, z), cast: opt.castShadow !== false, show: false, at: -1, n: o.children.length, cut: opt.cut !== false }; o.matrixAutoUpdate = false; root.add(o); mounts.add(m); mountList.push(m); uploader.add(o); tag(m); if (!m.cut || pit.cut) mark(m);
       const h: Mount = { object: o, get visible() { return m.vis; }, set visible(v) { m.vis = v; }, move(a, b, c) { m.w = f.toWorld(a, b, c); m.rot = f.basis(a, c); m.at = -1; }, dispose() { root.remove(o); mounts.delete(m); const i = mountList.indexOf(m); if (i >= 0) mountList.splice(i, 1); } }; o.userData.mount = { siteKey: key }; return h; },

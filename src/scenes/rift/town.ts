@@ -5,7 +5,8 @@ import { clamp, mix, noise2, smooth } from '../../shared/noise.ts';
 import { folk } from '../city/folk.ts';
 import type { Layer, StyName } from '../city/styles.ts';
 import { COL, Pen, blend, pick, seeded, type C3, type Out, type Rnd } from './kit.ts';
-import { A0, ABYSS, CITY, MID, TH, TN, TW, WALL, Y0, YWALL, abyss, scar, tierA, tierY } from './plan.ts';
+import { A0, ABYSS, CITY, LOW, MID, TH, TN, TW, WALL, Y0, YWALL, abyss, scar, tierA, tierY } from './plan.ts';
+import { jut } from './rock.ts';
 
 export const NC = 128, CELL = CITY / NC;
 /** 斜坡缆车的位置（里程），这里不盖楼 */
@@ -132,16 +133,15 @@ export function ground(o: Out, side: number, c0: number, c1: number) {
 export function truck(p: Pen, s: number, t: number, r: Rnd) { const m = p.m, c = blend(pick(r, [COL.olive, COL.canvas, COL.graphite, COL.rust]), COL.soil, .3); p.mat('plain', 'rust', COL.graphite, { wear: .8 }); m.box(s, .5, t, 3.4, .95, 1.05, { bottom: true }); for (const i of [-2.4, -1.2, 2.3]) for (const j of [-1, 1]) m.limb([[s + i, .5, t + j * .75], [s + i, .5, t + j * 1.1]], [.5, .5], 9, true); p.mat('metal', 'corrugated', c, { wear: .8, seed: r() * 255 }); m.box(s - 1, .95, t, 2.3, 2.7, 1.15); p.mat('shop', 'corrugated', blend(c, COL.concrete, .2), { wear: .6, lit: 0 }); m.box(s + 2.3, .95, t, .85, 2.4, 1.05); }
 
 // ───────── 下层建筑群：挂在深渊两壁 ─────────
-export const LOW: [number, number] = [1100, 3500];
 /** 深渊壁上的房子、栈道、管束。灯往下越来越稀，到海平面以下看不见 */
 export function lower(o: Out, side: number, x0: number, x1: number) {
   const p = new Pen(o), m = p.m, lod = o.lod, S = 26; for (let lv = 0; lv < 13; lv++) { const y = Y0 - 34 - lv * 27, thin = 1 - lv / 14; p.at(0, y, 0, side, 0);
-    for (let x = Math.max(LOW[0], Math.floor(x0 / S) * S); x < Math.min(LOW[1], x1); x += S) { if (x < x0) continue; const mid = x + S / 2, r = seeded('下层', side, lv, x), edge = Math.abs(mid - 2100) / 1200, wall = abyss(mid, side); if (r() > thin * (1.15 - edge * .8)) continue; const s0 = side > 0 ? x : -x - S, s1 = s0 + S, w0 = wall + .5;
+    for (let x = Math.max(LOW[0], Math.floor(x0 / S) * S); x < Math.min(LOW[1], x1); x += S) { if (x < x0) continue; const mid = x + S / 2, r = seeded('下层', side, lv, x), edge = Math.abs(mid - 2100) / 1200, wall = abyss(mid, side); if (r() > thin * (1.35 - edge * .8)) continue; const s0 = side > 0 ? x : -x - S, s1 = s0 + S, w0 = wall + .5 - Math.max(0, jut(mid, y + 4, side, 7, wall));
       // 栈道：贴壁的钢架走道
       if (lod) { p.mat('plain', 'concrete_worn', blend(COL.concrete, COL.graphite, .3), { wear: .8 }); m.box((s0 + s1) / 2, -.35, w0 - 1.6, S / 2, 0, 2.1, { bottom: true, ao: .7 }); if (lod > 1) { p.mat('plain', 'rust', COL.graphite, { wear: .7 }); for (const s of [s0 + 3, s0 + S / 2, s1 - 3]) m.bar([s, -.4, w0 - 3.4], [s, -4, w0 + .6], .3); p.rail(s0, s1, w0 - 3.6, 0, lod > 2 ? 2.2 : 6); } }
-      if (r() < .82) { const w = 8 + r() * 15, d = 5 + r() * 8, h = 6 + Math.floor(r() * 5) * 3, a = s0 + r() * (S - w), t = w0 - 3.4 - d * .4, q = tintOf(r); p.mat(pick(r, ['slumflat', 'flat', 'plant', 'flatOld'] as StyName[]), pick(r, WALLS), q, { seed: r() * 255, wear: .8, lit: lived(r) }); p.block(a, a + w, t, w0 + 2, .2, h, { back: false, floor: true }); p.mat('roof', 'concrete_worn', blend(COL.concrete, COL.soil, .4, .7), { wear: .8 }); p.top(a, a + w, t, w0 + 2, h); if (lod > 1) { p.mat('plain', 'rust', blend(COL.graphite, COL.rust, .4), { wear: .8 }); for (const s of [a + 1, a + w - 1]) m.bar([s, .2, t + .5], [s, -6, w0 + 1], .45); } }
+      if (r() < .92) { const w = 9 + r() * 16, d = 5 + r() * 8, h = 6 + Math.floor(r() * 5) * 3, a = s0 + r() * (S - w), t = w0 - 3.4 - d * .4, q = tintOf(r); p.mat(pick(r, ['slumflat', 'flat', 'plant', 'flatOld'] as StyName[]), pick(r, WALLS), q, { seed: r() * 255, wear: .8, lit: lived(r) }); p.block(a, a + w, t, w0 + 2, .2, h, { back: false, floor: true }); p.mat('roof', 'concrete_worn', blend(COL.concrete, COL.soil, .4, .7), { wear: .8 }); p.top(a, a + w, t, w0 + 2, h); if (lod > 1) { p.mat('plain', 'rust', blend(COL.graphite, COL.rust, .4), { wear: .8 }); for (const s of [a + 1, a + w - 1]) m.bar([s, .2, t + .5], [s, -6, w0 + 1], .45); } }
       const L = lod > 1 ? 2 : 1; for (let i = 0; i < L; i++) if (r() < .85) p.lamp(s0 + (i + .5) * S / L, 3.2, w0 - 3, lod > 1 ? 2.4 : 5, true, lod > 1 ? 7 : 0, 3.1); if (lod > 2 && r() < .5) person(p, s0 + r() * S, 0, w0 - 2.2, r); } }
   // 竖向管束和通风竖井，一直扎进黑暗里
-  for (let x = Math.ceil(Math.max(LOW[0], x0) / 130) * 130; x < Math.min(LOW[1], x1); x += 130) { const r = seeded('竖管', side, x), w = abyss(x, side), s = side * x; p.at(0, 0, 0, side, 0); for (let i = 0; i < 4; i++) { const q = .7 + r() * 1.5; p.mat('metal', 'rust', blend(pick(r, [COL.alloy, COL.rust, COL.concrete]), COL.graphite, .3), { wear: .8, seed: r() * 255 }); p.pipe([s + i * 4.4, Y0 - 6, w - q], [s + i * 4.4, -900, w - q], q, lod > 1 ? 9 : 5); } }
+  for (let x = Math.ceil(Math.max(LOW[0], x0) / 130) * 130; x < Math.min(LOW[1], x1); x += 130) { const r = seeded('竖管', side, x), w = abyss(x, side), s = side * x; p.at(0, 0, 0, side, 0); for (let i = 0; i < 4; i++) { const q = .7 + r() * 1.5; p.mat('metal', 'rust', blend(pick(r, [COL.alloy, COL.rust, COL.concrete]), COL.graphite, .3), { wear: .8, seed: r() * 255 }); p.pipe([s + i * 4.4, Y0 - 6, w - q - 1.2], [s + i * 4.4, -900, w - q - 1.2], q, lod > 1 ? 9 : 5); } }
 }
 void clamp; void TH; void ABYSS; void YWALL;
