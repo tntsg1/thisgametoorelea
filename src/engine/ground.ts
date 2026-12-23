@@ -124,6 +124,13 @@ export class Ground {
   }
   /** 回到太空一段时间后把道路贴图层整个还给显卡 */
   private freeOverlays() { if (!this.ov) return; for (const n of this.live) if (n.ov >= 0) { n.ov = -1; n.dirty = true; } this.freeOv.length = 0; this.ov.dispose(); this.ov = undefined; this.uniforms.tOv.value = this.noOv; this.sumBytes(); }
+  /** 见 WorldModule.trim。道路贴图缩到三分之一、六分之一：先丢最细的，露出来的地方由上级的贴图顶着，回来以后再逐块补 */
+  trim(level: 0 | 1 | 2) {
+    this.version++; this.rest = 0; if (!level) return; const stop = (n: Node) => { n.ac?.abort(); n.ac = undefined; n.kids?.forEach(stop); }; this.roots.forEach(stop);
+    const max = Math.ceil(this.ovMax / (level > 1 ? 6 : 3)); if (!this.ov || this.ov.s.layers <= max) return; const lone = (n: Node) => { for (let p = n.par; p; p = p.par) if (p.ov >= 0) return false; return true; }, now = (n: Node) => n.used >= this.frame - 2;
+    const has = [...this.live].filter(n => n.ov >= 0).map(n => ({ n, k: (lone(n) && now(n) ? 0 : now(n) ? 100 : 200) + n.l })).sort((a, b) => a.k - b.k).map(q => q.n), keep = has.slice(0, max);
+    for (const n of has.slice(max)) { n.ov = -1; if (now(n)) n.lost = this.frame - 1e3; else n.dirty = true; } this.ov = this.ov.grown(max, keep.map(n => n.ov)); keep.forEach((n, i) => { n.ov = i; }); this.freeOv.length = 0; for (let i = max - 1; i >= keep.length; i--) this.freeOv.push(i); this.uniforms.tOv.value = this.ov.tex; this.sumBytes();
+  }
   private mats = 0; private sumBytes() { this.stat.bytes = this.pos.bytes + this.ta.bytes + this.tb.bytes + (this.ov?.bytes ?? 0) + this.mats; }
   /** 收回一层道路贴图：先收没用到的，再收四个下级都有贴图的上级。后一种等它重新露出来时再补 */
   private evictOv(): number | undefined {

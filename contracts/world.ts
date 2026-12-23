@@ -140,6 +140,8 @@ export interface WorldModule {
   /** 每帧调用。自身耗时应在 1 毫秒内，重活放 jobs。 */
   update?(w: World, dt: number): void;
   setChapter?(ch: number): void;
+  /** 地图暂时不画、把显存让给别处（打开图鉴）：1 刚打开，缩到平时上限的三分之一；2 停留超过 20 秒，只留顶替用的粗层级；0 回到地图，按平时的办法逐步补回来。1、2 期间 update 不会被调用 */
+  trim?(level: 0 | 1 | 2): void;
   stats?(): Record<string, number | string>;
   dispose?(): void;
 }

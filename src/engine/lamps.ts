@@ -1,0 +1,29 @@
+// 有人住的聚落夜里有哪些灯（在 Worker 里算）。只列位置、强度和照亮的范围，怎么画见 nightlights.ts。
+// 位置取自场景的同一份布局：路灯和近处路边的灯杆是同一批点，窗光按每栋楼亮灯的面积折算，所以远近对得上。
+import { places } from '../scenes/city/places.ts';
+import { lamped, resample } from '../scenes/city/roads.ts';
+import { groundY } from '../scenes/city/terrain.ts';
+import type { Street } from '../scenes/city/city.ts';
+
+/** 从第几章起有人住。没列出的手工场地一律不亮；公路镇第 213–1052 章是撤离后的旧址，不亮 */
+export const SINCE: Record<string, number> = { jushi: 1, shuguang: 164, park: 16, factory: 193, beite: 1, niuma: 87, brown: 1, airport: 286, yuanxi: 240 };
+/** 路灯：强度（辐亮度 × 平方米）、照亮的半径（米）、灯头离地高度（米） */
+export const LAMP = { I: 5, R: 13, H: 6.5 };
+export interface Lamps { id: string; /** 清泉市坐标系里的中心 */ x: number; y: number; z: number; r: number; /** 每盏五个数：相对中心的 x、y、z，强度，半径。路灯强度取负数，和窗光区分 */ data: Float32Array }
+
+/** 一条路上的灯头位置。和 roads.ts 的 furniture 同一算法：每 36 米一盏，左右交替；哪些路有灯由 lamped 决定 */
+export function heads(s: Street): [number, number][] {
+  if (!lamped(s)) return [];
+  const q = resample(s.p, 9), L = q[q.length - 1].s, out: [number, number][] = [];
+  for (let i = 0; i < q.length; i += 4) { const e = q[i]; if (e.s < (s.h0 ?? 0) + 5 || e.s > L - (s.h1 ?? 0) - 5) continue; const d = i % 8 ? 1 : -1, u = d * (s.hw - .7); out.push([e.p[0] - e.t[1] * u, e.p[1] + e.t[0] * u]); }
+  return out;
+}
+export function lampsAt(ch: number): Lamps[] {
+  return places.filter(p => ch >= (SINCE[p.id] ?? Infinity)).map(p => {
+    const e = p.era(ch), x = (p.b.x0 + p.b.x1) / 2, z = (p.b.z0 + p.b.z1) / 2, y = groundY(x, z), a: number[] = [], on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); let r = 0;
+    const add = (px: number, py: number, pz: number, I: number, R: number) => { a.push(px - x, py - y, pz - z, I, R); r = Math.max(r, Math.hypot(px - x, pz - z)); };
+    for (const s of e.streets) if (on(s)) for (const [px, pz] of heads(s)) add(px, groundY(px, pz) + LAMP.H, pz, -LAMP.I * (.7 + .6 * (Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1)) /* 灯有新有旧，亮度差三成 */, LAMP.R);
+    for (const b of e.blds) if (on(b) && !b.pre && !b.fallen && b.lit > .08) { const H = b.h * b.keep, I = Math.min(b.lit * (b.a + b.b) * H * .005, 5) * (.4 + 1.2 * ((b.seed >>> 3) % 97 / 97)); /* 太弱的看不见，不列 */ if (I > .08) add(b.x, (b.y ?? groundY(b.x, b.z)) + Math.min(4, H * .5), b.z, I, Math.min(60, Math.hypot(b.a, b.b)) + 5); }
+    return { id: p.id, x, y, z, r: r + 60, data: new Float32Array(a) };
+  }).filter(q => q.data.length);
+}

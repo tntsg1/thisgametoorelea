@@ -17,7 +17,7 @@ export const LOWLAND: readonly (readonly [number, number, number, number, number
 /** 一地的基准水面：开阔海洋为 0，低地为各自的湖面，干盆地为 DRY */
 export function seaLevel(lon: number, lat: number): number { for (const b of LOWLAND) if (lon > b[0] && lon < b[1] && lat > b[2] && lat < b[3]) return b[4]; return 0; }
 
-export interface RiverSrc { id: string; width: number; pts: [number, number][] }
+export interface RiverSrc { id: string; width: number; pts: [number, number][]; /** 逐点指定水位（米），null 处照地形算。底图分辨率不够、峡谷被填平的河段用 */ lv?: (number | null)[]; /** 从头到尾一样宽：从别的河分出来的汊流 */ even?: boolean }
 /** 省级精细河网（world/province.ts 写的 STR1）：box 为 [西, 东, 南, 北]；len 是每条河的点数；ll 是经纬度，lv 水位，hw 半宽 */
 export interface Streams { box: [number, number, number, number]; len: number[]; main: { id: string; line: number }[]; lon: Float32Array; lat: Float32Array; lv: Float32Array; hw: Float32Array }
 export async function decodeStreams(buf: ArrayBuffer): Promise<Streams> {
@@ -41,10 +41,10 @@ export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) 
   for (const r of src) {
     let q = r.pts.map(p => [p[0], p[1]]); for (let k = 0; k < 3; k++) q = q.map((p, i) => i && i < q.length - 1 ? [p[0] * .5 + (q[i - 1][0] + q[i + 1][0]) * .25, p[1] * .5 + (q[i - 1][1] + q[i + 1][1]) * .25] : p);
     const lv: number[] = []; let run = 1e9;
-    for (const p of q) { const k = 1 / Math.max(.2, Math.cos(p[1] * D2R)); let m = height(p[0], p[1]); for (let a = 0; a < 6; a++) m = Math.min(m, height(p[0] + Math.sin(a) * .013 * k, p[1] + Math.cos(a) * .013)); run = Math.min(run, m); lv.push(Math.max(run, m - 260)); }
+    for (const [i, p] of q.entries()) { const k = 1 / Math.max(.2, Math.cos(p[1] * D2R)), v = r.lv?.[i]; if (v != null) { lv.push(v); run = Math.min(run, v); continue; } let m = height(p[0], p[1]); for (let a = 0; a < 6; a++) m = Math.min(m, height(p[0] + Math.sin(a) * .013 * k, p[1] + Math.cos(a) * .013)); run = Math.min(run, m); lv.push(Math.max(run, m - 260)); }
     for (let k = 0; k < 4; k++) for (let i = 1, a = lv[0]; i < lv.length - 1; i++) { const b = lv[i]; lv[i] = b * .5 + (a + lv[i + 1]) * .25; a = b; }
     const n = q.length, W = HALF[Math.max(1, Math.min(4, r.width))]; let s = 0;
-    for (let i = 0; i < n; i++) { const p = q[i], sea = seaLevel(p[0], p[1]), t = i / (n - 1); dirOf(p[0], p[1], v, 0); if (i) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); if (inside(p[0], p[1])) { end(); continue; } out.push(v[0], v[1], v[2], Math.max(sea <= DRY ? -1e4 : sea + .05, lv[i] - 1.5), W * (.28 + .72 * Math.min(1, t * 2.2)), s, 0); }
+    for (let i = 0; i < n; i++) { const p = q[i], sea = seaLevel(p[0], p[1]), t = i / (n - 1); dirOf(p[0], p[1], v, 0); if (i) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); if (inside(p[0], p[1])) { end(); continue; } out.push(v[0], v[1], v[2], Math.max(sea <= DRY ? -1e4 : sea + .05, lv[i] - 1.5), W * (r.even ? 1 : .28 + .72 * Math.min(1, t * 2.2)), s, 0); }
     end();
   }
   const fine = off.length - 1; if (!st) return { p: new Float32Array(out), off: new Int32Array(off), fine };
