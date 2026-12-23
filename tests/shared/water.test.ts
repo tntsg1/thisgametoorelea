@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { llToDir, R } from '../../src/shared/geo.ts';
+import { patches as riftP } from '../../src/scenes/rift/terrain.ts';
+import { llToDir, R, site } from '../../src/shared/geo.ts';
 import { decodeHeights, prominence, Terrain, waterTop, type GroundX } from '../../src/shared/terrain.ts';
-import { buildRivers, DRY, LOWLAND, Rivers, RV, ST, decodeStreams, type RiverSrc } from '../../src/shared/water.ts';
+import { buildRivers, DRY, LOWLAND, MAIN_WF, Rivers, RV, ST, decodeStreams, type RiverSrc } from '../../src/shared/water.ts';
 
 const read = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return decodeHeights(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
 const t = new Terrain(...await Promise.all([read('height_lo'), read('height_hi')]), []), src: RiverSrc[] = JSON.parse(readFileSync('world/rivers.json', 'utf8')), q = buildRivers(src, (a, b) => t.raw(a, b)); t.rivers = new Rivers(q);
@@ -43,5 +44,15 @@ test('省内河网：每条河顺流不升，抽查的河段都有水，走 1 �
 test('支流一直流进干流的水面，不在河边断头', () => {
   let n = 0; const bad: string[] = [], { p, off } = pq; for (let r = pq.fine + 1; r + 1 < off.length; r += 5) { const e = (off[r + 1] - 1) * ST; let m = 1e9; for (let q = pq.fine; q + 1 < off.length; q++) { if (q === r) continue; for (let i = off[q]; i + 1 < off[q + 1]; i++) { const o = i * ST, dx = p[e] - p[o], dy = p[e + 1] - p[o + 1], dz = p[e + 2] - p[o + 2]; if (dx * dx + dy * dy + dz * dz > 9e6) continue; const ex = p[o + ST] - p[o], ey = p[o + ST + 1] - p[o + 1], ez = p[o + ST + 2] - p[o + 2], t = Math.max(0, Math.min(1, (dx * ex + dy * ey + dz * ez) / (ex * ex + ey * ey + ez * ez || 1))); m = Math.min(m, Math.hypot(dx - ex * t, dy - ey * t, dz - ez * t) - p[o + 4] - (p[o + ST + 4] - p[o + 4]) * t); } } if (m > 900) continue; n++; if (m > 4) bad.push(`${r}:${m.toFixed(0)}`); }
   assert.ok(n > 300); assert.ok(bad.length / n < .02, `${bad.length}/${n} ${bad.slice(0, 12).join(' ')}`);
+});
+test('宽一点的河转弯是圆弧，不是一个折点', () => {
+  let n = 0, sharp = 0; const { p, off } = pq; for (let r = pq.fine; r + 1 < off.length; r++) for (let i = off[r] + 1; i + 1 < off[r + 1]; i++) { const o = i * ST; if (p[o + 4] < 15) continue; const a = [0, 1, 2].map(k => p[o + k] - p[o + k - ST]), b = [0, 1, 2].map(k => p[o + k + ST] - p[o + k]), A = Math.hypot(...a), B = Math.hypot(...b); if (A < 5 || B < 5) continue; n++; if ((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / A / B < Math.cos(.7)) sharp++; }
+  assert.ok(n > 40000, `${n}`); assert.ok(sharp / n < .001, `${sharp}/${n}`);
+});
+test('黄河峡谷两侧的支流从岸边慢慢抬起来，不是直壁槽', () => {
+  const rt = new Terrain(t.lo, t.hi, riftP); rt.pv = pt.pv; rt.tp = pt.tp; rt.rivers = pt.rivers; const f = site('daliegu:'), b = riftP.find(q => q.id === 'rift:strata')!.bounds, { p, off } = pq, g: any = { h: 0, water: 0 }, bad: string[] = []; let n = 0;
+  for (let r = pq.fine; r + 1 < off.length; r++) for (let i = off[r]; i + 1 < off[r + 1]; i += 3) { const o = i * ST; if (p[o + 6] === MAIN_WF) continue; const m = [0, 1, 2].map(k => (p[o + k] + p[o + k + ST]) / 2), v = [0, 1, 2].map(k => p[o + k + ST] - p[o + k]), L = Math.hypot(...v), M = Math.hypot(...m), x = [m[1] * v[2] - m[2] * v[1], m[2] * v[0] - m[0] * v[2], m[0] * v[1] - m[1] * v[0]].map(c => c / L / M), Q = f.toLocal(m); if (Q[0] < b[0] || Q[2] < b[1] || Q[0] > b[2] || Q[2] > b[3] || Q[0] ** 2 + Q[2] ** 2 < 3e4 ** 2) continue;
+    for (const s of [-1, 1]) { const d = m.map((c, k) => (c + x[k] * s * (p[o + 4] + 60)) / M), hs = [pt, rt].map(T => { T.sample(d as any, 700, T.near(d as any, 0), g, 4); return g.h; }); if (hs[0] - g.rl > 25) continue; /* 两岸本来就是陡坡的不算 */ n++; if (hs[1] - hs[0] > 25) bad.push(`${r}:${i} +${(hs[1] - hs[0]).toFixed(0)}`); } }
+  assert.ok(n > 400, `${n}`); assert.ok(bad.length / n < .03, `${bad.length}/${n} ${bad.slice(0, 10).join(' ')}`);
 });
 test('省级高程的边缘接得上外面的底图', () => { const g = pt.pv!; for (let i = 0; i < 40; i++) { const f = (i + .5) / 40, lat = g.lat0 + (g.lat1 - g.lat0) * f, lon = g.lon0 + (g.lon1 - g.lon0) * f; for (const [x, y, dx, dy] of [[g.lon0, lat, 1, 0], [g.lon1, lat, 1, 0], [lon, g.lat0, 0, 1], [lon, g.lat1, 0, 1]]) { const a = G(), b = G(); pt.sample(llToDir(x - dx * 1e-5, y - dy * 1e-5), 700, [], a); pt.sample(llToDir(x + dx * 1e-5, y + dy * 1e-5), 700, [], b); assert.ok(Math.abs(a.h - b.h) < 6, `${x},${y} ${a.h} ${b.h}`); } } });

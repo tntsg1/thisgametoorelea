@@ -175,8 +175,8 @@ export class Ground {
   /** 把这一帧要画的地块写进实例缓冲 */
   private fillList() {
     const p = this.p, c = [0, 0, 0, 0], put = (a: Float32Array, i: number, n: Node) => { this.write(a, c[i]++, n, p); };
-    // 隔点取样最多偏差不到两个像素的地块用粗网格，三角形是四分之一。水面是平的，只有水深跟着网格走，放宽到五个像素
-    for (const n of this.list) { const e = n.err * this.ppr / Math.max(1, n.d); if (n.water) { if (e < 5 || n.deep) put(this.whinst, 3, n); else put(this.winst, 1, n); } if (!n.deep) { if (e < 2) put(this.hinst, 2, n); else put(this.inst, 0, n); } }
+    // 隔点取样最多偏差不到两个半像素的地块用粗网格，三角形是四分之一。水面是平的，只有水深跟着网格走，放宽到五个像素
+    for (const n of this.list) { const e = n.err * this.ppr / Math.max(1, n.d); if (n.water) { if (e < 5 || n.deep) put(this.whinst, 3, n); else put(this.winst, 1, n); } if (!n.deep) { if (e < 2.6) put(this.hinst, 2, n); else put(this.inst, 0, n); } }
     for (const [b, g, n] of [[this.ibuf, this.geo, c[0]], [this.wbuf, this.wgeo, c[1]], [this.hbuf, this.hgeo, c[2]], [this.whbuf, this.whgeo, c[3]]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.mesh.visible = c[0] > 0; this.meshH.visible = c[2] > 0; this.water.visible = c[1] > 0; this.waterH.visible = c[3] > 0;
     this.moved = false;
   }

@@ -25,8 +25,8 @@ const strata: TerrainPatch = {
   apply(x, z, _c, g) {
     const q = g as GroundX, near = off(x, z); if (near > WIDE - 1500 || g.water > -1e8) return; g.veg *= .26 + .74 * smooth(4500, WIDE - 1500, near); // 裂谷两边是荒芜的黄土地（652 章，转述），草木很少
     // 谷坡收陡：河面以上几十米内直接立起来，往上接到原来的塬面，谷就从平缓的河谷变成峡谷
-    const rel = g.h - level(z), dip0 = near / 900; gnoise3(x / 2600, dip0, z / 2600); const lift = (150 + 90 * G.v) * smooth(10, 74, rel) * (1 - smooth(380, 900, rel)) * (1 - smooth(6500, 12500, near)); g.h += lift;
-    const w = (1 - smooth(8500, WIDE - 1500, near)) * smooth(14, 60, (q.relief ?? 0) + lift * .3); if (w <= 0) return;
+    const rd = q.rd ?? 1e9, rel0 = g.h - level(z), /* 支流两岸从岸边慢慢抬起来，不是八十米的直壁 */ rel = rd < 520 ? Math.min(rel0, mix(g.h - (q.rl ?? 0), rel0, smooth(0, 520, rd))) : rel0, dip0 = near / 900; gnoise3(x / 2600, dip0, z / 2600); const lift = (150 + 90 * G.v) * smooth(10, 74, rel) * (1 - smooth(380, 900, rel)) * (1 - smooth(6500, 12500, near)); g.h += lift;
+    const w = (1 - smooth(8500, WIDE - 1500, near)) * smooth(14, 60, (q.relief ?? 0) + lift * .3) * smooth(0, 220, rd); if (w <= 0) return;
     // 层面略有起伏；每层下半是缓坡，上半是陡坎，高差不变
     gnoise3(x / 5200, z / 5200, 3.7); const dip = G.v * 40; gnoise3(x / 700, z / 700, 9.1); const y = (g.h + dip + G.v * 9) / LAYER, i = Math.floor(y), f = y - i, s = f < .58 ? .30 * f / .58 : f < .80 ? .30 + .62 * (f - .58) / .22 : .92 + .08 * (f - .80) / .20;
     g.h += (i + s - y) * LAYER * w; g.veg *= 1 - .7 * w * smooth(.5, .6, f);
