@@ -2,7 +2,7 @@
 // 远处按颜色分批填充，同色街坊合成一条路径，一个地块几十次填充就够。
 import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
-import { M, Use, tarred, type Bld, type Block, type RGB, type Street } from './city.ts';
+import { M, Use, tarred, type Bld, type Block, type RGB, type Street, clip } from './city.ts';
 import type { Area, Built, Place } from './kit.ts';
 import { sweep } from './mem.ts';
 import { C as MC, EARTH, mx as blend } from './pal.ts';
@@ -137,7 +137,7 @@ export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingqua
     const st: Street[] = [];
     // 街坊之间露出来的就是街道，先铺一层路面色；野地留空，交给引擎的地表
     if (px >= .02) { for (const c of cs) if (isBuilt(c.z) && rim(T, c.c) < .05 && !c.poly.p.some(q => rim(T, q) > .25)) B.poly(c.poly.p, mix3(ROAD[RoadCls.St], GREEN, .2), .9); /* 城缘的格子不垫底，不然露出一整块直边 */ B.flush(g); }
-    const woods: typeof cs = []; for (const c of cs) { const q = T.net(c); let wood = false; for (const b of q.blocks(vb)) { ground(T, g, B, b, px, v.chapter); wood ||= b.use === Use.Wood; } if (wood && px > .07) woods.push(c); if (px > .02) for (const e of q.streets(vb, 3 + 1 / px)) st.push(e); } B.flush(g); for (const c of woods) litter(B, c.poly.p, c.i, v); B.flush(g); s.water?.(g, v); roads(g, [...st, ...T.mainRoads(vb)], v);
+    const woods: typeof cs = []; for (const c of cs) { const q = T.net(c); let wood = false; for (const b of q.blocks(vb)) { ground(T, g, B, b, px, v.chapter); wood ||= b.use === Use.Wood; } if (wood && px > .07) woods.push(c); if (px > .02) for (const e of q.streets(vb, 3 + 1 / px)) st.push(e); } B.flush(g); for (const c of woods) litter(B, c.poly.p, c.i, v); B.flush(g); s.water?.(g, v); const main = T.mainRoads(vb), dk = s.deck; /* 桥下的沟里不画路面 */ roads(g, [...st, ...dk && px > .4 ? main.flatMap(l => clip(l.p, (x, z) => !!dk(x, z), 6).map(p => ({ ...l, p }))) : main], v);
     if (px > .07) { for (const c of cs) for (const b of T.blocks(c, vb)) if (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park) patches2(B, b, v); B.flush(g); } s.over?.(g, v);
     if (px >= .03) roofs(g, B, cs.map(c => T.records(c)), v);
     for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v);
