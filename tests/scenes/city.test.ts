@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../contracts/world.ts';
-import { blocks, buildings, cellsIn, hiveAt, scan } from '../../src/scenes/city/city.ts';
 import { Recs } from '../../src/scenes/city/recs.ts';
 import { LOD, SIZE, chunk } from '../../src/scenes/city/chunk.ts';
 import { CENTER, REGION_BOUNDS } from '../../src/scenes/city/plan.ts';
 import { places } from '../../src/scenes/city/places.ts';
-import { creekD, groundInfo, groundY, lakeD, patches, riverD } from '../../src/scenes/city/terrain.ts';
+import { hiveAt } from '../../src/scenes/city/sites/qingquan/height.ts';
+import { creekD, groundInfo, groundY, lakeD, riverD } from '../../src/scenes/city/terrain.ts';
+import { patches, town, type Cell } from '../../src/scenes/city/town.ts';
+import type { Box } from '../../src/scenes/city/poly.ts';
 
+const T = town('qingquan'), blocks = (c: Cell) => T.blocks(c), buildings = (c: Cell) => T.buildings(c), cellsIn = (b: Box) => T.cellsIn(b), scan = (c: Cell, b: Box, hold: boolean) => T.scan(c, b, hold);
 const box = (x: number, z: number, s: number) => ({ x0: x - s, z0: z - s, x1: x + s, z1: z + s });
 const spots: [string, number, number][] = [['市中心', 1500, 15500], ['西北城区', -5000, 8000], ['北城区', 3000, 5000], ['巨石城', -9000, 9800], ['东区森林', 12000, 9000], ['东南产业带', 8000, 24000]];
 const near = spots.flatMap(([, x, z]) => cellsIn(box(x, z, 700)));

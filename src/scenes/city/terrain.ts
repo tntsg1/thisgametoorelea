@@ -1,12 +1,12 @@
 // 样板区地形：把任何底图改成平原、湖泊、河道和核弹坑，边缘平滑接回周围。Worker 建地块、主线程查高度、区块生成器摆建筑都用这里的 ground()。
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
-import { Field, Path, bbox, inside, sdPoly } from './poly.ts';
+import { Path, bbox, inside, sdPoly } from './poly.ts';
 import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
 
 /** 平原基准海拔，城区约 LEVEL + 105 = 645 米。取城市周围真实山谷高程的下四分位，低处接河谷、高处接山坡，填挖最少 */
 export const LEVEL = 540;
-const S = { Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
+const S = { Auto: 0, Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
 
 /** 0 = 完全用底图，1 = 完全用本文件的地形 */
 export const regionW = (x: number, z: number) => { const d = flatD(x, z); if (d < -900) return 1; if (d > 9500) return 0; return 1 - smooth(1500, 4600 + 1900 * wn(x, z, 6400, 9), rimD(x, z)); }; // 过渡带宽窄不一，边界随噪声进退，看不出平台边
@@ -75,11 +75,8 @@ export function groundY(x: number, z: number): number { ground(x, z, tmp); retur
 export function groundInfo(x: number, z: number): Ground { const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; ground(x, z, g); return g; }
 
 export const PIT = { x: -380, z: 18060 };
-export const patches: TerrainPatch[] = [
-  { id: 'scenes:region', siteKey: SITE, bounds: REGION_BOUNDS, order: 0, apply(x, z, _ch, g) {
-    const w = regionW(x, z); if (w <= 0) return; ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
-    const water = g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
-  } },
+/** 平原和城区以外的地形改动；城区本身由 town.ts 按 regionW、ground 接进底图 */
+export const extra: TerrainPatch[] = [
   // 城外的河：在真实山地里切出河谷，谷坡随噪声陡缓不一
   { id: 'scenes:river', siteKey: SITE, bounds: [-31000, 18000, 33000, 39000], order: 5, apply(x, z, _ch, g) {
     const w = regionW(x, z); if (w >= 1) return; const c = river.near(x, z); if (!c) return; const hw = RHW(x, z), d = c.d - hw + wn(x, z, 340, 26) * Math.min(22, hw * .3), lv = LEVEL + c.v; if (d > 700) return;
