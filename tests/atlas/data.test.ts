@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import test from 'node:test';
+import { DB, GALLERY, META, PLACES, byId, entries, existsAt, ownerOf, primary, provinceOf } from '../../src/atlas/data.ts';
+import { COORDS, spot, spotLL, unplaced } from '../../src/atlas/places.ts';
+import { REG } from '../../src/shared/geo.ts';
+
+const files = readdirSync('data').filter(f => /\.(json|psv)$/.test(f)).map(f => ['data/' + f, readFileSync('data/' + f, 'utf8')] as const);
+
+test('公开资料里没有引文字段、章节标题、审核记录和本机路径', () => {
+  for (const [f, s] of files) {
+    assert.ok(!/"(quote|ev|titles|audits|evidence)"\s*:/.test(s), f + ' 含私有字段');
+    assert.ok(!/[A-Za-z]:[\\/]|\/Users\/|AppData|@[\w.]+\.com/.test(s), f + ' 含本机路径或邮箱');
+    assert.ok(!/第\s*\d+\s*章[ 《][^，。；、）\d]{2,}》/.test(s), f + ' 含章节标题');
+    const long = s.match(/[“‘「][^”’」]{26,}[”’」]/g); assert.equal(long, null, f + ' 含整句引文：' + long?.[0]);
+  }
+});
+test('有小说正文时：公开资料没有任何一句与正文连续 14 个字以上相同', { skip: !existsSync('private/novel.txt.gz') && '本机没有私有资料' }, () => {
+  const N = 14, bare = (s: string) => s.replace(/[^\u4e00-\u9fffa-z0-9]/gi, ''), novel = bare(gunzipSync(readFileSync('private/novel.txt.gz')).toString('utf8'));
+  const grams = new Map<string, string>(), walk = (v: unknown): void => { if (typeof v === 'string') { const o = bare(v); for (let i = 0; i + N <= o.length; i++) grams.set(o.slice(i, i + N), v); } else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  for (const [f, s] of files) if (!f.endsWith('rewrite.json')) f.endsWith('.json') ? walk(JSON.parse(s)) : s.split(/[|\n]/).forEach(walk);
+  assert.ok(novel.length > 3e6); const bad = new Set<string>(); for (let i = 0; i + N <= novel.length; i++) { const h = grams.get(novel.slice(i, i + N)); if (h) bad.add(h); }
+  assert.deepEqual([...bad], []);
+});
+test('地点 ID 唯一，上级、关系端点、别名、同一地点都指向存在的条目，上级没有循环', () => {
+  assert.equal(byId.size, PLACES.length); assert.equal(PLACES.length, 465);
+  for (const p of PLACES) {
+    if (p.parent) assert.ok(byId.has(p.parent), p.id); if (p.same) { assert.ok(byId.has(p.same), p.id); assert.ok(!byId.get(p.same)!.same, p.id + ' 的主条目又指向别处'); }
+    let c: string | undefined = p.id, n = 0; while (c && n < 20) { c = byId.get(c)!.parent; n++; } assert.ok(n < 20, p.id + ' 的上级循环');
+  }
+  for (const r of DB.relations) { assert.ok(byId.has(r[0]) && byId.has(r[2]), r.join(' ')); assert.notEqual(r[0], r[2]); }
+  for (const [t, i] of DB.terms) { assert.ok(t); assert.ok(PLACES[i], t); }
+  for (const l of DB.coverage) for (const i of l) assert.ok(PLACES[i]);
+});
+test('章号都在 1–1074 之内（战前 -2、战时 -1 除外），阶段的起止不颠倒', () => {
+  const ok = (c: number | null | undefined) => c == null || (Number.isInteger(c) && c >= -2 && c <= 1074);
+  for (const p of PLACES) { assert.ok(ok(p.ch[0]) && ok(p.ch[1]), p.id); for (const f of p.facts) assert.ok(ok(f[2]), p.id + ' ' + f[2]); for (const s of p.states ?? []) { assert.ok(ok(s[1]) && ok(s[2]), p.id + ' ' + s[0]); if (s[2] != null) assert.ok(s[2] >= s[1], p.id + ' ' + s[0]); } }
+  for (const g of GALLERY) for (const c of g.ch) assert.ok(ok(c), g.id);
+});
+test('锚点优先，且每个锚点都有对应的资料', () => {
+  for (const id of Object.keys(REG.anchors)) { assert.ok(byId.has(id), id); const s = spot(id, 630)!; if (primary(id) === id) assert.equal(s.how, 'anchor', id); }
+  assert.deepEqual([spot('steel81', 192)!.z, spot('steel81', 193)!.z], [130, -4540]); assert.deepEqual([spot('jushi', 630)!.x, spot('jushi', 630)!.z], [-9120, 9920]);
+});
+test('有位置的地点坐标有限、不在 (0, 0)；没有位置的都写明原因', () => {
+  for (const ch of [-2, 1, 630, 1074]) for (const p of PLACES) { const s = spot(p.id, ch); if (!s) continue; const l = spotLL(s); assert.ok(Number.isFinite(l.lon) && Number.isFinite(l.lat), p.id); assert.ok(Math.abs(l.lon) + Math.abs(l.lat) > .5, p.id + ' 落在 (0, 0)'); }
+  const u = unplaced(); for (const p of u) assert.ok(p.why, p.id); assert.equal(u.filter(p => p.why === '不在地表').length, 45); assert.equal(u.filter(p => p.why !== '不在地表').length, 17);
+  for (const id of Object.keys(COORDS)) assert.ok(byId.has(id), id);
+});
+test('112 处矛盾都有结论，矛盾项都写了另一种说法', () => {
+  assert.equal(DB.resolved.length, 112); assert.deepEqual(DB.resolved.map(r => r.i), [...Array(112).keys()]);
+  for (const r of DB.resolved) { assert.ok(r.pick && r.why, String(r.i)); if (r.k === 'c') assert.ok(r.other, String(r.i)); for (const id of r.at) assert.ok(byId.has(id), id); }
+});
+test('行省、势力和大字标注引用有效', () => {
+  for (const id of [...META.provinces, ...Object.keys(META.areas), ...Object.keys(META.born), ...Object.keys(META.own)]) assert.ok(byId.has(id), id);
+  for (const r of Object.values(META.own)) for (const [, f] of r) assert.ok(!f || META.factions[f], f);
+  for (const id of Object.keys(META.areas)) assert.ok(spot(id, 630), id + ' 没有位置');
+  assert.equal(provinceOf('v404_b3'), 'hegu'); assert.equal(ownerOf('jushi', 500), 'jushi'); assert.equal(ownerOf('jushi_wall', 630), 'union'); assert.equal(ownerOf('v404', 100), undefined);
+  assert.ok(!existsAt(byId.get('shuguang')!, 100) && existsAt(byId.get('shuguang')!, 630)); assert.ok(entries('xizhou_city').length > 1);
+});
