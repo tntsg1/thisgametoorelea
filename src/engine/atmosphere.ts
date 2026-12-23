@@ -86,12 +86,13 @@ const PACK_FS = /* glsl */`layout(location=0) out vec4 o;uniform sampler2D a,b,c
 export const SKY_DRAW = /* glsl */`
 uniform vec2 uSid;
 float starf(vec3 d,float n,float th){vec3 a=abs(d),q;float f;if(a.x>a.y&&a.x>a.z){q=vec3(d.y,d.z,a.x);f=d.x>0.?0.:1.;}else if(a.y>a.z){q=vec3(d.x,d.z,a.y);f=d.y>0.?2.:3.;}else{q=vec3(d.x,d.y,a.z);f=d.z>0.?4.:5.;}vec2 p=q.xy/q.z*n,i=floor(p);float s=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 c=i+vec2(x,y);float h=h21(c+f*71.3+n);if(h>th){vec2 o=h22(c+f*13.7)-.5;float m=pow((h-th)/(1.-th),9.)*1.8+.05,e=length(p-c-.5-o*.8)/n;s+=m*exp(-pow(e/max(uPix*.62,.00025),2.));}}return s;}
+float vn2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
 vec4 skyBg(vec3 d,float jit){vec3 o=uCam*1e-3,L=vec3(0),T=vec3(1);vec2 s=sph(o,d,RT),g=sph(o,d,RG);bool hit=g.y>0.&&g.x>0.;
  if(uSpace<1.)L=skyRad(d);if(uSpace>0.&&s.y>0.){vec3 l;float te=hit?g.x:s.y;march(o,d,max(0.,s.x),te,20,jit,l,T);L=mix(L,l,uSpace);T=mix(vec3(1),T,uSpace);}
  if(!hit){float r=uCR,mu=dot(d,uCU);vec3 Tv=uSpace<1.?mix(A_TR(trUV(clamp(r,RG,RT-.01),mu)).rgb,T,uSpace):T;
   float cs=dot(d,uSun),an=acos(clamp(cs,-1.,1.));const float SR=.00465;if(an<SR*1.6){float x=an/SR,e=1.-smoothstep(1.-uPix/SR,1.+uPix/SR,x),l=1.-.6*(1.-sqrt(max(0.,1.-x*x)));L+=uSunE*Tv*e*l*2600.;}
   float cm=dot(d,uMoon);if(cm>.9998){vec3 mx=normalize(cross(uMoon,vec3(0,1,0))),my=cross(mx,uMoon);vec2 q=vec2(dot(d,mx),dot(d,my))/.0048;float r2=dot(q,q);if(r2<1.1){float z=sqrt(max(0.,1.-r2));vec3 n=mx*q.x+my*q.y-uMoon*z;float li=smoothstep(-.02,.25,dot(n,uSun))*(.75+.25*smoothstep(.3,.7,fract(sin(dot(floor(q*7.),vec2(12.9,78.2)))*437.5)));L+=Tv*vec3(1.,.96,.88)*(li*.55+.004)*smoothstep(1.02,.94,sqrt(r2));}}
-  vec3 sd=vec3(d.x*uSid.x-d.z*uSid.y,d.y,d.x*uSid.y+d.z*uSid.x);float st=starf(sd,48.,.90)+starf(sd,150.,.93)*.3;vec3 gn=normalize(vec3(.35,.55,-.75));float mw=exp(-pow(dot(sd,gn)*3.2,2.));L+=Tv*(vec3(.85,.92,1.)*st*.020+vec3(.55,.6,.75)*mw*.00035*(.5+.8*h21(floor(sd.xy*180.))));}
+  vec3 sd=vec3(d.x*uSid.x-d.z*uSid.y,d.y,d.x*uSid.y+d.z*uSid.x);float st=starf(sd,48.,.90)+starf(sd,150.,.93)*.3;vec3 gn=normalize(vec3(.35,.55,-.75));float mw=exp(-pow(dot(sd,gn)*3.2,2.));L+=Tv*(vec3(.85,.92,1.)*st*.020+vec3(.55,.6,.75)*mw*.00035*(.35+.75*vn2(sd.xy*9.+sd.z*5.)+.45*vn2(sd.yx*23.-sd.z*11.)));}
  return vec4(L,mix(.3,s.y>0.?1.-smoothstep(.97,.995,T.g):0.,uSpace));}`;
 
 export class Atmosphere {
@@ -107,8 +108,8 @@ export class Atmosphere {
   update(pos: V3, ipv: THREE.Matrix4) {
     const r = this.r, L = len(pos), u = norm(pos), [e, n] = eastNorth(u), alt = (L - R) / 1e3; AU.uCU.value.set(...u); AU.uCE.value.set(...e); AU.uCN.value.set(...n); AU.uCR.value = Math.max(6371.002, L / 1e3); this.ipv.value.copy(ipv);
     const q = Math.min(1, Math.max(0, Math.log(Math.max(.2, alt) / .3) / Math.log(40))); AU.uClear.value = 1 - .84 * q * q * (3 - 2 * q); AU.uSpace.value = Math.min(1, Math.max(0, (alt - 45) / 30)); AU.uAPm.value = Math.min(1600, Math.max(60, Math.sqrt(Math.max(0, L * L - R * R)) / 1e3 + 340));
-    const k = [AU.uHazeS, AU.uHazeE, AU.uMieS, AU.uMieE].map(x => x.value.toArray().map(v => v.toPrecision(3))).join() + AU.uHazeH.value.toPrecision(3); const fresh = k !== this.key; if (fresh) { this.key = k; this.pTr.run(r, this.tr); this.pMs.run(r, this.ms); this.pIrr.run(r, this.irr); }
-    if (AU.uSpace.value < 1) { this.pSky.run(r, this.sky); this.pAp.run(r, this.ap); } if (fresh || AU.uSpace.value < 1) this.pPack.run(r, this.pack);
+    const k = [AU.uHazeS, AU.uHazeE, AU.uMieS, AU.uMieE].map(x => x.value.toArray().map(v => v.toPrecision(3))).join() + AU.uHazeH.value.toPrecision(3); const fresh = k !== this.key; /* 首次也把天空和空气透视各画一遍：驱动第一次真正绘制时还会再编译，留到下降途中会卡一下 */ if (fresh) { this.key = k; this.pTr.run(r, this.tr); this.pMs.run(r, this.ms); this.pIrr.run(r, this.irr); }
+    if (AU.uSpace.value < 1 || fresh) { this.pSky.run(r, this.sky); this.pAp.run(r, this.ap); } if (fresh || AU.uSpace.value < 1) this.pPack.run(r, this.pack);
   }
   /** 太阳在地平线上的余弦（镜头所在处） */
   static sunMu(pos: V3) { return dot(norm(pos), U.uSun.value.toArray()); }

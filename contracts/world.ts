@@ -96,7 +96,7 @@ export interface World {
   readonly settings: Readonly<Settings>;
   /** 改设置，生效后发 settings 事件 */ set(p: Partial<Settings>): void;
   /** 性能数字：fps p50 p95 p99 calls tris gpuMs cpuMs scale 等 */ stats(): Record<string, number>;
-  readonly scene: THREE.Scene;
+  /** 直接加进来的标注、边界线等叠加物，材质设 userData.overlay = true 后，屏幕亮度不随曝光变化，白天夜里一样亮 */ readonly scene: THREE.Scene;
   /** 地图线条和大字：画在后期处理之后，直接写 sRGB 颜色，材质关闭 depthTest，遮挡用 src/shared/overlay.ts */ readonly overlay: THREE.Scene;
   readonly renderer: THREE.WebGLRenderer;
   site(key: string): SiteFrame;

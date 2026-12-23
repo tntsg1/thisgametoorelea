@@ -15,19 +15,19 @@ import { sky as ephem } from './ephem.ts';
 import { CutAway } from './cut.ts';
 import { Ground } from './ground.ts';
 import { Post } from './post.ts';
-import { Pass } from './gl.ts';
+import { Pass, sorts } from './gl.ts';
 import { Shadows } from './shadows.ts';
 import { COMMON, U } from './shared.ts';
 import { GpuTimer } from './timer.ts';
 
 export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModule[]): Promise<World> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true, stencil: false });
-  renderer.info.autoReset = false; renderer.debug.checkShaderErrors = location.hostname === 'localhost' && !location.search.includes('bench'); renderer.shadowMap.enabled = false;
+  { const q = sorts((renderer.state.buffers.depth as any).getReversed?.() ?? false); renderer.setOpaqueSort(q.opaque as any); renderer.setTransparentSort(q.transparent as any); } renderer.info.autoReset = false; renderer.debug.checkShaderErrors = location.hostname === 'localhost' && !location.search.includes('bench'); renderer.shadowMap.enabled = false;
   const scene = new THREE.Scene(), overlay = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 1e13); cam.matrixAutoUpdate = false;
   const sun: V3 = [0, 0, 1], moon: V3 = [0, 0, -1], atm = new Atmosphere(renderer), post = new Post(renderer), shadows = new Shadows(renderer), gpu = new GpuTimer(renderer);
   // 天空画在所有不透明物体之后，只填空白像素；透明物体再叠在它上面
   const skyGeo = new THREE.BufferGeometry(); skyGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  const skyMesh = new THREE.Mesh(skyGeo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthWrite: false, uniforms: LU, vertexShader: 'out vec3 d;void main(){d=vec3((position.xy+projectionMatrix[2].xy)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: COMMON + 'in vec3 d;out vec4 o;\n#include <lighting>\n' + SKY_DRAW + 'void main(){vec3 r=normalize(d);vec4 c=skyBg(r,jitN());o=vec4(min(c.rgb,vec3(3e4)),c.a);}' })); skyMesh.frustumCulled = false; skyMesh.matrixAutoUpdate = false; skyMesh.renderOrder = 1e6; skyMesh.name = 'sky'; scene.add(skyMesh);
+  const skyMesh = new THREE.Mesh(skyGeo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthWrite: false, uniforms: LU, vertexShader: 'out vec3 d;void main(){d=vec3((position.xy+projectionMatrix[2].xy)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: COMMON + 'in vec3 d;out vec4 o;\n#include <lighting>\n' + SKY_DRAW + 'void main(){vec3 r=normalize(d);vec4 c=skyBg(r,jitN());if(uCutOn>.5&&uSpace<.5&&sph(uCam*1e-3,r,RG).x>0.){float hh=(min(1.,uCutS.w+12./uCutS.y)+1.)*.5;vec3 q=uCutM[3].xyz,k=1./(mat3(uCutM)*r);q.y+=1.-hh;vec3 e=abs(k)*vec3(1.,hh,1.),n=-k*q-e,f=-k*q+e;if(max(max(n.x,n.y),max(n.z,0.))<min(f.x,min(f.y,f.z)))c.rgb*=.02;}o=vec4(min(c.rgb,vec3(3e4)),c.a);}' })); skyMesh.frustumCulled = false; skyMesh.matrixAutoUpdate = false; skyMesh.renderOrder = 1e6; skyMesh.name = 'sky'; scene.add(skyMesh);
 
   // ── 地形数据：只有主线程存高程，Worker 按需拿裁剪好的小块
   const pool = new JobPool(Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 8) - 3)));
@@ -95,7 +95,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const light = () => {
     const now = new Date(); hour = settings.hour ?? now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600; const e = ephem(now, hour, lon0); for (let i = 0; i < 3; i++) { sun[i] = e.sun[i]; moon[i] = e.moon[i]; } U.uSun.value.set(...sun); AU.uMoon.value.set(...moon); AU.uSid.value.set(Math.cos(e.sid), Math.sin(e.sid));
     const up = norm(camera.pos), s = dot(up, sun), dip = Math.sqrt(Math.max(0, 1 - (R / Math.max(R, R + camera.alt)) ** 2)), k = s > .12 && dip < .1 ? 0 : .011 * (e.phase ** 1.5 + .02); AU.uMoonE.value.set(k * .8, k * .9, k); night = Math.min(1, Math.max(0, (.05 - s) / .14)); night *= night * (3 - 2 * night);
-    const e0 = 3.6 * Math.exp(-.16 / Math.max(.06, s + .03)) * Math.max(0, s) + .5 * Math.min(1, Math.max(0, s + .12) * 2); post.ref.set(e0 * .13 / Math.PI, .62 * Math.min(1, Math.max(0, (s - .02) / .2))); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
+    const e0 = 3.6 * Math.exp(-.16 / Math.max(.06, s + .03)) * Math.max(0, s) + (s > 0 ? .5 * Math.min(1, (s + .12) * 2) : .12 * Math.exp(50 * s)); post.cap.value = Math.max(1e-7, e0 * .13 / Math.PI) * 14 * Math.pow(1e7, AU.uSpace.value); post.ref.set(e0 * .13 / Math.PI, .62 * Math.min(1, Math.max(0, (s - .02) / .2))); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
   };
   let stage: Stage | undefined;
   const tick = (now: number) => {
