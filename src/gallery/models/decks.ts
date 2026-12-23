@@ -94,6 +94,23 @@ export const ROOM: Record<string, Fit> = {
 /** 一间舱室：放到剖面上。z0–z1 是沿船长的范围，y 是地板 */
 export interface Cell { z0: number; z1: number; y: number; h: number; d: number; k: string }
 export const cell = (b: B, c: Cell, fine: boolean) => { const w = c.z1 - c.z0, s = Math.abs(Math.sin(c.z0 * 12.9898 + c.y * 78.233) * 43758.5453) % 1; let e = Math.floor(s * 2147483000) + 1; const q = () => (e = e * 16807 % 2147483647) / 2147483647; b.at([0, c.y, (c.z0 + c.z1) / 2], Math.PI / 2, () => (ROOM[c.k] ?? ROOM.store)(b, { w: w - .14, h: c.h, d: c.d, f: fine, q })); };
+/** 甲板和横舱壁：钢板、保温层、顶板各一层，断面上能分出来 */
+export const plate = (b: B, z0: number, z1: number, y: number, d: number, m = 'ideck') => { const z = (z0 + z1) / 2, w = z1 - z0; b.m(m).box([-d / 2 + .15, y - .06, z], [d + .3, .12, w], 0); b.m('insul').box([-d / 2 + .1, y - .19, z], [d + .2, .13, w - .1], 0); };
+export const wall = (b: B, z: number, y0: number, y1: number, d: number, t = .1) => { b.m('iframe').box([-d / 2 + .1, (y0 + y1) / 2, z], [d + .2, y1 - y0, t], 0); };
+/** 不按格子排的大设备和大厅。z、y 是中心，用来判断归哪一块细节；span 给了范围的，跨到的每块都画，由 fn 自己只画 z0–z1 那一段 */
+export interface Kit { z: number; y: number; fn: (b: B, f: boolean, z0: number, z1: number) => void; span?: [z0: number, z1: number, y0: number, y1: number] }
+/** 以对着剖面看的人为准的局部坐标：x 向右，y 向上，z 朝外，剖切面在 z=0 */
+export const facing = (b: B, zc: number, y: number, fn: () => void) => b.at([0, y, zc], Math.PI / 2, fn);
+/** 一间舱室的地板、顶板和一侧舱壁。上面还有舱室的不画顶板 */
+export const steel = (b: B, c: Cell, all: Cell[], P: number) => { plate(b, c.z0, c.z1, c.y, c.d); if (!all.some(q => Math.abs(q.y - c.y - P) < .1 && q.z0 < c.z1 - 1 && q.z1 > c.z0 + 1)) plate(b, c.z0, c.z1, c.y + P, c.d); wall(b, c.z0, c.y, c.y + P - .2, c.d); };
+export type Tile = { lo: V3; hi: V3 };
+/** 把舱室表和设备表变成剖开后的内部：大件全舰一起画，小件和细零件分块，走近才加载。far 是两档的分界，平方米 */
+export const fitout = (cells: Cell[], kit: Kit[], tiles: Tile[], o: { P: number; far: number; tol: number; fine: number; px: number }): NonNullable<Model['inner']> => ({
+  tol: o.tol, make(b) { b.sift = [o.far, 1e9]; for (const c of cells) { steel(b, c, cells, o.P); cell(b, c, false); } for (const k of kit) { const t = b.tol; k.fn(b, false, -1e9, 1e9); b.tol = t; } },
+  fine: { tiles, px: o.px, tol: o.fine, make(b, i) { const { lo, hi } = tiles[i], In = (z: number, y: number) => z >= lo[2] && z < hi[2] && y >= lo[1] && y < hi[1], two = (fn: (f: boolean) => void) => { b.sift = [0, o.far]; fn(false); b.sift = undefined; fn(true); };
+    for (const c of cells) if (In((c.z0 + c.z1) / 2, c.y + 1.6)) two(f => { if (!f) steel(b, c, cells, o.P); cell(b, c, f); });
+    for (const k of kit) { const s = k.span; if (s ? s[0] < hi[2] && s[1] > lo[2] && (s[2] + s[3]) / 2 >= lo[1] && (s[2] + s[3]) / 2 < hi[1] : In(k.z, k.y)) two(f => { const t = b.tol; k.fn(b, f, s ? lo[2] : -1e9, s ? hi[2] : 1e9); b.tol = t; }); } } },
+});
 /** 圆环截面的空壳（两圈之间是实心），用来做容器壁 */
 export const wallOf = (o: P2[], i: P2[]): number[][] => [...o, o[0], ...[i[0], ...i.slice(1).reverse(), i[0]]].map(p => [p[0], p[1]]);
 export { circle, rect };
