@@ -1,9 +1,9 @@
 // 瑞谷市的地面：高程照真实地形，只把河岸接平；材质和草木按分区写。
-import { Surf, type Ground } from '../../../../../contracts/world.ts';
+import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { city } from './dem.ts';
-import { LIFT, LOTS, TURN, creekAt, outAt, riverAt, wildAt } from './plan.ts';
+import { LIFT, LOTS, SITE, TURN, creekAt, outAt, riverAt, wildAt } from './plan.ts';
 
 /** 不含河道的地面 */
 export function base(x: number, z: number): number { return city(x, z) + noise2(x / 74, z / 74, 41) * .35 + noise2(x / 23, z / 23, 42) * .08; }
@@ -21,12 +21,17 @@ export const wall = (x: number, z: number) => smooth(120, -200, outAt(x, z)) * s
 /** 手工场地里的草木由场地自己摆，地形上不再撒树；边上 25 米过渡 */
 const RIM = LOTS.map(q => ({ ...q, c: Math.cos(q.r), s: Math.sin(q.r), R: Math.hypot(q.a, q.b) + 26 }));
 const inLot = (x: number, z: number): number => { let k = 0; for (const q of RIM) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > q.R || Math.abs(dz) > q.R) continue; k = Math.max(k, 1 - smooth(-3, 25, Math.max(Math.abs(dx * q.c + dz * q.s) - q.a, Math.abs(dz * q.c - dx * q.s) - q.b))); } return k; };
+/** 荒了两百年的旧田：一块一块还分得出来，田埂上的树篱长成了大树，有的田里重新长起林子，有的还是荒草，有的露着土 */
+function fields(x: number, z: number, f: number, g: Ground): void {
+  const a = .3 + .5 * Math.round(2 * wn(x, z, 2400, 49)), c = Math.cos(a), s = Math.sin(a), u = (x * c + z * s + 26 * wn(x, z, 260, 50)) / 104, v0 = (z * c - x * s + 22 * wn(x, z, 240, 51)), row = Math.floor(v0 / 58), v = v0 / 58 - row, U = u + hash2(row, 7) * .9, i = Math.floor(U), e = Math.min((U - i) * 104, (i + 1 - U) * 104, v * 58, (1 - v) * 58), k = hash2(i, row), q = hash2(row + 31, i), n = wn(x, z, 46, 52);
+  const hedge = 1 - smooth(2.5, 8, e + 3 * n), grown = clamp((k < .34 ? .82 : k < .62 ? .42 : .1) + (k < .62 ? .55 : .22) * n), veg = Math.max(hedge * (.75 + .3 * q), grown); g.veg = mix(g.veg, clamp(veg), f); if (k < .34 || hedge > .5) return; g.surf = q < .45 ? Surf.DryGrass : q < .85 ? Surf.Grass : Surf.Dirt; g.surfW = clamp(f * (.28 + .4 * hash2(i + 5, row + 9)) * smooth(3, 9, e) * (.8 + .5 * n));
+}
+const hash2 = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
 export function ground(x: number, z: number, g: Ground): void {
   const o = outAt(x, z); let h = level(x, z, base(x, z)); const n = wn(x, z, 260, 44), w = wildAt(x, z); g.water = -Infinity;
-  // 城外：林子、荒草、旧田；城里露出来的地都是长了草的院子和空地
-  g.veg = o < -40 ? .12 + .3 * w * smooth(-.1, .5, n) : clamp(.2 + .8 * smooth(-60, 240, o + 120 * n + 160 * wn(x, z, 900, 45))); g.surf = o < -40 ? n > .1 ? Surf.Grass : Surf.DryGrass : Surf.Auto; g.surfW = .8;
-  // 城外两百米以内长回林子，和真实地形的林地接上；中间夹几块荒掉的旧田
-  if (o >= -40) { const f = smooth(.3, .42, wn(x, z, 620, 46)) * (1 - smooth(500, 1100, o)); if (f > .1) { g.veg *= 1 - .75 * f; g.surf = Surf.DryGrass; g.surfW = .55 * f; } else { g.surf = Surf.Grass; g.surfW = .5 * (1 - smooth(-40, 90, o + 60 * n)); } }
+  // 城里露出来的地是长了草的院子和空地；越往城缘树越多，城外一两百米就是林子
+  if (o < -40) { const e = smooth(-430, -60, o + 90 * n); g.veg = .12 + .3 * w * smooth(-.1, .5, n) + .42 * e * smooth(-.35, .25, wn(x, z, 130, 48)); g.surf = n > .1 ? Surf.Grass : Surf.DryGrass; g.surfW = mix(.8, .3, e); }
+  else { g.veg = clamp(.3 + .7 * smooth(-60, 200, o + 120 * n + 160 * wn(x, z, 900, 45))); g.surf = Surf.Auto; g.surfW = 0; const f = smooth(.12, .34, wn(x, z, 620, 46)) * (1 - smooth(700, 1500, o)); if (f > 0) fields(x, z, f, g); }
   const l = inLot(x, z); if (l > 0) g.veg = mix(g.veg, .14, l);
   const r = riverAt(x, z), c = creekAt(x, z);
   if (r && r.d < 130) h = shore(h, r.d, r.lv, 9 + 30 * (1 - wall(x, z)), Math.min(4, .5 - r.d / 6), g, wall(x, z));
@@ -37,3 +42,8 @@ export function ground(x: number, z: number, g: Ground): void {
 function shore(h: number, d: number, lv: number, w: number, dep: number, g: Ground, stone: number): number {
   if (d < 0) { g.water = lv; g.veg = 0; g.surf = Surf.Gravel; g.surfW = .9; return lv - dep; } const e = lv + .2, k = smooth(0, w, d), t = mix(e, Math.max(h, lv + .8), k); g.veg *= smooth(2, w * .8, d); if (d < w * .55) { g.surf = stone > .5 ? Surf.Concrete : d < 5 ? Surf.Gravel : Surf.Grass; g.surfW = .85; } return t;
 }
+/** 驿站和小聚居地搬空以后（382），第 414 章起院里长草，只有踩得最实的几块还露着土 */
+const CAMPS = RIM.filter(q => q.id === 'kating' || /^h(big|\d+)$/.test(q.id)), CB = CAMPS.reduce<[number, number, number, number]>((b, q) => [Math.min(b[0], q.x - q.R), Math.min(b[1], q.z - q.R), Math.max(b[2], q.x + q.R), Math.max(b[3], q.z + q.R)], [1e9, 1e9, -1e9, -1e9]);
+export const campPatch: TerrainPatch = { id: 'scenes:ruigu-camps', siteKey: SITE, bounds: CB, order: 31, changesAt: [414], apply(x, z, ch, g) {
+  if (ch < 414) return; for (const q of CAMPS) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > q.R || Math.abs(dz) > q.R) continue; const k = 1 - smooth(-6, 14, Math.max(Math.abs(dx * q.c + dz * q.s) - q.a, Math.abs(dz * q.c - dx * q.s) - q.b)); if (k <= 0) continue; const n = wn(x, z, 38, 54), u = k * smooth(-.42, .1, n); g.veg = mix(g.veg, .34, u); g.surf = n > .22 ? Surf.Grass : Surf.DryGrass; g.surfW = .75 * u; return; }
+} };

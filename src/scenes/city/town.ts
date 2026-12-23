@@ -61,9 +61,14 @@ export class Town {
   }
   cellsIn(b: Box): Cell[] { const C = this.cells(), s = new Set<number>(); for (let i = Math.floor(b.x0 / G); i <= Math.floor(b.x1 / G); i++) for (let j = Math.floor(b.z0 / G); j <= Math.floor(b.z1 / G); j++) for (const k of this.grid.get(gk(i, j)) ?? []) s.add(k); return [...s].map(i => C[i]).filter(c => c.hit(b)); }
   /** 与范围相交的干道（手工 + 二级切分）。含环线和高架。 */
+  /** 出了城的路头：场地说已经荒掉的一段窄成长满草的旧路痕迹（见 Site.trail） */
+  private taper(s: Street): Street[] {
+    const f = this.s.trail; if (!f || s.cls === RoadCls.Dirt || s.cls === RoadCls.Rail || s.cls === RoadCls.New || s.cls === RoadCls.Exp) return [s]; const p = clip(s.p, no as () => never, 12)[0] ?? s.p, n = p.length, gone = (q: P) => f(q[0], q[1], s.id); let a = 0, b = 0; while (a < n && gone(p[a])) a++; while (b < n - a && gone(p[n - 1 - b])) b++; if (a < 3) a = 0; if (b < 3) b = 0; if (!a && !b) return [s];
+    const old = (q: P[]): Street => ({ ...s, p: q, hw: 2.4, cls: RoadCls.Dirt, ruin: .9, id: undefined, h0: 0, h1: 0 }); if (a >= n) return [old(s.p)]; return [{ ...s, p: p.slice(a, n - b), h0: a ? 0 : s.h0, h1: b ? 0 : s.h1 }, ...a ? [old(p.slice(0, a + 1))] : [], ...b ? [old(p.slice(n - b - 1))] : []].filter(q => q.p.length > 1);
+  }
   mainRoads(b: Box, g = 0): Street[] {
     if (!this.mains) { this.cells(); const s = this.s, m = (l: Line) => (x: number, z: number) => s.lake(x, z) < 4 || l.cls !== RoadCls.New && !l.through && !!s.place(x, z, 0) || !!s.cutLine?.(l, x, z);
-      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin ?? (l.cls === RoadCls.New ? .1 : undefined) /* 联盟修的路有人养护，不长草，也没有弃置的车 */, lamps: l.lamps ?? (l.cls === RoadCls.New && l.ruin === undefined ? false : undefined), from: l.from, to: l.to })); }), ...this.arts].map(s => ({ ...s, b: bbox(s.p) })); }
+      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin ?? (l.cls === RoadCls.New ? .1 : undefined) /* 联盟修的路有人养护，不长草，也没有弃置的车 */, lamps: l.lamps ?? (l.cls === RoadCls.New && l.ruin === undefined ? false : undefined), from: l.from, to: l.to })); }), ...this.arts].flatMap(q => this.taper(q)).map(s => ({ ...s, b: bbox(s.p) })); }
     return this.mains.filter(s => hitBox(s.b, b, s.hw + g));
   }
 

@@ -118,7 +118,7 @@ export function zoneAt(x: number, z: number, place?: string): Z {
   if (place) return Z.Place; const o = outAt(x, z), w = ward(x, z); if (w === 'none') return z > 2500 && o < 800 + 620 * wn(x, z, 1300, 26) && side(x, z) < 0 ? Z.Village : z > 0 && o < 3600 && wn(x, z, 1500, 27) > .22 ? Z.Field : Z.Wild;
   if (o > -260 && w !== 'works' && w !== 'depot') return Z.OldRes; switch (w) { case 'core': return Z.Urban; case 'east': return x < 4700 && z > -1100 && z < 1000 ? Z.Urban : Z.OldRes; case 'north': return Z.OldRes; case 'west': return Z.Estate; case 'works': case 'depot': return Z.Industry; default: return wn(x, z, 800, 28) > .25 ? Z.Estate : wn(x, z, 1100, 29) > -.15 ? Z.Urban : Z.OldRes; }
 }
-export const denseAt = (x: number, z: number) => { const o = outAt(x, z); return z > 2500 && side(x, z) < 0 && o > -100 ? Math.max(.3 * (1 - smooth(700, 1500, o)), 1 - smooth(-420, 60, o)) : 1 - smooth(-460, 40, o); };
+export const denseAt = (x: number, z: number) => { const o = outAt(x, z); return z > 2500 && side(x, z) < 0 && o > -100 ? Math.max(.5 * smooth(-.02, .3, wn(x, z, 300, 53)) * (1 - smooth(700, 1500, o)) /* 塌掉的农舍一簇一簇的，中间是荒地 */, 1 - smooth(-420, 60, o)) : 1 - smooth(-460, 40, o); };
 /** 城里的草木：空了两百年，多数街区的院子已经长满灌木和半大的树，几片成林；香菱街一带有人走动，路面踩得出来（384） */
 export const wildAt = (x: number, z: number) => clamp(.42 + .34 * smooth(-900, 100, outAt(x, z)) + .32 * wn(x, z, 1100, 30) + .2 * noise2(x / 300, z / 300, 31) - .22 * (1 - smooth(160, 620, Math.hypot(x - 3860, z + 90))) - .8 * (1 - smooth(70, 130, Math.hypot(x + 4500, z + 3050))) /* 断翼砸过的一段路边没有大树 */, .06, .8);
 /** 院子和空地上的草：比树多得多，几乎每个院子都长满了；香菱街馆前一带有人踩，稀一些 */

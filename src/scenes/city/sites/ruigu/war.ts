@@ -2,12 +2,12 @@
 // 方位多数没写，按“部队从西南往东北走”“离香菱街不远”“城南”“城西”推的；第 630 章离打仗已经一年多，没有火、烟和血，坑里积了水、长了草。
 import { place, type Place } from '../../kit.ts';
 import { M } from '../../city.ts';
-import { cheval, trench } from '../../home/kit.ts';
+import { cheval } from '../../home/kit.ts';
 import { Occ, booth, crate, crater, fire, jersey, junk, oil, pile, razor, rubble, ruin, sandbags, tent, trees, truck, lattice } from '../../north/kit.ts';
 import { car } from '../../roads.ts';
 
 import { shine } from '../xizhou/lib.ts';
-import { MC, Site, T, claw, ivy, jig, lane, mix, mx, noise2, overgrown, patchWall, rng, rowsAlong, toLine, trolley, type Era, type P, type RGB, bushes, people } from './lib.ts';
+import { MC, Site, T, claw, ditch, ivy, jig, lane, mix, mx, noise2, overgrown, patchWall, rng, rowsAlong, toLine, trolley, type Era, type P, type RGB, bushes, people } from './lib.ts';
 import { lotOf } from './plan.ts';
 import { attacker, chain, holed, ifv, mg, slabs, wing } from './wreck.ts';
 
@@ -68,7 +68,7 @@ function south(ch: number, e: Era) {
   // 广场北边的旧楼：工事的后盾
   [[-128, -90, 15, 8, 5], [-92, -92, 13, 7.6, 4], [8, -92, 16, 8, 6], [48, -90, 14, 8, 5], [84, -94, 13, 7.4, 4], [122, -90, 16, 8, 5], [128, -52, 8, 13, 3], [-134, -48, 7.4, 14, 4]].forEach(([s, t, a, b, fl], i) => { ruin(S, s, t, a, b, fl, i % 3 === 1 ? 'shop' : 'flat', 90 + i, (i % 3 - 1) * .03, { green: .3 + r() * .4 }); occ.add(s, t, Math.max(a, b)); if (on && i % 2 === 0 && i < 6) S.put(s, t + b + .3, Math.PI / 2, 3, 2, p => sandbags(p, [[.5, -2], [1.2, -1.4], [1.2, 1.4], [.5, 2]], 6, i)); });
   if (on) { // 三道战壕：折线，不成直线；隔一段一个机枪位，后面是避弹坑和弹药垛
-    const lines: P[][] = [[[-138, 52], [-112, 44], [-94, 55], [-70, 46], [rs(48) - 14, 53]], [[rs(50) + 14, 50], [rs(50) + 36, 58], [16, 47], [44, 56], [70, 45], [98, 55], [136, 47]], [[-126, 8], [-104, -1], [-82, 9], [rs(4) - 16, 2]], [[rs(4) + 15, 4], [-4, -5], [24, 7], [52, -3], [82, 8], [118, 0]], [[-112, 44], [-108, 22], [-104, -1]], [[44, 56], [38, 28], [52, -3]]]; for (const [i, l] of lines.entries()) { trench(S, l, i + 1); for (let k = 0; k < l.length - 1; k++) for (let u = 0; u <= 1; u += .2) occ.add(mix(l[k][0], l[k + 1][0], u), mix(l[k][1], l[k + 1][1], u), 3.4); }
+    const lines: P[][] = [[[-138, 52], [-112, 44], [-94, 55], [-70, 46], [rs(48) - 14, 53]], [[rs(50) + 14, 50], [rs(50) + 36, 58], [16, 47], [44, 56], [70, 45], [98, 55], [136, 47]], [[-126, 8], [-104, -1], [-82, 9], [rs(4) - 16, 2]], [[rs(4) + 15, 4], [-4, -5], [24, 7], [52, -3], [82, 8], [118, 0]], [[-112, 44], [-108, 22], [-104, -1]], [[44, 56], [38, 28], [52, -3]]]; for (const [i, l] of lines.entries()) { ditch(S, l, i + 1, old); for (let k = 0; k < l.length - 1; k++) for (let u = 0; u <= 1; u += .2) occ.add(mix(l[k][0], l[k + 1][0], u), mix(l[k][1], l[k + 1][1], u), 3.4); }
     [[-112, 44], [-70, 46], [16, 47], [70, 45], [-82, 9], [24, 7], [82, 8]].forEach(([s, t], i) => S.put(s, t + 2.6, Math.PI / 2, 3, 1, p => { sandbags(p, [[-.6, -2.2], [1, -1.6], [1.3, 0], [1, 1.6], [-.6, 2.2]], old ? 3 + i % 2 : 5, i + 20); if (man) mg(p.at(.9, 0, 0, false, .5)); })); for (let i = 0; i < 9; i++) { const s = -124 + i * 31 + r() * 10, t = -22 + r() * 12; if (Math.abs(s - rs(t)) < 12) continue; S.put(s, t, r() * .4, 4, 1, p => { const m = p.f(); m.mat('plain', 'bark', T.old, { wear: .9, green: old ? .4 : .1 }); for (const e of [-1, 1]) m.bar([-2.2, .5, e * 1.5], [2.2, .5, e * 1.5], .2); for (let k = 0; k < 9; k++) if (!old || k % 4 !== 2) m.bar([-2 + k * .5, .68, -1.7], [-2 + k * .5, .68, 1.7], .26, .16); pile(p.at(0, 0, 0, true, .55), 2.6, .8, 'dirt', T.dirt, i, .8); }); occ.add(s, t, 3.4); }
     // 路上的街垒：左右错开的隔离墩和拒马，中间能过一辆车；414 章以后挪开
     const k = old ? 1 : 0; for (const [t, f] of [[60, -1], [44, 1], [30, -1]]) S.put(rs(t) + f * (6.2 + k * 6), t, .12 * f + k * .5, 6, 1, p => jersey(p, 4, t)); for (const [t, f] of [[70, 1], [52, -1], [20, 1]]) S.put(rs(t) + f * (7 + k * 7), t, .2 * f, 4, 1, p => cheval(p, 5.4, t)); S.put(rs(80) + 32, 80, 0, 24, 3, p => razor(p, 40, 3)); S.put(rs(80) - 32, 80, .05, 24, 3, p => razor(p, 36, 4)); for (let i = 0; i < 7; i++) { const s = -130 + i * 42, t = 82 + r() * 10; if (Math.abs(s - rs(t)) > 14) S.put(s, t, r() * .8 - .4, 4, 1, p => cheval(p, 5, i)); } }
