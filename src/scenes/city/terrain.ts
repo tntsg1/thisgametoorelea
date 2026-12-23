@@ -62,7 +62,7 @@ export function ground(x: number, z: number, g: Ground): void {
     const ns = northAt(x, z); if (ns) { g.veg = Math.max(0, ns.veg(x, z)); if (ns.dig) h += ns.dig(x, z) * smooth(0, 24, northIn(ns, x, z)); }
     else if (farmed(x, z)) { g.surf = S.Farmland; g.surfW = smooth(-6, 60, -sdPoly(NORTH_FIELD, x, z) + 34 * noise2(x / 58, z / 58, 47) + 10 * noise2(x / 17, z / 17, 48)); g.veg = 0; } // 田的外沿慢慢退成荒地，不是一条直边
     else if (zn === Z.Place && inside(BROWN, x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else if (zn === Z.Field) g.veg *= .72; else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ } else if (zn === Z.Village) g.veg *= .6;
-    else if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { g.surf = S.Grass; g.surfW = .8; g.veg = 0; } else if (zn === Z.Place) g.veg = .12;
+    else if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { const k = smooth(0, 150, -sdPoly(AIRPORT, x, z) + 70 * noise2(x / 90, z / 90, 49) + 22 * noise2(x / 24, z / 24, 50)); g.surf = S.Grass; g.surfW = Math.min(1, k * 1.6); g.veg = .75 * (1 - k); } else if (zn === Z.Place) g.veg = .12;
     else g.veg = Math.min(1, .1 + Math.max(0, wildness(x, z) - .3) * 1.3 + .8 * (1 - dense(x, z)));
     if (!ns && Math.abs(x - 9480) < 500 && Math.abs(z + 10940) < 200) g.veg = mix(g.veg, .92 * smooth(38, 74, distLine(HIGHWAY, x, z) + 9 * noise2(x / 31, z / 31, 63)), smooth(0, 60, Math.min(500 - Math.abs(x - 9480), 200 - Math.abs(z + 10940)))); // 公路镇：路和房子占着的一条没有树，坡上是松柏林（208）
     const f = flood(x, z); if (f > 0) { h -= f * 1.7; if (f > .25) g.water = base - .75; }

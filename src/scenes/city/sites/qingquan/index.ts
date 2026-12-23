@@ -1,7 +1,9 @@
 // 清泉市。规划在 ../../plan.ts，地形在 ../../terrain.ts，手工场地在 ../../places.ts（以后搬进本目录）。
 import { clamp, noise2, smooth } from '../../../../shared/noise.ts';
 import { heightAt, hiveAt } from './height.ts';
+import { M } from '../../city.ts';
 import { garageHole } from '../../home/cut_g.ts';
+import { ECO_O } from '../../north/polys.ts';
 import { places } from '../../places.ts';
 import { CENTER, LINES, RAIL, REGION, REGION_BOUNDS, SITE, beltAt, dense, farmed, placeAt, wildness, zoneAt } from '../../plan.ts';
 import type { P } from '../../poly.ts';
@@ -22,6 +24,10 @@ const site: Site = {
   cutLine: (l, x, z) => l.cls === RoadCls.Art && away(x, z) < 1750, keepOut: (x, z, m) => away(x, z) < craterR(Math.atan2(z - CENTER[1], x - CENTER[0])) + m,
   zone: zoneAt, dense, wild: wildness, belt: beltAt, height: heightAt, hive: hiveAt,
   // 北郊几乎未受战略武器直接打击（31），越往市中心毁得越重
+  // 东区（646、648）：保护园一带的旧高楼由黏菌一栋栋修起来。先从离巨蛋近的开始、膜从楼脚往上包、修过的不再缺顶，是推测
+  turn: { b: { x0: ECO_O[0] - 2300, z0: ECO_O[1] - 2300, x1: ECO_O[0] + 2300, z1: ECO_O[1] + 2300 }, from: 646, run(q) {
+    const d = Math.hypot(q.x - ECO_O[0], q.z - ECO_O[1]) / 2300, k = (q.seed * 7919 & 1023) / 1023; if (q.h < 36 || q.fallen || q.m === M.Rubble || d > 1 || k > .72 * (1 - d * d)) return;
+    const v = (q.seed * 104729 & 255) / 255; q.hive = Math.max(q.hive, .16 + .2 * v); q.keep = Math.min(1, q.keep + (1 - q.keep) * (.6 + .4 * v)); q.lean = 0; q.wear *= .55; q.soot = 0; q.green *= .7; } },
   ruin(x, z, wild) { const d = away(x, z); return clamp(.3 + wild * .3 + (1 - smooth(3500, 12000, d)) * .3 + noise2(x / 700, z / 700, 91) * .22 + hiveAt(x, z) * .2 - (d > 16000 ? .1 : 0), .1, 1); },
   // 没人管的街，标线只剩断续的残痕。曙光城的路是新修的，或损毁写 0，不受影响
   marks: (x, z) => clamp(.34 + .24 * noise2(x / 640, z / 640, 93)),
