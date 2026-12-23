@@ -57,4 +57,5 @@ export function heap(o: Out, id: number, ground: (x: number, z: number) => numbe
 }
 /** 残骸堆要的地面格：格数、格距、半边长 */
 export const GN = 27, GD = SPAN * 1.1 / (GN - 1), HALF = SPAN * .55;
-export interface Job { id: number; lod: number; h: Float32Array; base: number }
+/** 给 Worker 的任务：哪一类、第几堆、细节级别、周围的地面网格、中心海拔、下一堆脚高差、网格半宽和格距格数 */
+export interface Job { kind: 'pit' | 'road' | 'power'; id: number; lod: number; h: Float32Array; base: number; dy: number; half: number; d: number; n: number }

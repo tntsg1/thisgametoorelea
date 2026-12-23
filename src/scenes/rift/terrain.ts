@@ -52,4 +52,5 @@ const core: TerrainPatch = {
   },
 };
 import { craterPatch } from './crater.ts';
-export const patches: TerrainPatch[] = [strata, core, craterPatch];
+import { roadPatch } from './track.ts';
+export const patches: TerrainPatch[] = [strata, core, roadPatch, craterPatch];
