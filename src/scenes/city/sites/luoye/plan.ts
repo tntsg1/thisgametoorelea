@@ -30,7 +30,7 @@ export function riverAt(x: number, z: number): Shore | undefined { const a = riv
 export const POOL = { x: -6602, z: -4640, r: 26 };
 export function creekAt(x: number, z: number): Shore | undefined {
   const a = creek.near(x, z), b = brook.near(x, z); if (!a && !b) return; const o = !b || a && a.d < b.d ? a! : b, up = o === a ? 1 - smooth(-6500, -5400, z) : 0;
-  let d = o.d - (o === a ? 3.4 - 1.6 * up : 3.1) - (o.d < 60 ? .9 * wn(x, z, 24, 33) + .4 * wn(x, z, 7, 34) : 0); if (o === a) d = Math.min(d, Math.hypot((x - POOL.x) * 1.25, (z - POOL.z) * .72) - POOL.r - 5 * wn(x, z, 26, 35)); return { d, lv: o.v };
+  let d = o.d - (o === a ? 4.6 - 2 * up : 4.8) - (o.d < 60 ? .9 * wn(x, z, 24, 33) + .4 * wn(x, z, 7, 34) : 0); if (o === a) d = Math.min(d, Math.hypot((x - POOL.x) * 1.25, (z - POOL.z) * .72) - POOL.r - 5 * wn(x, z, 26, 35)); return { d, lv: o.v };
 }
 /** 城北能钓到大黄鳝的水面（593）：山间一片洼地积的水，溪从南边漫出去。水位照洼地的出口 */
 export const POND = { x: -6570, z: -7120, lv: 481.5, r: 300 };
@@ -89,7 +89,7 @@ export const ANCHORS: P[] = ([[-168, -86], [176, -82], [-160, 92], [170, 96]] as
 /** 落叶岭上的纪念碑（407） */
 export const STONE: P = [-7640, -5160];
 /** 临时机场（427）、战俘营（405）、采石场（推测） */
-export const AIR = { x: -10180, z: -1330, a: .03, L: 620, W: 21 } as const, POW = { x: -9080, z: -1010, a: .05, w: 150, d: 105 } as const, QUARRY: P = [-12640, -3240];
+export const AIR = { x: -10180, z: -1330, a: .03, L: 620, W: 21 } as const, POW = { x: -9080, z: -1010, a: .05, w: 150, d: 105 } as const;
 
 // ───────── 城 ─────────
 /** 城市最后能铺到的范围（913 起） */
