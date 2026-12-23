@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Mount, World } from '../../contracts/world.ts';
 import { EMIT } from '../shared/style.ts';
-import { SITE } from '../scenes/city/plan.ts';
+import { SITES } from '../scenes/city/sites/index.ts';
 import type { Lamps } from './lamps.ts';
 import { LU } from './lighting.ts';
 import { COMMON } from './shared.ts';
@@ -39,25 +39,33 @@ ${COMMON}
 #include <lighting>
 void main(){float u=dot(vQ,vQ);if(u>=1.||cutAway(eRel))discard;gl_FragColor=vec4(uTint*vI*pow(1.+u*${((PR / PH) ** 2).toFixed(3)},-1.5)*(1.-u)*(1.-u)*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
 
+interface Lit { m: Mount; g: THREE.BufferGeometry; /** 近处的光斑 */ p: THREE.Mesh; at: THREE.Vector3; r: number; n: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }
+interface City { id: string; key: string; at: THREE.Vector3; /** 已经要过哪一章 */ asked: number; list: Lit[] }
+
 export class NightLights {
-  /** 灯的总数 */ count = 0; private list: { m: Mount; g: THREE.BufferGeometry; /** 近处的光斑 */ p: THREE.Mesh; at: THREE.Vector3; r: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }[] = []; private asked = NaN; private busy = false; private dead = false;
+  /** 灯的总数 */ count = 0; private cities: City[]; private busy = false; private dead = false;
   private mat = new THREE.ShaderMaterial({ name: '夜间灯光', uniforms: { ...LU, uOn: { value: 0 }, uTint: { value: new THREE.Vector3(...EMIT.life.map(v => v ** 1.5)) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   private pool = new THREE.ShaderMaterial({ name: '路灯光斑', uniforms: this.mat.uniforms, vertexShader: POOL_VS, fragmentShader: POOL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  constructor(private w: World) {}
-  /** 换了时期：重算有人住的地方。旧的画到新的到齐为止；同一时间只算一份，拖动时间轴时不会排成队 */
-  private load(ch: number) {
-    this.asked = ch; this.busy = true;
-    this.w.jobs.run<Lamps[]>('earth:lamps', ch, { priority: 1e4 /* 只有一份，一秒左右；排在楼房后面的话，楼没铺完之前城镇一直是黑的 */ }).then(r => this.w.jobs.upload(() => { this.busy = false; if (this.dead) return; this.clear(); for (const q of r.sort((a, b) => b.data.length - a.data.length)) this.add(q); }, 20)).catch(e => { this.busy = false; console.error('夜间灯光', e); });
+  constructor(private w: World) { this.cities = SITES.map(d => ({ id: d.id, key: d.siteKey, at: new THREE.Vector3(...w.site(d.siteKey).toWorld((d.bounds[0] + d.bounds[2]) / 2, 0, (d.bounds[1] + d.bounds[3]) / 2)), asked: NaN, list: [] })); }
+  /** 换了时期：重算一座城市里有人住的地方。旧的画到新的到齐为止；同一时间只算一座城，拖动时间轴时不会排成队 */
+  private load(c: City, ch: number) {
+    c.asked = ch; this.busy = true;
+    this.w.jobs.run<Lamps[]>('earth:lamps', { ch, city: c.id }, { priority: 1e4 /* 每座城只有一份，一秒左右；排在楼房后面的话，楼没铺完之前城镇一直是黑的 */ }).then(r => this.w.jobs.upload(() => { this.busy = false; if (this.dead) return; this.clear(c); for (const q of r.sort((a, b) => b.data.length - a.data.length)) this.add(c, q); }, 20)).catch(e => { this.busy = false; console.error('夜间灯光', e); });
   }
-  private add(q: Lamps) {
+  private add(c: City, q: Lamps) {
     const g = new THREE.BufferGeometry(), b = new THREE.InterleavedBuffer(q.data, 5), o = new THREE.Points(g, this.mat); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), q.r); o.frustumCulled = false; o.renderOrder = 9; o.userData.noShadow = true; o.raycast = () => {};
     const pg = new THREE.InstancedBufferGeometry(), pb = new THREE.InstancedInterleavedBuffer(q.pool, 6); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); pg.setIndex([0, 2, 1, 0, 3, 2]); pg.setAttribute('aP', new THREE.InterleavedBufferAttribute(pb, 4, 0)); pg.setAttribute('aS', new THREE.InterleavedBufferAttribute(pb, 2, 4)); pg.instanceCount = q.pool.length / 6;
     const p = new THREE.Mesh(pg, this.pool); p.frustumCulled = false; p.renderOrder = 8; p.userData.noShadow = true; p.raycast = () => {}; o.add(p);
-    let sum = 0; for (let i = 3; i < q.data.length; i += 5) sum += Math.abs(q.data[i]);
-    this.list.push({ g, p, r: q.r + 1500, at: new THREE.Vector3(...this.w.site(SITE).toWorld(q.x, q.y, q.z)), glow: new THREE.Vector4(...this.w.site(SITE).toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, SITE, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += q.data.length / 5;
+    let sum = 0; for (let i = 3; i < q.data.length; i += 5) sum += Math.abs(q.data[i]); const f = this.w.site(c.key), n = q.data.length / 5;
+    c.list.push({ g, p, n, r: q.r + 1500, at: new THREE.Vector3(...f.toWorld(q.x, q.y, q.z)), glow: new THREE.Vector4(...f.toWorld(q.x, q.y + 1800, q.z), Math.min(2.4e-3, sum * 6e-8)), m: this.w.mount(o, c.key, q.x, q.y, q.z, { radius: q.r, castShadow: false, minPx: 1 }) }); this.count += n;
   }
-  private clear() { for (const { m, g, p } of this.list) { m.dispose(); g.dispose(); p.geometry.dispose(); } this.list.length = this.count = 0; }
-  /** 每帧调用。白天不算也不画，第一次入夜才生成 */
-  update(towns: THREE.Vector4[]) { const { w } = this, on = w.night > .01 && w.camera.alt < TOP; if (on && !this.busy && this.asked !== w.chapter) this.load(w.chapter); this.mat.uniforms.uOn.value = w.night; const c = w.camera.pos; for (const { m, p, at, r } of this.list) { m.visible = on; p.visible = on && Math.hypot(c[0] - at.x, c[1] - at.y, c[2] - at.z) < r; } towns.forEach((t, i) => { const q = this.list[i]; if (q && on) t.copy(q.glow); else t.set(0, 0, 0, 0); }); }
-  dispose() { this.dead = true; this.clear(); this.mat.dispose(); this.pool.dispose(); }
+  private clear(c: City) { for (const { m, g, p, n } of c.list) { m.dispose(); g.dispose(); p.geometry.dispose(); this.count -= n; } c.list.length = 0; }
+  /** 每帧调用。白天不算也不画，第一次入夜才生成，离镜头近的城市先算；照到云底的只算最近的那座城 */
+  update(towns: THREE.Vector4[]) {
+    const { w } = this, on = w.night > .01 && w.camera.alt < TOP, c = w.camera.pos, far = (q: City) => Math.hypot(c[0] - q.at.x, c[1] - q.at.y, c[2] - q.at.z); let near = this.cities[0]; for (const q of this.cities) if (far(q) < far(near)) near = q;
+    if (on && !this.busy) { const q = near.asked !== w.chapter ? near : this.cities.find(q => q.asked !== w.chapter); if (q) this.load(q, w.chapter); } this.mat.uniforms.uOn.value = w.night;
+    for (const q of this.cities) for (const { m, p, at, r } of q.list) { m.visible = on; p.visible = on && Math.hypot(c[0] - at.x, c[1] - at.y, c[2] - at.z) < r; }
+    towns.forEach((t, i) => { const q = near.list[i]; if (q && on) t.copy(q.glow); else t.set(0, 0, 0, 0); });
+  }
+  dispose() { this.dead = true; for (const c of this.cities) this.clear(c); this.mat.dispose(); this.pool.dispose(); }
 }

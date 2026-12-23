@@ -49,7 +49,7 @@ export const tasks: Tasks = {
   async 'earth:decode'(b: ArrayBuffer) { const m = mipChain(await decodeHeights(b)); return [m, m.map(g => g.data.buffer as ArrayBuffer)]; },
   /** 每个 Worker 启动时装一次河道 */
   /** 有人住的聚落夜里的灯 */
-  'earth:lamps'(ch: number) { const r = lampsAt(ch); return [r, r.flatMap(q => [q.data.buffer as ArrayBuffer, q.pool.buffer as ArrayBuffer])]; },
+  'earth:lamps'(q: { ch: number; city: string }) { const r = lampsAt(q.ch, q.city); return [r, r.flatMap(q => [q.data.buffer as ArrayBuffer, q.pool.buffer as ArrayBuffer])]; },
   'earth:rivers'(q: RiverData) { rivers = new Rivers(q); if (terrain) terrain.rivers = rivers; return [rivers.count]; },
   'earth:tile'(q: TileReq) {
     const t = T(q), size = 2 / 2 ** q.level, u0 = -1 + q.x * size, v0 = -1 + q.y * size, st = size / MAP, step = st * R, cd = faceDir(q.face, u0 + size / 2, v0 + size / 2), sel = t.near(cd, size * .75);
