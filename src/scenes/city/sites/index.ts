@@ -2,5 +2,6 @@
 import type { SiteDef } from '../site.ts';
 import { bugela } from './bugela/index.ts';
 import { qingquan } from './qingquan/index.ts';
+import { xizhou } from './xizhou/index.ts';
 
-export const SITES: SiteDef[] = [qingquan, bugela];
+export const SITES: SiteDef[] = [qingquan, xizhou, bugela];

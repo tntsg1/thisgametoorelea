@@ -14,10 +14,10 @@ export class TexArray {
   putAll(layer: number, data: Uint8Array) { const { s, r } = this, gl = r.getContext() as WebGL2RenderingContext, st = r.state as any; st.bindTexture(gl.TEXTURE_2D_ARRAY, this.t); st.pixelStorei(gl.UNPACK_ALIGNMENT, 1); st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); for (let i = 0, o = 0; i < (s.levels ?? 1); i++) { const w = Math.max(1, s.w >> i), n = Math.ceil(w / 4) ** 2 * s.block!; gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, w, w, 1, s.internal, data.subarray(o, o + n)); o += n; } }
   put(layer: number, data: ArrayBufferView, level = 0) { const { s, r } = this, gl = r.getContext() as WebGL2RenderingContext, st = r.state as any, w = Math.max(1, s.w >> level), h = Math.max(1, (s.h ?? s.w) >> level); st.bindTexture(gl.TEXTURE_2D_ARRAY, this.t); st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); st.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); st.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, s.format, s.type, data as any); }
   mips() { const gl = this.r.getContext() as WebGL2RenderingContext; this.r.state.bindTexture(gl.TEXTURE_2D_ARRAY, this.t as any); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
-  /** 换成层数更多的数组，旧内容在显卡上逐层复制过去，返回新数组并释放旧的 */
-  grown(layers: number): TexArray {
+  /** 换成另一个层数的数组：from 里列出的旧层在显卡上依次复制到第 0、1、2… 层，不给就全部照搬。返回新数组并释放旧的 */
+  grown(layers: number, from = Array.from({ length: Math.min(this.s.layers, layers) }, (_, i) => i)): TexArray {
     const { r, s } = this, gl = r.getContext() as WebGL2RenderingContext, n = new TexArray(r, { ...s, layers }), fb = gl.createFramebuffer(), old = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, n.t as any);
-    for (let l = 0; l < (s.levels ?? 1); l++) for (let i = 0; i < Math.min(s.layers, layers); i++) { gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.t, l, i); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, i, 0, 0, Math.max(1, s.w >> l), Math.max(1, (s.h ?? s.w) >> l)); }
+    for (let l = 0; l < (s.levels ?? 1); l++) for (let i = 0; i < from.length; i++) { gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.t, l, from[i]); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, i, 0, 0, Math.max(1, s.w >> l), Math.max(1, (s.h ?? s.w) >> l)); }
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, old); gl.deleteFramebuffer(fb); this.dispose(); return n;
   }
   dispose() { (this.r.getContext() as WebGL2RenderingContext).deleteTexture(this.t); this.tex.dispose(); }

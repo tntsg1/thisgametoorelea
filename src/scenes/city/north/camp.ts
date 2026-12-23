@@ -18,7 +18,7 @@ const loop = ring(36, 70, 57, .12, 5).map(p => [p[0], p[1] + 2] as P), inner = r
 const burnAt = (s: number, t: number) => Math.min(1, Math.max(0, smooth(6, -46, t + noise2(s / 22, t / 22, 74) * 26) * 1.15));
 
 export function camp(ch: number, e: Era) {
-  const S = new Site(e, CAMP_O), r = rng(206), burnt = ch >= 206, post = ch >= 228, live = !burnt, occ = new Occ(), bu = (s: number, t: number) => burnt ? burnAt(s, t) : 0, grass = jig(T.grass, .92), path = burnt ? mx(T.dirt, T.char, .3) : T.dirt;
+  const S = new Site(e, CAMP_O), r = rng(206), burnt = ch >= 206, post = ch >= 228, live = !burnt, occ = new Occ(), bu = (s: number, t: number) => burnt ? burnAt(s, t) : 0, grass = jig(T.grass, .92), path = burnt ? mx(T.dirt, T.char, .12) : T.dirt;
   for (const l of lanes) occ.line(l, 2.6); occ.add(0, 5, 17);
   // 地面：踩实的泥地、院子、草；火烧过的地方发黑
   S.area(wall.map(p => [p[0] * .985, p[1] * .985] as P), mx(T.grass, T.dirt, .42), .8); for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = Math.sqrt(r()); S.spot(Math.cos(a) * d * 92, Math.sin(a) * d * 74, 5 + r() * 9, r() < .5 ? grass : mx(T.dirt, MC.sand, .2), .5, .4, i); }

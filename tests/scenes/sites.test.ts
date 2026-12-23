@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../contracts/world.ts';
 import { chunk, SIZE } from '../../src/scenes/city/chunk.ts';
+import { unpack } from '../../src/scenes/city/mesh.ts';
 import { SITES } from '../../src/scenes/city/sites/index.ts';
 import { patches, region, town } from '../../src/scenes/city/town.ts';
 import { demo } from './demo/index.ts';
@@ -20,6 +21,10 @@ for (const d of SITES) {
     const T = town(d.id), s = T.s; let n = 0; for (const c of T.cells().filter((_, i, a) => i % Math.ceil(a.length / 60) === 0)) for (const b of T.buildings(c)) { n++; assert.ok(b.a > 0 && b.b > 0 && b.h > 0 && Number.isFinite(b.x + b.z + b.h)); assert.ok(Math.min(s.lake(b.x, b.z), s.river(b.x, b.z), s.creek(b.x, b.z)) > 0, `水里的楼 ${b.x},${b.z}`); } assert.ok(n > 50, `只有 ${n} 栋`);
     for (const q of s.places) for (const ch of [1, ...q.changesAt]) for (const b of q.blds(ch)) assert.ok(Math.min(s.lake(b.x, b.z), s.river(b.x, b.z), s.creek(b.x, b.z)) > 0, `${q.id}@${ch} 水里的楼 ${b.x},${b.z}`);
     const lv = 5, q = { site: d.id, lv, i: Math.floor(s.center[0] / SIZE[lv]) + 3, j: Math.floor(s.center[1] / SIZE[lv]), ch: 630 }, a = chunk(q), b = chunk(q); assert.deepEqual(a.geo?.pos, b.geo?.pos); assert.deepEqual(a.geo?.idx, b.geo?.idx);
+  });
+  test(`${d.id}：过渡带里没有立体的路和楼（那里是真实地形，会悬空或埋住）`, () => {
+    const T = town(d.id), s = T.s, S = SIZE[5], seen = new Set<string>(); for (const r of T.mainRoads({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 })) for (let k = 0; k < r.p.length; k += 4) { const [x, z] = r.p[k]; if (s.weight(x, z) < 1) seen.add([Math.floor(x / S), Math.floor(z / S)].join()); }
+    for (const k of [...seen].filter((_, i, a) => i % Math.ceil(a.length / 24) === 0)) { const [i, j] = k.split(',').map(Number), g = chunk({ site: d.id, lv: 5, i, j, ch: 630 }).geo; if (!g) continue; const { pos } = unpack(g); for (let v = 0; v < pos.length; v += 3) { const x = pos[v] + (i + .5) * S, z = pos[v + 2] + (j + .5) * S; assert.ok(s.weight(x, z) > .9, `${x.toFixed(0)},${z.toFixed(0)} 只有 ${s.weight(x, z).toFixed(2)}`); } }
   });
   test(`${d.id}：changesAt 列全了`, () => { const s = S(), all = new Set(d.changesAt); for (const c of [...s.places.flatMap(q => q.changesAt), ...[...s.lines, ...s.rail ?? []].flatMap(l => [l.from, l.to])]) if (c !== undefined && c > 1) assert.ok(all.has(c), `缺第 ${c} 章`); });
 }
