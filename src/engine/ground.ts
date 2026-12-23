@@ -1,0 +1,146 @@
+// 地面：立方体球面四叉树，全部地块一次实例化绘制。父级没让位之前子级不出现，所以不会有空洞；子级按距离从父级形状渐变过来，不会跳。
+import * as THREE from 'three';
+import type { Assets, CameraState } from '../../contracts/world.ts';
+import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
+import { cropGrid, Terrain, type HeightGrid } from '../shared/terrain.ts';
+import { overlays, patches } from '../scenes/ground.ts';
+import { faceDir, MAP, MAPW, MESH, OVL, P1, P2, warpU } from './cube.ts';
+import { canopyTex, noiseTex, reliefTex } from './gentex.ts';
+import { Pass, TexArray } from './gl.ts';
+import { GROUND_FS, GROUND_VS, MATS, TILE_FS } from './ground.glsl.ts';
+import type { JobPool } from './jobs.ts';
+import { COMMON, U } from './shared.ts';
+import type { GridReq, TileReq, TileRes } from './tasks.ts';
+
+const mod = (a: number, m: number) => (a % m + m) % m;
+interface Node { f: number; l: number; x: number; y: number; par?: Node; kids?: Node[]; dir: V3; e1: V3; e2: V3; size: number; hu: number; hv: number; sag: number; minH: number; maxH: number; center: V3; rad: number; layer: number; ov: number; water: boolean; ac?: AbortController; used: number; shown: number; dirty: boolean; pri: number; u0: number; v0: number; du: number; w: [number, number, number, number]; img?: HTMLImageElement }
+const STRIDE = 28;
+
+export class Ground {
+  readonly group = new THREE.Group(); readonly mesh: THREE.Mesh; readonly water: THREE.Mesh; readonly mat: THREE.ShaderMaterial; readonly uniforms: Record<string, THREE.IUniform>;
+  /** 细分系数：镜头离地块小于 K 倍边长就细分。画质档位和分辨率会调它。 */ K = 2.5; maxLevel = 18;
+  readonly stat = { tiles: 0, drawn: 0, inflight: 0, wanted: 0, overlays: 0, bytes: 0 };
+  private roots: Node[]; private live = new Set<Node>(); private free: number[] = []; private freeOv: number[] = []; private frame = 0; private now = 0; private inflight = 0; private want: Node[] = [];
+  private pos: TexArray; private ta: TexArray; private tb: TexArray; private ov?: TexArray; private geo: THREE.InstancedBufferGeometry; private wgeo: THREE.InstancedBufferGeometry; private ibuf: THREE.InstancedInterleavedBuffer; private wbuf: THREE.InstancedInterleavedBuffer; private inst: Float32Array; private winst: Float32Array;
+  private planes = Array.from({ length: 6 }, () => new THREE.Vector4()); private list: Node[] = [];
+  constructor(private r: THREE.WebGLRenderer, private pool: JobPool, readonly terrain: Terrain, private lo: HeightGrid[], private hi: HeightGrid[] | undefined, readonly layers = 1024, readonly ovLayers = 192) {
+    const gl = r.getContext() as WebGL2RenderingContext;
+    this.pos = new TexArray(r, { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, w: MESH + 1, layers, filter: 'nearest', bytes: 16 });
+    this.ta = new TexArray(r, { internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT, w: MAPW, layers, filter: 'linear', bytes: 8 });
+    this.tb = new TexArray(r, { internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: MAPW, layers, filter: 'linear', bytes: 4 });
+    this.stat.bytes = this.pos.bytes + this.ta.bytes + this.tb.bytes; for (let i = layers - 1; i >= 0; i--) this.free.push(i);
+    if (overlays.length) { this.ov = new TexArray(r, { internal: gl.SRGB8_ALPHA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: OVL, layers: ovLayers, levels: 8, filter: 'trilinear', aniso: 8, bytes: 4 }); this.stat.bytes += this.ov.bytes; for (let i = ovLayers - 1; i >= 0; i--) this.freeOv.push(i); }
+    const noOv = this.ov?.tex ?? new TexArray(r, { internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: 1, layers: 1, filter: 'nearest', bytes: 4 }).tex;
+    // 网格：外圈一层是裙边，盖住加载过程中相邻层级的缝
+    const W = MESH + 3, g = new Float32Array(W * W * 3), idx = new Uint16Array((W - 1) ** 2 * 6), c = (i: number) => Math.max(0, Math.min(MESH, i - 1)); for (let j = 0, k = 0; j < W; j++) for (let i = 0; i < W; i++, k += 3) { g[k] = c(i); g[k + 1] = c(j); g[k + 2] = i === 0 || j === 0 || i === W - 1 || j === W - 1 ? 1 : 0; }
+    for (let j = 0, k = 0; j < W - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i; idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + W; idx[k++] = a + 1; idx[k++] = a + W + 1; idx[k++] = a + W; }
+    const ga = new THREE.BufferAttribute(g, 3), ia = new THREE.BufferAttribute(idx, 1), build = (inst: Float32Array) => { const q = new THREE.InstancedBufferGeometry(), b = new THREE.InstancedInterleavedBuffer(inst, STRIDE, 1); b.setUsage(THREE.DynamicDrawUsage); q.setIndex(ia); q.setAttribute('g', ga); 'ABCDEFG'.split('').forEach((n, i) => q.setAttribute('i' + n, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); q.instanceCount = 0; return [q, b] as const; };
+    this.inst = new Float32Array(layers * STRIDE); this.winst = new Float32Array(layers * STRIDE); [this.geo, this.ibuf] = build(this.inst); [this.wgeo, this.wbuf] = build(this.winst);
+    const h = this.hi?.[0]; const u = this.uniforms = { ...U, tPos: { value: this.pos.tex }, tA: { value: this.ta.tex }, tB: { value: this.tb.tex }, tOv: { value: noOv }, tN: { value: noiseTex(r) }, tCan: { value: canopyTex(r) }, tRel: { value: reliefTex(r) }, tCLo: { value: null }, tCHi: { value: null }, tHLo: { value: null }, tHHi: { value: null }, tMA: { value: noOv }, tMN: { value: noOv }, uMatOn: { value: 0 }, uAvg: { value: MATS.map(() => new THREE.Vector4(.2, .2, .2, 2)) }, uHasHi: { value: h ? 1 : 0 }, uHiB: { value: h ? new THREE.Vector4(h.lon0, h.lat0, h.lon1, h.lat1).multiplyScalar(D2R) : new THREE.Vector4(0, 0, 1, 1) }, uHS: { value: 32767 } };
+    this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, uniforms: u }); this.mesh = new THREE.Mesh(this.geo, this.mat);
+    const wm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: GROUND_VS, fragmentShader: WATER_FS, uniforms: u, defines: { WATER: 1 }, transparent: true, depthWrite: true }); this.water = new THREE.Mesh(this.wgeo, wm); this.water.renderOrder = 5;
+    for (const m of [this.mesh, this.water]) { m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); }
+    this.roots = [0, 1, 2, 3, 4, 5].map(f => this.mk(f, 0, 0, 0));
+  }
+  /** 载入底图、高程贴图和实拍材质。底图先到就先显示，材质陆续补上。 */
+  async load(assets: Assets) {
+    const u = this.uniforms, r = this.r, gl = r.getContext() as WebGL2RenderingContext, norm = gl.getExtension('EXT_texture_norm16');
+    const hTex = (m: HeightGrid[], wrap: boolean) => { const t = gl.createTexture()!; r.state.bindTexture(gl.TEXTURE_2D, t as any); (r.state as any).pixelStorei(gl.UNPACK_ALIGNMENT, 2); (r.state as any).pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texStorage2D(gl.TEXTURE_2D, m.length, norm ? norm.R16_SNORM_EXT : gl.R16F, m[0].w, m[0].h);
+      m.forEach((g, i) => { if (norm) gl.texSubImage2D(gl.TEXTURE_2D, i, 0, 0, g.w, g.h, gl.RED, gl.SHORT, g.data); else { const f = new Float32Array(g.data.length); for (let k = 0; k < f.length; k++) f[k] = g.data[k] / 32767; gl.texSubImage2D(gl.TEXTURE_2D, i, 0, 0, g.w, g.h, gl.RED, gl.FLOAT, f); } });
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return new THREE.ExternalTexture(t as any); };
+    u.tHLo.value = hTex(this.lo, true); u.tHHi.value = this.hi ? hTex(this.hi, false) : u.tHLo.value;
+    const col = async (n: string, wrap: boolean, h: THREE.Texture) => { const src = new THREE.Texture(await assets.image(n)); src.flipY = false; src.colorSpace = THREE.SRGBColorSpace; src.wrapS = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; src.generateMipmaps = false; src.minFilter = THREE.LinearFilter; src.needsUpdate = true; const im = src.image as ImageBitmap, t = this.landOnly(src, h, im.width, im.height, wrap); src.dispose(); im.close(); return t; };
+    u.tCLo.value = await col('assets/earth/color_lo.webp', true, u.tHLo.value); u.tCHi.value = this.hi ? await col('assets/earth/color_hi.webp', false, u.tHHi.value) : u.tCLo.value;
+    void this.materials(assets);
+  }
+  /** 底图里海洋是深蓝色，直接用会在海岸内侧留一圈脏边。这里把海面像素换成附近陆地颜色的外推，海的颜色另按水深算。 */
+  private landOnly(src: THREE.Texture, h: THREE.Texture, w: number, hh: number, wrap: boolean) {
+    const mk = (srgb: boolean) => new THREE.WebGLRenderTarget(w, hh, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace, anisotropy: 8 });
+    const a = mk(true), b = mk(true), p1 = new Pass('uniform sampler2D s,h;out vec4 o;void main(){vec4 c=texture(s,v);float m=smoothstep(.2,1.5,texture(h,v).r*32767.)*step(c.b,max(c.r,c.g)*1.25+.004);o=vec4(c.rgb*m,m);}', { s: { value: src }, h: { value: h } }), p2 = new Pass('uniform sampler2D s;out vec4 o;void main(){vec4 c=texture(s,v);float k=c.a;vec3 r=c.rgb;for(int i=1;i<11&&k<.98;i++){vec4 d=textureLod(s,v,float(i)+.5);float w=(1.-k)*smoothstep(0.,.35,d.a);if(d.a>.001){r+=d.rgb/d.a*w;k+=w;}}o=vec4(r/max(k,.001),1.);}', { s: { value: a.texture } });
+    p1.run(this.r, a); p2.run(this.r, b); a.dispose(); p1.mat.dispose(); p2.mat.dispose(); return b.texture;
+  }
+  private async materials(assets: Assets) {
+    const info = (await assets.json<Record<string, { metres: number; avg: number[] }>>('assets/tex/tex.json')) ?? {}, r = this.r, gl = r.getContext() as WebGL2RenderingContext, S = 1024, u = this.uniforms;
+    MATS.forEach((n, i) => { const a = info[n]; if (a) u.uAvg.value[i].set(a.avg[0], a.avg[1], a.avg[2], P1 / Math.max(1, Math.round(P1 / a.metres))); });
+    const mk = (srgb: boolean) => new TexArray(r, { internal: srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE, w: S, layers: MATS.length, levels: 11, filter: 'trilinear', repeat: true, aniso: 8, bytes: 4 }), A = mk(true), B = mk(false); this.stat.bytes += A.bytes + B.bytes;
+    await Promise.all(MATS.map(async (n, i) => { const [c, nn, o, h] = await Promise.all(['c', 'n', 'o', 'h'].map(s => assets.bytes(`assets/tex/${n}_${s}.webp`))); const d = await this.pool.run<{ A: Uint8Array; B: Uint8Array }>('earth:material', { c, n: nn, o, h, size: S }, { priority: 5, transfer: [c, nn, o, h] }); await new Promise<void>(ok => this.pool.upload(() => { A.put(i, d.A); ok(); }, 5)); await new Promise<void>(ok => this.pool.upload(() => { B.put(i, d.B); ok(); }, 5)); }));
+    this.pool.upload(() => { A.mips(); u.tMA.value = A.tex; }, 5); this.pool.upload(() => { B.mips(); u.tMN.value = B.tex; this.matT = this.now; }, 5);
+  }
+  private matT = 0;
+
+  private mk(f: number, l: number, x: number, y: number, par?: Node): Node {
+    const du = 2 / 2 ** l, u0 = -1 + x * du, v0 = -1 + y * du, dir = faceDir(f, u0 + du / 2, v0 + du / 2), a = faceDir(f, u0 + du, v0 + du / 2), k = a[0] * dir[0] + a[1] * dir[1] + a[2] * dir[2], e: V3 = [a[0] - dir[0] * k, a[1] - dir[1] * k, a[2] - dir[2] * k], q = Math.hypot(...e), e1: V3 = [e[0] / q, e[1] / q, e[2] / q], e2: V3 = [dir[1] * e1[2] - dir[2] * e1[1], dir[2] * e1[0] - dir[0] * e1[2], dir[0] * e1[1] - dir[1] * e1[0]];
+    let hu = 0, hv = 0, sag = 0; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const p = faceDir(f, u0 + du * i / 2, v0 + du * j / 2); hu = Math.max(hu, Math.abs(p[0] * e1[0] + p[1] * e1[1] + p[2] * e1[2])); hv = Math.max(hv, Math.abs(p[0] * e2[0] + p[1] * e2[1] + p[2] * e2[2])); sag = Math.max(sag, 1 - (p[0] * dir[0] + p[1] * dir[1] + p[2] * dir[2])); }
+    return { f, l, x, y, par, dir, e1, e2, size: R * du * .8, hu: hu * R, hv: hv * R, sag: sag * R, minH: par?.minH ?? -500, maxH: par?.maxH ?? 2000, center: [dir[0] * R, dir[1] * R, dir[2] * R], rad: Math.hypot(hu, hv, sag) * R + 9000, layer: -1, ov: -1, water: false, used: 0, shown: -1, dirty: false, pri: 0, u0, v0, du, w: [mod(warpU(u0), P1), mod(warpU(v0), P1), mod(warpU(u0), P2), mod(warpU(v0), P2)] };
+  }
+  /** 镜头到地块包围盒的距离 */
+  private dist(n: Node, p: ArrayLike<number>) { const x = Math.max(0, Math.abs(p[0] * n.e1[0] + p[1] * n.e1[1] + p[2] * n.e1[2]) - n.hu), y = Math.max(0, Math.abs(p[0] * n.e2[0] + p[1] * n.e2[1] + p[2] * n.e2[2]) - n.hv), z = p[0] * n.dir[0] + p[1] * n.dir[1] + p[2] * n.dir[2] - R; return Math.hypot(x, y, Math.max(0, z - n.maxH, n.minH - n.sag - z)); }
+  private seen(n: Node, p: ArrayLike<number>) { const x = n.center[0] - p[0], y = n.center[1] - p[1], z = n.center[2] - p[2]; for (const q of this.planes) if (q.x * x + q.y * y + q.z * z + q.w < -n.rad) return false; return true; }
+  private request(n: Node, pri: number) { if (n.ac || (n.layer >= 0 && !n.dirty)) return; n.pri = pri; this.want.push(n); }
+  private crops(n: Node): { lo?: HeightGrid; hi?: HeightGrid } {
+    const { lon, lat } = dirToLL(n.dir), ang = Math.hypot(n.hu, n.hv) / R / D2R * 1.02 + .02, a = Math.max(-90, lat - ang), b = Math.min(90, lat + ang), full = Math.abs(lat) + ang > 89.5, dl = full ? 180 : Math.asin(Math.min(1, Math.sin(ang * D2R) / Math.cos(lat * D2R))) / D2R + .02, A = full ? -180 : lon - dl, B = full ? 180 : lon + dl, step = n.hu * 2 / MAP;
+    const pick = (m: HeightGrid[]) => { let k = 0; while (k + 1 < m.length && (m[k + 1].lat1 - m[k + 1].lat0) / m[k + 1].h * D2R * R <= step * 1.4) k++; return m[k]; }; const h = this.hi?.[0]; let hi: HeightGrid | undefined, inside = false;
+    if (h && B > h.lon0 && A < h.lon1 && b > h.lat0 && a < h.lat1) { hi = cropGrid(pick(this.hi!), A, B, a, b); inside = A > h.lon0 + .7 && B < h.lon1 - .7 && a > h.lat0 + .7 && b < h.lat1 - .7; } return { hi, lo: inside ? undefined : cropGrid(pick(this.lo), A, B, a, b) };
+  }
+  /** 批量取高：裁一块高程交给 Worker */
+  grid(q: Omit<GridReq, 'lo' | 'hi'>): Promise<Float32Array> {
+    const f = site(q.key), c = f.toLL(q.x0 + q.dx * q.nx / 2, q.z0 + q.dz * q.nz / 2), ang = Math.hypot(q.dx * q.nx, q.dz * q.nz) / 2 / R / D2R + .05, full = Math.abs(c.lat) + ang > 89.5, dl = full ? 180 : ang / Math.cos(c.lat * D2R) * 1.1, A = full ? -180 : c.lon - dl, B = full ? 180 : c.lon + dl, a = Math.max(-90, c.lat - ang), b = Math.min(90, c.lat + ang);
+    const lo = cropGrid(this.lo[0], A, B, a, b), hi = this.hi && cropGrid(this.hi[0], A, B, a, b); return this.pool.run<Float32Array>('earth:grid', { ...q, lo, hi }, { priority: 60, transfer: [lo?.data.buffer, hi?.data.buffer].filter(Boolean) as ArrayBuffer[] });
+  }
+  private build(n: Node, chapter: number) {
+    const ac = n.ac = new AbortController(), c = this.crops(n), req: TileReq = { face: n.f, level: n.l, x: n.x, y: n.y, chapter, ...c }; this.inflight++; n.dirty = false;
+    this.pool.run<TileRes>('earth:tile', req, { priority: 100, signal: ac.signal, transfer: [c.lo?.data.buffer, c.hi?.data.buffer].filter(Boolean) as ArrayBuffer[] }).then(r => this.pool.upload(() => { if (n.ac !== ac) return; n.ac = undefined; this.store(n, r); }, 40)).catch(e => { if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') console.error(e); }).finally(() => { this.inflight--; });
+  }
+  private store(n: Node, r: TileRes) {
+    if (n.layer < 0) { const l = this.free.pop() ?? this.evict(); if (l === undefined) return; n.layer = l; } this.pos.put(n.layer, r.pos); this.ta.put(n.layer, r.a); this.tb.put(n.layer, r.b); n.center = r.center; n.minH = r.minH; n.maxH = r.maxH; n.water = r.water; n.rad = Math.hypot(n.hu, n.hv, n.sag + r.maxH - r.minH) * 1.02 + 20; this.live.add(n); this.stat.tiles = this.live.size;
+    if (r.ov && this.ov) { if (n.ov < 0) n.ov = this.freeOv.pop() ?? this.evictOv() ?? -1; if (n.ov >= 0) { for (let i = 0; i < 8; i++) this.ov.put(n.ov, r.ov[i], i); } } else if (n.ov >= 0) { this.freeOv.push(n.ov); n.ov = -1; }
+  }
+  private drop(n: Node) { n.ac?.abort(); n.ac = undefined; if (n.layer >= 0) this.free.push(n.layer); if (n.ov >= 0) this.freeOv.push(n.ov); n.layer = n.ov = -1; n.shown = -1; this.live.delete(n); }
+  private evict(): number | undefined { let b: Node | undefined; for (const n of this.live) if (n.used < this.frame - 2 && n.l > 1 && !n.kids?.some(k => k.layer >= 0) && (!b || n.used < b.used || n.used === b.used && n.l > b.l)) b = n; if (!b) return; this.drop(b); return this.free.pop(); }
+  private evictOv(): number | undefined { let b: Node | undefined; for (const n of this.live) if (n.ov >= 0 && n.used < this.frame - 2 && (!b || n.used < b.used)) b = n; if (!b) return; const o = b.ov; b.ov = -1; b.dirty = true; return o; }
+
+  private visit(n: Node, p: ArrayLike<number>, hz: number, L: number, out: Node[], drawable: boolean): void {
+    n.used = this.frame; const c = n.dir, ca = (c[0] * p[0] + c[1] * p[1] + c[2] * p[2]) / L, ang = Math.acos(ca > 1 ? 1 : ca < -1 ? -1 : ca), above = ang < hz + Math.hypot(n.hu, n.hv) / R * 1.05, vis = above && this.seen(n, p), d = this.dist(n, p), deep = above && n.l < this.maxLevel + (n.ov >= 0 ? 2 : 0), K = vis ? this.K : this.K * .5, want = deep && d < K * n.size; // 视野外只保留一半精度，转头时再补
+    if (n.layer < 0 || n.dirty) this.request(n, (n.layer < 0 ? 1e6 : 0) + 1000 - n.l);
+    if (n.layer >= 0 && deep && d < K * n.size * (vis ? 1.2 : 1)) {
+      n.kids ??= [0, 1, 2, 3].map(i => this.mk(n.f, n.l + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1), n)); let ok = true; for (const k of n.kids) { k.used = this.frame; if (k.layer < 0) { ok = false; this.request(k, (vis ? 5e4 : 0) + (want ? 2e4 : 0) + 1e4 * n.size / (d + n.size * .2) - n.l); } }
+      if (want && ok) { for (const k of n.kids) { if (k.shown < 0) k.shown = drawable && n.shown >= 0 ? this.now : -10; this.visit(k, p, hz, L, out, drawable && vis); } return; }
+    }
+    if (n.shown < 0) n.shown = this.now; if (n.kids) for (const k of n.kids) k.shown = -1; if (n.layer >= 0 && vis) out.push(n);
+  }
+  private write(a: Float32Array, i: number, n: Node, p: ArrayLike<number>) {
+    const o = i * STRIDE, q = n.par, qd = (n.x & 1) + (n.y & 1) * 2; a[o] = n.center[0] - p[0]; a[o + 1] = n.center[1] - p[1]; a[o + 2] = n.center[2] - p[2]; a[o + 3] = n.layer;
+    if (q && q.layer >= 0) { a[o + 4] = q.center[0] - p[0]; a[o + 5] = q.center[1] - p[1]; a[o + 6] = q.center[2] - p[2]; a[o + 7] = q.layer; } else a[o + 7] = -1;
+    a[o + 8] = n.u0; a[o + 9] = n.v0; a[o + 10] = n.du; a[o + 11] = n.f + qd * 8; a[o + 12] = n.w[0]; a[o + 13] = n.w[1]; a[o + 14] = n.w[2]; a[o + 15] = n.w[3];
+    const e = q ? this.K * q.size : 1e12, s = e * .84; a[o + 16] = s; a[o + 17] = 1 / (e * .985 - s); a[o + 18] = Math.max(0, 1 - (this.now - n.shown) / .45); a[o + 19] = Math.min(4000, n.size * .03 + 1);
+    // 贴图层：自己没有就用最近的有贴图的祖先
+    const ov = (m: Node | undefined, k: number) => { let s = 1, x = 0, y = 0, c: Node | undefined = n; while (c && c !== m) { s *= .5; x = x * .5 + (c.x & 1) * .5; y = y * .5 + (c.y & 1) * .5; c = c.par; } while (c && c.ov < 0) { s *= .5; x = x * .5 + (c.x & 1) * .5; y = y * .5 + (c.y & 1) * .5; c = c.par; } a[k] = c ? c.ov : -1; a[k + 1] = s; a[k + 2] = x; a[k + 3] = y; }; if (this.ov) { ov(n, o + 20); ov(q ?? n, o + 24); } else a[o + 20] = a[o + 24] = -1;
+  }
+  /** pv：相机相对坐标的投影 × 视图矩阵 */
+  update(cam: CameraState, pv: THREE.Matrix4, chapter: number, now: number) {
+    this.frame++; this.now = now; const p = cam.pos, L = Math.hypot(...p), e = pv.elements, P = this.planes; this.want.length = 0; this.list.length = 0; this.uniforms.uMatOn.value = this.matT ? Math.min(1, (now - this.matT) / 1.5) : 0;
+    for (let i = 0; i < 4; i++) { const a = i >> 1, s = i & 1 ? -1 : 1, q = P[i]; q.set(e[3] + s * e[a], e[7] + s * e[4 + a], e[11] + s * e[8 + a], e[15] + s * e[12 + a]); q.multiplyScalar(1 / Math.hypot(q.x, q.y, q.z)); } P[4].set(0, 0, 0, 1); P[5].set(0, 0, 0, 1);
+    const hz = Math.acos(Math.min(1, (R - 500) / Math.max(L, R - 499))) + Math.acos(R / (R + 9000)); for (const r of this.roots) this.visit(r, p, hz, L, this.list, true);
+    const ls = this.list; ls.sort((a, b) => a.l === b.l ? 0 : b.l - a.l); let w = 0; for (let i = 0; i < ls.length; i++) { this.write(this.inst, i, ls[i], p); if (ls[i].water) { this.winst.set(this.inst.subarray(i * STRIDE, (i + 1) * STRIDE), w * STRIDE); w++; } }
+    for (const [b, g, n] of [[this.ibuf, this.geo, ls.length], [this.wbuf, this.wgeo, w]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.water.visible = w > 0; this.stat.drawn = ls.length;
+    this.want.sort((a, b) => b.pri - a.pri); const cap = this.pool.size + 3; this.stat.wanted = this.want.length; for (const n of this.want) { if (this.inflight >= cap) break; this.build(n, chapter); } this.stat.inflight = this.inflight; this.stat.overlays = this.ovLayers - this.freeOv.length;
+    if (this.frame % 30 === 0) for (const r of this.roots) this.prune(r);
+  }
+  /** 长时间没用到的分支取消未完成的任务并释放节点；显存层按最久未用淘汰 */
+  private prune(n: Node) { if (!n.kids) return; for (const k of n.kids) this.prune(k); const old = this.free.length < this.layers * .15 ? 60 : 1500; if (n.kids.every(k => this.frame - k.used > old && !k.kids)) { for (const k of n.kids) this.drop(k); n.kids = undefined; } else for (const k of n.kids) if (k.ac && this.frame - k.used > 20) { k.ac.abort(); k.ac = undefined; } }
+  /** 时代变化：只重建受影响的地块，旧的先留在画面上 */
+  setChapter(a: number, b: number) {
+    const hit = [...patches, ...overlays].filter(p => p.changesAt?.some(c => (a < c) !== (b < c))); if (!hit.length) return;
+    for (const p of hit) { const f = site(p.siteKey), c = f.dir((p.bounds[0] + p.bounds[2]) / 2, (p.bounds[1] + p.bounds[3]) / 2), ang = Math.hypot(p.bounds[2] - p.bounds[0], p.bounds[3] - p.bounds[1]) / 2 / R * 1.05; for (const n of this.live) if (n.dir[0] * c[0] + n.dir[1] * c[1] + n.dir[2] * c[2] > Math.cos(Math.min(3, ang + Math.hypot(n.hu, n.hv) / R))) n.dirty = true; }
+  }
+  /** 目标视野需要的地块是否都已就绪 */
+  get settled() { return this.want.length === 0 && this.inflight === 0; }
+}
+const WATER_FS = COMMON + TILE_FS + /* glsl */`
+in float vD;uniform sampler2D tN;out vec4 oC;
+#include <lighting>
+void main(){vec4 a=tileA();float d=a.w;if(d<0.)discard;vec3 up=normalize(vR+uCam),V=-normalize(vR);float dist=length(vR);
+ vec2 p=vW.xy;float t=uTime;vec2 n=((texture(tN,p/64.+t*vec2(.006,.004)).xy-.5)+(texture(tN,p.yx/23.27+t*vec2(-.011,.013)).xy-.5))*.18*(1.-smoothstep(2.,60.,dist*uPix));
+ vec3 T=normalize(FU[vL.z]-up*dot(FU[vL.z],up)),B=cross(up,T),N=normalize(up+T*n.x+B*n.y);float nv=max(.02,dot(N,V)),F=.02+.98*pow(1.-nv,5.);
+ vec3 deep=vec3(.006,.028,.045),shal=vec3(.05,.13,.12),wc=mix(shal,deep,1.-exp(-d*.12));vec3 sky=skyE(up,up);vec3 Rr=reflect(-V,N);vec3 H=normalize(V+uSun);float s=max(0.,dot(up,uSun));
+ vec3 c=wc*(uSunE*s*.5+sky)*(1.-F)+sky*.45*F+uSunE*pow(max(0.,dot(N,H)),420.)*F*14.*smoothstep(0.,.05,s);oC=vec4(c,mix(1.-exp(-d*.55),1.,F)*smoothstep(0.,.12,d));}`;

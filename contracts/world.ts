@@ -85,6 +85,8 @@ export interface World {
   site(key: string): SiteFrame;
   /** 地面海拔（含全部 patch），同步，可在主线程随时调用。 */
   groundAt(siteKey: string, x: number, z: number): number;
+  /** 批量取一片网格的地面海拔，在 Worker 里算，结果按行排列（先 x 后 z），与 groundAt 完全一致。上千个点以上用这个。 */
+  groundGrid(siteKey: string, x0: number, z0: number, dx: number, dz: number, nx: number, nz: number): Promise<Float32Array>;
   /**
    * 把物体挂到世界里。物体以 (x, y, z) 为原点，朝向为该处的东/上/南；引擎每帧按相机位置更新矩阵，不会抖动。
    * 一个 Mount 建议是 128–512 米见方的合并区块，不要一栋楼一个。总数控制在 3000 以内。
