@@ -1,12 +1,12 @@
 // 分块流式加载。四叉树从粗到细，子块全部就绪才替换父块；替换用互补的抖动淡入淡出，轮廓一致，看不出切换。
 import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
-import type { ChunkReq, ChunkRes } from './chunk.ts';
+import { SIZE, type ChunkReq, type ChunkRes } from './chunk.ts';
 import { CityMaterial } from './material.ts';
 import type { Geo } from './mesh.ts';
 import { REGION_BOUNDS, SITE } from './plan.ts';
 
-const SIZE = [8192, 2048, 512, 256], NEAR = [7600, 1700, 400], FADE = .35, KEEP = 900, SPLIT = [4, 4, 2];
+const NEAR = [9500, 6500, 1300, 1150, 300], FADE = .35, KEEP = 900, LAST = SIZE.length - 1;
 interface Node { lv: number; i: number; j: number; kids?: Node[]; res?: ChunkRes; mesh?: THREE.Mesh; leaf?: THREE.Mesh; mount?: Mount; ac?: AbortController; f: number; on: boolean; out: boolean; used: number; ch: number; stale?: boolean; empty?: boolean; d: number }
 const mk = (lv: number, i: number, j: number): Node => ({ lv, i, j, f: 0, on: false, out: false, used: 0, ch: -1, d: 0 });
 export class CityStream {
@@ -14,9 +14,9 @@ export class CityStream {
   constructor(private w: World) { this.mat = new CityMaterial(w); const [x0, z0, x1, z1] = REGION_BOUNDS; for (let i = Math.floor(x0 / SIZE[0]); i * SIZE[0] < x1; i++) for (let j = Math.floor(z0 / SIZE[0]); j * SIZE[0] < z1; j++) this.roots.push(mk(0, i, j)); }
   private load(n: Node) {
     if (n.ac || n.res && !n.stale) return; const ac = n.ac = new AbortController(), ch = this.w.chapter, q: ChunkReq = { lv: n.lv, i: n.i, j: n.j, ch };
-    this.w.jobs.run<ChunkRes>('scenes:chunk', q, { priority: 60 - n.lv * 6 - Math.min(30, n.d / SIZE[n.lv] * 6), signal: ac.signal }).then(r => this.w.jobs.upload(() => { if (n.ac !== ac) return; n.ac = undefined; const was = n.f, on = n.on; this.drop(n); n.res = r; n.ch = ch; n.stale = false; n.empty = !r.geo && !r.leaf; n.f = was; n.on = on; this.genMs.push(r.ms); if (this.genMs.length > 400) this.genMs.shift(); this.all.add(n); if (n.empty) return;
-      const g = new THREE.Group(), S = SIZE[n.lv], add = (q: Geo, leaf: boolean) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); e.setAttribute('normal', new THREE.BufferAttribute(q.nor, 4, true)); e.setAttribute('aU', new THREE.BufferAttribute(q.uv, 2)); e.setAttribute('aA', new THREE.BufferAttribute(q.a0, 4)); e.setAttribute('aB', new THREE.BufferAttribute(q.a1, 4, true)); e.setAttribute('aC', new THREE.BufferAttribute(q.a2, 4, true)); e.setIndex(new THREE.BufferAttribute(q.idx, 1)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), r.r); const m = new THREE.Mesh(e, this.mat.get(1, leaf)); m.castShadow = m.receiveShadow = n.lv < 3 || !leaf; g.add(m); return m; };
-      if (r.geo) n.mesh = add(r.geo, false); if (r.leaf) n.leaf = add(r.leaf, true); n.mount = this.w.mount(g, SITE, (n.i + .5) * S, r.y, (n.j + .5) * S, { radius: r.r, castShadow: true, minPx: 2 }); n.mount.visible = false; }, 40 - n.lv * 8)).catch(e => { if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') { this.failed++; n.empty = true; n.res = { y: 0, r: 0, top: 0, at: [], n: 0, ms: 0 }; console.error('城市区块', n.lv, n.i, n.j, e); } });
+    this.w.jobs.run<ChunkRes>('scenes:chunk', q, { priority: 60 - n.lv * 4 - Math.min(30, n.d / SIZE[n.lv] * 6), signal: ac.signal }).then(r => this.w.jobs.upload(() => { if (n.ac !== ac) return; n.ac = undefined; const was = n.f, on = n.on; this.drop(n); n.res = r; n.ch = ch; n.stale = false; n.empty = !r.geo && !r.leaf; n.f = was; n.on = on; this.genMs.push(r.ms); if (this.genMs.length > 400) this.genMs.shift(); this.all.add(n); if (n.empty) return;
+      const g = new THREE.Group(), S = SIZE[n.lv], add = (q: Geo, leaf: boolean) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); e.setAttribute('normal', new THREE.BufferAttribute(q.nor, 4, true)); e.setAttribute('aU', new THREE.BufferAttribute(q.uv, 2)); e.setAttribute('aA', new THREE.BufferAttribute(q.a0, 4)); e.setAttribute('aB', new THREE.BufferAttribute(q.a1, 4, true)); e.setAttribute('aC', new THREE.BufferAttribute(q.a2, 4, true)); e.setIndex(new THREE.BufferAttribute(q.idx, 1)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3(), r.r); const m = new THREE.Mesh(e, this.mat.get(1, leaf)); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+      if (r.geo) n.mesh = add(r.geo, false); if (r.leaf) n.leaf = add(r.leaf, true); n.mount = this.w.mount(g, SITE, (n.i + .5) * S, r.y, (n.j + .5) * S, { radius: r.r, castShadow: true, minPx: 2 }); n.mount.visible = false; }, 40 - n.lv * 6)).catch(e => { if (n.ac === ac) n.ac = undefined; if (e?.name !== 'AbortError') { this.failed++; n.empty = true; n.res = { y: 0, r: 0, top: 0, at: [], n: 0, ms: 0 }; console.error('城市区块', n.lv, n.i, n.j, e); } });
   }
   private drop(n: Node) { n.mount?.dispose(); n.mesh?.geometry.dispose(); n.leaf?.geometry.dispose(); n.mount = n.mesh = n.leaf = undefined; n.res = undefined; n.f = 0; n.on = false; this.all.delete(n); }
   private show(n: Node, on: boolean, out: boolean) { if (n.on !== on) { n.on = on; n.out = out; } }
@@ -24,7 +24,7 @@ export class CityStream {
   private visit(n: Node, cx: number, cy: number, cz: number) {
     n.used = this.frame; const S = SIZE[n.lv], x0 = n.i * S, z0 = n.j * S, dx = Math.max(x0 - cx, cx - x0 - S, 0), dz = Math.max(z0 - cz, cz - z0 - S, 0), top = n.res ? n.res.y + n.res.top * .6 : 200, dy = Math.max(0, cy - top); n.d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (n.lv === 0 && n.d > 2.4e5) { if (n.on) this.show(n, false, false); this.hide(n); return; } this.load(n); if (!n.res) return;
-    if (n.lv < 3 && n.d < NEAR[n.lv] * (n.kids?.some(k => k.on) ? 1.12 : 1)) { const q = SPLIT[n.lv]; n.kids ??= Array.from({ length: q * q }, (_, k) => mk(n.lv + 1, n.i * q + k % q, n.j * q + Math.floor(k / q))); let ok = true; for (const k of n.kids) { k.used = this.frame; k.d = n.d; if (!k.res || k.stale && !k.res) { this.load(k); ok = false; } }
+    if (n.lv < LAST && n.d < NEAR[n.lv] * (n.kids?.some(k => k.on) ? 1.12 : 1)) { n.kids ??= Array.from({ length: 4 }, (_, k) => mk(n.lv + 1, n.i * 2 + k % 2, n.j * 2 + (k >> 1))); let ok = true; for (const k of n.kids) { k.used = this.frame; k.d = n.d; if (!k.res || k.stale && !k.res) { this.load(k); ok = false; } }
       if (ok) { this.show(n, false, true); for (const k of n.kids) this.visit(k, cx, cy, cz); return; } }
     const back = n.kids?.some(k => k.f > 0) ?? false; this.show(n, true, back); this.hide(n);
   }
@@ -41,6 +41,6 @@ export class CityStream {
   }
   private prune(n: Node) { if (!n.kids) return; for (const k of n.kids) { this.prune(k); if (k.ac && this.frame - k.used > 20) { k.ac.abort(); k.ac = undefined; } } if (n.kids.every(k => this.frame - k.used > KEEP && !k.kids && k.f <= 0)) { for (const k of n.kids) this.drop(k); n.kids = undefined; } }
   setChapter(ch: number) { for (const n of this.all) if (n.res && n.res.at.some(c => (n.ch < c) !== (ch < c))) { n.stale = true; n.ac?.abort(); n.ac = undefined; } else if (n.res) n.ch = ch; }
-  stats() { const g = [...this.genMs].sort((a, b) => a - b), lv = [0, 0, 0, 0]; for (const n of this.all) if (n.f > 0 && !n.empty) lv[n.lv]++; return { chunks: this.all.size, shown: lv.join('/'), calls: this.calls, tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed }; }
+  stats() { const g = [...this.genMs].sort((a, b) => a - b), lv = SIZE.map(() => 0); for (const n of this.all) if (n.f > 0 && !n.empty) lv[n.lv]++; return { chunks: this.all.size, shown: lv.join('/'), calls: this.calls, tris: Math.round(this.tris), gen50: Math.round(g[g.length >> 1] ?? 0), genMax: Math.round(g[g.length - 1] ?? 0), tex: this.mat.loaded, compile: this.mat.compileMs, failed: this.failed }; }
   dispose() { for (const n of [...this.all]) this.drop(n); this.mat.dispose(); }
 }

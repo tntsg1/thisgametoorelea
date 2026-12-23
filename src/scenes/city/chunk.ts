@@ -1,4 +1,4 @@
-// 分块生成（Worker）。四级：0 = 8 公里、1 = 2 公里、2 = 512 米、3 = 256 米。每级都从同一份建筑记录出发。
+// 分块生成（Worker）。六级边长，每级分成 2×2；细节分四档：0 远景、1 中景、2 近景、3 街道。每级都从同一份建筑记录出发。
 import type { Tasks } from '../../../contracts/world.ts';
 import { blocks, buildings, cellsIn, mainRoads, type Bld } from './city.ts';
 import { Mesh, buffers, type Geo } from './mesh.ts';
@@ -8,7 +8,7 @@ import { greenery, roadsMesh, slab, type Occ } from './roads.ts';
 import { groundY, regionW } from './terrain.ts';
 import { bbox, hitBox, type Box } from './poly.ts';
 
-export const SIZE = [8192, 2048, 512, 256];
+export const SIZE = [8192, 4096, 2048, 1024, 512, 256], LOD = [0, 0, 1, 1, 2, 3];
 export interface ChunkReq { lv: number; i: number; j: number; ch: number }
 export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 第 0 级：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; n: number; ms: number }
 
@@ -17,8 +17,8 @@ const footY = (b: Bld) => { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.
 class Grid implements Occ { private m = new Map<number, Bld[]>(); constructor(bs: Bld[]) { for (const b of bs) { const R = Math.hypot(b.a, b.b); for (let i = Math.floor((b.x - R) / 40); i <= (b.x + R) / 40; i++) for (let j = Math.floor((b.z - R) / 40); j <= (b.z + R) / 40; j++) { const k = i * 8192 + j; let q = this.m.get(k); if (!q) this.m.set(k, q = []); q.push(b); } } }
   hit(x: number, z: number, r: number) { for (const b of this.m.get(Math.floor(x / 40) * 8192 + Math.floor(z / 40)) ?? []) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.ux + dz * b.uz) < b.a + r && Math.abs(-dx * b.uz + dz * b.ux) < b.b + r) return true; } return false; } }
 
-export function chunk({ lv, i, j, ch }: ChunkReq): ChunkRes {
-  const t0 = performance.now(), S = SIZE[lv], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = cellsIn(b), at = new Set<number>(), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
+export function chunk({ lv: level, i, j, ch }: ChunkReq): ChunkRes {
+  const t0 = performance.now(), S = SIZE[level], lv = LOD[level], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = cellsIn(b), at = new Set<number>(), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
   const live = (q: Bld) => { if (q.from) at.add(q.from); if (q.to) at.add(q.to); return (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); }, P = places.filter(p => hitBox(p.b, b, 60)); for (const p of P) for (const c of p.changesAt) at.add(c);
   let bs = cs.flatMap(c => buildings(c)).filter(q => here(q) && live(q) && regionW(q.x, q.z) >= 1); const eras = P.map(p => p.era(ch)); for (const e of eras) bs.push(...e.blds.filter(q => here(q) && live(q))); if (bs.some(q => q.hive > .02)) { at.add(640); at.add(660); if (ch >= 660) bs = bs.map(q => q.hive ? { ...q, hive: 0 } : q); }
   const m = new Mesh(cx, cz, cy), lf = lv > 1 ? new Mesh(cx, cz, cy) : undefined, box = { ...b }; let cut: [number, number][] | undefined;

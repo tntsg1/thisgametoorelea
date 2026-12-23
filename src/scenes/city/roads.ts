@@ -128,4 +128,3 @@ export function greenery(m: Mesh, lf: Mesh | undefined, bl: Block, b: Box, lod: 
   for (let i = 0; i < n; i++) { const x = mix(bl.b.x0, bl.b.x1, r()), z = mix(bl.b.z0, bl.b.z1, r()), h = 5 + r() * r() * 13, s = r() * 1e9 | 0, k = r(); if (!inBox(b, x, z) || lod < 2 && (k > .6 || h < 6) || noise2(x / 38, z / 38, 19) < -.15 || !inside(bl.curb, x, z) || occ.hit(x, z, h * .16 + .8) || creekD(x, z) < 1 || lakeD(x, z) < 1) continue; tree(m, lf, x, groundY(x, z), z, h, rng(s), lod, hv); }
   if (lf && lod > 2) { const g = Math.min(1500, Math.round(A / 14 * (.25 + bl.wild))); for (let i = 0; i < g; i++) { const x = mix(bl.b.x0, bl.b.x1, r()), z = mix(bl.b.z0, bl.b.z1, r()), t = r(); if (!inBox(b, x, z) || noise2(x / 11, z / 11, 27) < .12 - bl.wild * .3 || !inside(bl.curb, x, z) || occ.hit(x, z, .3)) continue; shrub(lf, x, groundY(x, z) + .1, z, t < .8 ? .28 + r() * .34 : .5 + r() * .8, r, t < .8); } }
 }
-void distSeg;
