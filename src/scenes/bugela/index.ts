@@ -8,7 +8,7 @@ import type { Lights } from './lights.ts';
 const SITE = 'bugela:', SEE = 90000, REST = 20, VS = /* glsl */`
 #include <common>
 attribute vec4 aL;attribute float aI;uniform float uPx;varying vec3 vC;varying highp vec3 eRel;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(-mv.z,1.),p=uPx*D,s=clamp(.8/p,2.,14.),k=aL.w>1.5?smoothstep(220.,800.,D):aL.w>.5?smoothstep(4500.,11000.,D):mix(.2,1.,smoothstep(450.,1400.,D))*mix(1.,.45,smoothstep(2500.,9000.,D));vC=aL.rgb*min(aI*k*.55/(p*p*s*s*.2),mix(1.6,5.,smoothstep(80.,900.,D)));mv.z+=min(D*.012,40.);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=s;gl_Position=k>0.?projectionMatrix*mv:vec4(2.,2.,2.,1.);}`, FS = /* glsl */`
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float D=max(-mv.z,1.),p=uPx*D,s=clamp(.8/p,2.,14.),k=aL.w>1.5?smoothstep(220.,800.,D):aL.w>.5?smoothstep(4500.,11000.,D):mix(.2,1.,smoothstep(450.,1400.,D))*mix(1.,.24,smoothstep(1600.,6000.,D));vC=aL.rgb*min(aI*k*.55/(p*p*s*s*.2),mix(1.6,5.,smoothstep(80.,900.,D)));mv.z+=min(D*.012,40.);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_PointSize=s;gl_Position=k>0.?projectionMatrix*mv:vec4(2.,2.,2.,1.);}`, FS = /* glsl */`
 varying vec3 vC;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
