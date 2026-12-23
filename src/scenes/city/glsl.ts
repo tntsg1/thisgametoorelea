@@ -162,7 +162,7 @@ export const FRAG = /* glsl */`
  else if(K==11){vec2 c=vM*vec2(1.3,1.);float b=step(.22,vM.y)*step(vM.y,.8)*step(.2,fract(c.x))*step(fract(c.x),.85);float s=step(.5,h2(floor(vec2(c.x*5.,vM.y*7.)+seed)));vec3 ink=vT.g>.4?vec3(.08):vec3(.55,.52,.42);col=mix(col,ink,b*s*.75*(1.-smoothstep(.05,.2,px)));cEm+=(mix(vT.rgb,ink,b*s)*lit*(1.-uDay))*.4;}
  else if(K==14){ // 院内地面：铺面老化后草从缝里长起来，铺面、泥土、枯草、青草按噪声交错；green 越大草越多
   float n0=fb(vO.xz*.055+seed),n1=fb(vO.xz*.31+seed*1.7),nq=1.-smoothstep(.03,.16,px),f=n0*.66+n1*.34;if(nq>0.)f+=nq*(.13*(vn(vM*3.1)-.5)+.11*(vn(vM*11.)-.5));float th=.80-green*.55,g=smoothstep(th,th+.09,f),so=smoothstep(th-.15,th-.02,f);
-  float ck=max(ln(mod(vM.x,4.2),2.1,.05,px),ln(mod(vM.y,4.2),2.1,.05,px))*(1.-smoothstep(.15,.6,px))*smoothstep(.35,.55,vn(vM*.7+seed));col*=.80+.36*n1;col*=1.-.4*ck*(1.-so);col=mix(col,SOIL*(.65+.6*n1),so*.75);
+  float ck=max(ln(mod(vM.x,4.2),2.1,.05,px),ln(mod(vM.y,4.2),2.1,.05,px))*(1.-smoothstep(.15,.6,px))*smoothstep(.35,.55,vn(vM*.7+seed));col*=.80+.36*n1;col*=1.-.4*ck*(1.-so);col=mix(col,SOIL*(.65+.6*n1),so*.58);
   if(g>.002||ck>.01){vec3 gc=mix(OLIVE*.80,mix(OLIVE,STRAW,.42)*.92,smoothstep(.35,.68,fb(vO.xz*.13+seed*2.3)));
 #ifndef CITY_FAR
    if(uReady>.5&&px<.9){vec4 GL=uLay[LGRASS];vec3 c=textureGrad(uC,vec3(vM/GL.w,float(LGRASS)),dx/GL.w,dy/GL.w).rgb;gc*=mix(clamp(c/max(GL.rgb,.02),.25,2.4),vec3(1.),smoothstep(.45,.9,px));}
