@@ -1,0 +1,20 @@
+[
+ {"id": "rail_n", "kind": "rail", "name": "曙光城—黎明城铁路", "from": 319, "src": [300, 304, 319, 370, 414], "note": "远溪镇以北到青石县。走向是推测", "head": ["qingquan:RAIL"], "tail": ["xizhou:RAILS.rail"], "pts": []},
+ {"id": "rail_w", "kind": "rail", "name": "清泉市—瑞谷市—落叶城铁路", "from": 618, "src": [618, 986], "note": "原文只写落叶城是铁路枢纽，走向和通车时间是推测", "pts": [["ll", 108.75, 33.0], ["ll", 108.06, 32.95], ["ll", 107.262, 33.554]], "head": ["link:rail_n@600"]},
+ {"id": "hwy_w", "kind": "road", "name": "城北公路", "from": 431, "src": [431], "note": "全长 169 公里，向西到落霞行省边界。走向是推测", "head": ["qingquan:LINES.luoxia"], "pts": [["ll", 108.05, 32.95], ["ll", 107.95, 32.98]]},
+ {"id": "hwy_l", "kind": "road", "name": "城北公路落叶城支线", "from": 431, "src": [618], "note": "推测", "pts": [["ll", 107.257, 33.5515]], "head": ["link:hwy_w@end"]},
+ {"id": "exp_e", "kind": "exp", "name": "战前省际公路东段", "ruin": 0.55, "src": [208, 257], "note": "经公路镇、红河镇向东。走向是推测", "head": ["qingquan:LINES.northeast"], "pts": [["ll", 110.28, 32.755], ["ll", 110.72, 32.62], ["ll", 111.35, 32.55], ["ll", 112.3, 32.6]]},
+ {"id": "road_lj", "kind": "road", "name": "红河镇—垃圾城", "ruin": 0.3, "src": [257, 528], "note": "商队走的线，路面状况是推测", "pts": [["ll", 110.31, 32.735], ["ll", 110.44, 32.53]]},
+ {"id": "road_jl", "kind": "road", "name": "垃圾城—清泉市东郊", "ruin": 0.45, "src": [257], "note": "推测", "pts": [["ll", 110.43, 32.5]], "head": ["qingquan:LINES.east"]},
+ {"id": "exp_w", "kind": "exp", "name": "417 号公路", "ruin": 0.55, "src": [373, 403], "note": "从清泉市向西，经瑞谷市南郊。清泉市到瑞谷市约 150 公里", "head": ["qingquan:LINES.jushiwest"], "pts": [["ll", 108.7, 32.72], ["ll", 108.03, 32.82], ["ll", 107.55, 32.9]]},
+ {"id": "exp_n1", "kind": "road", "name": "远溪镇—青石县旧公路（西线）", "ruin": 0.7, "src": [240, 308], "note": "原文只说丘陵森林里有三条荒废公路，走向是推测", "head": ["qingquan:LINES.north"], "tail": ["xizhou:LINES.dawnN"], "pts": [["ll", 109.53, 33.35]]},
+ {"id": "exp_n2", "kind": "road", "name": "远溪镇—青石县旧公路（东线）", "ruin": 0.8, "src": [240], "note": "推测", "pts": [["qingquan:", -3560, -26600], ["ll", 109.72, 33.2], ["ll", 109.7, 33.45], ["xizhou:", 40, 22900]]},
+ {"id": "exp_s", "kind": "exp", "name": "战前高速公路南段", "ruin": 0.6, "src": [], "note": "推测", "head": ["qingquan:LINES.southeast"], "pts": [["ll", 110.25, 31.9], ["ll", 110.85, 31.75]]},
+ {"id": "exp_h", "kind": "exp", "name": "战前高速公路北段", "ruin": 0.7, "src": [438, 330], "note": "西洲市—布格拉。桥已断。走向是推测", "pts": [["ll", 109.62, 34.22], ["ll", 109.45, 34.9], ["ll", 109.3, 35.7], ["ll", 109.42, 36.6], ["ll", 109.7, 37.2], ["ll", 109.72, 37.8]], "tail": ["bugela:LINES.southOut"]},
+ {"id": "road_g", "kind": "road", "name": "布格拉—大裂谷公路", "ruin": 0.2, "src": [447, 549], "note": "接到裂谷门前长路（rift/road.data.ts）的南端。走向是推测", "pts": [["ll", 110.3, 38.3], ["daliegu:", -500, 46000], ["daliegu:", -3900, 19000], ["daliegu:", -3640, 14250]], "head": ["bugela:LINES.mid"]},
+ {"id": "power_n", "kind": "power", "name": "黎明城—曙光城输电线", "from": 417, "src": [417], "note": "推测", "pts": [["xizhou:", 3900, 8900], ["ll", 109.62, 33.6], ["ll", 109.63, 33.2], ["qingquan:", 1500, -30000]]},
+ {"id": "exp_nw", "kind": "exp", "name": "战前高速公路西北段", "ruin": 0.65, "src": [], "note": "推测", "head": ["qingquan:LINES.northwest"], "pts": [["ll", 108.55, 33.05], ["ll", 107.35, 33.5]]},
+ {"id": "exp_w2", "kind": "exp", "name": "西高速出城段", "ruin": 0.6, "src": [], "note": "推测", "head": ["qingquan:LINES.west"], "pts": [["ll", 108.7, 32.72]]},
+ {"id": "exp_sw", "kind": "exp", "name": "战前高速公路西南段", "ruin": 0.65, "src": [], "note": "推测", "head": ["qingquan:LINES.southwest"], "pts": [["ll", 108.8, 31.95]]},
+ {"id": "exp_c", "kind": "exp", "name": "战前高速公路正南段", "ruin": 0.65, "src": [], "note": "推测", "head": ["qingquan:LINES.south"], "pts": [["ll", 109.75, 31.75]]}
+]

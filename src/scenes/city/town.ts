@@ -6,7 +6,7 @@ import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block,
 import { form } from './mega.ts';
 import { areaOf, bbox, centroid, hitBox, inset, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Net, Recs, blank, keepBld } from './recs.ts';
-import { reach, RoadCls, Z, cutBy, isBuilt, type Line, type SiteDef } from './site.ts';
+import { reach, RoadCls, Z, cutBy, drawn, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
 
 /** 大街区。清泉市有两千多格一直留着，坐标全排在一个数组里（写成对象要 8 MB），用到时再还原 */
@@ -61,7 +61,7 @@ export class Town {
   /** 与范围相交的干道（手工 + 二级切分）。含环线和高架。 */
   mainRoads(b: Box): Street[] {
     if (!this.mains) { this.cells(); const s = this.s, m = (l: Line) => (x: number, z: number) => s.lake(x, z) < 4 || l.cls !== RoadCls.New && !l.through && !!s.place(x, z, 0) || !!s.cutLine?.(l, x, z);
-      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : l.pts; return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin, from: l.from, to: l.to })); }), ...this.arts].map(s => ({ ...s, b: bbox(s.p) })); }
+      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin, from: l.from, to: l.to })); }), ...this.arts].map(s => ({ ...s, b: bbox(s.p) })); }
     return this.mains.filter(s => hitBox(s.b, b, s.hw));
   }
 
