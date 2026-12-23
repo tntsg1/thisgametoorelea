@@ -2,7 +2,7 @@
 import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
 import { Field, Path, bbox, inside, sdPoly } from './poly.ts';
-import { AIRPORT, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION, REGION_BOUNDS, RIVER, RIVER_HW, SITE, Z, beltAt, sdRing5, placeAt, treeD, wildness, wn, zoneAt } from './plan.ts';
+import { AIRPORT, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, PARK, REGION, REGION_BOUNDS, RIVER, RIVER_HW, SITE, Z, beltAt, sdRing5, farmed, placeAt, treeD, wildness, wn, zoneAt } from './plan.ts';
 
 /** 平原基准海拔。集成方更换底图后如需抬高或降低整片区域，只改这里。 */
 export const LEVEL = 0;
@@ -43,7 +43,7 @@ export function zoneCell(x: number, z: number): Z { const i = Math.floor(x / 220
 
 /** 区域内（regionW = 1）的地面。结果写进 g。 */
 export function ground(x: number, z: number, g: Ground): void {
-  const base = plain(x, z); let h = base; g.water = -Infinity; g.veg = 0; g.surf = S.Grass; g.surfW = .8;
+  const base = plain(x, z); let h = base; g.water = -Infinity; g.veg = 0; g.surf = S.Auto; g.surfW = 0;
   const dx = x - CENTER[0], dz = z - CENTER[1], r = Math.hypot(dx, dz);
   if (r < 4200) {
     const R = craterR(Math.atan2(dz, dx)), t = r / R; // 坑底平坦如湖床，坑沿翻起，外圈是半埋在沙里的混凝土堆
@@ -52,10 +52,11 @@ export function ground(x: number, z: number, g: Ground): void {
     if (t < 1.04) { g.surf = S.Sand; g.surfW = 1; g.veg = 0; } else { g.surf = S.Rubble; g.surfW = 1; }
   } else {
     const zn = zoneCell(x, z);
-    if (zn === Z.Field) { g.surf = S.Farmland; g.surfW = 1; } else if (zn === Z.Wild) { const t = treeD(x, z); g.veg = t; g.surf = t > .52 ? S.Forest : noise2(x / 500, z / 500, 51) > .1 ? S.DryGrass : S.Grass; }
-    else if (zn === Z.Village) { g.surf = S.Grass; g.veg = .3; }
-    else if (zn === Z.Place) { if (inside(PARK, x, z)) { g.surf = S.Forest; g.veg = parkVeg(x, z); } else if (inside(AIRPORT, x, z)) g.surf = S.Grass; else { g.surf = S.Dirt; g.surfW = .7; } }
-    else { const w = wildness(x, z); g.surf = w > .55 ? S.Forest : S.Rubble; g.surfW = .85; }
+    g.veg = .5 + .5 * treeD(x, z); // 野地不指定材质，跟着底图走，边界才不会成块
+    if (zn === Z.Field) { if (farmed(x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else g.veg *= .72; } else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ }
+    else if (zn === Z.Village) g.veg *= .6;
+    else if (zn === Z.Place) { if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { g.surf = S.Grass; g.surfW = .8; g.veg = 0; } else { g.surf = S.Dirt; g.surfW = .7; g.veg = 0; } }
+    else { const w = wildness(x, z); if (w > .55) g.veg = 1; else { g.surf = S.Rubble; g.surfW = .85; g.veg = 0; } }
     const f = flood(x, z); if (f > 0) { h -= f * 1.7; if (f > .25) g.water = base - .75; }
   }
   const lk = lakeD(x, z);

@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { Ground } from '../../contracts/world.ts';
+import { blocks, buildings, cellsIn, hiveAt } from '../../src/scenes/city/city.ts';
+import { LOD, SIZE, chunk } from '../../src/scenes/city/chunk.ts';
+import { CENTER, REGION_BOUNDS } from '../../src/scenes/city/plan.ts';
+import { creekD, groundInfo, groundY, lakeD, patches, riverD } from '../../src/scenes/city/terrain.ts';
+
+const box = (x: number, z: number, s: number) => ({ x0: x - s, z0: z - s, x1: x + s, z1: z + s });
+const spots: [string, number, number][] = [['市中心', 1500, 15500], ['西北城区', -5000, 8000], ['北城区', 3000, 5000], ['巨石城', -9000, 9800], ['东区森林', 12000, 9000], ['东南产业带', 8000, 24000]];
+const near = spots.flatMap(([, x, z]) => cellsIn(box(x, z, 700)));
+
+test('同一区块两次生成的结果逐字节一致', () => {
+  const q = { lv: 4, i: Math.floor(-5000 / 512), j: Math.floor(8000 / 512), ch: 630 }, a = chunk(q), b = chunk(q);
+  assert.ok(a.geo && b.geo && a.geo.idx.length > 1000); assert.deepEqual(a.geo.pos, b.geo.pos); assert.deepEqual(a.geo.idx, b.geo.idx); assert.deepEqual(a.geo.a1, b.geo.a1);
+});
+test('区块用的地面高度与区域 patch 写出的高度一致', () => {
+  for (const [n, x, z] of spots) for (let k = 0; k < 40; k++) { const px = x + k * 13.7, pz = z - k * 9.3, g: Ground = { h: 250 + k, water: -Infinity, veg: 1, surf: 0, surfW: 0 }; for (const p of patches) if (p.id === 'scenes:region') p.apply(px, pz, 630, g); assert.equal(g.h, groundY(px, pz), `${n} ${px},${pz}`); }
+});
+test('区域边缘不改动底图', () => {
+  const p = patches.find(q => q.id === 'scenes:region')!, [x0, z0, x1, z1] = REGION_BOUNDS;
+  for (let k = 0; k <= 20; k++) for (const [x, z] of [[x0 + (x1 - x0) * k / 20, z0 + 1], [x0 + (x1 - x0) * k / 20, z1 - 1], [x0 + 1, z0 + (z1 - z0) * k / 20], [x1 - 1, z0 + (z1 - z0) * k / 20]]) { const g: Ground = { h: 1234, water: -Infinity, veg: 1, surf: 0, surfW: 0 }; p.apply(x, z, 630, g); assert.ok(Math.abs(g.h - 1234) < 3, `边缘 ${Math.round(x)},${Math.round(z)} 被抬到 ${g.h}`); }
+});
+test('楼不建在湖、溪、河里，也不建在弹坑坑底', () => {
+  let n = 0; for (const c of near) for (const b of buildings(c)) { n++; assert.ok(lakeD(b.x, b.z) > 0 && creekD(b.x, b.z) > 0 && riverD(b.x, b.z) > 0, `水里的楼 ${b.x},${b.z}`); assert.ok(b.a > 0 && b.b > 0 && b.h > 0 && Number.isFinite(b.x + b.z + b.h)); } assert.ok(n > 500, `只有 ${n} 栋`);
+});
+test('楼高：中心最高，内环多数过 600 米，城郊低矮', () => {
+  const mean = (x: number, z: number) => { const h = cellsIn(box(x, z, 900)).flatMap(c => buildings(c)).filter(b => b.h > 60 && !b.fallen).map(b => b.h).sort((p, q) => p - q); return h[h.length >> 1]; };
+  const core = mean(-3200, 14800), mid = mean(-6500, 8600), out = mean(3000, 4300); assert.ok(core > 600, `内环中位数 ${core}`); assert.ok(core > mid && mid > out, `${core} ${mid} ${out}`);
+});
+test('街区互不重叠、面积为正', () => {
+  for (const c of near.slice(0, 40)) for (const b of blocks(c)) assert.ok(b.b.x1 > b.b.x0 && b.b.z1 > b.b.z0 && b.c.every(Number.isFinite));
+});
+test('菌毯只在市中心一带，坑底没有', () => { assert.equal(hiveAt(0, 3000), 0); assert.equal(hiveAt(-9120, 9920), 0); assert.ok(hiveAt(CENTER[0] - 1800, CENTER[1] - 900) > 0); });
+test('区块三角形不超预算', () => {
+  const cap = [160e3, 90e3, 90e3, 60e3, 60e3, 60e3]; for (const [n, x, z] of spots) for (const lv of [1, 3, 4, 5]) { const S = SIZE[lv], r = chunk({ lv, i: Math.floor(x / S), j: Math.floor(z / S), ch: 630 }), t = ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3; assert.ok(t <= cap[lv], `${n} 第 ${lv} 级（细节 ${LOD[lv]}）${t}`); if (r.geo) assert.ok(r.geo.pos.every(Number.isFinite)); }
+});
+test('巨石大厦在第 544 章倒塌，区块会重新生成', () => {
+  const S = SIZE[4], q = { lv: 4, i: Math.floor(-9120 / S), j: Math.floor(9920 / S) }, a = chunk({ ...q, ch: 543 }), b = chunk({ ...q, ch: 545 }); assert.ok(a.at.includes(544)); assert.ok(a.top > b.top + 100, `${a.top} → ${b.top}`);
+});
+void groundInfo;

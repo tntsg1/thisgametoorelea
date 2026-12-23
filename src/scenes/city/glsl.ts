@@ -9,7 +9,7 @@ vS=aA.xyz;vAO=aA.w/255.;vM=aU;vT=vec4(pow(aB.rgb,vec3(2.2)),aB.a);vW=aC;vO=posit
 export const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
-uniform sampler2D uSty;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uTime;uniform vec3 uSunV;
+uniform sampler2D uSty;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT;uniform vec3 uSunV;
 float cRough,cMetal,cAO;vec3 cN,cEm;
 float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}

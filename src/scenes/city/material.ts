@@ -12,7 +12,7 @@ export class CityMaterial {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
     const mk = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(TEX * TEX * 4 * LAYERS.length), TEX, TEX, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = srgb ? 8 : 4; return t; };
     this.arr = [mk(true), mk(false), mk(false)]; const lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
-    this.uniforms = { uSty: { value: st }, uC: { value: this.arr[0] }, uN: { value: this.arr[1] }, uR: { value: this.arr[2] }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uTime: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+    this.uniforms = { uSty: { value: st }, uC: { value: this.arr[0] }, uN: { value: this.arr[1] }, uR: { value: this.arr[2] }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
     for (let i = 0; i <= STEPS * 2; i++) { const f = i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1); this.solid.push(this.make(f, false)); this.leaves.push(this.make(f, true)); }
     void this.load(lay); void this.warm();
   }
@@ -38,6 +38,6 @@ export class CityMaterial {
     // 三张数组分三帧上传，全部到齐再打开开关
     this.arr.forEach(t => jobs.upload(() => { t.needsUpdate = true; this.w.renderer.initTexture(t); }, -1)); jobs.upload(() => { this.uniforms.uReady.value = 1; }, -2);
   }
-  update(day: number, sunView: THREE.Vector3, time: number) { this.uniforms.uDay.value = day; (this.uniforms.uSunV.value as THREE.Vector3).copy(sunView); this.uniforms.uTime.value = time; }
+  update(day: number, sunView: THREE.Vector3, time: number) { this.uniforms.uDay.value = day; (this.uniforms.uSunV.value as THREE.Vector3).copy(sunView); this.uniforms.uCityT.value = time; }
   dispose() { for (const m of [...this.solid, ...this.leaves]) m.dispose(); for (const t of this.arr) t.dispose(); (this.uniforms.uSty.value as THREE.Texture).dispose(); }
 }

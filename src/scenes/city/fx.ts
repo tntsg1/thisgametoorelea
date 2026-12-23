@@ -1,0 +1,75 @@
+// 烟、雾、孢子云：每一处一个实例化网格，一次绘制。粒子位置在着色器里算，主线程只改时间，偶尔重排前后顺序。
+import * as THREE from 'three';
+import type { Mount, World } from '../../../contracts/world.ts';
+import { LU } from '../../engine/lighting.ts';
+import { COMMON } from '../../engine/shared.ts';
+import { rng, noise2, smooth } from '../../shared/noise.ts';
+import { CENTER, SITE } from './plan.ts';
+import { PIT, craterR } from './terrain.ts';
+
+/** 一团：中心 xyz（相对挂载点）、半径、密度、颜色、自转、随风摆动幅度 */
+export interface Puff { x: number; y: number; z: number; r: number; d: number; c: number; s: number; sway: number }
+const TAU = Math.PI * 2;
+
+/** 母巢上空的孢子云：形状像一棵巨树（第 636 章），根部是贴地的灰雾（第 635 章），孢子从坑里偏西的一口井喷出。高度和冠幅原文没有数字，按“数十公里外可见、罩住市中心”推测 */
+export function sporeTree(): Puff[] {
+  const r = rng(0x5e0e), o: Puff[] = [], add = (x: number, y: number, z: number, R: number, d: number, c: number, sway = 1) => o.push({ x, y, z, r: R, d, c, s: r(), sway }), bx = PIT.x - CENTER[0], bz = PIT.z - CENTER[1], H = 2750, axis = (t: number): [number, number] => [bx + 210 * Math.sin(t * 2.6) + 380 * t * t, bz + 160 * Math.sin(t * 3.4 + 1) - 240 * t * t];
+  // 树干：下细上粗，几股拧在一起
+  for (let i = 0; i < 74; i++) { const t = (i + r()) / 74, y = 18 + t * H, w = 34 + 300 * t ** 1.5 + 90 * Math.exp(-t * 22), [ax, az] = axis(t), k = i % 3 / 3 * TAU + t * 5.5; add(ax + Math.cos(k) * w * .62, y, az + Math.sin(k) * w * .62, w * (.95 + r() * .5) + 26, .5, .18 + .3 * t); }
+  // 枝：从树干上半段斜着伸向冠底，粗细不等，方向不均匀
+  for (let b = 0; b < 11; b++) { const a = b / 11 * TAU + (r() - .5) * .8, t0 = .5 + r() * .38, L = 1500 + r() * 1700, up = .42 + r() * .5, [ax, az] = axis(t0); for (let i = 0; i < 9; i++) { const q = (i + .5) / 9, e = q ** .85; add(ax + Math.cos(a + q * .5) * L * e, 18 + t0 * H + L * up * q ** 1.35, az + Math.sin(a + q * .5) * L * e, 150 + 190 * q + r() * 70, .42, .3 + .25 * q); } }
+  // 冠：许多大小不一的团块堆成不规则的伞盖，底面较平，顶部隆起
+  const [tx, tz] = axis(1); for (let i = 0; i < 300; i++) { const a = r() * TAU, q = Math.sqrt(r()), lobe = 1 + .28 * Math.sin(a * 2 + .6) + .2 * Math.sin(a * 3 + 2) + .14 * Math.sin(a * 5 + 1), R = 3650 * lobe, d = q * R, dome = Math.sqrt(Math.max(0, 1 - q * q)), v = r(), y = H + 420 + 260 * q * q + (1550 * dome + 160) * v ** .8 + 230 * noise2(a * 1.3, q * 4, 91); add(tx + Math.cos(a) * d, y, tz + Math.sin(a) * d, (330 + 330 * r()) * (1 - .35 * q), .46 * (1 - .45 * q * q), .42 + .5 * v * (1 - .3 * q)); }
+  // 根部的灰雾：贴着坑底和内环街道，浓淡不均
+  for (let i = 0; i < 150; i++) { const a = r() * TAU, q = r() ** .7, R = craterR(a) * (.1 + 1.95 * q), n = noise2(Math.cos(a) * R / 700, Math.sin(a) * R / 700, 92); if (n < -.25) continue; add(Math.cos(a) * R, 20 + 70 * r() + 70 * smooth(.8, 0, q), Math.sin(a) * R, 170 + 190 * r(), .2 * smooth(-.25, .3, n) * (1 - .5 * q), .1 + .15 * r(), .5); }
+  return o;
+}
+/** 烟柱：粒子沿风向上升、变大、变淡，循环不断 */
+export interface Plume { x: number; y: number; z: number; r: number; h: number; c: [number, number, number]; k: number }
+
+const VS = /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec4 aP;attribute vec4 aQ;uniform float uTime2,uGrow,uPlume;varying vec2 vQ;varying vec4 vS;varying highp vec3 eRel;varying float vN;
+void main(){
+ vec3 p=aP.xyz;float r=aP.w,d=aQ.x,t=uTime2;vQ=position.xy;
+ if(uPlume>.5){float a=fract(t*aQ.w+aQ.z);float H=aP.w;vec3 w=vec3(.82,0.,.34);p+=vec3(0.,1.,0.)*H*(1.-exp(-a*2.2))+w*H*1.5*a*a+vec3(sin(aQ.z*40.+a*7.),0.,cos(aQ.z*57.+a*6.))*H*.05*a;r=H*(.045+.34*pow(a,.8));d=aQ.x*smoothstep(0.,.05,a)*pow(1.-a,1.6);}
+ else{float s=aQ.w*r;p+=vec3(sin(t*.021+aQ.z*31.),.5*sin(t*.017+aQ.z*53.),cos(t*.019+aQ.z*47.))*s*.16;}
+ r*=uGrow;vec4 mv=modelViewMatrix*vec4(p,1.);float D=-mv.z;float an=aQ.z*6.283+t*.006*(aQ.z-.5);mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));vec2 q=position.xy;
+ vS=vec4(d*smoothstep(r*.15,r*1.1,D),aQ.y,aQ.z,r);vN=an;mv.xy+=q*r;mv.z+=min(r*.35,D*.4);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`;
+const FS = /* glsl */`
+uniform sampler2D uPuff;uniform vec3 uColA,uColB;uniform float uTime2;varying vec2 vQ;varying vec4 vS;varying float vN;varying highp vec3 eRel;
+${COMMON}
+#include <lighting>
+void main(){
+ float l=dot(vQ,vQ);if(l>1.)discard;mat2 R=mat2(cos(vN),sin(vN),-sin(vN),cos(vN));vec4 t=texture2D(uPuff,(R*vQ)*.5+.5);float a=t.a*vS.x*smoothstep(1.,.45,l);if(a<.004)discard;
+ vec3 nv=normalize(vec3(vQ*.9+(t.rg-.5)*1.5*R,.75));vec3 N=normalize(nv*mat3(viewMatrix));vec3 alb=mix(uColA,uColB,vS.y);
+ vec3 up=normalize(eRel+uCam),V=-normalize(eRel);Sky s=skyAt(eRel,up);float w=dot(N,uSun)*.42+.5,back=pow(max(0.,dot(-V,uSun)),6.);
+ vec3 c=alb/PI*(s.sun*(w*w*(.35+.75*vS.y)+back*.7*(1.-a))+s.sky*(.45+.4*vS.y+.25*N.y)+s.moon*w)*mix(.72,1.12,t.b);c=air(c,eRel);
+ gl_FragColor=vec4(c,a);}`;
+
+/** 灰度噪声团：rg 法线、b 明暗、a 密度。128 见方，生成约 6 毫秒，放在空闲时做 */
+function puffTex(): THREE.DataTexture { const N = 128, h = new Float32Array(N * N), px = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) / N * 2 - 1, y = (j + .5) / N * 2 - 1, l = Math.hypot(x, y); let n = 0, a = .55, f = 2.1; for (let o = 0; o < 4; o++) { n += a * (1 - Math.abs(noise2(x * f + 7 * o, y * f - 3 * o, 95 + o)) * 1.7); a *= .52; f *= 2.05; } h[j * N + i] = Math.max(0, n * .8 + .35 - l * l * 1.35 + .1); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, v = h[k], dx = h[j * N + Math.min(N - 1, i + 1)] - h[j * N + Math.max(0, i - 1)], dy = h[Math.min(N - 1, j + 1) * N + i] - h[Math.max(0, j - 1) * N + i]; px[k * 4] = 128 - Math.max(-1, Math.min(1, dx * 5)) * 127; px[k * 4 + 1] = 128 - Math.max(-1, Math.min(1, dy * 5)) * 127; px[k * 4 + 2] = Math.min(1, v) * 255; px[k * 4 + 3] = smooth(.02, .75, v) * 255; }
+  const t = new THREE.DataTexture(px, N, N); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
+
+interface Cloud { mount: Mount; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; base?: Float32Array; from: number; to: number; dir: number[]; ox: number; oy: number; oz: number; f: number }
+export class Fx {
+  private list: Cloud[] = []; private tex = puffTex(); private tick = 0;
+  constructor(private w: World) {}
+  private make(n: number, P: Float32Array, Q: Float32Array, plume: boolean, a: number[], b: number[], x: number, y: number, z: number, R: number, from: number, to: number) {
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aP', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R);
+    const u: Record<string, THREE.IUniform> = { ...LU, uPuff: { value: this.tex }, uColA: { value: new THREE.Vector3(...a) }, uColB: { value: new THREE.Vector3(...b) }, uTime2: { value: 0 }, uGrow: { value: 1 }, uPlume: { value: plume ? 1 : 0 } };
+    const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, premultipliedAlpha: false }), mesh = new THREE.Mesh(g, mat); mesh.renderOrder = plume ? 12 : 11; mesh.castShadow = mesh.receiveShadow = false; const mount = this.w.mount(mesh, SITE, x, y, z, { radius: R, castShadow: false, minPx: 6 }); this.list.push({ mount, mesh, mat, base: plume ? undefined : P.slice(), from, to, dir: [0, 0, 0], ox: x, oy: y, oz: z, f: this.w.chapter >= from && this.w.chapter < to ? 1 : 0 });
+  }
+  cloud(ps: Puff[], x: number, y: number, z: number, R: number, a: number[], b: number[], from = 1, to = 1e9) { const n = ps.length, P = new Float32Array(n * 4), Q = new Float32Array(n * 4); ps.forEach((p, i) => { P.set([p.x, p.y, p.z, p.r], i * 4); Q.set([p.d, p.c, p.s, p.sway], i * 4); }); this.make(n, P, Q, false, a, b, x, y, z, R, from, to); }
+  plumes(ps: Plume[], x: number, y: number, z: number, R: number, from = 1, to = 1e9) { const K = 26, P = new Float32Array(ps.length * K * 4), Q = new Float32Array(ps.length * K * 4), r = rng(77); ps.forEach((p, i) => { const s = r(); for (let k = 0; k < K; k++) { P.set([p.x - x, p.y - y, p.z - z, p.h], (i * K + k) * 4); Q.set([p.k, .3 + r() * .5, (k + s) / K, 1 / 46], (i * K + k) * 4); } }); this.make(ps.length * K, P, Q, true, ps[0].c.map(v => v * .7), ps[0].c, x, y, z, R, from, to); }
+  update(dt: number) {
+    const w = this.w, p = w.site(SITE).toLocal(w.camera.pos); this.tick++;
+    for (const q of this.list) { const on = w.chapter >= q.from && w.chapter < q.to; q.f = Math.max(0, Math.min(1, q.f + dt / 1.6 * (on ? 1 : -1))); q.mount.visible = q.f > 0; if (q.f <= 0) continue; q.mat.uniforms.uTime2.value = w.time; q.mat.uniforms.uGrow.value = .4 + .6 * q.f;
+      if (q.base && this.tick % 12 === 0 && q.mesh.visible) { // 镜头方向变了才重排，由远到近
+        const d = [p[0] - q.ox, p[1] - q.oy, p[2] - q.oz], l = Math.hypot(d[0], d[1], d[2]) || 1; if ((d[0] * q.dir[0] + d[1] * q.dir[1] + d[2] * q.dir[2]) / l > .996 && l > 9000) continue; q.dir = d.map(v => v / l); const B = q.base, n = B.length / 4, A = q.mesh.geometry.getAttribute('aP') as THREE.InstancedBufferAttribute, C = q.mesh.geometry.getAttribute('aQ') as THREE.InstancedBufferAttribute; (q as any).q0 ??= (C.array as Float32Array).slice(); const Q0: Float32Array = (q as any).q0, key = new Float32Array(n), ix = Array.from({ length: n }, (_, i) => i); for (let i = 0; i < n; i++) key[i] = (B[i * 4] - d[0]) ** 2 + (B[i * 4 + 1] - d[1]) ** 2 + (B[i * 4 + 2] - d[2]) ** 2; ix.sort((a, b) => key[b] - key[a]);
+        for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { (A.array as Float32Array)[i * 4 + k] = B[ix[i] * 4 + k]; (C.array as Float32Array)[i * 4 + k] = Q0[ix[i] * 4 + k]; } A.needsUpdate = C.needsUpdate = true; } }
+  }
+  dispose() { for (const q of this.list) { q.mount.dispose(); q.mesh.geometry.dispose(); q.mat.dispose(); } this.list = []; this.tex.dispose(); }
+}
