@@ -25,15 +25,6 @@ export function sporeTree(): Puff[] {
   for (let i = 0; i < 150; i++) { const a = r() * TAU, q = r() ** .7, R = craterR(a) * (.1 + 1.95 * q), n = noise2(Math.cos(a) * R / 700, Math.sin(a) * R / 700, 92); if (n < -.25) continue; add(Math.cos(a) * R, 20 + 70 * r() + 70 * smooth(.8, 0, q), Math.sin(a) * R, 170 + 190 * r(), .2 * smooth(-.25, .3, n) * (1 - .5 * q), .1 + .15 * r(), .5); }
   return o;
 }
-/** 城区上空的低云和谷雾（264、382：巨楼钻进云层）。云底在楼腰以上，分成高低两层，成片漂着，片与片之间留空 */
-export function lowCloud(): Puff[] {
-  const r = rng(0x264), o: Puff[] = [];
-  for (let i = 0; i < 2600 && o.length < 340; i++) {
-    const a = r() * TAU, d = Math.sqrt(r()) * 17500, x = Math.cos(a) * d, z = Math.sin(a) * d, hi = o.length < 250, n = noise2(x / 5200, z / 5200, 264) + .4 * noise2(x / 1700, z / 1700, 265), k = smooth(hi ? -.12 : .05, .55, n) * smooth(17500, 12500, d); if (k < .08 || Math.hypot(x, z) < 1700) continue; // 母巢上方留给孢子云
-    o.push(hi ? { x, y: 540 + 150 * noise2(x / 3800, z / 3800, 266) + r() * 50, z, r: 900 + r() * 1100, d: .36 * k, c: .4 + r() * .6, s: r(), sway: .5 } : { x, y: 110 + r() * 60, z, r: 700 + r() * 700, d: .15 * k, c: .3 + r() * .4, s: r(), sway: .5 });
-  }
-  return o;
-}
 /** 烟柱：粒子沿风向上升、变大、变淡，循环不断 */
 export interface Plume { x: number; y: number; z: number; r: number; h: number; c: [number, number, number]; k: number }
 

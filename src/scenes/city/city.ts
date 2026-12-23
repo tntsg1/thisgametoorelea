@@ -2,7 +2,7 @@
 // 建筑记录是唯一的数据源：地块贴图、远景体块、近景模型都从它来，所以位置、朝向、轮廓在任何距离都一致。
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { areaOf, bbox, centroid, distLine, hitBox, inset, inside, obb, rectIn, split, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
-import { CENTER, LINES, REGION, RINGS, RoadCls, Z, beltAt, placeAt, sdRing4, wildness, zoneAt, type Line } from './plan.ts';
+import { CENTER, LINES, REGION, RINGS, RoadCls, Z, beltAt, dense, placeAt, sdRing4, wildness, zoneAt, type Line } from './plan.ts';
 import { creekD, craterR, flood, lakeD, riverD } from './terrain.ts';
 import { STY, type Layer, type StyName } from './styles.ts';
 import { form } from './mega.ts';
@@ -67,18 +67,21 @@ export function mainRoads(b: Box): Street[] {
 }
 
 // ───────── 第三级：街坊 ─────────
+/** 由坐标得到的 0–1 随机数，与生成顺序无关 */
+const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 const T_BLOCK: Partial<Record<Z, number>> = { [Z.Blast]: 15e4, [Z.Core]: 12e4, [Z.Mega]: 10.5e4, [Z.Mega4]: 9.5e4, [Z.Urban]: 6.2e4, [Z.Industry]: 11e4, [Z.Estate]: 7.5e4, [Z.OldRes]: 3.4e4, [Z.Unfinished]: 8e4, [Z.Village]: 4e4, [Z.Field]: 5.2e4 };
 export function blocks(c: Cell): Block[] {
   if (c.blocks) return c.blocks; const rnd = rng(c.i * 7919 + 17), cuts: Cut[] = [], out: Block[] = []; c.streets = [];
   const tz = (q: P) => zoneAt(q[0], q[1]), parts = subdivide(c.poly, q => T_BLOCK[tz(q)] ?? (beltAt(q[0], q[1]) < 6 ? 6e4 : 9e5), A => { const z = c.z; return z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts);
   const skip = (x: number, z: number) => !!placeAt(x, z, 2) || lakeD(x, z) < 10 || riverD(x, z) < 16 || creekD(x, z) < 1 || Math.hypot(x - CENTER[0], z - CENTER[1]) < craterR(Math.atan2(z - CENTER[1], x - CENTER[0])) + 240;
-  for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); if (z === Z.Wild) continue; for (const p of clip(k.p, skip)) c.streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + c.streets.length, ruin: .5 }); }
+  for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); const dn = z === Z.Field || z === Z.Village ? 1 : dense((m[0] + n[0]) / 2, (m[1] + n[1]) / 2); if (z === Z.Wild || dn < .12 + .3 * hash(m[0], m[1])) continue; for (const p of clip(k.p, skip)) c.streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village || dn < .5 ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + c.streets.length, ruin: .5 }); }
   for (const q of parts) {
     const seed = (c.i * 1013 + out.length * 37) | 0, r = rng(seed), ct = centroid(q.p); let z = tz(ct); const belt = beltAt(ct[0], ct[1]);
     if (z === Z.Place || z === Z.Crater || lakeD(ct[0], ct[1]) < 0 || riverD(ct[0], ct[1]) < 0) continue;
     const curb = inset(q); if (!curb) continue; const walk = z === Z.Field ? .5 : z === Z.OldRes || z === Z.Village ? 2.5 : z === Z.Estate || z === Z.Unfinished ? 6 : 5, lot = inset({ p: curb.p, e: curb.p.map(() => walk) });
     const w = wildness(ct[0], ct[1]), t = r(); let use = Use.Built;
     if (z === Z.Field) use = Use.Field; else if (z === Z.Wild) use = belt < 6 ? Use.Wood : Use.Wild;
+    else if (z !== Z.Village && dense(ct[0], ct[1]) < .04 + .34 * hash(ct[1], ct[0])) use = Use.Wild;
     else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if (z !== Z.OldRes && t < .1 + w * .05) use = Use.Plaza; else if (z === Z.Blast ? t < .5 : t < .1 + w * .09) use = Use.Rubble;
     out.push({ curb: curb.p, lot: lot?.p ?? curb.p, c: ct, b: bbox(curb.p), z, seed, wild: w, belt, use });
   }
@@ -177,7 +180,7 @@ export function buildings(c: Cell): Bld[] {
     const r = rng(bl.seed ^ 0x77), x: Ctx = { r, bl, out: [], ruin: 1.3, hive: 0 }; urbanBlock({ ...x, bl: { ...bl, wild: 1 } }); x.out = x.out.filter(() => r() < .16);
     out.push(...x.out);
   }
-  return c.blds = out;
+  return c.blds = out.filter(q => { const k = dense(q.x, q.z); if (k >= 1) return true; if (hash(q.x, q.z) > k * 1.15) return false; if (q.h > 14 && q.m !== M.Rubble) q.h = Math.max(4, Math.round(q.h * (.3 + .7 * k) / 3.2)) * 3.2; q.green = clamp(q.green + .3 * (1 - k), 0, .8); return true; });
 }
 function rubble(c: Ctx) { const { r, bl } = c; for (const q of lots(bl.lot, 6000, 6, r)) { const f = fit(q, 45, 32, .95); if (f && f.b > 6) add(c, f, 6 + r() * 16, M.Rubble, 'plain', { mat: 'rubble', tint: jit(r, blend(MC.concrete, MC.canvas, .3, .85)), roof: 'rubble', lean: 0, fallen: false, keep: 1 }); } }
 /** 从楼心朝 (dx, dz) 方向，在离楼脚 y 米处穿出墙面的距离 */

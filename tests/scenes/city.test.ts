@@ -12,7 +12,7 @@ const spots: [string, number, number][] = [['市中心', 1500, 15500], ['西北�
 const near = spots.flatMap(([, x, z]) => cellsIn(box(x, z, 700)));
 
 test('同一区块两次生成的结果逐字节一致', () => {
-  const q = { lv: 4, i: Math.floor(-5000 / 512), j: Math.floor(8000 / 512), ch: 630 }, a = chunk(q), b = chunk(q);
+  const q = { lv: 5, i: Math.floor(-5000 / 512), j: Math.floor(8000 / 512), ch: 630 }, a = chunk(q), b = chunk(q);
   assert.ok(a.geo && b.geo && a.geo.idx.length > 1000); assert.deepEqual(a.geo.pos, b.geo.pos); assert.deepEqual(a.geo.idx, b.geo.idx); assert.deepEqual(a.geo.a1, b.geo.a1);
 });
 test('区块用的地面高度与区域 patch 写出的高度一致', () => {
@@ -38,9 +38,9 @@ test('街区互不重叠、面积为正', () => {
 });
 test('菌毯只在市中心一带，坑底没有', () => { assert.equal(hiveAt(0, 3000), 0); assert.equal(hiveAt(-9120, 9920), 0); assert.ok(hiveAt(CENTER[0] - 1800, CENTER[1] - 900) > 0); });
 test('区块三角形不超预算', () => {
-  const cap = [160e3, 90e3, 90e3, 60e3, 60e3, 60e3]; for (const [n, x, z] of spots) for (const lv of [1, 3, 4, 5]) { const S = SIZE[lv], r = chunk({ lv, i: Math.floor(x / S), j: Math.floor(z / S), ch: 630 }), t = ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3; assert.ok(t <= cap[lv], `${n} 第 ${lv} 级（细节 ${LOD[lv]}）${t}`); if (r.geo) assert.ok(r.geo.pos.every(Number.isFinite)); }
+  const cap = [20e3, 160e3, 90e3, 90e3, 60e3, 60e3, 60e3]; for (const [n, x, z] of spots) for (const lv of [2, 4, 5, 6]) { const S = SIZE[lv], r = chunk({ lv, i: Math.floor(x / S), j: Math.floor(z / S), ch: 630 }), t = ((r.geo?.idx.length ?? 0) + (r.leaf?.idx.length ?? 0)) / 3; assert.ok(t <= cap[lv], `${n} 第 ${lv} 级（细节 ${LOD[lv]}）${t}`); if (r.geo) assert.ok(r.geo.pos.every(Number.isFinite)); }
 });
 test('巨石大厦在第 544 章倒塌，区块会重新生成', () => {
-  const S = SIZE[4], q = { lv: 4, i: Math.floor(-9120 / S), j: Math.floor(9920 / S) }, a = chunk({ ...q, ch: 543 }), b = chunk({ ...q, ch: 545 }); assert.ok(a.at.includes(544)); assert.ok(a.top > b.top + 100, `${a.top} → ${b.top}`);
+  const S = SIZE[5], q = { lv: 5, i: Math.floor(-9120 / S), j: Math.floor(9920 / S) }, a = chunk({ ...q, ch: 543 }), b = chunk({ ...q, ch: 545 }); assert.ok(a.at.includes(544)); assert.ok(a.top > b.top + 100, `${a.top} → ${b.top}`);
 });
 void groundInfo;

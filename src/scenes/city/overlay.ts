@@ -5,7 +5,7 @@ import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, Use, blocks, buildings, cellsIn, hiveAt, mainRoads, type Bld, type Block, type RGB, type Street } from './city.ts';
 import { places, type Place } from './places.ts';
 import { C as MC, mx as blend } from './pal.ts';
-import { CENTER, CREEK, CREEK_W, LAKE, REGION_BOUNDS, RIVER, RIVER_V, RoadCls, SITE, Z, farmed, flatD } from './plan.ts';
+import { CENTER, CREEK, CREEK_W, LAKE, REGION_BOUNDS, RIVER, RIVER_V, RoadCls, SITE, Z, dense, farmed } from './plan.ts';
 import { bbox, hitBox, offsetLine, type Box, type P } from './poly.ts';
 
 type Ctx = OffscreenCanvasRenderingContext2D;
@@ -25,7 +25,7 @@ const GREEN: RGB = blend(olive, graphite, .12, .82), DRY: RGB = blend(olive, str
 /** 作物：麦黄、青苗、菜地、翻耕、休耕 */
 const CROP: RGB[] = [blend(MC.olive, MC.alloy, 0, .9), blend(MC.olive, MC.alloy, 0, 1.01), blend(MC.olive, MC.alloy, 0, .78), blend(MC.olive, MC.alloy, 0, 1.08), blend(MC.olive, MC.alloy, 0, .87), blend(MC.straw, MC.alloy, 0, .81), blend(MC.soil, MC.asphalt, .3, .94), blend(MC.canvas, MC.asphalt, .5, .84), blend(MC.olive, MC.alloy, 0, .97)];
 /** 城缘程度：越靠近平整区边界，草木越多、颜色越透，城区不会在某条线上突然断掉 */
-const rim = (c: P) => smooth(-1300, 350, flatD(c[0], c[1]));
+const rim = (c: P) => 1 - dense(c[0], c[1]);
 /** 街坊的整体颜色：屋顶、路面、草木按比例混合。远处只看得到它 */
 function tone(b: Block): RGB {
   const r = rng(b.seed ^ 0x3c), t = r(), v = .9 + .2 * r(); let c: RGB = b.z === Z.Industry ? mix3(blend(alloy, concrete, .4, .85), blend(rust, alloy, .6, .75), t) : b.z === Z.Core || b.z === Z.Mega || b.z === Z.Mega4 ? mix3(blend(alloy, asphalt, .55), blend(concrete, asphalt, .35), t) : b.z === Z.Blast ? blend(concrete, soil, .4, .8) : mix3(blend(concrete, asphalt, .4), blend(concrete, asphalt, .2), t);
@@ -48,8 +48,8 @@ function field(g: Ctx, B: Batch, b: Block, px: number, ch: number) {
 function ground(g: Ctx, B: Batch, b: Block, px: number, ch: number) {
   if (b.z === Z.Field || b.use === Use.Field) return field(g, B, b, px, ch); if (b.use === Use.Wild) return; if (b.use === Use.Wood) { const r = rng(b.seed ^ 0x3c); B.poly(b.curb, mix3(GREEN, DRY, .2 + .5 * r()), .9); return; }
   if (b.z === Z.Village) { if (px > .05) B.poly(b.curb, mix3(DRY, blend(MC.canvas, MC.alloy, 0, .72), .4), .55); else B.poly(b.curb, mix3(DRY, GREEN, .5), .6); return; }
-  if (px < .045) { B.poly(b.curb, tone(b), 1 - .55 * rim(b.c)); return; }
-  const w = clamp(b.wild * 1.1 - .1), c = mix3(b.use === Use.Rubble || b.z === Z.Blast ? RUB : PAVE, mix3(GREEN, DRY, .4), w * .8), h = hiveAt(b.c[0], b.c[1]); B.poly(b.curb, mix3(blend(MC.alloy, MC.sand, .5, .76), c, .5)); B.poly(b.lot, h > 0 ? mix3(c, HIVE, h * .7) : c, b.use === Use.Park ? .35 : 1);
+  if (px < .045) { B.poly(b.curb, tone(b), 1 - rim(b.c) ** 1.6 * .92); return; }
+  const w = clamp(b.wild * 1.1 - .1), c = mix3(b.use === Use.Rubble || b.z === Z.Blast ? RUB : PAVE, mix3(GREEN, DRY, .4), w * .8), h = hiveAt(b.c[0], b.c[1]); const e = rim(b.c), al = 1 - e ** 1.6 * .92; B.poly(b.curb, mix3(blend(MC.alloy, MC.sand, .5, .76), c, .5), al); B.poly(b.lot, h > 0 ? mix3(c, HIVE, h * .7) : mix3(c, GREEN, e * .5), b.use === Use.Park ? .35 : al);
 }
 /** 街坊里的草木斑块、裂缝、瓦砾、停车位 */
 function patches2(B: Batch, b: Block, v: View) {
@@ -101,10 +101,10 @@ const CH = [200, 213, 242, 286, 415, 640, 660];
 export const overlays: GroundOverlay[] = [{ id: 'scenes:city', siteKey: SITE, bounds: REGION_BOUNDS, order: 20, changesAt: [...new Set([...CH, ...places.flatMap(p => p.changesAt)])].sort((a, b) => a - b),
   draw(g, v) {
     const px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, B = new Batch(), cs = cellsIn(vb); crater(g, v);
-    if (px < .0075) { for (const c of cs) { if (c.z >= Z.Blast && c.z <= Z.Unfinished) { const e = rim(c.c); B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - .6 * e); } else if (c.z === Z.Field) farmed(c.c[0], c.c[1]) ? B.poly(c.poly.p, CROP[c.i % 4], .8) : B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } B.flush(g); water(g, v); roads(g, mainRoads(vb), v); for (const p of places) if (hitBox(p.b, vb)) scene(g, B, p, v); return; }
+    if (px < .0075) { for (const c of cs) { if (c.z >= Z.Blast && c.z <= Z.Unfinished) { const e = rim(c.c); B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - e ** 1.3); } else if (c.z === Z.Field) farmed(c.c[0], c.c[1]) ? B.poly(c.poly.p, CROP[c.i % 4], .8) : B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } B.flush(g); water(g, v); roads(g, mainRoads(vb), v); for (const p of places) if (hitBox(p.b, vb)) scene(g, B, p, v); return; }
     const bl = cs.flatMap(c => blocks(c)).filter(b => hitBox(b.b, vb)); const st: Street[] = px > .02 ? cs.flatMap(c => c.streets ?? []) : [];
     // 街坊之间露出来的就是街道，先铺一层路面色；野地留空，交给引擎的地表
-    if (px >= .02) { for (const c of cs) if (c.z >= Z.Blast && c.z <= Z.Unfinished) { const e = rim(c.c); B.poly(c.poly.p, mix3(ROAD[RoadCls.St], GREEN, .2 + .5 * e), .9 - .5 * e); } B.flush(g); }
+    if (px >= .02) { for (const c of cs) if (c.z >= Z.Blast && c.z <= Z.Unfinished) { const e = rim(c.c); B.poly(c.poly.p, mix3(ROAD[RoadCls.St], GREEN, .2 + .5 * e), .9 * (1 - e)); } B.flush(g); }
     for (const b of bl) ground(g, B, b, px, v.chapter); B.flush(g); water(g, v); roads(g, [...st, ...mainRoads(vb)], v);
     if (px > .07) { for (const b of bl) if (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park) patches2(B, b, v); B.flush(g); } carpet(g, v);
     if (px >= .03) roofs(g, B, cs.flatMap(c => buildings(c)), v);
