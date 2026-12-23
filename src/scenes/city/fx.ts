@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
 import { LU } from '../../engine/lighting.ts';
 import { COMMON } from '../../engine/shared.ts';
+import { EMIT } from '../../shared/style.ts';
 import { rng, noise2, smooth } from '../../shared/noise.ts';
 import { CENTER, SITE } from './plan.ts';
 import { PIT, craterR } from './terrain.ts';
@@ -15,11 +16,11 @@ const TAU = Math.PI * 2;
 export function sporeTree(): Puff[] {
   const r = rng(0x5e0e), o: Puff[] = [], add = (x: number, y: number, z: number, R: number, d: number, c: number, sway = 1) => o.push({ x, y, z, r: R, d, c, s: r(), sway }), bx = PIT.x - CENTER[0], bz = PIT.z - CENTER[1], H = 2750, axis = (t: number): [number, number] => [bx + 210 * Math.sin(t * 2.6) + 380 * t * t, bz + 160 * Math.sin(t * 3.4 + 1) - 240 * t * t];
   // 树干：下细上粗，几股拧在一起
-  for (let i = 0; i < 74; i++) { const t = (i + r()) / 74, y = 18 + t * H, w = 34 + 300 * t ** 1.5 + 90 * Math.exp(-t * 22), [ax, az] = axis(t), k = i % 3 / 3 * TAU + t * 5.5; add(ax + Math.cos(k) * w * .62, y, az + Math.sin(k) * w * .62, w * (.95 + r() * .5) + 26, .5, .18 + .3 * t); }
+  for (let i = 0; i < 74; i++) { const t = (i + r()) / 74, y = 18 + t * H, w = 34 + 300 * t ** 1.5 + 90 * Math.exp(-t * 22), [ax, az] = axis(t), k = i % 3 / 3 * TAU + t * 5.5; add(ax + Math.cos(k) * w * .62, y, az + Math.sin(k) * w * .62, w * (1.25 + r() * .6) + 34, .5, .14 + .26 * t); }
   // 枝：从树干上半段斜着伸向冠底，粗细不等，方向不均匀
-  for (let b = 0; b < 11; b++) { const a = b / 11 * TAU + (r() - .5) * .8, t0 = .5 + r() * .38, L = 1500 + r() * 1700, up = .42 + r() * .5, [ax, az] = axis(t0); for (let i = 0; i < 9; i++) { const q = (i + .5) / 9, e = q ** .85; add(ax + Math.cos(a + q * .5) * L * e, 18 + t0 * H + L * up * q ** 1.35, az + Math.sin(a + q * .5) * L * e, 150 + 190 * q + r() * 70, .42, .3 + .25 * q); } }
+  for (let b = 0; b < 11; b++) { const a = b / 11 * TAU + (r() - .5) * .8, t0 = .5 + r() * .38, L = 1500 + r() * 1700, up = .42 + r() * .5, [ax, az] = axis(t0); for (let i = 0; i < 9; i++) { const q = (i + .5) / 9, e = q ** .85; add(ax + Math.cos(a + q * .5) * L * e, 18 + t0 * H + L * up * q ** 1.35, az + Math.sin(a + q * .5) * L * e, 230 + 300 * q + r() * 110, .4, .25 + .25 * q); } }
   // 冠：许多大小不一的团块堆成不规则的伞盖，底面较平，顶部隆起
-  const [tx, tz] = axis(1); for (let i = 0; i < 300; i++) { const a = r() * TAU, q = Math.sqrt(r()), lobe = 1 + .28 * Math.sin(a * 2 + .6) + .2 * Math.sin(a * 3 + 2) + .14 * Math.sin(a * 5 + 1), R = 3650 * lobe, d = q * R, dome = Math.sqrt(Math.max(0, 1 - q * q)), v = r(), y = H + 420 + 260 * q * q + (1550 * dome + 160) * v ** .8 + 230 * noise2(a * 1.3, q * 4, 91); add(tx + Math.cos(a) * d, y, tz + Math.sin(a) * d, (330 + 330 * r()) * (1 - .35 * q), .46 * (1 - .45 * q * q), .42 + .5 * v * (1 - .3 * q)); }
+  const [tx, tz] = axis(1); for (let i = 0; i < 300; i++) { const a = r() * TAU, q = Math.sqrt(r()), lobe = 1 + .28 * Math.sin(a * 2 + .6) + .2 * Math.sin(a * 3 + 2) + .14 * Math.sin(a * 5 + 1), R = 3650 * lobe, d = q * R, dome = Math.sqrt(Math.max(0, 1 - q * q)), v = r(), y = H + 420 + 260 * q * q + (1550 * dome + 160) * v ** .8 + 230 * noise2(a * 1.3, q * 4, 91); add(tx + Math.cos(a) * d, y, tz + Math.sin(a) * d, (520 + 520 * r()) * (1 - .3 * q), .42 * (1 - .55 * q * q), .3 + .6 * v * (1 - .3 * q)); }
   // 根部的灰雾：贴着坑底和内环街道，浓淡不均
   for (let i = 0; i < 150; i++) { const a = r() * TAU, q = r() ** .7, R = craterR(a) * (.1 + 1.95 * q), n = noise2(Math.cos(a) * R / 700, Math.sin(a) * R / 700, 92); if (n < -.25) continue; add(Math.cos(a) * R, 20 + 70 * r() + 70 * smooth(.8, 0, q), Math.sin(a) * R, 170 + 190 * r(), .2 * smooth(-.25, .3, n) * (1 - .5 * q), .1 + .15 * r(), .5); }
   return o;
@@ -30,22 +31,22 @@ export interface Plume { x: number; y: number; z: number; r: number; h: number; 
 const VS = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aP;attribute vec4 aQ;uniform float uTime2,uGrow,uPlume;varying vec2 vQ;varying vec4 vS;varying highp vec3 eRel;varying float vN;
+attribute vec4 aP;attribute vec4 aQ;uniform float uTime2,uGrow,uPlume;varying vec3 vG;varying float vY;varying vec2 vQ;varying vec4 vS;varying highp vec3 eRel;varying float vN;
 void main(){
  vec3 p=aP.xyz;float r=aP.w,d=aQ.x,t=uTime2;vQ=position.xy;
  if(uPlume>.5){float a=fract(t*aQ.w+aQ.z);float H=aP.w;vec3 w=vec3(.82,0.,.34);p+=vec3(0.,1.,0.)*H*(1.-exp(-a*2.2))+w*H*1.5*a*a+vec3(sin(aQ.z*40.+a*7.),0.,cos(aQ.z*57.+a*6.))*H*.05*a;r=H*(.045+.34*pow(a,.8));d=aQ.x*smoothstep(0.,.05,a)*pow(1.-a,1.6);}
  else{float s=aQ.w*r;p+=vec3(sin(t*.021+aQ.z*31.),.5*sin(t*.017+aQ.z*53.),cos(t*.019+aQ.z*47.))*s*.16;}
- r*=uGrow;vec4 mv=modelViewMatrix*vec4(p,1.);float D=-mv.z;float an=aQ.z*6.283+t*.006*(aQ.z-.5);mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));vec2 q=position.xy;
+ r*=uGrow;vec4 mv=modelViewMatrix*vec4(p,1.);float D=-mv.z;float an=aQ.z*6.283+t*.006*(aQ.z-.5);vec2 q=position.xy;vY=p.y;float cr=smoothstep(2300.,3400.,p.y);vG=mat3(modelMatrix)*normalize(vec3(p.x*mix(3.,.55,cr),mix(120.,p.y-2700.,cr),p.z*mix(3.,.55,cr)));
  vS=vec4(d*smoothstep(r*.15,r*1.1,D),aQ.y,aQ.z,r);vN=an;mv.xy+=q*r;mv.z+=min(r*.35,D*.4);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`;
 const FS = /* glsl */`
-uniform sampler2D uPuff;uniform vec3 uColA,uColB;uniform float uTime2;varying vec2 vQ;varying vec4 vS;varying float vN;varying highp vec3 eRel;
+uniform sampler2D uPuff;uniform vec3 uColA,uColB;uniform float uTime2,uPlume,uBio;varying vec3 vG;varying float vY;varying vec2 vQ;varying vec4 vS;varying float vN;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
 void main(){
- float l=dot(vQ,vQ);if(l>1.)discard;mat2 R=mat2(cos(vN),sin(vN),-sin(vN),cos(vN));vec4 t=texture2D(uPuff,(R*vQ)*.5+.5);float a=t.a*vS.x*smoothstep(1.,.45,l);if(a<.004)discard;
- vec3 nv=normalize(vec3(vQ*.9+(t.rg-.5)*1.5*R,.75));vec3 N=normalize(nv*mat3(viewMatrix));vec3 alb=mix(uColA,uColB,vS.y);
+ float l=dot(vQ,vQ);if(l>1.)discard;mat2 R=mat2(cos(vN),sin(vN),-sin(vN),cos(vN));vec4 t=texture2D(uPuff,(R*vQ)*.5+.5);float a=uPlume>.5?t.a*vS.x*smoothstep(1.,.45,l):mix(.55,1.,t.a)*(.45+.55*t.b)*vS.x*pow(max(1.-l,0.),1.35);if(a<.004)discard;
+ vec3 nv=normalize(vec3(vQ*.9+(t.rg-.5)*1.5*R,.75));vec3 N=normalize(nv*mat3(viewMatrix));if(uPlume<.5)N=normalize(mix(N,normalize(vG),.68));vec3 alb=mix(uColA,uColB,vS.y);
  vec3 up=normalize(eRel+uCam),V=-normalize(eRel);Sky s=skyAt(eRel,up);float w=dot(N,uSun)*.42+.5,back=pow(max(0.,dot(-V,uSun)),6.);
- vec3 c=alb/PI*(s.sun*(w*w*(.35+.75*vS.y)+back*.7*(1.-a))+s.sky*(.45+.4*vS.y+.25*N.y)+s.moon*w)*mix(.72,1.12,t.b);c=air(c,eRel);
+ vec3 c=alb/PI*(s.sun*(w*w*(.35+.75*vS.y)+back*.7*(1.-a))+s.sky*(.45+.4*vS.y+.25*N.y)+s.moon*w)*mix(.72,1.12,t.b);if(uPlume<.5){c*=.62+.38*smoothstep(-.75,.6,dot(normalize(vG),up));c+=vec3(${EMIT.bio.join(',')})*uBio*(exp(-max(vY,0.)/520.)+.10*exp(-max(vY,0.)/2600.))*(.5+.5*t.b)*mix(.035,.13,nightF(up));}c=air(c,eRel);
  gl_FragColor=vec4(c,a);}`;
 
 /** 灰度噪声团：rg 法线、b 明暗、a 密度。128 见方，生成约 6 毫秒，放在空闲时做 */
@@ -59,7 +60,7 @@ export class Fx {
   constructor(private w: World) {}
   private make(n: number, P: Float32Array, Q: Float32Array, plume: boolean, a: number[], b: number[], x: number, y: number, z: number, R: number, from: number, to: number) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aP', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(Q, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R);
-    const u: Record<string, THREE.IUniform> = { ...LU, uPuff: { value: this.tex }, uColA: { value: new THREE.Vector3(...a) }, uColB: { value: new THREE.Vector3(...b) }, uTime2: { value: 0 }, uGrow: { value: 1 }, uPlume: { value: plume ? 1 : 0 } };
+    const u: Record<string, THREE.IUniform> = { ...LU, uPuff: { value: this.tex }, uColA: { value: new THREE.Vector3(...a) }, uColB: { value: new THREE.Vector3(...b) }, uTime2: { value: 0 }, uGrow: { value: 1 }, uBio: { value: .16 }, uPlume: { value: plume ? 1 : 0 } };
     const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, premultipliedAlpha: false }), mesh = new THREE.Mesh(g, mat); mesh.renderOrder = plume ? 12 : 11; mesh.castShadow = mesh.receiveShadow = false; const mount = this.w.mount(mesh, SITE, x, y, z, { radius: R, castShadow: false, minPx: 6 }); this.list.push({ mount, mesh, mat, base: plume ? undefined : P.slice(), from, to, dir: [0, 0, 0], ox: x, oy: y, oz: z, f: this.w.chapter >= from && this.w.chapter < to ? 1 : 0 });
   }
   cloud(ps: Puff[], x: number, y: number, z: number, R: number, a: number[], b: number[], from = 1, to = 1e9) { const n = ps.length, P = new Float32Array(n * 4), Q = new Float32Array(n * 4); ps.forEach((p, i) => { P.set([p.x, p.y, p.z, p.r], i * 4); Q.set([p.d, p.c, p.s, p.sway], i * 4); }); this.make(n, P, Q, false, a, b, x, y, z, R, from, to); }
