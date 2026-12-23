@@ -4,6 +4,7 @@
 // 市中心是下陷如湖床的核弹坑（635）。环线的具体形状、河道、其余干道原文没有写，属推测。
 import { noise2, smooth } from '../../shared/noise.ts';
 import { Field, Path, bbox, curve, distLine, inside, sdPoly, thin, type Box, type P } from './poly.ts';
+import { NORTH } from './north/polys.ts';
 
 export const SITE = 'qingquan:';
 export const CENTER: P = [0, 18000];
@@ -96,7 +97,7 @@ export const BROWN: P[] = [[1420, 1980], [1650, 1560], [2300, 1420], [2820, 1750
 export const AIRPORT: P[] = [[2500, -13900], [2700, -12500], [5200, -11500], [5650, -12600], [3000, -14200]];
 export const YUANXI: P[] = [[-4500, -27700], [-4550, -26650], [-3600, -26350], [-3000, -26900], [-3150, -27700]];
 export const NIUMA: P[] = [[-640, -790], [-620, -915], [-500, -850], [-410, -745], [-400, -560], [-520, -660]];
-const POLYS: { id: string; p: P[]; b: Box }[] = ([['park', PARK], ['jushi', JUSHI_AREA], ['shuguang', SHUGUANG], ['factory', FACTORY], ['beite', BEITE], ['brown', BROWN], ['airport', AIRPORT], ['yuanxi', YUANXI], ['niuma', NIUMA]] as [string, P[]][]).map(([id, p]) => ({ id, p, b: bbox(p) }));
+const POLYS: { id: string; p: P[]; b: Box }[] = ([['park', PARK], ['jushi', JUSHI_AREA], ['shuguang', SHUGUANG], ['factory', FACTORY], ['beite', BEITE], ['brown', BROWN], ['airport', AIRPORT], ['yuanxi', YUANXI], ['niuma', NIUMA], ...NORTH.map(s => [s.id, s.p])] as [string, P[]][]).map(([id, p]) => ({ id, p, b: bbox(p) }));
 /** 是否落在手工场地里（m 为外扩距离） */
 export function placeAt(x: number, z: number, m = 0): string | undefined { for (const q of POLYS) { const b = q.b; if (x < b.x0 - m || x > b.x1 + m || z < b.z0 - m || z > b.z1 + m) continue; if (inside(q.p, x, z) || m > 0 && distLine(q.p, x, z, true) < m) return q.id; } return undefined; }
 
