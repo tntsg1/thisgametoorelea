@@ -152,7 +152,7 @@ export function earcut(p: P[]): number[] {
 export class Field {
   private d: Float32Array; private w: number; private h: number;
   constructor(private x0: number, private z0: number, x1: number, z1: number, private s: number, private f: (x: number, z: number) => number) { this.w = Math.ceil((x1 - x0) / s) + 2; this.h = Math.ceil((z1 - z0) / s) + 2; this.d = new Float32Array(this.w * this.h).fill(NaN); }
-  private node(i: number, j: number) { i = i < 0 ? 0 : i >= this.w ? this.w - 1 : i; j = j < 0 ? 0 : j >= this.h ? this.h - 1 : j; const k = j * this.w + i; let v = this.d[k]; if (v !== v) v = this.d[k] = this.f(this.x0 + i * this.s, this.z0 + j * this.s); return v; }
+  private node(i: number, j: number) { i = i < 0 ? 0 : i >= this.w ? this.w - 1 : i; j = j < 0 ? 0 : j >= this.h ? this.h - 1 : j; const k = j * this.w + i; let v = this.d[k]; if (v !== v) { this.d[k] = this.f(this.x0 + i * this.s, this.z0 + j * this.s); v = this.d[k]; /* 读回单精度值：第一次和以后必须相同，否则结果随生成先后变 */ } return v; }
   at(x: number, z: number) { const u = (x - this.x0) / this.s, v = (z - this.z0) / this.s, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return (this.node(i, j) * (1 - a) + this.node(i + 1, j) * a) * (1 - b) + (this.node(i, j + 1) * (1 - a) + this.node(i + 1, j + 1) * a) * b; }
 }
 export const thin = (p: P[], n: number) => p.filter((_, i) => i % n === 0 || i === p.length - 1);
