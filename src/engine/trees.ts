@@ -25,47 +25,47 @@ class Builder {
   }
   done(): TreeMesh { return { pos: new Float32Array(this.p), nor: new Float32Array(this.n), uv: new Float32Array(this.u), idx: new Uint16Array(this.i), tris: this.i.length / 3 }; }
 }
-const side = (d: V, r: () => number): V => { const a = nrm(crs(d, Math.abs(d[1]) > .85 ? [1, 0, 0] : [0, 1, 0])), b = crs(a, d), t = (r() - .5) * 2.4; return nrm([a[0] * Math.cos(t) + b[0] * Math.sin(t), a[1] * Math.cos(t) + b[1] * Math.sin(t), a[2] * Math.cos(t) + b[2] * Math.sin(t)]); };
+const side = (d: V, r: () => number): V => { const a = nrm(crs(d, Math.abs(d[1]) > .85 ? [1, 0, 0] : [0, 1, 0])), b = crs(a, d), t = (r() - .5) * 3.05; return nrm([a[0] * Math.cos(t) + b[0] * Math.sin(t), a[1] * Math.cos(t) + b[1] * Math.sin(t), a[2] * Math.cos(t) + b[2] * Math.sin(t)]); };
 
 interface Broad { h: number; crown: number; base: number; squash: number; limbs: number; cell: number; leaf: number; dead?: boolean; lean: number }
 /** 阔叶树和枯树：主干、分枝、小枝，叶簇挂在枝端 */
 function broad(o: Broad, seed: number, lod: number): TreeMesh {
   const r = rng(seed), b = new Builder(), H = o.h, mid: V = [0, H * (o.base + 1) / 2, 0], th = H * .78, lean: V = [(r() - .5) * o.lean, 0, (r() - .5) * o.lean], at = (t: number): V => [lean[0] * t * t * H + Math.sin(t * 5 + seed) * .12, th * t, lean[2] * t * t * H + Math.cos(t * 4 + seed) * .12], r0 = H * .021 + .06, N = lod ? 3 : 5;
-  b.tube(Array.from({ length: N }, (_, i) => at(i / (N - 1))), Array.from({ length: N }, (_, i) => r0 * (i ? 1 : 1.45) * (1 - .82 * i / (N - 1))), lod ? 4 : 7);
+  if (lod) b.tube(Array.from({ length: N }, (_, i) => at(i / (N - 1))), Array.from({ length: N }, (_, i) => r0 * (i ? 1 : 1.45) * (1 - .82 * i / (N - 1))), 4); else { /* 树脚往外张开，伸进土里，坡上也不露断面 */ const T = [-.035, .004, .022, .06, .16, .36, .64, 1], F = [2.3, 1.72, 1.32, 1.1, .96, .74, .46, .18]; b.tube(T.map(t => t < 0 ? [0, th * t, 0] as V : at(t)), F.map(f => f * r0), 9); }
   let a = r() * 6.28; for (let k = 0; k < o.limbs; k++) {
     const t = .30 + .68 * (k + .5) / o.limbs, y = o.base + (1 - o.base) * (k + .5) / o.limbs, s = at(Math.max(.22, Math.min(1, t))); a += 2.39996 + (r() - .5) * .7; const wide = o.crown * Math.sqrt(Math.max(.12, 1 - ((y - (o.base + 1) / 2) / ((1 - o.base) / 2)) ** 2 * .92)) * (.72 + .5 * r()), tip: V = [Math.cos(a) * wide, H * y + (r() - .3) * H * .06, Math.sin(a) * wide], e = add(tip, s), end: V = [s[0] + tip[0], Math.max(s[1] + .3, tip[1]), s[2] + tip[2]], m: V = [s[0] + (end[0] - s[0]) * .5, s[1] + (end[1] - s[1]) * .62, s[2] + (end[2] - s[2]) * .5]; void e;
     const br = r0 * (.42 - .22 * t); if (!lod || o.dead || k % 2 === 0) b.tube(lod ? [s, end] : [s, m, end], lod ? [br, .02] : [br, br * .55, .02], 3, .8);
-    const subs = lod ? (o.dead ? 2 : 1) : o.dead ? 5 : 3; for (let q = 0; q < subs; q++) {
+    const subs = lod ? 2 : o.dead ? 5 : 4; for (let q = 0; q < subs; q++) {
       const f = .45 + .55 * (q + r()) / subs, c: V = f < .5 ? [s[0] + (m[0] - s[0]) * f * 2, s[1] + (m[1] - s[1]) * f * 2, s[2] + (m[2] - s[2]) * f * 2] : [m[0] + (end[0] - m[0]) * (f * 2 - 1), m[1] + (end[1] - m[1]) * (f * 2 - 1), m[2] + (end[2] - m[2]) * (f * 2 - 1)], d = nrm([Math.cos(a) + (r() - .5) * 1.7, .35 + (r() - .4) * 1.1, Math.sin(a) + (r() - .5) * 1.7]), L = o.leaf * (.7 + .6 * r()), dist = Math.hypot(c[0], c[2]) / o.crown;
-      if (!lod) b.tube([c, add(c, d, L * .7)], [br * .32, .012], 3, .75);
+      if (!lod && (o.dead || q & 1)) b.tube([c, add(c, d, L * .7)], [br * .32, .012], 3, .75);
       if (o.dead) { b.card(add(c, d, L * .3), d, side(d, r), L * 1.1, CELL.twig, mid, .9, o.squash, r() < .5); continue; }
-      const n = lod ? 2 : 3, sz = L * (lod ? 1.75 : 1.25); for (let j = 0; j < n; j++) { const dj = nrm([d[0] + (r() - .5) * 1.5, d[1] + (r() - .5) * 1.1, d[2] + (r() - .5) * 1.5]); b.card(add(c, d, L * .32 * j / n), dj, side(dj, r), sz * (.8 + .4 * r()), o.cell, mid, .55 + .42 * Math.min(1, dist) + .10 * (y - .5), o.squash, r() < .5); }
+      const n = lod ? 2 : 3, sz = L * (lod ? 1.42 : 1.12); for (let j = 0; j < n; j++) { const dj = nrm([d[0] + (r() - .5) * 1.5, d[1] + (r() - .5) * 1.1, d[2] + (r() - .5) * 1.5]); b.card(add(c, d, L * .32 * j / n), dj, side(dj, r), sz * (.8 + .4 * r()), o.cell, mid, .55 + .42 * Math.min(1, dist) + .10 * (y - .5), o.squash, r() < .5); }
     }
   }
-  if (!o.dead) for (let j = 0; j < (lod ? 3 : 7); j++) { const d = nrm([(r() - .5) * 1.6, .7 + r() * .5, (r() - .5) * 1.6]); b.card(add(at(.93), d, .2), d, side(d, r), o.leaf * (lod ? 1.9 : 1.45), o.cell, mid, .95, o.squash, r() < .5); }
+  if (!o.dead) for (let j = 0; j < (lod ? 5 : 8); j++) { const d = nrm([(r() - .5) * 1.6, .7 + r() * .5, (r() - .5) * 1.6]); b.card(add(at(.93), d, .2), d, side(d, r), o.leaf * (lod ? 1.9 : 1.45), o.cell, mid, .95, o.squash, r() < .5); }
   return b.done();
 }
 /** 松树：一层层下垂的枝，上小下大 */
 function pine(h: number, w: number, seed: number, lod: number): TreeMesh {
-  const r = rng(seed), b = new Builder(), mid: V = [0, h * .5, 0], r0 = h * .016 + .06; b.tube([[0, 0, 0], [.08, h * .5, .05], [0, h * .97, 0]], [r0 * 1.3, r0 * .7, .02], lod ? 4 : 6); const layers = lod ? 8 : 14;
+  const r = rng(seed), b = new Builder(), mid: V = [0, h * .5, 0], r0 = h * .016 + .06; if (lod) b.tube([[0, 0, 0], [.08, h * .5, .05], [0, h * .97, 0]], [r0 * 1.3, r0 * .7, .02], 4); else b.tube([[0, -.5, 0], [0, .06, 0], [.01, .32, .01], [.03, h * .08, .02], [.08, h * .5, .05], [0, h * .97, 0]], [2.1, 1.6, 1.25, 1.05, .68, .1].map(f => f * r0), 8); const layers = lod ? 8 : 14;
   for (let k = 0; k < layers; k++) { const t = (k + .3) / layers, y = h * (.20 + .76 * t), L = w * (1 - t) ** .8 * (.85 + .3 * r()) + .35, n = lod ? 5 : 8, a0 = r() * 6.28; for (let j = 0; j < n; j++) { const a = a0 + (j + (r() - .5) * .5) / n * 6.2832, d = nrm([Math.cos(a), -.28 + .5 * t + (r() - .5) * .2, Math.sin(a)]), s: V = nrm([-Math.sin(a), (r() - .5) * 1.1, Math.cos(a)]); b.card([0, y + (r() - .5) * h * .03, 0], d, s, L * (lod ? 1.25 : 1.08), CELL.pine, mid, .62 + .3 * t, 1.6, r() < .5); } }
   for (let j = 0; j < 2; j++) { const a = j * 1.57; b.card([0, h * .88, 0], [0, 1, 0], [Math.cos(a), 0, Math.sin(a)], h * .14, CELL.pine, mid, 1, 1.6); } return b.done();
 }
 /** 灌木：从地面散开的一丛 */
 function bush(h: number, w: number, seed: number, lod: number): TreeMesh {
-  const r = rng(seed), b = new Builder(), mid: V = [0, h * .25, 0], n = lod ? 9 : 26; for (let k = 0; k < n; k++) { const a = k * 2.39996, q = Math.sqrt((k + .5) / n), d = nrm([Math.cos(a) * q * 1.1, .95 - .5 * q, Math.sin(a) * q * 1.1]); b.card([Math.cos(a) * q * w * .45, -.05 + (1 - q) * h * .25, Math.sin(a) * q * w * .45], d, side(d, r), h * (lod ? .95 : .72) * (.8 + .5 * r()), k % 3 ? CELL.broadB : CELL.broadA, mid, .5 + .45 * q, .8, r() < .5); } return b.done();
+  const r = rng(seed), b = new Builder(), mid: V = [0, h * .25, 0], n = lod ? 13 : 30; for (let k = 0; k < n; k++) { const a = k * 2.39996, q = Math.sqrt((k + .5) / n), d = nrm([Math.cos(a) * q * 1.1, .95 - .5 * q, Math.sin(a) * q * 1.1]); b.card([Math.cos(a) * q * w * .45, -.05 + (1 - q) * h * .25, Math.sin(a) * q * w * .45], d, side(d, r), h * (lod ? .95 : .72) * (.8 + .5 * r()), k % 3 ? CELL.broadB : CELL.broadA, mid, .5 + .45 * q, .8, r() < .5); } return b.done();
 }
 const span = (m: TreeMesh) => { let lo = 1e9, hi = -1e9; for (let i = 1; i < m.pos.length; i += 3) { lo = Math.min(lo, m.pos[i]); hi = Math.max(hi, m.pos[i]); } const cy = (Math.max(lo, -.2) + hi) / 2; let q = 0; for (let i = 0; i < m.pos.length; i += 3) q = Math.max(q, Math.hypot(m.pos[i], m.pos[i + 1] - cy, m.pos[i + 2])); return { cy, rad: q }; };
 /** 七种：圆冠阔叶、高冠阔叶、松、枯树、灌木、杨、柏 */
 export function species(): Species[] {
   const mk = (name: string, f: (lod: number) => TreeMesh, trans: number, tint: V): Species => { const a = f(0), b = f(1); return { name, lod: [a, b], ...span(a), trans, tint }; };
   return [
-    mk('圆冠阔叶', l => broad({ h: 11, crown: 3.7, base: .22, squash: .85, limbs: l ? 9 : 13, cell: CELL.broadA, leaf: 1.75, lean: .10 }, 7, l), .75, [1, 1, 1]),
-    mk('高冠阔叶', l => broad({ h: 14.5, crown: 3.3, base: .26, squash: 1.4, limbs: l ? 10 : 15, cell: CELL.broadB, leaf: 1.7, lean: .16 }, 23, l), .8, [1.02, 1.0, .92]),
+    mk('圆冠阔叶', l => broad({ h: 11, crown: 3.7, base: .22, squash: .85, limbs: l ? 12 : 14, cell: CELL.broadA, leaf: 1.75, lean: .10 }, 7, l), .75, [1, 1, 1]),
+    mk('高冠阔叶', l => broad({ h: 14.5, crown: 3.3, base: .26, squash: 1.4, limbs: l ? 13 : 15, cell: CELL.broadB, leaf: 1.7, lean: .16 }, 23, l), .8, [1.02, 1.0, .92]),
     mk('松', l => pine(15, 3.4, 5, l), .3, [.80, .92, .86]),
     mk('枯树', l => broad({ h: 9.5, crown: 2.9, base: .30, squash: 1, limbs: l ? 7 : 11, cell: CELL.twig, leaf: 1.6, lean: .3, dead: true }, 41, l), .1, [1.25, 1.02, .82]),
     mk('灌木', l => bush(2.3, 2.9, 11, l), .7, [1.12, 1.0, .80]),
-    mk('杨', l => broad({ h: 17, crown: 2.1, base: .20, squash: 2.2, limbs: l ? 11 : 16, cell: CELL.broadB, leaf: 1.45, lean: .05 }, 61, l), .85, [1.10, 1.08, .86]),
+    mk('杨', l => broad({ h: 17, crown: 2.1, base: .20, squash: 2.2, limbs: l ? 14 : 15, cell: CELL.broadB, leaf: 1.45, lean: .05 }, 61, l), .85, [1.10, 1.08, .86]),
     mk('柏', l => pine(9.5, 1.75, 17, l), .3, [.74, .84, .74]),
   ];
 }
