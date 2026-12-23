@@ -58,6 +58,15 @@ const huayuan = site('huayuan', rect(HUAYUAN_O, 1.7, -152, 332, -132, 148), (x, 
 export const MALL_O: P = [2955, 2001], MALL_A = .038;
 const mall = site('xinshijie', [[3028.6, 1966.3], [3024.8, 2044.5], [2882, 2039.1], [2883.8, 1958.1]], () => .04);
 
+/** 牛马砖厂：湿地公园西北角，湖和小河之间（87、91、109）。s 顺着湖岸往东南，t 朝湖；取土坑分两级挖下去 */
+export const NIUMA_O: P = [-535, -770], NIUMA_A = .72;
+const nmA = (s: number, t: number): P => [NIUMA_O[0] + Math.cos(NIUMA_A) * s - Math.sin(NIUMA_A) * t, NIUMA_O[1] + Math.sin(NIUMA_A) * s + Math.cos(NIUMA_A) * t];
+/** 砖厂东门到前哨基地北门外的路；第 285 章起两边是商业街 */
+export const KILN_ROAD: P[] = [nmA(76, -58), nmA(150, -44), [-300, -566], [-196, -468], [-96, -372], [-30, -292], [-3, -232]];
+const pitD = (s: number, t: number, a: number, b: number) => { const u = s + 124, v = (t + 34) * a / b; return Math.hypot(u, v) - a - 4.5 * noise2(s / 13, t / 13, 91) - 2.4 * noise2(s / 5, t / 5, 93); };
+const niuma = site('niuma', [[-166, -74], [-120, -86], [78, -84], [152, -70], [152, 48], [-20, 52], [-84, 40], [-166, 8]].map(([s, t]) => nmA(s, t)), (x, z) => { const dx = x - NIUMA_O[0], dz = z - NIUMA_O[1], c = Math.cos(NIUMA_A), d = Math.sin(NIUMA_A), s = c * dx + d * dz, t = -d * dx + c * dz; return .5 * smooth(6, 20, Math.min(Math.max(Math.abs(s) - 86, -52 - t, t - 34), Math.max(Math.abs(s - 110) - 36, Math.abs(t) - 40), Math.max(Math.abs(s + 124) - 34, Math.abs(t + 34) - 30)) + 4 * noise2(x / 15, z / 15, 90)); },
+  (x, z) => { const dx = x - NIUMA_O[0], dz = z - NIUMA_O[1], c = Math.cos(NIUMA_A), d = Math.sin(NIUMA_A), s = c * dx + d * dz, t = -d * dx + c * dz, ramp = smooth(-104, -92, s) * smooth(9, 5, Math.abs(t + 30)); return -(1.7 * (1 - smooth(-1, 1.6, pitD(s, t, 30, 24))) + 1.9 * (1 - smooth(-1, 1.6, pitD(s + 4, t, 18, 14)))) * (1 - ramp); });
+
 /** 曙光城南的隧道坡道：工地和铁路两边不长树，外圈还是林子 */
 const podao = site('podao', rect(PODAO, PA, -150, 270, -34, 46), (x, z) => { const s = PODAO[1] - z, t = x - PODAO[0]; return .8 * smooth(0, 12, Math.max(-128 - s, t - 34 - 5 * noise2(z / 23, 3, 90), Math.min(s - 120, Math.abs(t + 8) - 13), -t - 27)); });
 
@@ -75,7 +84,7 @@ const college = site('xinwu', rect(XINWU_O, .06, -126, 126, -78, 132), (x, z) =>
 export const ECO_O: P = [19730, 8670];
 const eco = site('baohuyuan', ([[-140, -100.3], [142, -129.9], [157, 25], [159, 40], [170, 155], [-36, 175], [-47, 70], [-67.7, 70], [-71.5, 27], [-75, 9], [-140, 15.9]] as P[]).map(q => [q[0] + ECO_O[0], q[1] + ECO_O[1]]), (x, z) => { const s = x - ECO_O[0], t = z - ECO_O[1], d = Math.hypot((s - 70) / 80, (t + 12) / 68); return t > 40 && s > 0 ? .12 : .85 * smooth(1, 1.12, d) * (s < -44 && s > -80 ? .35 : 1); });
 
-export const NORTH: NorthSite[] = [camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco];
+export const NORTH: NorthSite[] = [niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);
