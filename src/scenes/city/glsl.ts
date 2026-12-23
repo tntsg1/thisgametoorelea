@@ -109,7 +109,7 @@ export const FRAG = /* glsl */`
   if(K==3){float rib=pul(q.x*.25,.0,.11,w.x*.25);col*=mix(1.,.78,rib);col*=1.-.4*pul(q.y,.0,.05,w.y)*(1.-smoothstep(.2,.8,w.y));}
   if(!sec&&S==SI_PANEL)col*=1.-.45*(1.-(1.-pul(q.x,.0,.012,w.x))*(1.-pul(q.y,.0,.014,w.y)));
   if(mech>0.){col=mix(col,tint*.34*(.7+.5*pul(vM.y*2.,.0,.5,w.y*fh*2.)),.85);if(lit>0.){float wq=max(length(vec2(dx.x,dy.x))/5.,.002);cEm+=TECH*lit*(1.-uDay)*step(h1(vec3(floor(vM.x/5.),id.y,seed)),lit*.22)*pul(vM.x/5.,.3,.62,wq)*pul(q.y,.36,.52,w.y)*NG*2.4;}}
-  float f0=K==2||K==3?.19:.05,fres=f0+(1.-f0)*pow(1.-clamp(dot(V,N),0.,1.),5.);float brkP=T4.x*clamp(wear*1.5-.1,wear<.08?0.:.02,1.6);/* 磨损不到 .08 的是新楼，没有破窗 */
+  float f0=K==2||K==3?.19:.05,fres=f0+(1.-f0)*pow(1.-clamp(dot(V,N),0.,1.),5.);float brkP=T4.x*clamp(wear*1.5-.1,wear<.08?0.:.02,1.6)*mix(1.,.05,smoothstep(.12,.3,lit));/* 磨损不到 .08 的是新楼，没有破窗；亮灯多的楼有人住，窗户会补上，墙面可以旧 */
   // 远处：平均玻璃色
   vec3 cIn=vec3(0.),eIn=vec3(0.),nIn=N;float roIn=.35,aoIn=1.;if(M>0.){T2=ST(2);T3=ST(3);
   float bAvg=clamp(brkP*(.6+.8*grp),0.,.95);vec3 Rf=reflect(-V,N);vec3 dark=mix(vec3(.035,.04,.045),T2.rgb*.25,.25)*(sec?1.3:1.);vec3 farC=mix(dark,vec3(.02),bAvg*.5)+T2.rgb*.03;float gr=(1.-bAvg)*T3.w*(sec?0.:1.);
@@ -195,12 +195,12 @@ export const FRAG = /* glsl */`
  }
  // ── 菌毯：肉膜从楼脚往上包，边缘成舌状；膜上有隆起的脉络。它不发光（style.md），靠暗酒红、深褐和湿润反光辨认
  if(K==10)hive=1.;else if(wall>.3)hive=clamp(hive*1.55-max(vM.y,0.)/(120.+620.*hive)*.62,0.,1.);
- if(hive>.02&&K!=13&&K!=7&&K!=12){
+ if(hive>.02&&K!=13&&K!=7&&K!=12){vec3 FLA=FLESH,FLB=FLESHD;if(K==10){FLA=tint;FLB=FLESHD*min(FLA/FLESH,vec3(12.));} /* 肉质构件按顶点色调色：猩红、淡红、枯灰 */
   vec2 q=mg*vec2(.030,.017)+seed*.13;float n=fb(q),h=0.;if(K==10||n+.16+.24*hive>1.02-hive*1.02){n+=.32*(vn(mg*vec2(.16,.06)+seed)-.5);h=smoothstep(1.02-hive*1.02,1.13-hive*.98,n+.24*hive);}if(K==10)h=1.;if(h>.002){
   float f1=1.-smoothstep(4.,16.,px),f2=1.-smoothstep(.8,3.5,px),f3=1.-smoothstep(.12,.6,px);vec2 wq=vec2(0.);float v0=.5,v1=0.,v2=0.,v3=0.;
   if(f1>0.){wq=mg*.045+vec2(fb(mg*.05+4.),fb(mg*.05+19.))*1.5;v0=vn(wq);v1=1.-smoothstep(.0,.055+px*.01,abs(v0-.5));if(f2>0.||v1>0.)v2=1.-smoothstep(.0,.07,abs(vn(wq*3.1+7.)-.5));if(f3>0.)v3=1.-smoothstep(.0,.09,abs(vn(wq*9.7+3.)-.5));}float vein=mix(.16,v1,f1)+mix(.10,v2*.55,f2)+v3*.25*f3;
-  vec2 mr=mat2(.8,.6,-.6,.8)*mg;/* 转一个角度，噪声网格不和墙面、路面平行 */float lump=fb(mr*.35+seed),w3=.5,w1=.5;if(f3>0.)w3=mix(.5,fb(mr*.9+5.),f3);if(f1>0.)w1=mix(.5,fb(mr*.11+seed),f1);float wet=w3*.45+w1*.55;vec3 fc=mix(FLESHD*.75,FLESH*.36+.010,clamp(.06+.62*mix(.4,lump*lump*1.6,f2)*n+.22*vein,0.,1.));fc*=.7+.6*mix(.5,wet,f3);fc=mix(fc,FLESH*1.25+.012,clamp(vein-.5,0.,1.)*.7);
-  float rim=h*(1.-h)*4.;fc=mix(fc,FLESHD*.6,rim*.5);
+  vec2 mr=mat2(.8,.6,-.6,.8)*mg;/* 转一个角度，噪声网格不和墙面、路面平行 */float lump=fb(mr*.35+seed),w3=.5,w1=.5;if(f3>0.)w3=mix(.5,fb(mr*.9+5.),f3);if(f1>0.)w1=mix(.5,fb(mr*.11+seed),f1);float wet=w3*.45+w1*.55;vec3 fc=mix(FLB*.75,FLA*.36+.010,clamp(.06+.62*mix(.4,lump*lump*1.6,f2)*n+.22*vein,0.,1.));fc*=.7+.6*mix(.5,wet,f3);fc=mix(fc,FLA*1.25+.012,clamp(vein-.5,0.,1.)*.7);
+  float rim=h*(1.-h)*4.;fc=mix(fc,FLB*.6,rim*.5);
   fc*=1.-.35*v1*f1*(1.-v2);col=mix(col,fc,h);vec3 sR=sky(reflect(-V,N));float sF=pow(1.-clamp(dot(V,N),0.,1.),4.);cEm=mix(cEm,sR*(.005+.06*sF)*smoothstep(.42,.75,wet),h);
   cRough=mix(cRough,mix(.72,.46,smoothstep(.45,.75,wet)),h);cAO*=1.-.25*h*(1.-lump);float fm=1.-smoothstep(.25,.9,px);vec3 bn=vec3(0.);if(fm>0.){bn=Tg*(fb(mr*.4+3.)-.5)+Bg*(fb(mr*.4+31.)-.5);if(f3>0.)bn+=(Tg*(fb(mr*1.7)-.5)+Bg*(fb(mr*1.7+20.)-.5))*.6*f3;}
   vec2 vg=vec2(0.);if(v1*f1>0.)vg=vec2(vn(wq+vec2(.35,0.))-vn(wq-vec2(.35,0.)),vn(wq+vec2(0.,.35))-vn(wq-vec2(0.,.35)))*(1.-2.*step(.5,v0))*v1*f1;cN=normalize(mix(cN,N+(Tg*vg.x+Bg*vg.y)*.9+bn*.5*fm,h));glassy*=1.-h;}}
