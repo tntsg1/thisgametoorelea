@@ -54,15 +54,15 @@ def dist(a, b):
     (x, y), (u, v) = [(math.radians(q[0]), math.radians(q[1])) for q in (POS.get(a, a), POS.get(b, b))]
     return R * math.acos(max(-1, min(1, math.sin(y) * math.sin(v) + math.cos(y) * math.cos(v) * math.cos(x - u))))
 # 原文写明的距离：两地、下限、上限（公里）、章号
-CHECKS = [('qingquan','lixiangcheng',3000,3600,'420、496'),('kaixuan','lixiangcheng',10000,14500,'398'),('kaixuan','shuguang',9000,13000,'733'),('ding1','daliegu',3000,3500,'678'),('qingquan','xueyuan',1000,9000,'176'),
- ('jinhe','qingquan',650,850,'525、557、593'),('xiongshi','shuguang',880,1050,'453'),('petra','shuguang',880,1150,'437'),('petra','xiongshi',850,1050,'451'),('oasis8','shuguang',500,1100,'421'),('lieying','shuguang',1000,2400,'406'),('lixiangcheng','lieying',5000,6000,'496'),
+CHECKS = [('qingquan','lixiangcheng',3000,3600,'420、496'),('kaixuan','lixiangcheng',10000,14500,'398'),('kaixuan','shuguang',9500,13000,'733'),('ding1','daliegu',3000,3500,'678'),('qingquan','xueyuan',1000,9000,'176'),
+ ('jinhe','qingquan',700,850,'525、557、593'),('xiongshi','shuguang',880,1050,'453'),('petra','shuguang',880,1150,'437'),('petra','xiongshi',850,1050,'451'),('oasis8','shuguang',500,1100,'421'),('lieying','shuguang',1000,2300,'406'),('lixiangcheng','lieying',5000,6000,'496'),
  ('oasis3','luoye',1000,1500,'423'),('shiluo','xiongshi',780,950,'433'),('ruigu','qingquan',135,170,'379、389'),('xizhou_city','qingquan',100,170,'333'),('mengma_city','yinyue_city',400,650,'779'),('shutiao','shifeng',700,1000,'732'),
  ('shutiao','huanxing',330,450,'677'),('jinjialun','shutiao',1800,2200,'694'),('beidao','anle',1000,1400,'726'),('shanhu','shuguang',2000,3200,'658、679'),('haibei','ding1',95,130,'820、910'),('guangtian','haibei',90,125,'796'),('mafu','qidian',135,165,'727'),
- ('yanshan','ding10',85,120,'917'),('yawente','kaixuan',0,99999,'936')]
+ ('yanshan','ding10',85,120,'917'),('yawente',(-5.6,36.02),200,300,'936 漩涡海最窄处')]
 if __name__ == '__main__':
     rows = []
     for a, b, lo, hi, ch in CHECKS:
-        d = dist(a, b); ok = lo <= d <= hi; rows.append(dict(a=a, b=b, map_km=round(d), book_km=[lo, hi], chapters=ch, ok=ok)); print('OK  ' if ok else '偏离', NAME[a], NAME[b], round(d), f'[{lo},{hi}]', ch)
+        d = dist(a, b); ok = lo <= d <= hi; rows.append(dict(a=a, b=b, map_km=round(d), book_km=[lo, hi], chapters=ch, ok=ok)); print('OK  ' if ok else '偏离', NAME[a], NAME.get(b, '对岸') if isinstance(b, str) else '对岸', round(d), f'[{lo},{hi}]', ch)
     print('偏离', sum(not r['ok'] for r in rows), '条，共', len(rows))
     out = dict(version=1, status='draft', terrain='real', isles=ISLES, rivers=RIVERS, provinces=PROVINCES, checks=rows, places=[dict(id=p[0], name=p[1], lon=p[2], lat=p[3], rank=p[4]) for p in P])
     json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'layout.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
