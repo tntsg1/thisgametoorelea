@@ -14,6 +14,7 @@ import { EGG, egg, grove, huoshi, pipeRack, plant } from '../../../bugela/landma
 import { GLOW, WORDS, blade, icon, lin3, row, type Neon } from '../../../bugela/signs.ts';
 import { bridge, tower } from '../../../bugela/tower.ts';
 import { dem } from './dem.ts';
+import { exits } from './exits.ts';
 
 /** 火石大厦、市中心：和资料库的锚点一致 */
 export const HQ: P = [260, -2270], CENTER: P = [300, 300], DOME: P = [-2650, 2450];
@@ -120,9 +121,10 @@ function open(): Site {
       road('north', [[260, -2720], [230, -4200], [-150, -6200], [-300, -8100]], 14, RoadCls.Art, { ruin: .1 }), road('south', [[260, -380], [280, 300], [420, 1150], [700, 1950]], 13, RoadCls.Art, { ruin: .05 }), road('southOut', [[700, 3650], [760, 5200], [900, 8400]], 12, RoadCls.Art, { ruin: .12, end: [768, 5393] })];
   /** 干道出了城就没人修：在城缘断成两截，外面那截路面破损、没有灯。切地块仍按整条路切 */
   const fray = (l: Line): Line[] => { if (l.closed) return [l]; const p = l.pts, far = (i: number) => out(...p[i]) + .06 * wn(p[i][0], p[i][1], 900, 27) > .98; let a = 0, b = p.length - 1; while (a < b && far(a)) a++; while (b > a && far(b)) b--; const o: Line[] = []; if (a > 0) o.push({ ...l, id: l.id + 'A', pts: p.slice(0, a + 1), ruin: .34 }); if (b > a) o.push({ ...l, pts: p.slice(a, b + 1) }); if (b < p.length - 1) o.push({ ...l, id: l.id + 'B', pts: p.slice(b), ruin: .34 }); return o; };
+  const pts = (id: string) => LINES.find(l => l.id === id)!.pts, out3 = exits({ E: pts('skyway'), W: [...pts('skyway')].reverse(), N: pts('north') }), town = (x: number, z: number) => 1 - smooth(1.18, 1.62, out(x, z));
   return {
-    center: CENTER, weight: (x, z) => 1 - smooth(1.18, 1.62, out(x, z)), plain: flat,
-    ground(x, z, g) { const e = out(x, z); g.h = flat(x, z) + wn(x, z, 210, 8) * .8 * smooth(.8, 1.1, e); g.water = -Infinity; g.veg = clamp((e - .85) * 1.6) * .45; g.surf = e > 1.02 ? Surf.Auto : Surf.Dirt; g.surfW = e > 1.02 ? .5 : .85; },
+    center: CENTER, weight: (x, z) => { const w = town(x, z); if (w >= 1) return 1; const q = out3.bed(x, z); return q ? 1 - (1 - w) * (1 - q.w) : w; }, core: town, deck: out3.deck, plain: flat,
+    ground(x, z, g) { const e = out(x, z); g.h = flat(x, z) + wn(x, z, 210, 8) * .8 * smooth(.8, 1.1, e); g.water = -Infinity; g.veg = clamp((e - .85) * 1.6) * .45; const q = e > .95 ? out3.bed(x, z) : undefined; if (q) { const a = town(x, z) * (1 - q.w); g.h = (g.h * a + q.y * q.w) / (a + q.w); if (q.w > .999) g.veg *= .3; } g.surf = e > 1.02 ? Surf.Auto : Surf.Dirt; g.surfW = e > 1.02 ? .5 : .85; },
     region: REGION, split: () => LINES.reduce(cutBy, [{ p: REGION, e: REGION.map(() => 0) }]), lines: LINES.flatMap(fray),
     zone(x, z) { if (where(x, z)) return Z.Place; const e = out(x, z), j = wn(x, z, 1100, 31), k = wn(x, z, 420, 32); return e > 1.24 || rag(x, z) > 1.2 ? Z.Wild : x > 2500 + 620 * j + 260 * k && z < 1900 + 700 * k && z > -2400 + 700 * j && e > .42 && e < .9 + .1 * k ? Z.Industry : e + .17 * j + .13 * k < .56 ? Z.Urban : Z.OldRes; },
     keepOut: (x, z) => rag(x, z) + .05 * wn(x, z, 90, 25) > 1.02, dense: (x, z) => 1 - smooth(.84, 1.03, rag(x, z)), wild: (x, z) => clamp(.04 + (out(x, z) - .8) * .5), ruin: () => 0, /* 大多数街有路灯；老居民区有些街段断了电没人修，越靠城缘越多 */ worn: (x, z) => .5 * wn(x, z, 330, 41) + .4 * wn(x, z, 110, 42) > .42 - .5 * smooth(.45, .95, out(x, z)) ? .3 : .06, sizes: { [Z.Urban]: [90000, 15000], [Z.OldRes]: [70000, 9500] },

@@ -31,6 +31,8 @@ export interface Site {
   ground(x: number, z: number, g: Ground): void;
   /** 不含河湖坑洼的地面海拔。桥面和高架按它走 */
   plain(x: number, z: number): number;
+  /** 高架只架在这里等于 1 的地方，默认同 weight。路廊伸到城外时用它把高架留在城里 */ core?(x: number, z: number): number;
+  /** 城外的桥：干道在这里不跟着地面走，返回桥面和桥下地面的海拔；没有桥返回 undefined */ deck?(x: number, z: number): { y: number; g: number } | undefined;
   /** 离岸多少米，水里是负数，不写就是没有。湖：路和楼都绕开；河：干道架桥过去，楼绕开；溪：小路让开，桥贴着地面 */
   lake?(x: number, z: number): number; river?(x: number, z: number): number; creek?(x: number, z: number): number;
 

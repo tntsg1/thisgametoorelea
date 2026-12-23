@@ -13,7 +13,7 @@ import type { Town } from './town.ts';
 const LAP = 720;
 const inBox = (b: Box, x: number, z: number) => x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1;
 /** 路面标高：过河处取两岸平原的高度，形成桥 */
-export function roadY(T: Town, x: number, z: number): number { const g = T.y(x, z), s = T.s; if (s.river(x, z) < 70 || s.creek(x, z) < 18 || s.lake(x, z) < 6) return Math.max(g, s.plain(x, z) - .1); return g; }
+export function roadY(T: Town, x: number, z: number): number { const s = T.s, k = s.deck?.(x, z); if (k) return k.y; const g = T.y(x, z); if (s.river(x, z) < 70 || s.creek(x, z) < 18 || s.lake(x, z) < 6) return Math.max(g, s.plain(x, z) - .1); return g; }
 
 /** 按弧长重新取点。给了范围 b 时，离范围超过 pad 米的点用同一个占位点 OFF 代替：干道有几十公里，一个区块只用得到其中一小段。首末两点总是真的 */
 interface Knot { p: P; s: number; t: P }
@@ -39,9 +39,9 @@ function spans(T: Town): Spans {
   for (const st of T.mainRoads({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 })) { if (st.cls !== RoadCls.Exp) continue; const q = resample(st.p, 40), ring = !!st.id?.startsWith('ring'), H = ring ? 11.5 : 18.5, R = st.ruin ?? .4, n = q.length - 1, g = q.map(e => Math.max(groundY(e.p[0], e.p[1]), plain(e.p[0], e.p[1]) - 3)), w = g.map((_, i) => { let s = 0, c = 0; for (let k = -4; k <= 4; k++) { const j = i + k; if (j >= 0 && j <= n) { s += g[j]; c++; } } return s / c; });
     const seed = st.seed * 7919 + Math.round(st.p[0][0]), ext = (i: number) => { const u = noise2(i * .17, seed % 977, 5) + .55 * noise2(i * .63, seed % 877, 6); return u < 1.25 * R - .72 ? hash3(i, seed, 3) < .42 ? 2 : 1 : hash3(i, seed, 4) < R * .05 ? 1 : 0; }; // 0 完好 1 一端塌落 2 只剩桥墩
     // 两端接地面。weight 不到 1 的地方是真实山地，规划不知道那里的高度：不架桥，进去之前先落到地面，由贴图上的路接着往外走
-    const in1 = q.map(e => T.s.weight(e.p[0], e.p[1]) >= 1), run = q.map((_, i) => Math.min(i, n - i) + (st.p[0][0] === st.p[st.p.length - 1][0] ? 9 : 0)); let c = 99; for (let i = 0; i <= n; i++) run[i] = Math.min(run[i], c = in1[i] ? c + 1 : 0); c = 99; for (let i = n; i >= 0; i--) run[i] = Math.min(run[i], c = in1[i] ? c + 1 : 0);
+    const own = T.s.core ?? T.s.weight, in1 = q.map(e => own(e.p[0], e.p[1]) >= 1), run = q.map((_, i) => Math.min(i, n - i) + (st.p[0][0] === st.p[st.p.length - 1][0] ? 9 : 0)); let c = 99; for (let i = 0; i <= n; i++) run[i] = Math.min(run[i], c = in1[i] ? c + 1 : 0); c = 99; for (let i = n; i >= 0; i--) run[i] = Math.min(run[i], c = in1[i] ? c + 1 : 0);
     const rise = (i: number) => H * smooth(0, 7, run[i]);
-    for (let i = 0; i < n; i++) { if (!in1[i] || !in1[i + 1]) continue; const A = q[i], B = q[i + 1]; const k = Math.floor((A.p[0] + B.p[0]) / 2 / GS) * 4096 + Math.floor((A.p[1] + B.p[1]) / 2 / GS); let L = sg.get(k); if (!L) sg.set(k, L = []); L.push(U.length / 2); F.push(...A.p, ...B.p, ...A.t, ...B.t, w[i] + rise(i), w[i + 1] + rise(i + 1), groundY(...A.p), groundY(...B.p), deckHW(st.hw), A.s, T.s.wild(...A.p), T.s.hive(...A.p)); U.push(hash3(i, seed, 1) * 65535 | 0, ext(i) | (ext(i - 1) > 0 ? 4 : 0) | (ext(i + 1) > 0 ? 8 : 0) | (R < .15 ? 16 : 0)); } }
+    for (let i = 0; i < n; i++) { const A = q[i], B = q[i + 1], over = T.s.deck && (T.s.deck(...A.p) || T.s.deck(...B.p)); if (!over && (!in1[i] || !in1[i + 1])) continue; /* 城外的沟：桥面接着两头的路面，桥墩落到沟底 */ const [ya, yb, ga, gb] = over ? [A, B].flatMap(e => roadY(T, ...e.p) + .04).concat([A, B].map(e => T.s.deck!(...e.p)?.g ?? groundY(...e.p) - 2)) : [w[i] + rise(i), w[i + 1] + rise(i + 1), groundY(...A.p), groundY(...B.p)]; const k = Math.floor((A.p[0] + B.p[0]) / 2 / GS) * 4096 + Math.floor((A.p[1] + B.p[1]) / 2 / GS); let L = sg.get(k); if (!L) sg.set(k, L = []); L.push(U.length / 2); F.push(...A.p, ...B.p, ...A.t, ...B.t, ya, yb, ga, gb, deckHW(st.hw), A.s, T.s.wild(...A.p), T.s.hive(...A.p)); U.push(hash3(i, seed, 1) * 65535 | 0, over ? 0 : ext(i) | (ext(i - 1) > 0 ? 4 : 0) | (ext(i + 1) > 0 ? 8 : 0) | (R < .15 ? 16 : 0)); } }
   const R: Spans = { f: new Float64Array(F), u: new Uint16Array(U), at: sg }; T.spans = R; return R;
 }
 /** 高架上亮着的灯头：每跨一根立在中央隔离墩上，左右各挑一盏。远处的夜灯（engine/lamps.ts）和近处的灯杆都用它；y 是海拔 */
