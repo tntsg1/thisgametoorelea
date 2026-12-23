@@ -1,0 +1,29 @@
+// 直接管理的纹理数组和全屏通道。Three.js 不方便逐层更新带分级的数组，所以这里自己建，再用 ExternalTexture 交给材质。
+import * as THREE from 'three';
+export interface ArrSpec { internal: number; format: number; type: number; w: number; h?: number; layers: number; levels?: number; filter: 'nearest' | 'linear' | 'trilinear'; repeat?: boolean; aniso?: number; bytes: number }
+export class TexArray {
+  readonly tex: THREE.ExternalTexture; readonly bytes: number; private t: WebGLTexture;
+  constructor(private r: THREE.WebGLRenderer, readonly s: ArrSpec) {
+    const gl = r.getContext() as WebGL2RenderingContext, A = gl.TEXTURE_2D_ARRAY, L = s.levels ?? 1; this.t = gl.createTexture()!; r.state.bindTexture(A, this.t as any);
+    gl.texStorage3D(A, L, s.internal, s.w, s.h ?? s.w, s.layers); const f = s.filter === 'nearest' ? gl.NEAREST : gl.LINEAR, w = s.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, s.filter === 'trilinear' ? gl.LINEAR_MIPMAP_LINEAR : f); gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, f); gl.texParameteri(A, gl.TEXTURE_WRAP_S, w); gl.texParameteri(A, gl.TEXTURE_WRAP_T, w);
+    if (s.aniso) { const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(A, e.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso); }
+    this.tex = new THREE.ExternalTexture(this.t as any); let b = s.w * (s.h ?? s.w) * s.layers * s.bytes; this.bytes = L > 1 ? b * 4 / 3 : b;
+  }
+  put(layer: number, data: ArrayBufferView, level = 0) { const { s, r } = this, gl = r.getContext() as WebGL2RenderingContext, st = r.state as any, w = Math.max(1, s.w >> level), h = Math.max(1, (s.h ?? s.w) >> level); st.bindTexture(gl.TEXTURE_2D_ARRAY, this.t); st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); st.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); st.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, s.format, s.type, data as any); }
+  mips() { const gl = this.r.getContext() as WebGL2RenderingContext; this.r.state.bindTexture(gl.TEXTURE_2D_ARRAY, this.t as any); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
+  dispose() { (this.r.getContext() as WebGL2RenderingContext).deleteTexture(this.t); this.tex.dispose(); }
+}
+const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), VS = 'out vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
+/** 全屏通道。片元着色器用 v（0–1）和自己声明的输出。 */
+export class Pass {
+  readonly mat: THREE.ShaderMaterial; private scene = new THREE.Scene();
+  constructor(fs: string, readonly u: Record<string, THREE.IUniform>, opt: THREE.ShaderMaterialParameters = {}, defines: Record<string, unknown> = {}) {
+    this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: 'precision highp float;precision highp sampler2DArray;precision highp sampler3D;in vec2 v;\n' + fs, uniforms: u, depthTest: false, depthWrite: false, defines: defines as any, ...opt });
+    const m = new THREE.Mesh(tri, this.mat); m.frustumCulled = false; this.scene.add(m);
+  }
+  run(r: THREE.WebGLRenderer, to: THREE.WebGLRenderTarget | null, layer = 0, level = 0) { r.setRenderTarget(to, layer, level); r.render(this.scene, cam); }
+}
+/** 建一个 2D 渲染目标，默认半浮点、线性、不带深度 */
+export const target = (w: number, h: number, o: THREE.RenderTargetOptions = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
