@@ -4,7 +4,7 @@ import { C as MC, EARTH, mx as blend } from './pal.ts';
 import { clamp, hash3, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { Use, tarred, type Block, type RGB, type Street } from './city.ts';
 import type { Mesh } from './mesh.ts';
-import { area2, earcut, inset, inside, type Box, type P } from './poly.ts';
+import { area2, earcut, inset, inside, punch, type Box, type P } from './poly.ts';
 import type { StyName } from './styles.ts';
 import { RoadCls, THIN, Z, drawn } from './site.ts';
 import type { Town } from './town.ts';
@@ -102,7 +102,7 @@ function crumb(m: Mesh, x: number, y: number, z: number, a: number, r: () => num
 // ───────── 街坊台地：路缘、人行道、院内地面 ─────────
 export function slab(T: Town, m: Mesh, b: Block, lod: number) {
   if (b.use >= Use.Field || b.z === Z.Village || b.use === Use.Park && b.wild > .6 || T.s.dense(b.c[0], b.c[1]) < THIN || T.s.sizes?.[Z.Place] && b.curb.some(p => T.s.place(p[0], p[1], 0)) /* 场地所在的大街区也切街坊时，伸进场地的那块不铺台地，免得盖住场地自己的地面 */) return; const cw = area2(b.curb) > 0, c = cw ? b.curb : [...b.curb].reverse(), H = .16, y = (p: P) => T.y(p[0], p[1]) + H, n = c.length, r = rng(b.seed ^ 0x51), gone = T.s.buried, hv = T.s.hive(b.c[0], b.c[1]), o = { seed: b.seed, wear: .7, green: clamp(b.wild * 1.1 - .1), hive: hv }; if (gone && c.some(p => gone(p[0], p[1]))) return; m.frame(b.c[0], 0, b.c[1]); const X = b.c[0], Zc = b.c[1];
-  const walk = inset({ p: c, e: c.map(() => 4.2) })?.p; const cap = (p: P[]) => { const f = m.n; for (const q of p) m.v(q[0] - X, y(q), q[1] - Zc, 0, 1, 0, q[0] % 512, q[1] % 512, 1); const t = earcut(p); for (let i = 0; i < t.length; i += 3) m.tri(f + t[i], f + t[i + 2], f + t[i + 1]); };
+  const walk = inset({ p: c, e: c.map(() => 4.2) })?.p; const cap = (p: P[]) => { for (const h of T.s.pits ?? []) p = punch(p, h); const f = m.n; for (const q of p) m.v(q[0] - X, y(q), q[1] - Zc, 0, 1, 0, q[0] % 512, q[1] % 512, 1); const t = earcut(p); for (let i = 0; i < t.length; i += 3) m.tri(f + t[i], f + t[i + 2], f + t[i + 1]); };
   if (walk && walk.length === n) { m.mat('plain', 'paving', blend(MC.concrete, MC.canvas, .15, .86), o); for (let i = 0; i < n; i++) { const a = c[i], d = c[(i + 1) % n], e = walk[(i + 1) % n], f = walk[i]; wq(m, [a, d, e, f].map(q => [q[0] - X, y(q), q[1] - Zc]), [a, d, e, f].map(q => [q[0] % 512, q[1] % 512])); } }
   // 底色与 overlay.ts 的 ground() 同源，远近切换时不变色
   const rub = b.use === Use.Rubble || b.z === Z.Blast; m.mat('yard', rub ? 'rubble' : b.z === Z.Industry ? 'concrete_worn' : r() < .45 ? 'concrete_worn' : r() < .6 ? 'paving' : 'gravel', rub ? blend(MC.soil, MC.ceramic, .25, .84) : blend(blend(MC.concrete, MC.asphalt, .5), MC.sand, .14 + .12 * r(), .9 + .1 * r()), { ...o, green: clamp(.16 + b.wild * .95) }); cap(walk && walk.length === n ? walk : c);
