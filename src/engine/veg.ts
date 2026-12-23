@@ -149,7 +149,7 @@ void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588),j2=
 #ifdef SHADOW
  if(t.a<.30)discard;
 #else
- if(vF<=j||t.a*(1.+lod*.25)<.28+.34*fract(j*3.1+.17))discard;vec4 n=textureLod(tIN,p,lod);{float k=1./max(t.a,.12);n=vec4((n.xyz-.31*(1.-t.a))*k,n.a*k);t.rgb=max((t.rgb-.31*(1.-t.a))*k,.02);}/* 缩小后边缘混进了背景色，按覆盖率还原，否则树有暗边 */vec3 N=n.xyz*2.-1.;float c=cos(vI.y),s=sin(vI.y);vec3 S=-uN;N=normalize((uE*c+S*s)*N.x+uA*N.y+(S*c-uE*s)*N.z+1e-4);
+ if(vF<=j||t.a*(1.+lod*.25)<.28+.34*fract(j*3.1+.17))discard;vec4 n=textureLod(tIN,p,lod);{float k=1./max(t.a,.12);n=min(n*k,1.);t.rgb=min(t.rgb*k,1.);}/* 缩小后边缘混进了全零的背景，按覆盖率还原，否则树有一圈黑边 */vec3 N=n.xyz*2.-1.;float c=cos(vI.y),s=sin(vI.y);vec3 S=-uN;N=normalize((uE*c+S*s)*N.x+uA*N.y+(S*c-uE*s)*N.z+1e-4);
  int k=int(vI.x);
 #ifdef CLUMP
  vec3 ti=k==1?uTi[2]:k==2?uTi[4]:vec3(1.);float low=mix(.70,1.,smoothstep(.30,.75,vY)),tr=k==1?.3:.7;
@@ -158,7 +158,7 @@ void main(){if(cutAway(vR))discard;float j=ign(gl_FragCoord.xy+uFrame*5.588),j2=
 #endif
  vec3 a=vC*ti*mix(vec3(lum(t.rgb)),t.rgb,.5)*vec3(4.5,4.6,4.9);
 #ifdef CLUMP
- a*=1.3;
+ a*=vec3(1.17,1.18,1.42);N=normalize(N+uA*.55);n.a=mix(1.,n.a,.45); // 一丛是许多棵树，侧面也有受光的树冠，不能像一个球那样黑一圈
 #endif
  oC=vec4(air(leaf(a,N,vR,n.a*mix(.78,1.,vY),low,tr),vR),1.);
 #endif
@@ -220,7 +220,7 @@ export class Veg {
   /** 每个模型从半球 64 个方向各拍一张，存颜色和法线 */
   private bake(list: { g: THREE.InstancedBufferGeometry; rad: number; cy: number }[], px: number): [THREE.Texture, THREE.Texture] {
     const W = FR * px, n = list.length, t = new THREE.WebGLRenderTarget(W, W * n, { count: 2, depthBuffer: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true }), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(), r = this.r, m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BAKE_VS, fragmentShader: BAKE_FS, side: THREE.DoubleSide, uniforms: { tAt: VU.tAt, uR: v3(), uU: v3(), uD: v3(), uC: v3(), uBk: { value: new THREE.Vector3(.8, .7, .6) } } }), u = m.uniforms;
-    const old = r.getClearColor(new THREE.Color()).clone(), oa = r.getClearAlpha(), ac = r.autoClear; t.scissorTest = true; t.textures.forEach(x => { x.generateMipmaps = false; }); r.autoClear = false; t.viewport.set(0, 0, W, W * n); t.scissor.set(0, 0, W, W * n); r.setRenderTarget(t); r.setClearColor(new THREE.Color(.31, .31, .31), 0); r.clear(true, true, false);
+    const old = r.getClearColor(new THREE.Color()).clone(), oa = r.getClearAlpha(), ac = r.autoClear; t.scissorTest = true; t.textures.forEach(x => { x.generateMipmaps = false; }); r.autoClear = false; t.viewport.set(0, 0, W, W * n); t.scissor.set(0, 0, W, W * n); r.setRenderTarget(t); r.setClearColor(new THREE.Color(0, 0, 0), 0); r.clear(true, true, false);
     m.depthFunc = THREE.LessEqualDepth; const f = (i: number) => i / (FR - 1) * 2 - 1;
     list.forEach((s, k) => { const mesh = new THREE.Mesh(s.g, m); s.g.instanceCount = 1; mesh.frustumCulled = false; sc.add(mesh); u.uC.value.set(s.rad, s.cy, 0);
       for (let j = 0; j < FR; j++) for (let i = 0; i < FR; i++) { const a = f(i), b = f(j), x = (a + b) / 2, z = (a - b) / 2, D = new THREE.Vector3(x, 1 - Math.abs(x) - Math.abs(z), z).normalize(), X = Math.abs(D.y) > .999 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0).cross(D).normalize(); u.uD.value.copy(D); u.uR.value.copy(X); u.uU.value.copy(D).cross(X); m.uniformsNeedUpdate = true; t.viewport.set(i * px, (k * FR + j) * px, px, px); t.scissor.copy(t.viewport); if (k === n - 1 && j === FR - 1 && i === FR - 1) t.textures.forEach(q => { q.generateMipmaps = true; }); r.setRenderTarget(t); r.render(sc, cam); } sc.remove(mesh); s.g.dispose(); });
