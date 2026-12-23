@@ -1,9 +1,10 @@
 // 大裂谷西边连绵上百公里的核弹坑（438 章，转述），坑里到处是战争残骸（504 章，转述）。
 // 坑的数目、大小和分布是推测：按爆坑的常见比例，深约为半径的四分之一，坑沿隆起，新坑压着旧坑。
-import type { TerrainPatch } from '../../../contracts/world.ts';
+import type { GroundOverlay, TerrainPatch } from '../../../contracts/world.ts';
 import { Surf } from '../../../contracts/world.ts';
 import coords from '../../../data/coords.json';
 import { anchorAt, site } from '../../shared/geo.ts';
+import { MAT } from '../../shared/style.ts';
 import { noise2, rng, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import { COL, Pen, blend, seeded, type Out } from './kit.ts';
@@ -17,6 +18,8 @@ export interface Pit { x: number; z: number; r: number; d: number; s: number }
 let pits: Pit[] | undefined, hash: Map<number, number[]> | undefined; const key = (i: number, j: number) => (i + 500) * 1000 + j + 500;
 function setup() {
   const r = rng('弹坑'); pits = []; for (let n = 0; n < 430 && pits.length < 300; n++) { const u = (n % 2 ? r() * 2 - 1 : r() + r() - 1) * HX * .98, w = HZ * Math.sqrt(Math.max(0, 1 - (u / HX) ** 2)), z = (r() + r() - 1) * w + 4200 * Math.sin(u / 14000), q = r(), R = q < .03 ? 2100 + r() * 900 : q < .14 ? 1100 + r() * 900 : q < .5 ? 520 + r() * 520 : 220 + r() * 300; pits.push({ x: u, z, r: R, d: (R > 1500 ? .15 : .22) * R * (.8 + .35 * r()), s: r() * 100 }); }
+  // 标注所在的地方是最密的一片：几个大坑互相叠压
+  for (const [x, z, R, k] of [[760, -520, 1080, .2], [-690, 330, 560, .24], [180, 720, 330, .25], [-240, -900, 240, .26], [-1500, -700, 760, .21], [1500, 900, 420, .24]]) pits.push({ x, z, r: R, d: R * k, s: r() * 100 });
   // 先大后小：小坑打在大坑上面
   pits.sort((a, b) => b.r - a.r); hash = new Map(); pits.forEach((p, n) => { const e = p.r * 2.7; for (let i = Math.floor((p.x - e) / GRID); i <= Math.floor((p.x + e) / GRID); i++) for (let j = Math.floor((p.z - e) / GRID); j <= Math.floor((p.z + e) / GRID); j++) { const k = key(i, j); (hash!.get(k) ?? hash!.set(k, []).get(k)!).push(n); } });
 }
@@ -28,6 +31,12 @@ export function shape(x: number, z: number): typeof S {
     let own: number; const rim = p.r * .055; if (t < 1) { const flat = .28, k = smooth(flat, 1, t); own = -p.d + (p.d + rim) * (k * .35 + .65 * Math.pow(k, 1.7)); /* 坑壁上的滑塌台阶 */ own += p.d * .045 * Math.sin(k * 9.4 + 2.5 * noise2(Math.cos(a) * 3 + p.s, Math.sin(a) * 3, 8)) * smooth(.05, .3, k) * (1 - smooth(.85, 1, k)); } else own = rim * Math.exp(-(t - 1) * 3.4) * (1 + .55 * smooth(1, 1.2, t) * noise2(Math.cos(a) * 11 + p.s, Math.sin(a) * 11 + t * .8, 9)) + p.r * .006 * (noise2(x / p.r * 7, z / p.r * 7, 10) + .5 * noise2(x / 38, z / 38, 11)) * smooth(1, 1.15, t) * (1 - smooth(1.2, 2.1, t));
     const keep = smooth(.82, 1.25, t); S.h = S.h * keep + own * (t < 1 ? 1 : 1 - smooth(1.6, 2.3, t)); S.burnt = Math.max(S.burnt * (.4 + .6 * keep), 1 - smooth(.7, 1.9, t)); S.wall = Math.max(S.wall * keep, smooth(.25, .5, t) * (1 - smooth(.9, 1.05, t))); } return S;
 }
+/** 焦土：坑底熔成黑褐色的硬壳，坑壁发灰，往外是一道道抛射出去的浅色碎土 */
+export const scorch: GroundOverlay = { id: 'rift:scorch', siteKey: FIELD, bounds: [-HX - 6000, -HZ - 9000, HX + 6000, HZ + 9000], order: 29, draw(c, v) {
+  if (v.pxPerM < .0015) return; c.save(); for (const [n, p] of list().entries()) { const R = p.r * 3; if (p.x + R < v.minX || p.x - R > v.maxX || p.z + R < v.minZ || p.z - R > v.maxZ || p.r * v.pxPerM < 1.5) continue; const r = rng('抛射' + n), blob = (k: number, col: string, al: number, w: number) => { c.globalAlpha = al; c.fillStyle = col; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.28318, q = p.r * k * (1 + w * noise2(Math.cos(a) * 2.6 + p.s, Math.sin(a) * 2.6 + k, 12) + w * .5 * noise2(Math.cos(a) * 8 + p.s, Math.sin(a) * 8, 13)); if (i) c.lineTo(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q); else c.moveTo(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q); } c.closePath(); c.fill(); };
+    if (p.r * v.pxPerM > 5) for (let i = 0; i < 26; i++) { const a = r() * 6.283, w = .025 + r() * .07, L = p.r * (1.5 + r() * r() * 1.6), b = p.r * .95; c.globalAlpha = .07 + r() * .1; c.fillStyle = r() < .6 ? MAT.concrete : MAT.graphite; c.beginPath(); c.moveTo(p.x + Math.cos(a - w) * b, p.z + Math.sin(a - w) * b); c.lineTo(p.x + Math.cos(a - w * .3) * L, p.z + Math.sin(a - w * .3) * L); c.lineTo(p.x + Math.cos(a + w * .3) * L, p.z + Math.sin(a + w * .3) * L); c.lineTo(p.x + Math.cos(a + w) * b, p.z + Math.sin(a + w) * b); c.closePath(); c.fill(); }
+    blob(1.75, MAT.graphite, .10, .3); blob(1.35, MAT.graphite, .13, .22); blob(1.06, MAT.soil, .34, .1); blob(.92, MAT.graphite, .22, .1); blob(.66, MAT.graphite, .16, .16); for (let i = 0; i < 7; i++) blob(.54 - i * .055, i & 1 ? MAT.asphalt : MAT.graphite, .15, .16 + i * .05);
+  } c.restore(); } };
 export const craterPatch: TerrainPatch = {
   id: 'rift:craters', siteKey: FIELD, order: 4, bounds: [-HX - 6000, -HZ - 9000, HX + 6000, HZ + 9000],
   apply(x, z, _c, g) { if (g.water > -1e8) return; const s = shape(x, z); if (s.h === 0 && s.burnt === 0) return; g.h += s.h; g.veg *= 1 - .92 * s.burnt; const q = g as GroundX; q.ridge = (q.ridge ?? 0) * (1 - .6 * s.burnt); if (s.burnt > .15) { g.surf = s.wall > .5 ? Surf.Gravel : s.burnt > .97 ? Surf.Mud : Surf.Rubble; g.surfW = Math.max(g.surfW, .55 * smooth(.15, .8, s.burnt)); } },

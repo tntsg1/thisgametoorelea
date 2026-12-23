@@ -1,7 +1,8 @@
 // 大裂谷对地面的改动。主线程和 Worker 都会执行，必须是纯函数。
-import { Surf, type Ground, type TerrainPatch } from '../../../contracts/world.ts';
+import { Surf, type Ground, type GroundOverlay, type TerrainPatch } from '../../../contracts/world.ts';
 import line from '../../../world/rift.json';
 import { site } from '../../shared/geo.ts';
+import { MAT } from '../../shared/style.ts';
 import { G, clamp, gnoise3, mix, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import * as P from './plan.ts';
@@ -32,11 +33,16 @@ const strata: TerrainPatch = {
   },
 };
 
+/** 从高空看，几百公里长的谷壁是一条深褐色的带子：越靠近谷底越深。拉近后淡掉，换成真的岩层 */
+export const gorge: GroundOverlay = { id: 'rift:gorge', siteKey: P.SITE, bounds: box!, order: 28, draw(c, v) {
+  const k = 1 - smooth(.012, .035, v.pxPerM); if (k <= 0) return; c.save(); c.lineJoin = c.lineCap = 'round'; const m = 9000, q = pts!, path = () => { let on = false; c.beginPath(); for (let i = 0; i + 1 < q.length; i++) { const [a, b] = q[i], [d, e] = q[i + 1]; if (Math.max(a, d) < v.minX - m || Math.min(a, d) > v.maxX + m || Math.max(b, e) < v.minZ - m || Math.min(b, e) > v.maxZ + m) { on = false; continue; } if (!on) c.moveTo(a, b); c.lineTo(d, e); on = true; } };
+  for (const [w, col, al] of [[11000, MAT.soil, .05], [8600, MAT.soil, .06], [6600, MAT.rust, .05], [5000, MAT.soil, .09], [3600, MAT.graphite, .08], [2400, MAT.graphite, .10]] as const) { path(); c.lineWidth = w; c.strokeStyle = col; c.globalAlpha = al * k; c.stroke(); } c.restore(); } };
+
 // ───────── 支谷、岩柱、门前台地、深渊 ─────────
 const core: TerrainPatch = {
   id: 'rift:core', siteKey: P.SITE, order: 6, bounds: P.BOUNDS,
   apply(x, z, _c, g) {
-    const q = g as GroundX & { detail?: number }, dt = q.detail ?? 4, e = Math.min(160, 1 + dt * 2.2), base = g.h, wet = g.water > g.h, h = P.height(x, z, base, e); P.toAxis(x, z); const a = Math.abs(P.AX.d), s = P.AX.s; let H = h;
+    const q = g as GroundX & { detail?: number }, dt = q.detail ?? 4, e = Math.min(160, 4 + dt * 2.4), base = g.h, wet = g.water > g.h, h = P.height(x, z, base, e); P.toAxis(x, z); const a = Math.abs(P.AX.d), s = P.AX.s; let H = h;
     // 河心西移：原来的河道填成台地，新河道接上两端
     const wy = P.yardW(x, z), [rx, hw] = P.riverAt(z), lv = P.riverLv(z), d = Math.abs(x - rx) - hw; let water = g.water;
     if (wy > 0 && (x < -60 || s < 0)) {
@@ -47,10 +53,11 @@ const core: TerrainPatch = {
     if (s > 60 && s < P.END) { const k = smooth(60, 90, s) * (1 - smooth(P.END - 400, P.END, s)), w = s < P.CITY ? P.WALL - 4 : P.footA(s, P.AX.d < 0 ? -1 : 1) - 4; if (a < w) H -= Math.min(24, 1.6 + dt * .5) * k; }
     if (P.pit(x, z, e)) { H = P.DEEP - 30; q.sea = -1e5; water = -Infinity; }
     const inner = s > -120 && s < P.END && a < 1000, on = H !== base; g.h = H; g.water = water;
-    if (!on) return; q.ridge = (q.ridge ?? 0) * .5; g.veg *= inner ? .04 : .35;
+    if (!on) return; q.ridge = (q.ridge ?? 0) * .5; // 越往谷里切得深，越没有草；塬面上不变，免得留下直边
+    const cut = s < P.CITY ? (inner ? 1 : 0) : smooth(3, 45, P.RIM - H) * (1 - smooth(900, 1500, a)); g.veg *= mix(mix(1, .35, 1 - smooth(1500, 3200, Math.max(a, s < 0 ? Math.abs(z) : 0))), .04, cut);
     // 崖脚的碎石坡
     if (x < 0 && s < 200) { const d = P.frontX(z) - P.frontW(z) - x; if (d > -30 && d < 130 && Math.abs(z) > 620 && Math.abs(z) < 2700) { const t = P.talus(Math.abs(z), Math.max(0, d), z < 0 ? -3 : 3); if (t > .6) { g.surf = Surf.Rubble; g.surfW = .75 * smooth(.6, 4, t); g.veg *= .3; return; } } }
-    if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 700 && x > -800) { g.surf = Surf.Gravel; g.surfW = .55; } else if (inner) { g.surf = Surf.Rock; g.surfW = .5; }
+    if (inner && s < P.CITY + 200 && a < P.WALL) { g.surf = s < 40 ? Surf.Gravel : Surf.Concrete; g.surfW = .85; } else if (s < 0 && a < 700 && x > -800) { g.surf = Surf.Gravel; g.surfW = .55; } else if (cut > .02) { g.surf = Surf.Rock; g.surfW = .5 * cut; }
   },
 };
 import { craterPatch } from './crater.ts';
