@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { heads, lampsAt, SINCE } from '../../src/engine/lamps.ts';
+import { RoadCls } from '../../src/scenes/city/plan.ts';
+import { places } from '../../src/scenes/city/places.ts';
+
+test('只有住着人的聚落亮灯：建成以前和战前全黑，废弃的公路镇不亮', () => {
+  assert.deepEqual(lampsAt(-2), []); const at = (ch: number) => lampsAt(ch).map(q => q.id);
+  for (const [id, ch] of Object.entries(SINCE)) { assert.ok(places.some(p => p.id === id), id); if (ch > 1) assert.ok(!at(ch - 1).includes(id), id); assert.ok(at(ch).includes(id), id); }
+  assert.ok(!at(630).includes('gonglu'));
+});
+test('灯都落在所属聚落的范围内，数值有效，总数不过量', () => {
+  let n = 0; for (const q of lampsAt(630)) { const p = places.find(p => p.id === q.id)!; n += q.data.length / 5; for (let i = 0; i < q.data.length; i += 5) { const [x, y, z, I, R] = q.data.subarray(i, i + 5); assert.ok([x, y, z, I, R].every(Number.isFinite)); assert.ok(q.x + x > p.b.x0 - 120 && q.x + x < p.b.x1 + 120 && q.z + z > p.b.z0 - 120 && q.z + z < p.b.z1 + 120, q.id); assert.ok(Math.abs(I) > 0 && Math.abs(I) <= 20 && R > 3 && R < 80); } }
+  assert.ok(n > 1500 && n < 40000, '灯的总数 ' + n);
+});
+test('路灯约 36 米一盏、左右交替；土路和荒废的路没有', () => {
+  const s = { p: [[0, 0], [720, 0]] as [number, number][], hw: 6, cls: RoadCls.New, seed: 1, ruin: 0 }, h = heads(s);
+  assert.ok(h.length >= 18 && h.length <= 21, '盏数 ' + h.length); for (let i = 1; i < h.length; i++) { assert.ok(Math.abs(h[i][0] - h[i - 1][0] - 36) < 1); assert.ok(h[i][1] * h[i - 1][1] < 0); }
+  assert.equal(heads({ ...s, cls: RoadCls.Dirt }).length, 0); assert.equal(heads({ ...s, ruin: .6 }).length, 0);
+});
