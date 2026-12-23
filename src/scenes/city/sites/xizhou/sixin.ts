@@ -6,8 +6,8 @@ import { place, type Place } from '../../kit.ts';
 import { RoadCls } from '../../site.ts';
 import { wetTag } from '../../wet.ts';
 import { floats } from './float.ts';
-import { board, booth, boom, bushes, container, digger, fire, flag, jersey, junk, laundry, log, razor, rubble, ruin, sandbags, tent, tower } from '../../north/kit.ts';
-import { DECK, GRID, HOSP, LOTS, LV, POSTS, SIXIN, SQUARE, T as CH, TV, VILLA, WELL, digDepth, onDeck } from './plan.ts';
+import { board, booth, boom, bushes, container, crater, digger, fire, flag, jersey, junk, laundry, log, razor, rubble, ruin, sandbags, tent, tower } from '../../north/kit.ts';
+import { DECK, GRID, HOSP, LOTS, REFIT, LV, POSTS, SIXIN, SQUARE, T as CH, TV, VILLA, WELL, digDepth, onDeck } from './plan.ts';
 import { groundY } from './terrain.ts';
 import { chunks, deadCar, litter, oldPave } from './bits.ts';
 import { tankVeh } from './industry.ts';
@@ -84,6 +84,16 @@ export const hosp: Place = place('xz:hosp', at('hosp'), [331, CH.dam1], (ch, e) 
   S.bld(70, -60, 34, 8, 14.4, M.Slab, 'ribbon', 'brick', mx(MC.rust, MC.concrete, .5), o(70, -60, { keep: .86, seed: 51 })); S.bld(104, -16, 8, 30, 14.4, M.Slab, 'ribbon', 'brick', mx(MC.rust, MC.concrete, .5), o(104, -16, { seed: 52 })); S.bld(-80, 70, 26, 9, 18, M.Box, 'office', 'concrete_worn', OLDC, o(-80, 70, { keep: .8, seed: 53 })); S.area(Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.283; return [46 + Math.cos(a) * 40, 36 + Math.sin(a) * 26] as P; }), mx(MC.rust, MC.soil, .5, .8), .6); rubble(S, -104, 14, 12, 10, 3.4, 5); rubble(S, 10, -80, 9, 7, 2.6, 6);
   if (held(ch)) { const y = LV.flood + .8; walkway(e, [S.w(-60, -26), S.w(-20, -20), S.w(40, -28), S.w(60, -50)], y, 3); walkway(e, [S.w(-20, -20), S.w(-24, 40), S.w(-60, 58)], y, 4); walkway(e, [S.w(96, 18), S.w(40, 40), S.w(-24, 40)], y, 5); lookout(S, 28, -4, LV.flood, 3, true, 11); lookout(S, -128, 60, LV.flood, 4, true, 13); for (let i = 0; i < 6; i++) raft(S, -8 + i * 9, 6 + (i % 3) * 14, i * 1.3, LV.flood, i, i % 2 === 0); }
   if (!wet) mudflat(S, 130, 110, 316, .8);
+});
+
+/** 牙氏族的车库兼改装厂（316）：四新区边上没进水的高处，坦克和皮卡在这里焊装甲。316 章挨了空袭，棚顶塌了、车烧了，之后一直没人收拾。厂房的样子是推测 */
+export const refit: Place = place('xz:refit', at('refit'), [316, 345, CH.dam1], (ch, e) => {
+  const S = new Site(e, REFIT, GRID), on = ch < 316, war = ch >= 316 && ch < 345, r = rng(316), W: RGB = mx(HUE.zinc, K.rust, .4); oldPave(S, box(-56, -42, 56, 42), mx(MC.asphalt, MC.concrete, .35), 3160, { a: .84, cell: 5, cracks: 1.2, weed: on ? .35 : .9, amp: 5, stain: 1.8 });
+  for (const [s, t, a, b, k] of [[-22, -24, 30, 11, .42], [36, -22, 14, 13, .7]]) S.bld(s, t, a, b, 7.6, M.Shed, 'shed', 'corrugated', W, { roof: 'corrugated', rtint: mx(K.rust, W, .5), wear: 1, green: .1, seed: s & 15, keep: on ? 1 : k, soot: on ? .2 : .85, lit: on ? .5 : 0 }); S.bld(-44, 24, 9, 12, 6.6, M.Box, 'office', 'brick', mx(MC.rust, MC.concrete, .5), { wear: 1, keep: on ? .95 : .6, seed: 7, soot: on ? .1 : .5, lit: on ? .4 : 0 });
+  for (let i = 0; i < 4; i++) S.put(-26 + i * 13, 4 + (i % 2) * 3, 1.4 + i * .1, 5, 1, p => tankVeh(p, { c: on ? K.khaki : i % 2 ? mx(MC.graphite, K.rust, .5) : K.khaki, seed: i })); for (let i = 0; i < 7; i++) S.put(-22 + i * 9.4, 26 + (i % 2) * 5, 1.3 + r() * .5, 5, 2, p => truck(p, { kind: i % 3 ? 'pickup' : 'cargo', c: K.khaki, burn: !on && i % 3 !== 1, seed: i, load: i % 2 ? 'armor' : 'none' }));
+  for (let i = 0; i < 9; i++) S.put(-50 + r() * 100, -8 + r() * 46, i, 3, 2, p => junk(p, 1.8, i + 316)); for (let i = 0; i < 5; i++) S.put(16 + i * 5.4, -4, .1, 3, 2, p => { const m = p.f(); m.mat('metal', 'rust', mx(K.steel, K.rust, .4 + i * .1), { wear: 1, seed: i }); for (let k = 0; k < 4; k++) m.box(k % 2 * .1, .1 + k * .07, 0, 2 - k * .15, .15 + k * .07, 1, { bottom: true }); });
+  if (on) { for (const [s, t] of [[-22, -8], [36, -4]]) floodMast(S, s, t + 14, 9); for (const s of [-50, 50]) shine(S, 5.2, 4, S.put(s, 38, 0, 5, 1, p => tower(p, { h: 6.5, lit: true, seed: s & 3 }))); shine(S, 1.3, 3, S.put(-30, 34, 0, 2, 3, p => fire(p, true, true, 3))); S.put(4, 40, 0, 14, 2, p => razor(p, 26, 5)); }
+  else { for (const [s, t, q] of [[-18, -14, 4.6], [22, 6, 3.8], [40, -12, 4.2], [-38, 10, 3]]) crater(S, s, t, q, s & 15, war ? .8 : .1); rubble(S, 34, -16, 9, 7, 2.2, 5); rubble(S, -38, -20, 9, 7, 1.8, 6); S.put(-20, -22, .2, 20, 1, p => chunks(p, 12, p.lod > 1 ? 18 : 7, 9, 2)); bushes(S, 0, 10, 48, war ? 30 : 130, 316); if (!war) trees(S, [[-30, 14, 6], [14, -8, 7], [48, 20, 5], [-4, 34, 6]], 316); }
 });
 
 // ───────── 电视台旧址（318），在城南坡上，没有泡水 ─────────

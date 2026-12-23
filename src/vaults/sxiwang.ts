@@ -12,7 +12,7 @@ export const Y1 = -6.4, H1 = 4.4, Y2 = -13.4, H2 = 4.8;
 export const WELL: [number, number, number, number] = [-20, 14.6, -5, 18.2];
 /** 塌下来的地方 */
 export const FALL = { x: -46, z: -19.8, r: 13 };
-const amb = [.02, .019, .017] as [number, number, number], lit: [number, number][] = [[-1e9, 325], [334, 630]];
+const amb = [.036, .034, .03] as [number, number, number], lit: [number, number][] = [[-1e9, 325], [334, 630]];
 const levels: Level[] = [
   { k: 1, y: Y1, h: H1, r: 100, tag: 'B1', name: 'B1 居民区', open: 319, on: [1, 1], dado: [.36, .4, .36, 1.2], lit, say: '第 319 章起可以进入，第 333 章居民搬走' },
   { k: 2, y: Y2, h: H2, r: 100, tag: 'B2', name: 'B2 仓库和隧道暗门', open: 319, on: [1, 1], dado: [.3, .33, .32, 1.1], lit, say: '第 319 章起可以进入，第 333 章居民搬走' },
@@ -23,7 +23,7 @@ export const SXW: Spec = {
   regions: [{ level: 1, x0: -A - .6, z0: -B - .6, w: A + .6, d: B * 2 + 1.2, h: H1, amb }, { level: 1, x0: 0, z0: -B - .6, w: A + .6, d: B * 2 + 1.2, h: H1, amb },
     { level: 2, x0: -G.x - .6, z0: G.z0 - .6, w: G.x * 2 + 1.2, d: G.z1 - G.z0 + 1.2, h: H2, amb }, { level: 2, x0: -TL, z0: 26.6, w: TL * 2, d: 10.4, h: H2 + .4, amb: [.012, .013, .015] }],
   within(k, x, _y, z) { return k === 1 ? Math.abs(x) < A && Math.abs(z) < B : Math.abs(x) < G.x && z > G.z0 && z < G.z1 || Math.abs(x) < TL - 3 && Math.abs(z - TUN) < 2.6 || Math.abs(x - DX) < 1.4 && z > 25 && z < 31; },
-  view(k) { return k === 1 ? { x: 0, y: Y1, z: 2, d: 152, tilt: 44, heading: 8 } : k === 2 ? { x: 0, y: Y2, z: 16, d: 136, tilt: 46, heading: 8 } : { x: 0, y: Y2 + 4, z: 8, d: 160, tilt: 50, heading: 8 }; },
+  view(k) { return k === 1 ? { x: 0, y: Y1, z: 2, d: 138, tilt: 42, heading: 4 } : k === 2 ? { x: 0, y: Y2, z: 16, d: 104, tilt: 46, heading: 4 } : { x: 0, y: Y2 + 4, z: 6, d: 142, tilt: 48, heading: 4 }; },
   hole(k) { return k === 1 ? [-A - 6, -B - 5, A + 6, B + 5, Y1 - 1.2] : k === 2 ? [-TL - 3, G.z0 - 5, TL + 3, 42, Y2 - 1.2] : [-A - 4, -B - 4, A + 4, 42, Y2 - 1.2]; }, reach: 40,
   dig: { h: A + 6, east: A + 6, extra: 40, deep: 30, bed: Y2 - 1.2 }, see: { 1: [2], 2: [1] }, under: { 1: [2] }, auto: [40, 170],
   bench: [[-A - 3, -B - 3, A + 3, G.z0 - 1, 5.6]], label: { 1: [-62, -8], 2: [-34, 14] },

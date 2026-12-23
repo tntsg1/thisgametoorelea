@@ -68,14 +68,22 @@ const rough = new Field(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 120, (x, z) 
 const segD = (x: number, z: number, a: P, b: P) => { const s = b[0] - a[0], t = b[1] - a[1], k = clamp(((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t)); return Math.hypot(x - a[0] - s * k, z - a[1] - t * k); };
 /** 坝肩的山梁：两头接到高地，湖水绕不过去（推测） */
 const KNOLL: { a: P; b: P; h: number; r: number }[] = [{ a: damAt(-70, 0), b: damAt(-230, -30), h: 529, r: 170 }, { a: damAt(DAM_L + 90, 0), b: [-9950, -5060], h: 534, r: 210 }];
+/** 一级冲沟：周围九格各有一个起点，每格一组顺坡的波，按远近揉在一起。返回沟底约 .14、沟间的梁约 1；RL 是横着坡的方向、波的斜率，还有坡够不够陡：平地上水不刻沟 */
+const RL = { x: 0, z: 0, s: 0, k: 0 };
+function rill(x: number, z: number, gx: number, gz: number, seed: number): number {
+  const l = Math.hypot(gx, gz) + 1e-4, sx = RL.x = -gz / l, sz = RL.z = gx / l, X = Math.floor(x), Z = Math.floor(z); RL.k = smooth(.035, .19, l); let c = 0, s = 0, w = 1e-6;
+  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { let h = Math.imul(X + i, 374761393) ^ Math.imul(Z + j, 668265263) ^ Math.imul(seed + 7, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); h ^= h >>> 16; const dx = x - X - i - .25 - (h & 1023) / 2046, dz = z - Z - j - .25 - (h >>> 10 & 1023) / 2046, d = 1 - (dx * dx + dz * dz) / 1.5625; if (d <= 0) continue; const p = (dx * sx + dz * sz) * 6.28 + (h >>> 20 & 7) * .3; w += d * d; c += d * d * Math.cos(p); s += d * d * Math.sin(p); }
+  RL.s = s / w; return Math.sqrt(.52 + .5 * c / w);
+}
 /** 松林峪两道山梁：梁顶起伏，坡上一条条冲沟把山坡切成山嘴。SQ 记下这一点靠不靠梁顶、在不在沟里，铺地面和长草木用 */
 const SQ = { crest: 0, gully: 0 };
 function songlin(x: number, z: number): number {
   const w = wn(x, z, 900, 96) * 90 + noise2(x / 330, 3, 99) * 46, f = 1 - smooth(3300, 5100, Math.abs(x - 200)); let h = 0; SQ.crest = SQ.gully = 0; if (f <= 0) return 0;
   const gap = (c: number, s: number, k: number) => 1 - Math.exp(-(((x - c) / s) ** 2)) * k, n = z < 14000, g = n ? gap(1840, 300, .9) * gap(-2420, 260, .95) : gap(-1080, 290, .92), u = z + w - (n ? 12960 : 15040), a = Math.abs(u), S = n ? 300 : 325, r = Math.exp(-((u / S) ** 2)), top = .86 + .42 * wn(x, z, 700, n ? 97 : 98) + .3 * noise2(x / 250, n ? 1 : 2, 100);
-  // 冲沟：从梁顶下面起头，越往下越深，到坡脚散开；大沟之间还有小沟
-  const bend = 150 * noise2(z / 330, x / 900, 103) + 46 * noise2(z / 120, x / 260, 110), q = Math.abs(noise2((x + bend) / 205, u > 0 ? 4 : 7, n ? 104 : 105) + .22 * noise2((x + bend) / 90, z / 300, 111)), q2 = Math.abs(noise2((x + bend * .7 + 24 * noise2(z / 80, 1, 106)) / 74, z / 380, 107)), A = smooth(10, 250, a) * (1 - smooth(440, 780, a)), G = 1 - smooth(0, .34, q), G2 = 1 - smooth(0, .26, q2);
-  h = f * g * ((n ? 88 : 98) * r * top + A * (16 - 46 * G * G * (3 - 2 * G) * .85 - 9 * G2 * (1 - G * .7) + 3 * noise2(x / 74, z / 74, 112))); SQ.crest = f * g * smooth(.72, .97, r); SQ.gully = f * g * A * Math.max(smooth(.62, 1, G), smooth(.6, 1, G2) * .6); return h - f * 14 * Math.exp(-(((z + w - 14020) / 260) ** 2));
+  // 冲沟：顺着坡往下流，大沟两边分出小沟，梁顶和坡脚浅下去。每一级都拿上一级刻完的坡向定方向，所以会拐弯、会并到一起
+  const A = smooth(20, 230, a) * (1 - smooth(400, 860, a)); let gx = .2 * noise2(x / 420, z / 420, 103) + .1 * noise2(x / 150, z / 150, 110), gz = -(n ? 176 : 196) * u / (S * S) * r * top, e = 0, G = 0;
+  if (A > 0) for (let o = 0, L = 340, m = 36; o < 3; o++, L *= .44, m *= .4) { const c = rill(x / L, z / L, gx, gz, o + (n ? 0 : 9)), t = m * RL.k; e += t * (c - .72); const d = -t * RL.s * .25 / c * 6.28 / L; gx += d * RL.x; gz += d * RL.z; if (o < 2) G = Math.max(G, RL.k * (1 - smooth(.14, .5, c)) * (o ? .7 : 1)); }
+  h = f * g * ((n ? 88 : 98) * r * top + A * (e + 3 + 1.2 * noise2(x / 27, z / 27, 113))); SQ.crest = f * g * smooth(.72, .97, r); SQ.gully = f * g * A * G; return h - f * 14 * Math.exp(-(((z + w - 14020) / 260) ** 2));
 }
 /** 不随章节变化的地面，不含河道、土堤和铸造井 */
 export function base(x: number, z: number): number {
@@ -130,7 +138,7 @@ export function ground(x: number, z: number, ch: number, g: Ground): void {
   if (z > 200 && z < 4600 && x > -2600 && x < 6400 || z > 23150 && z < 23260 && x > 170 && x < 330 || x > 17480 && x < 17740 && z > -1700 && z < -1480) { const d = pitCut(x, z); if (d > 0) { h -= d; g.veg = 0; } } // 地下车库坡道、地铁口、学校的地下避难设施
   g.h = h;
   // 松林峪：梁顶是草和矮灌木，沟里露着石头，松林长在坡下（311）
-  if (z > 11900 && z < 16400 && Math.abs(x) < 5200) { songlin(x, z); const c = SQ.crest * (.75 + .5 * noise2(x / 60, z / 60, 108)), k = SQ.gully * (.7 + .8 * noise2(x / 34, z / 34, 109)); if (c > .08) { g.veg = Math.min(g.veg, 1 - .8 * Math.min(1, c)); if (g.surfW < .5) { g.surf = S.DryGrass; g.surfW = Math.min(.8, c); } } if (k > .42 && g.surfW < .6 && h > g.water + 1) { g.surf = S.Rock; g.surfW = Math.min(.85, (k - .42) * 2.4); g.veg = Math.min(g.veg, .75); } }
+  if (z > 11900 && z < 16400 && Math.abs(x) < 5200) { songlin(x, z); const c = SQ.crest * (.75 + .5 * noise2(x / 60, z / 60, 108)), k = SQ.gully * (.62 + 1.1 * noise2(x / 34, z / 34, 109)); if (c > .08) { g.veg = Math.min(g.veg, 1 - .8 * Math.min(1, c)); if (g.surfW < .5) { g.surf = S.DryGrass; g.surfW = Math.min(.8, c); } } if (k > .55 && g.surfW < .6 && h > g.water + 1) { g.surf = S.Rock; g.surfW = Math.min(.6, (k - .55) * 1.6); } }
   // 场地清出来的空地
   for (const q of CLEAR) if (ch >= q.from && ch < q.to && x > q.b.x0 - 50 && x < q.b.x1 + 50 && z > q.b.z0 - 50 && z < q.b.z1 + 50) { const d = sdPoly(q.p, x, z); if (d < q.e) { g.veg = Math.min(g.veg, mix(q.v, 1, smooth(0, q.e, d))); } }
   if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z) - 20, dawnO(x, z, 190) - dawnR(ch) - 150 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k));

@@ -11,6 +11,7 @@ import { RoadCls } from '../../site.ts';
 import { board, booth, carcass, cement, crate, fire, flag, jersey, lampPost, laundry, poles, rebar, tent, trees, barrow, bushes } from '../../north/kit.ts';
 import { dawnO, dawnR, DAWN2, INDUSTRY, LINES, RAILS, STATION, T as CH } from './plan.ts';
 import { people, person } from './folk.ts';
+import { flak } from './bits.ts';
 import { shops, sidewalk, stop, strollers } from './shops.ts';
 import { tidy, HUE, K, MC, Pen, Site, WARM, container, convoy, crane, floodMast, jig, lampBox, mx, prefab, rail, stacks, truck, type Era, type Item, type Mesh, type P, type RGB, Marks } from './lib.ts';
 
@@ -211,8 +212,8 @@ export const join = (cs: Cut[], more: [P[], number][], cap = 6.5): Cut[] => {
     const l = Math.hypot(q[0] - b[0], q[1] - b[1]) || 1, u = (q[0] - b[0]) / l, v = (q[1] - b[1]) / l; let best = w.hw + 24, at: P | undefined; for (let i = 0; i < w.p.length - 1; i++) { const a = w.p[i], c = w.p[i + 1], s = c[0] - a[0], t = c[1] - a[1], k = u * t - v * s; if (Math.abs(k) < 1e-6) continue; const f = ((a[0] - q[0]) * t - (a[1] - q[1]) * s) / k, h = ((a[0] - q[0]) * v - (a[1] - q[1]) * u) / k; if (f > 0 && f < best && h > -.02 && h < 1.02) { best = f; at = [q[0] + u * f, q[1] + v * f]; } } return at && [at, w.hw]; };
   return cs.map(c => { const n = c.p.length, a = end(c.p, c.p[0], c.p[1]), b = end(c.p, c.p[n - 1], c.p[n - 2]); return a || b ? { ...c, p: [...(a ? [a[0]] : []), ...c.p, ...(b ? [b[0]] : [])], h0: a ? a[1] : c.h0, h1: b ? b[1] : c.h1 } : c; });
 };
-export const dawn: Place = place('xz:dawn', DAWN2, [CH.dawn, 345, CH.rail, 417, CH.boom, 540, CH.big, 800, CH.move, 973], (ch, e) => {
-  if (ch < CH.dawn) return; fronts = []; bare = []; const { lots: L, cuts } = lots(), N = L.length, stage = [CH.dawn, 345, CH.rail, 417, CH.boom, 540, CH.big, 800, CH.move, 973].indexOf(ch), n = L.filter(l => l.ord < dawnR(ch)).length, STAGES = [CH.dawn, 345, CH.rail, 417, CH.boom, 540, CH.big, 800, CH.move, 973], born = (l: Lot) => STAGES.findIndex(c => l.ord < dawnR(c));
+export const dawn: Place = place('xz:dawn', DAWN2, [330, CH.dawn, 345, CH.rail, 417, CH.boom, 540, CH.big, 800, CH.move, 973], (ch, e) => {
+  if (ch < CH.dawn) { if (ch >= 330) { /* 两辆防空卡车藏在高架废墟的两侧，炮口朝北对着城里（330） */ const F = new Site(e, [430, 4648], .05); for (const [s, t] of [[-26, 33], [44, -34]]) { F.put(s, t, -Math.PI / 2 - .05, 7, 1, p => flak(p, s & 7)); F.put(s - 7, t + 2, .3, 3, 2, p => tent(p, { w: 3.4, d: 2.4, c: K.olive, seed: s & 3, lit: 0 })); for (let i = 0; i < 4; i++) F.put(s + 4.4 + i % 2 * 1.2, t + 2 + (i >> 1) * .9, .2, 1, 3, p => crate(p.f(), 0, 0, .5, .38, .3, K.olive, 0, i)); people(F, [[s + 3, t + 5, 4, 5, 'worker']], s + 330); } } return; } fronts = []; bare = []; const { lots: L, cuts } = lots(), N = L.length, stage = [CH.dawn, 345, CH.rail, 417, CH.boom, 540, CH.big, 800, CH.move, 973].indexOf(ch), n = L.filter(l => l.ord < dawnR(ch)).length, STAGES = [CH.dawn, 345, CH.rail, 417, CH.boom, 540, CH.big, 800, CH.move, 973], born = (l: Lot) => STAGES.findIndex(c => l.ord < dawnR(c));
   const on = (x: number, z: number, m = 60) => L.slice(0, n).some(l => Math.hypot(l.c[0] - x, l.c[1] - z) < Math.sqrt(l.A) * .75 + m);
   // 街道：住到哪儿修到哪儿，两头裁到最后一块盖了房的地为止，城边不留一排断头路。早期是压实的土路
   const roads = join(reach(cuts, L.slice(0, n)), stage < 3 ? [[AXIS, 6]] : [[AXIS.slice(1, stage > 5 ? 7 : 5), 8.5], [SIX, stage > 5 ? 13.5 : 6.5]]);
@@ -225,7 +226,7 @@ export const dawn: Place = place('xz:dawn', DAWN2, [CH.dawn, 345, CH.rail, 417, 
   const core = (l: Lot) => Math.hypot(l.c[0] - 520, l.c[1] - 6250);
   L.slice(0, n).forEach((l, i) => { const t = r0(l.seed), age = stage - born(l), d = core(l); if (yardIn(l.c)) { e.areas.push({ p: l.p, c: PAVE, a: 1 }); return; }
     if (i > 2 && t < .05) return civic(e, l, 0, ch); if (stage > 1 && t > .955) return civic(e, l, 1, ch); if (stage > 2 && t > .92) return civic(e, l, 2, ch); if (stage > 3 && t > .88) { e.areas.push({ p: l.p, c: GREEN, a: .9 }); const S = new Site(e, l.c, ang(l)), r = rng(l.seed), o = obb(l.p); trees(S, Array.from({ length: 26 }, (): [number, number, number] => [(r() - .5) * 1.4 * o.a, (r() - .5) * 1.4 * o.b, 4 + r() * 6]), l.seed); return; }
-    if (stage < 3) return camp(e, l, stage > 1 && t > .5 ? 2 : 1, stage ? 1 : i < 4 ? 1 : .35, stage); if (stage === 3) return age < 2 ? camp(e, l, 2, 1, stage) : t < .55 ? town(e, l) : camp(e, l, 2, 1, stage);
+    if (stage < 3) return camp(e, l, stage > 1 && t > .5 ? 2 : 1, stage ? 1 : i < 4 ? 1 : .08 /* 开工首日立起来的正好一千间出头（335） */, stage); if (stage === 3) return age < 2 ? camp(e, l, 2, 1, stage) : t < .55 ? town(e, l) : camp(e, l, 2, 1, stage);
     if (stage === 4) return age < 1 ? camp(e, l, 2, 1, 4) : t < .2 ? works(e, l, 10, 4) : t < .5 ? block(e, l, [5, 9], false) : t < .75 ? town(e, l) : camp(e, l, 2, 1, 4); if (stage === 5) return age < 1 ? camp(e, l, 2, 1, 5) : t < .16 ? works(e, l, 16, 5) : t < .7 ? block(e, l, d < 700 ? [8, 14] : [6, 11], false) : town(e, l);
     // 618 起：车站周围二十层，往外矮下去，边上还有在盖的和没拆的板房
     const late = stage > 6; if (age < 1 && !late) return t < .5 ? works(e, l, 18, stage) : camp(e, l, 2, 1, stage); if (t < (late ? .09 : .14)) return works(e, l, 20, stage); if (!late && d > 1500 && t > .66) return camp(e, l, 2, 1, stage); if (d < (late ? 1700 : 1050) && t < .62) return block(e, l, late ? [20, 28] : [18, 22], true); return t < .8 ? block(e, l, late ? [14, 20] : [8, 15], false) : town(e, l); });
