@@ -30,3 +30,4 @@ test('飞到竖井上方时以井口为准，山谷和远景照旧', () => {
   assert.equal(aimH(well, c, 60000), -1300); assert.equal(aimH(well, c, 200), -1300);
   const valley = (d: V3) => 100 + off(d) * .7; close(aimH(valley, c, 900), 100, .01);
 });
+test('镜头在地下的剖面坑里时，视点离镜头有一段距离，飞去别处不会变成无效值', () => { const r = flat(); r.set(view({ h: -500, dist: 60, tilt: .8 })); assert.ok(len(r.pos) < R + 100, '在地面以下'); const v = r.view(); assert.ok(v.dist >= 20, `${v.dist}`); for (const q of [v.dist, v.h, v.heading, v.tilt, ...v.dir]) assert.ok(Number.isFinite(q)); });

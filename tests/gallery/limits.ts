@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import gallery from '../../data/gallery.json' with { type: 'json' };
 import { MODELS } from '../../src/gallery/models/list.ts';
 import { LIMIT, NEAR, calls, callsOpen, load } from '../../src/gallery/models/pack.ts';
-import { fine, ready } from '../../src/gallery/models/tasks.ts';
+import { draft, fine, ready } from '../../src/gallery/models/tasks.ts';
 
 export const SHARDS = 4;
 export const run = (shard: number) => Object.keys(MODELS).forEach((id, i) => { if (i % SHARDS !== shard) return; test(id, async () => {
@@ -15,5 +15,7 @@ export const run = (shard: number) => Object.keys(MODELS).forEach((id, i) => { i
   assert.ok(n <= LIMIT.calls, `${id} 有 ${n} 次绘制调用，上限 ${LIMIT.calls}`); if (T.length) { const k = callsOpen(m, r) + near.tiles; assert.ok(k <= LIMIT.calls, `${id} 走近时有 ${k} 次绘制调用，上限 ${LIMIT.calls}`); } assert.ok(tris > 500, `${id} 几乎是空的`);
   let lo = 1e9, hi = -1e9; for (const c of r.chunks) { const v = c.pos.length / 3, y = r.pivots[c.node]?.[1] ?? 0; for (let k = 0; k < c.pos.length; k++) { if (!Number.isFinite(c.pos[k])) assert.fail(`${id} 有无效坐标`); if (k % 3 === 1) { lo = Math.min(lo, c.pos[k] + y); hi = Math.max(hi, c.pos[k] + y); } } for (const q of c.idx) if (q >= v) assert.fail(`${id} 的索引越界`); }
   assert.ok(hi > lo); assert.ok(gallery.some(e => e.id === id), `${id} 不在 data/gallery.json 里`);
+  // 先出的粗版外形：有东西、数据完整、大小和成品差不多
+  const d = await draft(id); let dl = 1e9, dh = -1e9, dt = 0; for (const c of d.chunks) { const y = d.pivots[c.node]?.[1] ?? 0; dt += c.idx.length / 3; for (let k = 0; k < c.pos.length; k++) { if (!Number.isFinite(c.pos[k])) assert.fail(`${id} 的粗版有无效坐标`); if (k % 3 === 1) { dl = Math.min(dl, c.pos[k] + y); dh = Math.max(dh, c.pos[k] + y); } } } assert.ok(dt > 500 && dt <= LIMIT.tris * 1.1, `${id} 的粗版有 ${dt} 个三角形`); assert.ok(Math.abs((dh - dl) / (hi - lo) - 1) < .12, `${id} 的粗版高 ${dh - dl} 米，成品高 ${hi - lo} 米`);
   if (!m.float) assert.ok(lo > -(hi - lo) * .05, `${id} 陷进地面 ${-lo} 米`);
 }); });
