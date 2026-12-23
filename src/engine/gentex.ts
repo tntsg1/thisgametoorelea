@@ -18,3 +18,7 @@ void main(){float e=1./1024.;vec2 c=tree(v);float l=fbm(v,64.,2.,4)*.32;float x=
 export const reliefTex = (r: THREE.WebGLRenderer) => make(r, 512, `
 float rg(vec2 v){vec2 q=v+.010*vec2(fbm(v,12.,61.,3),fbm(v,12.,67.,3));float n=14.,a=1.,t=0.,g=1.;for(int i=0;i<5;i++){float x=gn(q*n,n,71.+float(i)),y=1.-abs(x)*2.4;y=mix(x*1.6,y-.35,.62);t+=a*y*g;g=clamp(.55+y*.6,.25,1.2);n*=2.;a*=.52;}return t;}
 void main(){float e=1./512.,c=rg(v),x0=rg(v-vec2(e,0)),x1=rg(v+vec2(e,0)),y0=rg(v-vec2(0,e)),y1=rg(v+vec2(0,e));o=vec4(clamp(.5+vec2(x1-x0,y1-y0)*.55,0.,1.),clamp(.5+c*.35,0.,1.),clamp(.5+(c*4.-x0-x1-y0-y1)*.55+c*.12,0.,1.));}`);
+/** 沙丘：迎风坡缓、背风坡陡，RG 坡度，B 高度，A 背风坡 */
+export const duneTex = (r: THREE.WebGLRenderer) => make(r, 512, `
+float du(vec2 v){float t=0.,a=1.;for(int i=0;i<3;i++){float n=i==0?7.:i==1?17.:43.;vec2 w=vec2(fbm(v,i==0?3.:8.,11.+float(i)*7.,3),fbm(v,i==0?4.:9.,31.+float(i)*7.,3));float ph=v.x*n+w.x*(i==0?2.2:1.7)+w.y*.6,f=fract(ph),h=f<.72?smoothstep(0.,1.,f/.72):1.-(f-.72)/.28;float m=clamp(.6+fbm(v,5.+3.*float(i),51.+float(i),2)*1.6,.1,1.);t+=a*h*m;a*=.34;}return t;}
+void main(){float e=1./512.,c=du(v),x0=du(v-vec2(e,0)),x1=du(v+vec2(e,0)),y0=du(v-vec2(0,e)),y1=du(v+vec2(0,e));o=vec4(clamp(.5+vec2(x1-x0,y1-y0)*2.6,0.,1.),clamp(c*.7,0.,1.),smoothstep(0.,.12,x0-x1));}`);

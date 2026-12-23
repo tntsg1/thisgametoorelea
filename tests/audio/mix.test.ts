@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { LOOPS, SYNTH, ZONES, mix, nearness, shots, type Hear } from '../../src/audio/mix.ts';
+import { byId } from '../../src/atlas/data.ts'; import { spot } from '../../src/atlas/places.ts';
+const at = (p: Partial<Hear>): Hear => ({ agl: 100, alt: 200, sea: 0, hour: 12, weather: 'clear', under: false, arid: false, near: {}, ...p });
+test('每层音量都在 0–1 之间，任何高度都不为负', () => { for (const alt of [-900, 0, 30, 2e3, 1e4, 1e5, 1e6, 4e7]) for (const weather of ['clear', 'rain', 'snow']) for (const under of [true, false]) { const m = mix(at({ alt, agl: Math.max(0, alt), weather, under, sea: 1, near: { hive: 1, mill: 1, vault: 1, lake: 1 } })); for (const k of [...LOOPS, ...SYNTH]) assert.ok(m[k] >= 0 && m[k] <= 1, `${k} ${alt} ${m[k]}`); } });
+test('太空里没有风、海浪和雨', () => { const m = mix(at({ agl: 1e6, alt: 1e6, sea: 1, weather: 'rain' })); for (const k of SYNTH) assert.equal(m[k], 0, k); assert.ok(m.space > .5); });
+test('地面上没有太空底噪', () => { const m = mix(at({})); assert.equal(m.space, 0); assert.equal(m.orbit, 0); assert.ok(m.wind > .1); });
+test('地下听不到大风，能听到避难所设备', () => { const o = mix(at({})), u = mix(at({ under: true, near: { vault: 1 } })); assert.ok(u.wind < o.wind * .2); assert.ok(u.vault > .8 && u.terminal > 0); });
+test('靠近时渐强，超出范围为零', () => { assert.equal(nearness(0, 1000), 1); assert.equal(nearness(2300, 1000), 0); assert.ok(nearness(800, 1000) > nearness(1500, 1000)); });
+test('猫头鹰只在夜里、非荒漠、低空出现', () => { const has = (p: Partial<Hear>) => shots(at(p)).some(s => s.clip === 'owl'); assert.ok(has({ hour: 22 })); assert.ok(!has({ hour: 12 })); assert.ok(!has({ hour: 22, arid: true })); assert.ok(!has({ hour: 22, agl: 9000 })); assert.ok(!has({ hour: 22, near: { hive: 1 } })); });
+test('声音区域引用的地点都存在并且有位置', () => { for (const z of ZONES) { assert.ok(byId.has(z.id), z.id); assert.ok(spot(z.id, z.from ?? 630), z.id + ' 没有位置'); } });

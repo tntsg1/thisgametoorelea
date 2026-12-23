@@ -18,12 +18,24 @@ const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.B
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), VS = 'out vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 /** 全屏通道。片元着色器用 v（0–1）和自己声明的输出。 */
 export class Pass {
-  readonly mat: THREE.ShaderMaterial; private scene = new THREE.Scene();
+  readonly mat: THREE.ShaderMaterial; private scene = new THREE.Scene(); private static all: Pass[] = [];
+  /** 把建好的全屏步骤都先编译完，避免飞行途中第一次用到时卡住 */
+  static warm(r: THREE.WebGLRenderer) { return Promise.all(Pass.all.map(p => r.compileAsync(p.scene, cam))); }
   constructor(fs: string, readonly u: Record<string, THREE.IUniform>, opt: THREE.ShaderMaterialParameters = {}, defines: Record<string, unknown> = {}) {
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: 'precision highp float;precision highp sampler2DArray;precision highp sampler3D;in vec2 v;\n' + fs, uniforms: u, depthTest: false, depthWrite: false, defines: defines as any, ...opt });
-    const m = new THREE.Mesh(tri, this.mat); m.frustumCulled = false; this.scene.add(m);
+    const m = new THREE.Mesh(tri, this.mat); m.frustumCulled = false; this.scene.add(m); Pass.all.push(this);
   }
   run(r: THREE.WebGLRenderer, to: THREE.WebGLRenderTarget | null, layer = 0, level = 0) { r.setRenderTarget(to, layer, level); r.render(this.scene, cam); }
 }
 /** 建一个 2D 渲染目标，默认半浮点、线性、不带深度 */
 export const target = (w: number, h: number, o: THREE.RenderTargetOptions = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
+
+type Item = { groupOrder: number; renderOrder: number; z: number; id: number; material: { id: number } };
+/**
+ * 绘制顺序：先按 renderOrder，再不透明由近到远、透明由远到近。
+ * Three.js 在反向深度下会把排好的列表整个倒过来，renderOrder 也跟着倒；这里预先取反抵消掉。
+ */
+export function sorts(reversed: boolean) {
+  const s = reversed ? -1 : 1, order = (a: Item, b: Item) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder, near = (a: Item, b: Item) => (a.z - b.z) * s;
+  return { opaque: (a: Item, b: Item) => s * (order(a, b) || a.material.id - b.material.id || near(a, b) || a.id - b.id), transparent: (a: Item, b: Item) => s * (order(a, b) || near(b, a) || a.id - b.id) };
+}

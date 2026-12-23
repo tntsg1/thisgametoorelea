@@ -1,7 +1,7 @@
 // 地点卡：介绍、人口、势力、大事、不同说法、相关地点、相关图鉴、出处章号
 import type { World } from '../../contracts/world.ts';
 import { BASIS, DB, GALLERY, KIND, META, PLACES, byId, chapterName, entries, existsAt, ownerOf, primary, priv, stateAt, type Fact, type Place } from '../atlas/data.ts';
-import { HOW, distances, spot, viewDistance } from '../atlas/places.ts';
+import { HOW, distances, spot, spotLL, viewDistance } from '../atlas/places.ts';
 import { h, icon } from './dom.ts';
 
 export interface CardCtx { world: World; open(id: string, fly?: boolean): void; read(ch: number, quote?: string): void; gallery(id: string): void; close(): void }
@@ -18,23 +18,25 @@ export function related(id: string): string[] {
 }
 export function card(id: string, c: CardCtx): HTMLElement {
   const es = entries(id), p = es[0], ch = c.world.chapter, at = spot(p.id, ch), rows: Row[] = es.flatMap(e => e.facts.map((f, i) => ({ f, quote: priv?.quotes.get(e.id)?.[i] }))), used = new Set<Row>();
-  const chip = (n: number, q?: string) => h('button', { class: 'ch', title: priv ? '打开小说：' + chapterName(n) : '把时间轴移到这一章', onclick: () => c.read(n, q) }, n > 0 ? `第 ${n} 章` : chapterName(n));
-  const fact = (r: Row) => { used.add(r); const e = h('div', { class: 'fact' + (r.f[2] > ch ? ' later' : '') }, r.f[1], r.f[3] ? h('span', { class: 'tag' }, BASIS[r.f[3]]) : '', chip(r.f[2], r.quote)); if (r.f[4]) e.append(h('div', { class: 'note' }, r.f[4])); return e; };
+  const chip = (n: number, q?: string) => h('button', { class: 'ch', title: priv ? '打开小说：' + chapterName(n) : '把时间轴移到这一章', onclick: () => c.read(n, q) }, n > 0 ? String(n) : chapterName(n));
+  const fact = (r: Row) => { used.add(r); const e = h('div', { class: 'fact' + (r.f[2] > ch ? ' later' : '') }, h('div', null, r.f[1], r.f[3] ? ' ' : '', r.f[3] ? h('span', { class: 'tag' }, BASIS[r.f[3]]) : ''), chip(r.f[2], r.quote)); if (r.f[4]) e.append(h('div', { class: 'note' }, r.f[4])); return e; };
   const sec = (t: string, ...k: (Node | string | false | undefined)[]) => { const n = k.filter(Boolean) as Node[]; return n.length ? [h('h3', null, t), ...n] : []; };
   const of = (...t: string[]) => rows.filter(r => t.includes(r.f[0])).sort((a, b) => a.f[2] - b.f[2]);
   const pops = rows.filter(r => r.f[0] === 'population').sort((a, b) => a.f[2] - b.f[2]);
   const intro = [...of('appearance').slice(0, 2), ...of('function').slice(0, 1), ...of('location').slice(0, 2), ...of('scale').slice(0, 1)].slice(0, 5); if (!intro.length) intro.push(...rows.filter(r => !['population', 'history'].includes(r.f[0])).slice(0, 3));
   const own = ownerOf(p.id, ch), st = es.map(e => stateAt(e, ch)).find(Boolean), crumbs: Place[] = []; for (let q = p.parent && byId.get(primary(p.parent)), n = 0; q && n < 5; q = q.parent ? byId.get(primary(q.parent)) : undefined, n++) crumbs.unshift(q);
-  const events = [...of('history').map(r => ({ ch: r.f[2], el: () => fact(r) })), ...es.flatMap(e => e.states ?? []).filter(s => s[1] > 0).map(s => ({ ch: s[1], el: () => h('div', { class: 'fact' + (s[1] > ch ? ' later' : '') }, h('b', null, s[0]), s[3] ? '：' + s[3] : '', chip(s[1])) }))].sort((a, b) => a.ch - b.ch);
+  const events = [...of('history').map(r => ({ ch: r.f[2], el: () => fact(r) })), ...es.flatMap(e => e.states ?? []).filter(s => s[1] > 0).map(s => ({ ch: s[1], el: () => h('div', { class: 'fact' + (s[1] > ch ? ' later' : '') }, h('div', null, h('b', null, s[0]), s[3] ? '：' + s[3] : ''), chip(s[1])) }))].sort((a, b) => a.ch - b.ch);
   const cut = (els: (() => Node)[], n: number) => { const box = h('div'); els.slice(0, n).forEach(f => box.append(f())); if (els.length > n) { const m = h('button', { class: 'more', onclick: () => { m.remove(); els.slice(n).forEach(f => box.append(f())); } }, `再显示 ${els.length - n} 条`); box.append(m); } return els.length ? box : undefined; };
   const link = (i: string, note?: string) => { const q = byId.get(primary(i)); return q && h('button', { title: note ?? '', onclick: () => c.open(q.id, true) }, bare(q.name)); };
   const rel = new Map<string, string>(); for (const e of es) for (const r of DB.relations) { if (r[0] === e.id) rel.set(primary(r[2]), (REL[r[1]]?.[1] ?? '') + (r[3] ? ' · ' + r[3] : '')); else if (r[2] === e.id) rel.set(primary(r[0]), (REL[r[1]]?.[0] ?? '') + (r[3] ? ' · ' + r[3] : '')); } rel.delete(p.id);
   const kids = PLACES.filter(q => !q.same && q.parent && primary(q.parent) === p.id).sort((a, b) => b.n - a.n); for (const k of kids) rel.delete(k.id); for (const k of crumbs) rel.delete(k.id);
-  const says = DB.resolved.filter(r => r.at.some(i => primary(i) === p.id)), gal = related(p.id), chs = chaptersOf(p.id);
+  const says = DB.resolved.filter(r => r.at.some(i => primary(i) === p.id)), gal = related(p.id), chs = chaptersOf(p.id), ll = at && spotLL(at);
   const el = h('section', { class: 'pane card', 'aria-label': p.name },
-    h('div', { class: 'hd' }, h('h2', null, p.name), h('button', { class: 'x', 'aria-label': '关闭', onclick: c.close }, icon('close'))),
-    h('div', { class: 'sub' }, KIND[p.kind] ?? '', ...crumbs.flatMap(q => [' · ', h('button', { onclick: () => c.open(q.id, true) }, bare(q.name))]), p.alias?.length ? h('div', null, '又名 ' + p.alias.slice(0, 5).join('、')) : ''),
-    h('div', { class: 'acts' }, h('button', { class: 'btn pri', disabled: !at, onclick: () => c.open(p.id, true) }, icon(under(p.id) ? 'vault' : 'fly'), under(p.id) ? '查看地下' : '飞过去'), chs.length ? h('button', { class: 'btn', onclick: () => c.read(p.facts[0]?.[2] ?? chs[0], rows[0]?.quote) }, icon('book'), priv ? '阅读原文' : `首次出现：第 ${chs[0]} 章`) : ''));
+    h('div', { class: 'top' }, h('button', { class: 'x', 'aria-label': '关闭', onclick: c.close }, icon('close')),
+      h('div', { class: 'sub' }, KIND[p.kind] ?? '', ...crumbs.flatMap(q => ['　', h('button', { onclick: () => c.open(q.id, true) }, bare(q.name))])), h('h2', { class: bare(p.name).length > 7 ? 'long' : '' }, p.name),
+      ll ? h('div', { class: 'at' }, `${Math.abs(ll.lat).toFixed(2)} ${ll.lat < 0 ? 'S' : 'N'}`, h('span', null, `${Math.abs(ll.lon).toFixed(2)} ${ll.lon < 0 ? 'W' : 'E'}`)) : '', p.alias?.length ? h('div', { class: 'sub', style: 'margin-top:4px' }, '又名 ' + p.alias.slice(0, 4).join('、')) : '',
+      chs.length ? h('dl', { class: 'nums' }, h('div', null, h('dt', null, '首次出现'), h('dd', null, String(chs[0]))), h('div', null, h('dt', null, '提到的章数'), h('dd', null, String(chs.length))), own ? h('div', { style: 'min-width:0' }, h('dt', null, '归属'), h('dd', { class: 't' }, META.factions[own].name)) : '') : '',
+      h('div', { class: 'acts' }, h('button', { class: 'btn pri', disabled: !at, onclick: () => c.open(p.id, true) }, under(p.id) ? '查看地下' : '前往'), chs.length && priv ? h('button', { class: 'btn', onclick: () => c.read(p.facts[0]?.[2] ?? chs[0], rows[0]?.quote) }, '阅读原文') : '')));
   const bd = h('div', { class: 'bd' });
   if (!existsAt(p, ch)) bd.append(h('p', { class: 'note' }, `这个地方在第 ${META.born[p.id] ?? p.ch[0]} 章以后才有。`)); if (!at) bd.append(h('p', { class: 'note' }, META.offEarth.some(i => i === p.id || crumbs.some(q => q.id === i)) ? '不在地球表面，太空部分接入后可以前往。' : '原文没有写位置，地图上没有标出。'));
   bd.append(...sec('介绍', ...intro.map(fact)), ...sec('现状', st && h('p', null, h('b', null, st[0]), st[3] ? '：' + st[3] : '')), ...sec('人口', cut(pops.reverse().map(r => () => fact(r)), 3)),
@@ -42,16 +44,16 @@ export function card(id: string, c: CardCtx): HTMLElement {
     ...sec('大事', cut(events.map(e => e.el), 6)));
   const rest = rows.filter(r => !used.has(r) && !['population', 'history'].includes(r.f[0])), groups = new Map<string, Row[]>(); for (const r of rest) (groups.get(r.f[0]) ?? groups.set(r.f[0], []).get(r.f[0])!).push(r);
   for (const [t, l] of groups) bd.append(...sec(TYPE[t] ?? '其他', cut(l.sort((a, b) => a.f[2] - b.f[2]).map(r => () => fact(r)), 3)));
-  bd.append(...sec('地图采用的说法', ...says.map(r => h('div', { class: 'fact' }, r.pick, r.k === 'g' ? h('span', { class: 'tag' }, '推测') : '', h('div', { class: 'note' }, r.k === 'c' ? `另一种说法：${r.other}。取舍理由：${r.why}。` : `${r.why}。`)))),
+  bd.append(...sec('地图采用的说法', ...says.map(r => h('div', { class: 'fact' }, h('div', null, r.pick, r.k === 'g' ? h('span', { class: 'tag' }, '推测') : ''), h('div', { class: 'note' }, r.k === 'c' ? `另一种说法：${r.other}。取舍理由：${r.why}。` : `${r.why}。`)))),
     ...sec('距离核对', ...distances(p.id, ch).map(d => h('div', { class: 'fact' }, `到${bare(byId.get(d.to)!.name)}：原文 ${d.book[0]}–${d.book[1]} 公里（第 ${d.chapters} 章），地图上 ${Math.round(d.km)} 公里`, d.ok ? '' : h('span', { class: 'tag' }, '真实地球放不下')))),
     ...sec('相关地点', kids.length + rel.size > 0 && (() => { const b = h('div', { class: 'links' }), all = [...kids.map(k => link(k.id, '内部')), ...[...rel].map(([i, n]) => link(i, n))].filter(Boolean) as Node[]; b.append(...all.slice(0, 16)); if (all.length > 16) { const m = h('button', { onclick: () => { m.remove(); b.append(...all.slice(16)); } }, `其余 ${all.length - 16} 处`); b.append(m); } return b; })()),
     ...sec('相关图鉴', gal.length > 0 && h('div', { class: 'links' }, gal.map(g => h('button', { onclick: () => c.gallery(g) }, GALLERY.find(x => x.id === g)!.name)))),
-    ...sec('出处', chs.length > 0 && h('p', { class: 'note' }, `共 ${chs.length} 章提到。`), chs.length > 0 && cut([() => h('div', null, chs.slice(0, 24).map(n => chip(n))), ...(chs.length > 24 ? [() => h('div', null, chs.slice(24).map(n => chip(n)))] : [])], 1), at && h('p', { class: 'note' }, '坐标：' + HOW[at.how] + '。')));
+    ...sec('出处', chs.length > 0 && h('p', { class: 'note' }, `共 ${chs.length} 章提到。`), chs.length > 0 && cut([() => h('div', { class: 'chs' }, chs.slice(0, 24).map(n => chip(n))), ...(chs.length > 24 ? [() => h('div', { class: 'chs', style: 'margin-top:4px' }, chs.slice(24).map(n => chip(n)))] : [])], 1), at && h('p', { class: 'note' }, '坐标：' + HOW[at.how] + '。')));
   el.append(bd); return el;
 }
-/** 飞到地点。大范围俯视，小地方斜着看。 */
 /** 404 号避难所各层由避难所模块取景并打开剖面 */
 const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id); return m && (m[1] ?? 'all'); };
+/** 飞到地点。大范围俯视，小地方斜着看。 */
 export function flyToPlace(w: World, id: string) {
   const lv = under(id); if (lv) { w.emit('open', { panel: 'vault', arg: lv }); return true; }
   const s = spot(id, w.chapter); if (!s) return false; const d = viewDistance(primary(id)); w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, distance: d, tilt: d > 3e5 ? 8 : d > 4e4 ? 35 : 55, heading: 0 }); return true;

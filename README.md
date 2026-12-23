@@ -6,7 +6,7 @@
 npm ci
 npm run dev        # http://localhost:5180
 npm run check      # 类型检查和测试
-npm run offline    # 生成双击可开的单 HTML（公开版，不含小说正文）
+npm run offline    # 生成离线文件夹 dist/废土地球13·公开版，双击里面的 HTML 打开（不含小说正文和录音）
 ```
 
 ## 给接手的 AI

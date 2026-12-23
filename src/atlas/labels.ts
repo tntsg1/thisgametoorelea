@@ -3,8 +3,7 @@
 import type { World } from '../../contracts/world.ts';
 import { R, llToDir, type V3 } from '../shared/geo.ts';
 import { PLACES, existsAt, ownerOf, primary, type Place } from './data.ts';
-import { EMBLEM, gearPath } from '../shared/emblem.ts';
-import { LOOK, UI, lin } from '../shared/style.ts';
+import { UI } from '../shared/style.ts';
 import { spot, type Spot } from './places.ts';
 
 export interface Item {
@@ -34,15 +33,13 @@ export class Labels {
     this.items.sort((a, b) => b.pri - a.pri); this.dirty = true;
   }
   private sprite(it: Item): Sprite {
-    const D = this.dpr, big = it.pri >= 560, plate = plated(it.kind), size = big ? 16 : plate ? 14 : it.kind === 'water' || it.kind === 'mountain' || it.kind === 'region' ? 14 : 13, font = `${it.kind === 'water' ? 'italic ' : ''}${plate ? 600 : 500} ${size * D}px "Microsoft YaHei UI","PingFang SC",sans-serif`;
+    const D = this.dpr, big = it.pri >= 560, plate = plated(it.kind), size = big ? 17 : it.kind === 'city' ? 15 : 13, font = `${it.kind === 'water' ? 'italic ' : ''}${big ? 600 : plate ? 500 : 400} ${size * D}px "Noto Sans SC","Microsoft YaHei UI","PingFang SC",sans-serif`;
     let p = this.page; if (!p) { const c = document.createElement('canvas'); c.width = c.height = 2048; p = this.page = { c, g: c.getContext('2d')!, x: 0, y: 0, h: 0 }; }
-    const look = plate && it.own ? LOOK[it.own] : undefined; p.g.font = font; const h = Math.ceil(size * D * (plate ? 1.62 : 1.5)), flag = look ? h : 0, pad = (plate ? 8 : 5) * D, w = Math.ceil(p.g.measureText(it.text).width + pad * 2 + flag); if (p.x + w + 2 > 2048) { p.x = 0; p.y += p.h + 2; p.h = 0; } if (p.y + h + 2 > 2048) { this.page = undefined; return this.sprite(it); }
-    const g = p.g, x = p.x, y = p.y; p.x += w + 2; p.h = Math.max(p.h, h); g.font = font; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    if (plate) { // 城市和聚居地：深色底牌，左侧是所属势力的旗标
-      g.fillStyle = 'rgba(7,17,28,.84)'; g.fillRect(x, y, w, h); g.fillStyle = big ? UI.amber : UI.edge; g.fillRect(x + flag, y + h - 1.5 * D, w - flag, 1.5 * D);
-      if (look) { g.fillStyle = look.main; g.fillRect(x, y, h, h); const c = lin(look.main), e = EMBLEM[look.mark], k = h * .78 / 24; g.save(); g.translate(x + h * .11, y + h * .11); g.scale(k, k); g.fillStyle = g.strokeStyle = .2126 * c[0] + .7152 * c[1] + .0722 * c[2] > .3 ? UI.ink : '#ffffff'; g.lineWidth = 2; g.lineCap = 'round'; if (e.fill) g.fill(new Path2D(e.fill), 'evenodd'); if (e.line) g.stroke(new Path2D(e.line)); g.restore(); }
-    } else { g.lineWidth = 3.2 * D; g.strokeStyle = 'rgba(4,13,22,.86)'; g.strokeText(it.text, x + pad, y + h / 2); }
-    g.fillStyle = it.kind === 'water' ? '#9fd8f7' : it.kind === 'mountain' ? '#e8dcc0' : it.kind === 'vault' ? UI.holo : big ? '#ffe2ae' : UI.text; g.fillText(it.text, x + flag + pad, y + h / 2);
+    p.g.font = font; const h = Math.ceil(size * D * 1.7), pad = 5 * D, w = Math.ceil(p.g.measureText(it.text).width + pad * 2); if (p.x + w + 2 > 2048) { p.x = 0; p.y += p.h + 2; p.h = 0; } if (p.y + h + 2 > 2048) { this.page = undefined; return this.sprite(it); }
+    const g = p.g, x = p.x, y = p.y; p.x += w + 2; p.h = Math.max(p.h, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.font = font; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    // 没有底牌：文字直接压在画面上，用一圈很淡的暗影保证在雪地和沙漠上也读得清
+    g.shadowColor = 'rgba(8,9,10,.85)'; g.shadowBlur = 5 * D; g.lineWidth = 2.2 * D; g.strokeStyle = 'rgba(8,9,10,.42)'; g.strokeText(it.text, x + pad, y + h / 2); g.shadowBlur = 0;
+    g.globalAlpha = it.kind === 'water' ? .82 : 1; g.fillStyle = UI.text; g.fillText(it.text, x + pad, y + h / 2); g.restore();
     return { c: p.c, x, y, w, h, tw: w / D, th: h / D };
   }
   private place(w: World, it: Item) { const s = it.spot, g = w.groundAt(s.site.key, s.x, s.z); it.ground = Math.max(0, g); s.site.toWorld(s.x, it.ground, s.z, it.w); }
@@ -75,40 +72,42 @@ export class Labels {
     const t = performance.now() - t0; this.ms.push(t); if (this.ms.length > 600) this.ms.shift();
   }
   private layout(W: number, H: number) {
-    const O = this.order, Q = this.rects; Q.length = 0; if (this.selected) { const i = O.findIndex(o => o.id === this.selected); if (i > 0) O.unshift(...O.splice(i, 1)); }
+    const O = this.order, Q = this.rects; Q.length = 0; Q.push(...this.reserve); if (this.selected) { const i = O.findIndex(o => o.id === this.selected); if (i > 0) O.unshift(...O.splice(i, 1)); }
     // 已经显示的稍微优先，避免来回切换
     for (const i of O) i.checked = i.pri + (i.want > 0 ? 14 : 0) + (i.id === this.selected ? 1e4 : 0) - Math.log10(1 + i.d) * 3; O.sort((a, b) => b.checked - a.checked); let made = 0;
     for (const i of O) {
       i.want = 0; if (Number.isNaN(i.ground) && i.d < 2e5 || i.blocked && i.id !== this.selected || this.hidden(i.id)) continue; if (!i.sp) { if (made++) { this.pend = true; continue; } i.sp = this.sprite(i); }
-      const w = i.sp.tw, h = i.sp.th; let ok = -1;
-      for (let s = 0; s < 4 && ok < 0; s++) { const q = (i.slot + s) % 4, x = q === 0 ? i.x + 9 : q === 1 ? i.x - 9 - w : i.x - w / 2, y = q < 2 ? i.y - h / 2 : q === 2 ? i.y - h - 8 : i.y + 8; if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) { if (i.gx < 0 || i.gx > W) break; continue; } let hit = false; for (let r = 0; r < Q.length; r += 4) if (x < Q[r + 2] + 5 && x + w > Q[r] - 5 && y < Q[r + 3] + 1 && y + h > Q[r + 1] - 1) { hit = true; break; } if (!hit) { ok = q; Q.push(Math.min(x, i.x - 5), Math.min(y, i.y - 5), Math.max(x + w, i.x + 5), Math.max(y + h, i.y + 5)); } }
+      const w = i.sp.tw, h = i.sp.th, G = this.gap(i); let ok = -1;
+      for (let s = 0; s < 4 && ok < 0; s++) { const q = (i.slot + s) % 4, x = q === 0 ? i.x + G : q === 1 ? i.x - G - w : i.x - w / 2, y = q < 2 ? i.y - h / 2 : q === 2 ? i.y - h - G : i.y + G; if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) { if (i.gx < 0 || i.gx > W) break; continue; } let hit = false; for (let r = 0; r < Q.length; r += 4) if (x < Q[r + 2] + 5 && x + w > Q[r] - 5 && y < Q[r + 3] + 1 && y + h > Q[r + 1] - 1) { hit = true; break; } if (!hit) { ok = q; Q.push(Math.min(x, i.x - 5), Math.min(y, i.y - 5), Math.max(x + w, i.x + 5), Math.max(y + h, i.y + 5)); } }
       if (ok < 0) continue; i.slot = ok; const e = i.far, d = i.d; i.want = i.id === this.selected ? 1 : clamp((e - d) / (e * .15), 0, 1) * clamp((d - i.near) / (i.near * .3 + 1), 0, 1);
     }
   }
   private draw(D: number, any: number) {
     const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); this.drawn = any; if (!any && this.grid <= .02) return; const L = this.items; if (this.grid > .02) this.ticks(D);
-    for (let k = L.length - 1; k >= 0; k--) { const i = L[k]; if (i.a <= 0 || !i.sp) continue; g.globalAlpha = i.a; const x = i.x * D, y = i.y * D, hot = i.id === this.hover || i.id === this.selected;
+    for (let k = L.length - 1; k >= 0; k--) { const i = L[k]; if (i.a <= 0 || !i.sp) continue; g.globalAlpha = i.a; const x = i.x * D, y = i.y * D;
       if (Math.abs(i.gy - i.y) > 9) { g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = D; g.beginPath(); g.moveTo(i.gx * D, i.gy * D); g.lineTo(x, y); g.stroke(); }
-      if (i.kind !== 'region' && i.kind !== 'water') { // 标记：城市菱形，避难所齿轮，山峰三角，其他小圆点
-        const c = hot ? UI.amber : i.kind === 'vault' ? UI.holo : i.kind === 'city' ? '#ffffff' : UI.text; g.save(); g.translate(x, y); g.scale(D, D); g.fillStyle = c; g.strokeStyle = 'rgba(4,13,22,.9)'; g.lineWidth = 1.5;
-        if (i.kind === 'vault') { g.stroke(GEAR); g.fill(GEAR, 'evenodd'); } else { g.beginPath(); if (i.kind === 'mountain') { g.moveTo(0, -4); g.lineTo(4, 3); g.lineTo(-4, 3); g.closePath(); } else if (i.kind === 'city') { g.moveTo(0, -4.8); g.lineTo(4.8, 0); g.lineTo(0, 4.8); g.lineTo(-4.8, 0); g.closePath(); } else g.arc(0, 0, 2.4, 0, 6.2832); g.stroke(); g.fill(); }
-        if (i.id === this.selected) { g.strokeStyle = UI.amber; g.lineWidth = 1.6; g.stroke(RETICLE); } g.restore(); }
-      const s = i.sp, w = s.tw, h = s.th, q = i.slot, tx = q === 0 ? i.x + 9 : q === 1 ? i.x - 9 - w : i.x - w / 2, ty = q < 2 ? i.y - h / 2 : q === 2 ? i.y - h - 8 : i.y + 8;
-      if (hot && !plated(i.kind)) { g.fillStyle = 'rgba(7,17,28,.84)'; g.fillRect(tx * D, ty * D, s.w, s.h); } g.drawImage(s.c, s.x, s.y, s.w, s.h, Math.round(tx * D), Math.round(ty * D), s.w, s.h); if (hot) { g.strokeStyle = UI.amber; g.lineWidth = 1.5 * D; g.strokeRect(Math.round(tx * D), Math.round(ty * D), s.w, s.h); } }
+      if (i.kind !== 'region' && i.kind !== 'water') { // 标记：城市和聚居地实心点，避难所空心环，山峰三角；选中时外面加十二刻度细环
+        g.save(); g.translate(x, y); g.scale(D, D); const sel = i.id === this.selected, c = sel ? UI.amber : UI.text, q = i.kind === 'city' ? i.pri >= 560 ? 3.4 : 2.9 : 2; g.fillStyle = g.strokeStyle = c; g.shadowColor = 'rgba(8,9,10,.8)'; g.shadowBlur = 4 * D;
+        g.beginPath(); if (i.kind === 'mountain') { g.moveTo(0, -3.6); g.lineTo(3.8, 2.8); g.lineTo(-3.8, 2.8); g.closePath(); g.lineWidth = 1.2; g.stroke(); } else if (i.kind === 'vault') { g.arc(0, 0, 3.6, 0, 6.2832); g.lineWidth = 1.6; g.stroke(); } else { g.arc(0, 0, sel ? 3 : q, 0, 6.2832); g.fill(); }
+        if (sel || i.id === this.hover) { g.lineWidth = 1.4; g.stroke(RING); if (sel) { g.lineWidth = 2.6; g.stroke(TICKS); } } g.restore(); }
+      const s = i.sp, w = s.tw, h = s.th, q = i.slot, G = this.gap(i), tx = q === 0 ? i.x + G : q === 1 ? i.x - G - w : i.x - w / 2, ty = q < 2 ? i.y - h / 2 : q === 2 ? i.y - h - G : i.y + G;
+      g.drawImage(s.c, s.x, s.y, s.w, s.h, Math.round(tx * D), Math.round(ty * D), s.w, s.h); }
     g.globalAlpha = 1;
   }
   /** 经纬网透明度，由边界模块给出；数字标在 20° 的交点上 */
   grid = 0; private cam?: { p: V3; f: V3; u: V3; W: number; H: number; k: number };
   private ticks(D: number) {
-    const c = this.cam; if (!c) return; const g = this.g, { p, f, u } = c, X = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]]; g.font = `${11 * D}px Bahnschrift,"Microsoft YaHei UI",sans-serif`; g.textBaseline = 'bottom'; g.fillStyle = UI.holo; g.globalAlpha = this.grid * .6;
+    const c = this.cam; if (!c) return; const g = this.g, { p, f, u } = c, X = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]]; g.font = `${11 * D}px Bahnschrift,"Microsoft YaHei UI",sans-serif`; g.textBaseline = 'bottom'; g.fillStyle = UI.text; g.globalAlpha = this.grid * .5;
     for (let la = -60; la <= 60; la += 20) for (let lo = -180; lo < 180; lo += 20) { const d = llToDir(lo, la), x = d[0] * R - p[0], y = d[1] * R - p[1], z = d[2] * R - p[2], l = Math.hypot(x, y, z); if (-(x * d[0] + y * d[1] + z * d[2]) / l < .42) continue; const zz = x * f[0] + y * f[1] + z * f[2]; if (zz <= 0) continue; const s = c.k / zz, sx = c.W / 2 + (x * X[0] + y * X[1] + z * X[2]) * s, sy = c.H / 2 - (x * u[0] + y * u[1] + z * u[2]) * s; if (sx < 0 || sy < 0 || sx > c.W || sy > c.H) continue; g.fillText(`${Math.abs(la)}°${la < 0 ? 'S' : la ? 'N' : ''} ${Math.abs(lo)}°${lo < 0 ? 'W' : 'E'}`, (sx + 4) * D, (sy - 2) * D); }
     g.globalAlpha = 1;
   }
   hit(x: number, y: number): string | undefined {
-    if (!this.show || this.mute > .5) return; for (const i of this.items) { if (i.a < .4 || !i.sp) continue; const w = i.sp.tw, h = i.sp.th, q = i.slot, tx = q === 0 ? i.x + 9 : q === 1 ? i.x - 9 - w : i.x - w / 2, ty = q < 2 ? i.y - h / 2 : q === 2 ? i.y - h - 8 : i.y + 8; if (x > tx - 2 && x < tx + w + 2 && y > ty - 2 && y < ty + h + 2 || Math.hypot(x - i.x, y - i.y) < 8) return i.id; }
+    if (!this.show || this.mute > .5) return; for (const i of this.items) { if (i.a < .4 || !i.sp) continue; const w = i.sp.tw, h = i.sp.th, q = i.slot, G = this.gap(i), tx = q === 0 ? i.x + G : q === 1 ? i.x - G - w : i.x - w / 2, ty = q < 2 ? i.y - h / 2 : q === 2 ? i.y - h - G : i.y + G; if (x > tx - 2 && x < tx + w + 2 && y > ty - 2 && y < ty + h + 2 || Math.hypot(x - i.x, y - i.y) < 8) return i.id; }
   }
   select(id?: string) { this.selected = id && primary(id); this.dirty = true; }
   touch() { this.dirty = true; }
+  /** 界面文字占用的屏幕区域 [x0,y0,x1,y1]，标注不放在这里 */ reserve: number[] = [];
+  private gap(i: Item) { return i.id === this.selected ? 24 : 7; }
 }
-const plated = (k: string) => k === 'city' || k === 'town', GEAR = new Path2D(gearPath(0, 0, 6, 8, 1.7) + 'M-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0Z'), RETICLE = new Path2D(gearPath(0, 0, 15, 12, 2.6));
+const plated = (k: string) => k === 'city' || k === 'town', RING = new Path2D('M-11 0a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z'), TICKS = new Path2D(Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a); return `M${(c * 13).toFixed(2)} ${(s * 13).toFixed(2)}L${(c * 16.5).toFixed(2)} ${(s * 16.5).toFixed(2)}`; }).join(''));
 const label = (s: string) => { const t = s.replace(/[（(].*$/, '').replace(/\s*[／/].*$/, '').trim(); return t.length > 14 ? t.slice(0, 13) + '…' : t; };

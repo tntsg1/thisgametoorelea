@@ -8,7 +8,7 @@ import { faceDir, GUT, MAP, MAPW, MESH, OVL } from './cube.ts';
 let terrain: Terrain | undefined;
 const T = (q: { lo?: HeightGrid; hi?: HeightGrid }) => { terrain ??= new Terrain(undefined, undefined, patches); terrain.lo = q.lo; terrain.hi = q.hi; return terrain; };
 export interface TileReq { face: number; level: number; x: number; y: number; chapter: number; lo?: HeightGrid; hi?: HeightGrid }
-export interface TileRes { /** 地块中心（世界坐标） */ center: V3; /** 相对中心的位置 xyz + 海拔 */ pos: Float32Array; /** 半浮点：法线 u/v 分量、沟脊、水深（负为高出水面） */ a: Uint16Array; /** 材质号、材质权重、植被、起伏 */ b: Uint8Array; minH: number; maxH: number; water: boolean; /** 预乘透明度的道路贴图及其缩小级 */ ov?: Uint8Array[] }
+export interface TileRes { /** 地块中心（世界坐标） */ center: V3; /** 相对中心的位置 xyz + 海拔 */ pos: Float32Array; /** 半浮点：法线 u/v 分量、沟脊、水深（负为高出水面） */ a: Uint16Array; /** 材质号、材质权重、植被、起伏 */ b: Uint8Array; minH: number; maxH: number; /** 最高水面海拔，没有水时为 -1e9 */ maxW: number; water: boolean; /** 预乘透明度的道路贴图及其缩小级 */ ov?: Uint8Array[] }
 export interface GridReq { key: string; x0: number; z0: number; dx: number; dz: number; nx: number; nz: number; chapter: number; detail: number; lo?: HeightGrid; hi?: HeightGrid }
 
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
@@ -48,10 +48,10 @@ export const tasks: Tasks = {
   'earth:tile'(q: TileReq) {
     const t = T(q), size = 2 / 2 ** q.level, u0 = -1 + q.x * size, v0 = -1 + q.y * size, st = size / MAP, step = st * R, cd = faceDir(q.face, u0 + size / 2, v0 + size / 2), sel = t.near(cd, size * .75);
     const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, d: V3 = [0, 0, 0], a = new Uint16Array(N * N * 4), b = new Uint8Array(N * N * 4), det = step * 1.4;
-    const c = t.sample(cd, q.chapter, sel, g, det).h, center: V3 = [cd[0] * (R + c), cd[1] * (R + c), cd[2] * (R + c)]; let minH = 1e9, maxH = -1e9, water = false, dry = false;
+    const c = t.sample(cd, q.chapter, sel, g, det).h, center: V3 = [cd[0] * (R + c), cd[1] * (R + c), cd[2] * (R + c)]; let minH = 1e9, maxH = -1e9, maxW = -1e9, water = false, dry = false;
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
       faceDir(q.face, u0 + (i - 1) * st, v0 + (j - 1) * st, d); g.ridge = g.relief = 0; t.sample(d, q.chapter, sel, g, det); const h = g.h; H[k] = h; P[k * 3] = d[0]; P[k * 3 + 1] = d[1]; P[k * 3 + 2] = d[2];
-      WAT[k] = g.water > -1e8 ? g.water : h < 0 ? 0 : -1e9; if (WAT[k] > h) water = true; else dry = true; if (h < minH) minH = h; if (h > maxH) maxH = h;
+      WAT[k] = g.water > -1e8 ? g.water : h < 0 ? 0 : -1e9; if (WAT[k] > h) { water = true; if (WAT[k] > maxW) maxW = WAT[k]; } else dry = true; if (h < minH) minH = h; if (h > maxH) maxH = h;
       a[k * 4 + 2] = half(g.ridge!); b[k * 4] = g.surf; b[k * 4 + 1] = Math.max(0, Math.min(1, g.surfW)) * 255; b[k * 4 + 2] = Math.max(0, Math.min(1, g.veg)) * 255; b[k * 4 + 3] = Math.min(255, Math.sqrt(g.relief!) * 10);
     }
     // 水面向岸里延伸两格，岸线才能由水面和地面的交线决定，而不是锯齿状的格子边
@@ -64,7 +64,7 @@ export const tasks: Tasks = {
     // 法线存成相对当地竖直方向的 u/v 分量；基底由着色器按同一公式还原，父子两级在同一点用同一基底
     const F = AX[q.face]; for (let k = 0; k < N * N; k++) { const X = P[k * 3], Y = P[k * 3 + 1], Z = P[k * 3 + 2], dt = F[0] * X + F[1] * Y + F[2] * Z; let tx = F[0] - X * dt, ty = F[1] - Y * dt, tz = F[2] - Z * dt; const l = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz); tx *= l; ty *= l; tz *= l; const bx = Y * tz - Z * ty, by = Z * tx - X * tz, bz = X * ty - Y * tx; a[k * 4] = half(NX[k] * tx + NY[k] * ty + NZ[k] * tz); a[k * 4 + 1] = half(NX[k] * bx + NY[k] * by + NZ[k] * bz); a[k * 4 + 3] = half(WAT[k] > -1e8 ? WAT[k] - H[k] : -50); }
     const M = MESH + 1, pos = new Float32Array(M * M * 4); for (let j = 0, k = 0; j < M; j++) for (let i = 0; i < M; i++, k += 4) { const e = (j * 2 + 1) * N + i * 2 + 1, r = R + H[e]; pos[k] = P[e * 3] * r - center[0]; pos[k + 1] = P[e * 3 + 1] * r - center[1]; pos[k + 2] = P[e * 3 + 2] * r - center[2]; pos[k + 3] = H[e]; }
-    const ov = drawOverlay(q, u0, v0, size), res: TileRes = { center, pos, a, b, minH, maxH, water, ov }; return [res, [pos.buffer, a.buffer, b.buffer, ...(ov ?? []).map(x => x.buffer as ArrayBuffer)]];
+    const ov = drawOverlay(q, u0, v0, size), res: TileRes = { center, pos, a, b, minH, maxH, maxW, water, ov }; return [res, [pos.buffer, a.buffer, b.buffer, ...(ov ?? []).map(x => x.buffer as ArrayBuffer)]];
   },
   /** 一片局部网格的地面高度，场景在 Worker 之外也能批量取 */
   'earth:grid'(q: GridReq) { const t = T(q), f = site(q.key), d: V3 = [0, 0, 0], g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, out = new Float32Array(q.nx * q.nz), sel = t.near(f.dir(q.x0 + q.dx * q.nx / 2, q.z0 + q.dz * q.nz / 2), Math.hypot(q.dx * q.nx, q.dz * q.nz) / 2 / R + 1e-7);

@@ -1,0 +1,21 @@
+// 城市用色：全部由 src/shared/style.ts 的材质色混合得到，这里只决定比例。
+import { MAT } from '../../shared/style.ts';
+import type { RGB } from './city.ts';
+const s = (h: string): RGB => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as RGB;
+export const C = Object.fromEntries(Object.entries(MAT).map(([k, v]) => [k, s(v)])) as Record<keyof typeof MAT, RGB>;
+export const hexRGB = s;
+export const mx = (a: RGB, b: RGB, t: number, k = 1): RGB => [0, 1, 2].map(i => Math.min(.98, (a[i] + (b[i] - a[i]) * t) * k)) as RGB;
+/** 线性颜色 → 顶点色用的 2.2 次方编码 */
+export const enc = (c: readonly number[]): RGB => c.map(v => Math.max(0, v) ** (1 / 2.2)) as RGB;
+const { alloy, graphite, ceramic, concrete, rust, canvas, vaultBlue } = C;
+export const PAL = {
+  /** 战前巨楼：陶瓷白、合金灰、石墨黑为主 */ mega: [mx(ceramic, alloy, .15), mx(ceramic, concrete, .35), alloy, mx(alloy, graphite, .3), mx(alloy, graphite, .55), mx(graphite, alloy, .2, 1.15), mx(alloy, ceramic, .4)],
+  res: [mx(concrete, ceramic, .35), mx(concrete, ceramic, .55), concrete, mx(concrete, canvas, .3), mx(ceramic, alloy, .4), mx(concrete, alloy, .5), mx(ceramic, canvas, .2)],
+  old: [mx(concrete, canvas, .35), mx(concrete, rust, .15), mx(concrete, ceramic, .25), mx(concrete, graphite, .22), mx(canvas, concrete, .4)],
+  off: [mx(concrete, alloy, .5), alloy, mx(alloy, ceramic, .45), mx(concrete, graphite, .2), mx(ceramic, concrete, .4), mx(alloy, graphite, .25)],
+  dark: [mx(graphite, alloy, .3), mx(graphite, alloy, .45), mx(graphite, concrete, .3), mx(graphite, vaultBlue, .12)],
+  glass: [mx(alloy, graphite, .35), mx(alloy, graphite, .5), mx(alloy, vaultBlue, .18, .85), mx(alloy, ceramic, .2, .9)],
+  roof: [mx(concrete, graphite, .35), mx(concrete, graphite, .2), mx(alloy, graphite, .4), mx(concrete, alloy, .5, .92), mx(graphite, concrete, .4)],
+  brick: [mx(rust, concrete, .5), mx(rust, graphite, .28), mx(rust, canvas, .5)],
+  shed: [mx(alloy, graphite, .25), mx(alloy, graphite, .4), mx(concrete, alloy, .4, .9), mx(alloy, rust, .25), mx(alloy, vaultBlue, .15, .85)],
+};
