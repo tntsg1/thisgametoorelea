@@ -112,10 +112,10 @@ export const SPINES: [P[], number][] = [
 ];
 const LD = (p: P[], x: number, z: number) => { let d = 1e18; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], s = b[0] - a[0], t = b[1] - a[1], k = clamp(((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t || 1)); d = Math.min(d, (x - a[0] - s * k) ** 2 + (z - a[1] - t * k) ** 2); } return Math.sqrt(d); };
 export const lineD = LD;
-let NET: { lots: Lot[]; cuts: Cut[] } | undefined;
+let NET: WeakRef<{ lots: Lot[]; cuts: Cut[] }> | undefined;
 /** 街坊切分各章共用一套，所以同一块地能看着它从帐篷长成楼。街坊的长边顺着股道，排楼才能一排排对齐（517） */
 export function net() {
-  if (NET) return NET; const cuts: Cut[] = []; let q: Poly[] = [{ p: CITY, e: CITY.map(() => 0) }]; const cut = (l: P[], h: number, keep = true) => { q = q.flatMap(a => split(a, l, h, keep ? cuts : undefined)); };
+  const had = NET?.deref(); if (had) return had; const cuts: Cut[] = []; let q: Poly[] = [{ p: CITY, e: CITY.map(() => 0) }]; const cut = (l: P[], h: number, keep = true) => { q = q.flatMap(a => split(a, l, h, keep ? cuts : undefined)); };
   const ext = (l: P[], d: number): P[] => { const a = l[0], b = l[1], y = l[l.length - 1], x = l[l.length - 2], u = Math.hypot(a[0] - b[0], a[1] - b[1]), v = Math.hypot(y[0] - x[0], y[1] - x[1]); return [[a[0] + (a[0] - b[0]) / u * d, a[1] + (a[1] - b[1]) / u * d], ...l, [y[0] + (y[0] - x[0]) / v * d, y[1] + (y[1] - x[1]) / v * d]]; };
   // 公路、正线、旧省道先切；正线走廊和小河两岸各留出一条空地
   cut(HWY, 12, false); cut([...RAIL_E.map(r => [r[0], r[1]] as P), ...RAIL_W.map(r => [r[0], r[1]] as P)], 19, false); cut(ext(NAN, 40), 12, false); cut(BROOK.p, 15, false); cut(ext(SPINES[0][0], 900), SPINES[0][1]); cut(ext(SPINES[1][0], 900), SPINES[1][1]); cut(ext(AVE, 200), 12, false);
@@ -123,7 +123,7 @@ export function net() {
   q = q.flatMap(a => subdivide(a, c => { const [s, t] = un(c[0], c[1]); const v = 1 + .55 * wn(c[0], c[1], 300, 73); return (t > 160 && t < 560 ? 27000 : t > 560 && t < 960 ? 22000 : t < -900 ? 9500 : Math.abs(s) > 420 && t > -430 && t < 165 ? 21000 : 14500) * v; }, A => A > 5e4 ? 7 : A > 2.4e4 ? 5.5 : 4.2, r, cuts));
   const skip = (c: P) => { const [s, t] = un(c[0], c[1]); return s > YARD.s0 - 20 && s < YARD.s1 + 20 && t > -52 && t < 165 || Math.abs(s) < 92 && t > -178 && t < -50; };
   const l = q.map((a, i): Lot | undefined => { const p = inset(a, 3)?.p; if (!p || areaOf(p) < 620) return; const c = centroid(p); if (skip(c)) return; { let a = 1e9, b = -1e9; for (const [x, z] of [...p, c]) { const h = dem(x, z); a = Math.min(a, h); b = Math.max(b, h); } if (b - a > 8.5) return; } const o = obb(p), dot = Math.abs(o.ux * SC + o.uz * SS), w = c[1] < -3500 || dot > .5 ? [o.ux, o.uz] : [-o.uz, o.ux], f = w[0] < 0 ? -1 : 1, [s, t] = un(c[0], c[1]); return { p, c, A: areaOf(p), seed: 1000 + i * 37, ux: w[0] * f, uz: w[1] * f, ord: ordAt(c[0], c[1]), s, t }; }).filter((a): a is Lot => !!a).sort((a, b) => a.ord - b.ord);
-  return NET = { lots: l, cuts };
+  const o = { lots: l, cuts }; NET = new WeakRef(o); /* 排完底子就用不着了，不占着内存；近处要时再切一遍 */ return o;
 }
 /** 街坊的用途。车站和仓库、厂房占全城一半左右（618）：股道南边是仓库和厂，北边是住房；沿站前街开店 */
 export type Kind = 'ware' | 'grain' | 'works' | 'row' | 'flat' | 'civic' | 'yard' | 'park';
