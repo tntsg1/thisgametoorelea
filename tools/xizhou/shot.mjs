@@ -1,6 +1,6 @@
-// 西洲预览：在多场地接口出来之前，把清泉市引擎里的数据模块换成 as/ 里的西洲替身，用真正的引擎、材质和光照截图。接口合并后删除，改用 tools/shot.mjs。
-//   node tools/xizhou/preview.mjs 机位.json [--size=960x540] [--name=前缀] [--frames=6] [--only=名字开头,…] [--quality=high]
-// 机位：[{"n":"名字","xz":[x,z],"dist":米,"tilt":度,"heading":度,"hour":时,"ch":章,"y":看向的高度}]，坐标是 xizhou:。图存到 shots/（不进仓库）。
+// 西洲截图：和 tools/shot.mjs 一样是真正的页面，坐标直接用 xizhou:，固定晴天，等数据时缩小画面省时间。
+//   node tools/xizhou/shot.mjs 机位.json [--size=960x540] [--name=前缀] [--frames=6] [--only=名字开头,…] [--quality=high] [--port=5199]
+// 机位：[{"n":"名字","xz":[x,z],"dist":米,"tilt":度,"heading":度,"hour":时,"ch":章,"y":看向的高度}]。图存到 shots/（不进仓库）。
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
 import { existsSync, statSync } from 'node:fs';
@@ -8,17 +8,12 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), AS = join(ROOT, 'tools/xizhou/as'), CITY = join(ROOT, 'src/scenes/city') + sep;
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (n, d) => { const a = process.argv.find(x => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
 const V0 = JSON.parse(await readFile(process.argv[2], 'utf8')), only = arg('only', '').split(',').filter(Boolean), V = only.length ? V0.filter(v => only.some(o => v.n.startsWith(o))) : V0, [W, H] = arg('size', '960x540').split('x').map(Number), name = arg('name', 'xz'), frames = +arg('frames', 6), port = +arg('port', 5199);
-const SWAP = new Set(['city.ts', 'plan.ts', 'terrain.ts', 'places.ts']), USER = new Set(['boxes.ts', 'chunk.ts', 'mass.ts', 'mega.ts', 'overlay.ts', 'roads.ts', 'stream.ts', 'fx.ts']);
-const swap = { name: 'xizhou', setup(b) {
-  b.onResolve({ filter: /\?real$/ }, a => ({ path: resolve(a.resolveDir, a.path.slice(0, -5)) }));
-  b.onResolve({ filter: /\.ts$/ }, a => { const p = resolve(a.resolveDir, a.path); if (p.startsWith(CITY) && !p.slice(CITY.length).includes(sep) && SWAP.has(p.slice(CITY.length)) && a.importer.startsWith(CITY) && USER.has(a.importer.slice(CITY.length))) return { path: join(AS, p.slice(CITY.length)) }; const s = join(ROOT, 'src/scenes') + sep; if (p.startsWith(s) && ['index.ts', 'tasks.ts', 'ground.ts'].includes(p.slice(s.length)) && !a.importer.startsWith(AS)) return { path: join(AS, p.slice(s.length)) }; });
-} };
 const base = { bundle: true, format: 'iife', target: 'chrome120', charset: 'ascii', loader: { '.glsl': 'text', '.css': 'text' }, logLevel: 'error', write: false };
-const worker = await build({ ...base, entryPoints: [join(ROOT, 'src/app/worker.ts')], define: { __WORKER__: 'true', __VERSION__: '"0"' }, plugins: [swap] });
-const main = await build({ ...base, entryPoints: [join(ROOT, 'src/app/main.ts')], define: { __WORKER__: 'false', __VERSION__: '"0"' }, plugins: [swap, { name: 'worker', setup(b) { b.onResolve({ filter: /^virtual:worker$/ }, a => ({ path: a.path, namespace: 'w' })); b.onLoad({ filter: /.*/, namespace: 'w' }, () => ({ contents: worker.outputFiles[0].text, loader: 'text' })); } }] });
+const worker = await build({ ...base, entryPoints: [join(ROOT, 'src/app/worker.ts')], define: { __WORKER__: 'true', __VERSION__: '"0"' } });
+const main = await build({ ...base, entryPoints: [join(ROOT, 'src/app/main.ts')], define: { __WORKER__: 'false', __VERSION__: '"0"' }, plugins: [{ name: 'worker', setup(b) { b.onResolve({ filter: /^virtual:worker$/ }, a => ({ path: a.path, namespace: 'w' })); b.onLoad({ filter: /.*/, namespace: 'w' }, () => ({ contents: worker.outputFiles[0].text, loader: 'text' })); } }] });
 const js = main.outputFiles[0].text, html = (await readFile(join(ROOT, 'src/app/index.html'), 'utf8')).replace('<!--BUNDLE-->', '<script src="/bundle.js"></script>'), MIME = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json' };
 const srv = createServer(async (q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), send = (c, t, b) => { r.writeHead(c, { 'content-type': t }); r.end(b); }; if (u === '/') return send(200, 'text/html; charset=utf-8', html); if (u === '/bundle.js') return send(200, 'text/javascript', js); const f = resolve(join(ROOT, u)); if (['assets', 'reference'].some(d => f.startsWith(join(ROOT, d) + sep)) && existsSync(f) && statSync(f).isFile()) return send(200, MIME[extname(f)] ?? 'application/octet-stream', await readFile(f)); send(404, 'text/plain', ''); }).listen(port, '127.0.0.1');
 const b = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu-watchdog'] });

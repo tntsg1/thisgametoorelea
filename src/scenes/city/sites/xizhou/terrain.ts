@@ -43,7 +43,10 @@ class Lattice { private d: Float32Array; private w: number; private h: number;
   at(x: number, z: number) { const u = (x - this.x0) / this.s, v = (z - this.z0) / this.s, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, wa = [(1 - a) ** 3 / 6, (3 * a ** 3 - 6 * a * a + 4) / 6, (-3 * a ** 3 + 3 * a * a + 3 * a + 1) / 6, a ** 3 / 6], wb = [(1 - b) ** 3 / 6, (3 * b ** 3 - 6 * b * b + 4) / 6, (-3 * b ** 3 + 3 * b * b + 3 * b + 1) / 6, b ** 3 / 6]; let s = 0; for (let q = 0; q < 4; q++) { let r = 0; for (let p = 0; p < 4; p++) r += wa[p] * this.n(i - 1 + p, j - 1 + q); s += r * wb[q]; } return s; } }
 const smoothBase = new Lattice(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 300, tps), regD = new Field(BOUNDS[0], BOUNDS[1], BOUNDS[2], BOUNDS[3], 220, (x, z) => sdPoly(REGION, x, z));
 /** 0 = 真实山地，1 = 设计地形。过渡带宽窄不一：走廊两侧窄，盆地四周宽 */
-export const regionW = (x: number, z: number): number => { const d = regD.at(x, z); if (d < -580) return 1; if (d > 7600) return 0; const w = mix(6200, 2500, smooth(9500, 13500, z) * (1 - .35 * smooth(24500, 28000, z))) * (z < -11000 ? .62 : 1) * (1 + .28 * wn(x, z, 5200, 71)); return 1 - smooth(-300, w, d + 260 * wn(x, z, 1500, 72)); };
+const plainW = (x: number, z: number): number => { const d = regD.at(x, z); if (d < -580) return 1; if (d > 7600) return 0; const w = mix(6200, 2500, smooth(9500, 13500, z) * (1 - .35 * smooth(24500, 28000, z))) * (z < -11000 ? .62 : 1) * (1 + .28 * wn(x, z, 5200, 71)); return 1 - smooth(-300, w, d + 260 * wn(x, z, 1500, 72)); };
+const rim = (v: number, a: number, b: number) => smooth(a, a + 900, v) * smooth(b, b - 900, v);
+/** 引擎用的权重：过渡带切出山脊和沟谷，不然四周是一圈光滑的碗壁 */
+export const regionW = (x: number, z: number): number => { let w = plainW(x, z); if (w <= 0 || w >= 1) return w; const e = 4 * w * (1 - w), r = (s: number, k: number) => 1 - Math.abs(wn(x, z, s, k)) * 2.1; w = clamp(w + e * (.17 * r(2600, 86) + .12 * noise2(x / 900, z / 900, 87) + .06 * noise2(x / 380, z / 380, 88) - .06)); return w * rim(x, BOUNDS[0], BOUNDS[2]) * rim(z, BOUNDS[1], BOUNDS[3]); };
 const canal = pathOf(CANAL, 420), nriver = pathOf(NEWRIVER, 420), creek = pathOf(CREEK, 320), dike = pathOf(DIKE, 700);
 /** 沿线高程：从起点到终点单调下降 */
 const fall = (p: P[], f: (t: number, x: number, z: number) => number) => p.map(([x, z], i) => f(i / (p.length - 1), x, z));
@@ -102,13 +105,14 @@ export function groundY(x: number, z: number, ch = 630): number { ground(x, z, c
 export function groundInfo(x: number, z: number, ch = 630): Ground { const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; ground(x, z, ch, g); return g; }
 /** 会让地面变样的章号 */
 export const CHANGES = [T.dike, T.dike + 15, T.dike + 30, T.dike + 45, T.dam1 - 30, T.dam1, 900, T.well];
+/** 离岸多少米，水里为负。湖岸由水位和地面相交得到，这里用高差估算，正负是准的 */
+export const lakeAt = (x: number, z: number): number => { if (x > -6900 || x < -23500 || z > 8000 || z < -9000) return 1e4; if (x > -9900 && lakeSide(x, z) < 0) return 1e4; const b = basinD.at(x, z); return Math.max((base(x, z) - LV.full) * 9, b); };
+export const riverAt = (x: number, z: number): number => z < -6200 && trib(x, z) ? TR.d + 26 * wn(x, z, 420, 83) : 1e4;
+export const creekAt = (x: number, z: number): number => { const a = creekH.near(x, z), b = nrH.near(x, z), c = canalH.near(x, z); return Math.min(a ? a.d - 9 : 1e4, b ? b.d - 14 : 1e4, c ? c.d - 48 : 1e4); };
 const o: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
-export const patches: TerrainPatch[] = [{ id: 'xizhou:region', siteKey: SITE, bounds: BOUNDS, order: 0, changesAt: CHANGES, apply(x, z, ch, g) {
-  let w = regionW(x, z); if (w <= 0) return; ground(x, z, ch, o);
-  // 过渡带切出山脊和沟谷，不然四周是一圈光滑的碗壁
-  if (w < 1) { const e = 4 * w * (1 - w), r = (s: number, k: number) => 1 - Math.abs(wn(x, z, s, k)) * 2.1; w = clamp(w + e * (.17 * r(2600, 86) + .12 * noise2(x / 900, z / 900, 87) + .06 * noise2(x / 380, z / 380, 88) - .06)); if (w <= 0) return; } if (w >= 1) { Object.assign(g, o); return; }
-  const wet = g.water, nat = g.h; g.h = mix(nat, o.h, w);
-  // 支流在过渡带里两边画的是同一条河；其余水面只在设计地形占上风时出现
-  if (o.water > -1e8 && w > .5) { g.water = o.water; if (g.h > o.water && o.h < o.water) g.h = o.h + (g.h - o.water) * .02; } else if (wet > -1e8) g.water = Math.max(wet, -1e9); g.veg = mix(g.veg, o.veg, w); if (w > .5) { g.surf = o.surf; g.surfW = o.surfW * smooth(.5, 1, w); }
+/** 引擎按第 630 章的地面铺好以后，这里改成当前章的样子；支流在过渡带里的水面也在这里校正 */
+export const patches: TerrainPatch[] = [{ id: 'xizhou:chapters', siteKey: SITE, bounds: BOUNDS, order: 1, changesAt: CHANGES, apply(x, z, ch, g) {
+  const lake = x < -1200 && x > -23500 && z < 8000 && z > -10600, trb = z < -6200, varies = lake && (ch < T.dam1 || ch >= 900); if (!varies && !trb) return; const w = regionW(x, z); if (w <= 0 || w >= 1 && !varies) return; ground(x, z, ch, o); if (w >= 1) { Object.assign(g, o); return; }
+  if (trib(x, z) && o.water > -1e8 && w > .15) { g.water = o.water; if (o.h < o.water && g.h > o.water) g.h = mix(g.h, o.h + (g.h - o.water) * .02, smooth(.15, .5, w)); }
 } }];
 export { clamp, inside, SNAKE, XIONGYA, RUNWAY, UNIV, canal, nriver, creek };
