@@ -11,6 +11,8 @@ import { bbox, curve, distLine, inside, split, splitLoop, type Box, type P, type
 export const enum RoadCls { Exp = 0, Art, St, Lane, Hwy, Dirt, New, Rail }
 /** 用地。Crater、Place 不盖通用的楼；Blast 是被核爆推平的外圈；Core、Mega、Mega4 是巨楼区；Urban 普通城区；Industry 厂区；Estate 高层小区；OldRes 老居民区；Unfinished 烂尾楼；Village 村镇；Field 田；Wild 荒地 */
 export const enum Z { Water = 0, Crater, Blast, Core, Mega, Mega4, Urban, Industry, Estate, OldRes, Unfinished, Village, Field, Wild, Place }
+/** 建成密度低于这个值的街坊算城缘：没有台地和路缘石，地面按荒村画 */
+export const THIN = .56;
 export const isBuilt = (z: Z) => z >= Z.Blast && z <= Z.Unfinished;
 /** 手工画的干道、铁路。hw 是半宽（米），ruin 是损毁程度 0–1（低于 .15 算有人维护：有路灯、电线杆，没有弃车），from、to 是出现和消失的章号。高架的 id 以 ring 开头时桥面离地 11.5 米，其余 18.5 米 */
 export interface Line { id: string; pts: P[]; hw: number; cls: RoadCls; closed?: boolean; from?: number; to?: number; ghost?: boolean; ruin?: number; /** 穿过手工场地时不断开（新修的路默认就不断） */ through?: boolean; /** 切分时两头不延长 */ raw?: boolean; /** 画到这里为止，再往外由城际线路接着画（src/scenes/land/）。分区和街坊仍按全长算，所以改它不会改动城里的布局 */ end?: P }
@@ -38,6 +40,7 @@ export interface Site {
   rail?: Line[];
   /** 自己决定第一级怎么切；不写就按 lines 逐条切 */ split?(): Poly[];
   /** 干道在这里断开（湖里、手工场地里本来就会断） */ cutLine?(l: Line, x: number, z: number): boolean;
+  /** 路面和街坊台地被沙土埋住的地方：不出路面、路缘石，只剩地面贴图 */ buried?(x: number, z: number): boolean;
   /** 不许有通用的路和楼的地方。m 是外扩的米数 */ keepOut?(x: number, z: number, m: number): boolean;
 
   // ── 分区 ──
