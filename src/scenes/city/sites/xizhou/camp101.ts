@@ -8,6 +8,7 @@ import { RoadCls } from '../../site.ts';
 import { booth, boom, flag, jersey, sandbags, tower, razor, bushes } from '../../north/kit.ts';
 import { T as CH, UNIV, V101, LOTS } from './plan.ts';
 import { tankVeh } from './industry.ts';
+import { portal } from './portal.ts';
 import { COOL, HUE, K, MC, Site, WARM, container, floodMast, jig, lampBox, mesh, mx, prefab, stacks, trees, truck, type Era, type P, type Pen, type RGB } from './lib.ts';
 
 const PAVE: RGB = mx(MC.concrete, MC.sand, .2, .95), TARM: RGB = mx(MC.asphalt, MC.concrete, .22), GRASS: RGB = mx(MC.olive, MC.straw, .22, .93), TRACK: RGB = mx(MC.rust, MC.sand, .3, .95), DIRT: RGB = mx(MC.sand, MC.asphalt, .3, .74), OLDW: RGB = mx(MC.concrete, MC.canvas, .3, .95);
@@ -68,7 +69,7 @@ export const camp101: Place = place('xz:101camp', UNIV, [CH.campUniv, CH.camp2, 
 /** 101 号避难所的地面入口（362 起被发现）：道路尽头的混凝土门洞，之前埋在废墟里。第 362–365 章旁边扎着临时营地 */
 export const vault101: Place = place('xz:v101', LOTS.find(l => l.id === 'v101')!.p, [CH.camp101, CH.campUniv], (ch, e) => {
   const S = new Site(e, V101, .3), found = ch >= CH.camp101; S.area(box(-54, -50, 54, 52), mx(PAVE, GRASS, .5), .9); S.area(box(-12, 0, 12, 50), TARM, .8);
-  S.put(0, -14, 0, 22, 0, p => { const m = p.f(), c = mx(MC.concrete, MC.canvas, .2, .9), st = { wear: .9, green: found ? .15 : .55, seed: 101 }; m.mat('bigwall', 'concrete_worn', c, st); m.loft([[-18, -14], [18, -14], [18, 8], [-18, 8]], [[-14, -9], [14, -9], [14, 7], [-14, 7]], -1, 8.4, { flat: true }); m.cap([[-14, -9], [14, -9], [14, 7], [-14, 7]], 8.4); m.mat('plain', 'concrete', HUE.dark); m.box(0, -.4, 8, 5.4, 6.2, .5); m.mat('metal', 'concrete', mx(HUE.union, HUE.steel, .5), { wear: .6 }); m.box(found ? 3.6 : 0, 0, 8.4, found ? 2 : 5, 5.8, .3); for (const s of [-1, 1]) { m.mat('bigwall', 'concrete_worn', c, st); m.box(s * 7.4, -1, 10, 1.4, 7.2, 5); m.mat('plain', 'concrete', HUE.warn, { wear: .8 }); m.box(s * 5.95, .2, 13.4, .06, 6, .5); } if (found) { m.mat('lamp', 'concrete', WARM, { lit: .7 }); for (const s of [-4.8, 4.8]) m.box(s, 6.3, 8.6, .8, 6.6, .12); m.mat('glow', 'concrete', COOL, { lit: .3 }); m.box(-1.6, 0, 8.55, 3, 5.6, .02); } });
+  S.put(0, -14, 0, 34, 0, p => portal(p, found));
   if (!found) { const r = rng(4); trees(S, Array.from({ length: 16 }, (): [number, number, number] => [(r() * 2 - 1) * 50, (r() * 2 - 1) * 48, 4 + r() * 6]), 3); return; }
   for (const s of [-13, 13]) S.put(s, 8, 0, 4, 2, p => sandbags(p, [[-3, 1.6], [-3, -1.6], [3, -1.6], [3, 1.6]], 5, s & 3)); floodMast(S, -18, 14, 12); floodMast(S, 18, 14, 12); S.put(-14, 22, 0, 3, 2, p => booth(p, { lit: true })); S.put(-6, 26, 0, 6, 2, p => boom(p, 6));
   if (ch < CH.campUniv) { for (let i = 0; i < 10; i++) S.put(-44 + (i % 5) * 7.6, 20 + Math.floor(i / 5) * 10, 0, 4, 2, p => container(p, { c: i % 3 ? HUE.white : HUE.union, office: true, lit: true, seed: i })); for (let i = 0; i < 6; i++) S.put(26 + (i % 3) * 7, 20 + Math.floor(i / 3) * 9, Math.PI / 2, 5, 2, p => truck(p, { seed: i })); }
