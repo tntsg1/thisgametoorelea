@@ -131,6 +131,9 @@ void main(){
  float dist=length(uEye-vP);
   if(m==14){float c=texture(uSign,vU).r;if(c<.5)discard;}
   vec2 uv=vU/uMet[m];if(m==17)uv=(abs(N.y)>max(abs(N.x),abs(N.z))?vP.xz:abs(N.x)>abs(N.z)?vP.zy:vP.xy)/1.7;if(uBio.x>.5&&(m==7||m==8))uv=(abs(N.y)>.55?vP.xz:vec2(vP.x*.8+vP.z*.7,vP.y))/(m==7?11.:6.);vec4 t=texture(uCol,vec3(uv,float(m))),q=texture(uDet,vec3(uv,float(m)));if(uBio.x>.5&&m==7&&abs(N.y)>.55){vec3 w=vec3(mat2(.8,.6,-.6,.8)*vP.xz/31.,7.);t=mix(t,texture(uCol,w),.6);q=mix(q,texture(uDet,w),.7);}vec3 n=bump(vP,N,uv,(q.xy-.502)*2.);float ro=q.z,cav=q.w,side=1.-smoothstep(.3,.6,abs(N.y));
+#ifdef TOWER
+  /* 新楼：地面和地砖打过蜡，木头上过漆，金属没有磨痕，不要旧混凝土的起伏和亮斑 */ if(m==15||m==3||m==10||m==5){n=normalize(mix(n,N,.72));ro=mix(m==10?.46:m==5?.36:.4,ro,.25);}
+#endif
   if(m==0){vec2 s=seam(vU,vec2(1.8,2.6),.004);cav*=1.-.6*s.x;paint*=1.+.12*(s.y-s.x);}
   else if(m==3){vec2 s=seam(vU,vec2(.6),.0025);cav*=1.-.42*s.x;ro+=.35*s.x;}
   else if(m==15){vec2 s=seam(vU,vec2(3.6),.005);cav*=1.-.5*s.x;ro+=.3*s.x;}

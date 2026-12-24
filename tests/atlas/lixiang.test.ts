@@ -8,6 +8,8 @@ import { town } from '../../src/scenes/city/town.ts';
 import { SKY, WING } from '../../src/scenes/city/sites/lixiang/marks/yinyi.ts';
 import { TBUILD } from '../../src/vaults/btowers.ts';
 import { MISSING } from '../../src/vaults/kit.ts';
+import { cells, homes } from '../../src/vaults/lx/cells.ts';
+import { CELLS, CX, CZ, POD, Q, STAR, pod, sec as shaft, tow } from '../../src/vaults/lx/cells.spec.ts';
 import { duandian } from '../../src/vaults/lx/duandian.ts';
 import { D, DUANDIAN } from '../../src/vaults/lx/duandian.spec.ts';
 import { I, IDEAL, Z0, base, cutOf, lid } from '../../src/vaults/lx/ideal.spec.ts';
@@ -18,7 +20,7 @@ import { YINYI, Y, cutAt, foil } from '../../src/vaults/lx/yinyi.spec.ts';
 import { yinyi } from '../../src/vaults/lx/yinyi.ts';
 import { TOWERS } from '../../src/vaults/stowers.ts';
 
-const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions };
+const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells };
 
 /** 通高的大厅、整片的场地：别的房间本来就在它们里面。端点集团的塔芯和外环同高并排，不查 */
 const NEST: Record<string, string[]> = { fusion: ['堆厅', '厂区'], intake: ['厂区'], uni: ['大厅'], ruyue: ['大厅'], airport: ['机位'] }; const nest = (id: string, a: string, b: string) => id === 'duandian' || !!NEST[id]?.some(t => t === a || t === b);
@@ -81,5 +83,21 @@ test('云海豪宅：两座塔、连桥、尖顶和城里那栋楼一致，楼�
 
 test('云海豪宅：几层挑出来生成一遍，没有坏点，三角数在预算里，字都在字库里', () => {
   for (const t of ['起居厅', '豪宅层', '客房层', '空中泳池', '大堂']) { const { chunks, baked } = TBUILD.mansions(MANSIONS.levels.find(l => l.tag === t)!.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${t} 有坏点`); } assert.ok(baked.length && n > 1e4 && n < 34e5, `${t} ${n | 0} 三角`); }
+  assert.deepEqual([...MISSING], []);
+});
+
+test('没有窗户的小公寓：裙房一层层往后退、塔楼收分和城里那栋楼一致，二十平米的房间都在外墙里面', () => {
+  const T = town('lixiang')!, all = T.cells().flatMap(c => T.buildings(c)).filter(q => Math.hypot(q.x - Q.x, q.z - Q.z) < 4), near = (p: number, q: number, n: string, e = .06) => assert.ok(Math.abs(p - q) < e, `${n}：${p} 对 ${q}`);
+  const base = all.find(q => q.tag === 'neat')!, spire = all.find(q => q.tag === 'spire')!; assert.ok(base && spire, '城里找不到这栋楼'); near(base.a, Q.a, '裙房半宽'); near(base.b, Q.b, '裙房半深'); near(base.h, Q.pod, '裙房高'); near(spire.h, Q.high, '塔高'); near(Math.atan2(base.uz, base.ux), Q.turn, '朝向', .001);
+  const dx = spire.x - base.x, dz = spire.z - base.z; near(dx * base.ux + dz * base.uz, Q.tx, '塔楼左右'); near(-dx * base.uz + dz * base.ux, Q.tz, '塔楼前后');
+  const f = form(base).segs; for (const [y, x, z, a, b] of POD) { const g = f.find(q => q.y0 <= y + .1 && q.y1 > y + .1 && Math.abs(q.p[2] - a) < .1)!; assert.ok(g, `裙房 ${y} 米处对不上`); [x, z, a, b].forEach((v, i) => near(g.p[i], v, `裙房 ${y} 米 ${i}`)); }
+  for (const g of form(spire).segs.filter(q => q.y1 <= Q.high + .1 && q.y1 - q.y0 > 5)) { const lo = shaft(g.y0 + .001), hi = shaft(g.y1 - .001); [lo.a, lo.b].forEach((v, i) => near(g.p[i + 2], v, `塔脚 ${i}`)); [hi.a, hi.b].forEach((v, i) => near(g.q[i + 2], v, `塔顶 ${i}`)); }
+  let y = .3; for (const l of [...CELLS.levels].sort((p, q) => p.y - q.y)) { near(l.y, y, l.tag); y = l.y + l.h; } near(y, Q.high + Q.tip, '顶');
+  for (const y of [18.4, 23, 27.6]) { const l = homes(y), W = [pod(y)!, tow(y)], inside = (x: number, z: number) => W.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]); assert.ok(l.length > 90, `${y} 米只有 ${l.length} 间`); for (const q of l) { for (const [u, t] of [[-2, -2.5], [2, -2.5], [2, 2.5], [-2, 2.5]]) assert.ok(inside(q.x + u, q.z + t), `(${q.x}, ${q.z}) 出了外墙`); assert.ok(Math.abs(q.x - Q.tx) > CX + 2 || Math.abs(q.z - Q.tz) > CZ + 2.5, '房间压在电梯筒上'); } }
+  assert.ok(homes(27.6).some(q => q.x === STAR[0] && q.z === STAR[1] && q.v === 0), '903 章那一间不见了');
+});
+
+test('没有窗户的小公寓：每一层生成一遍，没有坏点，三角数在预算里，字都在字库里', () => {
+  for (const l of CELLS.levels) { const { chunks, baked } = TBUILD.cells(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length && n > 1e4 && n < 34e5, `${l.tag} ${n | 0} 三角`); }
   assert.deepEqual([...MISSING], []);
 });
