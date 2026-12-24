@@ -31,7 +31,7 @@ export function deep(o: Deep): Spec {
     open: [], hidden: ['ceil', ...o.hidden ?? []], tall: ['skin', ...o.tall ?? []], apron: ['apron'], core: ['core', ...o.core ?? []],
     within(k, x, y, z) { return o.within(fs[k - 1].tag, x, y, z); },
     view(k) { const f = fs[k - 1]; if (!f) return { ...o.look }; return { x: 0, y: f.y + 1, z: 0, tilt: 46, heading: 0, ...f.look }; },
-    hole(k) { const f = fs[k - 1]; return f ? [...f.pit ?? [-f.A - 6, -f.B - 6, f.A + 6, f.B + 6], f.y - 2.1] as [number, number, number, number, number] : [X0, Z0, X1, Z1, bed]; },
+    hole(k) { const f = fs[k - 1], m = 6 + Math.max(0, -(f?.y ?? 0) - 30) * .18; /* 越深岩壁越往里斜，多让出几米 */ return f ? [...f.pit ?? [-f.A - m, -f.B - m, f.A + m, f.B + m], f.y - 2.1] as [number, number, number, number, number] : [X0, Z0, X1, Z1, bed]; },
     dig: { h, south: Z1 + 14, east: X1 + 8, extra: o.reach + 6, deep: -bed + 8, bed, ...o.dig }, reach: o.reach, ...o.bench && { bench: o.bench }, clear: Math.hypot(X1, Z1) + 6,
     ...o.see && { see: idx(o.see) }, ...o.under && { under: idx(o.under) }, ...o.label && { label: Object.fromEntries(fs.flatMap((f, i) => o.label![f.tag] ? [[i + 1, o.label![f.tag]]] : [])) },
     solids: o.solids?.filter(q => q.lv <= fs.length) ?? fs.map((f, i) => ({ lv: i + 1, y0: f.y - .5, y1: f.y + f.h, b: [-f.A, -f.B, f.A, f.B] })), rooms: by(f => f.rooms), about: by(f => f.about), note: o.note,
