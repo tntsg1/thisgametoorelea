@@ -4,4 +4,6 @@ import { KANGMAO } from './lx/kangmao.spec.ts';
 import { HOSPITAL } from './lx/hospital.spec.ts';
 import { POWERSTATION } from './lx/fusion.spec.ts';
 import { WATERWORKS } from './lx/intake.spec.ts';
-export const TOWERS: Spec[] = [KANGMAO, HOSPITAL, POWERSTATION, WATERWORKS];
+import { CHANGGE } from './lx/changge.spec.ts';
+import { AIRFIELD } from './lx/airport.spec.ts';
+export const TOWERS: Spec[] = [KANGMAO, HOSPITAL, POWERSTATION, WATERWORKS, CHANGGE, AIRFIELD];
