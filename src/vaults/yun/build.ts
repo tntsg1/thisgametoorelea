@@ -11,6 +11,7 @@ import { MARKBUILD } from './mark.ts';
 import { LASTBUILD } from './last.ts';
 import { MARKETBUILD } from './market.ts';
 import { STADBUILD } from './stad.ts';
+import { SPANBUILD } from './span.ts';
 import { WATERBUILD } from './water.ts';
 import { WORKBUILD } from './works.ts';
-export const YBUILD: Record<string, (level: number) => { chunks: Chunk[]; baked: Baked[] }> = { yxhive: hub, ydhive: arena, yxcamp: camp, ydtown: towns, ...UPBUILD, ...DOWNBUILD, ...WORKBUILD, ...STADBUILD, ...MARKBUILD, ...WATERBUILD, ...MARKETBUILD, ...LASTBUILD };
+export const YBUILD: Record<string, (level: number) => { chunks: Chunk[]; baked: Baked[] }> = { yxhive: hub, ydhive: arena, yxcamp: camp, ydtown: towns, ...UPBUILD, ...DOWNBUILD, ...WORKBUILD, ...STADBUILD, ...MARKBUILD, ...WATERBUILD, ...MARKETBUILD, ...LASTBUILD, ...SPANBUILD };
