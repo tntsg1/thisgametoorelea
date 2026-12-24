@@ -12,10 +12,12 @@ export interface Geo extends Shell { nor: Int8Array; uv: Int16Array; a0: Uint8Ar
 export const PART = [.3, .1, .03, .01] as const;
 const b8 = (v: number) => v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
 /** 工作数组按页使用：一页 8192 个顶点或三角形，用完放回来给下一块。整块连续的大数组翻倍时要同时占着新旧两份，每种用途又各留一份最大的 */
-const BIT = 13, PG = 1 << BIT, MASK = PG - 1; interface Att { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array }
-const POS: Float32Array[] = [], ATT: Att[] = [], IDX: Uint32Array[] = [], newAtt = (): Att => { const b = new ArrayBuffer(PG * 20), u = (i: number) => new Uint8Array(b, PG * 4 * i, PG * 4); return { nor: new Int8Array(b, 0, PG * 4), uv: new Int16Array(b, PG * 4, PG * 2), a0: u(2), a1: u(3), a2: u(4) }; };
+const BIT = 13, PG = 1 << BIT, MASK = PG - 1; interface Att { nor: Int8Array; uv: Int16Array; /** 低 8 位是遮蔽，其余是第几种材质 */ mt: Uint32Array }
+const POS: Float32Array[] = [], NOR: Int8Array[] = [], UVS: Int16Array[] = [], MTS: Uint32Array[] = [], IDX: Uint32Array[] = [], newAtt = (): Att => ({ nor: NOR.pop() ?? new Int8Array(PG * 4), uv: UVS.pop() ?? new Int16Array(PG * 2), mt: MTS.pop() ?? new Uint32Array(PG) });
+/** 材质表也分页：一种 11 个字节（层、样式、种子、底色、磨损、绿化、熏黑、灯光、菌毯）。顶点只记编号，交出成品时才摊开 */
+const TB = 11, TBIT = 10, TABS: Uint8Array[] = [];
 /** 手里最多留这么多页，多的当场还回去：最大的一块要一百多页，留着的话每个线程要一直占 40 MB */
-const SPARE = 20, back = <T>(pool: T[], pages: T[], one: (p: T) => ArrayBufferView) => { for (const p of pages) if (pool.length < SPARE) pool.push(p); else release(one(p)); pages.length = 0; };
+const SPARE = 10, back = <T extends ArrayBufferView>(pool: T[], pages: T[]) => { for (const p of pages) if (pool.length < SPARE) pool.push(p); else release(p); pages.length = 0; };
 /** 量化坐标和去重时用的临时数组，只增不减，一个线程一份 */
 let TMP = new ArrayBuffer(0); const tmp = (bytes: number) => TMP.byteLength >= bytes ? TMP : TMP = new ArrayBuffer(Math.ceil(bytes * 1.2 / 65536) * 65536);
 const fu = Math.fround;
@@ -29,11 +31,11 @@ export class Mesh {
   private lamp?: { n: number; c: RGB | number[]; J: number; warm: boolean }; /** 画进来的发光构件折算成的灯：x、y、z、光强、红、绿、蓝 */ readonly lamps: number[] = [];
   /** 一段发光构件画完了：每 5 米以内的归成一盏灯，放在正中，光强按表面积算 */
   private shut() {
-    const l = this.lamp; if (!l) return; this.lamp = undefined; let a: number[] | undefined; const put = () => { if (!a) return; const [x, y, z, X, Y, Z] = a, p = X - x, q = Y - y, r = Z - z, S = Math.min(1.7, 2 * (p * q + q * r + p * r)), J = l.J * S; if (J > .25) this.lamps.push((x + X) / 2, (y + Y) / 2, (z + Z) / 2, J, ...(l.warm ? [1, .7, .4].map((v, i) => v * (.55 + .45 * l.c[i])) : [l.c[0], l.c[1], l.c[2]])); };
+    const l = this.lamp; if (!l) return; this.lamp = undefined; let a: number[] | undefined; const put = () => { if (!a) return; const [x, y, z, X, Y, Z] = a, p = X - x, q = Y - y, r = Z - z, S = Math.min(1.7, 2 * (p * q + q * r + p * r)), J = l.J * S; if (J > .25) this.lamps.push((x + X) / 2, (y + Y) / 2, (z + Z) / 2, J, ...(l.warm && l.c[0] >= l.c[2] /* 蓝比红多的是冷白灯，照出来也是冷的 */ ? [1, .7, .4].map((v, i) => v * (.55 + .45 * l.c[i])) : [l.c[0], l.c[1], l.c[2]])); };
     for (let i = l.n; i < this.n; i++) { const P = this.P[i >> BIT], j = (i & MASK) * 3, x = P[j], y = P[j + 1], z = P[j + 2]; if (a && Math.max(Math.abs(x - a[0]), Math.abs(y - a[1]), Math.abs(z - a[2]), Math.abs(x - a[3]), Math.abs(y - a[4]), Math.abs(z - a[5])) < 5) { a[0] = Math.min(a[0], x); a[1] = Math.min(a[1], y); a[2] = Math.min(a[2], z); a[3] = Math.max(a[3], x); a[4] = Math.max(a[4], y); a[5] = Math.max(a[5], z); } else { put(); a = [x, y, z, x, y, z]; } } put();
   }
   /** 只要灯、不要网格时：把最后一段发光构件也折算完 */ close() { this.shut(); }
-  /** 用完归还工作数组；之后不能再写 */ free() { back(POS, this.P, p => p); back(ATT, this.A, p => p.nor); back(IDX, this.I, p => p); this.n = this.ni = 0; }
+  /** 用完归还工作数组；之后不能再写 */ free() { back(POS, this.P); back(NOR, this.A.map(a => a.nor)); back(UVS, this.A.map(a => a.uv)); back(MTS, this.A.map(a => a.mt)); this.A.length = 0; back(TABS, this.K); this.nk = 0; this.stale = true; back(IDX, this.I); this.n = this.ni = 0; }
   frame(x: number, y: number, z: number, ux = 1, uz = 0, lean = 0, dir = 0): this {
     this.o = [x - this.cx, y - this.cy, z - this.cz]; this.X = [ux, 0, uz]; this.Y = [0, 1, 0]; this.Z = [-uz, 0, ux];
     if (lean) { const ax = -Math.sin(dir), az = Math.cos(dir), c = Math.cos(lean), s = Math.sin(lean), rot = (v: number[]) => { const d = ax * v[0] + az * v[2], q = d * (1 - c); return [v[0] * c + -az * v[1] * s + ax * q, v[1] * c + (az * v[0] - ax * v[2]) * s, v[2] * c + ax * v[1] * s + az * q]; }; this.X = rot(this.X); this.Y = rot(this.Y); this.Z = rot(this.Z); }
@@ -47,15 +49,17 @@ export class Mesh {
   axes(o: number[], X: number[], Y: number[], Z: number[]): this { this.o = [o[0] - this.cx, o[1] - this.cy, o[2] - this.cz]; this.X = X; this.Y = Y; this.Z = Z; return this; }
   mat(sty: StyName, layer: Layer, tint: RGB | number[], o: { seed?: number; wear?: number; green?: number; soot?: number; lit?: number; hive?: number } = {}): this {
     if (!this.bare) { this.shut(); if ((sty === 'lamp' || sty === 'glow' && !((o.green ?? 0) > .4)) && (o.lit ?? 0) > .05) this.lamp = { n: this.n, c: tint, J: (sty === 'lamp' ? 34 : 14) * o.lit! ** 1.6, warm: sty === 'lamp' }; }
-    this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(o.lit ?? 0); this.m = b8(o.hive ?? 0); return this;
+    this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.stale = true; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(o.lit ?? 0); this.m = b8(o.hive ?? 0); return this;
   }
+  /** 材质表，nk 是一共几种；stale：换过材质，还没记进表里 */ private K: Uint8Array[] = []; private nk = 0; private stale = true;
+  private entry() { const i = this.nk++, o = (i & (1 << TBIT) - 1) * TB; if (!o) this.K.push(TABS.pop() ?? new Uint8Array(TB << TBIT)); const k = this.K[i >> TBIT], c = this.c; k[o] = this.L; k[o + 1] = this.S; k[o + 2] = this.seed; k[o + 3] = c[0]; k[o + 4] = c[1]; k[o + 5] = c[2]; k[o + 6] = this.w; k[o + 7] = this.g; k[o + 8] = this.k; k[o + 9] = this.l; k[o + 10] = this.m; this.stale = false; }
   v(s: number, y: number, t: number, nx: number, ny: number, nz: number, u: number, v: number, ao = 1): number {
-    const i = this.n++, q = i & MASK; if (!q) { this.P.push(this.p = POS.pop() ?? new Float32Array(PG * 3)); if (!this.bare) this.A.push(this.t = ATT.pop() ?? newAtt()); } const { o, X, Y, Z, p } = this, x = o[0] + X[0] * s + Y[0] * y + Z[0] * t, z = o[2] + X[2] * s + Y[2] * y + Z[2] * t;
-    p[q * 3] = x; p[q * 3 + 1] = o[1] + X[1] * s + Y[1] * y + Z[1] * t - (x * x + z * z) / 12742000; p[q * 3 + 2] = z; if (this.bare) return i; const { nor, uv, a0, a1, a2 } = this.t, j = q * 4;
+    const i = this.n++, q = i & MASK; if (!q) { this.P.push(this.p = POS.pop() ?? new Float32Array(PG * 3)); if (!this.bare) this.A.push(this.t = newAtt()); } const { o, X, Y, Z, p } = this, x = o[0] + X[0] * s + Y[0] * y + Z[0] * t, z = o[2] + X[2] * s + Y[2] * y + Z[2] * t;
+    p[q * 3] = x; p[q * 3 + 1] = o[1] + X[1] * s + Y[1] * y + Z[1] * t - (x * x + z * z) / 12742000; p[q * 3 + 2] = z; if (this.bare) return i; if (this.stale) this.entry(); const { nor, uv, mt } = this.t, j = q * 4;
     nor[j] = Math.round((X[0] * nx + Y[0] * ny + Z[0] * nz) * 127); nor[j + 1] = Math.round((X[1] * nx + Y[1] * ny + Z[1] * nz) * 127); nor[j + 2] = Math.round((X[2] * nx + Y[2] * ny + Z[2] * nz) * 127);
     // 贴图坐标存成 16 位整数，倍率放在法线的第四个分量里
     u = fu(u); v = fu(v); const eu = scale(u), ev = scale(v); uv[q * 2] = Math.max(-32767, Math.min(32767, Math.round(u * 2 ** eu))); uv[q * 2 + 1] = Math.max(-32767, Math.min(32767, Math.round(v * 2 ** ev))); nor[j + 3] = eu - 2 + (ev - 2) * 11;
-    a0[j] = this.L; a0[j + 1] = this.S; a0[j + 2] = this.seed; a0[j + 3] = b8(ao); a1[j] = this.c[0]; a1[j + 1] = this.c[1]; a1[j + 2] = this.c[2]; a1[j + 3] = this.w; a2[j] = this.g; a2[j + 1] = this.k; a2[j + 2] = this.l; a2[j + 3] = this.m; return i;
+    mt[q] = (this.nk - 1) * 256 + b8(ao); return i;
   }
   tri(a: number, b: number, c: number) { const q = this.ni / 3 & MASK; if (!q) this.I.push(this.x = IDX.pop() ?? new Uint32Array(PG * 3)); this.ni += 3; const x = this.x; x[q * 3] = a; x[q * 3 + 1] = b; x[q * 3 + 2] = c; }
   /** 竖直墙面，(s0,t0)→(s1,t1) 沿外轮廓前进，外侧在右手边。u 从墙的一端起按整数开间对齐。 */
@@ -115,8 +119,14 @@ export class Mesh {
   /** 压成显卡直接能读的格式，每个顶点 28 字节。坐标精度是区块半径的三万分之一：街道级 3 毫米，8 公里级 9 厘米（只在 7 公里以外显示）。不加余量位，深度预绘和投影才能直接用同一份坐标 */
   done(split = false): Geo {
     this.shut();
-    const k = this.n, all0 = this.indices(), part = split ? this.sorted(all0) : undefined, idx = part ? part.idx : all0; back(IDX, this.I, p => p); const q = pack(this.P, k, new Int16Array(k * 4)); back(POS, this.P, p => p); const all = <T extends Int8Array | Uint8Array | Int16Array>(o: T, s: number, f: (a: Att) => T): T => { this.A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); return o; };
-    return { ...q, nor: all(new Int8Array(k * 4), 4, a => a.nor), uv: all(new Int16Array(k * 2), 2, a => a.uv), a0: all(new Uint8Array(k * 4), 4, a => a.a0), a1: all(new Uint8Array(k * 4), 4, a => a.a1), a2: all(new Uint8Array(k * 4), 4, a => a.a2), idx, part: part?.end };
+    // 抄完一项就归还这一项的工作页：成品和工作页不会整份同时占着
+    const k = this.n, all0 = this.indices(); back(IDX, this.I); const part = split ? this.sorted(all0) : undefined, idx = part ? part.idx : all0; if (part) release(all0); const q = pack(this.P, k, new Int16Array(k * 4)); back(POS, this.P); const A = this.A; this.A = []; const all = <T extends Int8Array | Int16Array>(o: T, s: number, f: (a: Att) => T, pool: T[]): T => { A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); back(pool, A.map(f)); return o; };
+    return { ...q, nor: all(new Int8Array(k * 4), 4, a => a.nor, NOR), uv: all(new Int16Array(k * 2), 2, a => a.uv, UVS), ...this.spread(A), idx, part: part?.end };
+  }
+  /** 把材质编号摊成每个顶点自己的三组参数 */
+  private spread(A: Att[]) {
+    const n = this.n, a0 = new Uint8Array(n * 4), a1 = new Uint8Array(n * 4), a2 = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const t = A[i >> BIT].mt[i & MASK], e = t >>> 8, k = this.K[e >> TBIT], o = (e & (1 << TBIT) - 1) * TB, j = i * 4; a0[j] = k[o]; a0[j + 1] = k[o + 1]; a0[j + 2] = k[o + 2]; a0[j + 3] = t & 255; a1[j] = k[o + 3]; a1[j + 1] = k[o + 4]; a1[j + 2] = k[o + 5]; a1[j + 3] = k[o + 6]; a2[j] = k[o + 7]; a2[j + 1] = k[o + 8]; a2[j + 2] = k[o + 9]; a2[j + 3] = k[o + 10]; }
+    back(MTS, A.map(a => a.mt)); return { a0, a1, a2 };
   }
   /** 只要外形：投影用。位置相同的顶点合成一个，去掉压扁的三角形 */
   outline(): Shell {

@@ -1,6 +1,6 @@
 // 建筑记录的紧凑存法。一栋楼写成对象要六百字节，全城近二十万栋；这里每栋 192 字节，用到哪几栋再还原成对象。
 // 数值原样存双精度：各个细节级别、地面贴图读到的必须和刚生成时一模一样。
-import type { Block, Bld, M, Street, Use } from './city.ts';
+import type { Block, Bld, Link, M, Street, Use } from './city.ts';
 import { discard, release } from './mem.ts';
 import type { RoadCls, Z } from './plan.ts';
 import { hitBox, type Box, type P } from './poly.ts';
@@ -34,6 +34,17 @@ export class Recs {
   /** 抄一份大小正好的 */ copy(): Recs { const q = new Recs([]); q.f = this.f.slice(0, this.n * F); q.u = this.u.slice(0, this.n * U); q.n = this.n; return q; }
   get bytes() { return this.f.byteLength + this.u.byteLength; }
   /** 不再用了，见 mem.ts */ free() { discard(this.f, this.u); }
+}
+
+/** 一格里的连廊。写成对象时每条都拖着两头的整栋楼，理想城一个线程要 12 MB；这里两头的楼只记它在这一格建筑记录里是第几栋，用到再还原。同一次还原里，同一栋楼是同一个对象 */
+export class Links {
+  private f: Float64Array; readonly n: number;
+  /** no 是每栋楼在 R 里的编号 */ constructor(L: Link[], private R: Recs, no: Map<Bld, number>) {
+    const f = this.f = new Float64Array(L.length * 14); this.n = L.length;
+    L.forEach((l, i) => f.set([no.get(l.a)!, no.get(l.b)!, l.p[0], l.p[1], l.q[0], l.q[1], l.ya, l.yb, l.w, l.h, l.lit, l.hive, l.seed, (l.torn ? 1 : 0) | (l.neat ? 2 : 0)], i * 14));
+  }
+  all(): Link[] { const B: Bld[] = [], b = (k: number) => B[k] ??= this.R.at(k), f = this.f; return Array.from({ length: this.n }, (_, i) => { i *= 14; return { a: b(f[i]), b: b(f[i + 1]), p: [f[i + 2], f[i + 3]], q: [f[i + 4], f[i + 5]], ya: f[i + 6], yb: f[i + 7], w: f[i + 8], h: f[i + 9], lit: f[i + 10], hive: f[i + 11], seed: f[i + 12], torn: (f[i + 13] & 1) > 0, neat: (f[i + 13] & 2) > 0 || undefined }; }); }
+  /** 不再用了，见 mem.ts */ free() { discard(this.f); }
 }
 
 /** 一格的街坊和街道，全部排进一个双精度数组：每格约 4 KB，写成对象要 18 KB */

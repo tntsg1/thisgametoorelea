@@ -21,8 +21,8 @@ export { LINE, WALK, rr, MC, Pen, Site, face, jig, lattice, mix, mx, rng, walk, 
 
 const CURB = .13;
 /** 夜里远看只剩构件本身的颜色，不另加白色的灯头亮点：霓虹、行情屏、红十字 */ export const tinted = (S: Site) => { S.e.items[S.e.items.length - 1].lamps = []; };
-/** 一处地标：原点在地块中心，s 沿 a 边 */
-export const mark = (id: string, make: (S: Site, e: Era) => void): Place => place('lx:' + id, LOT[id], [], (_ch, e) => { const p = LOT[id]; make(new Site(e, [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])), e); /* 整处抬高到和人行道齐平：地形在一百多米外会有几厘米的误差，贴地的石板和标线会被它戳穿 */ for (const o of e.items) { const b = o.build.bind(o); o.build = (m, y, lod, gy, lf) => { fine = lod > 2; b(m, y + CURB, lod, (x, z) => gy(x, z) + CURB, lf); }; } });
+/** 一处地标：原点在地块中心，s 沿 a 边。at 是换样子的章节 */
+export const mark = (id: string, make: (S: Site, e: Era, ch: number) => void, at: number[] = []): Place => place('lx:' + id, LOT[id], at, (ch, e) => { const p = LOT[id]; make(new Site(e, [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])), e, ch); /* 整处抬高到和人行道齐平：地形在一百多米外会有几厘米的误差，贴地的石板和标线会被它戳穿 */ for (const o of e.items) { const b = o.build.bind(o); o.build = (m, y, lod, gy, lf) => { fine = lod > 2; b(m, y + CURB, lod, (x, z) => gy(x, z) + CURB, lf); }; } });
 /** 正在画最近一级。金属板有九米一块的拼缝和色差，近处是细节，几百米外看着像砌石，远的几级换成没有分块的面 */ let fine = true;
 
 // ───────── 颜色 ─────────
@@ -33,7 +33,7 @@ export const HUE = {
 /** 冷白、暖白灯 */ export const COOL: RGB = [.86, .94, 1], WARM: RGB = [1, .87, .68], /** 全息的淡蓝（424、863） */ HOLO: RGB = [.42, .74, 1], ALARM = enc(EMIT.alarm);
 
 /** 整块地的铺地：贴图给远处，另铺一层石板网格。地形着色器在楼影里只有天光，贴图的灰石板会发蓝，网格和街道同一种材质，颜色一致 */
-export function pave(S: Site, id: string, c: RGB) { const [, , , , a, b] = LOTS.find(q => q[0] === id)!, W = 80, G = 42; /* 地块和周围的路不平行，中间会露出大块三角形的地形：地面底图往外多涂 42 米（再宽就要登记 reach.json），近处再铺一圈 80 米宽的石板（地形在楼影里会发蓝），路和街坊都在它上面 */ S.e.areas.push({ p: ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]): P => [0, 1].map(k => { const q = LOT[id], o = (q[0][k] + q[2][k]) / 2; return o + u * (a + G) / a * (q[1][k] - q[0][k]) / 2 + v * (b + G) / b * (q[3][k] - q[0][k]) / 2; }) as P), c }); S.put(0, 0, 0, Math.hypot(a, b), 0, p => { const m = p.f(), n = p.lod > 1 ? 4 : 1; m.mat('pave', 'concrete', c, { wear: .04 }); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) m.flat(-a + 2 * a * i / n, -b + 2 * b * j / n, -a + 2 * a * (i + 1) / n, -b + 2 * b * (j + 1) / n, p.lod > 1 ? .02 : p.lod ? .05 : .12); }); S.put(0, 0, 0, Math.hypot(a + W, b + W), 2, p => { const m = p.f(), y = .03 - CURB; m.mat('pave', 'concrete', c, { wear: .04 }); for (const f of [-1, 1]) { m.flat(-a - W, f > 0 ? b : -b - W, a + W, f > 0 ? b + W : -b, y); m.flat(f > 0 ? a : -a - W, -b, f > 0 ? a + W : -a, b, y); } }); }
+export function pave(S: Site, id: string, c: RGB, W = 80, G = 42) { const [, , , , a, b] = LOTS.find(q => q[0] === id)!; /* 地块和周围的路不平行，中间会露出大块三角形的地形：地面底图往外多涂 42 米（再宽就要登记 reach.json），近处再铺一圈 80 米宽的石板（地形在楼影里会发蓝），路和街坊都在它上面 */ S.e.areas.push({ p: ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]): P => [0, 1].map(k => { const q = LOT[id], o = (q[0][k] + q[2][k]) / 2; return o + u * (a + G) / a * (q[1][k] - q[0][k]) / 2 + v * (b + G) / b * (q[3][k] - q[0][k]) / 2; }) as P), c }); S.put(0, 0, 0, Math.hypot(a, b), 0, p => { const m = p.f(), n = p.lod > 1 ? 4 : 1; m.mat('pave', 'concrete', c, { wear: .04 }); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) m.flat(-a + 2 * a * i / n, -b + 2 * b * j / n, -a + 2 * a * (i + 1) / n, -b + 2 * b * (j + 1) / n, p.lod > 1 ? .02 : p.lod ? .05 : .12); }); if (W) S.put(0, 0, 0, Math.hypot(a + W, b + W), 2, p => { const m = p.f(), y = .03 - CURB; m.mat('pave', 'concrete', c, { wear: .04 }); for (const f of [-1, 1]) { m.flat(-a - W, f > 0 ? b : -b - W, a + W, f > 0 ? b + W : -b, y); m.flat(f > 0 ? a : -a - W, -b, f > 0 ? a + W : -a, b, y); } }); }
 
 // ───────── 多边形 ─────────
 export const rect = (s: number, t: number, a: number, b: number): P[] => [[s - a, t - b], [s + a, t - b], [s + a, t + b], [s - a, t + b]];
@@ -186,6 +186,13 @@ const G: Record<string, number[][]> = {
   骷: [...BONE, [5.4, 7.6, 9.9, 7.6], [7.6, 9.9, 7.6, 4.6], [5.8, 4.6, 9.4, 4.6, 9.4, .5, 5.8, .5, 5.8, 4.6]],
   髅: [...BONE, [7.6, 9.9, 7.6, 5.8], [5.4, 7.9, 9.8, 7.9], [6, 9.4, 6.8, 8.5], [9.2, 9.4, 8.4, 8.5], [7.4, 7.7, 5.6, 6], [7.8, 7.7, 9.7, 6], [7, 5.4, 6, 2.6, 9.4, .2], [8.8, 4.2, 7.8, 1.6, 5.4, .1], [5.2, 4.2, 9.9, 4.2]],
   吧: [[.6, 7.8, 3.2, 7.8, 3.2, 2.6, .6, 2.6, .6, 7.8], [4.6, 9, 9, 9, 9, 4.8, 4.6, 4.8], [6.8, 9, 6.8, 4.8], [4.6, 9, 4.6, .8, 9.6, .8, 9.8, 2.6]],
+  肯: [[5, 9.9, 5, 6.9], [5, 8.6, 8.2, 8.6], [2.2, 9, 2.2, 6.9], [.6, 6.9, 9.4, 6.9], [2.4, .2, 2.4, 5.4, 7.8, 5.4, 7.8, .3, 6.7, .5], [2.4, 3.8, 7.8, 3.8], [2.4, 2.2, 7.8, 2.2]],
+  打: [[.2, 7.4, 3.9, 7.4], [2.2, 9.9, 2.2, .4, 1.1, .8], [.1, 3.4, 3.9, 4.9], [4.7, 8.6, 9.9, 8.6], [7.4, 8.6, 7.4, .4, 6, .8]],
+  鸡: [[.4, 8.8, 4, 8.8, 2.8, 4.6, .3, .8], [.8, 6.8, 4.2, 1.2], [6.8, 9.9, 6.2, 8.8], [5.2, 8.7, 8.8, 8.7, 8.8, 5.6, 7.9, 5.8], [5.2, 8.7, 5.2, 4.4, 9.6, 4.4, 9.4, .4, 8.3, .7], [6.8, 7.6, 7.6, 6.8], [4.8, 2.4, 8.2, 2.4]],
+  咖: [[.4, 7.6, 2.4, 7.6, 2.4, 2.8, .4, 2.8, .4, 7.6], [3.1, 7.2, 6.4, 7.2, 6.2, .8, 5.4, 1], [4.7, 9.6, 4.5, 3.6, 3, .4], [7.2, 7.6, 9.8, 7.6, 9.8, 1.4, 7.2, 1.4, 7.2, 7.6]],
+  啡: [[.4, 7.6, 2.4, 7.6, 2.4, 2.8, .4, 2.8, .4, 7.6], [5.6, 9.7, 5.4, 3, 4, .3], [3.4, 8, 5.6, 8], [3.4, 5.8, 5.6, 5.8], [3.2, 3.4, 5.5, 3.8], [7.4, 9.7, 7.4, .2], [7.4, 8, 9.8, 8], [7.4, 5.8, 9.8, 5.8], [7.4, 3.6, 9.9, 3.6]],
+  居: [[1.6, 9.3, 9, 9.3, 9, 7.2, 1.6, 7.2], [1.6, 9.3, 1.5, 4, .3, .4], [2.6, 5.4, 9.8, 5.4], [6, 6.8, 6, 3.4], [3.4, 3.4, 8.8, 3.4, 8.8, .3, 3.4, .3, 3.4, 3.4]],
+  住: [[2.8, 9.9, .3, 5.8], [2, 7.2, 2, .1], [6, 9.9, 7, 8.7], [3.9, 7.7, 9.8, 7.7], [4.3, 4.3, 9.5, 4.3], [3.5, .5, 10, .5], [6.9, 7.7, 6.9, .5]],
 };
 /** 一行大字，(s, y) 是整行底边的中点。默认朝 +t，back 朝 −t；down 竖排时 (s, y) 是第一个字的底边中点。材质由外面先定好 */
 export function text(m: Mesh, txt: string, s: number, y: number, t: number, h: number, o: { step?: number; w?: number; back?: boolean; down?: boolean } = {}) {

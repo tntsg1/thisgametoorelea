@@ -103,7 +103,7 @@ export const council = mark('council', S => {
   S.put(0, 0, 0, 120, 1, p => { units(p.at(-46, -13, 0, true, ROOF + 1), 32, 14, 7); units(p.at(48, -13, 0, true, ROOF + 1), 30, 14, 8); gondola(p.at(44, 66, 0, true, HALL1 + 8), 300); const m = p.f(); for (const e of [-1, 1]) { beacon(m, e * 99, TOPS[e] - 1, -96, 1.1, e + 3); beacon(m, e * 150, HALL1 + 8, -30, .9, e + 5); } });
   S.put(99, -90, 0, 6, 0, p => mast(p.at(0, 0, 0, true, 1412), 40, 3.4, 3));
   // 会场顶上的贵宾停机坪
-  padAt(S, -118, -30, HALL1 + 10, 26, 11);
+  padAt(S, -135, -30, HALL1 + 10, 14, 11);
   // 裙楼：背后一座台地，屋顶是花园；两条手臂一样的平台从两侧绕到前广场
   S.put(0, 116, 0, 180, 0, p => { podium(p, 178, 38, 36, 3, { seed: 21 }); const m = p.f(); use(m, { sty: 'clear', tint: HUE.silver, lit: 1, seed: 22 }); m.box(0, 0, -52, 9, WALK - 1, 16); slab(m, shift(rr(13, 18, 6, 3), 0, -52), WALK, 1.2, { under: p.lod > 1, seam: .5 }); });
   grove(S, 0, 116, 0, rr(174, 34, 32, 5), roofOf(3), 9, 300); const ARM: Deck[] = [[-164, -24, 9, 106, 9], [164, -24, 9, 106, 9]]; for (const d of ARM) deck(S, d);

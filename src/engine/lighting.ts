@@ -7,7 +7,7 @@ import { COMMON, U } from './shared.ts';
 export const EU = {
   /** 1 / 渲染分辨率 */ uVp: { value: new THREE.Vector2(1, 1) }, uFrame: { value: 0 }, /** 阴影属于月亮时为 1 */ uKeyMoon: { value: 0 }, /** 没有日月时的星光 */ uStar: { value: new THREE.Vector3(.0011, .0013, .0019) },
   tAO: { value: null as THREE.Texture | null }, /** 上一帧的成品画面（没有乘曝光），水面倒影从里面取 */ tPrev: { value: null as THREE.Texture | null }, uAoM: { value: new THREE.Matrix4() }, uAoOn: { value: 0 }, /** 1 = 正在画阴影图 */ uPass: { value: 0 },
-  /** 剖面盒：把相对镜头的位置换到盒子坐标（内部为 ±1） */ uCutM: { value: new THREE.Matrix4() }, uCutOn: { value: 0 }, /** 盒子半边长（米），w：地面在盒子坐标里的高度 */ uCutS: { value: new THREE.Vector4(1, 1, 1, 1) }, /** 墙体切面的颜色：0 砖红，1 深蓝（理想城） */ uCutT: { value: 0 },
+  /** 剖面盒：把相对镜头的位置换到盒子坐标（内部为 ±1） */ uCutM: { value: new THREE.Matrix4() }, uCutOn: { value: 0 }, /** 盒子半边长（米），w：地面在盒子坐标里的高度 */ uCutS: { value: new THREE.Vector4(1, 1, 1, 1) }, /** 墙体切面的颜色：0 砖红，1 深蓝（理想城） */ uCutT: { value: 0 }, /** 城市的切面：xyz 朝镜头的方向，w 离镜头的位置；uSeeU 是上方向和切到多低 */ uSee: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uSeeU: { value: new THREE.Vector4(0, 1, 0, 0) },
 };
 /** 云影：随镜头移动的小图，以及阴天时天光变灰的程度。数值由 clouds.ts 每帧写入 */
 export const CSU = { tCSh: { value: null as THREE.Texture | null }, uCShE: { value: new THREE.Vector3() }, uCShN: { value: new THREE.Vector3() }, /** xy 偏移，z 是否启用 */ uCShO: { value: new THREE.Vector4() }, uCOv: { value: 0 } };
@@ -18,9 +18,10 @@ export const LMU = { tLmp: { value: null as THREE.Texture | null }, /** 世界�
 export const LAMP_W = /* glsl */`uniform mat3 uLwM;uniform vec3 uLwO;uniform float uLw;
 float lampW(vec3 rel,float D){if(uLw<=0.)return 0.;vec2 g=abs((uLwM*rel+uLwO).xy);return smoothstep(450.,1400.,D)*(1.-smoothstep(4500.,7000.,D))*smoothstep(${LAMP_WIDE}.,${LAMP_WIDE}.*.86,max(g.x,g.y));}`;
 export const CUT_GLSL = /* glsl */`
-uniform mat4 uCutM;uniform float uCutOn;uniform vec4 uCutS;uniform float uCutT;
+uniform mat4 uCutM;uniform float uCutOn;uniform vec4 uCutS;uniform float uCutT;uniform vec4 uSee,uSeeU;
 /* 离切口多远（米），切口里面为负。函数要另起一行，前缀替换按行首认名字 */
 float cutDist(vec3 rel){vec3 q=(abs((uCutM*vec4(rel,1.)).xyz)-1.)*uCutS.xyz;return max(q.x,max(q.y,q.z));}
+bool seeAway(vec3 rel){return dot(rel,uSee.xyz)>uSee.w&&dot(rel,uSeeU.xyz)>uSeeU.w;}
 bool cutAway(vec3 rel){if(uCutOn<.5)return false;vec3 q=abs((uCutM*vec4(rel,1.)).xyz);return max(q.x,max(q.y,q.z))<1.;}
 `;
 const BODY = ATM + SHADOW_GLSL + CUT_GLSL + /* glsl */`
@@ -50,7 +51,7 @@ ${LAMP_W}
 /** 照明贴图里一点的照度。u 是所在列内的位置（±1），i 第几列，s2 画灯时用的软化半径的平方 */
 vec3 lampS(vec2 u,float i,float z,vec3 n,float s2){u=vec2((u.x*.5+.5+i)/3.,u.y*.25+.25);vec4 b=textureLod(tLmp,u+vec2(0.,.5),0.);if(b.w<1e-4)return vec3(0);vec4 a=textureLod(tLmp,u,0.);
  /* 同一处有几盏灯时，方位互相抵消的那部分当作散开的光 */ vec3 L=vec3(b.xy/b.w,a.w/b.w-z);float r2=b.z/b.w,d2=max(r2+L.z*L.z,1.2),k=clamp(dot(L,L)/d2,0.,1.),nl=max(0.,dot(n,L)/sqrt(dot(L,L)+.02));
- vec3 E=a.rgb*(r2+s2)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.16,1.,smoothstep(-5.,.4,L.z))+a.rgb*.05*(.7-.5*n.z);
+ vec3 E=a.rgb*(r2+s2)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.16,1.,smoothstep(-5.,.4,L.z))+a.rgb*.05*(.7-.5*n.z)*exp(-abs(L.z)/60.);/* 最后一项是附近墙面反弹的散光，离灯的高度越远越弱：不然几百米高的楼身整面都带着街上的灯色 */
  /* 几盏灯叠在一起时逐渐压平，不会顶成一片白 */return E/(1.+dot(E,vec3(.3,.6,.1))/.26);}
 /** 灯照到这里的照度。七公里外交给 nightlights.ts 的光点 */
 vec3 lampE(vec3 rel,vec3 N,vec3 up){if(uLmp<=0.&&uLw<=0.)return vec3(0);float D=length(rel);if(D>7000.)return vec3(0);vec3 E=vec3(0);
@@ -100,13 +101,13 @@ function inject(this: THREE.Material, s: THREE.WebGLProgramParametersWithUniform
   const m = this as any, lit = m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial, depth = m.isMeshDepthMaterial || m.isMeshDistanceMaterial, ud = m.userData; Object.assign(s.uniforms, LU);
   s.vertexShader = s.vertexShader.replace('void main() {', 'varying highp vec3 eRel;\nvoid main() {').replace(/#include <project_vertex>/, '#include <project_vertex>\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
   if (!s.vertexShader.includes('eRel=')) s.vertexShader = s.vertexShader.replace(/(vec4 mvPosition[^;]*;)/, '$1\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
-  const head = depth ? 'varying highp vec3 eRel;\n' + CUT_GLSL.replace(/cutAway/g, 'e_cutAway') : 'varying highp vec3 eRel;\n' + INJ;
-  let f = s.fragmentShader.replace('void main() {', head + '\nvoid main() {'); if (ud.cutOn && !ud.noCut) f = f.replace('#include <clipping_planes_fragment>', 'if(e_cutAway(eRel))discard;\n#include <clipping_planes_fragment>');
+  const head = depth ? 'varying highp vec3 eRel;\n' + CUT_GLSL.replace(/cutAway|seeAway/g, 'e_$&') : 'varying highp vec3 eRel;\n' + INJ;
+  let f = s.fragmentShader.replace('void main() {', head + '\nvoid main() {'); if (ud.cutOn && !ud.noCut) f = f.replace('#include <clipping_planes_fragment>', 'if(e_cutAway(eRel)||e_seeAway(eRel))discard;\n#include <clipping_planes_fragment>');
   if (!depth) {
     if (m.alphaTest > 0 || m.alphaHash || m.allowOverride === false) f = f.replace(/#include <alphahash_fragment>/, '#include <alphahash_fragment>\n if(uPass>.5){gl_FragColor=vec4(0.);return;}');
     if (lit) f = f.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n' + LIT);
     if (ud.night) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance*=e_nightF(normalize(eRel+uCam));'); if (ud.night && !lit) f = f.replace('#include <opaque_fragment>', 'outgoingLight*=e_nightF(normalize(eRel+uCam));\n#include <opaque_fragment>');
-    if (ud.cutFill) f = f.replace('#include <opaque_fragment>', 'if(uCutOn>.5&&!gl_FrontFacing&&e_cutDist(eRel)<70.){vec3 eU=normalize(eRel+uCam);e_Sky eS=e_skyAt(eRel,eU);float eH=step(.5,fract(dot(eRel+uCam-floor((eRel+uCam)/64.)*64.,vec3(1.1,1.3,.9))*1.2));outgoingLight=(uCutT>.5?vec3(.05,.1,.19):mix(vec3(.17,.085,.06),vec3(.23,.12,.085),eH))*(eS.sun*max(0.,eS.mu)*.45+eS.sky)*.3183;}\n#include <opaque_fragment>');
+    if (ud.cutFill) f = f.replace('#include <opaque_fragment>', 'if(uCutOn>.5&&!gl_FrontFacing&&(e_cutDist(eRel)<70.||dot(eRel,uSee.xyz)>uSee.w-160.)){vec3 eU=normalize(eRel+uCam);e_Sky eS=e_skyAt(eRel,eU);float eH=step(.5,fract(dot(eRel+uCam-floor((eRel+uCam)/64.)*64.,vec3(1.1,1.3,.9))*1.2));outgoingLight=(uCutT>.5?vec3(.05,.1,.19):mix(vec3(.17,.085,.06),vec3(.23,.12,.085),eH))*(eS.sun*max(0.,eS.mu)*.45+eS.sky)*.3183;}\n#include <opaque_fragment>');
     if (m.fog !== false) f = f.replace('#include <opaque_fragment>', (m.blending === THREE.AdditiveBlending ? 'outgoingLight*=e_airT(eRel);' : 'outgoingLight=e_air(outgoingLight,eRel);') + '\n#include <opaque_fragment>');
   }
   s.fragmentShader = f;

@@ -28,7 +28,7 @@ const FS = /* glsl */`
 uniform vec3 uTint,uCool;uniform float uOn;varying vec4 vS;varying vec2 vA,vH;varying vec3 vC;varying highp vec2 vZ;varying highp vec3 eRel;
 ${COMMON}
 #include <lighting>
-void main(){vec2 d=(gl_PointCoord-.5)*vS.x,e=d/vS.yz,t=d-vec2(vH.x,-vH.y);float g=vA.x*exp(-dot(e,e));if(vS.x>9.)g*=1.-smoothstep(.3,.5,length(gl_PointCoord-.5));/* 大光斑到图块边缘收干净 */g+=vA.y*exp(-dot(t,t)/.6);if(g<1e-6||cutAway(eRel))discard;gl_FragDepth=gl_FragCoord.z+vZ.x*d.x-vZ.y*d.y;gl_FragColor=vec4(mix(uTint*vC,uCool,vS.w)*g*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
+void main(){vec2 d=(gl_PointCoord-.5)*vS.x,e=d/vS.yz,t=d-vec2(vH.x,-vH.y);float g=vA.x*exp(-dot(e,e));if(vS.x>9.)g*=1.-smoothstep(.3,.5,length(gl_PointCoord-.5));/* 大光斑到图块边缘收干净 */g+=vA.y*exp(-dot(t,t)/.6);if(g<1e-6||cutAway(eRel)||seeAway(eRel))discard;gl_FragDepth=gl_FragCoord.z+vZ.x*d.x-vZ.y*d.y;gl_FragColor=vec4(mix(uTint*vC,uCool,vS.w)*g*uOn*nightF(normalize(eRel+uCam))*airT(eRel),1.);}`;
 
 interface Lit { /** 场景自己画光点的城市没有 */ m?: Mount; far: FarLamps; g: THREE.BufferGeometry; n: number; /** 世界坐标，照到云底的亮度 */ glow: THREE.Vector4 }
 interface City { id: string; /** 场景自己画远处的光点，这里只提供照亮街道的灯 */ own: boolean; key: string; at: THREE.Vector3; /** 已经要过哪一章 */ asked: number; list: Lit[] }

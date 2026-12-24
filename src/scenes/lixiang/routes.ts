@@ -2,9 +2,11 @@
 // 推测：航线大体跟着六条主轴、三道环线和地面干道走，靠右行，分几层高度；碰到楼和楼间的连廊就在附近找空档绕过去，弯道上放慢。
 import { mix } from '../../shared/noise.ts';
 import { M, type Bld } from '../city/city.ts';
+import { deckHW } from '../city/roads.ts';
+import { RoadCls } from '../city/site.ts';
 import { form } from '../city/mega.ts';
 import { distLine, type P } from '../city/poly.ts';
-import { DECK, LINES, edge } from '../city/sites/lixiang/plan.ts';
+import { LOT, LOTS, DECK, LINES, edge } from '../city/sites/lixiang/plan.ts';
 import { town } from '../city/town.ts';
 
 /** 路线上相邻两点隔几秒 */ export const DT = .5;
@@ -47,7 +49,9 @@ export class Blocks {
 }
 export function blocks(): Blocks {
   const T = town('lixiang'), B = new Blocks(), [x0, z0, x1, z1] = T.def.bounds, box = { x0, z0, x1, z1 }; for (const c of T.cells()) { if (edge(...c.c) > 0) continue; for (const l of T.links(c)) { const dx = l.q[0] - l.p[0], dz = l.q[1] - l.p[1], L = Math.hypot(dx, dz) || 1; B.add({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2, ux: dx / L, uz: dz / L, a: L / 2 + 2, b: l.w, y0: Math.min(l.ya, l.yb) + DECK - 5, y1: Math.max(l.ya, l.yb) + DECK + l.h + 5 }); } for (const b of T.scan(c, box, false)) if (b.m !== M.Podium || b.h >= 24) B.bld(b, b.y ?? T.y(b.x, b.z)); }
-  for (const p of T.s.places) for (const b of p.era(500).blds) B.bld(b, b.y ?? T.y(b.x, b.z)); return B;
+  for (const p of T.s.places) for (const b of p.era(500).blds) B.bld(b, b.y ?? T.y(b.x, b.z));
+  // 手工地标是一件件画的，不在楼的名单里：整块地都让开。炸鸡店只有两层，上面可以飞
+  for (const [id, , , , a, b] of LOTS) { const p = LOT[id], L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]); B.add({ x: (p[0][0] + p[2][0]) / 2, z: (p[0][1] + p[2][1]) / 2, ux: (p[1][0] - p[0][0]) / L, uz: (p[1][1] - p[0][1]) / L, a, b, y0: DECK, y1: DECK + (id === 'chicken' ? 64 : 1400) }); } return B;
 }
 /** 离墙至少多远：车身半宽、左右错开、墙上的屏和凸出的构件加在一起 */ export const CLEAR = 10;
 const DS = 8, STEP = 4, LV = 5, UP = 7;
@@ -101,7 +105,7 @@ export const axes = spokes(215);
 function trunk(w: number, m: number): P[] { const axes = spokes(m), ang = axes.map(a => Math.atan2(a[1][1] - a[0][1], a[1][0] - a[0][0])), ord = [0, 1, 2, 3, 4, 5].sort((a, b) => ang[b] - ang[a]) /* 靠右行：进来以后往右拐到下一条 */; return ord.flatMap(i => [...shift(axes[i], w, false), ...shift([...axes[i]].reverse(), w, false)]); }
 /** 来回：右侧去、另一侧回，两头掉头 */
 const there = (p: P[], w: number): P[] => [...shift(p, w, false), ...shift([...p].reverse(), w, false)];
-export const enum Kind { /** 飞行车 */ Car = 0, /** 空中巴士 */ Bus = 1, /** 货运无人机 */ Drone = 2, /** 列车的一节车厢 */ Train = 3 }
+export const enum Kind { /** 飞行车 */ Car = 0, /** 空中巴士 */ Bus = 1, /** 货运无人机 */ Drone = 2, /** 列车的一节车厢 */ Train = 3, /** 贴着路面跑的磁悬浮汽车 */ Glide = 4 }
 /** 一层航线：跟哪条路、离地多高、直道速度（米/秒）、平均隔多远一辆、哪种飞行器。各条路的高度错开，在交叉口不会撞上 */
 export interface Layer { way: string; h: number; v: number; gap: number; kind: Kind }
 export const LAYERS: Layer[] = [
@@ -119,11 +123,28 @@ function seek(B: Blocks, ways: (() => P[])[], y: number, room: [number, number][
 export function routes(B: Blocks, part = -1): Route[] {
   return LAYERS.filter((_, k) => part < 0 || k % PARTS === part).map((l): Route => {
     const y = DECK + l.h, out = (t: Way): Route => ({ id: l.way, h: l.h, stuck: t.stuck, ...timed(t.p(), l.v) }); if (l.way === 'axis') return out(seek(B, [215, 260, 310, 370, 440, 520].map(m => () => round(trunk(15, m), 60)), y, [[40, 160], [120, 320], [240, 480]], l.way));
-    if (l.way.startsWith('ring')) { const p = line(l.way.slice(0, 5)); return out(seek(B, [12, 50, 90, -40, -80].map(w => () => round(shift(l.way.endsWith('+') ? p : [...p].reverse(), w, true), 110)), y, [[100, 100], [220, 220], [400, 400]])); }
+    if (l.way.startsWith('ring')) { const p = line(l.way.slice(0, 5)); const go = (W: number[], room: [number, number][]) => seek(B, W.map(w => () => round(shift(l.way.endsWith('+') ? p : [...p].reverse(), w, true), 110)), y, room), a = go([12, 50, 90, -40, -80], [[100, 100], [220, 220], [400, 400]]); /* 还是有硬穿的地方：往外多挪一些再找一轮 */ return out(!a.stuck || fits(B, a.p()) ? a : go([140, -130, 200, -190, 270], [[220, 220], [400, 400]])); }
     // 干道两头断在街区里，掉头的地方换几处试试
     const p = trim([...line(l.way)].reverse(), 185), cut = (a: number, b: number) => () => round(there(skip(skip(p, a).reverse(), b).reverse(), 11), 11); return out(seek(B, ([[0, 0], [70, 80], [150, 150], [260, 80], [80, 260], [380, 200], [200, 420], [420, 420], [600, 300]] as const).map(([a, b]) => cut(a, b)), y, [[32, 120], [110, 260], [240, 440]], l.way));
   });
 }
+
+// ───────── 地面车流 ─────────
+/** 磁悬浮公路（778）和地面干道上跑的磁悬浮汽车（420：街道相当拥挤，磁悬浮汽车只在城里跑）。沿主轴、环线和干道靠右行，各走各的车道；路上没有东西要绕，按路面高度贴着走。车道数、车速、间距是推测。
+ * 换掉路线或加减层数时不用动 LAYERS：它只管天上的，要分给几个 Worker 找空档 */
+export interface Ground extends Layer { r: Route; /** 各车道离路线中线多远，负的靠里 */ lanes: number[] }
+const RISE = 7 * 40;
+export function ground(): Ground[] {
+  const out: Ground[] = []; for (const s of town('lixiang').mainRoads({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 })) {
+    const id = s.id ?? '', exp = s.cls === RoadCls.Exp; if (!/^(axis|ring|b)\d*/.test(id) || !s.lume) continue; const p = s.p, n = p.length - 1, closed = Math.hypot(p[0][0] - p[n][0], p[0][1] - p[n][1]) < 1, W = exp ? deckHW(s.hw) : s.hw; let L = 0; const cum = [0]; for (let i = 1; i <= n; i++) cum.push(L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); if (L < 700) continue;
+    // 车道 3.75 米一条；高架中间立着灯柱。干道最外一条停着车，让开
+    const m = Math.floor((W - (exp ? .6 : 3.6)) / 3.75), mid = m * 1.875, lanes = Array.from({ length: m }, (_, k) => (k + .5) * 3.75 - mid), y0 = DECK + (exp ? .06 : .1), hi = id.startsWith('ring') ? 11.5 : 18.5;
+    const up = (x: number, z: number): number => { if (!exp) return y0; if (closed) return y0 + hi; let best = 1e18, at = 0; for (let i = 1; i <= n; i++) { const a = p[i - 1], ux = p[i][0] - a[0], uz = p[i][1] - a[1], q = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / q)), e = (x - a[0] - ux * t) ** 2 + (z - a[1] - uz * t) ** 2; if (e < best) { best = e; at = cum[i - 1] + Math.sqrt(q) * t; } } const k = Math.max(0, Math.min(1, Math.min(at, L - at) / RISE)); return y0 + hi * k * k * (3 - 2 * k); };
+    for (const d of closed ? ['+', '-'] : ['']) { const c = closed ? p.slice(0, n) : p, q = every(closed ? shift(d === '+' ? c : [...c].reverse(), mid, true) : round(there(trimEnds(c, 16), mid), mid), 12), v = exp ? 34 : 19, gap = exp ? 46 : 38; out.push({ way: id + d, h: exp ? hi : 0, v, gap, kind: Kind.Glide, lanes, r: { id: id + d, h: exp ? hi : 0, stuck: 0, ...timed(q.map(([x, z]): P3 => [x, up(x, z), z]), v) } }); }
+  } return out;
+}
+/** 两头各收 m 米 */
+const trimEnds = (p: P[], m: number): P[] => skip(skip(p, m).reverse(), m).reverse();
 
 // ───────── 楼间列车 ─────────
 /** 轨道上相邻两点隔几米 */ export const RS = 8;
@@ -132,7 +153,11 @@ export function routes(B: Blocks, part = -1): Route[] {
 export interface Rail { p: Float32Array; n: number; clock: Float32Array; feet: Uint8Array; stuck: number }
 /** 横贯楼间的轨道交通（420）。推测：沿六条主轴架空，走在高架路两侧，连成一整圈；离地约 40 米，在高架的路灯上面、车流下面 */
 export function rail(B: Blocks): Rail {
-  const H = 40, t = seek(B, [215, 260, 310, 370, 440, 520].map(m => () => round(trunk(22, m), 60)), DECK + H, [[18, 40], [18, 120], [60, 240], [160, 420]], '', 6), q = t.p(), d: number[] = [], m = q.length;
+  // 铺好以后逐点复查：捋弯时会蹭到楼。碰了就换一个掉头的地方再铺
+  let best: Rail | undefined, worst = 1e9; for (const T of [[215, 260, 310, 370, 440, 520], [440], [310], [520], [600], [690], [260]]) { const K = lay(B, seek(B, T.map(m => () => round(trunk(22, m), 60)), DECK + 40, [[18, 40], [18, 120], [60, 240], [160, 420], [240, 540]], '', 6)); let bad = K.stuck * 9; for (let i = 0; i < K.n; i++) if (B.hit(K.p[i * 3], K.p[i * 3 + 2], K.p[i * 3 + 1] + 1, 3, 3)) bad++; if (bad < worst) { worst = bad; best = K; } if (!bad) break; } return best!;
+}
+function lay(B: Blocks, t: Way): Rail {
+  const q = t.p(), d: number[] = [], m = q.length;
   // 列车拐不了小弯：再把弯捋顺一遍，压的是曲率的变化，所以掉头的圆弧不会越缩越小。每挪一点都查一次碰撞
   for (let k = 0; k < BENDS; k++) { const r = [4, 3, 2, 1][Math.min(3, Math.floor(k / BENDS * 4))]; for (let c = 0; c < m; c++) { const i = k % 2 ? m - 1 - c : c, e = q[i], g = (j: number, d: number) => q[(i + j * r + m) % m][d], h = [0, 1, 2].map(d => mix(e[d], (4 * (g(-1, d) + g(1, d)) - g(-2, d) - g(2, d)) / 6, .6)) as P3; const mid = (j: number) => { const v = q[(i + j + m) % m]; return B.hit((h[0] + v[0]) / 2, (h[2] + v[2]) / 2, (h[1] + v[1]) / 2 + 1, 4, 4); }; if (!B.hit(h[0], h[2], h[1] + 1, 6, 4) && !mid(-1) && !mid(1)) q[i] = h; } }
   // 还剩下的死弯（半径不到 15 米）：离楼的余量放小一点，只把弯尖往里收，直到车厢能贴着轨道走
@@ -164,10 +189,11 @@ export interface Fleet {
   /** 每点四个数：x、海拔、z、车道（1 是去，0 是回）。首尾相接，补齐到 PW 的整数倍，直接当贴图用 */ path: Float32Array; seats: Float32Array; n: number; /** 各条航线的点数 */ laps: number[];
   /** 轨道从第几个点开始、有几个点、时刻表、能不能立桥墩、每列车错开多少秒 */ rail: { a: number; n: number; clock: Float32Array; feet: Uint8Array; late: number[] };
 }
-export function fleet(R: Route[], K: Rail): Fleet {
+export function fleet(sky: Route[], K: Rail, low: Ground[] = ground()): Fleet {
+  const R = [...sky, ...low.map(g => g.r)], all: Layer[] = [...LAYERS, ...low];
   const at: number[] = []; let n = 0; for (const r of R) { at.push(n); n += r.n; } const ra = n, path = new Float32Array(PW * Math.ceil((n + K.n) / PW) * 4), put = (p: Float32Array, m: number, o: number, g?: Uint8Array) => { for (let k = 0; k < m; k++) { for (let j = 0; j < 3; j++) path[(o + k) * 4 + j] = p[k * 3 + j]; path[(o + k) * 4 + 3] = g ? g[k] : 1; } };
   R.forEach((r, i) => put(r.p, r.n, at[i], lanes(r.id, r.p, r.n))); put(K.p, K.n, ra); let s = 12345; const rnd = () => (s = s * 48271 % 2147483647) / 2147483647, out: number[] = [];
-  LAYERS.forEach((l, k) => { const r = R[k], m = Math.floor(r.L / l.gap); for (let i = 0; i < m; i++) { /* 间距不等，但同一层里不会贴到一起；偶尔空一段 */ if (rnd() < .13) continue; const j = (i + (rnd() - .5) * .62) / m * r.n; out.push(at[k], r.n, (j + r.n) % r.n, k, (rnd() - .5) * 4, (rnd() - .5) * 4, l.kind, Math.floor(rnd() * 4096)); } });
+  all.forEach((l, k) => { const r = R[k], m = Math.floor(r.L / l.gap), lanes = low[k - LAYERS.length]?.lanes; let was = -1; for (let i = 0; i < m; i++) { /* 间距不等，但同一层里不会贴到一起；偶尔空一段 */ if (rnd() < .13) continue; const j = (i + (rnd() - .5) * .62) / m * r.n; if (lanes) { let c = Math.floor(rnd() * lanes.length); if (c === was) c = (c + 1) % lanes.length; was = c; out.push(at[k], r.n, (j + r.n) % r.n, k, 0, lanes[c], l.kind, Math.floor(rnd() * 4096)); continue; } out.push(at[k], r.n, (j + r.n) % r.n, k, (rnd() - .5) * 4, (rnd() - .5) * 4, l.kind, Math.floor(rnd() * 4096)); } });
   const N = Math.round(K.n * RS / APART), lap = K.clock[K.n], late: number[] = []; for (let i = 0; i < N; i++) { late.push((i + (rnd() - .5) * .3) / N * lap); for (let c = 0; c < CARS; c++) out.push(ra, K.n, K.n - c * PITCH / RS, R.length + i, 0, 0, Kind.Train, c); }
   return { path, seats: new Float32Array(out), n: out.length / SEATS, laps: R.map(r => r.n), rail: { a: ra, n: K.n, clock: K.clock, feet: K.feet, late } };
 }

@@ -26,7 +26,7 @@ export class CutAway {
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: 'precision highp sampler2DArray;\n' + FS, uniforms: u })); this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
   }
   set(c: Cut | undefined) {
-    this.cut = c; EU.uCutOn.value = c ? 1 : 0; EU.uCutT.value = c?.tone === 'white' ? 1 : 0; this.mesh.visible = false; if (!c) return; const [x0, y0, z0, x1, y1, z1] = c.box, f = this.f = site(c.siteKey), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; this.c = [cx, cy, cz]; this.h = [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2]; this.b = f.basis(cx, cz); this.w = f.toWorld(cx, cy, cz);
+    this.cut = c; EU.uCutOn.value = c ? 1 : 0; EU.uCutT.value = c?.tone === 'white' ? 1 : 0; this.mesh.visible = false; if (!c?.see) EU.uSee.value.w = 1e9; if (!c) return; const [x0, y0, z0, x1, y1, z1] = c.box, f = this.f = site(c.siteKey), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; this.c = [cx, cy, cz]; this.h = [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2]; this.b = f.basis(cx, cz); this.w = f.toWorld(cx, cy, cz);
     this.surf = Math.min(this.h[1], this.heightAt(f, cx, cz) - cy); EU.uCutS.value.set(this.h[0], this.h[1], this.h[2], this.surf / this.h[1]); if (c.walls !== false) this.build();
   }
   private build() {
@@ -42,6 +42,12 @@ export class CutAway {
     if (!this.cut) return; const b = this.b, w = this.w, h = this.h, t = [w[0] - p[0], w[1] - p[1], w[2] - p[2]], r = [0, 1, 2].map(i => [b[i * 3] / h[i], b[i * 3 + 1] / h[i], b[i * 3 + 2] / h[i]]), d = r.map(k => -(k[0] * t[0] + k[1] * t[1] + k[2] * t[2]));
     EU.uCutM.value.set(r[0][0], r[0][1], r[0][2], d[0], r[1][0], r[1][1], r[1][2], d[1], r[2][0], r[2][1], r[2][2], d[2], 0, 0, 0, 1); this.mesh.matrix.set(b[0], b[3], b[6], t[0], b[1], b[4], b[7], t[1], b[2], b[5], b[8], t[2], 0, 0, 0, 1);
   }
+  private seen: number[] = [];
+  /** 城市的切面跟着镜头转。返回 true：和上次重画阴影时相比已经动了不少 */
+  sweep(p: V3): boolean {
+    const s = this.cut?.see; if (!s) { const was = this.seen.length > 0; this.seen = []; return was; } const f = this.f!, b = f.basis(s.at[0], s.at[2]), w = f.toWorld(...s.at), t = [w[0] - p[0], w[1] - p[1], w[2] - p[2]], n = [0, 1, 2].map(i => b[i] * s.n[0] + b[6 + i] * s.n[1]), dot = (a: number[], c: number[]) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+    EU.uSee.value.set(n[0], n[1], n[2], dot(n, t)); const u = [b[3], b[4], b[5]]; EU.uSeeU.value.set(u[0], u[1], u[2], dot(u, t)); const k = [s.n[0] * 900, s.n[1] * 900, s.at[0], s.at[2], s.at[1] * 3]; if (this.seen.length && k.every((v, i) => Math.abs(v - this.seen[i]) < 30)) return false; this.seen = k; return true;
+  }
   private q: V3 = [0, 0, 0];
   /** 盒内的地面就是坑底；盒外返回 undefined */
   ground(d: V3): number | undefined { if (!this.cut) return; const q = this.f!.toLocal(d, this.q); return Math.abs(q[0] - this.c[0]) < this.h[0] && Math.abs(q[2] - this.c[2]) < this.h[2] && this.surf > -this.h[1] ? this.c[1] - this.h[1] : undefined; }
@@ -52,5 +58,5 @@ export class CutAway {
   /** 以世界坐标 w 为中心、水平半径 r、海拔 lo 到 hi 的一块是否整个在盒子里 */
   holds(w: V3, r: number, lo: number, hi: number) { if (!this.cut) return false; const q = this.f!.toLocal(w, this.q), [cx, cy, cz] = this.c, [hx, hy, hz] = this.h; return Math.abs(q[0] - cx) + r < hx && Math.abs(q[2] - cz) + r < hz && lo > cy - hy && hi < cy + hy; }
   /** 包围球是否碰到盒子 */
-  near(w: V3, r: number) { return !!this.cut && len([w[0] - this.w[0], w[1] - this.w[1], w[2] - this.w[2]]) < r + Math.hypot(...this.h); }
+  near(w: V3, r: number) { const s = this.cut?.see; if (s) { const c = this.f!.toWorld(...s.at); if (len([w[0] - c[0], w[1] - c[1], w[2] - c[2]]) < s.r + r) return true; } return !!this.cut && len([w[0] - this.w[0], w[1] - this.w[1], w[2] - this.w[2]]) < r + Math.hypot(...this.h); }
 }

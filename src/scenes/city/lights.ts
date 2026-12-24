@@ -4,11 +4,11 @@ import type { LampSet } from '../../../contracts/world.ts';
 import { heads, LAMP } from '../../engine/lamps.ts';
 import type { Bld, Street } from './city.ts';
 
-const WARM = [1, .7, .4], /** 路灯光强，和 mesh.ts 里灯头折算出来的一致 */ POST = 30, D = 32, FAR = 63, COS = Array.from({ length: D }, (_, k) => Math.cos(k / D * Math.PI * 2)), SIN = Array.from({ length: D }, (_, k) => Math.sin(k / D * Math.PI * 2));
-export function lightSet(lamps: number[], bs: Bld[], foot: (b: Bld) => number, cx: number, cy: number, cz: number, streets: Street[], here: (q: { x: number; z: number }) => boolean, ground: (x: number, z: number) => number): LampSet | undefined {
-  const a = lamps.slice(); for (const s of streets) for (const [x, z] of heads(s)) if (here({ x, z })) a.push(x - cx, ground(x, z) + LAMP.H - cy, z - cz, POST, ...WARM);
+const WARM = [1, .7, .4], /** 理想城的路灯，和两种窗光 */ COLD = [.71, .8, .9], PANE = [[.78, .87, 1], [1, .85, .68]], /** 路灯光强，和 mesh.ts 里灯头折算出来的一致 */ POST = 30, D = 32, FAR = 63, COS = Array.from({ length: D }, (_, k) => Math.cos(k / D * Math.PI * 2)), SIN = Array.from({ length: D }, (_, k) => Math.sin(k / D * Math.PI * 2));
+export function lightSet(lamps: number[], bs: Bld[], foot: (b: Bld) => number, cx: number, cy: number, cz: number, streets: Street[], here: (q: { x: number; z: number }) => boolean, ground: (x: number, z: number) => number, cold = false): LampSet | undefined {
+  const a = lamps.slice(); for (const s of streets) for (const [x, z] of heads(s)) if (here({ x, z })) a.push(x - cx, ground(x, z) + LAMP.H - cy, z - cz, POST, ...(cold ? COLD : WARM));
   // 窗光：长边各算一盏，亮的楼四面都算，贴着墙外，高度取底层窗户的位置
-  for (const b of bs) { const H = b.h * b.keep, J = Math.min(b.lit * (b.a + b.b) * Math.min(H, 24) * .012, 9); if (b.lit <= .08 || b.pre || b.fallen || J < .5) continue; const y = foot(b) + Math.min(3.4, H * .5) - cy; const both = J > 3; for (let k = 0; k < 4; k++) { const long = (k < 2) === (b.b >= b.a); if (!long && !both) continue; const p = k < 2 ? (k ? -1 : 1) * (b.a + 1.1) : 0, q = k < 2 ? 0 : (k & 1 ? -1 : 1) * (b.b + 1.1); a.push(b.x + b.ux * p - b.uz * q - cx, y, b.z + b.uz * p + b.ux * q - cz, J * (long ? 1 : .6), ...WARM); } }
+  for (const b of bs) { const H = b.h * b.keep, J = Math.min(b.lit * (b.a + b.b) * Math.min(H, 24) * .012, 9); if (b.lit <= .08 || b.pre || b.fallen || J < .5) continue; const y = foot(b) + Math.min(3.4, H * .5) - cy; const both = J > 3; for (let k = 0; k < 4; k++) { const long = (k < 2) === (b.b >= b.a); if (!long && !both) continue; const p = k < 2 ? (k ? -1 : 1) * (b.a + 1.1) : 0, q = k < 2 ? 0 : (k & 1 ? -1 : 1) * (b.b + 1.1); a.push(b.x + b.ux * p - b.uz * q - cx, y, b.z + b.uz * p + b.ux * q - cz, J * (long ? 1 : .6), ...(cold ? PANE[b.seed % 5 < 3 ? 0 : 1] : WARM)); } }
   const n = a.length / 7; if (!n) return; const p = new Float32Array(n * 4), c = new Uint8Array(n * 4), o = new Uint32Array(n * 8), d = new Float32Array(D);
   // 按 64 米的格子登记楼，每盏灯只和附近的楼比
   const G = 64, grid = new Map<number, number[]>(), top = new Float64Array(bs.length), put = (i: number, j: number, k: number) => { const q = i * 65536 + j, e = grid.get(q); if (e) e.push(k); else grid.set(q, [k]); };

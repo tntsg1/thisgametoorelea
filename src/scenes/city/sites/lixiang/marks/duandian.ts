@@ -3,7 +3,7 @@
 import { Marks } from '../../xizhou/lib.ts';
 import { porch, mark, HUE, PAVE, pave, rr, seam, slab, rail, podium, roofOf, grove, connect, SEAM, HOLO, oval, use, plate, flat, lit, rim, soffit, top, beacon, port, mast, sign, post, planter, bench, bollards, people, pod, jig, mix, rng, type P } from './lib.ts';
 
-/** 环：腿的中心离中线 c，截面半宽 w、半深 b；核心从 y0 到 y1 */ const DP = { H: 1180, c: 60, w: 20, b: 29, y0: 70, y1: 1064 }, Y1 = DP.H - DP.c - DP.w, HANG = [306, 584, 862];
+/** 环：腿的中心离中线 c，截面半宽 w、半深 b；核心从 y0 到 y1 */ export const DP = { H: 1180, c: 60, w: 20, b: 29, y0: 70, y1: 1064 }, Y1 = DP.H - DP.c - DP.w, HANG = [306, 584, 862];
 /** 环的截面：前 k 个点以外侧为正方向，u 朝环外 */ const sec = (n: number, d = 0): P[] => rr(DP.w + d, DP.b + d, 17 + d, n);
 export const duandian = mark('duandian', S => {
   S.put(0, 0, 0, 160, 0, p => {

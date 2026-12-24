@@ -15,7 +15,7 @@ import { LAB, lab } from './vault_lab.ts';
 import * as mod from '../src/vaults/view.ts';
 
 BUILD.lab = lab; mod.SPECS.push(LAB);
-const D = Math.PI / 180, bytes = async (n: string) => (await fetch('/' + n)).arrayBuffer();
+const D = Math.PI / 180, /** 下载也算忙，不然只拍一层时几何先算完，贴图和字牌还没到就截图了 */ bytes = async (n: string) => { busy++; try { return await (await fetch('/' + n)).arrayBuffer(); } finally { busy--; } };
 interface View { mode?: 'off' | 'all' | number; vault?: string; ch?: number; hour?: number; /** 目标点（相对避难所中心和入口地面） */ at?: V3; dist?: number; tilt?: number; heading?: number; /** 走进去看：眼睛位置和看向的点 */ eye?: V3; look?: V3; fov?: number; frames?: number; /** 只生成这几层，出图更快 */ levels?: number[]; quality?: string }
 let renderer: THREE.WebGLRenderer, atm: Atmosphere, post: Post; const cam = new THREE.PerspectiveCamera(50, 1, .15, 1e13), scene = new THREE.Scene(), ups: { fn: () => void; pri: number }[] = [], mounts = new Set<any>(); let busy = 0, chapter = 630, night = 0, cut: Cut | undefined, room = { lit: 0, enclosed: false, pale: 0 };
 const camera = { pos: [0, 0, R] as V3, forward: [0, 0, -1] as V3, up: [0, 1, 0] as V3, fovY: 50 * D, viewW: 1, viewH: 1, alt: 0, agl: 0, moving: false }, sun: V3 = [0, 0, 1], shelters: Record<string, any> = {}; let ground: THREE.Mesh, cost: Record<string, number> = {};

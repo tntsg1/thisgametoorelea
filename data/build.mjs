@@ -37,7 +37,7 @@ const places = d.places.map(p => {
   const o = { id: p.id, name: p.name, kind: p.kind, parent: meta.parentFix[p.id] ?? p.parent ?? undefined, ch: [p.first_ch, p.last_ch], n: count[p.id] || 0, r: region[p.region] };
   const al = (p.aliases || []).filter(a => !meta.dropAlias.some(x => a.startsWith(x))); if (al.length) o.alias = al;
   if (meta.same[p.id]) o.same = meta.same[p.id];
-  o.facts = p.facts.map((f, i) => { const a = [f.type, re(`${p.id}.fact.${i}`, f.text), f.ch, f.basis === '原文' ? 0 : f.basis === '传闻' ? 1 : 2], n = re(`${p.id}.note.${i}`, f.note); if (n) a.push(n); return a; });
+  o.facts = p.facts.flatMap((f, i) => { /* rewrite.json 里写成 null 的条目已经作废，不再输出 */ if (rw[`${p.id}.fact.${i}`] === null) { used.add(`${p.id}.fact.${i}`); return []; } const a = [f.type, re(`${p.id}.fact.${i}`, f.text), f.ch, f.basis === '原文' ? 0 : f.basis === '传闻' ? 1 : 2], n = re(`${p.id}.note.${i}`, f.note); if (n) a.push(n); return [a]; });
   if (p.states?.length) o.states = p.states.map((s, i) => [s.label, s.from_ch, s.to_ch, re(`${p.id}.state.${i}`, s.desc)]);
   const l = p.layout; if (l?.size_m) o.size = l.size_m;
   return o;
