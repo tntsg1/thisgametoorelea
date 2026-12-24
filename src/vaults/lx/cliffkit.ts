@@ -1,5 +1,6 @@
 // 外围连体大厦的外壳和公用部分。楼层表和依据见 cliff.spec.ts，住宅在 cliffhome.ts，大厅和街面以上的专用层在 cliffhall.ts，街面以下在 cliffdeep.ts。墙脚的斜基座、闸门、检修轨道、扶壁、楼顶花园、炮、停机坪、尖碑的棱线都是城里那一段的网格，由 shell.ts 搬过来；这里画里面。
 // 坐标：x 沿外墙，+z 朝城外的平原，y 从背后的城市街面算起。每栋的内部用自己的坐标（原点在楼的中心），由 inBlock 搬到位。
+import { noted } from './mark.ts';
 import { RIMS } from '../../scenes/city/sites/lixiang/rim.ts';
 import { DECK } from '../../scenes/city/sites/lixiang/plan.ts';
 import type { Craft } from '../../scenes/lixiang/craft.ts';
@@ -64,7 +65,9 @@ export function nook(k: Kit, n: number, full = true) { const v = ((n * 5) % 8 + 
 export function free(k: Kit) {
   const Y = k.w(0, 0, 0)[1], O = k.occ, G = 4, cells = new Map<string, number[][]>(), each = (r: number[], f: (c: string) => boolean | void) => { for (let i = Math.floor(r[0] / G); i <= Math.floor(r[2] / G); i++) for (let j = Math.floor(r[1] / G); j <= Math.floor(r[3] / G); j++) if (f(`${i},${j}`)) return true; return false; }, add = (r: number[]) => each(r, c => { const q = cells.get(c); q ? q.push(r) : cells.set(c, [r]); });
   for (let q = 0; q < O.length; q += 8) { if (O[q + 7] < Y + .12 || O[q + 6] > Y + 2.3 || O[q + 2] > 60 && O[q + 3] > 30) continue; const a = Math.abs(O[q + 4]), b = Math.abs(O[q + 5]), ex = a * O[q + 2] + b * O[q + 3], ez = b * O[q + 2] + a * O[q + 3]; add([O[q] - ex, O[q + 1] - ez, O[q] + ex, O[q + 1] + ez]); }
-  const at = (x: number, z: number, a: number, b: number) => { const [X, , Z] = k.w(x, 0, z); return [X - a, Z - b, X + a, Z + b]; };
+  const N = noted(k); for (let q = 0; q < N.length; q += 4) if (N[q + 3] > Y - 1.5 && N[q + 3] < Y + 2) add([N[q] - N[q + 2], N[q + 1] - N[q + 2], N[q] + N[q + 2], N[q + 1] + N[q + 2]]);
+  /* 楼面转了角度时，按转过去以后的外框算 */ const O0 = k.w(0, 0, 0), U = k.w(1, 0, 0), V = k.w(0, 0, 1), ux = Math.abs(U[0] - O0[0]), uz = Math.abs(U[2] - O0[2]), vx = Math.abs(V[0] - O0[0]), vz = Math.abs(V[2] - O0[2]);
+  const at = (x: number, z: number, a: number, b: number) => { const [X, , Z] = k.w(x, 0, z), p = a * ux + b * vx, q = a * uz + b * vz; return [X - p, Z - q, X + p, Z + q]; };
   return { ok: (x: number, z: number, a: number, b = a) => { const u = at(x, z, a, b); return !each(u, c => cells.get(c)?.some(r => u[2] > r[0] && u[0] < r[2] && u[3] > r[1] && u[1] < r[3])); }, take: (x: number, z: number, a: number, b = a) => { add(at(x, z, a, b)); } };
 }
 /** 一种功能区：占地 w×d，最多几处 */

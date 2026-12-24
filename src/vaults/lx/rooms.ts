@@ -1,5 +1,6 @@
 // 理想城室内的第三批共用构件：任意凸多边形平面的一层楼，和成间的房间（教室、阶梯教室、宿舍、餐桌、病房、机床、会议室）。都是推测。
 // 单位米，y 从本层楼面算起。r 为 0 时人和屏幕朝 +z，桌椅的使用者朝 -z。成间的房间都是整间一份几何，摆多少间都不费内存；名字里带 full 的，false 是剖切面附近看的简化型。
+import { note } from './mark.ts';
 import { M, type Kit, type RGB } from '../kit.ts';
 import { C, L, android, bot, cabinet, core, curtain, deck, fill, garden, holo, lounge, oval, person, relic, rrect, seat, skirt, slab, table, tree, type P } from './style.ts';
 import { cafe, crowd, F, stall, zone } from './more.ts';
@@ -28,7 +29,7 @@ export const field = (k: Kit, S: Plan, full: boolean, w: number, d: number, draw
 export function edge(k: Kit, p: P[], skip?: (j: number) => boolean, g = 8, inset = 2) { const s = p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) > 0 ? 1 : -1; let n = 0; p.forEach((a, j) => { if (skip?.(j)) return; const b = p[(j + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.floor(l / g); for (let i = 0; i < m; i++) { const u = (i + .5) / m, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; k.put(a[0] + (b[0] - a[0]) * u - dz * s * inset, 0, a[1] + (b[1] - a[1]) * u + dx * s * inset, Math.atan2(-dz * s, dx * s), () => { if (n % 3 === 2) planter(k, 0, 0, 4.4, .9); else { lounge(k, 0, 0, 0, { w: 2.6, c: n % 4 ? undefined : C.navy }); if (n % 4 === 1) person(k, .4, 0, PI, 'sit', n % 5); } }); n++; } }); }
 
 /** 白色圆柱，上头张开，柱顶封住：单看一层时从上面看不到空心 */
-export const post = (k: Kit, x: number, z: number, h: number, r = .55) => k.inst(`lxpost${h.toFixed(1)},${r}`, x, 0, z, 0, () => { k.m(M.Plain, C.white); k.lathe([[r * 1.25, 0], [r, .5], [r * .92, h * .5], [r, h * .78], [r * 1.5, h * .93], [r * 2.3, h - .16], [.001, h - .15]], 20, { foot: false }); k.m(M.Plain, L.line, .6); k.lathe([[r * 1.27, .04], [r * 1.27, .09]], 20, { foot: false }); });
+export const post = (k: Kit, x: number, z: number, h: number, r = .55) => note(k, x, z, r * 1.3) ?? k.inst(`lxpost${h.toFixed(1)},${r}`, x, 0, z, 0, () => { k.m(M.Plain, C.white); k.lathe([[r * 1.25, 0], [r, .5], [r * .92, h * .5], [r, h * .78], [r * 1.5, h * .93], [r * 2.3, h - .16], [.001, h - .15]], 20, { foot: false }); k.m(M.Plain, L.line, .6); k.lathe([[r * 1.27, .04], [r * 1.27, .09]], 20, { foot: false }); });
 /** 花池，三种长相各一份几何，摆多少都不费内存；用法和 style.ts 的 garden 一样 */
 export const planter = (k: Kit, x: number, z: number, w: number, d: number, o: { r?: number; tree?: number } = {}) => { k.inst(`lxplanter${w.toFixed(1)},${d.toFixed(1)},${k.rnd() * 3 | 0}`, x, 0, z, o.r ?? 0, () => garden(k, 0, 0, w, d)); if (o.tree) { const n = Math.max(1, Math.round(Math.max(w, d) / 4)); for (let i = 0; i < n; i++) { const u = ((i + .5) / n - .5) * Math.max(w, d) * .9, a = w > d ? u : 0, b = w > d ? 0 : u, c = Math.cos(o.r ?? 0), e = Math.sin(o.r ?? 0); tree(k, x + a * c + b * e, z - a * e + b * c, o.tree, .5); } } };
 /** 结构竖井：四面厚墙，里面是竖管和一部楼梯 */
