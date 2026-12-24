@@ -1,10 +1,14 @@
 // 屏上的字：在 Worker 里用系统字体画好，转成距离场。放大后边缘仍然清楚，缩小时交给多级贴图。词都是自己编的，不用真实品牌。
-/** 字库：每行 16 格，8 行，每格 128 像素 */
-export const COLS = 16, ROWS = 8, CELL = 128;
+/** 字库：每行 16 格，10 行，每格 128 像素 */
+export const COLS = 16, ROWS = 10, CELL = 128;
 /** 第 0 行：数字和符号 */
 export const SIGNS = '0123456789.:%+-￥';
 /** 每个词四个字，前两个字、后两个字也能单独用 */
 export const WORDS = ['今夜上新', '全城直送', '静音飞行', '深海鲜味', '合成牛排', '月光公寓', '云上租房', '一键入梦', '磁悬周卡', '义体保养', '晨光能量', '轻装出行', '免费试驾', '高层有窗', '新品首发', '限时特惠', '会员之夜', '零点开售', '恒温外套', '海景顶层', '全息相册', '夜航专线', '冷萃咖啡', '纯净淡水', '城际快线', '周末剧场', '定制假期', '星空餐厅'];
+/** 理事会大厦银幕按章节用的字，排在上面那些词后面，平时的广告不会抽到 */
+export const TITLES = ['前线大捷', '今日开业', '公开听证', '首批启运', '肯打鸡', '新纪元'];
+/** 某个标题从字库的第几格开始 */
+export const titleAt = (t: string) => COLS + WORDS.length * 4 + TITLES.slice(0, TITLES.indexOf(t)).join('').length;
 /** 距离场的半宽（像素）：贴图值 0.5 是笔画边缘 */
 export const SPREAD = 11;
 
@@ -21,7 +25,7 @@ export function sdf(a: Uint8Array, n: number): Uint8Array {
 }
 /** 画出整张字库，一个像素一个字节，第 0 行在最上面 */
 export function sheet(): Uint8Array {
-  const W = COLS * CELL, H = ROWS * CELL, out = new Uint8Array(W * H), cv = new OffscreenCanvas(CELL, CELL), g = cv.getContext('2d', { willReadFrequently: true })!, all = [...SIGNS, ...WORDS.join('')], px = new Uint8Array(CELL * CELL);
+  const W = COLS * CELL, H = ROWS * CELL, out = new Uint8Array(W * H), cv = new OffscreenCanvas(CELL, CELL), g = cv.getContext('2d', { willReadFrequently: true })!, all = [...SIGNS, ...WORDS.join(''), ...TITLES.join('')], px = new Uint8Array(CELL * CELL);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; all.forEach((c, k) => {
     if (k >= COLS * ROWS) return; g.fillStyle = 'black'; g.fillRect(0, 0, CELL, CELL); g.fillStyle = 'white'; g.font = `900 ${k < COLS ? 116 : 104}px ${k < COLS ? 'Bahnschrift,"DIN Alternate",' : ''}"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif`;
     // 按字的实际外框放到格子正中，各种字体都不会偏

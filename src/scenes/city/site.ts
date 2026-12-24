@@ -17,7 +17,7 @@ export const enum Z { Water = 0, Crater, Blast, Core, Mega, Mega4, Urban, Indust
 export const THIN = .56;
 export const isBuilt = (z: Z) => z >= Z.Blast && z <= Z.Unfinished;
 /** 手工画的干道、铁路。hw 是半宽（米），ruin 是损毁程度 0–1（低于 .15 算有人维护：有路灯、电线杆，没有弃车），from、to 是出现和消失的章号。高架的 id 以 ring 开头时桥面离地 11.5 米，其余 18.5 米 */
-export interface Line { id: string; pts: P[]; hw: number; cls: RoadCls; closed?: boolean; from?: number; to?: number; ghost?: boolean; ruin?: number; /** 有没有亮着的路灯，见 Street.lamps */ lamps?: boolean; /** 一头断在街坊里、没把街坊切开的路：压在路上的楼不盖 */ clear?: boolean; /** 穿过手工场地时不断开（新修的路默认就不断） */ through?: boolean; /** 切分时两头不延长 */ raw?: boolean; /** 高架的端头不落地，停在半空等手工做的桥来接（云上市的跨江大桥） */ hang?: boolean; /** 画到这里为止，再往外由城际线路接着画（src/scenes/land/）。分区和街坊仍按全长算，所以改它不会改动城里的布局 */ end?: P }
+export interface Line { id: string; pts: P[]; hw: number; cls: RoadCls; closed?: boolean; from?: number; to?: number; ghost?: boolean; ruin?: number; /** 有没有亮着的路灯，见 Street.lamps */ lamps?: boolean; /** 一头断在街坊里、没把街坊切开的路：压在路上的楼不盖 */ clear?: boolean; /** 穿过手工场地时不断开（新修的路默认就不断） */ through?: boolean; /** 切分时两头不延长 */ raw?: boolean; /** 高架的端头不落地，停在半空等手工做的桥来接（云上市的跨江大桥）；'snap' 是断在半空：露出断面和钢筋，靠端头的几跨还立着（理想城外的断高架） */ hang?: boolean | 'snap'; /** 画到这里为止，再往外由城际线路接着画（src/scenes/land/）。分区和街坊仍按全长算，所以改它不会改动城里的布局 */ end?: P }
 /** 实际画出来的那一段 */
 export const drawn = (l: Line): P[] => { if (!l.end) return l.pts; let k = 0, m = 1e18; l.pts.forEach((p, i) => { const d = (p[0] - l.end![0]) ** 2 + (p[1] - l.end![1]) ** 2; if (d < m) { m = d; k = i; } }); return l.pts.slice(0, Math.max(2, k + 1)); };
 /** 过几个控制点的平滑路线 */
@@ -62,7 +62,7 @@ export interface Site {
   /** 菌毯覆盖程度 0–1 */ hive?(x: number, z: number): number;
   /** 菌毯 [枯死, 清干净] 的章号，默认是清泉市的 [640, 660] */ hiveEnd?: [number, number];
   /** 每种用地的目标面积（平方米）：[大街区, 街坊] */ sizes?: Partial<Record<Z, [number, number]>>;
-  /** 850 米以内，沿街坊边再摆些零碎（摊子、板车、行人）：直接画进网格，不占楼的记录。lod：2 是 250 米外，2.5 是 150 米外，3 是跟前；here 判断是不是归这一块画 */ fringe?(m: Mesh, bl: Block, y: (x: number, z: number) => number, lod: number, here: (q: { x: number; z: number }) => boolean, /** 附近的街坊 */ all: Block[]): void;
+  /** 850 米以内，沿街坊边再摆些零碎（摊子、板车、行人）：直接画进网格，不占楼的记录。lod：2 是 250 米外，2.5 是 150 米外，3 是跟前；here 判断是不是归这一块画 */ fringe?(m: Mesh, bl: Block, y: (x: number, z: number) => number, lod: number, here: (q: { x: number; z: number }) => boolean, /** 附近的街坊 */ all: Block[], /** 这一点周围 r 米内有没有楼 */ hit: (x: number, z: number, r: number) => boolean): void;
   /** 写 false：瓦砾街坊不铺通用的大瓦砾堆，也交给 build */ debris?: boolean;
   /** 自己盖某些街坊：往 c.out 里加楼（add、fit、lots 等见 city.ts），盖了返回 true；返回 false 就交给通用生成器 */ build?(c: Ctx): boolean;
   /** 这里的街坊全部盖满、有人打扫：没有公园和瓦砾场，也不摆杂草、杂物（理想城） */ solid?(x: number, z: number): boolean;
