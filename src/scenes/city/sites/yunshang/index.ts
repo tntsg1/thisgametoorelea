@@ -5,7 +5,7 @@ import { RoadCls, Z, cutBy, wn, type Site, type SiteDef } from '../../site.ts';
 import { build, ruinAt } from './build.ts';
 import { places } from './places.ts';
 import { BOUNDS, LINES, NOROAD, RAIL, REGION, SITE, T, creekD, denseAt, farmAt, heightAt, hiveAt, lakeD, mainD, placeAt, railD, riverD, slices, weightAt, wildAt, zoneAt } from './plan.ts';
-import { ground, patches, plain } from './terrain.ts';
+import { ground, plain } from './terrain.ts';
 
 const open = (): Site => ({
   center: [600, 200], weight: weightAt, ground, plain, river: riverD, creek: creekD, lake: lakeD, region: REGION, lines: LINES, rail: RAIL, split: () => slices().reduce(cutBy, [{ p: REGION, e: REGION.map(() => 0) }]),
@@ -18,4 +18,4 @@ const open = (): Site => ({
   farm: (x, z) => farmAt(x, z) < 1 ? 'crop' : 'idle', build, places, place: placeAt, lit: () => true,
 });
 const at = new Set<number>([T.clean, ...places.flatMap(p => p.changesAt), ...LINES.flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined)]);
-export const yunshang: SiteDef = { id: 'yunshang', siteKey: SITE, bounds: BOUNDS, top: 640, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), patches, open };
+export const yunshang: SiteDef = { id: 'yunshang', siteKey: SITE, bounds: BOUNDS, top: 640, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), open };

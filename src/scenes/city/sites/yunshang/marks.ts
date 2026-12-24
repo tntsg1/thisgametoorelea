@@ -10,7 +10,7 @@ import { powerLine } from '../xizhou/lib.ts';
 import { hulk } from '../xizhou/hulk.ts';
 import { FIELD } from './digs.ts';
 import { TILE, deep, r2, text } from './pits.ts';
-import { H, MC, brush, hash3, jig, make, mx, old, pose, rng, type Mesh, type P, type Pen, type Site } from './bits.ts';
+import { apron, H, MC, brush, hash3, jig, make, mx, old, pose, rng, type Mesh, type P, type Pen, type Site } from './bits.ts';
 
 const GRASS = mx(MC.olive, MC.straw, .35, .88), WHITE = mx(H.paint, MC.canvas, .15), GLASS = mx(MC.vaultBlue, MC.alloy, .5), TAU = Math.PI * 2, PAVE = mx(H.pale, MC.sand, .2, .92);
 /** 绕 y 轴的一圈面片：半径从 r0 到 r1、高度从 y0 到 y1，skip(i) 为真的一片缺掉 */
@@ -97,7 +97,7 @@ export const station = make('station', [], S => {
 
 // ───────── 体育场 ─────────
 export const stadium = make('stadium', [], S => {
-  const Z = .8, n0 = 48, c = mx(H.pale, MC.canvas, .3), T = [[70, 1.4], [98, 13.6], [100, 13.6], [100, 18], [141, 42]], miss = (i: number, n: number) => { const a = (i + .5) / n; return a > .06 && a < .2; }; S.area([[-213, -188], [213, -188], [213, 188], [-213, 188]], mx(H.conc, MC.sand, .2, .92), .96); stains(S, 44, 21, 208, 182, (s, t) => Math.hypot(s, t / Z) > 160); S.spot(0, 0, 60, mx(MC.olive, MC.soil, .3), .9, .2, 3, .72); S.street([[-214, -176], [214, -174]], 7, RoadCls.St, { ruin: .5 }); S.street([[-200, -188], [-202, 188]], 6, RoadCls.St, { ruin: .5 });
+  const Z = .8, n0 = 48, c = mx(H.pale, MC.canvas, .3), T = [[70, 1.4], [98, 13.6], [100, 13.6], [100, 18], [141, 42]], miss = (i: number, n: number) => { const a = (i + .5) / n; return a > .06 && a < .2; }; apron(S, [-213, -188, 213, 188], mx(H.conc, MC.sand, .2, .92), 7, 14); stains(S, 44, 21, 208, 182, (s, t) => Math.hypot(s, t / Z) > 160); S.spot(0, 0, 60, mx(MC.olive, MC.soil, .3), .9, .2, 3, .72); S.street([[-214, -176], [214, -174]], 7, RoadCls.St, { ruin: .5 }); S.street([[-200, -188], [-202, 188]], 6, RoadCls.St, { ruin: .5 });
   // 看台：一圈切成十二段，东南角塌了两段
   for (let k = 0; k < 12; k++) S.put(0, 0, 0, 168, 0, p => { const m = p.f(), l = p.lod, n = l > 0 ? n0 : 24, per = n / 12, st = old(k, .3, .12), only = (i: number) => Math.floor(i / per) !== k || miss(i, n), out = (i: number) => Math.floor(i / per) !== k; m.mat('panelwall', 'concrete_worn', c, st);
     const steps = (r0: number, y0: number, r1: number, y1: number, q: number) => { for (let j = 0; j < q; j++) { const a = r0 + (r1 - r0) * j / q, b = r0 + (r1 - r0) * (j + 1) / q, y = y0 + (y1 - y0) * (j + 1) / q; ringTop(m, a, b, y, n, Z, only); bandIn(m, y0 + (y1 - y0) * j / q, y, a, n, Z, only); } }; m.mat('plain', 'concrete_worn', jig(c, .9), st); steps(T[0][0], T[0][1], T[1][0], T[1][1], l > 1 ? 12 : l > 0 ? 5 : 2); steps(T[3][0], T[3][1], T[4][0], T[4][1], l > 1 ? 16 : l > 0 ? 6 : 2);
@@ -127,7 +127,7 @@ function cooling(p: Pen, R: number, Hh: number, seed: number, left: (a: number) 
   m.mat('plain', 'concrete_worn', c, st); for (let i = 0; i < n; i++) { const a = i / n * TAU; if (left(a) < .03) continue; for (const d of [-.5, .5]) m.bar([Math.cos(a + d * TAU / n) * R * 1.05, -.6, Math.sin(a + d * TAU / n) * R * 1.05], pt(0, a, .2), l > 0 ? .9 : 1.4); } m.mat('panelwall', 'concrete_worn', H.conc, st); band(m, -.6, R * 1.12, 1.6, R * 1.12, n); m.mat('plain', 'mud', mx(MC.olive, MC.graphite, .4, .7), st); m.tube(0, .4, 0, R * 1.1, .9, R * 1.1, n);
 }
 export const power = make('power', [], S => {
-  S.area([[-418, -298], [418, -298], [418, 298], [-418, 298]], mx(H.conc, MC.soil, .3, .92), .95); stains(S, 90, 27, 410, 290); S.street([[-418, 78], [418, 82]], 7, RoadCls.St, { ruin: .5 }); S.street([[-60, -298], [-56, 80], [-50, 298]], 6, RoadCls.St, { ruin: .5 }); S.area([[90, 110], [410, 110], [410, 288], [90, 288]], mx(MC.graphite, MC.soil, .2, .8), .95);
+  apron(S, [-418, -298, 418, 298], mx(H.conc, MC.soil, .3, .92), 3, 24); stains(S, 90, 27, 410, 290); S.street([[-418, 78], [418, 82]], 7, RoadCls.St, { ruin: .5 }); S.street([[-60, -298], [-56, 80], [-50, 298]], 6, RoadCls.St, { ruin: .5 }); apron(S, [84, 104, 412, 290], mx(MC.graphite, MC.soil, .2, .8), 5, 11);
   // 三座冷却塔，西北那座塌了，只剩一圈高低不齐的墙
   S.put(-300, -170, 0, 62, 0, p => cooling(p, 54, 138, 1)); S.put(-160, -186, 0, 62, 0, p => cooling(p, 54, 138, 2, a => a > 2.2 && a < 3 ? .93 - .3 * Math.sin((a - 2.2) / .8 * Math.PI) : 1)); S.put(-310, -16, 0, 62, 0, p => cooling(p, 54, 138, 3, a => { const k = .1 + .2 * Math.max(0, Math.cos(a - 2.6)) ** 2 + .16 * hash3(Math.round(a * 4), 1, 5) + .05 * hash3(Math.round(a * 9), 2, 5); return a > 5 && a < 5.7 ? .02 : k; }));
   { const r = rng(29); for (let i = 0; i < 24; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 62; S.put(-310 + Math.cos(a) * d + (d > 50 ? 10 : 0), -16 + Math.sin(a) * d, r() * 6, 12, i < 14 ? 0 : 1, p => { const m = p.f(), q = rng(i); for (let k = 0; k < 6; k++) slab(m, [(q() - .5) * 16, 1 + q() * 4, (q() - .5) * 16], q() * 6, (q() - .5) * 1.2, (q() - .5) * 1.2, 3 + q() * 6, 2 + q() * 5, .45, jig(H.pale, .7 + q() * .3), k); if (p.lod > 1) stubs(m, 0, 2, 0, 10, q, 3); }); } }

@@ -11,7 +11,7 @@ export const BOUNDS: [number, number, number, number] = [-19800, -15800, 20600, 
 export const T = { clean: 658 };
 
 // ───────── 水 ─────────
-/** 江面海拔。感潮河段，和外海一样高；引擎画的入海河段也用这个数 */
+/** 江面海拔。感潮河段，和外海一样高；写进河网的水位也用这个数 */
 export const LV = .05;
 /** 江的中心线和半宽 [x, z, 半宽]。从南边 75 公里外的天水大江分出来，顺着真实地形里的旧河槽往北、绕过水网洼地，从西边进城，向东 40 公里入海 */
 const COURSE: [number, number, number][] = [
@@ -22,18 +22,18 @@ const COURSE: [number, number, number][] = [
 const pair = curve(COURSE.map(([x, z]) => [x, z] as P), 180);
 /** 每个控制点之间各取了多少点，照着把半宽摊开 */
 const widths = (() => { const o: number[] = []; for (let i = 0; i < COURSE.length - 1; i++) { const a = COURSE[i], b = COURSE[i + 1], k = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 180)); for (let j = 0; j < k; j++) o.push(mix(a[2], b[2], j / k)); } o.push(COURSE[COURSE.length - 1][2]); return o; })();
-/** 城里和城郊的一段，城外的两段（地形补丁用） */
+/** 城里和城郊的一段 */
 const cutX = (a: (p: P) => boolean) => { const i = pair.findIndex(a); return i < 0 ? pair.length - 1 : i; }, IN = cutX(p => p[0] > -21500 && p[1] < 11000), OUT_ = cutX(p => p[0] > 21500);
 export const MAIN: P[] = pair.slice(IN, OUT_ + 1);
-export const UP: P[] = pair.slice(0, IN + 8), DOWN: P[] = pair.slice(OUT_ - 8);
-const main = new Path([MAIN], 1700, widths.slice(IN, OUT_ + 1)), up = new Path([UP], 1000, widths.slice(0, IN + 8)), down = new Path([DOWN], 2900, widths.slice(OUT_ - 8));
+/** 整条江，从天水大江的分汊口到海里，和每点的半宽。tools/yunshang/river.mjs 照它写 world/rivers.json 里的 yunshang，场地以外的江由引擎按那份画 */
+export const RIVER = pair, RIVER_HW = widths;
+const main = new Path([MAIN], 1700, widths.slice(IN, OUT_ + 1));
 /** 离江岸多少米，水里是负数。岸线有几十米的进退，城里的一段砌了驳岸，直得多 */
 const bank = (x: number, z: number, k: number) => k * (22 * wn(x, z, 620, 11) + 9 * wn(x, z, 170, 12));
 export const mainD = (x: number, z: number): number => { const q = main.near(x, z); if (!q) return 1e4; const d = q.d - q.v + bank(x, z, smooth(-1200, 900, outAt(x, z))); return d < -90 ? Math.max(d, -isleD(x, z)) : d; };
 /** 江心洲：城西江面上的一长条沙洲，长满芦苇。返回离洲边多少米，洲上是负数 */
 export const ISLE: [number, number, number, number, number] = [-9750, 3830, 1050, 125, .3];
 const isleD = (x: number, z: number) => { const [cx, cz, a, b, r] = ISLE, dx = x - cx, dz = z - cz; if (Math.abs(dx) > 1700 || Math.abs(dz) > 1200) return 1e4; const c = Math.cos(r), s = Math.sin(r), u = dx * c + dz * s, v = dz * c - dx * s - 190 * (u / a) ** 2 * .35; return (Math.hypot(u / a, v / b) - 1) * b * .9 + 18 * wn(x, z, 160, 38); };
-export const outerD = (x: number, z: number): number => { const a = up.near(x, z), b = down.near(x, z), n = bank(x, z, 2.2); return Math.min(a ? a.d - a.v + n : 1e4, b ? b.d - b.v + n : 1e4); };
 
 /** 通江的支流 [线, 半宽]：北河从西北水网下来，在核心区西边入江；东河在核心区东边；南河从南岸汇入；都和江面一样高 */
 const TRIBS: [string, P[], number][] = [

@@ -28,8 +28,9 @@ export async function decodeStreams(buf: ArrayBuffer): Promise<Streams> {
 /** 平滑后的河道，每点 ST 个数：x、y、z（米，地球半径上）、水位、半宽、沿河距离、河漫滩宽；off 是每条河的起点序号。fine 之后的河来自精细河网，用细格子登记（CSR） */
 export interface RiverData { p: Float32Array; off: Int32Array; fine: number; grid?: { lon0: number; lat0: number; w: number; h: number; start: Int32Array; list: Int32Array } }
 /** RiverData.p 每点的个数 */ export const ST = 7;
+const hwAt = (a: number[], t: number) => { const k = Math.max(0, Math.min(1, t)) * (a.length - 1), i = Math.min(a.length - 2, Math.floor(k)); return a[i] + (a[i + 1] - a[i]) * (k - i); };
 /** 半宽（米）：t 是沿河的位置 0–1。天水另定：西洲附近主河道至少 1.5 公里宽，比支流宽（405、415） */
-export const halfOf = (r: { id: string; width: number; even?: boolean; /** 直接给定的半宽 */ hw?: number }, t: number): number => r.hw ? r.hw : r.id === 'tianshui' ? 780 + 320 * Math.min(1, t * 1.6) : HALF[Math.max(1, Math.min(4, r.width))] * (r.even ? 1 : .28 + .72 * Math.min(1, t * 2.2));
+export const halfOf = (r: { id: string; width: number; even?: boolean; /** 直接给定的半宽；数组是从头到尾均匀取的几个数，中间内插 */ hw?: number | number[] }, t: number): number => Array.isArray(r.hw) ? hwAt(r.hw, t) : r.hw ? r.hw : r.id === 'tianshui' ? 780 + 320 * Math.min(1, t * 1.6) : HALF[Math.max(1, Math.min(4, r.width))] * (r.even ? 1 : .28 + .72 * Math.min(1, t * 2.2));
 const HALF = [0, 90, 170, 320, 560], CELL = 10, PAD = .034, FC = 40; // 半宽（米）按 1–4 级；格子 0.1°；登记时外扩约 3.8 公里；精细河网每度 40 格
 const dirOf = (lon: number, lat: number, o: Float64Array, i: number) => { const a = lon * D2R, b = lat * D2R, c = Math.cos(b); o[i] = Math.sin(a) * c * R; o[i + 1] = Math.sin(b) * R; o[i + 2] = Math.cos(a) * c * R; };
 /** 精细河道影响两岸的最远距离（离水边，米） */

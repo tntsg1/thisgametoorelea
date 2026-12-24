@@ -7,12 +7,16 @@ import { K, MC, Pen, Site, abs, jig, mx } from '../xizhou/lib.ts';
 import type { P } from '../../poly.ts';
 import { car, shrub, tree } from '../../roads.ts';
 import { mat as fungus, fruit } from '../../ruins/bits.ts';
+import { yard } from '../../out/ground.ts';
 import { SPOTS } from './plan.ts';
 export { hash3, noise2, rng, K, MC, Pen, Site, abs, jig, mx, car, shrub, tree, fungus, fruit, type Era, type Place, type Mesh, type P, type RGB };
 
 /** 建一处手工地点：画笔的原点和朝向取自 plan.ts 的 SPOTS */
 export const spotOf = (id: string) => SPOTS.find(s => s.id === id)!;
 export const make = (id: string, at: number[], f: (S: Site, ch: number, e: Era) => void): Place => { const q = spotOf(id); return place('ys:' + id, q.p, at, (ch, e) => f(new Site(e, [q.x, q.z], q.r), ch, e)); };
+
+/** 荒了的大院子：铺装从中间往外碎，边缘有进有出，不留一圈笔直的硬边。[s0, t0, s1, t1] 是场地里的范围，自己往里收一点 */
+export const apron = (S: Site, [s0, t0, s1, t1]: number[], c: RGB, seed: number, amp = 17) => { const i = amp * 1.1; yard(S, [[s0 + i, t0 + i], [s1 - i, t0 + i], [s1 - i, t1 - i], [s0 + i, t1 - i]], c, 1, amp, seed); };
 
 /** 旧东西的颜色：漆成灰白的钢、混凝土、锈、玻璃碎后的黑洞 */
 export const H = { paint: mx(mx(MC.ceramic, MC.alloy, .3), MC.rust, .12, .86), conc: mx(MC.concrete, MC.canvas, .16, .98), pale: mx(MC.concrete, MC.ceramic, .22, .96), dark: mx(MC.graphite, MC.asphalt, .4, .5), rust: mx(MC.rust, MC.graphite, .25), rusty: mx(MC.rust, MC.alloy, .42), cable: mx(MC.alloy, MC.graphite, .42, .9), road: mx(MC.asphalt, MC.ceramic, .15, 1.03), steel: mx(MC.alloy, MC.graphite, .3), soil: mx(MC.soil, MC.asphalt, .4, .9), glass: mx(MC.glass, MC.alloy, .16), moss: mx(MC.olive, MC.soil, .35, .8) } as const;
