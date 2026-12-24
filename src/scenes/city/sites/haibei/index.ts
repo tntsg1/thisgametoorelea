@@ -12,7 +12,7 @@ import { ground, lakeD } from './terrain.ts';
 const site = (id: string, at: number[], f: (ch: number, e: Era, S: Site) => void): Place => { const q = lotOf(id); return place('hb:' + id, q.p, at, (ch, e) => f(ch, e, new Site(e, [q.x, q.z], q.r))); };
 const places: Place[] = [
   site('fort', [T.drop, 795, T.taken, 799, T.rail], fort), site('base', [T.pave, T.run, T.ship, T.town], base),
-  site('camp', [T.camp, T.ship], (ch, _e, S) => camp(ch, S)), site('legion', [T.taken, T.ship, 960], (ch, _e, S) => legionCamp(ch, S)), site('post', [T.rail], (ch, _e, S) => post(ch, S)),
+  site('camp', [T.camp, T.ship], (ch, _e, S) => camp(ch, S)), site('legion', [T.taken, T.ship, 818, 830, 960], (ch, _e, S) => legionCamp(ch, S)), site('post', [T.rail], (ch, _e, S) => post(ch, S)),
 ];
 const at = within(LOTS.map(q => [q.id, q.p])), REGION = LAND.map(([x, z]): P => { const l = Math.hypot(x, z); return [x + x / l * 620, z + z / l * 620]; });
 /** 炸过的街坊：一半只剩瓦砾，另一半在瓦砾堆里立着几栋楼壳 */
