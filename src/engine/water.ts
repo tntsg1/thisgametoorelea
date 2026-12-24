@@ -48,7 +48,7 @@ void main(){
 #ifdef CUT
  if(cutAway(vR))discard;
 #endif
- vec4 a=tileA();float d=a.w;if(d<0.)discard;vec3 up=normalize(vR+uCam);float dist=length(vR);vec3 V=-vR/dist;
+ vec4 a=tileA();float d=a.w;/* 水底有多陡 */vec2 gd=vec2(dFdx(d),dFdy(d)),ja=dFdx(vW.xy),jb=dFdy(vW.xy);float bed=length(vec2(jb.y*gd.x-ja.y*gd.y,ja.x*gd.y-jb.x*gd.x))/max(1e-9,abs(ja.x*jb.y-ja.y*jb.x));if(d<0.)discard;vec3 up=normalize(vR+uCam);float dist=length(vR);vec3 V=-vR/dist;
  vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float t=uTime,fp=max(length(dx),length(dy)),lv=vH+vD,sea=1.-smoothstep(.3,3.,min(abs(lv),abs(lv+28.))); // 水面海拔为 0 的是海，里海也按海画
  // 风区：大片深浅不同的水面。湖面和浅水浪小
  vec4 n0=textureGrad(tN,m/262144.,dFdx(m)/262144.,dFdy(m)/262144.),n1=textureGrad(tN,m.yx/16384.+n0.xy*.35,dFdx(m.yx)/16384.,dFdy(m.yx)/16384.),n2=textureGrad(tN,p/2048.+n1.xy*.5+t*.0007,dx/2048.,dy/2048.);
@@ -81,7 +81,7 @@ void main(){
  if(S.moon.g>0.){float nm=max(0.,dot(N,uMoon));c+=S.moon*nm*specG(N,V,uMoon,nm,sqrt(al2),.02)*(1.-.85*uSpace);}
  // 浪花：岸边一道道推上来的碎浪，加上大风处的白头浪；河里是急流的白水和岸边打转的细沫
  float near=1.-smoothstep(3.,14.,fp),foam=0.;
- if(near>0.){float w=texture(tN,p/11.+t*.012).y,w2=texture(tN,p.yx/37.-t*.006).x,b=fract(d*.42-t*.055*(.6+.8*n2.y)+w2*.9);foam=smoothstep(1.7,.15,d)*smoothstep(.42,.9,b+(w-.5)*1.1)*smoothstep(0.,.10,d)*mix(.10*(1.-rv),1.,sea);foam=max(foam,smoothstep(.09,.20,h*wind)*smoothstep(.45,.62,w+(w2-.5)*.6)*smoothstep(1.05,1.5,wind)*.8*sea)*near;}
+ if(near>0.){float w=texture(tN,p/11.+t*.012).y,w2=texture(tN,p.yx/37.-t*.006).x,b=fract(d*.42-t*.055*(.6+.8*n2.y)+w2*.9);foam=smoothstep(1.7,.15,d)*smoothstep(.42,.9,b+(w-.5)*1.1)*smoothstep(0.,.10,d)*mix(.10*(1.-rv),/* 平缓的泥滩上浪早就散了，只有沙滩和礁岸才碎成白沫 */mix(.05,1.,smoothstep(.006,.020,bed)),sea);foam=max(foam,smoothstep(.09,.20,h*wind)*smoothstep(.45,.62,w+(w2-.5)*.6)*smoothstep(1.05,1.5,wind)*.8*sea)*near;}
  if(rap>0.){float w=mix(textureGrad(tN,(p-fw.xy*v*ph.x)/5.,dx/5.,dy/5.).w,textureGrad(tN,(p-fw.xy*v*ph.y)/5.+.6,dx/5.,dy/5.).w,ph.z);/* 白水成片，边上碎成沫 */foam=max(foam,smoothstep(.70-.05*rap,.86-.05*rap,s1+(s2-.5)*.4+(n2.y-.5)*.15+(w-.5)*.55)*min(1.,.35+.22*rap));}
  c=mix(c,E*.21,clamp(foam,0.,1.)*.85);
  // 清水能看到一两米深，浑水只有一两拃；从高处看任何浅水都不该透出岸上的颜色

@@ -19,6 +19,8 @@ function decode(land: string, list: readonly Raw[], b64: string, q0: number): Li
 let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100)];
 export const link = (id: string): Link => links().find(l => l.id === id)!;
 
+/** 选线时量过地面、挑出来的沿线地点：种类、里程（负数在左手边） */ export const spotsOf = (l: Link): readonly (readonly [string, number])[] => l.land === 'haiya' ? HY.STOPS[l.id] ?? [] : [];
+
 /** 里程 s 处在第几段 */
 export function seg(l: Link, s: number): number { let a = 0, b = l.n - 2; while (a < b) { const m = a + b + 1 >> 1; if (l.s[m] <= s) a = m; else b = m - 1; } return a; }
 /** 一段线路换到局部坐标：第 i0 到 i1 个点 */
