@@ -12,5 +12,7 @@ export function meter(s: number, space: number, lit: number, enclosed: boolean, 
   // 从外面看着灯的剖面：灯光不随太阳变，只按画面平均或按地面亮度，傍晚和夜里都会把室内抬亮一半以上。太阳低下去以后，向正午看同一间屋子时的曝光靠拢
   const S = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }, day = .62 * Math.min(1, Math.max(0, (s - .02) / .2)), k = lit * (1 - S((s - .3) / .4)), room = ROOM_REF * Math.pow(1 - .8 * S((.05 - s) / .14), 1.25);
   if (enclosed && pale) return { cap: Math.max(out, ROOM_CAP), ref: PALE[0], weight: PALE[1] * pale };
-  return { cap: Math.max(out, out * Math.pow(ROOM_CAP / out, lit)) * Math.pow(1e7, space), ref: ref * Math.pow(room / ref, k), weight: enclosed ? 0 : day + (.9 - day) * k };
+  // 两个参考亮度按各自的比重取平均。夜里地面亮度接近零、比重也是零：直接按 k 插值的话，只占一半画面的高楼剖面（lit .55）会被它拖得过曝
+  const sun = day * (1 - k), inner = .9 * k, w = sun + inner;
+  return { cap: Math.max(out, out * Math.pow(ROOM_CAP / out, lit)) * Math.pow(1e7, space), ref: w > 0 ? ref * Math.pow(room / ref, inner / w) : ref, weight: enclosed ? 0 : w };
 }
