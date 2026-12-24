@@ -36,7 +36,7 @@ const mod: WorldModule & { readonly shelter?: Shelter; readonly shelters: Shelte
       const T = s.spec.tower, reach = T ? Math.max(1500, T.top * 2.6) : 1500 * s.big, near = s.look(), a = near < Math.max(2500, reach) ? aim(s) : { off: 1e9, dist: 1e9 };
       if (s.mode === 'off') { if (a.off > 400 || a.dist > 1200 * s.big) dismissed = false; const [r, d] = s.spec.auto ?? [60, 350]; hold = !T && !dismissed && a.off < r && a.dist < d ? hold + dt : 0; if (hold > .4) { hold = 0; came = true; s.set('all'); } if (near > 9000) s.unload(); }
       else { if (near < (T ? reach * .85 : 900 * s.big)) came = true; away = came && !trip && !s.inside && Math.min(a.off, a.mid ?? 1e9) > (T ? Math.max(260, Math.hypot(T.a, T.b) + 80) /* 占地大的厂区，看边上的一座也不算看向别处 */ + near * .35 : 420 * s.big) && a.dist < 1e8 ? away + dt : 0; if (came && !trip && near > reach || away > .5) { away = 0; s.set('off'); } }
-      s.update(dt); const on = s.mode !== 'off' || !!s.inside; panel.update(on || !T && near < 900 * s.big && a.off < 300 * s.big); if (on !== muted) { muted = on; atlas.labels.mute = on ? 1 : 0; }
+      s.update(dt); const on = s.mode !== 'off' || !!s.inside; panel.update(on || !T && (s.big > 1 && s.spec.auto ? /* 盖在整座广场底下的大避难所：只有凑近入口才提示，不然看广场时一直占着屏幕 */ near < 900 && a.off < 60 && a.dist < 420 : near < 900 * s.big && a.off < 300 * s.big)); if (on !== muted) { muted = on; atlas.labels.mute = on ? 1 : 0; }
     }
     ms.push(performance.now() - t0); if (ms.length > 600) ms.shift(); void w;
   },

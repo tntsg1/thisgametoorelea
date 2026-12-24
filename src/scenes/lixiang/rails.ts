@@ -27,7 +27,7 @@ vec3 bendAt(vec3 q){float k=1.+q.y/${EARTH}.;return vec3(q.x*k,q.y-${DECK.toFixe
 export class Rails {
   private mount: Mount; private g = piece(); private mat: THREE.MeshStandardMaterial; private at: THREE.InstancedBufferAttribute; private old = [1e9, 1e9]; private o: THREE.Mesh; shown = 0; bytes = CAP * 8 + 12000;
   constructor(private w: World, private F: Fleet, path: THREE.Texture) {
-    const g = this.g, m = this.mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(.66, .68, .70), roughness: .42, metalness: .05 }); m.name = '列车轨道';
+    const g = this.g, m = this.mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(.84, .86, .88), roughness: .42, metalness: .05 }); m.name = '列车轨道';
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 2), 2); this.at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iR', this.at); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 21000);
     m.onBeforeCompile = s => {
       s.uniforms.tPath = { value: path }; s.uniforms.uRail = { value: new THREE.Vector2(F.rail.a, F.rail.n) };
