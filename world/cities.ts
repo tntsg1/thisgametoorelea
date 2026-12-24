@@ -23,5 +23,11 @@ export const CITIES: City[] = [
   { id: 'yunshang', at: local('ll:121.9,32.7', YS.weightAt), ports: () => [...YS.canals.slice(1).flatMap(c => out('ll:121.9,32.7', YS.weightAt, c.p as P[], YS.CLV, c.hw)), ...YS.tribs.flatMap(c => out('ll:121.9,32.7', YS.weightAt, c.p as P[], YS.LV, c.hw))] },
   { id: 'lixiang', at: local('lixiang:', lx), ports: () => [] },
   { id: 'yongdong', at: local('ll:117.55,31.95', yd), ports: () => [] },
+  // 海涯：场地还没做，先用圆占住，水网不进城；一号只占湾头那一块，海湾照画
+  { id: 'haibei', at: local('ll:108.1,22.6', (x, z) => 1 - smooth(5200, 6200, Math.hypot(x, z))), ports: () => [] },
+  { id: 'ding1', at: local('ll:108.4,21.65', (x, z) => 1 - smooth(3600, 4600, Math.hypot((x - 1500) * .8, z + 1200))), ports: () => [] },
+  { id: 'baolei', at: local('ll:108.4,21.65', (x, z) => 1 - smooth(700, 1100, Math.hypot(x + 1600, z + 6000))), ports: () => [] },
+  { id: 'ding10', at: local('ll:112.3,21.52', (x, z) => 1 - smooth(1900, 2400, Math.hypot(x + 500, z))), ports: () => [] },
+  { id: 'faguang', at: local('ll:111.96,21.42', (x, z) => 1 - smooth(1900, 2600, Math.hypot(x, z))), ports: () => [] },
 ];
 export const inCities = (lon: number, lat: number): number => { let m = 0; for (const c of CITIES) m = Math.max(m, c.at(lon, lat)); return m; };

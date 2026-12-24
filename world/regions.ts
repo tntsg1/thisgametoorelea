@@ -1,16 +1,21 @@
 // 各省精细地形的生成配置。引擎读的清单在 src/shared/terrain.ts 的 PROVINCES，范围和文件名两边要一致。
+import { shapeHaiya, type Dem } from './haiya.ts';
 // 加一个省：这里和 PROVINCES 各加一条，在 world/dem.py 的 AREAS 里加裁剪范围，然后跑 dem.py 和 province.ts --p=编号。
 export interface Region {
   id: string; /** 西、东、南、北 */ box: [number, number, number, number]; /** 每度多少格：240 是 15 角秒，300 是 12 角秒 */ k: number;
   /** world/dem.py 裁出来的原始高程 */ dem: string; /** 写进 assets/earth 的文件名 */ height: string; streams: string;
   /** 四周多算多少度，算完裁掉：边上的河才接得上外面的来水 */ pad: number;
   /** 有大片平原的省：平原上的水网不靠侵蚀，见 plain.ts */ plain?: Plain;
+  /** 先修底图：书里的地方要平地、海湾、盆地的 */ shape?(m: Dem, log: (...a: unknown[]) => void): void;
+  /** 从省外流进山里的大河：在四周多算的那圈里、这一点附近最低的谷底加上游面积（平方公里） */ feed?: [lon: number, lat: number, km2: number][];
+  /** 自查用的晕渲图：名字、西、东、南、北 */ views?: [string, number, number, number, number][];
 }
 export interface Zone { /** 河道间距（米） */ s: number; /** 人工开的河网：方格的转角（度）、长宽比、抖动 */ grid?: [number, number, number]; /** 除了汇水的主干，再连通多少条边 */ loop: number; /** 河湾有多弯：0 是运河，1 是自由摆动的平原河 */ bend: number }
 export interface Plain {
   /** 从省外流进来的大河：经度、纬度、上游面积（平方公里） */ inflow: [number, number, number][];
   /** 有名的运河和干渠 [编号, 半宽, 折线] */ canals: [string, number, [number, number][]][];
   /** 一处平原是哪一类水网。z 是地面高度，sea 是离海多少公里 */ zone(lon: number, lat: number, z: number, sea: number): Zone;
+  /** 滩涂宽度的倍数，默认 1（江浙的泥滩） */ mud?: number; /** 小于这么多格的岛按石头岛算，不画水网和潮沟 */ isle?: number;
   /** 底图把真实海岸往东推过，推出来的地方有一份重复的太湖：这个范围里的湖打碎成湖荡 */ twin?: [number, number, number, number];
 }
 
@@ -35,5 +40,16 @@ export const REGIONS: Record<string, Region> = {
       if (lat < 32.1 && z < 15) return { s: 2900, loop: .22, bend: .45 };
       return { s: 5000, loop: .2, bend: 1 };
     },
-  } },
+  }, views: [['lixiahe', 119, 121, 32.4, 34.2], ['jiangnan', 119.6, 121.8, 30.3, 32.1], ['huaibei', 116.8, 119, 32.6, 34.6], ['zhe', 119, 121.5, 28.9, 30.6]] },
+  haiya: { id: 'haiya', box: [104.8, 117.4, 20, 25.3], k: 240, dem: 'dem15_haiya.bin', height: 'haiya', streams: 'haiya_rivers', pad: .4, shape: shapeHaiya,
+    // 红河、沱江、泸江、南盘江、北盘江、柳江、武水、汀江
+    feed: [[104.62, 21.95, 41000], [104.62, 21.05, 45000], [104.62, 23.1, 6000], [104.62, 24.7, 44000], [105.45, 25.5, 20000], [109.5, 25.5, 17000], [113.05, 25.5, 3500], [116.4, 25.5, 5000]],
+    plain: { inflow: [], canals: [], mud: .55, isle: 450,
+      zone(lon, lat, z, sea) {
+        if (lon < 107.3 && lat < 21.6) return z < 5 ? { s: 2700, grid: [28, 1.35, .16], loop: .26, bend: .12 } : { s: 4000, loop: .2, bend: .8 }; // 西南角的大三角洲：堤围和直渠
+        if (lon > 112.55 && lon < 114.1 && z < 6) return { s: 2200, loop: .44, bend: .3 }; // 中部的三角洲：汊道和基塘
+        if (sea < 14 && z < 5) return { s: 3200, loop: .04, bend: .8 };
+        return { s: 4600, loop: .05, bend: 1 };
+      },
+    }, views: [['beibu', 107.4, 109.4, 21, 22.9], ['delta', 112.3, 114.4, 21.5, 23.4], ['red', 105, 107.4, 20, 21.6], ['karst', 106.6, 109, 23.2, 25.2], ['shihao', 111.6, 112.9, 21.2, 22.7], ['ding1', 108.15, 108.65, 21.45, 21.85]] },
 };
