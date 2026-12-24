@@ -1,5 +1,5 @@
 // “勇士”（军团航空陆战队）和“猎鹰”（掠夺者）两支突击步枪。第 327、377 章只写了名字、用的人和“结构紧凑”，其余是推测。
-import { cham, rail } from './bits.ts';
+import { rail } from './bits.ts';
 import { TAU, circle, path, rect, type B, type V3 } from './geo.ts';
 import type { Model } from './skin.ts';
 import { action, barrel, bipod, forend, grip, guard, irons, KIT, lockwork, magazine, muzzle, plates, relief, right, rivets, screws, SIDES, slabX, swivel, type Pt, worn } from './gunkit.ts';
@@ -41,7 +41,7 @@ const pair: Model = {
   float: true, view: [64, 9, .86], cut: CUT, tol: .00024,
   mats: { ...KIT, ...worn({ recv: ['paint', { color: '#3a3f42', rough: .44, wear: .3, chip: .2, bare: '#8f9497' }], red: ['paint', { color: LOOK.legion.main, rough: .5, chip: .3, whole: true }], plate: ['steel', { color: '#5f5a53', rough: .55, wear: .5, chip: .45, dust: .3, dustColor: '#7a5a3a', metal: .6 }], drum: ['paint', { color: '#4c5240', rough: .55, chip: .35, wear: .5, bare: '#7d776c', dust: .3, dustColor: '#7a5a3a' }], weld: ['steel', { color: '#74706a', rough: .55, chip: 0, dust: .15 }], rag: ['cloth', { color: '#6f5d43', rough: .95, sheen: '', chip: 0, dust: .3 }], bare: ['steel', { color: '#8a8f91', rough: .4, chip: 0 }] }) },
   marks: [{ text: '勇士', at: [.0196, .1720, -.112], n: [1, 0, 0], h: .0100, color: '#d9d4c0', worn: .4 }, sign('spear', [.0196, .1715, -.052], [1, 0, 0], .0120, '#c9a24a'), { text: '猎鹰', at: [.0183, -.1720, -.105], n: [1, 0, 0], h: .0110, color: '#c9b48a', worn: .6 }],
-  make(b) { b.seg = 28; b.at([0, .170, 0], 0, () => brave(b)); b.at([0, -.170, 0], 0, () => falcon(b)); b.m('dark'); for (const z of [-.090, .180]) { b.box([-.056, 0, z], [.008, .400, .018], .002); for (const y of [.176, -.168]) b.cyl([-.056, y, z], [-.0170, y, z], .0045, .0045, .0008, 16); } b.box([-.056, 0, .045], [.008, .016, .286], .002); void cham; },
+  make(b) { b.seg = 28; b.at([0, .170, 0], 0, () => brave(b)); b.at([0, -.170, 0], 0, () => falcon(b)); b.m('dark'); for (const z of [-.090, .180]) { b.box([-.056, 0, z], [.008, .400, .018], .002); for (const y of [.176, -.168]) b.cyl([-.056, y, z], [-.0170, y, z], .0045, .0045, .0008, 16); } b.box([-.056, 0, .045], [.008, .016, .286], .002); },
   rows: [['勇士', '军团航空陆战队用的突击步枪，结构紧凑', 327], ['猎鹰', '掠夺者的装备', 377], ['勇士的做法', '短枪管加侧折骨架托，折起来不到 45 厘米', undefined, true], ['猎鹰的做法', '钢板焊的机匣，木托缠布条，挂弹鼓和两脚架', undefined, true], ['口径', '勇士 7 毫米，猎鹰 7.6 毫米', undefined, true], ['长度', '勇士 0.65 米（托打开），猎鹰 0.85 米', undefined, true]],
   parts: [{ name: '“勇士”突击步枪', at: [.0200, .176, .040], dir: [1, .2, 0], ch: 327 }, { name: '侧折骨架托', at: [.0150, .150, -.300], dir: [1, 0, 0], guess: true }, { name: '前手柄', at: [.0125, .098, .168], dir: [1, -.2, 0], guess: true }, { name: '“猎鹰”突击步枪', at: [.0190, -.160, -.060], dir: [1, .2, 0], ch: 377 }, { name: '弹鼓', at: [.0300, -.290, .040], dir: [1, -.2, 0], guess: true }, { name: '缠布条的木护木', at: [.0240, -.185, .172], dir: [1, 0, 0], guess: true }, { name: '回转枪机', at: [.010, .180, .010], inner: true, guess: true }, { name: '导气活塞', at: [.004, -.1500, .220], inner: true, guess: true }],
 };
