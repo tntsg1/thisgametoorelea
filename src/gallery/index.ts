@@ -78,8 +78,8 @@ const bind = (el: HTMLElement) => {
   el.addEventListener('dblclick', e => { const q = s.pick(e.clientX - o().left, e.clientY - o().top); if (q) { at = ''; s.focus(q.toArray(), Math.max(4, s.radius * .035)); } });
 };
 
-const mod: WorldModule & { peek?(): unknown } = {
-  id: 'gallery', peek: () => studio && { obj: !!studio.obj, r: studio.radius, zoom: studio.zoom, want: studio.want, look: studio.look.toArray(), aim: studio.aim.toArray(), free: studio.free, shift: studio.shift, cam: studio.cam.position.toArray(), fault: studio.fault, tris: world.renderer.info.render.triangles }, init(w) { world = w; root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); },
+const mod: WorldModule = {
+  id: 'gallery', init(w) { world = w; root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); },
   update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.place(v - b.width, (b.left + b.right) / 2 - v / 2); if (studio.fault) say(); lay(); },
 };
 export default mod;

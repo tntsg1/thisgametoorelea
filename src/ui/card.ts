@@ -8,7 +8,7 @@ import { h, icon } from './dom.ts';
 
 export interface CardCtx { world: World; open(id: string, fly?: boolean): void; read(ch: number, quote?: string): void; gallery(id: string): void; close(): void }
 type Row = { f: Fact; quote?: string };
-const REL: Record<string, [string, string]> = { west_of: ['在它西边', '在它东边'], east_of: ['在它东边', '在它西边'], north_of: ['在它北边', '在它南边'], south_of: ['在它南边', '在它北边'], adjacent: ['相邻', '相邻'], inside: ['所在地', '内部'], connected_by: ['相通', '相通'], under: ['上方', '下方'], above: ['下方', '上方'], distance: ['距离已知', '距离已知'] };
+export const REL: Record<string, [string, string]> = { west_of: ['在它西边', '在它东边'], east_of: ['在它东边', '在它西边'], north_of: ['在它北边', '在它南边'], south_of: ['在它南边', '在它北边'], adjacent: ['相邻', '相邻'], inside: ['所在地', '内部'], connected_by: ['相通', '相通'], under: ['上方', '下方'], above: ['下方', '上方'], distance: ['距离已知', '距离已知'] };
 const TYPE: Record<string, string> = { location: '位置', appearance: '外观', scale: '规模', interior: '内部', function: '用途', connection: '交通', distance: '距离', building: '建筑', other: '其他' };
 let idx: Map<string, number[]> | undefined;
 /** 地点 → 提到它的章号 */
