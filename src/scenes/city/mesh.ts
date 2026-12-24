@@ -38,6 +38,10 @@ export class Mesh {
     if (lean) { const ax = -Math.sin(dir), az = Math.cos(dir), c = Math.cos(lean), s = Math.sin(lean), rot = (v: number[]) => { const d = ax * v[0] + az * v[2], q = d * (1 - c); return [v[0] * c + -az * v[1] * s + ax * q, v[1] * c + (az * v[0] - ax * v[2]) * s, v[2] * c + ax * v[1] * s + az * q]; }; this.X = rot(this.X); this.Y = rot(this.Y); this.Z = rot(this.Z); }
     return this;
   }
+  /** 在当前坐标系里再立一个：原点 (s,y,t)，s 轴转到 (ux,uz)。画完调用返回的函数回到原来的坐标系 */
+  sub(s: number, y: number, t: number, ux: number, uz: number): () => void {
+    const { o, X, Y, Z } = this, f = (i: number) => o[i] + X[i] * s + Y[i] * y + Z[i] * t; this.o = [f(0), f(1), f(2)]; this.X = X.map((v, i) => v * ux + Z[i] * uz); this.Z = X.map((v, i) => -v * uz + Z[i] * ux); return () => { this.o = o; this.X = X; this.Y = Y; this.Z = Z; };
+  }
   /** 直接指定基向量（倒伏的楼、斜梁） */
   axes(o: number[], X: number[], Y: number[], Z: number[]): this { this.o = [o[0] - this.cx, o[1] - this.cy, o[2] - this.cz]; this.X = X; this.Y = Y; this.Z = Z; return this; }
   mat(sty: StyName, layer: Layer, tint: RGB | number[], o: { seed?: number; wear?: number; green?: number; soot?: number; lit?: number; hive?: number } = {}): this {
