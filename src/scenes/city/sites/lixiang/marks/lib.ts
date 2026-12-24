@@ -86,7 +86,7 @@ export function grove(S: Site, s: number, t: number, da: number, O0: P[], y: num
         plate(m, HUE.white, seed); m.loft(q, q, 0, .62, { v0: 0, ao0: .7, flat: true }); if (near > 1) m.cap(q, .62); const e = q.map(z => at(z, [cx, cz], .04)); m.mat('crown', 'grass', LEAF[Math.floor(sh[0] * 3)], { seed: seed + k * 7 + i }); m.cap(e, near > 1 ? .66 : .62); if (near && sh[1] < (near > 1 ? .45 : .2) && A > 20) { const h = e.map(z => at(z, [cx, cz], .3)), t2 = h.map(z => at(z, [cx, cz], .12)); m.loft(h, t2, .6, 1.6, { v0: 0, ao0: .6 }); m.cap(t2, 1.6); }
         const N = y > 60 ? Math.min(4, A / 66 + r() * .8) : Math.min(5, A / 50 + r() * .8); for (let j = 0; j < N; j++) { const z = at(at(o0, o1, .1 + r() * .8), at(i0, i1, .1 + r() * .8), .25 + r() * .5); T.push([z[0], z[1], hm * (.55 + r() * .45)]); } } }
     /* 近处每五棵有一棵画全枝叶，其余用中一级的树；高处的花园走不进去，全用中一级：一座楼有几百棵，全画细的单是树就有十几万面 */ if (near) for (const [i, [a, b, h]] of T.entries()) { if (near < 2 && i % 5 > 1) continue; const [x, z] = p.w(a, b); tree(p.m, p.lf, x, p.y + y + .5, z, h, rng(seed * 7 + Math.round(a * 13 + b)), near > 1 ? i % 5 || y > 60 ? 2 : 3 : i % 5 ? 1 : 2); } p.f(y);
-    if (near > 1) for (let i = 0; i < (o.people ?? 5); i++) { const k = Math.floor(r() * O.length), q = at(O[k], I[k], 1.5 + r()), e = Math.floor(r() * 9999); folk(m, q[0], 0, q[1], r() * 6.28, e, false, { step: r() < .5 ? .28 : 0, coat: COATS[e % COATS.length] }); }
+    if (near > 1) for (let i = 0; i < (o.people ?? 5); i++) { const k = Math.floor(r() * O.length), q = at(O[k], I[k], 1.5 + r()), e = Math.floor(r() * 9999); guest(m, q[0], 0, q[1], r() * 6.28, e, false, { step: r() < .5 ? .28 : 0, coat: COATS[e % COATS.length] }); }
   });
 }
 const LEAF: RGB[] = [mx(MC.olive, MC.alloy, 0, 1.03), mx(MC.olive, MC.alloy, 0, 1.2), mx(MC.olive, MC.straw, .22, 1.05)];
@@ -214,6 +214,11 @@ export const bench = (S: Site, s: number, t: number, da = 0, L = 1.6) => S.put(s
 export function bollards(S: Site, a: P, b: P, step = 2.4) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step / 8)); for (let k = 0; k < n; k++) S.put(mix(a[0], b[0], (k + .5) / n), mix(a[1], b[1], (k + .5) / n), Math.atan2(b[1] - a[1], b[0] - a[0]), 12, 2, p => { const m = p.f(); for (let i = 0; i < 8; i++) { const s = (i - 3.5) * L / n / 8; plate(m, HUE.white); m.tube(s, 0, 0, .13, .72, .1, p.lod > 2 ? 10 : 4); if (p.lod > 2) { seam(m, .7); m.tube(s, .6, 0, .125, .66, .12, 10, false); } } }); }
 const COATS: RGB[] = [HUE.pale, HUE.silver, HUE.steel, HUE.lead, HUE.black, mx(MC.ceramic, MC.concrete, .3), mx(MC.graphite, MC.vaultBlue, .2), mx(MC.graphite, MC.alloy, .5)];
 /** 市民：衣服是银、白、灰、黑（420）。每组 [s, t, 人数, 半径, 离地高]，每组合成一件 */
+/** 高处的人：引擎在一百来米外就不画小于 0.03 平方米的三角形，人全由小面拼成，会整个消失。衣服里面藏四根大面的杆子，远了还剩一个人影 */
+export function guest(m: Mesh, s: number, y: number, t: number, a: number, seed: number, near: boolean, o: Folk = {}) {
+  folk(m, s, y, t, a, seed, near, o); const h = (o.h ?? 1.56 + rng(seed * 97 + 13)() * .26) / 1.75, c = Math.cos(a), d = Math.sin(a), at = (f: number, u: number, w: number) => [s + (c * f - d * w) * h, y + u * h, t + (d * f + c * w) * h], st = o.step ?? .1;
+  m.mat('plain', 'plaster', o.coat ?? HUE.slate, { seed }); m.bar(at(0, .9, 0), at(0, 1.42, 0), .15); m.mat('plain', 'plaster', HUE.black, { seed }); for (const e of [-1, 1]) m.bar(at(e * st * .9, .1, e * .1), at(0, .92, e * .09), .085); m.mat('plain', 'plaster', mx(MC.canvas, MC.sand, .5), { seed }); m.bar(at(-.012, 1.25, 0), at(-.012, 1.745, 0), .125);
+}
 export function people(S: Site, g: [number, number, number, number, number?][], seed: number, o: Partial<Folk> = {}) {
   const r = rng(seed * 7 + 1); for (const [s, t, n, R, y] of g) { const w = Array.from({ length: n }, () => { const a = r() * 6.283, d = Math.sqrt(r()) * R; return [Math.cos(a) * d, Math.sin(a) * d, r() * 6.283, Math.floor(r() * 9999), r() < .6 ? .1 + r() * .24 : .05]; }); S.put(s, t, 0, Math.min(14, R + 1), 2, p => { if (p.m.far) return; const m = p.f(y ?? 0); for (const [i, [x, z, a, k, st]] of w.entries()) folk(m, x, 0, z, a, k, p.lod > 2 && i < 2, { coat: COATS[k % COATS.length], pack: k % 9 === 0, hat: false, step: st, ...o }); }); }
 }
