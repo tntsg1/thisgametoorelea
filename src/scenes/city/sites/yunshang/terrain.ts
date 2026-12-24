@@ -3,6 +3,7 @@ import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/w
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { dem } from './dem.ts';
+import { dig } from './digs.ts';
 import { CLV, FLOOD, LV, SITE, UP, DOWN, burnAt, creekD, farmAt, holeAt, lakeD, mainD, marshAt, outAt, outerD, placeAt, riverD, sinkAt, tribD, weightAt } from './plan.ts';
 
 /** 不含水面的地面：城里填高过，比城外高一米左右 */
@@ -33,6 +34,7 @@ export function ground(x: number, z: number, g: Ground): void {
   const c = creekD(x, z); if (c < 26) h = c < 0 || h > CLV ? shore(h, c, CLV, city > .4 ? 2.4 : 9, Math.min(1.9, .5 - c / 4), g, city) : h;
   const t = tribD(x, z); if (t < 60) { const e = shore(levee(h, t, city * .4), t, LV, city > .4 ? 3 : 16, Math.min(4.5, .7 - t / 6), g, city); h = c < 0 && t > 0 ? Math.min(h, e) : e; if (c < 0 && t > 0) { g.water = CLV; g.veg = 0; } }
   const r = mainD(x, z); if (r < 190) { const l = levee(h, r, city), e = shore(l, r, LV, city > .4 ? 4 : 34, Math.min(11, 1.2 - r / 9), g, city), cut = Math.min(t, c) < 3 && r > 0; h = cut ? h : e; }
+  if (p) { const y = dig(p, x, z, h); if (y < h - .3) { h = y; g.surf = Surf.Concrete; g.surfW = .8; g.veg = 0; if (h < LV) { g.water = LV; g.surf = Surf.Mud; } } }
   g.h = h;
 }
 void riverD;
