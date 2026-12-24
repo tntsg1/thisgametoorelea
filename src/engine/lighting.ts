@@ -10,7 +10,7 @@ export const EU = {
   /** 剖面盒：把相对镜头的位置换到盒子坐标（内部为 ±1） */ uCutM: { value: new THREE.Matrix4() }, uCutOn: { value: 0 }, /** 盒子半边长（米），w：地面在盒子坐标里的高度 */ uCutS: { value: new THREE.Vector4(1, 1, 1, 1) }, /** 墙体切面的颜色：0 砖红，1 深蓝（理想城） */ uCutT: { value: 0 }, /** 城市的切面：xyz 朝镜头的方向，w 离镜头的位置；uSeeU 是上方向和切到多低 */ uSee: { value: new THREE.Vector4(0, 0, 0, 1e9) }, uSeeU: { value: new THREE.Vector4(0, 1, 0, 0) }, /** 切面中心沿横向离镜头多远：画柱网用 */ uSeeT: { value: 0 },
 };
 /** 云影：随镜头移动的小图，以及阴天时天光变灰的程度。数值由 clouds.ts 每帧写入 */
-export const CSU = { tCSh: { value: null as THREE.Texture | null }, uCShE: { value: new THREE.Vector3() }, uCShN: { value: new THREE.Vector3() }, /** xy 偏移，z 是否启用 */ uCShO: { value: new THREE.Vector4() }, uCOv: { value: 0 } };
+export const CSU = { tCSh: { value: null as THREE.Texture | null }, uCShE: { value: new THREE.Vector3() }, uCShN: { value: new THREE.Vector3() }, /** xy 偏移，z 是否启用 */ uCShO: { value: new THREE.Vector4() }, uCOv: { value: 0 }, /** 白色楼群的反光：城中心相对镜头的位置，w 是半径，0 是没有 */ uBnc: { value: new THREE.Vector4() } };
 /** 灯光照明贴图（lampmap.ts 写入），从左到右三列：近处每边 LAMP_NEAR 米，远处每边 LAMP_FAR 米，更远每边 LAMP_WIDE 米。前两列的灯来自已加载的区块，会被楼挡住；第三列用聚落的全部灯，不算遮挡 */
 export const LAMP_NEAR = 128, LAMP_FAR = 1150, LAMP_WIDE = 6000, /** 第三列一格近 12 米，灯下的尖峰要摊开，否则取样位置一动就闪 */ LAMP_S2 = 120;
 export const LMU = { tLmp: { value: null as THREE.Texture | null }, /** 世界方向 → 贴图坐标系（东、南、上） */ uLmpM: { value: new THREE.Matrix3() }, uLmpO: { value: new THREE.Vector3() }, /** 夜晚程度，0 为不算 */ uLmp: { value: 0 }, /** 第三列自己的坐标系和夜晚程度 */ uLwM: { value: new THREE.Matrix3() }, uLwO: { value: new THREE.Vector3() }, uLw: { value: 0 } };
@@ -34,13 +34,13 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
 /* 每帧按黄金分割步进。不要写成 ign(像素+帧号*5.588)：那样每个像素只轮换五个值，时间上平均不掉，会留下斜线网纹 */
 float jitN(){return fract(ign(gl_FragCoord.xy)+uFrame*.61803399);}
 struct Sky{vec3 sun,moon,sky;float r,mu,mm;};
-uniform sampler2D tCSh;uniform vec3 uCShE,uCShN;uniform vec4 uCShO;uniform float uCOv;
+uniform sampler2D tCSh;uniform vec3 uCShE,uCShN;uniform vec4 uCShO,uBnc;uniform float uCOv;
 /** 云挡住主光后剩下的比例 */
 float cloudSh(vec3 rel){if(uCShO.z<.5)return 1.;vec2 u=vec2(dot(rel,uCShE),dot(rel,uCShN))+uCShO.xy;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return 1.;/* 40–64 公里外换成球壳云，它自带影子；这张图是按近处的体积云画的，也要同步淡出 */return mix(textureLod(tCSh,u,0.).r,1.,smoothstep(40e3,64e3,length(rel)));}
 /** 某处的阳光、月光（垂直受光面）和水平面天光 */
 Sky skyAt0(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.46)*1.4;return s;}
 /** 同上，但计入云影；阴天时天光变灰，云底散下来的光补偿一部分 */
-Sky skyAt(vec3 rel,vec3 up){Sky s=skyAt0(rel,up);float k=cloudSh(rel);s.sky=mix(s.sky,vec3(lum(s.sky)*.62+lum(s.sun)*max(0.,s.mu)*.17),uCOv);s.sun*=k;s.moon*=k;return s;}
+Sky skyAt(vec3 rel,vec3 up){Sky s=skyAt0(rel,up);/* 四周是白色高楼时，阳光在楼面之间来回反射，阴影里不只有蓝天光 */if(uBnc.w>0.){float b=1.-smoothstep(.86,1.,length(rel-uBnc.xyz)/uBnc.w);s.sky=mix(s.sky,vec3(lum(s.sky)),.37*b)+s.sun*max(0.,s.mu)*.085*b;}float k=cloudSh(rel);s.sky=mix(s.sky,vec3(lum(s.sky)*.62+lum(s.sun)*max(0.,s.mu)*.17),uCOv);s.sun*=k;s.moon*=k;return s;}
 /** 朝向 N 的面收到的天光，下半球换成地面反光 */
 vec3 skyDif(vec3 N,vec3 up,Sky s,vec3 near){vec3 gb=(s.sun*max(0.,s.mu)+s.moon*max(0.,s.mm)+s.sky)*mix(vec3(.15,.14,.12),near,.7);return mix(gb,s.sky,dot(N,up)*.5+.5);}
 vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));return mix(skyRad(R),d,max(uSpace,smoothstep(.15,.6,rgh)));}
