@@ -72,7 +72,7 @@ export class Town {
   }
   mainRoads(b: Box, g = 0): Street[] {
     if (!this.mains) { this.cells(); const s = this.s, m = (l: Line) => (x: number, z: number) => s.lake(x, z) < 4 || l.cls !== RoadCls.New && !l.through && !!s.place(x, z, 0) || !!s.cutLine?.(l, x, z);
-      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin ?? (l.cls === RoadCls.New ? .1 : undefined) /* 联盟修的路有人养护，不长草，也没有弃置的车 */, lamps: l.lamps ?? (l.cls === RoadCls.New && l.ruin === undefined ? false : undefined), from: l.from, to: l.to })); }), ...this.arts].flatMap(q => this.taper(q)).map(q => { const k = q.p[q.p.length >> 1]; return { ...q, b: bbox(q.p), lume: s.solid?.(k[0], k[1]) || undefined }; }); }
+      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin ?? (l.cls === RoadCls.New ? .1 : undefined) /* 联盟修的路有人养护，不长草，也没有弃置的车 */, lamps: l.lamps ?? (l.cls === RoadCls.New && l.ruin === undefined ? false : undefined), from: l.from, to: l.to, hang: l.hang })); }), ...this.arts].flatMap(q => this.taper(q)).map(q => { const k = q.p[q.p.length >> 1]; return { ...q, b: bbox(q.p), lume: s.solid?.(k[0], k[1]) || undefined }; }); }
     return this.mains.filter(s => hitBox(s.b, b, s.hw + g));
   }
 

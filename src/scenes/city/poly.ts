@@ -39,7 +39,7 @@ export function curve(c: P[], step: number, closed = false): P[] {
   if (!closed) out.push([...c[n - 1]]); return out;
 }
 export function offsetLine(p: P[], d: number, closed = false): P[] {
-  const n = p.length; return p.map((q, i) => { const a = p[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = p[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1; return [q[0] - z / l * d, q[1] + x / l * d] as P; });
+  const n = p.length, o = list<P>(); for (let i = 0; i < n; i++) { const q = p[i], a = p[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = p[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1; o.push(pt(q[0] - z / l * d, q[1] + x / l * d)); } return o;
 }
 export const lengthOf = (p: P[]) => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
 
