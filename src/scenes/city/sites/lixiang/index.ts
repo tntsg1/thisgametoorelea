@@ -6,6 +6,7 @@ import type { P } from '../../poly.ts';
 import { dem } from './dem.ts';
 import { AIRPORT, DECK, FUSION, HUB, INTAKE, LINES, LOT, edge, lift, shoreT, st, works } from './plan.ts';
 import { MARKS } from './marks/index.ts';
+import { dug } from './pits.ts';
 import { airport, hub } from './places.ts';
 import { EDGES, RIMS } from './rim.ts';
 import { fringe } from './street.ts';
@@ -21,7 +22,7 @@ function open(): Site {
   return {
     center: [0, 0], weight: (x, z) => { const e = edge(x, z); return e < 4200 ? 1 : 1 - smooth(4700, 6300, e + 340 * wn(x, z, 1900, 13)); }, plain,
     ground(x, z, g) {
-      const e = edge(x, z); g.water = -Infinity; if (e < -24) { g.h = plain(x, z); g.veg = 0; g.surf = Surf.Paving; g.surfW = 1; return; }
+      const e = edge(x, z); g.water = -Infinity; if (e < -24) { g.h = dug(x, z, plain(x, z)); g.veg = 0; g.surf = Surf.Paving; g.surfW = 1; return; }
       const d = shore(x, z); if (d < 60) { g.h = mix(dem(x, z), 1.4, smooth(-10, 60, d)); g.veg = 0; g.surf = d < 0 ? Surf.Seabed : e < 700 ? Surf.Concrete : Surf.Mud; g.surfW = 1; return; }
       g.h = plain(x, z); const k = smooth(430, 640, e); g.veg = k * (1 - ruins(x, z) * .75) * .9; g.surf = k < .5 ? Surf.Concrete : ruins(x, z) > .3 ? Surf.Rubble : Surf.Auto; g.surfW = k < .5 ? .95 : ruins(x, z) * .7;
     },
