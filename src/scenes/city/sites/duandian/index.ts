@@ -49,4 +49,4 @@ function open(): Site {
     places: [square, { ...ring, poly: [] }], place: where,
   };
 }
-export const duandian: SiteDef = { id: 'duandian', siteKey: 'll:110.5957,35.6335', bounds: [-4200, -4200, 4200, 4200], top: 34, changesAt: [], open };
+export const duandian: SiteDef = { id: 'duandian', siteKey: 'll:110.5957,35.6335', bounds: [-3000, -3000, 3000, 3000], top: 34, changesAt: [], open };
