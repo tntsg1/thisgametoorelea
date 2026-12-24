@@ -19,9 +19,12 @@
 | 垃圾城 | 垃圾城.md | src/scenes/city/sites/laji |
 | 理想城-地标 | 理想城-地标.md | src/scenes/city/sites/lixiang/marks |
 | 理想城-空中 | 理想城-空中.md | src/scenes/lixiang |
+| 云上市 | 云上市.md | src/scenes/city/sites/yunshang |
+| 永东市 | 永东市.md | src/scenes/city/sites/yongdong |
+| 云下市 | 主会话自己做 | src/scenes/city/sites/yunxia |
 | 主会话 | — | 合并、查原文、北郊新场地 src/scenes/city/north*.ts、音频、本机测速 |
 
-**同时在跑的对话最多 5 个，主会话、本地和云端合计。** 现在在跑：图鉴三、人形、理想城-地标、理想城-空中。其余已经做完或暂停。
+**同时在跑的对话最多 5 个，主会话、本地和云端合计。** 现在在跑：图鉴三（做完后接永东市）、云上市（原来做人形的对话）、理想城-地标、理想城-空中。其余已经做完或暂停。
 
 需要改别人负责的文件时，只做最小改动，并在进度里写明。
 
