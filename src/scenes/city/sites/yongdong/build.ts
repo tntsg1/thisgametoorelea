@@ -4,7 +4,7 @@ import { clamp, noise2, smooth } from '../../../../shared/noise.ts';
 import { M, PAL, Use, add, fit, jit, lots, pick, shopRow, type Bld, type Ctx, type RGB } from '../../city.ts';
 import { areaOf, inside, inset, obb, rectIn } from '../../poly.ts';
 import { C as MC, mx } from '../../pal.ts';
-import { wn } from '../../site.ts';
+import { Z, wn } from '../../site.ts';
 import { STY, type Layer, type StyName } from '../../styles.ts';
 import { expAt, hash, lotOf, outAt, railAt, trackAt, ward } from './plan.ts';
 
@@ -52,17 +52,20 @@ function old(c: Ctx) {
   const { r, bl } = c; if (r() < .2 && areaOf(bl.lot) > 5000) return walkups(c, 'walk', 5 + Math.floor(r() * 2)); for (const q of lots(bl.lot, 190 + r() * 210, 1 + r() * 1.4, r)) { if (r() < .07) continue; const f = fit(q, 13, 6.2, .97); if (!f || f.b < 2.6) continue; const L = wall(r, 'old'), t = r(), low = t < .78;
     put(c, f, low ? 1 + (r() < .62 ? 1 : 0) + (r() < .12 ? 1 : 0) : 3 + r() * 2.4, low ? M.House : M.Box, L.s, { mat: L.m, tint: jit(r, pick(r, L.p), .09), ...(low ? { roof: 'roof_tile' as Layer, rtint: jit(r, pick(r, TROOF), .12) } : {}), lean: 0, fallen: false }); }
 }
+/** 在宽 2w 的地方按步距 step 排几行（每行半宽 h）：能放几行放几行，居中，小街坊至少一行 */
+const rows = (w: number, h: number, step: number, r: () => number): number[] => { const n = Math.max(1, Math.floor(Math.max(0, 2 * w - 2 * h) / step) + 1), slack = Math.max(0, w - h - (n - 1) / 2 * step), o = (r() - .5) * slack; return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step * (1 + (n > 1 ? .5 * slack / ((n - 1) * step) : 0)) + o); };
 /** 条式楼成排：六七层没有电梯的老小区 */
 function walkups(c: Ctx, k: keyof typeof LOOK, fl: number) {
   const { r, bl } = c, o = obb(bl.lot); let ux = o.ux, uz = o.uz; if (Math.abs(ux) < Math.abs(uz)) [ux, uz] = [-uz, ux]; if (ux < 0) { ux = -ux; uz = -uz; }
-  const d = 5.4 + r() * 1.1, gap = 11 + fl * (1.5 + r() * .5), w = wall(r, k), len = 16 + r() * 16, tint = jit(r, pick(r, w.p), .08), alt = jit(r, pick(r, w.p), .08), R = o.a + o.b, slip = (r() - .5) * 18;
-  for (let v = -R + d + r() * 6, j = 0; v < R; v += d * 2 + gap * (.9 + r() * .2), j++) for (let u = -R + (j & 1 ? slip : 0) + r() * 5; u < R; u += len * 2 + 6 + r() * 9) { const x = o.cx + ux * u - uz * v, z = o.cz + uz * u + ux * v; if (!inside(bl.lot, x, z)) continue; let a = len; while (a > 8 && !rectIn(bl.lot, x, z, ux, uz, a, d)) a -= 2.5; if (a <= 8 || r() < .06) continue; put(c, { x, z, ux, uz, a, b: d }, fl - (r() < .24 ? 1 : 0), M.Slab, w.s, { mat: w.m, tint: jit(r, j % 3 === 2 ? alt : tint, .05), fallen: false }); }
+  const flip = Math.abs(ux * o.ux + uz * o.uz) < .5, W = flip ? o.a : o.b, d = 5.4 + r() * 1.1, gap = 9 + fl * (1.3 + r() * .5), w = wall(r, k), len = 16 + r() * 16, tint = jit(r, pick(r, w.p), .08), alt = jit(r, pick(r, w.p), .08), R = o.a + o.b, slip = (r() - .5) * 18;
+  for (const [j, v] of rows(W, d, d * 2 + gap, r).entries()) for (let u = -R + (j & 1 ? slip : 0) + r() * 5; u < R; u += len * 2 + 6 + r() * 9) { const x = o.cx + ux * u - uz * v, z = o.cz + uz * u + ux * v; if (!inside(bl.lot, x, z)) continue; let a = len; while (a > 8 && !rectIn(bl.lot, x, z, ux, uz, a, d)) a -= 2.5; if (a <= 8 || r() < .06) continue; put(c, { x, z, ux, uz, a, b: d }, fl - (r() < .24 ? 1 : 0), M.Slab, w.s, { mat: w.m, tint: jit(r, j % 3 === 2 ? alt : tint, .05), fallen: false }); }
   if (r() < .7) for (let i = 0; i < bl.lot.length; i++) if (r() < .55) shopRow(c, bl.lot[i], bl.lot[(i + 1) % bl.lot.length], 4.8 + r(), 1 + Math.floor(r() * 2), .6);
 }
 /** 高层小区：一梯四户的塔楼和薄板楼围着中庭，临街一圈底商 */
 function towers(c: Ctx, fl: number) {
   const { r, bl } = c, L = wall(r, 'res'), tint = jit(r, pick(r, L.p), .05), o = obb(bl.lot); let ux = o.ux, uz = o.uz; if (Math.abs(ux) < Math.abs(uz)) [ux, uz] = [-uz, ux]; if (ux < 0) { ux = -ux; uz = -uz; }
-  const a = 13 + r() * 9, b = 7.4 + r() * 2.4, gap = 24 + fl * .95, R = o.a + o.b, off = r() * 14, slab = r() < .5, yard = inset({ p: bl.lot, e: bl.lot.map(() => 7) })?.p ?? bl.lot; for (let v = -R + r() * 10, j = 0; v < R; v += b * 2 + gap, j++) for (let u = -R + off + (j & 1 ? 14 : 0); u < R; u += a * 2 + (slab ? 13 : 24) + r() * 7) { const x = o.cx + ux * u - uz * v, z = o.cz + uz * u + ux * v; if (!inside(yard, x, z) || !rectIn(yard, x, z, ux, uz, a, b) || r() < .06) continue; put(c, { x, z, ux, uz, a, b }, fl + Math.floor((r() - .5) * 6), !slab && r() < .3 ? M.Ell : M.Slab, L.s, { mat: L.m, tint: jit(r, tint, .03), fallen: false, lean: 0 }); }
+  const flip = Math.abs(ux * o.ux + uz * o.uz) < .5, U = (flip ? o.b : o.a) - 5, V = (flip ? o.a : o.b) - 5, slab = r() < .5, b = Math.min(7.4 + r() * 2.4, V * .6), a = Math.min(13 + r() * 9, U * .82), gap = 21 + fl * .8, yard = inset({ p: bl.lot, e: bl.lot.map(() => 4) })?.p ?? bl.lot;
+  for (const [j, v] of rows(V, b, b * 2 + gap, r).entries()) for (const u0 of rows(U, a, a * 2 + (slab ? 11 : 19) + r() * 7, r)) { const u = u0 + (j & 1 && U > 60 ? 9 : 0), x = o.cx + ux * u - uz * v, z = o.cz + uz * u + ux * v; if (r() < .05 || !inside(yard, x, z)) continue; let q = a; while (q > 8 && !rectIn(yard, x, z, ux, uz, q, b)) q -= 2; if (q <= 8) continue; put(c, { x, z, ux, uz, a: q, b }, fl + Math.floor((r() - .5) * 6), !slab && r() < .3 ? M.Ell : M.Slab, L.s, { mat: L.m, tint: jit(r, tint, .03), fallen: false, lean: 0 }); }
   if (r() < .85) for (let i = 0; i < bl.lot.length; i++) if (r() < .7) shopRow(c, bl.lot[i], bl.lot[(i + 1) % bl.lot.length], 5.4, 1 + Math.floor(r() * 2), .6);
 }
 /** 厂房、仓库、料仓、办公楼。small 是老厂区：跨度小、砖墙多、有烟囱 */
@@ -80,13 +83,14 @@ export const ruinAt = (x: number, z: number, w: number) => clamp(.13 + w * .12 +
 /** 盖一个街坊。烂尾楼交给通用生成器 */
 export function build(c: Ctx): boolean {
   const { bl, r } = c, [x, z] = bl.c, tall = wn(x, z, 820, 71), n = hash(Math.round(x), Math.round(z)); if (bl.use === Use.Rubble) c.ruin = Math.max(c.ruin, .7);
-  switch (ward(x, z)) {
+  const n0 = c.out.length; switch (ward(x, z)) {
     case 'core': core(c); break; case 'old': old(c); break; case 'sub': sub(c); break;
     case 'north': tall > .1 ? towers(c, 11 + Math.floor(n * 12)) : walkups(c, 'walk', 6 + Math.floor(r() * 2)); break;
     case 'east': if (n < .16) return false; towers(c, 17 + Math.floor(n * 15)); break;
     case 'south': tall > .22 ? towers(c, 14 + Math.floor(n * 12)) : n < .22 ? old(c) : walkups(c, 'walk', 5 + Math.floor(r() * 3)); break;
     case 'mill': z < 2000 && tall > -.1 ? walkups(c, 'walk', 4 + Math.floor(r() * 3)) : plant(c, true); break;
     case 'works': plant(c, false); break; case 'port': plant(c, false, true); break; case 'power': n < .7 ? plant(c, false) : walkups(c, 'walk', 5); break;
-    default: village(c);
-  } return true;
+    default: village(c); return true;
+  } // 形状不规整、排不下成排楼的街坊：至少盖一两栋贴着街坊形状的
+  if (c.out.length === n0 && bl.z !== Z.Industry) for (const q of lots(bl.lot, 1500 + r() * 1500, 6, r)) { const f = fit(q, 24, 9, .92); if (f && f.b > 4) { const L = wall(r, 'mid'); put(c, f, 4 + Math.floor(r() * 4), M.Box, L.s, { mat: L.m, tint: jit(r, pick(r, L.p)), fallen: false }); } } return true;
 }

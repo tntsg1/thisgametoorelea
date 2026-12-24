@@ -4,4 +4,5 @@ import { bugelaTasks } from './bugela/lights.ts';
 import { riftTasks } from './rift/tasks.ts';
 import { landTasks } from './land/tasks.ts';
 import { lixiangTasks } from './lixiang/tasks.ts';
-export const tasks: Tasks = { ...cityTasks, ...riftTasks, ...bugelaTasks, ...landTasks, ...lixiangTasks };
+import { yongdongTasks } from './yongdong/tasks.ts';
+export const tasks: Tasks = { ...cityTasks, ...riftTasks, ...bugelaTasks, ...landTasks, ...lixiangTasks, ...yongdongTasks };

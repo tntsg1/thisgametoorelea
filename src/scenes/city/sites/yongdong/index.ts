@@ -5,6 +5,7 @@ import { Z, cutBy, within, wn, type Site, type SiteDef } from '../../site.ts';
 import type { P } from '../../poly.ts';
 import { build, ruinAt } from './build.ts';
 import { BOX, LAND, LINES, LOTS, RAILS, SITE, denseAt, hiveAt, outAt, railAt, slices, trackAt, turfAt, weightAt, wildAt, zoneAt } from './plan.ts';
+import { fringe } from './curb.ts';
 import { places } from './places.ts';
 import { creekD, ground, lakeD, plain, riverD, trackPatch } from './terrain.ts';
 
@@ -14,7 +15,7 @@ const open = (): Site => ({
   zone: (x, z) => zoneAt(x, z, place(x, z)), dense: denseAt, wild: wildAt, turf: turfAt, marks: (x, z) => clamp(.34 + .24 * wn(x, z, 520, 64)), ruin: ruinAt, worn: (x, z) => clamp(.4 + .3 * wildAt(x, z)), hive: hiveAt,
   keepOut: (x, z, m) => railAt(x, z) < 11 + Math.min(m, 14) || trackAt(x, z) < 18 + Math.min(m, 12),
   sizes: { [Z.Urban]: [3.4e5, 1.7e4], [Z.OldRes]: [3e5, 1.3e4], [Z.Estate]: [4e5, 3.6e4], [Z.Unfinished]: [4e5, 3.6e4], [Z.Industry]: [5e5, 6e4], [Z.Village]: [6e5, 2.8e4], [Z.Field]: [1.6e6, 2.6e5], [Z.Wild]: [2.4e6, 6e5], [Z.Place]: [3.4e5, 1.7e4] },
-  trail: (x, z, id) => id !== 'gaosu' && id !== 'lianjie' && denseAt(x, z) < .5 + .16 * wn(x, z, 210, 47), farm: () => 'none' /* 荒田由 terrain.ts 的 fields 画在地形里 */, build, places, place, lit: () => false,
+  trail: (x, z, id) => id !== 'gaosu' && id !== 'lianjie' && denseAt(x, z) < .5 + .16 * wn(x, z, 210, 47), farm: () => 'none' /* 荒田由 terrain.ts 的 fields 画在地形里 */, build, fringe, places, place, lit: () => false,
 });
 const at = new Set<number>(places.flatMap(p => p.changesAt));
 export const yongdong: SiteDef = { id: 'yongdong', siteKey: SITE, bounds: BOX, top: 180, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), patches: [trackPatch], open };
