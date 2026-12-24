@@ -67,7 +67,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b), undefined, riverSpans()); terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); const first = Promise.all(PROVINCES.filter(p => p.keep).map(p => provs.load(p.id))); while (provs.loading.length) { pool.flush(50); await Promise.race([first, new Promise(ok => setTimeout(ok, 4))]); } await first; }
   performance.mark('河流建好'); await ground.load(assets); performance.mark('底图好'); await veg.load(assets); spare(); performance.mark('植被图好');
 
-  let chapter = 700, time = 0, frame = 0, hour = 12, night = 0; /** 室内测光 */ const room = { lit: 0, enclosed: false };
+  let chapter = 700, time = 0, frame = 0, hour = 12, night = 0; /** 室内测光 */ const room = { lit: 0, enclosed: false, pale: 0 };
   const settings: Settings = { weather: 'auto', look: 'cinematic', photo: false, quality: 'high' };
   const listeners = new Map<string, Set<(v: any) => void>>();
   const emit = (k: string, v: unknown) => listeners.get(k)?.forEach(f => { try { f(v); } catch (e) { console.error(e); } });
@@ -118,7 +118,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     warm(o) { const rt = renderer.getRenderTarget(); renderer.setRenderTarget(post.rt); renderer.compile(o, cam, scene); renderer.setRenderTarget(rt); const ms = new Set<THREE.Material>(); o.traverse(q => { const m = (q as THREE.Mesh).material; if (m) for (const x of [m].flat()) ms.add(x); }); return new Promise(ok => { const t = () => { for (const m of ms) { const p = gate.program(m); if (!p || gate.done(p)) ms.delete(m); } ms.size ? setTimeout(t, 30) : ok(); }; t(); }); },
     lights: (q, key, x, y, z) => lampMap.add(q, key, x, y, z),
     baked: (files, o) => baked(renderer, assets, pool, files, o),
-    setInterior(lit: number, enclosed = false) { room.lit = Math.min(1, Math.max(0, lit)); room.enclosed = enclosed; },
+    setInterior(lit: number, enclosed = false, pale = 0) { room.lit = Math.min(1, Math.max(0, lit)); room.enclosed = enclosed; room.pale = pale; },
     setCut(c: Cut | undefined) {
       // 盒子连续变化时只补标新碰到的材质，阴影等盒子停下再整体重画；关闭时一次还原
       const was = !!pit.cut; if (!c) { swap.clear(); for (const x of cutOn) { cutMark(x, false); x.needsUpdate = true; } cutOn.clear(); }
@@ -140,7 +140,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const light = () => {
     const now = new Date(); hour = settings.hour ?? now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600; const e = ephem(now, hour, lon0); for (let i = 0; i < 3; i++) { sun[i] = e.sun[i]; moon[i] = e.moon[i]; } U.uSun.value.set(...sun); AU.uMoon.value.set(...moon); AU.uSid.value.set(Math.cos(e.sid), Math.sin(e.sid));
     const up = norm(camera.pos), s = dot(up, sun), dip = Math.sqrt(Math.max(0, 1 - (R / Math.max(R, R + camera.alt)) ** 2)), k = s > .12 && dip < .1 ? 0 : .011 * (e.phase ** 1.5 + .02); AU.uMoonE.value.set(k * .8, k * .9, k); night = Math.min(1, Math.max(0, (.05 - s) / .14)); night *= night * (3 - 2 * night);
-    const mt = meter(s, AU.uSpace.value, room.lit, room.enclosed); post.cap.value = mt.cap; post.ref.set(mt.ref, mt.weight); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
+    const mt = meter(s, AU.uSpace.value, room.lit, room.enclosed, room.pale); post.cap.value = mt.cap; post.ref.set(mt.ref, mt.weight); const useMoon = s < -.012 - dip; EU.uKeyMoon.value = useMoon ? 1 : 0; return { L: useMoon ? moon : sun, on: useMoon ? dot(up, moon) > 0 && k > 1e-4 : true };
   };
   /** 看图鉴时把地图占的显存让出来，见 WorldModule.trim */
   let resting: ReturnType<typeof setTimeout> | undefined; const trim = (l: 0 | 1 | 2) => { for (const m of modules) try { m.trim?.(l); } catch (e) { console.error(m.id, e); } ground.trim(l); if (l) { shadows.free(); lampMap.trim(); } if (l > 1) post.free(); };

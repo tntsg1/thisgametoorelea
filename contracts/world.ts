@@ -72,6 +72,7 @@ export interface TexSet { map: THREE.Texture; normalMap: THREE.Texture; /** R=AO
 export interface Cut {
   siteKey: string; /** [x0, y0, z0, x1, y1, z1]，局部米；y 是海拔，和 SiteFrame.toWorld 一致 */ box: [number, number, number, number, number, number];
   /** 默认由引擎画坑壁和坑底（土层、岩层）；自己画坑壁时传 false */ walls?: boolean;
+  /** 被切开的墙体填什么颜色：默认砖红，white 是深蓝，给理想城的白色楼房用 */ tone?: 'white';
 }
 /** 界面和声音读的当前天气。阴、暴雨、沙尘分别归入 cloudy、rain、fog */
 export type WeatherNow = 'clear' | 'cloudy' | 'rain' | 'snow' | 'fog';
@@ -135,7 +136,7 @@ export interface World {
   baked(files: string[], o: { size: number; kind: 'color' | 'data'; aniso?: number }): Promise<{ tex: THREE.Texture; bytes: number } | undefined>;
   setCut(c: Cut | undefined): void;
   /** 室内测光：lit 是画面里亮着灯的室内所占的程度 0–1，夜里不设会过曝；enclosed 表示镜头就在室内，这时不再参考室外地面的亮度。用完要设回 0 */
-  setInterior(lit: number, enclosed?: boolean): void;
+  setInterior(lit: number, enclosed?: boolean, /** 房间以白色为主的程度 0–1，曝光会高一些 */ pale?: number): void;
   /** 图鉴展台：设置后停止画地图，每帧改为调用 render，直接画到画布；传 undefined 回到地图 */ setStage(s: Stage | undefined): void;
   setChapter(ch: number): void;
   /** 飞过去；distance 不给时按目标大小自动取。飞行可被用户随时打断。 */
