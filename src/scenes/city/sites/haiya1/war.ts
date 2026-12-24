@@ -8,7 +8,7 @@ import { wire } from '../luoye/lib.ts';
 import { people } from '../xizhou/folk.ts';
 import { dugout, gunPit, trench, wreck } from '../xizhou/war.ts';
 import { K, MC, Pen, Site, T as TT, face, jig, mix, mx, reefs, truck, type P, type RGB } from './lib.ts';
-import { ROWS, BOX, CAMP, COAST, T, beach, beiD, grown, hengD, inlandAt, ordAt, railD, rect } from './plan.ts';
+import { ROWS, BOX, CAMP, COAST, T, beach, beiD, edge, grown, hengD, inlandAt, ordAt, railD, rect, riverAt } from './plan.ts';
 
 const FOE: RGB = mx(K.khaki, MC.rust, .4, .8), PLATE: RGB = mx(MC.rust, MC.graphite, .4, .85);
 /** 这块地方到这一章是不是已经被清掉或盖住了 */
@@ -58,12 +58,12 @@ export const pit: Place = place('h1:pit', rect(560, -4250, 860, -4000), [T.land,
 });
 /** 滩上和水边的黑礁石：一直都在，港口占掉的地方除外（787） */
 export const rocks: Place = place('h1:rocks', rect(BOX[0] + 420, -60, BOX[2] - 420, BOX[3] - 420), [T.land, T.box, T.city], (ch, e) => {
-  const S = new WetSite(e, [0, 0], 0), r = rng(7870); for (let i = 0; i < 190; i++) { const v = r(), west = i % 3 > 0, x = west ? -3550 + v * 2500 : 2100 + v * 3300, z = west ? 260 + (1 - v) * 3700 : 420 + v * 3700; let q: P | undefined; for (let k = 0; k < 26; k++) { const z1 = z + (k - 13) * 34 * (west ? 1 : 1), d = beach(x, z1); if (Math.abs(d + 6) < 17) { q = [x, z1]; break; } } if (!q || Math.abs(noise2(q[0] / 420, q[1] / 420, 44)) < .1) continue; if (ch >= T.land && beach(q[0], q[1]) > 4 && Math.abs(q[0]) < 900) continue; const big = 1.4 + 3.6 * r() ** 2.4; reefs(S, q[0], q[1], 9 + big * 5, big > 3 ? 18 : 12, big, i); }
+  const S = new WetSite(e, [0, 0], 0), r = rng(7870); for (let i = 0; i < 190; i++) { const v = r(), west = i % 3 > 0, x = west ? -3300 + v * 2250 : 2000 + v * 2700, z = west ? 260 + (1 - v) * 900 : 420 + v * 2200; let q: P | undefined; for (let k = 0; k < 26; k++) { const z1 = z + (k - 13) * 34 * (west ? 1 : 1), d = beach(x, z1); if (Math.abs(d + 6) < 17) { q = [x, z1]; break; } } if (!q || Math.abs(noise2(q[0] / 420, q[1] / 420, 44)) < .1 || edge(q[0], q[1]) < 420 || (riverAt(q[0], q[1])?.d ?? 99) < 50) continue; if (ch >= T.land && beach(q[0], q[1]) > 4 && Math.abs(q[0]) < 900) continue; const big = 1.4 + 3.6 * r() ** 2.4; reefs(S, q[0], q[1], 9 + big * 5, big > 3 ? 18 : 12, big, i); }
   // 黑沙滩（787）：一段段沿岸线涂，水边湿的更黑
   const BLACK = mx(MC.graphite, MC.sand, .3, .62), WET = mx(MC.graphite, MC.vaultBlue, .15, .46), shore = strips(); for (const [a, b, c, k] of [[-9, 132, BLACK, .2], [-9, 104, BLACK, .24], [-9, 80, BLACK, .26], [-9, 58, BLACK, .28], [-9, 38, BLACK, .3], [-9, 20, BLACK, .34], [-9, 7, WET, .7]] as const) shore.forEach((l, i) => { const m = l.length; for (let j = 0; j + 1 < m; j += 8) { const q = l.slice(j, j + 9), at = (d: number, w: number) => q.map(([x, z, nx, nz], h): P => { const e = d + (w ? (3 + d * .2) * noise2(x / 46, z / 46, 45 + d) : 0); return [x + nx * e, z + nz * e]; }), mid = q[q.length >> 1]; if (ch >= T.box && mid[0] > (ch < T.city ? 400 : -800) && mid[0] < (ch < T.city ? 980 : 1780)) continue; S.area([...at(a, 0), ...at(b, 1).reverse()], c, k); } void i; });
   /* 滩头正面也有几丛，填海以后只剩码头两头的 */ for (const [x, d, R, b] of [[-1010, -14, 26, 2.8], [-960, -40, 20, 2.2], [980, -10, 30, 3], [1060, -34, 24, 2.4], [1880, -8, 32, 3.4], [-240, -22, 14, 1.6], [200, -26, 16, 1.8]] as const) if (ch < T.box || x < -900 || x > (ch < T.city ? 900 : 1840)) { const q = inlandAt(x, d); reefs(S, q[0], q[1], R, 18, b, Math.round(x)); }
 });
 class WetSite extends Site { override put(...a: Parameters<Site['put']>) { super.put(...a); (this.e.items[this.e.items.length - 1] as { wet?: boolean }).wet = true; } }
 /** 岸线上一串点和朝陆地的法线：从 COAST 往里外找真正的水边 */
-function strips(): [number, number, number, number][][] { const o: [number, number, number, number][] = []; for (let i = 1; i < COAST.length - 1; i++) { const a = COAST[i - 1], b = COAST[i + 1], c = COAST[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L; if (c[1] > BOX[3] - 60) continue; let d = 0; for (let k = 0; k < 12; k++) d -= beach(c[0] + nx * d, c[1] + nz * d) * .8; o.push([c[0] + nx * d, c[1] + nz * d, nx, nz]); } return [o]; }
+function strips(): [number, number, number, number][][] { const o: [number, number, number, number][] = []; for (let i = 1; i < COAST.length - 1; i++) { const a = COAST[i - 1], b = COAST[i + 1], c = COAST[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L; if (edge(c[0], c[1]) < 60 || (riverAt(c[0], c[1])?.d ?? 99) < 20) continue; let d = 0; for (let k = 0; k < 12; k++) d -= beach(c[0] + nx * d, c[1] + nz * d) * .8; o.push([c[0] + nx * d, c[1] + nz * d, nx, nz]); } return [o]; }
 void smooth;

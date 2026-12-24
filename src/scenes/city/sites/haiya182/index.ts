@@ -6,9 +6,9 @@ import { Z, wn, type Site, type SiteDef } from '../../site.ts';
 import type { Fire } from '../../fx.ts';
 import { dem } from './dem.ts';
 import { places } from './places.ts';
-import { BOX, LINES, LV, RIM, SITE, SQUARE, T, hills, sdPoly, trackD, weightAt } from './plan.ts';
+import { BOX, LINES, LV, RIM, SITE, SQUARE, T, sdPoly, trackD, weightAt } from './plan.ts';
 
-const height = (x: number, z: number): number => { const d = sdPoly(RIM, x, z), out = mix(LV - .3, dem(x, z) + hills(x, z) + .8 * wn(x, z, 90, 191), smooth(8, 190, d)); return d < 6 ? LV + .1 * wn(x, z, 40, 192) * smooth(0, -20, d) : out; };
+const height = (x: number, z: number): number => { const d = sdPoly(RIM, x, z), out = mix(LV - .3, dem(x, z), smooth(8, 230, d)); return d < 6 ? LV + .1 * wn(x, z, 40, 192) * smooth(0, -20, d) : out; };
 function ground(x: number, z: number, g: Ground): void {
   const d = sdPoly(RIM, x, z); g.h = height(x, z); g.water = -Infinity; if (d < 0) { g.veg = sdPoly(SQUARE, x, z) < 0 ? 0 : .04; g.surf = Surf.Dirt; g.surfW = .9; return; }
   const n = wn(x, z, 70, 193), open = smooth(9, 26, d + 8 * n) * smooth(3.4, 8, trackD(x, z)); g.veg = open; if (open < .5) { g.surf = n > 0 ? Surf.Dirt : Surf.DryGrass; g.surfW = .8; } else { g.surf = Surf.Forest; g.surfW = .55; }

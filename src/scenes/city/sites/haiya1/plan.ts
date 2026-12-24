@@ -8,23 +8,23 @@ import { inside, Field, Path, areaOf, centroid, curve, inset, obb, sdPoly, split
 import { RoadCls, road, wn, type Line } from '../../site.ts';
 import { dem } from './dem.ts';
 
-export const SITE = 'll:108.4,21.65', BOX: [number, number, number, number] = [-4300, -4700, 6100, 4700];
+export const SITE = 'll:108.4,21.65', BOX: [number, number, number, number] = [-3700, -4700, 6100, 3100];
 /** 章号：战壕、登陆、浮动码头和营房、集装箱小镇、第一次扩城（推测）、城市、全城亮灯、威兰特街动工、活动板房、样板房、航天产业园 */
 export const T = { war: 601, land: 786, dock: 814, box: 819, grow: 850, city: 899, light: 904, weil: 907, prefab: 916, model: 960, space: 1066 } as const;
 
 // ───────── 海 ─────────
-/** 岸线，从西到东。海湾朝南敞开；西边是一条真实地形里就有的半岛 */
-export const COAST: P[] = curve([[-3450, 4900], [-3300, 3900], [-3120, 3100], [-2900, 2350], [-2600, 1620], [-2230, 960], [-1700, 500], [-1100, 280], [-400, 185], [350, 170], [1100, 230], [1900, 400], [2650, 700], [3350, 1080], [4000, 1580], [4550, 2300], [5000, 3200], [5330, 4300], [5700, 5600], [6600, 7400], [7900, 9200], [9400, 10800], [10500, 12500]], 90);
-const SEA: P[] = [...COAST, [10500, 16500], [-3700, 16500], [-3700, 6000]], near = new Field(BOX[0] - 200, BOX[1] - 200, BOX[2] + 200, BOX[3] + 200, 60, (x, z) => sdPoly(SEA, x, z)), wide = new Field(-4600, 3600, 11600, 17000, 200, (x, z) => sdPoly(SEA, x, z));
-/** 离港口远的地方，岸线有一个个小湾和岬角 */
-const rugged = (x: number, z: number): number => 130 * wn(x, z, 820, 16) * smooth(1300, 2600, Math.hypot(x, z)) + 34 * wn(x, z, 330, 17) * smooth(1000, 1800, Math.hypot(x, z));
+/** 岸线，从西到东。中段是自己定的，两头接上海涯精细地形（assets/earth/haiya.bin）在场地边上的岸线 */
+export const COAST: P[] = curve([[-3950, 4200], [-3880, 3400], [-3890, 2750], [-3850, 2000], [-3660, 1410], [-3440, 1170], [-3180, 1010], [-2860, 930], [-2560, 960], [-2230, 930], [-1700, 500], [-1100, 280], [-400, 185], [350, 170], [1100, 230], [1900, 400], [2650, 700], [3300, 1050], [3680, 1440], [3920, 1960], [4260, 2220], [4540, 2520], [4620, 2860], [4430, 3160], [4020, 3330], [3900, 3700], [3930, 4400]], 90);
+const SEA: P[] = [...COAST, [3930, 9000], [-3950, 9000]], near = new Field(BOX[0] - 200, BOX[1] - 200, BOX[2] + 200, BOX[3] + 200, 60, (x, z) => sdPoly(SEA, x, z));
 /** 离天然岸线多少米，水里是负数 */
-export const beach = (x: number, z: number): number => near.at(x, z) + rugged(x, z) + 15 * wn(x, z, 210, 11) + 5 * wn(x, z, 62, 12);
-/** 场地以外的海湾，只管把底图上堵在湾口的低地挖开 */
-export const bay = (x: number, z: number): number => wide.at(x, z) + rugged(x, z) + 15 * wn(x, z, 210, 11);
+export const beach = (x: number, z: number): number => near.at(x, z) + 15 * wn(x, z, 210, 11) + 5 * wn(x, z, 62, 12);
 /** 海床：岸边缓，三百米外七八米深，再往外够大船走 */
-export const bed = (d: number): number => d < 60 ? -.03 * d : d < 420 ? mix(-1.8, -9.5, smooth(60, 420, d)) : mix(-9.5, -17, smooth(420, 2200, d));
+export const bed = (d: number): number => d < 60 ? -.03 * d : d < 420 ? mix(-1.8, -9.5, smooth(60, 420, d)) : mix(-9.5, -13.6, smooth(420, 1500, d));
 
+/** 从西北流来的河，在城西的岬角旁边入海。西头两个点就是 haiya_rivers.bin 里那条河；level 水位，28 米半宽 */
+export const RIVER: P[] = curve([[-4111, -354], [-3688, -260], [-3400, -205], [-3190, -60], [-3085, 190], [-3050, 480], [-3095, 760], [-3150, 1080], [-3170, 1400]], 60);
+const pr = new Path([RIVER], 300); /** 离河岸多远（河里为负）、水位、下游程度 */
+export function riverAt(x: number, z: number): { d: number; lv: number } | undefined { if (x > -2700 || z < -700) return; const q = pr.near(x, z); if (!q) return; return { d: q.d - 29 - 5 * wn(x, z, 130, 80), lv: mix(3.5, 0, smooth(-300, 1000, z)) }; }
 // ───────── 填出来的码头 ─────────
 export const QUAY = 4.2;
 /** 集装箱码头：819 只填了西头一截，899 全部填好。z1 是岸壁前沿 */
@@ -57,7 +57,7 @@ export const AVE: P[] = curve([[-490, -44], [-478, -260], [-518, -600], [-588, -
 /** 去海北市的公路（820 有班车） */
 export const BEI: P[] = [[-470, -330], [-700, -420], [-1010, -600], [-1160, -900], [-1180, -1300], [-1120, -1800], [-1000, -2500], [-780, -3400], [-640, -4000], [-600, -4290]];
 export const LINES: Line[] = [
-  /* 通堡垒镇的林道，和 haiya182 的 lin 接上；公路修好以前，从营地北边进来的土路 */ road('lin', [[-600, -4290], [-640, -4480], [-710, -4690]], 2.3, RoadCls.Dirt, { from: 788, ruin: .1, lamps: false }), road('bei00', BEI, 2.6, RoadCls.Dirt, { from: 788, to: T.box, ruin: .1, lamps: false }),
+  /* 通堡垒镇的林道，和 haiya182 的 lin 接上；公路修好以前，从营地北边进来的土路 */ road('lin', [[-1000, -2500], [-1060, -2720], [-1290, -3300], [-1470, -3900], [-1570, -4400], [-1590, -4690]], 2.3, RoadCls.Dirt, { from: 788, ruin: .1, lamps: false }), road('bei00', BEI, 2.6, RoadCls.Dirt, { from: 788, to: T.box, ruin: .1, lamps: false }),
   road('bei0', BEI, 4.2, RoadCls.New, { from: T.box, to: T.city, ruin: .1, lamps: false }), road('bei', BEI, 5.6, RoadCls.Art, { from: T.city, ruin: 0, through: true, lamps: false }),
   { id: 'hai1', pts: side(HAI, HAIW), hw: 4, cls: RoadCls.St, from: T.city, ruin: 0, through: true, lamps: false }, { id: 'hai2', pts: side(HAI, -HAIW), hw: 4, cls: RoadCls.St, from: T.city, ruin: 0, through: true, lamps: false },
   road('heng', HENG, 7, RoadCls.Art, { from: T.city, ruin: 0, through: true, lamps: false }),
@@ -112,7 +112,7 @@ export function kindOf(l: Lot): Kind {
 // ───────── 完全归规划管的范围 ─────────
 /** 离场地边多远。四边三百多米以内是过渡带 */
 export const edge = (x: number, z: number): number => Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z);
-export const weightAt = (x: number, z: number): number => smooth(20, 370, edge(x, z) + 12 * wn(x, z, 260, 15) * smooth(20, 200, edge(x, z))) * /* 西边那片潟湖留给底图 */ mix(smooth(-3960, -3560, x + 60 * wn(x, z, 300, 16)), 1, smooth(700, 1100, z));
+export const weightAt = (x: number, z: number): number => smooth(20, 370, edge(x, z) + 12 * wn(x, z, 260, 15) * smooth(20, 200, edge(x, z)));
 /** 清出来、有人用过的地：海滩后面、城和厂区、路两边。这以外的草木和材质都照底图，边上按噪声弄毛 */
 export function cleared(x: number, z: number): number {
   const n = 190 * wn(x, z, 520, 74) + 80 * wn(x, z, 170, 75) + 30 * wn(x, z, 60, 76), out = (r: readonly P[]) => Math.hypot(Math.max(r[0][0] - x, x - r[2][0], 0), Math.max(r[0][1] - z, z - r[2][1], 0)); const city = 1 - smooth(1650, 2150, ordAt(x, z) + n), shore = 1 - smooth(280, 760, beach(x, z) + n), east = 1 - smooth(60, 330, out(rect(WEIL.x0 + 200, WEIL.z0 + 200, WEIL.x1 - 200, WEIL.z1 - 200)) - 200 + n * .6), way = 1 - smooth(16, 60, Math.min(hengD(x, z), beiD(x, z), railD(x, z)) + n * .12); return Math.max(city, shore, east, way);

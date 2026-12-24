@@ -1,12 +1,12 @@
 // 堡垒镇的规划数据（米：x 向东、z 向南，原点在镇中心的广场）。只放数据和几何，不画东西。
 // 依据（资料-海涯行省.md，787–789）：离登陆点约六公里，藏在两座丘陵中间的密林里。外圈排屋连成高墙，一层窗户从六米高开始，装防盗网，最高的窗二十多米，屋顶是带掩体的射击平台；排屋之间只有三五步宽，架着歪歪扭扭的廊桥，远看像城门楼。
 // 里面巷子很窄，中心是广场；广场北侧一整片楼被机炮打垮（788）。广场公共厕所下面是 182 号避难所入口。最多时住过两万人。
-// 镇子的大小、形状、每栋楼的层数、丘陵多高，是按这些推测的。
+// 镇子的大小、形状、每栋楼的层数，是按这些推测的；丘陵在 world/haiya.ts 里。
 import { inside, sdPoly, type P } from '../../poly.ts';
 import { RoadCls, road, wn, type Line } from '../../site.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 
-export const SITE = 'll:108.384536,21.704078', BOX: [number, number, number, number] = [-1400, -1400, 1400, 1270];
+export const SITE = 'll:108.384536,21.704078', BOX: [number, number, number, number] = [-900, -900, 900, 1270];
 /** 被联盟攻下；避难所清理完、人撤走；荒了十来年 */
 export const T = { fall: 788, calm: 790, leave: 797, wild: 850 } as const;
 /** 镇里地面的标高 */
@@ -39,11 +39,10 @@ export const HUTS: Hut[] = (() => {
   let d = 11.4 + 1.6, k = 0; while (d < 172) { const D = 8.2 + ((k * 5) % 4) * .9, n0 = at(0, d + D / 2), R = Math.hypot(n0[0], n0[1]); let w = k * .7; const end = w + Math.PI * 2; let i = 0; while (w < end) { const r = Math.max(24, rim(w) - d - D / 2), l = 8.4 + ((i * 7 + k * 3) % 9) * .75, dw = l / r; if (w + dw > end) break; const [x, z] = at(w + dw / 2, d + D / 2), p = at(w, d + D / 2), q = at(w + dw, d + D / 2), g = Math.atan2(q[1] - p[1], q[0] - p[0]), sd = k * 100 + i, cut = (i * 5 + k * 7) % 13 === 0; i++; w += dw + (cut ? 2.1 : .16) / r; if (sdPoly(SQUARE, x, z) < D * .62 || laneD(x, z) < D * .5 + 1.6 || (sd * 37) % 29 === 0) continue; const f = Math.max(2, Math.min(8, 3 + Math.floor(5 * (.45 + 1.2 * noise2(x / 46, z / 46, 188)) + ((sd * 13) % 17) / 8))); o.push({ x, z, g, a: l / 2, b: D / 2 - ((sd * 3) % 5) * .12, h: f * 2.6 + .4, seed: sd * 11 + 5 }); } void R; d += D + 2.1 + ((k * 3) % 4) * .3; k++; } return o;
 })();
 export const inTown = (x: number, z: number): boolean => inside(RIM, x, z);
-/** 林子里踩出来的路：从大门往东南，接一号定居点北边的林道 */
-export const LINES: Line[] = [road('lin', [[5, 203], [16, 262], [70, 420], [190, 640], [430, 900], [700, 1090], [890, 1260]], 2.3, RoadCls.Dirt, { from: T.fall, ruin: .1, lamps: false })];
+/** 林子里踩出来的路：从大门顺着谷地往南，接一号定居点北边的林道 */
+export const LINES: Line[] = [road('lin', [[5, 203], [14, 262], [34, 420], [-6, 640], [22, 900], [4, 1100], [10, 1260]], 2.3, RoadCls.Dirt, { from: T.fall, ruin: .1, lamps: false })];
 const TR = LINES[0].pts; export const trackD = (x: number, z: number): number => { let d = 1e9; for (let i = 1; i < TR.length; i++) { const a = TR[i - 1], b = TR[i], u = b[0] - a[0], v = b[1] - a[1], k = clamp(((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v || 1)); d = Math.min(d, Math.hypot(x - a[0] - u * k, z - a[1] - v * k)); } return d; };
-/** 两座丘陵 */
-export const hills = (x: number, z: number): number => { const f = (cx: number, cz: number, a: number, b: number, w: number, h: number) => { const c = Math.cos(w), s = Math.sin(w), u = ((x - cx) * c + (z - cz) * s) / a, v = (-(x - cx) * s + (z - cz) * c) / b, d = Math.hypot(u, v) + .16 * wn(x, z, 260, 189); return h * smooth(1, .12, d) ** 1.25; }; return f(-660, -60, 640, 400, 1.32, 62) + f(680, 40, 620, 390, 1.75, 71); };
 export const edge = (x: number, z: number): number => Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z);
-export const weightAt = (x: number, z: number): number => smooth(12, 260, edge(x, z) + 14 * wn(x, z, 160, 190) * smooth(12, 120, edge(x, z)));
+/** 镇子、周围三百米和那条路归规划管，再往外（两座丘陵、密林）都是海涯的精细地形 */
+export const weightAt = (x: number, z: number): number => Math.max(1 - smooth(150, 340, sdPoly(RIM, x, z) + 30 * wn(x, z, 160, 190)), 1 - smooth(16, 70, trackD(x, z) + 8 * wn(x, z, 60, 194))) * smooth(12, 120, edge(x, z));
 export { sdPoly };

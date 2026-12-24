@@ -2,7 +2,7 @@
 import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
-import { BOX, CITY, FILL, ROWS, QUAY, SITE, SPACE, STA, T, WALL, bay, beach, bed, cleared, dem, ordAt, sdPoly, edge, fillD, railD, spaced, weightAt } from './plan.ts';
+import { BOX, CITY, FILL, ROWS, QUAY, SITE, SPACE, STA, T, WALL, beach, bed, cleared, dem, ordAt, sdPoly, edge, fillD, railD, riverAt, spaced, weightAt } from './plan.ts';
 
 /** 滩后的平地：近海五六米，往北慢慢高起来，到边上就是真实地形 */
 const inland = (x: number, z: number, d: number): number => { const own = 5 + 4.2 * smooth(300, 2600, d) + 1.7 * wn(x, z, 1100, 21) * smooth(200, 900, d) + .5 * wn(x, z, 260, 22), real = Math.max(1.6, dem(x, z)) + .5 * wn(x, z, 260, 22), k = smooth(80, 1300, edge(x, z)) * (1 - .8 * smooth(1700, 3000, d)); return mix(real, own, k); };
@@ -22,6 +22,7 @@ export function shape(x: number, z: number, stage: number): number {
 function paint(x: number, z: number, stage: number, g: Ground, h: number): void {
   const d = beach(x, z); g.water = -Infinity; g.h = h; if (h < -.6) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; return; } if (stage && fillD(x, z, stage) < -2) { g.veg = 0; g.surf = Surf.Concrete; g.surfW = .9; return; }
   if (d > 60 && sdPoly(CITY, x, z) < 0 && ordAt(x, z) < 1600) { g.veg = .08; g.surf = Surf.Dirt; g.surfW = .7 + .2 * wn(x, z, 60, 29); return; }
+  const v = riverAt(x, z); if (v && v.d < 90) { const bank = v.lv + .5 + Math.max(0, v.d) * .05; if (v.d < 0) { g.h = Math.min(h, v.lv - .3 - 2.6 * smooth(0, -20, v.d)); if (v.lv > .04) g.water = v.lv; } else g.h = mix(Math.min(h, bank), h, smooth(20, 90, v.d)); if (v.d < 14) { g.veg = v.d < 3 ? 0 : .5; g.surf = v.d < 3 ? Surf.Mud : Surf.Grass; g.surfW = .8; return; } }
   const n = wn(x, z, 120, 25), sand = 1 - smooth(120, 260, d + 50 * n), scrub = smooth(170, 520, d + 90 * n); g.veg = .42 * scrub * (.55 + .6 * smooth(-.1, .5, wn(x, z, 420, 26))) * smooth(9, 40, railD(x, z));
   if (sand > .5) { g.surf = Surf.Sand; g.surfW = .95; } else if (n + .4 * wn(x, z, 46, 27) > .22) { g.surf = Surf.Dirt; g.surfW = .5; } else { g.surf = Surf.DryGrass; g.surfW = clamp(.75 - .35 * smooth(600, 2400, d)); }
   const c = cleared(x, z); if (c < 1) { g.veg = mix(1, g.veg, c); g.surfW *= c; if (c < .02) g.surf = Surf.Auto; }
@@ -32,8 +33,6 @@ export const ground = (x: number, z: number, g: Ground): void => at(x, z, 2, g);
 export const plain = (x: number, z: number): number => Math.max(1.2, shape(x, z, 2));
 const o: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
 export const patches: TerrainPatch[] = [
-  /* 底图上湾口被低地堵着，挖开。只往下挖，精细地形推上来以后再算一遍也不会变 */
-  { id: 'scenes:haiya1-bay', siteKey: SITE, bounds: [-4300, 3900, 11200, 16300], order: 2, apply(x, z, _ch, g) { const d = bay(x, z); if (d > 220) return; const k = smooth(0, 260, z - 3900) * smooth(0, d < 0 && g.h < 0 ? 2600 : 260, Math.min(x + 4300, 11200 - x, 16300 - z)); const h = d < 0 ? bed(-d) : .5 + d * .045; if (h < g.h) { g.h = mix(g.h, h, k); if (d < 0 && k > .5) { g.water = -Infinity; g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; } else if (d < 90 && k > .5) { g.veg *= .2; g.surf = Surf.Sand; g.surfW = .8; } } } },
   /* 变种人守着的时候，战壕两边的林子砍光踩烂了，好开枪；离岸多远见 plan.ts 的 ROWS */
   { id: 'scenes:haiya1-war', siteKey: SITE, bounds: [-2200, BOX[1] + 300, 3000, 1500], order: 1, changesAt: [T.war, T.box], apply(x, z, ch, g) { if (ch < T.war || ch >= T.box || g.h < 1) return; const d = beach(x, z), n = 30 * wn(x, z, 140, 28); let k = 0; for (const [q, x0, x1] of ROWS) if (Math.abs(d - q) < 140) k = Math.max(k, (1 - smooth(45, 105, Math.abs(d - q + 20) + n)) * smooth(0, 90, Math.min(x - x0 + 60, x1 + 60 - x))); if (!k) return; g.veg *= 1 - .92 * k; if (k > .4) { g.surf = Surf.Dirt; g.surfW = Math.max(g.surfW, .75 * k); } } },
   { id: 'scenes:haiya1-space', siteKey: SITE, bounds: [SPACE.x0 - 260, SPACE.z0 - 260, SPACE.x1 + 260, SPACE.z1 + 260], order: 1, changesAt: [T.space], apply(x, z, ch, g) { if (ch < T.space) return; const k = spaced(x, z); if (!k) return; g.veg *= 1 - .8 * k; if (k > .5) { g.surf = wn(x, z, 120, 79) > .1 ? Surf.Dirt : Surf.DryGrass; g.surfW = .6; } } },
