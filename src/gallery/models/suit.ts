@@ -3,7 +3,8 @@
 // 材质名：su 内衬、fr 骨架、mo 电机壳、ro 活塞杆、cu 线圈、hs 软管（以上都不受剖切）；外甲的材质名由各模型自己给。
 import { B, Convex, TAU, add, circle, clamp, cross, curve, dist, dot, frame, lerp, mul, norm, path, rect, sub, type P2, type Surf, type V3 } from './geo.ts';
 import { limb, local } from './bones.ts';
-import { arm, leg, mould, torso, type Arm, type Leg, type Pose } from './body.ts';
+import { mould, type Arm, type Leg, type Pose } from './body.ts';
+import { arm, leg, torso } from './padding.ts';
 import { Field } from './sdf.ts';
 import { fins, shell, spring } from './bits.ts';
 import { thin } from './thin.ts';

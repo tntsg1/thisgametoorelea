@@ -76,6 +76,21 @@ import { crabs } from './crabtank.ts';
 import { conchs } from './conch.ts';
 import { cash } from './cash.ts';
 import { relics } from './relics.ts';
+import { minds } from './minds.ts';
+import { robots } from './robots.ts';
+import { swarm } from './swarm.ts';
+import { crates } from './crates.ts';
+import { crawlers } from './crawlers.ts';
+import { seagulls } from './seagull.ts';
+import { quadrotors } from './quads.ts';
+import { pods } from './pods.ts';
+import { clones } from './clones.ts';
+import { androids } from './kangmao.ts';
+import { colony } from './zhiyuan.ts';
+import { dolphins } from './dolphin.ts';
+import { skypalace } from './tiangong.ts';
+import { dread } from './dread.ts';
+import { tokamaks } from './pangu.ts';
 import { works2 } from './works2.ts';
 import { academy2 } from './academy2.ts';
 import { tanks } from './tanks.ts';
@@ -165,4 +180,19 @@ export const MODELS: Record<string, Model> = {
   ...conchs,
   ...cash,
   ...relics,
+  ...minds,
+  ...robots,
+  ...swarm,
+  ...crates,
+  ...crawlers,
+  ...seagulls,
+  ...quadrotors,
+  ...pods,
+  ...clones,
+  ...androids,
+  ...colony,
+  ...dolphins,
+  ...skypalace,
+  ...dread,
+  ...tokamaks,
 };

@@ -45,6 +45,8 @@ export class Town {
       ruin: s.ruin ?? ((x, z, w) => clamp(.2 + w * .35 + noise2(x / 700, z / 700, 91) * .2, 0, 1)) };
   }
   /** 地面海拔，与 world.groundAt 相同（weight 为 1 的地方） */ readonly y = (x: number, z: number): number => { this.s.ground(x, z, this.g); return this.g.h; };
+  /** 菌毯清干净以后（Site.hiveEnd 的第二个章号起）地面、路面不再带菌色。chunk.ts 和 overlay.ts 开工前按章号设好 */ clean = false; at(ch: number): this { this.clean = ch >= (this.s.hiveEnd ?? [640, 660])[1]; return this; }
+  /** 这一章里地面的菌毯，0 没有，1 盖满 */ readonly carpet = (x: number, z: number): number => this.clean ? 0 : this.s.hive(x, z);
   /** 有没有积水 */ drowned(x: number, z: number) { this.s.ground(x, z, this.g); return this.g.water > this.g.h + .15; }
 
   // ───────── 第一级：手工干道切分 ─────────
@@ -70,7 +72,7 @@ export class Town {
   }
   mainRoads(b: Box, g = 0): Street[] {
     if (!this.mains) { this.cells(); const s = this.s, m = (l: Line) => (x: number, z: number) => s.lake(x, z) < 4 || l.cls !== RoadCls.New && !l.through && !!s.place(x, z, 0) || !!s.cutLine?.(l, x, z);
-      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin ?? (l.cls === RoadCls.New ? .1 : undefined) /* 联盟修的路有人养护，不长草，也没有弃置的车 */, lamps: l.lamps ?? (l.cls === RoadCls.New && l.ruin === undefined ? false : undefined), from: l.from, to: l.to })); }), ...this.arts].flatMap(q => this.taper(q)).map(q => { const k = q.p[q.p.length >> 1]; return { ...q, b: bbox(q.p), lume: s.solid?.(k[0], k[1]) || undefined }; }); }
+      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin ?? (l.cls === RoadCls.New ? .1 : undefined) /* 联盟修的路有人养护，不长草，也没有弃置的车 */, lamps: l.lamps ?? (l.cls === RoadCls.New && l.ruin === undefined ? false : undefined), from: l.from, to: l.to, hang: l.hang })); }), ...this.arts].flatMap(q => this.taper(q)).map(q => { const k = q.p[q.p.length >> 1]; return { ...q, b: bbox(q.p), lume: s.solid?.(k[0], k[1]) || undefined }; }); }
     return this.mains.filter(s => hitBox(s.b, b, s.hw + g));
   }
 
@@ -161,6 +163,6 @@ reach.town = town;
 /** 场地对地形的改动：region 内按 Site.ground，边缘按 Site.weight 接回底图 */
 export const region = (d: SiteDef): TerrainPatch => { const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; return { id: d.id === 'qingquan' ? 'scenes:region' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 0, apply(x, z, _ch, g) {
   const s = town(d.id).s, w = s.weight(x, z); if (w <= 0) return; s.ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
-  const water = g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
+  const water = g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && water > -1e8 ? mix(water, tmp.water, w) /* 同一条河接过来，两边都有水 */ : tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
 } }; };
 export const patches: TerrainPatch[] = SITES.flatMap(d => [region(d), ...d.patches ?? []]);

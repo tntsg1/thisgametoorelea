@@ -82,7 +82,7 @@
 },
 {
 "type": "appearance",
-"text": "一高一矮两片板楼、急救裙楼和楼顶的救护停机坪是推测；紧挨集团大厦也是推测。",
+"text": "一对圆角白楼、横跨中间空隙的五座空中花园、急救裙楼和楼顶的救护停机坪是推测；紧挨集团大厦也是推测。",
 "ch": 617,
 "basis": "推测"
 }
@@ -126,7 +126,7 @@
 },
 {
 "type": "appearance",
-"text": "书里没有写总部大楼。骨架外露、外挂吊装平台的样子和位置都是推测。",
+"text": "书里没有写总部大楼。四根通高的白色圆柱、一格一格吊装进去的楼层模块、楼顶的吊臂和位置都是推测。",
 "ch": 810,
 "basis": "推测"
 }
@@ -207,7 +207,7 @@
 },
 {
 "type": "appearance",
-"text": "书里没有写总部大楼。黑色散热片一样的楼身和冷却塔都是推测。",
+"text": "书里没有写总部大楼。立起来的白色长环、环中间悬着的黑色数据核心和四角的散热塔都是推测。",
 "ch": 778,
 "basis": "推测"
 }
@@ -245,7 +245,7 @@
 },
 {
 "type": "appearance",
-"text": "书里没有写总部大楼。逐级收进的装甲楼、楼顶横着的长戈都是推测。",
+"text": "书里没有写总部大楼。往上收尖的深色多面体、八百多米高处横出的长戈都是推测。",
 "ch": 421,
 "basis": "推测"
 }
@@ -623,16 +623,18 @@
 },
 {
 "id": "lx_cells",
-"name": "没有窗户的小公寓",
+"name": "理想城地下居住层",
 "aliases": [
+"没有窗户的小公寓",
 "二十平米公寓"
 ],
-"kind": "building",
+"kind": "district",
 "parent": "lixiangcheng",
 "region": "r04",
-"first_ch": 903,
+"first_ch": 145,
 "last_ch": 903,
 "in": [
+145,
 903
 ],
 "coord": {
@@ -641,19 +643,25 @@
 "n": -3.3
 },
 "layout": {
-"size_m": 600
+"size_m": 2000
 },
 "facts": [
 {
+"type": "function",
+"text": "城里的大多数人住在地面以下，屋里没有窗；能从落地窗看云的只是少数。",
+"ch": 145,
+"basis": "原文"
+},
+{
 "type": "interior",
-"text": "二十平方米一间，没有窗，只有一个吹冷气热气的通风口；住户觉得干一辈子也换不来一扇晒得到太阳的窗。",
+"text": "二十平方米一间，只有一个吹冷气热气的通风口；住户觉得干一辈子也换不来一扇晒得到太阳的窗。",
 "ch": 903,
 "basis": "原文"
 },
 {
 "type": "location",
-"text": "具体在哪些楼里没有写，标在普通居住区是推测。",
-"ch": 903,
+"text": "分几层、入口在哪里没有写；层数、街道和入口的样子是推测。",
+"ch": 145,
 "basis": "推测"
 }
 ]
@@ -1253,11 +1261,11 @@
 ],
 "coord": {
 "from": "yunxiashi",
-"e": 0.6,
-"n": -0.4
+"e": 0.12,
+"n": -0.52
 },
 "layout": {
-"size_m": 900
+"size_m": 880
 },
 "facts": [
 {
@@ -1274,7 +1282,7 @@
 },
 {
 "type": "appearance",
-"text": "样子和确切位置没有写，按废城中心的母巢推测。",
+"text": "样子和确切位置没有写。按废城中心的母巢推测：菌柄从塌陷的地铁枢纽里长出来，伞盖搭在六座高楼上。",
 "ch": 655,
 "basis": "推测"
 }
@@ -1299,11 +1307,11 @@
 ],
 "coord": {
 "from": "yunxiashi",
-"e": 4.2,
-"n": 1.6
+"e": 7.05,
+"n": 3.5
 },
 "layout": {
-"size_m": 1500
+"size_m": 1050
 },
 "facts": [
 {
@@ -1320,7 +1328,7 @@
 },
 {
 "type": "location",
-"text": "在城里哪个位置没有写，放在城东是推测。",
+"text": "在城里哪个位置没有写。放在江东、离母巢隔着一条江的旧住宅区是推测。",
 "ch": 730,
 "basis": "推测"
 }
@@ -1468,6 +1476,1179 @@
 "text": "周围的聚居地靠商路和战前遗产富了起来。",
 "ch": 363,
 "basis": "原文"
+}
+]
+},
+{
+"id": "yxs_bridge",
+"name": "云下市跨江大桥",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 3.74,
+"n": -1.1
+},
+"layout": {
+"size_m": 2780
+},
+"facts": [
+{
+"type": "appearance",
+"text": "双塔斜拉桥，西岸引桥断了两跨；第 730 章定居点开放以后用钢桁架便桥接通。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_station",
+"name": "云下市西站",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": -7.15,
+"n": 1.48
+},
+"layout": {
+"size_m": 1040
+},
+"facts": [
+{
+"type": "appearance",
+"text": "拱形玻璃屋顶破了一半，站台边停着锈死的列车，站前广场长满杂草。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_port",
+"name": "云下市内河码头",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 5.85,
+"n": 5.35
+},
+"layout": {
+"size_m": 1200
+},
+"facts": [
+{
+"type": "appearance",
+"text": "条石岸壁，几台门座起重机锈在原地，箱场和仓库长出了树，岸边搁着一条驳船。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_plant",
+"name": "云下市热电厂",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": -11.1,
+"n": 1.2
+},
+"layout": {
+"size_m": 840
+},
+"facts": [
+{
+"type": "appearance",
+"text": "三座冷却塔塌了一座的上半截，锅炉房只剩钢架和锈板，管廊还连着变电站。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_uni",
+"name": "云下大学",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": -3.3,
+"n": 5.65
+},
+"layout": {
+"size_m": 840
+},
+"facts": [
+{
+"type": "appearance",
+"text": "中轴线正对带穹顶的主楼，两侧是教学楼，跑道和草坪已经长荒。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_market",
+"name": "云下老城水街",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 0.64,
+"n": -4.85
+},
+"layout": {
+"size_m": 700
+},
+"facts": [
+{
+"type": "appearance",
+"text": "临水的木楼和骑楼，石驳岸，拱桥，几条旧船沉在水巷里。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_stadium",
+"name": "云下江东体育场",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 7.75,
+"n": -2.15
+},
+"layout": {
+"size_m": 520
+},
+"facts": [
+{
+"type": "appearance",
+"text": "环形看台上的膜结构屋顶撕掉了大半。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_opera",
+"name": "云下江湾歌剧院",
+"aliases": [],
+"kind": "building",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 3.19,
+"n": -2.4
+},
+"layout": {
+"size_m": 400
+},
+"facts": [
+{
+"type": "appearance",
+"text": "几片白色壳体叠在一起，靠江一侧的玻璃幕墙全碎了。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_tvtower",
+"name": "云下山顶电视塔",
+"aliases": [],
+"kind": "building",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 0.7,
+"n": -10.35
+},
+"layout": {
+"size_m": 300
+},
+"facts": [
+{
+"type": "appearance",
+"text": "立在城南的山顶上，塔尖断了；第 855 章成为特区以后修好，重新亮灯。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_pagoda",
+"name": "云下湖心岛石塔",
+"aliases": [],
+"kind": "building",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": -4.59,
+"n": -3.87
+},
+"layout": {
+"size_m": 510
+},
+"facts": [
+{
+"type": "appearance",
+"text": "湖心岛上的七层石塔，靠一条长堤和岸边相连，塔檐缺了几角。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_fort",
+"name": "企业前哨（云下市北）",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 655,
+"last_ch": 709,
+"in": [
+655
+],
+"coord": {
+"from": "yunxiashi",
+"e": -3.35,
+"n": 8.25
+},
+"layout": {
+"size_m": 660
+},
+"facts": [
+{
+"type": "appearance",
+"text": "围墙里有停机坪、机库、罐区和朝着母巢的火力点；母巢处理完以后撤走。",
+"ch": 655,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "第 655 章说企业一直没能除掉母巢，据此推测城外有常驻的前哨；位置是推测。",
+"ch": 655,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_bridge",
+"name": "云上市跨江大桥",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": 0.95,
+"n": -2.1
+},
+"layout": {
+"size_m": 1400
+},
+"facts": [
+{
+"type": "appearance",
+"text": "双塔斜拉桥，中间断了两跨，断口下面是江水。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_port",
+"name": "云上市集装箱港",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": 12.3,
+"n": -3.4
+},
+"layout": {
+"size_m": 2400
+},
+"facts": [
+{
+"type": "appearance",
+"text": "岸吊倒在水里，箱子散了一堆场，岸边斜靠着一条货轮。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_dock",
+"name": "云上市船坞",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": 9.3,
+"n": -5.2
+},
+"layout": {
+"size_m": 700
+},
+"facts": [
+{
+"type": "appearance",
+"text": "坞里架着一条没有造完的船。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_tower",
+"name": "云上市观光塔",
+"aliases": [],
+"kind": "building",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": 2.25,
+"n": -2.5
+},
+"layout": {
+"size_m": 300
+},
+"facts": [
+{
+"type": "appearance",
+"text": "立在江湾尖上，塔身约 474 米，天线折断以后倒挂着。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_station",
+"name": "云上市中央站",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": -3.95,
+"n": 3.48
+},
+"layout": {
+"size_m": 900
+},
+"facts": [
+{
+"type": "appearance",
+"text": "大跨拱顶塌了一半，站台和股道长满了草。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_metro",
+"name": "云上市地铁换乘站口",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": 0.83,
+"n": 0.76
+},
+"layout": {
+"size_m": 260
+},
+"facts": [
+{
+"type": "appearance",
+"text": "出入口长着菌毯，旁边有弹坑。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_mall",
+"name": "云上市下沉广场和地下商场",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": -0.23,
+"n": -1.43
+},
+"layout": {
+"size_m": 320
+},
+"facts": [
+{
+"type": "appearance",
+"text": "广场积了水，菌毯从商场里往外长。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_gate",
+"name": "云上市穿楼高架",
+"aliases": [],
+"kind": "building",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": 3.15,
+"n": 0.45
+},
+"layout": {
+"size_m": 300
+},
+"facts": [
+{
+"type": "appearance",
+"text": "高架路从一栋楼的门洞里穿过去。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_tunnel",
+"name": "云上市越江隧道口",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": 7.07,
+"n": -2.83
+},
+"layout": {
+"size_m": 420
+},
+"facts": [
+{
+"type": "appearance",
+"text": "引道淹了一半，洞口长着菌毯。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_lock",
+"name": "北河口水闸和泵站",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": -1.33,
+"n": -2.7
+},
+"layout": {
+"size_m": 300
+},
+"facts": [
+{
+"type": "appearance",
+"text": "闸门卡死、泵站停转，雨水排不出去，城里的低地因此积水。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_stadium",
+"name": "云上市体育场",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": -7.45,
+"n": 0.9
+},
+"layout": {
+"size_m": 420
+},
+"facts": [
+{
+"type": "appearance",
+"text": "看台立在积水边上，屋顶膜破了大半。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_power",
+"name": "云上市西岸电厂",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": -11.6,
+"n": -5.65
+},
+"layout": {
+"size_m": 900
+},
+"facts": [
+{
+"type": "appearance",
+"text": "三座冷却塔塌了一座，煤场还堆着煤。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_post",
+"name": "云上市废弃岗哨",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 267,
+"last_ch": 855,
+"in": [
+267
+],
+"coord": {
+"from": "yunshangshi",
+"e": -4.9,
+"n": 5.65
+},
+"layout": {
+"size_m": 260
+},
+"facts": [
+{
+"type": "appearance",
+"text": "企业清剿黏菌时留下的岗哨，人已经撤走。",
+"ch": 267,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "第 267 章说这里的黏菌很难根除，据此推测企业派人清剿过；位置是推测。",
+"ch": 267,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_moor",
+"name": "云上市积水街区",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunshangshi",
+"e": -6.9,
+"n": -1.5
+},
+"layout": {
+"size_m": 900
+},
+"facts": [
+{
+"type": "appearance",
+"text": "地面下沉以后排不出水，楼脚一直泡在水里。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_t_west",
+"name": "云上市城西聚居地",
+"aliases": [],
+"kind": "town",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 363,
+"last_ch": 855,
+"in": [
+363
+],
+"coord": {
+"from": "yunshangshi",
+"e": -13.6,
+"n": 7.6
+},
+"layout": {
+"size_m": 1400
+},
+"facts": [
+{
+"type": "appearance",
+"text": "围墙低矮，有好路、灌溉的田、粮仓和集市，干活的多是仿生人。",
+"ch": 363,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里只写了城市附近有富裕的聚居地，没有写名字和位置，这里的名字和位置是推测。",
+"ch": 363,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_t_south",
+"name": "云上市城南聚居地",
+"aliases": [],
+"kind": "town",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 363,
+"last_ch": 855,
+"in": [
+363
+],
+"coord": {
+"from": "yunshangshi",
+"e": 14.7,
+"n": -11.2
+},
+"layout": {
+"size_m": 1400
+},
+"facts": [
+{
+"type": "appearance",
+"text": "围墙低矮，有好路、灌溉的田、粮仓和集市，干活的多是仿生人。",
+"ch": 363,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里只写了城市附近有富裕的聚居地，没有写名字和位置，这里的名字和位置是推测。",
+"ch": 363,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_t_north",
+"name": "云上市城北聚居地",
+"aliases": [],
+"kind": "town",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 363,
+"last_ch": 855,
+"in": [
+363
+],
+"coord": {
+"from": "yunshangshi",
+"e": 12.0,
+"n": 9.0
+},
+"layout": {
+"size_m": 1400
+},
+"facts": [
+{
+"type": "appearance",
+"text": "围墙低矮，有好路、灌溉的田、粮仓和集市，干活的多是仿生人。",
+"ch": 363,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里只写了城市附近有富裕的聚居地，没有写名字和位置，这里的名字和位置是推测。",
+"ch": 363,
+"basis": "推测"
+}
+]
+},
+{
+"id": "ysh_clean",
+"name": "云上市清理过的街区",
+"aliases": [],
+"kind": "facility",
+"parent": "yunshangshi",
+"region": "r04",
+"first_ch": 658,
+"last_ch": 855,
+"in": [
+658
+],
+"coord": {
+"from": "yunshangshi",
+"e": 8.95,
+"n": 0.72
+},
+"layout": {
+"size_m": 700
+},
+"facts": [
+{
+"type": "appearance",
+"text": "变种黏菌做过无害化处理以后清理出来的一片街区。",
+"ch": 658,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "第 658 章开始做无害化处理；这片街区和位置是推测。",
+"ch": 658,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_chicken",
+"name": "肯打鸡理想城首家门店",
+"aliases": [
+"长月餐饮"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 424,
+"last_ch": 518,
+"in": [
+424,
+514
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 0.52,
+"n": 0.36
+},
+"layout": {
+"size_m": 120
+},
+"facts": [
+{
+"type": "history",
+"text": "如月集团出资一亿信用点，和联盟的牛马集团合办连锁餐饮，厨师先到联盟培训再回理想城。",
+"ch": 424,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "第一家门店开业那天，广告投在理事会大厦的墙面上。",
+"ch": 514,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "门店在哪条街没有写；放在理事会大厦附近是推测。",
+"ch": 514,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_coast_towns",
+"name": "云间行省沿海的聚居地",
+"aliases": [],
+"kind": "town",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 669,
+"last_ch": 669,
+"in": [
+669
+],
+"coord": {
+"at": [
+121.32,
+33.75
+]
+},
+"layout": {
+"size_m": 4000
+},
+"facts": [
+{
+"type": "function",
+"text": "有商人把婆罗行省的香料、兽皮贩到这一带；陆路太长也太危险，所以坐船来。",
+"ch": 669,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "有几处、在哪一段海岸没有写；位置是推测。",
+"ch": 669,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_fishmen",
+"name": "两栖变种人出没的海岸",
+"aliases": [],
+"kind": "facility",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 608,
+"last_ch": 608,
+"in": [
+608
+],
+"coord": {
+"at": [
+121.96,
+33.2
+]
+},
+"layout": {
+"size_m": 3000
+},
+"facts": [
+{
+"type": "appearance",
+"text": "这里的变种人是蓝皮，长着鱼鳃和鳞片，有人怀疑和火炬教会有关。",
+"ch": 608,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "只写了在云间行省沿海一带；具体位置是推测。",
+"ch": 608,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_new_coast",
+"name": "联盟规划的沿海定居点",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 811,
+"last_ch": 811,
+"in": [
+811
+],
+"coord": {
+"at": [
+119.86,
+34.6
+]
+},
+"layout": {
+"size_m": 9000
+},
+"facts": [
+{
+"type": "history",
+"text": "联盟计划在东部沿海建十个定居点，收容内陆来的幸存者，主业围绕太空开发。",
+"ch": 811,
+"basis": "原文"
+},
+{
+"type": "function",
+"text": "住在这里的人可以打捞、分拣掉进海里的太空垃圾。",
+"ch": 811,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "十处分别在哪里没有写，这里只标一处作代表，位置是推测。",
+"ch": 811,
+"basis": "推测"
 }
 ]
 }

@@ -34,8 +34,10 @@ export function basin(g: Pic, v: View) {
   if (px > .12) mud(15, .42, .5, -.12); if (px > .7) mud(3.6, .12, .46, .02);
 }
 /** 菌毯：沿街铺开的深色菌丝网 */
-export function carpet(g: Pic, v: View) {
-  if (v.chapter >= 660 || v.pxPerM < .004) return; const step = clamp(5 / v.pxPerM, 9, 170), x0 = Math.max(v.minX, -6500), x1 = Math.min(v.maxX, 6500), z0 = Math.max(v.minZ, CENTER[1] - 6500), z1 = Math.min(v.maxZ, CENTER[1] + 6500); if (x0 > x1 || z0 > z1) return; const dead = v.chapter >= 640, B = new Batch();
+export const carpet = (g: Pic, v: View) => spread(g, v, hiveAt, CENTER, 6500, [640, 660]);
+/** c 是中心，R 是最远伸到哪里，end 是枯死和清干净的章号 */
+export function spread(g: Pic, v: View, hiveAt: (x: number, z: number) => number, c: P, R: number, end: [number, number]) {
+  if (v.chapter >= end[1] || v.pxPerM < .004) return; const step = clamp(5 / v.pxPerM, 9, 170), x0 = Math.max(v.minX, c[0] - R), x1 = Math.min(v.maxX, c[0] + R), z0 = Math.max(v.minZ, c[1] - R), z1 = Math.min(v.maxZ, c[1] + R); if (x0 > x1 || z0 > z1) return; const dead = v.chapter >= end[0], B = new Batch();
   for (let i = Math.floor(x0 / step); i <= x1 / step; i++) for (let j = Math.floor(z0 / step); j <= z1 / step; j++) { const x = (i + .5) * step, z = (j + .5) * step, h = hiveAt(x, z); if (h <= .02) continue; const n = noise2(x / 60, z / 60, 7) * .5 + noise2(x / 210, z / 210, 8) * .6; if (n > h * 1.5 - .55) continue; const t = noise2(x / 35, z / 35, 9) * .5 + .5, q: P[] = []; for (let k = 0; k < 6; k++) { const a = k * 1.047 + i, d = step * (.62 + .3 * noise2(i + k, j, 10)); q.push([x + Math.cos(a) * d, z + Math.sin(a) * d]); } B.poly(q, dead ? mix3(blend(concrete, soil, .5, .7), blend(soil, graphite, .4), t) : mix3(blend(fleshDark, graphite, .2, .85), blend(fleshDark, flesh, .5), t * t), .67); }
   B.flush(g);
 }
