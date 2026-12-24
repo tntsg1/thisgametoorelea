@@ -186,7 +186,15 @@ for (const L of lines.slice(0, hill)) for (let i = 0; i + 1 < L.lon.length; i++)
   const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - px - BOX.lon0) * g.k)), x1 = Math.min(w - 1, Math.ceil((Math.max(ax, bx) + px - BOX.lon0) * g.k)), y0 = Math.max(0, Math.floor((BOX.lat1 - Math.max(ay, by) - py) * g.k)), y1 = Math.min(h - 1, Math.ceil((BOX.lat1 - Math.min(ay, by) + py) * g.k));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const qx = (g.lon(x) - ax) * c * MY, qy = (g.lat(y) - ay) * MY, t = clamp((qx * ex + qy * ey) / l2), d = Math.hypot(qx - ex * t, qy - ey * t) - L.hw[i] - wf, lv = L.lv[i] + (L.lv[i + 1] - L.lv[i]) * t, top = lv + 2 + Math.max(0, d) * .22 + Math.max(0, d) ** 2 * 2.2e-4, k = y * w + x; if (z[k] > top && !MK?.plain[k]) z[k] = top; }
 }
-if (PL && MK) lakes = finish(g, z, RAW!, MK, lines, MAIN, mouths, inCities, log, PL.mud); for (const l of PL ? lines : []) snap(l, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }); if (PL) { const c = Math.cos((BOX.lat0 + BOX.lat1) / 2 * D2R); untangle(lines, c, log); settle(lines, c, log); }
+if (PL && MK) lakes = finish(g, z, RAW!, MK, lines, MAIN, mouths, inCities, log, PL.mud); if (RG.id === 'haiya') toSea(lines, (lon, lat) => { const x = (lon - BOX.lon0) * g.k - .5, y = (BOX.lat1 - lat) * g.k - .5, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; if (i < 0 || j < 0 || i >= w - 1 || j >= h - 1) return 99; const c = j * w + i; return (z[c] * (1 - u) + z[c + 1] * u) * (1 - v) + (z[c + w] * (1 - u) + z[c + w + 1] * u) * v; }); for (const l of PL ? lines : []) snap(l, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }); if (PL) { const c = Math.cos((BOX.lat0 + BOX.lat1) / 2 * D2R); untangle(lines, c, log); settle(lines, c, log); }
+
+/** 断在岸边几百米以内的河，接着往最近的海里伸，到水下半米为止 */
+function toSea(L: Line[], at: (lon: number, lat: number) => number): void {
+  let k = 0; for (const l of L) { const m = l.lon.length - 1, lon = l.lon[m], lat = l.lat[m], c = Math.cos(lat * D2R) * MY; if (l.lv[m] > 3.2 || at(lon, lat) < .3) continue; if (L.some(o => o !== l && o.lon.some((x, i) => Math.abs(x - lon) * c < 260 && Math.abs(o.lat[i] - lat) * MY < 260))) continue;
+    let b = 1300, bx = 0, by = 0; for (let q = 0; q < 64; q++) { const e = Math.cos(q * Math.PI / 32), f = Math.sin(q * Math.PI / 32); for (let r = 60; r < b; r += 30) if (at(lon + e * r / c, lat + f * r / MY) < .1) { b = r; bx = e; by = f; } } if (b >= 1300) continue;
+    const N = Math.max(2, Math.ceil((b + 160) / 180)), lv = l.lv[m]; for (let i = 1; i <= N; i++) { const d = (b + 160) * i / N; l.lon.push(lon + bx * d / c); l.lat.push(lat + by * d / MY); l.lv.push(Math.max(.05, lv * (1 - i / N))); l.hw.push(l.hw[m] * (1 + .5 * i / N)); } k++; }
+  log('接到海里的河口', k);
+}
 
 // ── 写出 ──
 if (PL) await write(g, z, lakes!, lines, RG, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }, OUT, log);
