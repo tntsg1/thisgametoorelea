@@ -38,7 +38,7 @@ const m4 = new THREE.Matrix4(), basis = (o: V3, X: V3, Y: V3, Z: V3) => m4.set(X
 /** 两节骨头：给根部、末端和弯曲方向，返回中间关节 */
 const knee = (a: V3, b: V3, l1: number, l2: number, pole: V3): [V3, V3] => { let d = sub(b, a), L = Math.hypot(...d); if (L > (l1 + l2) * .998) { d = mul(d, (l1 + l2) * .998 / L); L = (l1 + l2) * .998; b = add(a, d); } const u = mul(d, 1 / (L || 1)), c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), s = Math.sqrt(1 - c * c), q = nz(sub(pole, mul(u, dot(pole, u)))); return [add(add(a, u, l1 * c), q, l1 * s), b]; };
 export class Crowd {
-  private sets: { k: PartName; m: THREE.InstancedMesh }[][] = []; private guns = new Map<string, THREE.InstancedMesh>(); private n: number[]; private gn = new Map<string, number>(); readonly mat = solid(); /** 上一次摆姿势时枪口的位置 */ tip: V3 = [0, 0, 0];
+  private sets: { k: PartName; m: THREE.InstancedMesh }[][] = []; private guns = new Map<string, THREE.InstancedMesh>(); private n: number[]; private gn = new Map<string, number>(); readonly mat = solid({ skin: true }); /** 上一次摆姿势时枪口的位置 */ tip: V3 = [0, 0, 0];
   constructor(scene: THREE.Object3D, outfits: number[], max: number, guns: string[]) {
     this.n = WEAR.map(() => 0); for (const o of outfits) { const S = suit(WEAR[o]); this.sets[o] = P.map(k => { const m = new THREE.InstancedMesh(S[k].geo(), this.mat, max); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); return { k, m }; }); } for (const g of guns) { const m = new THREE.InstancedMesh(lowGun(g).geo(), this.mat, max); m.castShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); this.guns.set(g, m); }
   }

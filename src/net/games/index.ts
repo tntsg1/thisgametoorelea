@@ -9,6 +9,7 @@ export async function play(w: World, id: string): Promise<void> {
   stop(w); css ??= Object.assign(document.createElement('style'), { textContent: GAME_CSS }); if (!css.isConnected) document.head.append(css); root().classList.add('playing'); const quit = () => stop(w), again = () => { void play(w, id); };
   try {
     if (id === 'island') { const { Island } = await import('./island.ts'), g = new Island(w, quit, again); hold(w, g); await g.setup(); return; }
+    if (id === 'zone') { const { Zone } = await import('./zone.ts'), g = new Zone(w, quit, again); hold(w, g); await g.setup(); return; }
     stop(w); toast2('这款游戏还在制作');
   } catch (e) { console.error('游戏', id, e); stop(w); toast2('游戏没有启动成功，请再试一次'); }
 }

@@ -80,7 +80,7 @@ export abstract class Shooter extends Game {
       const ot = this.others?.(o, d, T); const p = add(o, d, ot ? ot.t : T), fall = g.range > 400 ? 1 : clamp(1.25 - (ot ? ot.t : T) / g.range * .55, .35, 1), dm = g.dmg * fall * k; if (i % 3 === 0) this.fx.trace(tip, nz(sub(p, tip)), Math.hypot(...sub(p, tip)), g.kind === 'sniper' ? 2.4 : 1);
       if (ot) { ot.hurt(dm, p); if (a.me) hitS = Math.max(hitS, 1); } else if (best) { this.fx.bit(p, head ? [6, 5, 2] : undefined); this.damage(best, dm * (head ? 2.1 : 1), a, head, g.name); if (a.me) hitS = Math.max(hitS, best.alive ? head ? 2 : 1 : 3); } else if (w) { const c: V3 = w.ground ? this.dust(p) : w.b?.m === 'brick' ? [.32, .14, .09] : w.b?.m ? [.4, .39, .36] : [.3, .3, .32]; this.fx.hit(p, w.n, c); if (!w.ground) { this.fx.hole(p, w.n); if (!w.b?.m) this.fx.spark(p, w.n); } if (!a.me) { const e = sub(this.camP, p); if (dot(e, e) < 30) this.snd.hiss(p, { t: .08, f0: 5000, f1: 1500, v: .4 }); } }
       if (!a.me && !best) { /* 子弹擦过 */ const e = sub(this.camP, o), s = dot(e, d); if (s > 4 && s < T) { const c = sub(e, mul(d, s)), L = Math.hypot(...c); if (L < 2.2) this.snd.hiss(add(this.camP, c, -.5), { t: .09, f0: 6200, f1: 2400, v: .5 / (1 + L), q: 2 }); } } }
-    if (hitS) this.mark(hitS); a.recoil = 1; for (const b of this.actors) if (b.ai && b.alive && b !== a && b.team !== a.team) { const D = Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]); if (D < (g.kind === 'smg' ? 70 : 110) && !b.ai.target && this.R() < .5) { b.ai.last = [...a.p]; b.ai.lost = 0; } }
+    if (hitS) this.mark(hitS); a.recoil = 1; for (const b of this.actors) if (b.ai && b.alive && b !== a && b.team !== a.team) { const D = Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]); if (D < (g.kind === 'smg' ? 70 : 110) * this.ear && !b.ai.target && this.R() < .5) { b.ai.last = [...a.p]; b.ai.lost = 0; } }
   }
   protected get camP(): V3 { const p = this.cam.position; return [p.x, p.y, p.z]; }
   protected dust(p: V3): V3 { void p; return [.22, .18, .12]; }
@@ -138,9 +138,9 @@ export abstract class Shooter extends Game {
 
   // ── 机器人
   protected goalFor?(a: Actor): V3 | undefined; /** 到了目标点以后 */ protected arrive?(a: Actor): void;
-  private route(a: Actor, x: number, z: number) { const A = a.ai!; A.goal = [x, 0, z]; if (!A.want) { A.want = true; this.q.push(a); } }
+  private route(a: Actor, x: number, z: number) { const A = a.ai!; if (A.leash === 0) return; A.goal = [x, 0, z]; if (!A.want) { A.want = true; this.q.push(a); } }
   protected foes(a: Actor): Actor[] { return this.actors.filter(b => b.alive && b !== a && b.team !== a.team); }
-  protected sight = 125; protected shy = 42;
+  /** 听得见枪声的距离打几折 */ protected ear = 1; protected sight = 125; protected shy = 42;
   private think(a: Actor) {
     const A = a.ai!, e: V3 = [a.p[0], a.p[1] + 1.55 - a.crouch * .45, a.p[2]], F: V3 = [Math.sin(a.yaw), 0, Math.cos(a.yaw)]; let best: Actor | undefined, bd = 1e9, n = 0; for (const b of this.foes(a).map(b => [b, Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2])] as const).sort((p, q) => p[1] - q[1])) { const [o, D] = b; if (D > this.sight || n > 2) break; if (!o.me && a.team !== 0 && A.target !== o && (D > this.shy || this.R() < .985 - this.t * .0002)) continue; /* 机器人之间没那么急着动手，不然一分钟就打完了 */ const dx = (o.p[0] - a.p[0]) / (D || 1), dz = (o.p[2] - a.p[2]) / (D || 1), fr = dx * F[0] + dz * F[2]; if (fr < (A.target === o ? -1 : D < 5 ? -.6 : .25) && this.t - o.noise > 1) continue; if (o.crouch > .5 && D > 50 && this.t - o.noise > 1.5 && A.target !== o) continue; n++; if (this.space.sees(e, [o.p[0], o.p[1] + 1.35 - o.crouch * .5, o.p[2]]) || this.space.sees(e, [o.p[0], o.p[1] + .8, o.p[2]])) { best = o; bd = D; break; } }
     if (best) { if (A.target !== best) { A.target = best; A.aware = (.25 + this.R() * .4 + bd * .005) * (1.5 - A.skill); } A.last = [...best.p]; A.lost = 0; A.seen = 1; } else { A.seen = 0; if (A.target && (A.lost > 7 || !A.target.alive)) A.target = undefined; }
