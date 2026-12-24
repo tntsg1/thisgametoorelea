@@ -31,6 +31,7 @@ import * as V6 from '../../src/vaults/v6.ts';
 import { HOSPITAL } from '../../src/vaults/lx/hospital.spec.ts';
 import { CHANGGE, GLASS, keep } from '../../src/vaults/lx/changge.spec.ts';
 import { AIRFIELD } from '../../src/vaults/lx/airport.spec.ts';
+import { INDUSTRY } from '../../src/vaults/lx/industry.spec.ts';
 import { POWERSTATION } from '../../src/vaults/lx/fusion.spec.ts';
 import { WATERWORKS } from '../../src/vaults/lx/intake.spec.ts';
 import { TBUILD } from '../../src/vaults/btowers.ts';
@@ -144,3 +145,4 @@ test('远处的简形：并掉一格以内的顶点，箱子的棱不裂开，�
   // 大箱子六个面都还在，封闭：每条棱被两个三角形用到
   const edge = new Map<string, number>(), at = (v: number) => [0, 1, 2].map(a => c.pos[v * 3 + a].toFixed(3)).join(); let big = 0; for (let i = n; i < n + count; i += 3) { const v = [0, 1, 2].map(j => at(c.idx[i + j])); if (Math.max(...[0, 1, 2].map(j => c.pos[c.idx[i + j] * 3 + 1])) > 1.5) continue; big++; for (let j = 0; j < 3; j++) { const e = [v[j], v[(j + 1) % 3]].sort().join('|'); edge.set(e, (edge.get(e) ?? 0) + 1); } } assert.ok(big >= 12); for (const [e, q] of edge) assert.equal(q, 2, e);
 });
+test('理想城工业区的航天材料总厂几何体有效且不超预算', () => check(INDUSTRY, TBUILD.industry, { tri: 3.4e6, n: 600, mb: 190 }));

@@ -18,12 +18,17 @@ import { CA, CB, MANSIONS, V, sec } from '../../src/vaults/lx/mansions.spec.ts';
 import { mansions } from '../../src/vaults/lx/mansions.ts';
 import { YINYI, Y, cutAt, foil } from '../../src/vaults/lx/yinyi.spec.ts';
 import { yinyi } from '../../src/vaults/lx/yinyi.ts';
+import { COLS, HALLS, HANGAR, HANGAR_AT, OFFICE, industry as PLANT } from '../../src/scenes/city/sites/lixiang/marks/industry.ts';
+import { LOT } from '../../src/scenes/city/sites/lixiang/plan.ts';
+import * as FAC from '../../src/vaults/lx/industry.spec.ts';
+import { works } from '../../src/vaults/lx/industry.ts';
+import { Skin } from '../../src/vaults/lx/shell.ts';
 import { TOWERS } from '../../src/vaults/stowers.ts';
 
-const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells };
+const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells, industry: works };
 
 /** 通高的大厅、整片的场地：别的房间本来就在它们里面。端点集团的塔芯和外环同高并排，不查 */
-const NEST: Record<string, string[]> = { fusion: ['堆厅', '厂区'], intake: ['厂区'], uni: ['大厅'], ruyue: ['大厅'], airport: ['机位'] }; const nest = (id: string, a: string, b: string) => id === 'duandian' || !!NEST[id]?.some(t => t === a || t === b);
+const NEST: Record<string, string[]> = { fusion: ['堆厅', '厂区'], intake: ['厂区'], uni: ['大厅'], ruyue: ['大厅'], airport: ['机位'], industry: ['厂区', '管廊'] }; const nest = (id: string, a: string, b: string) => id === 'duandian' || !!NEST[id]?.some(t => t === a || t === b);
 test('每座楼的楼层表自洽：同一处的楼层不重叠，房间标注落在自己那一层里', () => {
   for (const s of TOWERS) {
     assert.ok(TBUILD[s.id], `${s.id} 没有登记画法`); const R = s.levels.map(l => s.regions.find(r => r.level === l.k)!);
@@ -100,4 +105,16 @@ test('没有窗户的小公寓：裙房一层层往后退、塔楼收分和城�
 test('没有窗户的小公寓：每一层生成一遍，没有坏点，三角数在预算里，字都在字库里', () => {
   for (const l of CELLS.levels) { const { chunks, baked } = TBUILD.cells(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length && n > 1e4 && n < 34e5, `${l.tag} ${n | 0} 三角`); }
   assert.deepEqual([...MISSING], []);
+});
+
+test('工业区：厂房、材料塔、办公楼、装配大厅的位置和尺寸就是城里那片厂区', () => {
+  assert.deepEqual([FAC.F.cai, FAC.F.dian, FAC.F.ji], HALLS.map(h => h.slice(0, 5))); assert.deepEqual(FAC.T, COLS); assert.deepEqual([...FAC.O], OFFICE.slice(0, 2)); assert.deepEqual([FAC.H.x, FAC.H.z], HANGAR_AT); for (const q of ['a', 'b', 'H', 'dw', 'dh'] as const) assert.equal(FAC.H[q], HANGAR[q], q);
+  const S = FAC.INDUSTRY, g = S.at!, q = LOT.industry, mid = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2]; assert.ok(Math.hypot(g.x - mid[0], g.z - mid[1]) < .01, '中心不在地块正中');
+  /* 直接量城里的网格：厂房外壳、塔和装配大厅的范围要和剖面里的数对得上 */ const k = new Skin(PLANT, 1100, [g.x, g.z], S.turn!), box = (i: number) => { const b = [1e9, -1e9, 1e9, -1e9, -1e9]; for (const t of k.tris(i)) for (const [x, y, z] of t.p) { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], z); b[4] = Math.max(b[4], y); } return b; };
+  for (const f of [FAC.F.cai, FAC.F.dian, FAC.F.ji]) { const b = box(k.find(f[0], f[1], Math.hypot(f[2], f[3]))); assert.ok(Math.abs((b[0] + b[1]) / 2 - f[0]) < 1.5 && Math.abs(b[1] - b[0] - f[2] * 2) < 5 && b[4] > f[4] && b[4] < f[4] + 10 /* 屋顶的滤风罩 */, `厂房 ${f}：${b.map(v => v.toFixed(1))}`); }
+  for (const t of FAC.T) { const b = box(k.find(t[0], t[1], 20)); assert.ok(Math.abs((b[0] + b[1]) / 2 - t[0]) < 1.5 && b[4] > t[3] - 1 && b[4] < t[3] + 12, `塔 ${t}：${b.map(v => v.toFixed(1))}`); }
+  for (const l of S.levels) { const r = S.regions[l.k - 1]; assert.ok(r.x0 >= -422 && r.x0 + r.w <= 422 && r.z0 >= -292 && r.z0 + r.d <= 292, `${l.tag} 出了地块`); }
+});
+test('工业区：每层都能生成，没有坏点，没有缺字', () => {
+  MISSING.clear(); for (const l of FAC.INDUSTRY.levels) { const { chunks, baked } = TBUILD.industry(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length && n > 6e3 && n < 1.2e6, `${l.tag} ${n | 0} 三角`); } assert.deepEqual([...MISSING], []);
 });
