@@ -5,7 +5,7 @@ import { clamp, mix, rng } from '../../shared/noise.ts';
 import { M, type Bld, type Link } from '../city/city.ts';
 import { form, type Seg } from '../city/mega.ts';
 import { distLine } from '../city/poly.ts';
-import { AXES, DECK, LINES, V, edge } from '../city/sites/lixiang/plan.ts';
+import { DECK, LINES, edge } from '../city/sites/lixiang/plan.ts';
 import { STY } from '../city/styles.ts';
 import { town } from '../city/town.ts';
 
@@ -48,7 +48,7 @@ interface Slot { g: Seg; i: number; y0: number; y1: number; w: number; /** 对�
 
 export function holo(): Holo {
   const T = town(SITE), out: number[][] = [], tops = new Tops(), [x0, z0, x1, z1] = T.def.bounds, box = { x0, z0, x1, z1 }, foot = (b: Bld) => b.y ?? T.y(b.x, b.z);
-  const cells = T.cells().filter(c => edge(...c.c) < 0), rim: Bld[] = [], mains = [...LINES.filter(l => l.id.startsWith('ring')).map(l => l.closed ? [...l.pts, l.pts[0]] : l.pts), ...AXES.map(a => a.map(q => V(...q)))];
+  const cells = T.cells().filter(c => edge(...c.c) < 0), rim: Bld[] = [], mains = LINES.filter(l => /^(ring|axis)/.test(l.id)).map(l => l.closed ? [...l.pts, l.pts[0]] : l.pts);
   // 先把全城的楼登记一遍，才知道哪面墙前面是空的
   const id = new Map<number, number>(), key = (b: Bld) => ((Math.round(b.x * 8) + 262144) * 524288 + Math.round(b.z * 8) + 262144) * 2048 + Math.round(b.h) % 2048; for (const c of cells) for (const b of T.scan(c, box, false)) id.set(key(b), tops.add(b, foot(b)));
   for (const p of T.s.places) { const wall = p.id.startsWith('lx:rim'); for (const b of p.era(500).blds) { id.set(key(b), tops.add(b, foot(b))); if (wall) rim.push(b); } }

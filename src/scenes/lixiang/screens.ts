@@ -8,6 +8,8 @@ import { DECK } from '../city/sites/lixiang/plan.ts';
 import { KEY, STRIDE, upTo, type Holo } from './holo.ts';
 import { CELL, COLS, ROWS, SPREAD, WORDS } from './type.ts';
 
+/** 霓虹的八种颜色，飞行器的灯带也用 */
+export const TONE = /* glsl */`vec3 tone(float k){k=fract(k);return k<.20?vec3(.04,.70,1.):k<.29?vec3(.30,.36,.42):k<.46?vec3(1.,.05,.40):k<.61?vec3(1.,.30,.03):k<.75?vec3(.07,1.,.36):k<.86?vec3(1.,.74,.05):k<.93?vec3(1.,.05,.04):vec3(.07,.26,1.);}`;
 export const VS = /* glsl */`
 #include <common>
 attribute vec4 iA,iB,iC,iD;varying highp vec3 eRel;varying highp vec2 vM;flat varying vec4 vS;flat varying vec4 vT;flat varying float vK;uniform float uPix;
@@ -17,7 +19,7 @@ void main(){
  // 太小、背对镜头的不画
  float front=dot((modelViewMatrix*vec4(N,0.)).xyz,mid),sz=2.*min(wm,H*.5);vK=smoothstep(.35,1.1,sqrt(2.*wm*H)/px)*smoothstep(.0,.10,c);
  if(vK<=0.||!two&&front>0.){gl_Position=vec4(2.,2.,2.,1.);return;}
- float kx=max(1.,.62*px/max(wm*max(c,.2),.01)),ky=max(1.,1.2*px/H);vK*=iD.z/(kx*ky);
+ float kx=max(1.,.62*px/max(wm*max(c,.2),.01)),ky=max(1.,1.2*px/H);vK*=iD.z/(kx*ky)*mix(1.,.42,smoothstep(2500.,11000.,D));/* 远处画面整体更暗，自动曝光抬得高，同样的亮度会冲淡成粉色 */
  // 屏外留一圈，画映在墙上的光
  float M=px>1.2?0.:iC.z>5.5?3.2:min(min(7.,wm*.7),H*.35);float s=position.x,t=position.y*2.-1.,y=H*.5+t*(H*.5*ky+M),f=y/H,w=mix(w0,w1,f)*kx+M;
  vec3 P=iA.xyz+U*y+R*(s*w+iC.y*f)+N*(iC.x*f);vec4 mv=modelViewMatrix*vec4(P,1.);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);mv.xyz*=1.-min(.0012,9./D);
@@ -30,7 +32,7 @@ ${COMMON}
 #include <lighting>
 float hs(float n){return fract(sin(n*12.9898+4.137)*43758.5453);}
 // 八种颜色：青、白、品红、橙、绿、黄、红、蓝，青和白最多
-vec3 tone(float k){k=fract(k);return k<.20?vec3(.04,.70,1.):k<.29?vec3(.30,.36,.42):k<.46?vec3(1.,.05,.40):k<.61?vec3(1.,.30,.03):k<.75?vec3(.07,1.,.36):k<.86?vec3(1.,.74,.05):k<.93?vec3(1.,.05,.04):vec3(.07,.26,1.);}
+${TONE}
 float wq;/* 每像素几米 */
 // 一个字：q 是格子里的位置（左下角为原点），k 是第几格，e 是字宽（米）。返回离笔画边缘的距离，单位是像素，里面为正
 float gly(vec2 q,float k,float e){if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return -9.;vec2 u=vec2((mod(k,${COLS}.)+q.x)/${COLS}.,(floor(k/${COLS}.)+1.-q.y)/${ROWS}.),g=vec2(wq/e)/vec2(${COLS}.,${ROWS}.);return (textureGrad(tW,u,vec2(g.x,0.),vec2(0.,g.y)).r-.5)*${(SPREAD * 2 / CELL).toFixed(5)}*e/wq;}
@@ -52,7 +54,7 @@ vec4 poster(vec2 p,vec2 S,float s,float f,vec3 A,vec3 B){
  bool tall=S.y>S.x*1.15;float v=hs(s+.7),k=floor(hs(s+1.3)*16.);vec2 a=tall?vec2(0.,S.y*.27):vec2(hs(s+2.9)<.5?0.:S.x*.42,0.),z=tall?vec2(S.x,S.y*.73):vec2(S.x*.58,S.y);
  // 底色三种：整块亮色、深色、上下两截；商品的颜色和底色太近就换一件
  vec3 bg=v<.42?A*.7:v<.72?A*.018:(p.y<a.y+z.y*.36?B*.6:A*.04),c=bg;
- vec2 q=p-a;float m=max(z.x*.96,z.y*.5)*(1.02+.10*f);if(q.x>=0.&&q.y>=0.&&q.x<z.x&&q.y<z.y&&uPics>.5){vec2 o=(q-z*.5)/m;float d=length(o*vec2(1.,.8));c=mix(c,bg+A*.35,ed((.46-d)*m)*step(.5,hs(s+6.6))*step(v,.72));vec4 g=pic(o/vec2(1.,2.)+.5,k,m);c=mix(c,g.rgb*1.05,g.a);}
+ vec2 q=p-a;float m=max(z.x*.96,z.y*.5)*(1.02+.10*f);if(q.x>=0.&&q.y>=0.&&q.x<z.x&&q.y<z.y&&uPics>.5){vec2 o=(q-z*.5)/m;float d=length(o*vec2(1.,.8));c=mix(c,bg+A*.35,ed((.46-d)*m)*step(.5,hs(s+6.6))*step(v,.72));vec4 g=pic(o/vec2(1.,2.)+.5,k,m);c=mix(c,g.rgb*.62,g.a);}
  vec3 T=v<.42?(lum(A)>.45?vec3(.02):vec3(1.)):v<.72?mix(B,vec3(1.),.25):(tall?(lum(B)>.45?vec3(.02):vec3(1.)):vec3(1.));float w=word(hs(s+3.7));
  if(tall){float n=S.x<S.y*.34?2.:4.,e=min(S.x*.86/n,S.y*.2);vec2 o=p-vec2(S.x*.07,S.y*.245-e);c=mix(c,T,row(o,e,n,w));if(n<3.)c=mix(c,T,row(o+vec2(0.,e*1.04),e,2.,w+2.));float yb=S.y*.245-e*(n<3.?2.15:1.2);c=mix(c,T,.8*fine(p,vec2(S.x*.08,S.y*.03),vec2(S.x*.7,yb),max(S.x*.05,.5),s));}
  else{float x0=a.x>0.?S.x*.045:S.x*.60,W=S.x*.36,e=W*.5;vec2 o=p-vec2(x0,S.y*.5);if(S.y>e*2.4){c=mix(c,T,row(o,e,2.,w));c=mix(c,T,row(o+vec2(0.,e*1.05),e,2.,w+2.));}else{e=min(W*.25,S.y*.6);c=mix(c,T,row(p-vec2(x0,S.y*.5-e*.35),e,4.,w));}c=mix(c,T,.8*fine(p,vec2(x0,S.y*.05),vec2(x0+W*.9,S.y*.5-e*1.25),max(S.y*.045,.45),s));}
