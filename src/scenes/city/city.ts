@@ -15,7 +15,7 @@ export interface Bld {
   /** 顶部坍塌：残留高度比例的下限，1 = 完整 */ keep: number; /** 倾斜角（弧度）与方向 */ lean: number; dir: number; /** 整体倒伏 */ fallen?: boolean;
   wear: number; green: number; soot: number; lit: number; /** 菌毯覆盖 */ hive: number; y?: number; from?: number; to?: number; /** 战前废楼：供电只点亮磁轨带，窗户不亮（琥珀窗灯只属于幸存者） */ pre?: boolean; /** 附加标记，供细节阶段使用 */ tag?: string;
 }
-export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number; /** true：路窄也装路灯（聚落的主路）；false：没有亮着的路灯；不写：宽的街道才有 */ lamps?: boolean; /** 车轮踩出来的便道：只画在地面贴图上，没有长草的路肩和硬边 */ flat?: boolean; /** 理想城的磁悬浮道：无缝浅色路面，地里嵌光带 */ lume?: boolean; /** 见 Line.hang */ hang?: boolean; /** 路上不停民用的废车（军事禁区里的路） */ bare?: boolean }
+export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number; /** true：路窄也装路灯（聚落的主路）；false：没有亮着的路灯；不写：宽的街道才有 */ lamps?: boolean; /** 车轮踩出来的便道：只画在地面贴图上，没有长草的路肩和硬边 */ flat?: boolean; /** 理想城的磁悬浮道：无缝浅色路面，地里嵌光带 */ lume?: boolean; /** 见 Line.hang */ hang?: boolean | 'snap'; /** 路上不停民用的废车（军事禁区里的路） */ bare?: boolean }
 /** 新修的路用什么料：主路沥青，小街水泥。近处的路面和远处的贴图都按它来 */
 export const tarred = (s: Street) => s.cls === RoadCls.New && s.hw >= 5.5;
 export interface Block { /** 路缘线 */ curb: P[]; /** 建筑退线 */ lot: P[]; c: P; b: Box; z: Z; seed: number; wild: number; belt: number; use: Use }
@@ -23,10 +23,11 @@ export const enum Use { Built = 0, Park, Plaza, Rubble, Field, Wood, Wild, Lot }
 /** 两栋巨楼之间的连廊。p、q 在两边墙面上，ya、yb 是离各自楼脚的高度；torn：一头断开滑落，斜搭在邻楼上 */
 export interface Link { a: Bld; b: Bld; p: P; q: P; ya: number; yb: number; w: number; h: number; lit: number; hive: number; torn: boolean; seed: number; /** 新建的流线管廊（理想城） */ neat?: boolean }
 
-/** 折线去掉落在 mask 内的部分 */
-export function clip(p: P[], mask: (x: number, z: number) => boolean, step = 14): P[][] {
+/** 折线去掉落在 mask 内的部分。corner：保住原来的折点。不保的话，每个折点会被抹成一条很长的斜线，折角大的路会偏出去十几米，和按原线切开的街坊对不上；
+ * 理想城用保住的切法，别的城市的路已经按旧结果验收过，先不动 */
+export function clip(p: P[], mask: (x: number, z: number) => boolean, step = 14, corner = false): P[][] {
   const out: P[][] = []; let cur: P[] = []; const push = () => { if (cur.length > 1) out.push(cur); cur = []; };
-  for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = i ? 1 : 0; k <= n; k++) { const q: P = [mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)]; if (mask(q[0], q[1])) push(); else { if (cur.length > 1 && k > 0 && k < n) cur.pop(), cur.push(q); else cur.push(q); } } }
+  for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = i ? 1 : 0; k <= n; k++) { const q: P = [mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)]; if (mask(q[0], q[1])) push(); else { if (cur.length > 1 && k > (corner ? 1 : 0) && k < n) cur.pop(), cur.push(q); else cur.push(q); } } }
   push(); return out;
 }
 

@@ -23,6 +23,8 @@ export const BUILD: Record<string, (level: number) => { chunks: Chunk[]; baked: 
 export const tasks: Tasks = {
   ...atlas,
   'vault:build': ({ id, level }: { id: string; level: number }) => { const r = BUILD[id](level); return [r, [...buffers(r.chunks), ...r.baked.flatMap(m => [m.map.buffer, m.v0.buffer, m.v1.buffer])]]; },
+  /** 图纸用的几何：不烘灯光，去掉人和草，只留画线要用的数据 */
+  'vault:lines': ({ id, level }: { id: string; level: number }) => { const r = TBUILD[id](level, true).chunks.filter(c => !/^\*?(man|android|草)/.test(c.key.split('|')[1] ?? '')).map(c => ({ zone: c.key.split('|')[1] ?? '', lod: c.lod, glass: !!c.glass, pos: c.pos, nor: c.nor, col: c.col, idx: c.idx.slice(0, c.base), inst: c.inst, centre: c.centre, radius: c.radius, size: c.size, same: c.same })); return [r, [...new Set(r.flatMap(c => [c.pos.buffer, c.nor.buffer, c.col.buffer, c.idx.buffer, ...c.inst ? [c.inst.buffer] : []]))]]; },
   'vault:tex': async (q: { files: Record<string, ArrayBuffer> }) => { const r = await layers(q.files); return [{ ...r, size: LAYER_SIZE }, [r.colour.buffer, r.detail.buffer, r.sign.buffer]]; },
   'vault:rock': (q: { side: number; bench?: Bench[]; clear?: number; dig?: Dig }) => { const r = q.side < 4 ? rockWall(q.side, q.dig) : rockFloor(q.side === 4, q.bench, q.clear, q.dig); return [r, r.flatMap(p => [p.pos.buffer, p.nor.buffer, p.uv.buffer, p.col.buffer, p.idx.buffer])]; },
 };

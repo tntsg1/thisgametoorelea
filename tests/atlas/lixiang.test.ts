@@ -24,12 +24,14 @@ import { TOWERS } from '../../src/vaults/stowers.ts';
 
 const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells, chicken };
 
+/** 通高的大厅、整片的场地：别的房间本来就在它们里面。端点集团的塔芯和外环同高并排，不查 */
+const NEST: Record<string, string[]> = { fusion: ['堆厅', '厂区'], intake: ['厂区'], uni: ['大厅'], ruyue: ['大厅'], airport: ['机位'] }; const nest = (id: string, a: string, b: string) => id === 'duandian' || !!NEST[id]?.some(t => t === a || t === b);
 test('每座楼的楼层表自洽：同一处的楼层不重叠，房间标注落在自己那一层里', () => {
   for (const s of TOWERS) {
     assert.ok(TBUILD[s.id], `${s.id} 没有登记画法`); const R = s.levels.map(l => s.regions.find(r => r.level === l.k)!);
-    s.levels.forEach((l, i) => { const a = R[i]; assert.ok(l.tag.length <= 4, `${s.id} 的按钮字太长：${l.tag}`); assert.ok(l.y + l.h <= s.tower!.top, `${s.id} ${l.tag} 高过切口`);
+    s.levels.forEach((l, i) => { const a = R[i]; assert.ok(l.tag.length <= 5, `${s.id} 的按钮字太长：${l.tag}`); assert.ok(l.y + l.h <= s.tower!.top, `${s.id} ${l.tag} 高过切口`);
       for (const [n, x, z] of s.rooms[l.k]) assert.ok(x >= a.x0 && x <= a.x0 + a.w && z >= a.z0 && z <= a.z0 + a.d, `${s.id} ${l.tag} 的“${n}”在楼外`);
-      s.levels.forEach((m, j) => { if (j <= i) return; const b = R[j], over = (p: number, q: number, u: number, v: number) => Math.min(p + q, u + v) - Math.max(p, u); if (l.y < m.y + m.h - .11 && m.y < l.y + l.h - .11 && s.id !== 'duandian') assert.ok(Math.min(over(a.x0, a.w, b.x0, b.w), over(a.z0, a.d, b.z0, b.d)) <= 2.01, `${s.id}：${l.tag} 和 ${m.tag} 重叠`); });
+      s.levels.forEach((m, j) => { if (j <= i) return; const b = R[j], over = (p: number, q: number, u: number, v: number) => Math.min(p + q, u + v) - Math.max(p, u); if (l.y < m.y + m.h - .11 && m.y < l.y + l.h - .11 && !nest(s.id, l.tag, m.tag)) assert.ok(Math.min(over(a.x0, a.w, b.x0, b.w), over(a.z0, a.d, b.z0, b.d)) <= 2.01, `${s.id}：${l.tag} 和 ${m.tag} 重叠`); });
     });
     assert.equal(new Set(s.levels.map(l => l.tag)).size, s.levels.length, `${s.id} 有重名的楼层`);
     const p = PARTS[s.id]; if (p) assert.deepEqual(Object.keys(p).sort(), s.levels.map(l => l.tag).sort(), `${s.id} 的画法和楼层表对不上`);

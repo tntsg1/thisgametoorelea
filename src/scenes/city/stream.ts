@@ -58,11 +58,11 @@ interface Node {
 const mk = (t: Field, lv: number, i: number, j: number): Node => ({ t, lv, i, j, f: 0, on: false, out: false, used: 0, seen: 0, ch: -1, d: 0, bytes: 0, sub: false, full: false });
 export class CityStream {
   tris = 0; calls = 0; failed = 0; genMs: number[] = [];
-  /** 城际线路也用这一份，贴图不用再占一遍显存 */ readonly mat: CityMaterial; private lampMat = lampMaterial(); private gov = new Governor(); /** 剖面打开时城市让出的三角形 */ private share = 1; private quit: () => void; private sv = new THREE.Vector3();
+  /** 城际线路也用这一份，贴图不用再占一遍显存 */ readonly mat: CityMaterial; private lampMat = lampMaterial(); /** 城市被切开时不做遮挡剔除 */ private bare = false; private gov = new Governor(); /** 剖面打开时城市让出的三角形 */ private share = 1; private quit: () => void; private sv = new THREE.Vector3();
   private fields: Field[]; private all = new Set<Node>(); private want: Node[] = []; private flight = 0; private frame = 0; private bytes = 0; private drawn = 0; private shown = 0; private lt = SIZE.map(() => 0);
   private restore = () => { for (const n of [...this.all]) this.drop(n); this.mat.again(); }; // 显卡上下文恢复后，副本已释放，区块和贴图重新生成
   constructor(private w: World) {
-    this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); this.quit = w.on('cut', c => { this.share = c ? .4 : 1; });
+    this.mat = new CityMaterial(w); w.renderer.domElement.addEventListener('webglcontextrestored', this.restore); this.quit = w.on('cut', c => { this.share = c ? .4 : 1; this.bare = !!c?.see; });
     this.fields = SITES.map(def => ({ def, roots: [], hz: new Horizon(), rg: new Ridge(), hp: [1e9, 0, 0], view: [0, 0, 1], see: Math.max(5e4, Math.min(2.4e5, def.top * 160)), y: NaN, d: Infinity, idle: 0 }));
   }
 
@@ -126,7 +126,7 @@ export class CityStream {
     t.idle = 0; if (!t.roots.length) { t.y = w.groundAt(t.def.siteKey, (x0 + x1) / 2, (z0 + z1) / 2) + 60; for (let i = Math.floor(x0 / SIZE[0]); i * SIZE[0] < x1; i++) for (let j = Math.floor(z0 / SIZE[0]); j * SIZE[0] < z1; j++) t.roots.push(mk(t, 0, i, j)); }
     // 相机在切平面上的位置会随高度外移，换算成脚下的地面坐标
     const F = c.forward, q = f.toLocal([c.pos[0] + F[0] * 999, c.pos[1] + F[1] * 999, c.pos[2] + F[2] * 999]); t.view = [(q[0] - p[0]) / 999, (q[1] - p[1]) / 999, (q[2] - p[2]) / 999];
-    if (this.frame % 12 === 0 || Math.hypot(p[0] - t.hp[0], p[1] - t.hp[1], p[2] - t.hp[2]) > .4) { t.hp = [p[0], p[1], p[2]]; t.hz.begin(p[0], p[1], p[2]); for (const n of this.all) if (n.t === t && n.on && n.d < 2800 && n.res?.occ && n.f >= 1) t.hz.add(n.res.occ); }
+    if (this.frame % 12 === 0 || Math.hypot(p[0] - t.hp[0], p[1] - t.hp[1], p[2] - t.hp[2]) > .4) { t.hp = [p[0], p[1], p[2]]; t.hz.begin(p[0], p[1], p[2]); if (!this.bare /* 前面的楼被剖掉时，后面的都看得见 */) for (const n of this.all) if (n.t === t && n.on && n.d < 2800 && n.res?.occ && n.f >= 1) t.hz.add(n.res.occ); }
     t.rg.step(p, t.def.bounds, Math.hypot(Math.max(x0 - p[0], p[0] - x1, 0), Math.max(z0 - p[2], p[2] - z1, 0)), (x, z) => w.groundAt(t.def.siteKey, x, z));
     for (const r of t.roots) { const S = SIZE[0], d = Math.hypot(Math.max(r.i * S - p[0], p[0] - (r.i + 1) * S, 0), p[1], Math.max(r.j * S - p[2], p[2] - (r.j + 1) * S, 0)); if (d > t.see) { r.sub = false; if (r.on) this.show(r, false, false); this.hide(r); } else { this.plan(r, p[0], p[1], p[2]); this.apply(r); } }
   }

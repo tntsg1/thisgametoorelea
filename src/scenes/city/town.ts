@@ -5,13 +5,13 @@ import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block, type Ctx, type Full, type Link, type Street } from './city.ts';
 import { form } from './mega.ts';
 import { areaOf, bbox, centroid, distLine, hitBox, inset, inside, sdPoly, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
-import { Net, Recs, blank, keepBld } from './recs.ts';
+import { Links, Net, Recs, blank, keepBld } from './recs.ts';
 import { reach, RoadCls, Z, cutBy, drawn, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
 
 /** 大街区。清泉市有两千多格一直留着，坐标全排在一个数组里（写成对象要 8 MB），用到时再还原 */
 export class Cell {
-  /** 街坊和街道、建筑记录、连廊：用到才算，久不用的扔掉 */ net?: Net; recs?: Recs; links?: Link[];
+  /** 街坊和街道、建筑记录、连廊：用到才算，久不用的扔掉 */ net?: Net; recs?: Recs; links?: Links;
   constructor(readonly i: number, readonly z: Z, private f: Float64Array, private o: number) {}
   get c(): P { return [this.f[this.o + 4], this.f[this.o + 5]]; }
   get b(): Box { const { f, o } = this; return { x0: f[o], z0: f[o + 1], x1: f[o + 2], z1: f[o + 3] }; }
@@ -72,7 +72,7 @@ export class Town {
   }
   mainRoads(b: Box, g = 0): Street[] {
     if (!this.mains) { this.cells(); const s = this.s, m = (l: Line) => (x: number, z: number) => s.lake(x, z) < 4 || l.cls !== RoadCls.New && !l.through && !!s.place(x, z, 0) || !!s.cutLine?.(l, x, z);
-      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin ?? (l.cls === RoadCls.New ? .1 : undefined) /* 联盟修的路有人养护，不长草，也没有弃置的车 */, lamps: l.lamps ?? (l.cls === RoadCls.New && l.ruin === undefined ? false : undefined), from: l.from, to: l.to, hang: l.hang })); }), ...this.arts].flatMap(q => this.taper(q)).map(q => { const k = q.p[q.p.length >> 1]; return { ...q, b: bbox(q.p), lume: s.solid?.(k[0], k[1]) || undefined }; }); }
+      this.mains = [...s.lines.flatMap((l, i) => { const p = l.closed ? [...l.pts, l.pts[0]] : drawn(l); return clip(p, m(l), 40, !!s.solid).map(q => ({ p: q, hw: l.hw, cls: l.cls, seed: 900 + i, id: l.id, ruin: l.ruin ?? (l.cls === RoadCls.New ? .1 : undefined) /* 联盟修的路有人养护，不长草，也没有弃置的车 */, lamps: l.lamps ?? (l.cls === RoadCls.New && l.ruin === undefined ? false : undefined), from: l.from, to: l.to, hang: l.hang })); }), ...this.arts].flatMap(q => this.taper(q)).map(q => { const k = q.p[q.p.length >> 1]; return { ...q, b: bbox(q.p), lume: s.solid?.(k[0], k[1]) || undefined }; }); }
     return this.mains.filter(s => hitBox(s.b, b, s.hw + g));
   }
 
@@ -106,7 +106,7 @@ export class Town {
 
   // ───────── 第四级：建筑 ─────────
   /** 某个大街区内的建筑记录 */
-  records(c: Cell): Recs { if (!c.recs) { const q = this.work; q.n = 0; for (const b of this.makeBlds(c)) q.push(b); c.recs = q.copy(); } hot(this.recs, REC_MAX, c, o => { o.recs?.free(); o.recs = o.links = undefined; }); return c.recs; }
+  records(c: Cell): Recs { if (!c.recs) { const q = this.work; q.n = 0; for (const b of this.makeBlds(c)) q.push(b); c.recs = q.copy(); } hot(this.recs, REC_MAX, c, o => { o.recs?.free(); o.links?.free(); o.recs = o.links = undefined; }); return c.recs; }
   /** 逐栋取大街区里楼心落在范围内的楼。hold 为假时算完就丢，给一次扫过几百格的远景用；one 见 Recs.in */
   *scan(c: Cell, b: Box, hold: boolean, one?: Bld): Generator<Bld> { if (hold || c.recs) yield* this.records(c).in(b, one); else for (const q of this.makeBlds(c)) if (q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1) yield q; }
   /** 某个大街区内的全部建筑。每次都是新的对象，改了不影响记录 */
@@ -133,7 +133,7 @@ export class Town {
   }
   /** 巨楼之间的连廊：大街区内两两配对，不穿过第三栋楼；四分之一左右断开滑落，菌毯深处的换成肉索 */
   links(c: Cell): Link[] {
-    if (c.links) return c.links; const B: Bld[] = []; for (const b of this.records(c).each(blank())) if (!b.fallen && b.lean < .02 && (b.m === M.Mega && b.h * b.keep > 200 || b.m === M.Tower && b.h * b.keep > 260)) B.push(keepBld(b)); const out: Link[] = [], r = rng(c.i * 547 + 29), web = this.s.webs ?? 0, most = web ? 3 : 1, deg = new Map<Bld, number>(), pr: [number, Bld, Bld][] = [];
+    if (c.links) return c.links.all(); const B: Bld[] = [], R = this.records(c), no = new Map<Bld, number>(); let at = -1; for (const b of R.each(blank())) { at++; if (!b.fallen && b.lean < .02 && (b.m === M.Mega && b.h * b.keep > 200 || b.m === M.Tower && b.h * b.keep > 260)) { const q = keepBld(b); no.set(q, at); B.push(q); } } const out: Link[] = [], r = rng(c.i * 547 + 29), web = this.s.webs ?? 0, most = web ? 3 : 1, deg = new Map<Bld, number>(), pr: [number, Bld, Bld][] = [];
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const d = Math.hypot(B[i].x - B[j].x, B[i].z - B[j].z); if (d < 260) pr.push([d, B[i], B[j]]); } pr.sort((p, q) => p[0] - q[0]);
     for (const [d, a, b] of pr) {
       const hv = Math.min(a.hive, b.hive), t = r(), k = r(), e = r(), g = r(); if ((deg.get(a) ?? 0) > most || (deg.get(b) ?? 0) > most || t > Math.max(web, hv > .3 ? .62 : .3)) continue; const dx = (b.x - a.x) / d, dz = (b.z - a.z) / d, top = Math.min(a.h * a.keep, b.h * b.keep) * .86, ya = Math.round(top * (.3 + .62 * k) / 4.6) * 4.6, torn = !web && hv <= .3 && e < .27, ea = exit(a, ya, dx, dz); if (!ea) continue;
@@ -142,7 +142,7 @@ export class Town {
       const w = 9 + 8 * g, base: Link = { a, b, p, q, ya, yb, w, h: 7 + 6 * k, lit: torn ? 0 : Math.max(a.lit, b.lit), hive: hv, torn, seed: Math.floor(e * 65535), neat: web > 0 || undefined }; out.push(base); deg.set(a, (deg.get(a) ?? 0) + 1); deg.set(b, (deg.get(b) ?? 0) + 1);
       if (!torn && hv <= .3 && g > (web ? .3 : .72)) { const y2 = Math.round(ya * .72 / 4.6) * 4.6, e1 = exit(a, y2, dx, dz), e2 = exit(b, y2, -dx, -dz); if (e1 && e2 && d - e1 - e2 > 8) out.push({ ...base, p: [a.x + dx * e1, a.z + dz * e1], q: [b.x - dx * e2, b.z - dz * e2], ya: y2, yb: y2, w: w * .8, seed: base.seed + 1 }); }
     }
-    return c.links = out;
+    c.links = new Links(out, R, no); return out;
   }
   /** 测试与统计 */ stats() { return { cells: this.cells().length, arts: this.arts.length }; }
 }

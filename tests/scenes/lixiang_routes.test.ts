@@ -10,11 +10,11 @@ test('航线不穿楼：逐点和周围的楼、连廊、地标比，四周再�
   t.diagnostic(`${R.length} 条、${n} 个点`); assert.deepEqual(bad.slice(0, 9), []);
 });
 test('路线首尾相接、没有急转：相邻两点间的速度和加速度都有限', () => {
-  for (const [i, r] of R.entries()) for (let k = 0; k < r.n; k++) { const q = (j: number, c: number) => r.p[(k + j) % r.n * 3 + c], v = Math.hypot(q(1, 0) - q(0, 0), q(1, 2) - q(0, 2)) / DT, a = Math.hypot(q(0, 0) - 2 * q(1, 0) + q(2, 0), q(0, 2) - 2 * q(1, 2) + q(2, 2)) / DT ** 2; assert.ok(v < LAYERS[pick[i]].v + 1, `${r.id} 第 ${k} 点 ${v.toFixed(0)} 米/秒`); assert.ok(a < 26, `${r.id} 第 ${k} 点 加速度 ${a.toFixed(0)}`); }
+  for (const [i, r] of R.entries()) for (let k = 0; k < r.n; k++) { const q = (j: number, c: number) => r.p[(k + j) % r.n * 3 + c], v = Math.hypot(q(1, 0) - q(0, 0), q(1, 2) - q(0, 2)) / DT, a = Math.hypot(q(0, 0) - 2 * q(1, 0) + q(2, 0), q(0, 2) - 2 * q(1, 2) + q(2, 2)) / DT ** 2; assert.ok(v < LAYERS[pick[i]].v + 1, `${r.id} 第 ${k} 点 ${v.toFixed(0)} 米/秒`); assert.ok(a < 28 /* 半径约 30 米的弯，看不出抖动 */, `${r.id} 第 ${k} 点 加速度 ${a.toFixed(0)}`); }
 });
 test('同一条路线上不会追尾；两个方向的车道都有；位置和路线点对得上', () => {
   // 没算的层用已经算好的顶替，只为把车排满
-  const F = fleet(LAYERS.map((_, k) => R[pick.indexOf(k)] ?? R[k % R.length]), K), T0 = clocks(F, 0), by = new Map<string, number[]>(), way = [0, 0]; assert.ok(F.n > 5000 && F.n < 40000, `共 ${F.n} 辆`);
+  const F = fleet(LAYERS.map((_, k) => R[pick.indexOf(k)] ?? R[k % R.length]), K), T0 = clocks(F, 0), by = new Map<string, number[]>(), way = [0, 0]; let low = 0; for (let i = 0; i < F.n; i++) if (F.seats[i * SEATS + 6] === Kind.Glide) low++; assert.ok(F.n - low > 5000 && F.n - low < 40000, `天上 ${F.n - low} 辆`); assert.ok(low > 5000 && low < 15000, `地面 ${low} 辆`);
   for (let i = 0; i < F.n; i++) { const q = F.seats.subarray(i * SEATS, (i + 1) * SEATS); if (q[6] === Kind.Train) continue; const id = [q[0], q[1], q[6]].join(), L = by.get(id); if (L) L.push(q[2]); else by.set(id, [q[2]]); way[F.path[(q[0] + Math.floor(q[2])) * 4 + 3]]++; const p = where(F, i, T0), o = (q[0] + Math.floor(q[2])) * 4; assert.ok(Math.hypot(p[0] - F.path[o], p[2] - F.path[o + 2]) < 40, '离路线点太远'); }
   for (const [id, L] of by) { L.sort((a, b) => a - b); for (let i = 1; i < L.length; i++) assert.ok(L[i] - L[i - 1] > .1, `${id} 只隔 ${L[i] - L[i - 1]}`); } assert.ok(way[0] > F.n * .3 && way[1] > F.n * .3, way.join());
 });

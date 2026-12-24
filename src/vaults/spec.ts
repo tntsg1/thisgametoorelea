@@ -19,14 +19,14 @@ export interface Spec {
   levels: Level[]; regions: Region[]; /** 全貌里各层保留到朝镜头方向多少米；不给就不剖 */ step: number[]; /** 楼板以上（吊顶和层间管廊）按多少米剖，默认跟上一层一样 */ up?: Record<number, number>;
   /** 不参与阶梯剖切、但在全貌里揭掉顶板的分区 */ open: string[]; /** 只在走进去时才画的分区 */ hidden: string[]; /** 只在全貌或室内才画、单层时不画的分区 */ tall: string[]; /** 只在单层显示的分区 */ apron: string[]; /** 从不剖切的分区 */ core: string[];
   /** 镜头在不在第 k 层的室内 */ within(k: number, x: number, y: number, z: number): boolean;
-  view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number];
+  view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number]; /** 坑口上方清空到多高。上面是城市时写高一些，不然高楼的上半截会悬在坑上，默认 40 米 */ over?: number; /** 城里的楼被切开时断面填什么颜色，见 contracts 的 Cut */ tone?: 'white';
   /** 全貌坑底留着没挖的岩台：[x0, z0, x1, z1, 高出坑底多少米]，伸出去的翼和隧道坐在上面 */ bench?: Bench[]; /** 坑底中央这个半径内不起岩台 */ clear?: number;
   /** 开挖面的尺寸，默认够深一百三十米 */ dig?: Dig; /** 平面很长：全貌的剖切面垂直于视线方向，不跟着镜头的左右位置转 */ long?: boolean; /** 比 404 号大几倍：加载、测光和关闭剖面的距离按它放宽 */ big?: number; /** 走进某一层时还要画出哪几层 */ see?: Record<number, number[]>; /** 单独看某一层时，下面哪几层也一起画（通高的大厅、楼板开口） */ under?: Record<number, number[]>;
   /** 地面上真的能看下去的楼梯口：没打开剖面时，透过这个洞画出 level 层在洞口附近的部分。rect 是洞口 [x0, z0, x1, z1]，y 是洞口高出入口地面多少，near 离多近才画（米） */
   door?: { level: number; rect: [number, number, number, number]; y: number; near: number };
   /** 镜头对准入口多少米以内、离地多近时自动打开剖面，默认 60 和 350。地面上有要看的建筑时收小，免得剖面把它切掉 */ auto?: [number, number];
   /** 地面上的楼（见 tower.ts）：不挖土坑，城市里的外壳让开，换成剖面模型。a、b 是外墙连同凸出物沿 x、z 的半长，top 是最高处（含天线）高出入口地面多少；模型在离中心 cut 米处剖开，从 foot 高度起换；side、front 是切口向两侧、向镜头方向多让开多少米，挡视线的邻楼一起切掉 */
-  tower?: { a: number; b: number; top: number; cut: number; foot: number; side: number; front: number };
+  tower?: { /** 室内以白色为主的程度 0–1，默认 1；墙面是深色的写 0，夜里曝光会高一些 */ pale?: number; a: number; b: number; top: number; cut: number; foot: number; side: number; front: number; /** 全貌里只切掉朝镜头的一半，另一半留着城市里的外壳（船壳很厚，里面看不到外面）；默认整座让开 */ half?: boolean; /** 远处隐藏家具的距离放大几倍，给几百米高的舱室用 */ far?: number };
   /** 坑壁朝镜头放宽的上限，默认 165 米 */ reach?: number; solids: Solid[]; /** 全貌里楼层标签放在哪里 [x, z]，不给就放在剖切边上；不在中心的楼层要给 */ label?: Record<number, [number, number]>; rooms: Record<number, Room[]>; about: Record<number, string>; note: string;
 }
 

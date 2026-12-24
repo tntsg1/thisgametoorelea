@@ -10,6 +10,7 @@ import type { Exhibit } from './types.ts';
 const CSS = `#ui.has-stage>:not(.rail):not(.side):not(.stage):not(.sheet):not(.toast):not(.reader){visibility:hidden}#ui.has-stage{background:none}
 .stage{position:absolute;inset:0 var(--sheet,400px) 0 var(--l);cursor:grab;touch-action:none;overflow:hidden}.stage:active{cursor:grabbing}.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.stage line{stroke:${UI.text};stroke-width:1}.stage .pt{position:absolute;left:0;top:0;font-size:13px;line-height:20px;white-space:nowrap;pointer-events:none;color:var(--fg);will-change:transform}.stage .pt.go{pointer-events:auto;cursor:pointer}.stage .pt.go:hover{text-decoration:underline;text-underline-offset:5px}.stage .fold{position:absolute;left:28px;top:22px;font-size:14px;height:28px}#ui.has-stage.slim{--l:72px}#ui.has-stage.slim .side{display:none}.stage .cap{position:absolute;left:28px;bottom:24px;display:flex;gap:22px;align-items:baseline;font-size:22px}.stage .cap .btn{font-size:14px;height:28px}.stage .note{position:absolute;left:28px;top:50%;margin:0;color:var(--fg)}.stage .wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;font-size:16px;line-height:24px;color:var(--fg);white-space:nowrap;pointer-events:none}.stage .wait.low{left:28px;top:auto;bottom:60px;transform:none;font-size:13px;color:var(--dim)}.stage .pt i{font-style:normal;color:var(--dim);margin-left:8px;font-family:var(--num)}
 .sheet{position:absolute;right:0;top:0;bottom:0;width:400px;padding:26px 36px 28px 28px;overflow:auto;scrollbar-width:none;background:var(--ink)}.sheet .x{position:absolute;right:20px;top:18px}.sheet .k{color:var(--dim);font-size:13px}.sheet h2{margin:4px 30px 0 0;font-size:36px;line-height:1.28;font-weight:600;overflow-wrap:anywhere}.sheet .sub{margin:12px 0 0;color:var(--fg);line-height:1.75}.sheet dl{margin:26px 0 0;display:grid;grid-template-columns:auto 1fr}.sheet dt,.sheet dd{margin:0;padding:10px 0;border-top:1px solid var(--line);line-height:26px}.sheet dt{color:var(--dim);font-size:13px;padding-right:20px}.sheet dd{text-align:right;font:300 21px/28px var(--num),"Noto Sans SC",sans-serif}.sheet dd small{display:block;font-size:12px;line-height:16px;color:var(--dim)}.sheet h3{font-size:13px;font-weight:400;color:var(--dim);margin:28px 0 8px}
+#ui.has-show>:not(.net):not(.rail):not(.stage):not(.toast){visibility:hidden}.stage.show{inset:0 0 0 var(--nw)}
 @media(max-width:1180px){#ui{--sheet:320px}.sheet{width:320px;padding:26px 24px 28px 22px}.sheet h2{font-size:28px}}`;
 
 type Part = NonNullable<Exhibit['parts']>[number]; interface Line { l: SVGLineElement; e: HTMLElement; p: Part; w: number; /** 标签现在的位置，缓慢跟随目标 */ x: number; y: number; on: boolean }
@@ -43,7 +44,16 @@ export async function show(id: string, read: (ch: number) => void, close: () => 
 }
 /** 没画出来时在画面里说明，不留空白 */
 const say = () => { if (stage && !note) stage.append(note = h('p', { class: 'note' }, '这件模型在这台电脑上没有画出来。回到地图再打开一次试试。')); };
-export function hide() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet!.remove(); stage = sheet = cap = note = wait = cutBtn = fold = undefined; lines = []; root.classList.remove('has-stage', 'slim'); void studio!.show(undefined); world.setStage(undefined); }
+export function hide() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet?.remove(); studio!.white = false; stage = sheet = cap = note = wait = cutBtn = fold = undefined; lines = []; root.classList.remove('has-stage', 'has-show', 'slim'); void studio!.show(undefined); world.setStage(undefined); }
+
+/** 端点云商城的展厅：浏览器右边露出来的那块画面里放一件，白色背景，没有文字。返回模型的部件，用来走近看 */
+export async function display(id: string): Promise<Part[] | undefined> {
+  if (sheet) hide(); const n = ++turn; studio ??= new Studio(world); if (!stage) { stage = h('div', { class: 'stage show' }); root.append(stage); root.classList.add('has-show'); bind(stage); world.setStage(studio); } if (cur === id) return; studio.white = true; cur = id; lines = []; studio.margin = { x: 40, y: 60 };
+  await studio.show(undefined); let e: Exhibit | undefined; try { e = await EXHIBITS[id]?.(); if (n !== turn || !e) return; studio.tell = undefined; if (!await studio.show(e)) return; } catch (x) { console.error('商城模型', id, x); return; } return n === turn ? e.parts ?? [] : undefined;
+}
+/** 展厅里走近一处；不给位置就看全景 */
+export const closeUp = (at?: readonly number[], r?: number, yaw?: number) => { if (!studio?.obj) return; studio.focus(at, r); if (yaw !== undefined) studio.want.yaw = yaw; };
+/** 展厅里正在展示的模型 */ export const shown = () => studio?.obj;
 
 /** 引线和标签。长条形的展品：标签像小旗一样排在上下两侧，引线竖直；其余排成左右两列。标签之间、标签和模型之间都不重叠。走近看时只留左下角的名字 */
 const lay = () => {
@@ -68,8 +78,8 @@ const bind = (el: HTMLElement) => {
   el.addEventListener('dblclick', e => { const q = s.pick(e.clientX - o().left, e.clientY - o().top); if (q) { at = ''; s.focus(q.toArray(), Math.max(4, s.radius * .035)); } });
 };
 
-const mod: WorldModule = {
-  id: 'gallery', init(w) { world = w; root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); },
+const mod: WorldModule & { peek?(): unknown } = {
+  id: 'gallery', peek: () => studio && { obj: !!studio.obj, r: studio.radius, zoom: studio.zoom, want: studio.want, look: studio.look.toArray(), aim: studio.aim.toArray(), free: studio.free, shift: studio.shift, cam: studio.cam.position.toArray(), fault: studio.fault, tris: world.renderer.info.render.triangles }, init(w) { world = w; root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); },
   update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.place(v - b.width, (b.left + b.right) / 2 - v / 2); if (studio.fault) say(); lay(); },
 };
 export default mod;

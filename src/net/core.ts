@@ -1,0 +1,52 @@
+// 端点云：理想城的内部网络。每个站是一个 Site，按地址给出页面；窗口、标签页、前进后退由 shell.ts 负责。
+// 所有文字都是自己写的，时间跟着时间轴走：晚于当前章号的内容不出现。
+import type { World } from '../../contracts/world.ts';
+import { h, store } from '../ui/dom.ts';
+
+export interface Page { title: string; el: HTMLElement; /** 每秒大约十次 */ tick?(t: number): void; /** 离开这一页时调用 */ leave?(): void; /** 每次换页都从头看；不写就是 true */ top?: boolean }
+export interface Ctx {
+  world: World; ch: number; /** 地址 */ url: string;
+  /** 打开一个地址：站名/路径 */ go(url: string, tab?: boolean): void;
+  /** 原地重画这一页，保留滚动位置 */ redraw(): void;
+  /** 在地图上看一个地方 */ place(id: string): void;
+  /** 地图镜头飞到一个机位 */ cam(v: Shot): void;
+  toast(s: string): void;
+  /** 收起浏览器窗口 */ hide(): void;
+  /** 打开一款游戏 */ play(id: string): void;
+}
+export interface Site { id: string; name: string; alias?: string[]; desc: string; /** 从第几章起才有 */ from?: number; group: '资讯' | '社区' | '生活' | '娱乐' | '公共' | '企业'; page(path: string[], c: Ctx): Page }
+/** 一个机位：经纬度，或某个城市坐标系里的米 */
+export interface Shot { ll?: [number, number]; site?: string; xz?: [number, number]; y?: number; dist: number; tilt: number; heading: number; seconds?: number; hour?: number }
+
+// ── 个人资料：存在这台电脑上
+export interface Mail { id: string; from: string; title: string; body: string[]; ch: number; read?: boolean; go?: [string, string] }
+export interface Me { name: string; id: string; from: string; cr: number; mails: Mail[]; hold: Record<string, number>; cost: Record<string, number>; votes: Record<string, number>; gave: Record<string, number>; posts: { id: string; board: string; title: string; body: string; ch: number; at: number }[]; says: Record<string, { by: string; text: string; ch: number; at: number }[]>; likes: Record<string, 1>; orders: { id: string; what: string; at: number; eta: number; cr: number }[]; card?: 1; best: Record<string, number>; seen?: 1 }
+const blank = (): Me => { const n = String(1000 + Math.floor(Math.random() * 9000)); return { name: '访客' + n, id: 'V-' + n + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), from: '城外', cr: 50000, mails: [], hold: {}, cost: {}, votes: {}, gave: {}, posts: [], says: {}, likes: {}, orders: [], best: {} }; };
+export const me: Me = { ...blank(), ...store.get<Partial<Me>>('net', {}) };
+const watch = new Set<() => void>(); export const onMe = (f: () => void) => { watch.add(f); return () => watch.delete(f); };
+export const save = () => { store.set('net', me); watch.forEach(f => f()); };
+export const pay = (cr: number) => { if (me.cr < cr) return false; me.cr -= cr; save(); return true; };
+export const mail = (m: Omit<Mail, 'id'>) => { me.mails.unshift({ ...m, id: 'm' + Date.now().toString(36) + me.mails.length }); if (me.mails.length > 60) me.mails.length = 60; save(); };
+
+// ── 数字和时间
+export const rnd = (s: string | number) => { let a = 2166136261; for (const c of String(s)) a = Math.imul(a ^ c.charCodeAt(0), 16777619); a ^= a >>> 15; a = Math.imul(a, 2246822519); a ^= a >>> 13; return ((a >>> 0) % 1e6) / 1e6; };
+export const num = (n: number, d = 0) => n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+export const big = (n: number) => n >= 1e8 ? (n / 1e8).toFixed(n >= 1e10 ? 0 : 1) + ' 亿' : n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + ' 万' : num(Math.round(n));
+/** 章号折成天数。全书约一千章走了三年多，这里按一章一天多一点估算 */
+export const dayOf = (ch: number) => ch * 1.25;
+export const ago = (ch: number, now: number, key = '') => { const d = dayOf(now) - dayOf(ch); return d < 1 ? `${1 + Math.floor(rnd(key + ch) * 21)} 小时前` : d < 2 ? '昨天' : d < 31 ? `${Math.floor(d)} 天前` : d < 365 ? `${Math.floor(d / 30.5)} 个月前` : `${Math.floor(d / 365)} 年前`; };
+export const seen = <T extends { ch: number }>(l: T[], ch: number) => l.filter(x => x.ch <= ch).sort((a, b) => b.ch - a.ch);
+
+// ── 页面零件
+export type Kid = Node | string | undefined | false | null;
+/** 站内链接 */
+export const link = (c: Ctx, url: string, ...kids: (Kid | Kid[])[]) => h('a', { class: 'lk', href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); c.go(url, e.ctrlKey || e.metaKey); }, onauxclick: (e: MouseEvent) => { if (e.button === 1) { e.preventDefault(); c.go(url, true); } } }, ...kids);
+export const btn = (t: string, fn: () => void, cls = '') => h('button', { type: 'button', class: 'bt ' + cls, onclick: fn }, t);
+/** 栏目标题：一条线，末端一个点 */
+export const ep = (t: string, ...more: Kid[]) => h('div', { class: 'ep' }, h('i'), h('h2', null, t), ...more);
+export const page = (title: string, cls: string, ...kids: (Kid | Kid[])[]): Page => ({ title, el: h('div', { class: 'pg ' + cls }, ...kids) });
+const urls = new Map<string, Promise<string>>(); let W: World; export const setWorld = (w: World) => { W = w; };
+export const picture = (n: string) => { let u = urls.get(n); if (!u) urls.set(n, u = W.assets.bytes(`assets/net/${n}.webp`).then(b => URL.createObjectURL(new Blob([b], { type: 'image/webp' })))); return u; };
+/** 实景照片，全部从这张地图里拍的 */
+export const pic = (n: string, cap = '', ratio = '16/9', cls = '') => { const i = h('img', { alt: cap, draggable: false }), f = h('figure', { class: 'pic ' + cls, style: `--r:${ratio}` }, h('div', null, i), cap ? h('figcaption', null, cap) : ''); picture(n).then(u => { i.src = u; i.decode().then(() => f.classList.add('on'), () => f.classList.add('on')); }, () => f.classList.add('none')); return f; };
+export const kv = (...r: [string, Kid][]) => h('dl', { class: 'kv2' }, ...r.flatMap(([a, b]) => [h('dt', null, a), h('dd', null, b)]));
