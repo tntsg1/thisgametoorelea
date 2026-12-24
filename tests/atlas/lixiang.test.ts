@@ -10,6 +10,8 @@ import { TBUILD } from '../../src/vaults/btowers.ts';
 import { MISSING } from '../../src/vaults/kit.ts';
 import { cells, homes } from '../../src/vaults/lx/cells.ts';
 import { CELLS, CX, CZ, POD, Q, STAR, pod, sec as shaft, tow } from '../../src/vaults/lx/cells.spec.ts';
+import { chicken } from '../../src/vaults/lx/chicken.ts';
+import { CHICKEN, D as KD, H as KH, K, STAIR, VOID, W as KW, Y0 as KY } from '../../src/vaults/lx/chicken.spec.ts';
 import { duandian } from '../../src/vaults/lx/duandian.ts';
 import { D, DUANDIAN } from '../../src/vaults/lx/duandian.spec.ts';
 import { I, IDEAL, Z0, base, cutOf, lid } from '../../src/vaults/lx/ideal.spec.ts';
@@ -20,7 +22,7 @@ import { YINYI, Y, cutAt, foil } from '../../src/vaults/lx/yinyi.spec.ts';
 import { yinyi } from '../../src/vaults/lx/yinyi.ts';
 import { TOWERS } from '../../src/vaults/stowers.ts';
 
-const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells };
+const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells, chicken };
 
 test('每座楼的楼层表自洽：同一处的楼层不重叠，房间标注落在自己那一层里', () => {
   for (const s of TOWERS) {
@@ -98,4 +100,18 @@ test('没有窗户的小公寓：裙房一层层往后退、塔楼收分和城�
 test('没有窗户的小公寓：每一层生成一遍，没有坏点，三角数在预算里，字都在字库里', () => {
   for (const l of CELLS.levels) { const { chunks, baked } = TBUILD.cells(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length && n > 1e4 && n < 34e5, `${l.tag} ${n | 0} 三角`); }
   assert.deepEqual([...MISSING], []);
+});
+
+test('肯打鸡：店在中央广场边那排矮楼的街角里，正面和侧面贴着楼的外墙，第 514 章才开业', () => {
+  const T = town('lixiang') as unknown as { s: { places: { id: string; blds(ch: number): { x: number; z: number; ux: number; uz: number; a: number; b: number; h: number }[] }[] } };
+  const o = T.s.places.flatMap(q => q.blds(630)).sort((p, q) => Math.hypot(p.x - K.x, p.z - K.z) - Math.hypot(q.x - K.x, q.z - K.z))[0], near = (p: number, q: number, w: string, e = .02) => assert.ok(Math.abs(p - q) < e, `${w} ${p} / ${q}`);
+  near(o.x, K.x, '中心 x'); near(o.z, K.z, '中心 z'); near(Math.atan2(o.uz, o.ux), K.turn, '朝向', .001); near(o.a, K.a, '半长'); near(o.b, K.b, '半宽'); near(o.h, K.h, '高');
+  near(K.sx + KW, o.a, '侧面', .02); near(K.sz + KD, o.b, '正面', .02); const at = CHICKEN.at!; near((at.x - o.x) * o.ux + (at.z - o.z) * o.uz, K.sx, '店面中心沿长边'); near(-(at.x - o.x) * o.uz + (at.z - o.z) * o.ux, K.sz, '店面中心沿短边');
+  assert.equal(CHICKEN.since, 514); let y = KY; for (const l of [...CHICKEN.levels].sort((p, q) => p.y - q.y)) { near(l.y, y, l.tag); y = l.y + l.h; } assert.ok(y <= 24.01 && KH * 2 < o.h);
+  for (const [x0, z0, x1, z1] of [VOID, STAIR]) assert.ok(x0 > -KW && x1 < KW && z0 > -KD && z1 < KD && x0 < x1 && z0 < z1); assert.ok(VOID[1] > STAIR[3], '通高和楼梯洞不重叠');
+});
+
+test('肯打鸡：每一层生成一遍，没有坏点，三角数在预算里，字都在字库里', () => {
+  let sum = 0; for (const l of CHICKEN.levels) { const { chunks, baked } = TBUILD.chicken(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length && n > 1e4, `${l.tag} ${n | 0} 三角`); sum += n; }
+  assert.ok(sum < 34e5, `共 ${sum | 0} 三角`); assert.equal([...MISSING].join(''), '');
 });
