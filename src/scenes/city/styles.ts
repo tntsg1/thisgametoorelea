@@ -30,6 +30,11 @@ export const STY = {
   megaB: s({ k: K.Mega, fh: 4.8, bay: 3.2, gf: 16, ww: .66, wh: .74, wy: .52, rec: .9, frame: [.3, .3, .29], mull: 0, brk: .32, lit: .05, band: 16 }),
   // 理想城：有人住、常年维修的整面玻璃和白色外壳，没有破窗，夜里大半亮着
   pane: s({ k: K.Curtain, fh: 4.2, bay: 2.8, gf: 9, ww: .97, wh: .84, wy: .52, rec: .06, frame: [.62, .65, .68], mull: 0, glass: [.05, .068, .085], refl: 1, brk: 0, lit: .4, cur: .1, band: 24 }),
+  // 理想城的外壳。brk 写负数是花样编号：−1 竖缝宽窄随高度和位置缓缓变化，−2 大斜撑网格罩着整面玻璃，−3 两层一道的横带，宽窄顺着楼身起伏，−4 通透的整面玻璃
+  veil: s({ k: K.Mega, fh: 4.8, bay: 2.4, gf: 14, ww: .5, wh: .985, wy: .5, rec: .5, frame: [.5, .52, .55], mull: 0, glass: [.02, .07, .11], refl: 1, brk: -1, lit: .5, cur: 0, band: 0 }),
+  brace: s({ k: K.Curtain, fh: 4.8, bay: 4.8, gf: 14, ww: .985, wh: .93, wy: .5, rec: .3, frame: [.7, .73, .76], mull: 0, glass: [.02, .1, .16], refl: 1, brk: -2, lit: .5, cur: 0, band: 0 }),
+  wave: s({ k: K.Mega, fh: 9.6, bay: 9.6, gf: 0, ww: 1, wh: .5, wy: .5, rec: .6, frame: [.7, .73, .76], mull: 1, glass: [.02, .085, .135], refl: 1, brk: -3, lit: .5, cur: 0, band: 0 }),
+  clear: s({ k: K.Curtain, fh: 4.8, bay: 4.8, gf: 0, ww: .988, wh: .962, wy: .5, rec: .04, frame: [.75, .78, .8], mull: 0, glass: [.03, .115, .17], refl: 1, brk: -4, lit: .5, cur: 0, band: 0 }),
   shellH: s({ k: K.Mega, fh: 4.6, bay: 9.2, gf: 12, ww: .94, wh: .4, wy: .56, rec: .5, frame: [.24, .25, .27], mull: 2, glass: [.03, .04, .05], refl: 1, brk: 0, lit: .4, cur: .1, band: 22 }),
   shellV: s({ k: K.Mega, fh: 4.8, bay: 4.8, gf: 14, ww: .44, wh: .9, wy: .5, rec: .8, frame: [.3, .31, .33], mull: 0, glass: [.03, .04, .05], refl: 1, brk: 0, lit: .4, cur: .1, band: 26 }),
   podium: s({ k: K.Window, fh: 5.6, bay: 8.4, gf: 7.5, ww: .84, wh: .6, rec: .6, frame: [.2, .2, .2], mull: 3, brk: .5, cur: .05 }),
@@ -53,6 +58,8 @@ export const STY = {
   shed: s({ k: K.Shed, fh: 9, bay: 6 }), roof: s({ k: K.Roof, bay: 12, fh: 12 }), roofGarden: s({ k: K.Roof, bay: 10, fh: 10, band: 1 }),
   leaf: s({ k: K.Leaf }), crown: s({ k: K.Crown }), lamp: s({ k: K.Lamp, lit: 1 }), hive: s({ k: K.Hive }), yard: s({ k: K.Ground }),
   // 道路：fh = 车道宽，bay = 单向车道数，gf = 样式（0 干道、1 小路无标线、2 高架、3 铁路、4 人行横道、5 路口、6 土路）
+  // 理想城：8 是磁悬浮道；pave 是人行区的大块复合板；seam 是嵌在构件里的光带，和 glow 一样发光，但不折算成灯
+  lume2: s({ k: K.Road, fh: 4, bay: 1, gf: 8 }), lume6: s({ k: K.Road, fh: 4.33, bay: 3, gf: 8 }), lume8: s({ k: K.Road, fh: 3.75, bay: 4, gf: 8 }), lume12: s({ k: K.Road, fh: 4, bay: 6, gf: 8 }), pave: s({ k: K.Plain, fh: 3.2, bay: 6.4, band: 2 }), seam: s({ k: K.Glow }),
   road1: s({ k: K.Road, fh: 3.4, bay: 1, gf: 1 }), road2: s({ k: K.Road, fh: 3.4, bay: 1, gf: 0 }), road4: s({ k: K.Road, fh: 3.5, bay: 2, gf: 0 }), road6: s({ k: K.Road, fh: 3.6, bay: 3, gf: 0 }),
   road8: s({ k: K.Road, fh: 3.6, bay: 4, gf: 0 }), deck12: s({ k: K.Road, fh: 3.6, bay: 6, gf: 2 }), rail: s({ k: K.Road, fh: 1.5, bay: 1, gf: 3 }), zebra: s({ k: K.Road, fh: 3.5, bay: 2, gf: 4 }), junction: s({ k: K.Road, fh: 3.5, bay: 2, gf: 5 }), dirtroad: s({ k: K.Road, fh: 3, bay: 1, gf: 6 }), newroad: s({ k: K.Road, fh: 3.6, bay: 1, gf: 7 }),
 } satisfies Record<string, Sty>;
