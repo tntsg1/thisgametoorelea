@@ -60,12 +60,14 @@ export const moat = curve(MOAT, 40, true), canals = [{ p: [...moat, moat[0]], hw
 export const CLV = .7, creekD = (x: number, z: number): number => { let d = 1e4; for (const t of cn) { const q = t.q.near(x, z); if (q) d = Math.min(d, q.d - t.w); } return d; };
 /** 战前就有的湖 [x, z, 长半径, 短半径, 方向]：西边城外的大湖、北郊公园湖、东南的水库 */
 const LAKES: [number, number, number, number, number][] = [[-15300, -1500, 1500, 820, .35], [3150, -6350, 620, 330, .5], [13900, 7600, 640, 420, -.4], [-1500, 13300, 760, 480, .2], [-9100, -12300, 900, 560, -.3], [8200, 12600, 640, 380, .6]];
-export const lakeD = (x: number, z: number): number => { let d = 1e4; for (const [cx, cz, a, b, r] of LAKES) { const dx = x - cx, dz = z - cz; if (Math.abs(dx) + Math.abs(dz) > a * 2.6 + 400) continue; const c = Math.cos(r), s = Math.sin(r), u = (dx * c + dz * s) / a, v = (dz * c - dx * s) / b, q = Math.hypot(u, v); d = Math.min(d, (q - 1) * Math.min(a, b) * (q > 1 ? 1.2 : 1) + 90 * wn(x, z, 520, 13) + 30 * wn(x, z, 150, 14)); } return d; };
+const LK = new Float64Array(LAKES.flatMap(([cx, cz, a, b, r]) => [cx, cz, a * 2.6 + 400, Math.cos(r) / a, Math.sin(r) / a, Math.cos(r) / b, Math.sin(r) / b, Math.min(a, b)]));
+export const lakeD = (x: number, z: number): number => { let d = 1e4; for (let i = 0; i < LK.length; i += 8) { const dx = x - LK[i], dz = z - LK[i + 1]; if (Math.abs(dx) + Math.abs(dz) > LK[i + 2]) continue; const u = dx * LK[i + 3] + dz * LK[i + 4], v = dz * LK[i + 5] - dx * LK[i + 6], q = Math.sqrt(u * u + v * v); d = Math.min(d, (q - 1) * LK[i + 7] * (q > 1 ? 1.2 : 1) + 90 * wn(x, z, 520, 13) + 30 * wn(x, z, 150, 14)); } return d; };
 /** 沉下去的低地 [x, z, 半径 a, 半径 b, 方向, 深]：战前抽地下水沉了几米，泵站停了以后雨水、江水排不出去，积成浅湖，楼还立在水里（推测） */
 export const FLOOD = 1.95;
 export const SINKS: [number, number, number, number, number, number][] = [[-7500, 1500, 1750, 1050, .25, 4.2], [-6200, 7700, 1250, 850, -.35, 3.6], [3050, 330, 620, 400, .3, 3.1], [3300, 9100, 1050, 680, .7, 3.6], [9600, -3300, 1000, 640, -.2, 3.4], [-600, -6400, 760, 520, .5, 3.1], [12700, 900, 700, 420, .1, 3], [-10700, 6700, 760, 520, .4, 3.2], [1500, 5900, 520, 330, -.2, 2.9]];
 /** 沉了多少米 */
-export const sinkAt = (x: number, z: number): number => { let k = 0; for (const [cx, cz, a, b, r, dep] of SINKS) { const dx = x - cx, dz = z - cz; if (Math.abs(dx) > a * 1.7 || Math.abs(dz) > a * 1.7) continue; const c = Math.cos(r), s = Math.sin(r), q = Math.hypot((dx * c + dz * s) / a, (dz * c - dx * s) / b) + .3 * wn(x, z, 640, 15) + .13 * wn(x, z, 210, 16); k = Math.max(k, dep * (1 - smooth(.28, 1.12, q))); } return k; };
+const SK = new Float64Array(SINKS.flatMap(([cx, cz, a, b, r, dep]) => [cx, cz, a * 1.7, Math.cos(r) / a, Math.sin(r) / a, Math.cos(r) / b, Math.sin(r) / b, dep]));
+export const sinkAt = (x: number, z: number): number => { let k = 0; for (let i = 0; i < SK.length; i += 8) { const dx = x - SK[i], dz = z - SK[i + 1], R = SK[i + 2]; if (dx > R || dx < -R || dz > R || dz < -R) continue; const u = dx * SK[i + 3] + dz * SK[i + 4], v = dz * SK[i + 5] - dx * SK[i + 6], e = u * u + v * v; /* 噪声最多往里推 0.43，再远就不用算 */ if (e > 2.41) continue; k = Math.max(k, SK[i + 7] * (1 - smooth(.28, 1.12, Math.sqrt(e) + .3 * wn(x, z, 640, 15) + .13 * wn(x, z, 210, 16)))); } return k; };
 
 // ───────── 建成区 ─────────
 /** 城缘。沿铁路、高速和江岸伸出去几条，中间是田和湿地 */
@@ -97,7 +99,7 @@ const hub = (x: number, z: number) => { let m = 9; for (const [a, b, r] of HUBS)
 const PORT: P[] = [[9000, 2300], [10600, 1900], [12700, 1700], [16700, 1500], [16700, 4200], [8700, 4500]], WORKS: P[] = [[7300, 5000], [16500, 4300], [16500, 6300], [13100, 7600], [13200, 9300], [10800, 9900], [9000, 8700], [8000, 7200]], WEST: P[] = [[-14700, 3400], [-9000, 4900], [-8900, 6500], [-9900, 8200], [-12700, 8500], [-14700, 5600]], SHELL: P[] = [[-6900, 8700], [-3900, 9100], [-3300, 10700], [-4700, 12000], [-7500, 11300]], NW: P[] = [[-11100, -4300], [-9300, -4100], [-7700, -5400], [-7600, -7400], [-10400, -7900], [-11300, -6500]];
 /** 清剿时烧掉的几片 [x, z, 半径]（267：很难根除；位置和次数是推测） */
 export const BURNS: [number, number, number][] = [[-5400, -6200, 780], [4500, -6900, 620], [5700, 8300, 700], [-1900, 8700, 480]];
-export const burnAt = (x: number, z: number) => { let k = 0; for (const [a, b, r] of BURNS) { const d = Math.hypot(x - a, z - b) / r + .3 * wn(x, z, 420, 21) + .12 * wn(x, z, 140, 22); k = Math.max(k, 1 - smooth(.62, 1.05, d)); } return k; };
+export const burnAt = (x: number, z: number) => { let k = 0; for (const [a, b, r] of BURNS) { const u = x - a, v = z - b, e = u * u + v * v; if (e > r * r * 2.17) continue; const d = Math.sqrt(e) / r + .3 * wn(x, z, 420, 21) + .12 * wn(x, z, 140, 22); k = Math.max(k, 1 - smooth(.62, 1.05, d)); } return k; };
 export type Ward = 'core' | 'ring' | 'hub' | 'old' | 'port' | 'works' | 'shell' | 'burn' | 'urban' | 'estate' | 'lane';
 /** 城里的一点属于哪一片 */
 export function ward(x: number, z: number): Ward {
@@ -183,7 +185,7 @@ export const SPOTS: Spot[] = [
 export const placeAt = within(SPOTS.map(s => [s.id, s.p]));
 /** 菌毯冒头的地方 [x, z, 半径]：地铁口、地下商场和几栋楼。没有大母巢（267） */
 export const MYCEL: [number, number, number][] = [[830, -760, 105], [-230, 1430, 130], [7050, 2700, 90], [-3700, -4550, 85], [2350, 4350, 80], [-1750, 6900, 75], [8700, 650, 80], [3950, -2350, 70], [-6450, -1150, 65], [-2850, 2600, 60]];
-export const hiveAt = (x: number, z: number) => { let k = 0; for (const [a, b, r] of MYCEL) { const d = Math.hypot(x - a, z - b); if (d < r * 1.5) k = Math.max(k, 1 - smooth(.3, 1.15, d / r + .3 * wn(x, z, 60, 37))); } return k; };
+export const hiveAt = (x: number, z: number) => { let k = 0; for (const [a, b, r] of MYCEL) { const u = x - a, v = z - b, d = u * u + v * v < r * r * 2.25 ? Math.sqrt(u * u + v * v) : 1e9; if (d < r * 1.5) k = Math.max(k, 1 - smooth(.3, 1.15, d / r + .3 * wn(x, z, 60, 37))); } return k; };
 /** 弹坑：烧毁的几片里最密，菌毯冒头的地方四周也有 [x, z, 半径, 深] */
 export const HOLES: [number, number, number, number][] = (() => { const o: [number, number, number, number][] = [], put = (x: number, z: number, r: number) => { if (riverD(x, z) > r + 30 && creekD(x, z) > r + 12 && !placeAt(x, z, r + 6)) o.push([x, z, r, r * .34]); };
   BURNS.forEach(([a, b, R], i) => { for (let k = 0; k < R / 15; k++) { const t = hash3(i, k, 5) * 6.283, d = R * Math.sqrt(hash3(i, k, 6)); put(a + Math.cos(t) * d, b + Math.sin(t) * d, 6 + 16 * hash3(i, k, 7) ** 2.5); } });
