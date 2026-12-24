@@ -2,7 +2,11 @@
 // 推测：临街三层的老房子，门头上挂一张大唱片，门口排着长队；底层临街整面敞开，看得见舞池。旁边是一排两三层的小店和露天座。正面朝 +t。
 import { folk } from '../../../folk.ts';
 import { Marks } from '../../xizhou/lib.ts';
-import { mark, HUE, PAVE, pave, tinted, SEAM, WARM, rect, oval, use, metal, flat, lit, soffit, top, units, text, shine, post, planter, bench, people, pod, MC, face, jig, mix, mx, rng, type Mesh, type Pen, type RGB } from './lib.ts';
+import { mark, HUE, PAVE, pave, tinted, SEAM, WARM, rect, oval, use, lit, soffit, top, units, text, shine, post, planter, bench, people, pod, MC, face, jig, mix, mx, rng, type Mesh, type Pen, type RGB } from './lib.ts';
+
+// 这处酒吧沿用原来的外壳材质，和新城区的白壳区别开
+const metal = (m: Mesh, c: RGB = HUE.steel, seed = 1): Mesh => m.mat('metal', 'concrete', c, { seed, wear: .12 });
+const flat = (m: Mesh, c: RGB, w = .1): Mesh => m.mat('plain', 'concrete', c, { wear: w });
 
 /** 霓虹的红、黄、蓝（500） */
 const N3: RGB[] = [[1, .06, .08], [1, .62, .05], [.08, .34, 1]], DARK = mx(MC.graphite, MC.vaultBlue, .18, .7), BRICK = mx(MC.rust, MC.graphite, .4, .85), BRASSY = mx(MC.hazard, MC.sand, .9, .74), A = 34, B = 23, H = 15.4;

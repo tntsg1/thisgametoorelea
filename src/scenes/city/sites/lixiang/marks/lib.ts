@@ -14,23 +14,26 @@ import { EMIT } from '../../../../../shared/style.ts';
 import { mix, rng } from '../../../../../shared/noise.ts';
 import { LOT, LOTS } from '../plan.ts';
 import { pad } from '../rim.ts';
+import { COOL as LINE, WALK, rr } from '../terrace.ts';
+import { NEAR } from './links.ts';
 import { BLACK, GREY, SILVER, WHITE } from '../towers.ts';
-export { MC, Pen, Site, face, jig, lattice, mix, mx, rng, walk, type Era, type Mesh, type P, type Place, type RGB };
+export { LINE, WALK, rr, MC, Pen, Site, face, jig, lattice, mix, mx, rng, walk, type Era, type Mesh, type P, type Place, type RGB };
 
 const CURB = .13;
 /** 夜里远看只剩构件本身的颜色，不另加白色的灯头亮点：霓虹、行情屏、红十字 */ export const tinted = (S: Site) => { S.e.items[S.e.items.length - 1].lamps = []; };
 /** 一处地标：原点在地块中心，s 沿 a 边 */
-export const mark = (id: string, make: (S: Site, e: Era) => void): Place => place('lx:' + id, LOT[id], [], (_ch, e) => { const p = LOT[id]; make(new Site(e, [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])), e); /* 整处抬高到和人行道齐平：地形在一百多米外会有几厘米的误差，贴地的石板和标线会被它戳穿 */ for (const o of e.items) { const b = o.build.bind(o); o.build = (m, y, lod, gy, lf) => b(m, y + CURB, lod, (x, z) => gy(x, z) + CURB, lf); } });
+export const mark = (id: string, make: (S: Site, e: Era) => void): Place => place('lx:' + id, LOT[id], [], (_ch, e) => { const p = LOT[id]; make(new Site(e, [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])), e); /* 整处抬高到和人行道齐平：地形在一百多米外会有几厘米的误差，贴地的石板和标线会被它戳穿 */ for (const o of e.items) { const b = o.build.bind(o); o.build = (m, y, lod, gy, lf) => { fine = lod > 2; b(m, y + CURB, lod, (x, z) => gy(x, z) + CURB, lf); }; } });
+/** 正在画最近一级。金属板有九米一块的拼缝和色差，近处是细节，几百米外看着像砌石，远的几级换成没有分块的面 */ let fine = true;
 
 // ───────── 颜色 ─────────
 export const HUE = {
   white: WHITE[0], pale: WHITE[1], silver: SILVER[1], steel: GREY[0], lead: GREY[1], black: BLACK[0], coal: mx(MC.graphite, MC.asphalt, .35, .62), stone: mx(MC.ceramic, MC.concrete, .45, .9), slate: mx(MC.graphite, MC.alloy, .34), deck: mx(MC.asphalt, MC.alloy, .28), sand: mx(MC.concrete, MC.sand, .25, .95), wood: mx(MC.soil, MC.canvas, .45, 1.05), pool: [.045, .068, .078] as RGB, glass: [.075, .095, .11] as RGB, soil: mx(MC.soil, MC.graphite, .3, .8),
 };
-/** 广场铺地：冷灰的石板和深色的分格 */ export const PAVE = mx(MC.ceramic, MC.alloy, .62, .82), SEAM = mx(MC.graphite, MC.alloy, .5, .9);
+/** 广场铺地：冷灰的石板和深色的分格 */ export const PAVE = mx(MC.ceramic, MC.alloy, .16, 1), SEAM = mx(MC.ceramic, MC.alloy, .8, .8);
 /** 冷白、暖白灯 */ export const COOL: RGB = [.86, .94, 1], WARM: RGB = [1, .87, .68], /** 全息的淡蓝（424、863） */ HOLO: RGB = [.42, .74, 1], ALARM = enc(EMIT.alarm);
 
 /** 整块地的铺地：贴图给远处，另铺一层石板网格。地形着色器在楼影里只有天光，贴图的灰石板会发蓝，网格和街道同一种材质，颜色一致 */
-export function pave(S: Site, id: string, c: RGB) { S.e.areas.push({ p: LOT[id], c }); const [, , , , a, b] = LOTS.find(q => q[0] === id)!; S.put(0, 0, 0, Math.hypot(a, b), 0, p => { const m = p.f(), n = p.lod > 1 ? 4 : 1; m.mat('plain', 'concrete', c, { wear: .22 }); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) m.flat(-a + 2 * a * i / n, -b + 2 * b * j / n, -a + 2 * a * (i + 1) / n, -b + 2 * b * (j + 1) / n, p.lod > 1 ? .02 : p.lod ? .05 : .12); }); }
+export function pave(S: Site, id: string, c: RGB) { S.e.areas.push({ p: LOT[id], c }); const [, , , , a, b] = LOTS.find(q => q[0] === id)!; S.put(0, 0, 0, Math.hypot(a, b), 0, p => { const m = p.f(), n = p.lod > 1 ? 4 : 1; m.mat('pave', 'concrete', c, { wear: .04 }); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) m.flat(-a + 2 * a * i / n, -b + 2 * b * j / n, -a + 2 * a * (i + 1) / n, -b + 2 * b * (j + 1) / n, p.lod > 1 ? .02 : p.lod ? .05 : .12); }); }
 
 // ───────── 多边形 ─────────
 export const rect = (s: number, t: number, a: number, b: number): P[] => [[s - a, t - b], [s + a, t - b], [s + a, t + b], [s - a, t + b]];
@@ -43,10 +46,11 @@ export const off = (p: P[], d: number): P[] => p.map((b, i) => { const n = p.len
 // ───────── 材质 ─────────
 export interface Sk { sty: StyName; tint: RGB; lit?: number; seed?: number; mat?: Layer; wear?: number }
 export const use = (m: Mesh, k: Sk): Mesh => m.mat(k.sty, k.mat ?? 'concrete', k.tint, { seed: k.seed ?? 1, wear: k.wear ?? .05, lit: k.lit ?? 0 });
-export const metal = (m: Mesh, c: RGB = HUE.steel, seed = 1): Mesh => m.mat('metal', 'concrete', c, { seed, wear: .12 });
-export const plate = (m: Mesh, c: RGB = HUE.pale, seed = 1): Mesh => m.mat('armor', 'concrete_panel', c, { seed, wear: .1 });
-export const flat = (m: Mesh, c: RGB, w = .1): Mesh => m.mat('plain', 'concrete', c, { wear: w });
-export const lit = (m: Mesh, c: RGB, k = 1): Mesh => m.mat('lamp', 'concrete', c, { lit: k });
+export const metal = (m: Mesh, c: RGB = HUE.steel, seed = 1): Mesh => m.mat(fine ? 'metal' : 'plain', 'concrete', c, { seed, wear: .05 });
+/** 大块的复合壳：干净，只有很细的拼缝 */ export const plate = (m: Mesh, c: RGB = HUE.white, seed = 1): Mesh => m.mat(fine ? 'metal' : 'plain', 'concrete', c, { seed, wear: .05 });
+export const flat = (m: Mesh, c: RGB, w = .05): Mesh => m.mat('plain', 'concrete', c, { wear: w });
+/** 照明灯。引擎里的灯具一律是暖光，冷白的灯改用发光面，照出来的光才是冷白 */ export const lit = (m: Mesh, c: RGB, k = 1): Mesh => c[2] > c[0] * .95 ? m.mat('glow', 'concrete', c, { lit: k, soot: 1 }) : m.mat('lamp', 'concrete', c, { lit: k });
+/** 只发亮、不照明的灯：高处的室内灯用它。灯光照明只按水平距离截断，几十盏灯挂在八百米高处，会把下面整栋楼照成灯的颜色 */ export const spark = (m: Mesh, c: RGB, k = .9): Mesh => m.mat('seam', 'concrete', c, { lit: k, soot: 1 });
 export const glow = (m: Mesh, c: RGB, k = .4): Mesh => m.mat('glow', 'concrete', c, { lit: k });
 
 // ───────── 墙身 ─────────
@@ -54,6 +58,64 @@ export const glow = (m: Mesh, c: RGB, k = .4): Mesh => m.mat('glow', 'concrete',
 export function rim(m: Mesh, i: P[], o: P[], y: number, up = true) { for (let k = 0; k < o.length; k++) { const j = (k + 1) % o.length; m.quad([[o[k][0], y, o[k][1]], [o[j][0], y, o[j][1]], [i[j][0], y, i[j][1]], [i[k][0], y, i[k][1]]], [0, up ? 1 : -1, 0], [[o[k][0], o[k][1]], [o[j][0], o[j][1]], [i[j][0], i[j][1]], [i[k][0], i[k][1]]], up ? 1 : .5); } }
 /** 朝下的多边形面（楼板底、雨棚底） */
 export const soffit = (m: Mesh, p: P[], y: number) => face(m, p.map(q => [q[0], y, q[1]]), [0, -1, 0]);
+/** 嵌在构件里的光带；night 为真时只在夜里亮 */ export const seam = (m: Mesh, k = .5, night = true, c: RGB = LINE): Mesh => m.mat('seam', 'concrete', c, { lit: k, soot: night ? 1 : 0 });
+/** 平移、转向 */ export const shift = (p: P[], s: number, t: number, a = 0): P[] => { const c = Math.cos(a), d = Math.sin(a); return p.map(q => [s + q[0] * c - q[1] * d, t + q[0] * d + q[1] * c]); };
+/** 圆边平板：y 是板面，t 是厚度。下缘往里收，外沿嵌一条光带 */
+export function slab(m: Mesh, p: P[], y: number, t: number, o: { under?: boolean; seam?: number; c?: RGB; top?: RGB | null; seed?: number } = {}) {
+  if (p.length <= 12) { plate(m, o.c, o.seed); m.loft(p, p, y - t, y, { v0: 0, flat: true }); if (o.top !== null) m.cap(p, y); return; } /* 最远一级只剩一圈边 */
+  const lo = off(p, -t * .85); plate(m, o.c, o.seed); m.loft(lo, p, y - t, y - t * .4, { v0: 0, ao0: .85 }); m.loft(p, p, y - t * .4, y, { v0: 0, flat: true }); if (o.under) soffit(m, lo, y - t); if (o.top !== null) { if (o.top) m.mat('pave', 'concrete', o.top, { wear: .04 }); m.cap(p, y); } if (o.seam) { seam(m, o.seam); const q = off(p, Math.max(.04, t * .03)); m.loft(q, q, y - t * .36, y - t * .2, { v0: 0, flat: true }); }
+}
+/** 玻璃栏板和扶手 */
+export function rail(m: Mesh, p: P[], y: number, fine: boolean) { use(m, { sty: 'clear', tint: HUE.silver, wear: .03 }); m.loft(p, p, y, y + 1.05, { v0: .8, flat: true }); if (!fine) return; const i = off(p, -.08); m.loft([...i].reverse(), [...i].reverse(), y, y + 1.05, { v0: .8, flat: true }); metal(m, HUE.silver); m.loft(off(p, .05), off(p, .05), y + 1.05, y + 1.14, { v0: 0, flat: true }); rim(m, off(p, -.12), off(p, .05), y + 1.14); }
+/** 裙房：和街坊同一种台地。圆角白板夹着通高玻璃，每层挑出不同；二层是离街 8 米、绕楼一圈的步行平台。返回屋面高度。N 是平台以上的层数 */
+export const roofOf = (N: number, lh = 7.6) => WALK + N * lh;
+export function podium(p: Pen, a: number, b: number, R: number, N: number, o: { seed?: number; lh?: number; amp?: number; lit?: number; c?: RGB; glass?: RGB; sty?: StyName } = {}): number {
+  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 8 : near ? 6 : lod ? 4 : 2, sd = o.seed ?? 1, lh = o.lh ?? 7.6, amp = o.amp ?? 6, e = (i: number) => i <= 1 ? 0 : amp * (.5 + .5 * Math.sin(i * 1.4 + sd)), Y = (i: number) => i ? WALK + (i - 1) * lh : 0, q = (d: number) => rr(a - d, b - d, R - d, n), g = { sty: o.sty ?? 'clear' as StyName, tint: o.glass ?? HUE.silver, lit: o.lit ?? .9 }; m.aoLo = .75;
+  if (!lod) { use(m, { ...g, seed: sd }); m.loft(q(4), q(4), -2.5, Y(N + 1) - 1, { v0: 0, ao0: .7 }); slab(m, q(0), WALK, 1.3, { c: o.c }); slab(m, q(e(N + 1)), Y(N + 1), 1.4, { c: o.c }); return Y(N + 1); }
+  for (let i = 0; i <= N; i++) { const d = i ? Math.max(e(i), e(i + 1)) + 2.8 : 5; use(m, { ...g, seed: sd + i }); m.loft(q(d), q(d), i ? Y(i) : -2.5, Y(i + 1) - .8, { v0: i ? 0 : -2.5, ao0: .62, ao1: .85 }); }
+  for (let i = 1; i <= N + 1; i++) { slab(m, q(e(i)), Y(i), i === 1 ? 1.3 : 1.05, { under: near, seam: i === 1 ? .6 : i === N + 1 || i % 2 ? .4 : 0, c: o.c, top: HUE.white, seed: sd }); if (near && i === 1) rail(m, q(.35), Y(i), lod > 2); }
+  if (near) { plate(m, o.c, sd); const S = [[1, 0, b - R], [0, 1, a - R]] as const; for (const [u, v, l] of S) for (const f of [-1, 1]) { const L = u ? b - R : a - R, k = Math.max(1, Math.round(L * 2 / 17)); void l; for (let i = 0; i <= k; i++) { const w = -L + 2 * L * i / k, s = u ? f * (a - 1.9) : w, t = v ? f * (b - 1.9) : w; m.tube(s, -.5, t, .34, WALK - 1.2, 1.05, lod > 2 ? 12 : 6, false); } } lit(m, COOL, .75); for (const f of [-1, 1]) { const A = a - R, B = b - R; if (A > 4) m.box(0, WALK - 1.36, f * (b - 3.4), A, WALK - 1.3, .12, { bottom: true, top: false }); if (B > 4) m.box(f * (a - 3.4), WALK - 1.36, 0, .12, WALK - 1.3, B, { bottom: true, top: false }); } }
+  return Y(N + 1);
+}
+/** 空中花园：沿着一圈轮廓的花池，池边一道白沿，里面是草、灌木和树；w 是花池最宽多少，h 是树高上限 */
+export function grove(S: Site, s: number, t: number, da: number, O0: P[], y: number, w: number, seed: number, o: { h?: number; full?: number; people?: number } = {}) {
+  let R = 0; for (const q of O0) R = Math.max(R, Math.hypot(q[0], q[1])); S.put(s, t, da, R, 1, p => {
+    const m = p.f(y), r = rng(seed * 131 + 9), near = p.lod > 2 ? 2 : p.lod > 1 ? 1 : 0, O = off(O0, -1.4), I = off(O0, -1.4 - w), at = (a: P, b: P, k: number): P => [mix(a[0], b[0], k), mix(a[1], b[1], k)], T: [number, number, number][] = [], hm = o.h ?? 9;
+    for (let k = 0; k < O.length; k++) { const l = (k + 1) % O.length, L = Math.hypot(O[l][0] - O[k][0], O[l][1] - O[k][1]), c = L < 14 ? 1 : Math.max(1, Math.round(L / 26)), g = L < 14 ? 0 : 1.8 / L;
+      for (let i = 0; i < c; i++) { const u = i / c + g, v = (i + 1) / c - g, deep = .55 + r() * .45, keep = r() < (o.full ?? .85), o0 = at(O[k], O[l], u), o1 = at(O[k], O[l], v), i0 = at(o0, at(I[k], I[l], u), deep), i1 = at(o1, at(I[k], I[l], v), deep), q: P[] = [o0, o1, i1, i0], cx = (o0[0] + o1[0] + i0[0] + i1[0]) / 4, cz = (o0[1] + o1[1] + i0[1] + i1[1]) / 4, A = L * (v - u) * w * deep, sh = [r(), r()]; if (!keep || A < 1.5) continue;
+        plate(m, HUE.white, seed); m.loft(q, q, 0, .62, { v0: 0, ao0: .7, flat: true }); if (near > 1) m.cap(q, .62); const e = q.map(z => at(z, [cx, cz], .04)); m.mat('crown', 'grass', LEAF[Math.floor(sh[0] * 3)], { seed: seed + k * 7 + i }); m.cap(e, near > 1 ? .66 : .62); if (sh[1] < .45 && A > 20) { const h = e.map(z => at(z, [cx, cz], .3)), t2 = h.map(z => at(z, [cx, cz], .12)); m.loft(h, t2, .6, 1.6, { v0: 0, ao0: .6 }); m.cap(t2, 1.6); }
+        const N = Math.min(5, A / 50 + r() * .8); for (let j = 0; j < N; j++) { const z = at(at(o0, o1, .1 + r() * .8), at(i0, i1, .1 + r() * .8), .25 + r() * .5); T.push([z[0], z[1], hm * (.55 + r() * .45)]); } } }
+    /* 近处每三棵有一棵画全枝叶，其余用中一级的树：一座楼有几百棵，全画细的单是树就有十几万面 */ if (near) for (const [i, [a, b, h]] of T.entries()) { if (near < 2 && i % 5 > 1) continue; const [x, z] = p.w(a, b); tree(p.m, p.lf, x, p.y + y + .5, z, h, rng(seed * 7 + Math.round(a * 13 + b)), near > 1 && i % 3 ? 2 : p.lod); } p.f(y);
+    if (near > 1) for (let i = 0; i < (o.people ?? 5); i++) { const k = Math.floor(r() * O.length), q = at(O[k], I[k], 1.5 + r()), e = Math.floor(r() * 9999); folk(m, q[0], 0, q[1], r() * 6.28, e, false, { step: r() < .5 ? .28 : 0, coat: COATS[e % COATS.length] }); }
+  });
+}
+const LEAF: RGB[] = [mx(MC.olive, MC.alloy, 0, 1.03), mx(MC.olive, MC.alloy, 0, 1.2), mx(MC.olive, MC.straw, .22, 1.05)];
+/** 天桥经过的地方，桥下不种高树 */ const WAYS = new WeakMap<object, [P, P][]>();
+const clear = (S: Site, s: number, t: number, d: number) => (WAYS.get(S.e) ?? []).every(([a, b]) => { const x = b[0] - a[0], y = b[1] - a[1], k = Math.max(0, Math.min(1, ((s - a[0]) * x + (t - a[1]) * y) / (x * x + y * y))); return Math.hypot(a[0] + x * k - s, a[1] + y * k - t) > d; });
+/** 8 米高的天桥：微微拱起的白色薄梁、玻璃栏板、腰上一条光带，长的中间立一两根分叉的细墩；end 在对面桥头旁边立一座玻璃电梯筒 */
+export function bridge(S: Site, a: P, b: P, seed: number, end = false) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), l = L / 2; if (L < 3) return; if (!WAYS.has(S.e)) WAYS.set(S.e, []); WAYS.get(S.e)!.push([a, b]); S.put((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0]), l + 5, 1, p => {
+    const m = p.f(), { lod } = p, near = lod > 1, n = Math.max(2, Math.round(L / (lod > 2 ? 4 : near ? 8 : lod ? 16 : 60))), up = Math.min(2.4, L * .025), Y = (s: number) => WALK - .02 + up * (1 - (s / l) ** 2), q = (s: number, t: number, h: number) => [s, Y(s) + h, t], S0 = (i: number) => -l + i / n * L, strip = (t0: number, h0: number, t1: number, h1: number) => { for (let i = 0; i < n; i++) { const s = S0(i), e = S0(i + 1); m.poly([q(s, t0, h0), q(e, t0, h0), q(e, t1, h1), q(s, t1, h1)]); m.poly([q(e, -t0, h0), q(s, -t0, h0), q(s, -t1, h1), q(e, -t1, h1)]); } };
+    m.mat('pave', 'concrete', HUE.white, { seed, wear: .04 }); for (let i = 0; i < n; i++) { const s = S0(i), e = S0(i + 1); m.poly([q(s, 2.6, 0), q(e, 2.6, 0), q(e, -2.6, 0), q(s, -2.6, 0)]); if (lod) m.poly([q(s, -.8, -.95), q(e, -.8, -.95), q(e, .8, -.95), q(s, .8, -.95)]); } plate(m, HUE.white, seed); strip(.8, -.95, 2.95, -.12); strip(2.95, -.12, 2.95, .12); if (!lod) return; strip(2.95, .12, 2.6, .12); seam(m, .6); strip(2.98, -.04, 2.98, .06); if (near) { use(m, { sty: 'clear', tint: HUE.silver, wear: .03 }); strip(2.72, .12, 2.86, 1.15); strip(2.84, 1.15, 2.7, .12); }
+    const k = Math.floor(L / 46); plate(m, HUE.white, seed); for (let i = 1; i <= k; i++) { const s = -l + L * i / (k + 1), h = Y(s) - .9, c = lod > 2 ? 10 : 5; m.limb([[s, -.5, 0], [s, h * .5, 0]], [.7, .5], c); for (const e of [-1, 1]) m.limb([[s, h * .46, 0], [s, h * .8, e * .9], [s, h, e * 1.9]], [.46, .34, .42], c); }
+    if (end) { const s = l - 4.6, t = 5.2, c = lod > 2 ? 16 : 8; use(m, { sty: 'clear', tint: HUE.silver, lit: .9, seed }); m.tube(s, 0, t, 2, WALK + 3.2, 2, c, false); plate(m, HUE.white, seed); m.tube(s, WALK + 3.2, t, 2.5, WALK + 3.6, 2.2, c); m.tube(s, 0, t, 2.3, .35, 2.2, c); m.box(s, WALK - .7, 3.2, 1.4, WALK - .02, .8, { bottom: true }); seam(m, .6); m.tube(s, WALK + 3.02, t, 2.06, WALK + 3.18, 2.06, c, false); }
+    if (lod > 2 && !p.m.far) { const r = rng(seed * 17); for (let i = 0; i < L / 11; i++) { const s = (r() * 2 - 1) * l * .92, e = Math.floor(r() * 9999); folk(m, s, Y(s) + .02, (r() - .5) * 3.6, r() < .5 ? 0 : Math.PI, e, false, { step: .3, coat: COATS[e % COATS.length] }); } }
+  });
+}
+/** 一条 8 米高的长平台，中间一排树杈一样分叉的柱子托着：[中心 s、t, 半长, 半宽, 圆角] */
+export type Deck = [number, number, number, number, number];
+export function deck(S: Site, [s, t, a, b, R]: Deck) {
+  S.put(s, t, 0, Math.max(a, b), 0, p => { const m = p.f(), near = p.lod > 1, q = rr(a, b, R, p.lod > 2 ? 8 : near ? 5 : 2), L = Math.max(a, b), w = Math.min(a, b) * .58, long = b > a, at = (u: number, y: number, v: number) => long ? [v, y, u] : [u, y, v]; slab(m, q, WALK, 1.3, { under: near, seam: .6, top: HUE.white }); if (near) rail(m, off(q, -.35), WALK, p.lod > 2); if (!p.lod) return; plate(m, HUE.white, 3); const n = Math.max(2, Math.round(L * 2 / 36)); for (let i = 0; i < n; i++) { const u = -L + (i + .5) * 2 * L / n; m.limb([at(u, -.5, 0), at(u, 3.4, 0)], [.8, .6], p.lod > 2 ? 12 : 6); for (const e of [-1, 1]) m.limb([at(u, 3, 0), at(u, 5.4, e * w * .46), at(u, WALK - 1.2, e * w)], [.55, .42, .6], p.lod > 2 ? 10 : 5); } });
+}
+/** 正门：步行平台往外鼓出一片圆角的白檐，两根分叉的柱子，檐口上立着楼名，檐下是转门。原点在平台边上，+t 朝外 */
+export function porch(S: Site, txt: string, s: number, t: number, da: number, W = 17, c: RGB = COOL) {
+  S.put(s, t, da, W + 2, 1, p => { const m = p.f(), near = p.lod > 1, n = p.lod > 2 ? 8 : 4, q = shift(rr(W, 9, 8, n), 0, 1); slab(m, q, WALK + .5, 1.9, { under: near, seam: .8, top: HUE.white }); plate(m, HUE.white, 5); for (const e of [-1, 1]) { m.limb([[e * W * .6, 0, 4], [e * W * .6, 3.6, 4]], [.75, .55], near ? 12 : 5); for (const f of [-1, 1]) m.limb([[e * W * .6, 3.2, 4], [e * W * .6 + f * 1.3, 5.2, 4], [e * W * .6 + f * 3.2, WALK - 1.3, 4]], [.52, .42, .62], near ? 10 : 4); } if (txt) { glow(m, c, .34); const L = [...txt].length, h = Math.min(2.8, W * 1.5 / L / 1.4); text(m, txt, 0, WALK + .8, 8.4, h, { step: h * 1.45, w: h * .11 }); } if (!near) return; doors(p.at(0, -4.5, 0, true), 7, 4); lit(p.f(), COOL, .85); m.tube(0, WALK - 1.5, 2, 3.4, WALK - 1.38, 3.4, 24, false); soffit(m, shift(oval(0, 0, 3.4, 3.4, 24), 0, 2), WALK - 1.5); }); shine(S, 6, 9, 24);
+}
+/** 平台接到周围裙房的二层平台上（links.ts）。decks 是这处地标的平台：[中心 s、t, 半长, 半宽, 圆角] */
+export function connect(S: Site, id: string, decks: [number, number, number, number, number][], max = 120) {
+  const ring = (s: number, t: number, a: number, b: number, R: number, w = 0): P[] => { const o = shift(rr(a, b, R, 6), s, t, w), e: P[] = []; for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 5)); for (let k = 0; k < n; k++) e.push([mix(p[0], q[0], k / n), mix(p[1], q[1], k / n)]); } return e; }, mine = decks.map(d => ring(...d));
+  for (const [i, [s, t, a, b, R, w]] of (NEAR[id] ?? []).entries()) { let best = max, A: P | undefined, B: P | undefined; for (const o of ring(s, t, a, b, R, w)) for (const d of mine) for (const q of d) { if (q[1] > 0 && Math.min(Math.abs(q[0]), Math.abs(o[0])) < 28) continue; /* 正门前面不架桥 */ const l = Math.hypot(q[0] - o[0], q[1] - o[1]); if (l < best) { best = l; A = q; B = o; } } if (A && B) { const l = Math.max(1, best), x = (B[0] - A[0]) / l, y = (B[1] - A[1]) / l; bridge(S, [A[0] - x * .8, A[1] - y * .8], [B[0] + x * .8, B[1] + y * .8], 40 + i, true); } }
+}
 /** 腰线：绕楼一圈往外挑 d 米的板 */
 export function belt(m: Mesh, p: P[], y: number, h: number, d: number, under = true) { const o = off(p, d); m.loft(o, o, y, y + h, { v0: 0, ao0: .9, flat: true }); rim(m, p, o, y + h); if (under) rim(m, p, o, y, false); }
 /** 一面墙上的竖肋：a→b 是墙脚，A→B 是墙头，外侧在右手边。n 根，宽 w，挑出 d */
@@ -71,30 +133,28 @@ export function frame(m: Mesh, a: P, b: P, y0: number, y1: number, cols: number,
   for (const y of rows) m.bar([A[0], y, A[1]], [B[0], y, B[1]], d * .8, w);
 }
 /** 平屋面：防水层、女儿墙内侧和压顶。墙身要比 y 高出 h */
-export function top(m: Mesh, p: P[], y: number, h = 1.2, c: RGB = HUE.steel, seed = 1) { m.mat('roof', 'concrete', mx(MC.concrete, MC.alloy, .5, .8), { seed, wear: .15 }); m.cap(p, y); if (h > 0) { const i = off(p, -.45); metal(m, c, seed); m.loft([...i].reverse(), [...i].reverse(), y, y + h, { v0: 0, ao0: .6, flat: true }); rim(m, i, p, y + h); } }
+export function top(m: Mesh, p: P[], y: number, h = 1.2, c: RGB = HUE.steel, seed = 1) { m.mat('pave', 'concrete', HUE.pale, { seed, wear: .05 }); m.cap(p, y); if (h > 0) { const i = off(p, -.45); metal(m, c, seed); m.loft([...i].reverse(), [...i].reverse(), y, y + h, { v0: 0, ao0: .6, flat: true }); rim(m, i, p, y + h); } }
 
 // ───────── 设备 ─────────
 /** 航空障碍灯 */ export const beacon = (m: Mesh, s: number, y: number, t: number, k = .5, seed = 1) => { m.mat('glow', 'concrete', ALARM, { lit: .85, green: 1, seed }); m.box(s, y, t, k, y + k * 1.8, k, { bottom: true }); };
 /** 冷却风机：圆筒、叶片 */
 export function fan(m: Mesh, s: number, y: number, t: number, R: number, h: number, near: boolean, c: RGB = HUE.silver) { metal(m, c); m.tube(s, y, t, R, y + h, R * 1.04, near ? 16 : 8, false); flat(m, HUE.coal); m.cap(oval(s, t, R * .97, R * .97, near ? 12 : 6), y + h * .7); if (near) { metal(m, HUE.lead); for (let i = 0; i < 5; i++) { const a = i * 1.2566; m.frameBox(s + Math.cos(a) * R * .5, y + h * .74, t + Math.sin(a) * R * .5, Math.cos(a), Math.sin(a), R * .44, .06, R * .13); } m.box(s, y + h * .7, t, R * .14, y + h * .84, R * .14); } }
-/** 楼顶设备：机组、风机、风管、检修步道。画笔原点放在屋面中心，a、b 是能用的半长半宽 */
+/** 楼顶设备：几只圆角的白色长罩，侧面一圈格栅，顶上一条槽。画笔原点放在屋面中心，a、b 是能用的半长半宽 */
 export function units(p: Pen, a: number, b: number, seed: number) {
-  const m = p.f(), r = rng(seed), near = p.lod > 2, n = Math.max(2, Math.round(a / 7)), rows = Math.max(1, Math.round(b / 9)), da = a * 2 / n, db = b * 2 / rows; if (p.lod < 2) { metal(m, HUE.silver, seed); for (let i = 0; i < Math.min(3, n); i++) m.box((i - 1) * a * .6, 0, (r() - .5) * b, a * .2, 3 + r() * 3, b * .4); return; }
-  for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const s = -a + (i + .5) * da, t = -b + (j + .5) * db, k = r(), w = da * .36, d = db * .3; if (k < .16) continue; if (k < .52) { m.mat('plant', 'concrete_panel', jig(HUE.silver, .9 + r() * .15), { seed: i * 7 + j, wear: .15 }); m.box(s, .35, t, w, 2.4 + r() * 1.4, d, { bottom: true }); metal(m, HUE.lead, i); if (near) for (const e of [-1, 1]) m.box(s + e * w * .8, 0, t, .15, .35, d); } else if (k < .8) { metal(m, HUE.steel, i); m.box(s, .5, t, w, 1.5, d, { bottom: true }); for (const e of w > 2.6 ? [-1, 1] : [0]) fan(m, s + e * w * .5, 1.5, t, Math.min(d, w * (w > 2.6 ? .45 : .9)) * .9, 1.1, near); } else { metal(m, mx(HUE.silver, HUE.white, .3), i); m.limb([[s, 0, t], [s, 1.8 + k, t], [s + w, 1.8 + k, t], [s + w, 0, t]], [.42, .42, .42, .42], near ? 8 : 5); } }
-  if (near) { metal(m, HUE.lead, 3); for (let j = 1; j < rows; j++) { const t = -b + j * db; m.box(0, .3, t, a, .36, .45, { bottom: true }); } }
+  const m = p.f(), r = rng(seed), near = p.lod > 2, n = Math.max(1, Math.round(a / 13)), k = Math.max(1, Math.round(b / 9)), da = a * 2 / n, db = b * 2 / k; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { if (n * k > 2 && r() < .2) continue; const w = da * (.3 + r() * .14), d = Math.min(db * .34, 3.6), h = 2.2 + r() * 1.6, q = shift(rr(w, d, d * .9, near ? 5 : 2), -a + (i + .5) * da, -b + (j + .5) * db); if (p.lod > 1) { flat(m, HUE.slate); const g = off(q, -.25); m.loft(g, g, 0, h * .4, { v0: 0, flat: true }); } plate(m, HUE.white, seed); m.loft(q, q, p.lod > 1 ? h * .4 : 0, h * .86, { v0: 0, flat: true }); m.loft(q, off(q, -h * .22), h * .86, h, { v0: 0, flat: true }); m.cap(off(q, -h * .22), h); }
 }
 /** 屋面擦窗机：轨道、转台、吊臂、钢索和吊篮。画笔放在女儿墙头，+t 朝楼外；H 是吊篮放下去多深 */
 export function gondola(p: Pen, H: number, L = 14, reach = 3.2) {
-  const m = p.f(); metal(m, HUE.steel, 4); if (p.lod < 2) return; for (const e of [-3.2, -5]) m.box(0, -.6, e, L, -.42, .14); flat(m, mx(MC.hazard, MC.graphite, .25), .3); m.box(0, -.42, -4.1, 1.7, 1.3, 1.3); m.box(0, 1.3, -4.1, .8, 3.2, .8); metal(m, HUE.silver, 5); m.bar([0, 3, -5.4], [0, 3.6, reach], .55, .7); m.box(0, 3.3, reach, 2.7, 3.8, .22, { bottom: true });
+  const m = p.f(); metal(m, HUE.steel, 4); if (p.lod < 2) return; for (const e of [-3.2, -5]) m.box(0, -.6, e, L, -.42, .14); plate(m, HUE.white, 5); m.box(0, -.42, -4.1, 1.7, 1.3, 1.3); m.box(0, 1.3, -4.1, .8, 3.2, .8); m.bar([0, 3, -5.4], [0, 3.6, reach], .55, .7); m.box(0, 3.3, reach, 2.7, 3.8, .22, { bottom: true });
   flat(m, HUE.coal); for (const e of [-2.4, 2.4]) m.bar([e, 3.4, reach], [e, -H + 1.2, reach], p.lod > 2 ? .04 : .09); metal(m, HUE.silver, 6); m.box(0, -H, reach, 2.7, -H + .14, .45, { bottom: true }); for (const f of [-.45, .45]) for (const y of [.55, 1.1]) m.bar([-2.7, -H + y, reach + f], [2.7, -H + y, reach + f], .06); if (p.lod > 2) for (const f of [-.45, .45]) for (let s = -2.7; s < 2.8; s += .9) m.bar([s, -H, reach + f], [s, -H + 1.1, reach + f], .05);
 }
 /** 连廊接口：楼面上伸出来的一截套筒，法兰、对开门、信号灯；通道以后从这里接出去。+t 朝楼外 */
 export function port(p: Pen, w = 5, h = 6) {
-  const m = p.f(); plate(m, HUE.silver, 9); m.box(0, 0, 1.6, w, h, 2.6, { bottom: true }); metal(m, HUE.lead, 9); m.box(0, -.5, 4.1, w + .7, h + .5, .5, { bottom: true }); if (p.lod < 2) return; flat(m, HUE.coal); m.box(0, .4, 4.62, w - .7, h - .5, .06); metal(m, HUE.steel, 3); for (const e of [-1, 1]) { m.box(e * (w - .7) / 2, .5, 4.72, (w - .9) / 2, h - .6, .06); } for (const e of [-1, 1]) m.bar([e * w * .8, -.4, 3.6], [e * w * .5, -h * .9, -.6], .5);
+  const m = p.f(); plate(m, HUE.white, 9); m.box(0, 0, 1.6, w, h, 2.6, { bottom: true }); m.box(0, -.5, 4.1, w + .7, h + .5, .5, { bottom: true }); if (p.lod < 2) return; flat(m, HUE.coal); m.box(0, .4, 4.62, w - .7, h - .5, .06); metal(m, HUE.steel, 3); for (const e of [-1, 1]) { m.box(e * (w - .7) / 2, .5, 4.72, (w - .9) / 2, h - .6, .06); } for (const e of [-1, 1]) m.bar([e * w * .8, -.4, 3.6], [e * w * .5, -h * .9, -.6], .5);
   lit(m, COOL, .8); m.box(0, h - .35, 4.8, w * .7, h - .15, .1, { bottom: true }); if (p.lod > 2) { beacon(m, w + .3, h + .5, 4.1, .16, 3); metal(m, HUE.silver); for (let k = 0; k < 12; k++) { const a = k / 12, s = (a < .5 ? a * 4 - 1 : 3 - a * 4) * w; m.box(s, a < .5 ? -.42 : h + .12, 4.68, .14, a < .5 ? -.16 : h + .38, .12, { bottom: true }); } }
 }
-/** 格构桅杆 */
-export function mast(p: Pen, H: number, w: number, seed = 1) { const m = p.f(); metal(m, HUE.silver, seed); if (p.lod < 1) { m.bar([0, 0, 0], [0, H, 0], w * .8); return; } lattice(m, p.lod, [0, 0, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], H * .82, w / 2, Math.max(4, Math.round(H / w / 1.6)), w * .12, w * .2); m.bar([0, H * .8, 0], [0, H, 0], w * .16); if (p.lod > 1) for (const k of [.35, .6, .82, 1]) beacon(m, k < 1 ? w * .4 : 0, H * k, 0, Math.max(.3, w * .08), seed); }
+/** 桅杆：一根收尖的白杆，近处看得见三道环 */
+export function mast(p: Pen, H: number, w: number, seed = 1) { const m = p.f(); plate(m, HUE.white, seed); m.limb([[0, 0, 0], [0, H * .5, 0], [0, H, 0]], [w * .5, w * .26, w * .05], p.lod > 2 ? 12 : p.lod ? 6 : 3); if (p.lod > 1) for (const k of [.35, .65, 1]) { beacon(m, k < 1 ? w * (.5 - .45 * k) : 0, H * k, 0, Math.max(.3, w * .08), seed); if (k < 1) { seam(m, .7); m.tube(0, H * k - .5, 0, w * (.53 - .46 * k), H * k - .2, w * (.53 - .46 * k), 12, false); } } }
 
 // ───────── 入口 ─────────
 /** 雨棚：前薄后厚的板、下面的肋和筒灯、两侧拉杆。+t 朝外，h 是板底高 */
@@ -104,7 +164,7 @@ export function canopy(p: Pen, w: number, d: number, h: number, o: { c?: RGB; ro
 }
 /** 一排玻璃门：旋转门居中，两边平开门；后面是亮着的门厅。+t 朝外 */
 export function doors(p: Pen, n: number, h = 3.4) {
-  const m = p.f(), near = p.lod > 2; for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2) * 4.4; if (i % 2 === 0) { metal(m, HUE.silver); m.tube(s, h - .5, .4, 1.75, h, 1.75, near ? 16 : 8); m.tube(s, 0, .4, 1.8, .06, 1.8, near ? 16 : 8); flat(m, HUE.glass); for (let k = 0; k < 4; k++) { const a = k * 1.5708 + i * .4; m.frameBox(s + Math.cos(a) * .8, .06, .4 + Math.sin(a) * .8, Math.cos(a), Math.sin(a), .8, h - .6, .025); } metal(m, HUE.steel); for (let k = 0; k < (near ? 8 : 4); k++) { const a = k / (near ? 8 : 4) * 6.283 + .39; if (Math.abs(Math.sin(a)) > .8) continue; m.box(s + Math.cos(a) * 1.75, 0, .4 + Math.sin(a) * 1.75, .05, h - .5, .05); } } else { metal(m, HUE.silver); for (const e of [-1.9, 0, 1.9]) m.box(s + e, 0, .1, .06, h, .08); m.box(s, h - .2, .1, 1.95, h, .08, { bottom: true }); if (near) { flat(m, HUE.steel); for (const e of [-.25, .25]) m.box(s + e, .9, .22, .02, 1.5, .02, { bottom: true }); } } }
+  const m = p.f(), near = p.lod > 2; for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2) * 4.4; if (i % 2 === 0) { metal(m, HUE.silver); m.tube(s, h - .5, .4, 1.75, h, 1.75, near ? 16 : 8); m.tube(s, 0, .4, 1.8, .06, 1.8, near ? 16 : 8); use(m, { sty: 'clear', tint: HUE.silver, lit: .4, seed: 5 }); for (let k = 0; k < 4; k++) { const a = k * 1.5708 + i * .4; m.frameBox(s + Math.cos(a) * .8, .06, .4 + Math.sin(a) * .8, Math.cos(a), Math.sin(a), .8, h - .6, .025); } metal(m, HUE.steel); for (let k = 0; k < (near ? 8 : 4); k++) { const a = k / (near ? 8 : 4) * 6.283 + .39; if (Math.abs(Math.sin(a)) > .8) continue; m.box(s + Math.cos(a) * 1.75, 0, .4 + Math.sin(a) * 1.75, .05, h - .5, .05); } } else { metal(m, HUE.silver); for (const e of [-1.9, 0, 1.9]) m.box(s + e, 0, .1, .06, h, .08); m.box(s, h - .2, .1, 1.95, h, .08, { bottom: true }); if (near) { flat(m, HUE.steel); for (const e of [-.25, .25]) m.box(s + e, .9, .22, .02, 1.5, .02, { bottom: true }); } } }
 }
 /** 台阶：从 0 到 h，沿 +t 往下走。远处合成一个斜面 */
 export function steps(p: Pen, a: number, h: number, c: RGB = HUE.stone, run = .36) { const m = p.f(), n = Math.max(2, Math.round(h / .16)), d = n * run; flat(m, c, .2); if (p.lod < 2) { face(m, [[-a, h, 0], [a, h, 0], [a, 0, d], [-a, 0, d]], [0, 1, .4]); return; } const k = p.lod > 2 ? 1 : 3, N = Math.ceil(n / k); for (let i = 0; i < N; i++) { const y = h * (1 - (i + 1) / N) + h / N, t0 = i * d / N; m.box(0, y - h / N - .02, t0 + d / N / 2, a, y, d / N / 2); } if (p.lod > 2 && a > 8) { metal(m, HUE.silver); for (let s = -a; s <= a + .1; s += a / Math.max(1, Math.round(a / 9))) { m.bar([s, h + .95, 0], [s, .95, d], .06); for (let i = 0; i <= 4; i++) m.bar([s, h * (1 - i / 4) - .05, d * i / 4], [s, h * (1 - i / 4) + .95, d * i / 4], .05); } } }
@@ -135,23 +195,23 @@ export function text(m: Mesh, txt: string, s: number, y: number, t: number, h: n
 /** 架在楼顶的停机坪，y 是屋面离地高 */
 export const padAt = (S: Site, s: number, t: number, y: number, R: number, seed: number) => { const [x, z] = S.w(s, t), c = Math.cos(S.a), d = Math.sin(S.a); S.e.items.push({ ...pad(x, 0, z, c, d, R, seed), min: 1, build: (m, g, lod, gy) => pad(x, g + y, z, c, d, R, seed).build(m, g, lod, gy) }); };
 /** 楼名牌：深色底板上的亮字，(原点) 是字的底边中点。朝 +t */
-export const sign = (p: Pen, txt: string, h: number, w: number, c: RGB = COOL) => { const m = p.f(); m.mat('plant', 'concrete_panel', HUE.black, { seed: 3, wear: .04 }); m.box(0, -h * .35, 0, w, h * 1.35, .5, { bottom: true }); m.mat('glow', 'concrete', c, { lit: .34 }); text(m, txt, 0, 0, .8, h, { step: h * 1.4, w: h * .11 }); };
+export const sign = (p: Pen, txt: string, h: number, w: number, c: RGB = COOL) => { const m = p.f(); metal(m, HUE.slate, 3); m.box(0, -h * .35, 0, w, h * 1.35, .5, { bottom: true }); m.mat('glow', 'concrete', c, { lit: .34 }); text(m, txt, 0, 0, .8, h, { step: h * 1.4, w: h * .11 }); };
 
 // ───────── 广场 ─────────
 /** 照亮地面的灯：最近登记的那件构件上加一盏 */
-export const shine = (S: Site, h: number, I: number, R = h * 2) => { const i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(i.x, i.z, h, I, R); };
+export const shine = (S: Site, h: number, I: number, R = h * 2, warm = false) => { const i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(i.x, i.z, h, I, warm ? R : -R); /* 半径取负数是冷白灯 */ };
 /** 路灯：细杆，顶上一片薄灯头 */
-export function post(S: Site, s: number, t: number, da = 0, h = 8, c: RGB = COOL) { S.put(s, t, da, 4, 0, p => { const m = p.f(); if (p.lod > 0) { metal(m, HUE.lead); m.tube(0, 0, 0, .13, h, .08, p.lod > 2 ? 8 : 4, false); m.box(.7, h, 0, 1, h + .09, .16, { bottom: true }); if (p.lod > 2) m.tube(0, 0, 0, .22, .5, .2, 8); } lit(m, c, .9); const k = p.lod > 1 ? 0 : p.lod ? .4 : .9; m.box(.8, h - .05 - k, 0, .7 + k * .5, h, .11 + k, { bottom: true }); }); shine(S, h, 5, h * 1.9); }
+export function post(S: Site, s: number, t: number, da = 0, h = 8, c: RGB = COOL) { S.put(s, t, da, 4, 1, p => { const m = p.f(); if (p.lod > 0) { plate(m, HUE.white); m.limb([[0, 0, 0], [-.1, h * .62, 0], [.3, h * .9, 0], [1.6, h + .06, 0]], [.15, .11, .09, .05], p.lod > 2 ? 8 : 4); } lit(m, c, .9); const k = p.lod > 1 ? 0 : p.lod ? .4 : .9; m.box(.8, h - .05 - k, 0, .7 + k * .5, h, .11 + k, { bottom: true }); }); shine(S, h, 5, h * 1.9, c === WARM); }
 /** 树池：石边、种植土、修剪过的绿篱和一排树 */
 export function planter(S: Site, s: number, t: number, a: number, b: number, o: { trees?: number; h?: number; seed?: number; da?: number; y?: number; wall?: number } = {}) {
-  const Y = o.y ?? 0, w = o.wall ?? .5; S.put(s, t, o.da ?? 0, Math.max(a, b), 1, p => { const m = p.f(Y), r = rng((o.seed ?? 1) * 53 + 7); flat(m, HUE.stone, .2); if (p.lod < 2) m.box(0, 0, 0, a, w, b, { top: false }); else { for (const e of [-1, 1]) { m.box(0, 0, e * (b - .2), a, w, .2); m.box(e * (a - .2), 0, 0, .2, w, b - .4); } } m.mat('crown', 'grass', mx(MC.olive, MC.straw, .15, .95), { seed: o.seed ?? 1 }); if (p.lod < 2) m.cap(rect(0, 0, a, b), w); else { m.cap(rect(0, 0, a - .4, b - .4), w - .08); if (p.lod > 2) { const n = Math.max(1, Math.round(a / 1.4)); for (let i = 0; i < n; i++) { const x = -a + (i + .5) * 2 * a / n; m.box(x, w - .1, 0, a / n * .92, w + .35 + r() * .16, Math.max(.3, b - .75)); } } else m.box(0, w - .1, 0, a - .6, w + .42, Math.max(.3, b - .75)); }
-    const n = o.trees ?? 0, H = o.h ?? 7; for (let i = 0; i < n; i++) { const L = Math.max(a, b), k = -L + (i + .5) * 2 * L / n + (r() - .5) * 1.2, [x, z] = p.w(a >= b ? k : 0, a >= b ? 0 : k); tree(p.m, p.lf, x, p.y + Y + w - .1, z, H * (.85 + r() * .3), rng((o.seed ?? 1) * 91 + i), p.lod); } });
+  const Y = o.y ?? 0, w = o.wall ?? .5; S.put(s, t, o.da ?? 0, Math.max(a, b), 1, p => { const m = p.f(Y), r = rng((o.seed ?? 1) * 53 + 7); plate(m, HUE.white, 3); if (p.lod < 2) m.box(0, 0, 0, a, w, b, { top: false }); else { for (const e of [-1, 1]) { m.box(0, 0, e * (b - .2), a, w, .2); m.box(e * (a - .2), 0, 0, .2, w, b - .4); } } m.mat('crown', 'grass', mx(MC.olive, MC.straw, .15, .95), { seed: o.seed ?? 1 }); if (p.lod < 2) m.cap(rect(0, 0, a, b), w); else { m.cap(rect(0, 0, a - .4, b - .4), w - .08); if (p.lod > 2) { const n = Math.max(1, Math.round(a / 1.4)); for (let i = 0; i < n; i++) { const x = -a + (i + .5) * 2 * a / n; m.box(x, w - .1, 0, a / n * .92, w + .35 + r() * .16, Math.max(.3, b - .75)); } } else m.box(0, w - .1, 0, a - .6, w + .42, Math.max(.3, b - .75)); }
+    const n = o.trees ?? 0, H = o.h ?? 7; for (let i = 0; i < n; i++) { const L = Math.max(a, b), k = -L + (i + .5) * 2 * L / n + (r() - .5) * 1.2, u = a >= b ? k : 0, v = a >= b ? 0 : k, [x, z] = p.w(u, v), e = o.da ?? 0; if (Y < 1 && !clear(S, s + u * Math.cos(e) - v * Math.sin(e), t + u * Math.sin(e) + v * Math.cos(e), 6)) continue; tree(p.m, p.lf, x, p.y + Y + w - .1, z, H * (.85 + r() * .3), rng((o.seed ?? 1) * 91 + i), p.lod); } });
 }
 /** 浅水池：石沿、黑底 */
-export const pool = (S: Site, s: number, t: number, a: number, b: number, h = .45) => S.put(s, t, 0, Math.hypot(a, b), 1, p => { const m = p.f(); flat(m, HUE.stone, .15); if (p.lod < 2) m.box(0, 0, 0, a, h, b, { top: false }); else for (const e of [-1, 1]) { m.box(0, 0, e * (b - .3), a, h, .3); m.box(e * (a - .3), 0, 0, .3, h, b - .6); } m.mat('metal', 'concrete', HUE.pool, { seed: 5, wear: 0 }); m.cap(rect(0, 0, a - (p.lod < 2 ? 0 : .6), b - (p.lod < 2 ? 0 : .6)), p.lod < 2 ? h - .02 : h - .1); });
-export const bench = (S: Site, s: number, t: number, da = 0, L = 1.6) => S.put(s, t, da, L + 1, 2, p => { const m = p.f(); flat(m, HUE.stone, .2); for (const e of [-.7, .7]) m.box(e * L, 0, 0, .12, .42, .24); flat(m, HUE.wood, .3); for (const e of p.lod > 2 ? [-.17, 0, .17] : [0]) m.box(0, .42, e, L, .47, p.lod > 2 ? .07 : .25, { bottom: true }); });
+export const pool = (S: Site, s: number, t: number, a: number, b: number, h = .45) => S.put(s, t, 0, Math.hypot(a, b), 1, p => { const m = p.f(); plate(m, HUE.white, 4); if (p.lod < 2) m.box(0, 0, 0, a, h, b, { top: false }); else for (const e of [-1, 1]) { m.box(0, 0, e * (b - .3), a, h, .3); m.box(e * (a - .3), 0, 0, .3, h, b - .6); } m.mat('metal', 'concrete', HUE.pool, { seed: 5, wear: 0 }); m.cap(rect(0, 0, a - (p.lod < 2 ? 0 : .6), b - (p.lod < 2 ? 0 : .6)), p.lod < 2 ? h - .02 : h - .1); });
+export const bench = (S: Site, s: number, t: number, da = 0, L = 1.6) => S.put(s, t, da, L + 1, 2, p => { const m = p.f(); plate(m, HUE.white); const q = rr(L, .3, .28, p.lod > 2 ? 5 : 2); m.loft(off(q, -.12), q, 0, .34, { v0: 0, flat: true }); m.loft(q, q, .34, .46, { v0: 0, flat: true }); m.cap(q, .46); });
 /** 一排防撞柱 */
-export function bollards(S: Site, a: P, b: P, step = 2.4) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step / 8)); for (let k = 0; k < n; k++) S.put(mix(a[0], b[0], (k + .5) / n), mix(a[1], b[1], (k + .5) / n), Math.atan2(b[1] - a[1], b[0] - a[0]), 12, 2, p => { const m = p.f(); for (let i = 0; i < 8; i++) { const s = (i - 3.5) * L / n / 8; metal(m, HUE.steel); if (p.lod > 2) m.tube(s, 0, 0, .1, .9, .1, 10); else m.box(s, 0, 0, .1, .9, .1); } }); }
+export function bollards(S: Site, a: P, b: P, step = 2.4) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step / 8)); for (let k = 0; k < n; k++) S.put(mix(a[0], b[0], (k + .5) / n), mix(a[1], b[1], (k + .5) / n), Math.atan2(b[1] - a[1], b[0] - a[0]), 12, 2, p => { const m = p.f(); for (let i = 0; i < 8; i++) { const s = (i - 3.5) * L / n / 8; plate(m, HUE.white); m.tube(s, 0, 0, .13, .72, .1, p.lod > 2 ? 10 : 4); if (p.lod > 2) { seam(m, .7); m.tube(s, .6, 0, .125, .66, .12, 10, false); } } }); }
 const COATS: RGB[] = [HUE.pale, HUE.silver, HUE.steel, HUE.lead, HUE.black, mx(MC.ceramic, MC.concrete, .3), mx(MC.graphite, MC.vaultBlue, .2), mx(MC.graphite, MC.alloy, .5)];
 /** 市民：衣服是银、白、灰、黑（420）。每组 [s, t, 人数, 半径, 离地高]，每组合成一件 */
 export function people(S: Site, g: [number, number, number, number, number?][], seed: number, o: Partial<Folk> = {}) {
