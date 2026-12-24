@@ -121,7 +121,7 @@ function seek(B: Blocks, ways: (() => P[])[], y: number, room: [number, number][
 export function routes(B: Blocks, part = -1): Route[] {
   return LAYERS.filter((_, k) => part < 0 || k % PARTS === part).map((l): Route => {
     const y = DECK + l.h, out = (t: Way): Route => ({ id: l.way, h: l.h, stuck: t.stuck, ...timed(t.p(), l.v) }); if (l.way === 'axis') return out(seek(B, [215, 260, 310, 370, 440, 520].map(m => () => round(trunk(15, m), 60)), y, [[40, 160], [120, 320], [240, 480]], l.way));
-    if (l.way.startsWith('ring')) { const p = line(l.way.slice(0, 5)); return out(seek(B, [12, 50, 90, -40, -80].map(w => () => round(shift(l.way.endsWith('+') ? p : [...p].reverse(), w, true), 110)), y, [[100, 100], [220, 220], [400, 400]])); }
+    if (l.way.startsWith('ring')) { const p = line(l.way.slice(0, 5)); const go = (W: number[], room: [number, number][]) => seek(B, W.map(w => () => round(shift(l.way.endsWith('+') ? p : [...p].reverse(), w, true), 110)), y, room), a = go([12, 50, 90, -40, -80], [[100, 100], [220, 220], [400, 400]]); /* 还是有硬穿的地方：往外多挪一些再找一轮 */ return out(!a.stuck || fits(B, a.p()) ? a : go([140, -130, 200, -190, 270], [[220, 220], [400, 400]])); }
     // 干道两头断在街区里，掉头的地方换几处试试
     const p = trim([...line(l.way)].reverse(), 185), cut = (a: number, b: number) => () => round(there(skip(skip(p, a).reverse(), b).reverse(), 11), 11); return out(seek(B, ([[0, 0], [70, 80], [150, 150], [260, 80], [80, 260], [380, 200], [200, 420], [420, 420], [600, 300]] as const).map(([a, b]) => cut(a, b)), y, [[32, 120], [110, 260], [240, 440]], l.way));
   });
