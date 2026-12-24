@@ -1,0 +1,55 @@
+// 康茂集团大厦：做仿生学和医药的大企业，办公室简约轻奢（408、616）。
+// 推测：高约 900 米，白色椭圆高楼，外面两条互相缠绕的骨架肋（取双螺旋的样子），楼身上切出四道绿化中庭；大厅里挂着一具仿生骨架。正门朝 +t。
+import { Marks } from '../../xizhou/lib.ts';
+import { tree } from '../../../roads.ts';
+import { folk } from '../../../folk.ts';
+import { pad } from '../rim.ts';
+import { mark, HUE, PAVE, pave, SEAM, COOL, WARM, cham, oval, off, use, metal, plate, flat, lit, soffit, belt, frame, top, beacon, units, gondola, port, mast, canopy, doors, text, shine, post, planter, pool, bench, bollards, people, pod, MC, face, jig, mix, mx, rng, type P, type Pen, type Site } from './lib.ts';
+
+const GREEN = mx(MC.olive, MC.straw, .12, .95), H = 868;
+/** 椭圆平面随高度的胖瘦：下面收一点，三分之一处最鼓，往上越来越细 */
+const swell = (y: number) => { const k = y / H; return k < .3 ? mix(.9, 1, Math.sin(k / .3 * 1.5708)) : mix(1, .56, ((k - .3) / .7) ** 1.7); };
+const plan = (y: number, n: number, d = 0): P[] => { const w = swell(y); return oval(0, -8, 74 * w + d, 54 * w + d, n); };
+/** 螺旋肋在高度 y 的位置：两条，相差半圈，从下到上转一圈又四分之一 */
+const helix = (y: number, k: number, d: number): P => { const w = swell(y), a = y / H * 7.85 + k * Math.PI + .6; return [Math.cos(a) * (74 * w + d), -8 + Math.sin(a) * (54 * w + d)]; };
+/** 绿化中庭：楼身上切出来的开敞层，[底, 顶] */ const ATR: [number, number][] = [[176, 204], [352, 380], [528, 556], [700, 726]];
+
+function tower(p: Pen) {
+  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 36 : near ? 28 : lod ? 18 : 10; m.aoLo = .7;
+  const cut = [36, ...ATR.flat(), H - 24]; for (let i = 0; i < cut.length; i += 2) { const y0 = cut[i], y1 = cut[i + 1], ks = lod ? 4 : 2; for (let k = 0; k < ks; k++) { const a = mix(y0, y1, k / ks), b = mix(y0, y1, (k + 1) / ks); use(m, { sty: 'shellH', tint: HUE.white, lit: .85, seed: 31 }); m.loft(plan(a, n), plan(b, n), a, b, { v0: a, ao0: .72 + .28 * a / H }); } }
+  // 中庭：上下两块圆角厚板，里面退进去一圈玻璃，亮着暖灯
+  for (const [y0, y1] of ATR) { const o = plan(y0, n, 3), i = plan(y0, n, -13); plate(m, HUE.white, 32); m.loft(o, o, y0 - 2, y0 + 1, { v0: 0, flat: true }); m.cap(o, y0 + 1); if (lod) { const u = plan(y1, n, 1.4); m.loft(u, u, y1 - 1, y1 + 1.4, { v0: 0, flat: true }); soffit(m, u, y1 - 1); m.cap(u, y1 + 1.4); } use(m, { sty: 'curtain', tint: HUE.pale, lit: 1, seed: 33 }); m.loft(i, i, y0 + 1, y1 - 1, { v0: 0, ao0: .7 }); }
+  // 楼名后面一圈深色的设备层，字才看得清
+  { const a = plan(306, n, .8), b = plan(342, n, .8); m.mat('plant', 'concrete_panel', HUE.slate, { seed: 38, wear: .05 }); m.loft(a, b, 306, 342, { v0: 0, ao0: 1 }); if (near) { plate(m, HUE.white, 38); for (const y of [304, 341]) belt(m, plan(y, n), y, 2.6, 2, true); } }
+  // 双螺旋肋和横在两肋之间的梯级
+  const N = lod > 2 ? 72 : near ? 44 : lod ? 26 : 14, R = near ? 3.1 : 3.6; plate(m, HUE.white, 34); for (const k of [0, 1]) { const pts: number[][] = [], rad: number[] = []; for (let i = 0; i <= N; i++) { const y = i / N * (H + 26), q = helix(Math.min(y, H), k, near ? 5.2 : 4.5); pts.push([q[0], y, q[1]]); rad.push(R * (y < 30 ? 1.7 - y / 43 : 1)); } m.limb(pts, rad, lod > 2 ? 8 : near ? 6 : 4, true); if (near) { metal(m, HUE.silver, 35); for (let i = 1; i < N; i++) { const y = i / N * (H + 26); if (y > H - 10 || y < 30) continue; const a = helix(y, k, 4), b = helix(y, k, -.5); m.bar([a[0], y, a[1]], [b[0], y, b[1]], 1.1); } plate(m, HUE.white, 34); } }
+  // 楼顶：斜切的冠，里面是玻璃顶的空中花园
+  const c0 = plan(H - 24, n), hi = c0.map(q => [q[0], H - 24 + 26 + 22 * (q[0] / 44), q[1]]); use(m, { sty: 'curtain', tint: HUE.silver, lit: 1, seed: 36 }); for (let i = 0; i < n; i++) { const j = (i + 1) % n, d = [c0[j][1] - c0[i][1], 0, c0[i][0] - c0[j][0]], l = Math.hypot(d[0], d[2]); m.quad([[c0[i][0], H - 24, c0[i][1]], [c0[j][0], H - 24, c0[j][1]], hi[j], hi[i]], [d[0] / l, 0, d[2] / l], [[0, 0], [l, 0], [l, hi[j][1] - H + 24], [0, hi[i][1] - H + 24]]); } if (lod) { metal(m, HUE.white, 37); for (let i = 0; i < n; i++) { const j = (i + 1) % n; m.bar(hi[i], hi[j], 1.3); m.bar([c0[i][0], H - 24, c0[i][1]], hi[i], near ? .5 : .9); if (near && i % 3 === 0) m.bar(hi[i], hi[(n - i + Math.floor(n / 2)) % n], .4); } flat(m, HUE.stone); m.cap(c0, H - 14); } else { metal(m, HUE.white); face(m, hi, [-.4, .9, 0]); }
+  if (lod < 1) return; belt(m, c0, H - 25, 2.4, 2, near); if (near) { units(p.at(0, -8, 0, true, H - 14), 22, 12, 8); }
+}
+/** 中庭里的树、绿篱、栏杆和人 */
+const atria = (S: Site) => ATR.forEach(([y0, y1], i) => S.put(0, -8, 0, 90, 2, p => { const m = p.f(), r = rng(616 + i), y = y0 + 1.1, w = swell(y0), n = p.lod > 2 ? 14 : 8; for (let k = 0; k < n; k++) { const a = (k + r() * .4) / n * 6.283, s = Math.cos(a) * (74 * w - 5), t = Math.sin(a) * (54 * w - 5); m.mat('crown', 'grass', GREEN, { seed: k }); m.frameBox(s, y - .2, t, -Math.sin(a), Math.cos(a), 7, 1.4, 2.4); const [X, Z] = p.w(s, t); tree(p.m, p.lf, X, p.y + y + .5, Z, Math.min(18, y1 - y0 - 6) * (.6 + r() * .4), rng(i * 31 + k), p.lod); p.f(); } metal(m, HUE.silver); for (const h of p.lod > 2 ? [.55, 1.15] : [1.15]) { const o = oval(0, 0, 74 * w + 2.4, 54 * w + 2.4, 28); for (let k = 0; k < 28; k++) m.bar([o[k][0], y + h, o[k][1]], [o[(k + 1) % 28][0], y + h, o[(k + 1) % 28][1]], .09); } if (p.lod > 2) for (let k = 0; k < 6; k++) { const a = r() * 6.283; folk(m, Math.cos(a) * (74 * w - 1), y, Math.sin(a) * (54 * w - 1), a + 1.5, 60 + k, false, { hat: false, pack: false, coat: [HUE.white, HUE.pale, HUE.lead][k % 3] }); } }));
+/** 大厅：两层高的玻璃鼓座，里面有接待台、绿墙和一具悬挂着的仿生骨架 */
+function lobby(p: Pen) {
+  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 32 : near ? 24 : 14, o = oval(0, -8, 72, 53, n), h = 34; plate(m, HUE.white, 40); const r = off(o, 9); m.loft(off(o, 6), r, h - 1, h + 1.6, { v0: 0, flat: true }); soffit(m, off(o, 6), h - 1); m.cap(r, h + 1.6); if (!near) { use(m, { sty: 'curtain', tint: HUE.pale, lit: 1, seed: 41 }); m.loft(o, o, -2.5, h, { v0: -2.5 }); return; }
+  metal(m, HUE.white, 42); for (let i = 0; i < n; i++) frame(m, o[i], o[(i + 1) % n], 0, h, 3, lod > 2 ? [5, 11, 17, 23, 29] : [11, 23], .2, .55); flat(m, HUE.white, .05); m.cap(o, .15); const c = oval(0, -8, 30, 20, n); use(m, { sty: 'suite', tint: HUE.pale, lit: 1, seed: 43 }); m.loft(c, c, 0, h, { v0: 0 }); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; plate(m, HUE.white); m.limb([[Math.cos(a) * 56, 0, -8 + Math.sin(a) * 39], [Math.cos(a) * 50, h * .6, -8 + Math.sin(a) * 34], [Math.cos(a) * 58, h - 1, -8 + Math.sin(a) * 41]], [1, .7, 1.5], near ? 8 : 5); }
+  m.mat('crown', 'grass', GREEN, { seed: 5 }); m.frameBox(0, .2, 12.8, 1, 0, 17, h * .7, .5); flat(m, HUE.wood, .1); m.box(0, .15, 22, 9, 1.2, .8); flat(m, HUE.white); m.box(0, 1.2, 22, 9.3, 1.3, 1.1, { bottom: true }); lit(m, WARM, .9); for (let i = 0; i < (lod > 2 ? 24 : 12); i++) { const a = i / (lod > 2 ? 24 : 12) * 6.283; m.box(Math.cos(a) * 45, h - 1.4, -8 + Math.sin(a) * 30, 1, h - 1.1, 1, { bottom: true }); }
+  // 仿生骨架：脊柱、肋、四肢，挂在大厅正中
+  if (lod > 2) { metal(m, HUE.silver, 44); const z = 32, y = 9; m.limb([[0, y, z], [0, y + 4, z - .4], [0, y + 8, z], [0, y + 9.4, z + .2]], [.4, .34, .3, .24], 8, true); for (let k = 0; k < 6; k++) for (const e of [-1, 1]) m.limb([[0, y + 7.4 - k * .75, z], [e * (1.7 - k * .08), y + 7.2 - k * .75, z + .3], [e * .9, y + 6.8 - k * .75, z + 1.5]], [.13, .12, .08], 5); for (const e of [-1, 1]) { m.limb([[e * 2, y + 7.8, z], [e * 2.6, y + 4.8, z - .2], [e * 2.4, y + 2, z + .6]], [.3, .22, .16], 7, true); m.limb([[e * .9, y, z], [e * 1.1, y - 3.6, z + .3], [e * 1, y - 7, z]], [.42, .32, .18], 7, true); m.bar([0, y + 7.9, z], [e * 2, y + 7.8, z], .3); m.bar([0, y, z], [e * .9, y, z], .4); m.bar([e * 2, y + 8, z], [e * 3, h - 1, z], .05); } m.limb([[0, y + 9.4, z], [0, y + 10.1, z], [0, y + 11.1, z], [0, y + 11.7, z]], [.3, .8, .85, .3], 10, true); }
+  canopy(p.at(0, 45, 0, true), 20, 11, 6.2); doors(p.at(0, 44.9, 0, true), 7, 3.8);
+}
+export const kangmao = mark('kangmao', (S, e) => {
+  S.put(0, 0, 0, 200, 0, tower); S.put(0, -8, 0, 100, 0, p => lobby(p.at(0, 8, 0, true))); atria(S);
+  // 楼名：中庭之间的白墙上，正反两面
+  S.put(0, 0, 0, 70, 1, p => { const m = p.f(); for (const f of [1, -1]) { const y = 316, w = swell(y), z = -8 + f * 54 * w; m.mat('glow', 'concrete', COOL, { lit: .34 }); text(m, '康茂集团', 0, y, z + f * 3, 22, { back: f < 0, step: 31, w: 2.4 }); if (p.lod > 1) { metal(m, HUE.silver); for (const h of [y + 3, y + 18]) m.box(0, h, z + f * 1.6, 62, h + .5, .5, { bottom: true }); for (let i = -6; i <= 6; i++) m.bar([i * 10, y + 10, z + f * 2], [i * 10, y + 10, z + f * (2 - 12 * (i / 6) ** 2 * .5) - f * 4], .4); } } });
+  S.put(0, -8, 0, 8, 0, p => mast(p.at(20, 0, 0, true, H - 14), 74, 3.4, 6)); S.put(0, -8, 0, 40, 1, p => { gondola(p.at(0, 54 * swell(H - 24) + .6, 0, true, H - 24), 120, 10); beacon(p.f(), 41, H + 22, 0, .9, 4); });
+  for (const [y, a] of [[268, 2.2], [438, -.4], [610, 3.6]] as const) S.put(0, -8, 0, 90, 1, p => { const w = swell(y); port(p.at(Math.cos(a) * 74 * w * .985, Math.sin(a) * 54 * w * .985, Math.atan2(Math.sin(a) / 54, Math.cos(a) / 74) - Math.PI / 2, true, y), 5, 6.5); });
+  // 裙楼：两翼弧形的实验楼，屋顶绿化
+  for (const f of [-1, 1]) S.put(f * 112, -40, 0, 90, 0, p => { const m = p.f(), q = cham(0, 0, 38, 78, 20), h = f > 0 ? 38 : 28; use(m, { sty: 'podium', tint: HUE.white, lit: .95, seed: 45 + f }); m.loft(q, q, -2.5, h + 1.2, { v0: -2.5 }); top(m, q, h, p.lod > 1 ? 1.2 : 0); if (!p.lod) return; plate(m, HUE.white, 46); for (let y = 8.4; y < h; y += p.lod > 1 ? 8.4 : 16.8) belt(m, q, y, 1.3, 2.4, p.lod > 1); units(p.at(0, -34, 0, true, h), 22, 24, 46 + f); p.f().mat('crown', 'grass', GREEN, { seed: 3 }); m.box(0, h, 36, 24, h + .9, 26); canopy(p.at(-f * 38, 40, f * Math.PI / 2, true), 8, 5, 4.6); doors(p.at(-f * 38.3, 40, f * Math.PI / 2, true), 3); });
+  for (const f of [-1, 1]) for (let i = 0; i < 3; i++) planter(S, f * 112 + (i - 1) * 15, 0, 5, 20, { y: f > 0 ? 38.7 : 28.7, trees: 3, h: 5, seed: 616 + i + f * 4 });
+  { const [x, z] = S.w(-112, -88), c = Math.cos(S.a), d = Math.sin(S.a), q = pad(x, 0, z, c, d, 17, 8); e.items.push({ ...q, min: 1, build: (m, y, lod, gy) => pad(x, y + 28.6, z, c, d, 17, 8).build(m, y, lod, gy) }); }
+  // 广场
+  const M = new Marks(), dark = SEAM; for (const R of [62, 78, 94, 110]) M.path(dark, Array.from({ length: 21 }, (_, i): P => { const a = .5 + i / 20 * (Math.PI - 1); return [Math.cos(a) * R * 1.35, -8 + Math.sin(a) * R * 1.15]; }), .6); M.put(S); pave(S, 'kangmao', jig(PAVE, 1.12));
+  for (const f of [-1, 1]) { pool(S, f * 44, 96, 24, 9); for (let i = 0; i < 3; i++) { planter(S, f * (84 + i * 26), 84 + (i % 2) * 20, 10, 5, { trees: 3, h: 9, seed: 630 + i + f * 4 }); post(S, f * (74 + i * 26), 106, f > 0 ? 0 : Math.PI); bench(S, f * (32 + i * 14), 82, 0, 2); } for (let i = 0; i < 4; i++) post(S, f * 18, 58 + i * 20, f > 0 ? Math.PI : 0); planter(S, f * 157, 10, 3, 40, { trees: 6, h: 9, seed: 640 + f }); planter(S, f * 80, -126, 40, 4, { trees: 6, h: 9, seed: 644 + f }); }
+  bollards(S, [-60, 131], [60, 131], 2.6); shine(S, 6, 6, 20); for (let i = 0; i < 4; i++) S.put(-140 + i * 7, 122, Math.PI / 2, 4, 2, p => pod(p, [HUE.white, HUE.silver, HUE.black][i % 3], 50 + i)); people(S, [[0, 70, 8, 9], [-24, 104, 6, 7], [20, 118, 6, 8], [80, 104, 5, 7], [0, 34, 7, 14, .2], [-84, 100, 4, 6]], 408);
+});
