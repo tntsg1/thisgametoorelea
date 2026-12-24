@@ -12,7 +12,7 @@ export class Pit {
     for (let i = 0; i < 4; i++) { const g = new THREE.Group(); g.visible = false; this.sides.push({ g, rim: [], at: 1e9, exact: 1e9 }); this.group.add(g); } for (const f of this.floors) { f.visible = false; this.group.add(f); } this.mount = w.mount(this.group, key, cx, base, cz, { radius: D.extra > 200 ? Math.max(1100, (Math.max(D.h, D.east) + D.extra) * 1.42) : 620, castShadow: false, cut: false });
     this.refresh(); void (async () => { this.avg = await w.assets.json<Record<string, { avg: number[] }>>('assets/tex/tex.json') ?? {}; for (let s = 0; s < 6; s++) w.jobs.run<Part[]>('vault:rock', { side: s, bench: s === 4 ? spec?.bench : undefined, clear: spec?.clear, dig: spec?.dig }, { priority: 60 - s }).then(ps => { for (const p of ps) w.jobs.upload(() => this.add(s, p), 30); w.jobs.upload(() => { if (!--this.left) void w.warm(this.group).then(() => { this.warm = true; }); }, 30); }).catch(e => console.error('岩壁生成失败', e)); })();
   }
-  private blocks: { m: THREE.Mesh; s: number; t: Float32Array; ledge?: number }[] = []; /** 坑沿比入口高出多少 */ private lift = 0; private left = 6; /** 六块都传进显存、地面高度也算好了；在这之前坑壁由引擎代画，不留黑坑 */ get ready() { return !this.left && !!this.land && this.warm; } private warm = false;
+  private blocks: { m: THREE.Mesh; s: number; t: Float32Array; ledge?: number }[] = []; /** 坑沿比入口高出多少 */ private lift = 0; private left = 6; /** 六块都传进显存、地面高度也算好了；在这之前坑壁由引擎代画，不留黑坑 */ get ready() { if (!this.can) return false; if (!this.shown && (!this.w.drawable || [...this.mats.values()].every(m => this.w.drawable!(m)))) this.shown = true; return this.shown; } private warm = false; /** 能交给引擎画了。交出去以后着色器可能还要再编译一次，编译好之前引擎代画的坑壁要留着，否则从坑里能一直望到地球背面 */ private get can() { return !this.left && !!this.land && this.warm; } private shown = false;
   /** 坑周围的地面高度网格，在 Worker 里一次算好。坑沿移动时插值，停下后再取一行精确值 */ private land?: Float32Array;
   /** 章节变化会改动地形，需要重算 */
   refresh() { const { s, x0, z1, nx, nz } = this.G; void this.w.groundGrid(this.key, this.cx + x0, this.cz - z1, s, s, nx, nz).then(h => { this.land = h; this.rev++; for (const S of this.sides) S.at = S.exact = 1e9; if (this.last) this.rims(); }).catch(e => console.error('坑沿高度计算失败', e)); }
@@ -33,7 +33,7 @@ export class Pit {
   }
   /** box：相对避难所中心的 [x0, 坑底, z0, x1, 顶, z1]；eye 用来隐藏背对镜头的一侧 */
   set(B: number[], eye: THREE.Vector3, all: boolean) {
-    const at = this.at = [B[0], B[2], B[3], B[5]]; this.mount!.visible = this.ready; this.box.value.set(B[0], B[2], B[3], B[5]); this.floors[0].visible = all; this.floors[1].visible = !all; this.floors[1].position.y = B[1]; this.floors[0].position.y = B[1] - this.dig.bed; this.deep.value = -B[1]; this.face(eye);
+    const at = this.at = [B[0], B[2], B[3], B[5]]; this.mount!.visible = this.can; this.box.value.set(B[0], B[2], B[3], B[5]); this.floors[0].visible = all; this.floors[1].visible = !all; this.floors[1].position.y = B[1]; this.floors[0].position.y = B[1] - this.dig.bed; this.deep.value = -B[1]; this.face(eye);
     this.last = true; this.rims();
   }
   private last = false;

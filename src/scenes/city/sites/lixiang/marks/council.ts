@@ -72,7 +72,7 @@ function hall(p: Pen, m: Mesh, q: P[]) {
 }
 /** 架空的门洞：大厅、斜柱、顶棚 */
 function gate(p: Pen) {
-  const m = p.f(), { lod } = p, near = lod > 1; metal(m, HUE.silver, 30); soffit(m, rect(0, -20, 97, 73), GATE); m.wall(97, 50, -97, 50, GATE, GATE + 3);
+  const m = p.f(), { lod } = p, near = lod > 1; metal(m, HUE.silver, 30); soffit(m, rect(0, -20, 97, 73), GATE - .12); m.wall(97, 50, -97, 50, GATE, GATE + 2);
   // V 形柱：前后两排
   plate(m, HUE.white, 31); for (const t of [-66, 34]) for (const s of [-68, -25, 25, 68]) for (const e of [-1, 1]) { const P0: P[] = oval(s + e * 2.2, t, 2.8, 2.8, near ? 10 : 5), P1: P[] = oval(s + e * 17, t, 1.8, 1.8, near ? 10 : 5); m.loft(P0, P1, 0, GATE, { v0: 0, flat: true, ao0: .75 }); }
   // 电梯核心筒，从大厅直通上去
@@ -83,7 +83,9 @@ function gate(p: Pen) {
   const G = shift(rr(74, 33, 26, near ? 5 : 2), 0, -10), H = 27; slab(m, off(G, 6), H + 2.4, 3, { under: near, seam: .6, top: HUE.white });
   if (!near) { use(m, { sty: 'clear', tint: HUE.silver, lit: 1, seed: 36 }); m.loft(G, G, 0, H, { v0: 0 }); return; }
   metal(m, HUE.silver, 37); for (let i = 0; i < G.length; i++) { const a = G[i], b = G[(i + 1) % G.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); frame(m, a, b, 0, H, Math.max(1, Math.round(L / 4.6)), lod > 2 ? [4.6, 9.4, 14.2, 19, 23.8] : [9.4, 19], .22, .6); }
-  const lobby = off(G, -1); flat(m, jig(HUE.stone, .5), .05); m.cap(lobby, .2); flat(m, HUE.steel, .05); soffit(m, lobby, H - .2); lit(m, COOL, .85); for (let s = -56; s <= 56; s += 16) for (const t of [-34, 14]) m.box(s, H - .7, t, 5, H - .3, .6, { bottom: true });
+  const lobby = off(G, -1); m.mat('pave', 'concrete', jig(HUE.stone, .95), { wear: .04 }); m.cap(lobby, .2); flat(m, HUE.steel, .05); soffit(m, lobby, H - .2); lit(m, COOL, .85); for (let s = -56; s <= 56; s += 16) for (const t of [-34, 14]) m.box(s, H - .7, t, 5, H - .3, .6, { bottom: true });
+  // 吊下来的环形灯。玻璃盒子纵深四十米，外面的灯照不进来，顶灯又高，夜里地面中间会全黑
+  for (const e of [-1, 1]) for (const [s, t] of [[18, -28], [18, 10], [62, -28], [62, 8], [44, -9]]) { metal(m, HUE.silver); m.bar([e * s, 11.3, t], [e * s, H - .3, t], .05); flat(m, HUE.white, .05); m.tube(e * s, 10.98, t, 1.25, 11.3, 1.1, 20); lit(m, COOL, 1); soffit(m, oval(e * s, t, 1.12, 1.12, 20), 11); m.box(e * s, 10.9, t, .5, 11, .5, { bottom: true }); }
   // 回马廊、扶梯、服务台、闸机
   const IN = jig(HUE.stone, .72); flat(m, IN, .08); for (const y of [9.4, 18.6]) { for (const t of [-38, 18]) m.box(0, y, t, 66, y + .5, 4, { bottom: true }); if (lod > 2) { metal(m, HUE.silver); for (const t of [-34, 14]) for (const h of [.6, 1.1]) m.bar([-66, y + .5 + h, t], [66, y + .5 + h, t], .06); flat(m, IN, .08); } }
   for (const e of [-1, 1]) { metal(m, HUE.steel, 38); m.bar([e * 36, .3, -24], [e * 52, 9.6, -24], 1.6, .7); m.bar([e * 52, 9.8, 6], [e * 36, 18.9, 6], 1.6, .7); metal(m, HUE.silver, 39); for (const z of [-24.9, -23.1]) m.bar([e * 36, 1.2, z], [e * 52, 10.5, z], .1, .12); for (const z of [5.1, 6.9]) m.bar([e * 52, 10.7, z], [e * 36, 19.8, z], .1, .12); } flat(m, HUE.wood, .1); m.box(0, 0, -34, 9, 1.15, 1.1); flat(m, HUE.slate, .1); m.box(0, 1.15, -34, 9.3, 1.25, 1.4, { bottom: true }); if (lod > 2) { metal(m, HUE.silver); for (let s = -30; s <= 30; s += 2.2) if (Math.abs(s) > 11) m.box(s, .2, -30, .18, 1.2, .9); glow(m, HOLO, .3); for (const s of [-5, 0, 5]) m.box(s, 1.4, -34.2, .8, 1.9, .03, { bottom: true }); }
@@ -98,14 +100,14 @@ export const council = mark('council', S => {
   // 连廊接口：两侧墙柱外面各三个，高低错开
   for (const [e, y, t] of [[1, 214, -46], [1, 508, 4], [1, 768, -30], [-1, 256, 6], [-1, 560, -44], [-1, 842, -12]] as const) S.put(0, 0, 0, 150, 1, p => { const q = pier(e, y), x = Math.max(...q.map(v => Math.abs(v[0]))); port(p.at(e * x, t, -e * Math.PI / 2, true, y), 5.5, 7); });
   // 空中花园
-  for (let i = 0; i < 3; i++) S.put(0, 30, 0, 100, 2, p => { const y = BACK[i][1] + .1, z = BACK[i][2] - 30, r = rng(60 + i), m = p.f(); flat(m, HUE.stone, .1); m.box(0, y, z - 14, 96, y + .1, 13); for (let k = 0; k < 8; k++) { const s = -84 + k * 24, w = 7 + r() * 3; flat(m, HUE.pale, .1); m.box(s, y, z - 8, w, y + .9, 3.2); m.mat('crown', 'grass', mx(MC.olive, MC.straw, .1, .95), { seed: k }); m.box(s, y + .8, z - 8, w - .5, y + 1.5, 2.6); for (const d of p.lod > 2 ? [-.5, .5] : [.2]) { const [X, Z] = p.w(s + d * w, z - 8); tree(p.m, p.lf, X, p.y + y + .8, Z, 7 + r() * 4, rng(i * 31 + k * 2 + d), p.lod); } p.f(); } metal(m, HUE.silver); for (const h of [.6, 1.2]) m.bar([-96, y + h, z - .8], [96, y + h, z - .8], .09); });
+  for (let i = 0; i < 3; i++) S.put(0, 30, 0, 100, 2, p => { const y = BACK[i][1] + .1, z = BACK[i][2] - 30, r = rng(60 + i), m = p.f(); flat(m, HUE.stone, .1); m.box(0, y, z - 14, 96, y + .1, 13); for (let k = 0; k < 8; k++) { const s = -84 + k * 24, w = 7 + r() * 3; flat(m, HUE.pale, .1); m.box(s, y, z - 12.2, w, y + .9, 3.2); m.mat('crown', 'grass', mx(MC.olive, MC.straw, .1, .95), { seed: k }); m.box(s, y + .8, z - 12.2, w - .5, y + 1.5, 2.6); for (const d of p.lod > 2 ? [-.5, .5] : [.2]) { const [X, Z] = p.w(s + d * w, z - 12.2); tree(p.m, p.lf, X, p.y + y + .8, Z, 7 + r() * 4, rng(i * 31 + k * 2 + d), p.lod); } p.f(); } metal(m, HUE.silver); for (const h of [.6, 1.2]) m.bar([-96, y + h, z - .8], [96, y + h, z - .8], .09); });
   // 楼顶：擦窗机、机组、桅杆、障碍灯
   S.put(0, 0, 0, 120, 1, p => { units(p.at(-46, -13, 0, true, ROOF + 1), 32, 14, 7); units(p.at(48, -13, 0, true, ROOF + 1), 30, 14, 8); gondola(p.at(44, 66, 0, true, HALL1 + 8), 300); const m = p.f(); for (const e of [-1, 1]) { beacon(m, e * 99, TOPS[e] - 1, -96, 1.1, e + 3); beacon(m, e * 150, HALL1 + 8, -30, .9, e + 5); } });
   S.put(99, -90, 0, 6, 0, p => mast(p.at(0, 0, 0, true, 1412), 40, 3.4, 3));
   // 会场顶上的贵宾停机坪
   padAt(S, -135, -30, HALL1 + 10, 14, 11);
   // 裙楼：背后一座台地，屋顶是花园；两条手臂一样的平台从两侧绕到前广场
-  S.put(0, 116, 0, 180, 0, p => { podium(p, 178, 38, 36, 3, { seed: 21 }); const m = p.f(); use(m, { sty: 'clear', tint: HUE.silver, lit: 1, seed: 22 }); m.box(0, 0, -52, 9, WALK - 1, 16); slab(m, shift(rr(13, 18, 6, 3), 0, -52), WALK, 1.2, { under: p.lod > 1, seam: .5 }); });
+  S.put(0, 116, 0, 180, 0, p => { podium(p, 178, 38, 36, 3, { seed: 21 }); const m = p.f(); use(m, { sty: 'clear', tint: HUE.silver, lit: 1, seed: 22 }); m.box(0, 0, -52, 9, WALK - 1, 16); slab(m, shift(rr(13, 18, 6, 3), 0, -52), WALK + .03, 1.2, { under: p.lod > 1, seam: .5 }); });
   grove(S, 0, 116, 0, rr(174, 34, 32, 5), roofOf(3), 9, 300); const ARM: Deck[] = [[-164, -24, 9, 106, 9], [164, -24, 9, 106, 9]]; for (const d of ARM) deck(S, d);
   connect(S, 'council', [[0, 116, 178, 38, 36], ...ARM]);
   // 广场

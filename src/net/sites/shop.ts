@@ -2,6 +2,7 @@
 import { h } from '../../ui/dom.ts';
 import { GALLERY } from '../../atlas/data.ts';
 import * as show from '../../gallery/index.ts';
+import { Cloud } from '../fx/cloud.ts';
 import { ago, btn, ep, kv, link, mail, me, num, page, pay, pic, rnd, save, type Ctx, type Page, type Site } from '../core.ts';
 
 interface Item { id: string; name: string; kind: '仿生人' | '义体' | '器材'; price: number; from: number; g: string; at?: [number, number, number]; r?: number; yaw?: number; line: string; text: string[]; spec: [string, string][]; lock?: string; opts?: [string, [string, number][]][] }
@@ -35,8 +36,10 @@ const item = (it: Item, c: Ctx): Page => {
 };
 const REV: [string, string][] = [['晚风', '用了两年，没有一次抱怨。我替它抱怨过几次。'], ['退役突击队员', '装完第二天我就去爬楼梯了，医生没拦住。'], ['十七层半', '说明书四百页，它自己给我念完的。'], ['夜班拧螺丝', '厂里同款，皮实。'], ['第三只眼', '发票开得很清楚，这点我给满分。'], ['不吃香菜', '快递无人机撞了我的窗，好在我没有窗。'], ['三角函数', '买之前想清楚：你会对它产生感情。'], ['老陆', '孙女给我买的。它陪我下棋，总是输一步，我知道它是故意的。']];
 export const shop: Site = { id: 'kangmao', name: '康茂商城', alias: ['康茂', '康茂集团', '仿生人商店'], desc: '仿生人、义体，右侧展厅可以转着看', group: '生活', page: (p, c) => {
-  const it = ITEMS.find(x => x.id === p[0] && x.from <= c.ch); if (it) return item(it, c); const L = ITEMS.filter(x => x.from <= c.ch), row = (x: Item) => link(c, '康茂商城/' + x.id, h('div', { class: 'li', style: 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:baseline' }, h('div', null, h('b', { style: 'font-size:22px;font-weight:400' }, x.name), h('p', null, x.line)), h('div', { style: 'text-align:right' }, h('span', { class: 'n', style: 'font-size:22px' }, num(x.price)), h('span', { class: 'g s' }, ' Cr 起'), x.lock ? h('div', { class: 'g s' }, x.lock) : '')));
-  return page('康茂商城', '', pic('kangmao', '', '16/6'), h('h1', { style: 'margin-top:26px' }, '康茂商城'), h('p', { class: 'g' }, '让身体和帮手都不再是限制。'), ...(['仿生人', '义体', '器材'] as const).flatMap(k => { const M = L.filter(x => x.kind === k); return M.length ? [ep(k), ...M.map(row)] : []; }), L.length ? '' : h('p', { style: 'margin-top:24px' }, '商城还没有对访客开放。'),
-    ep('线下'), h('div', { class: 'row' }, btn('在地图上看康茂集团大厦', () => c.place('lx_kangmao')), btn('康茂集团医院', () => c.place('lx_hospital'))));
+  const it = ITEMS.find(x => x.id === p[0] && x.from <= c.ch); if (it) return item(it, c); const L = ITEMS.filter(x => x.from <= c.ch), stand = h('div', { class: 'hero city stand' }), tag = h('div', { class: 'tag3' }); let cloud: Cloud | undefined; const see = (x: Item) => { void cloud?.show({ id: x.id, g: x.g, at: x.at }); tag.replaceChildren(h('b', null, x.name), h('span', null, x.line), h('span', { class: 'n' }, num(x.price) + ' Cr 起')); };
+  const row = (x: Item) => link(c, '康茂商城/' + x.id, h('div', { class: 'li', onpointerenter: () => see(x), style: 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:baseline' }, h('div', null, h('b', { style: 'font-size:22px;font-weight:400' }, x.name), h('p', null, x.line)), h('div', { style: 'text-align:right' }, h('span', { class: 'n', style: 'font-size:22px' }, num(x.price)), h('span', { class: 'g s' }, ' Cr 起'), x.lock ? h('div', { class: 'g s' }, x.lock) : '')));
+  if (L.length) { stand.append(h('div', { class: 'htop' }, h('div', null, h('h1', null, '康茂商城'), h('p', { class: 'g', style: 'margin-top:12px' }, '让身体和帮手都不再是限制。'))), tag); try { cloud = new Cloud(c.world, stand); see(L[0]); } catch (e) { console.error('展品点云', e); } }
+  return { ...page('康茂商城', 'home', L.length ? stand : h('h1', { style: 'margin-top:26px' }, '康茂商城'), ...(['仿生人', '义体', '器材'] as const).flatMap(k => { const M = L.filter(x => x.kind === k); return M.length ? [ep(k), ...M.map(row)] : []; }), L.length ? '' : h('p', { style: 'margin-top:24px' }, '商城还没有对访客开放。'),
+    ep('线下'), h('div', { class: 'row' }, btn('在地图上看康茂集团大厦', () => c.place('lx_kangmao')), btn('康茂集团医院', () => c.place('lx_hospital')))), frame: dt => cloud?.frame(dt) };
 } };
 void ago;

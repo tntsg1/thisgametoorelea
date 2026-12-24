@@ -12,10 +12,12 @@ import { deadCar, oldPave } from '../xizhou/bits.ts';
 import { truss } from '../ruigu/lib.ts';
 import { BRIDGE, DYKE, LV, T, lotOf } from './plan.ts';
 const { sin, cos, PI, hypot, max, abs, round } = Math, TAU = PI * 2; export type V3 = [number, number, number];
+/** 整张网格沿法线往里退 t 米：薄壳的反面不和正面叠在一起，剖面打开、背面也画的时候才不会盖住正面 */
+const inset = (g: V3[][], t: number, close = false): V3[][] => { const J = g.length, I = g[0].length; return g.map((r, j) => r.map((p, i): V3 => { const a = r[close ? (i + I - 1) % I : max(0, i - 1)], b = r[close ? (i + 1) % I : Math.min(I - 1, i + 1)], c = g[max(0, j - 1)][i], d = g[Math.min(J - 1, j + 1)][i], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = hypot(n[0], n[1], n[2]) || 1e9; return [p[0] - n[0] / l * t, p[1] - n[1] / l * t, p[2] - n[2] / l * t]; })); };
 /** 薄壳：两面都画 */
-export const both = (m: Mesh, g: V3[][], close = false) => { sheet(m, g, close); sheet(m, g.map(r => [...r].reverse()), close, () => .6); };
+export const both = (m: Mesh, g: V3[][], close = false) => { sheet(m, g, close); sheet(m, inset(g, .04, close).map(r => [...r].reverse()), close, () => .6); };
 /** 薄壳，缺的格子不画 */
-export function patchy(m: Mesh, g: V3[][], keep: (j: number, i: number) => boolean, close = false) { const I = g[0].length; for (let j = 0; j + 1 < g.length; j++) for (let i = 0; i < (close ? I : I - 1); i++) if (keep(j, i)) { const a = g[j][i], b = g[j][(i + 1) % I], c = g[j + 1][(i + 1) % I], d = g[j + 1][i]; m.poly([a, b, c]); m.poly([a, c, d]); m.poly([c, b, a]); m.poly([d, c, a]); } }
+export function patchy(m: Mesh, g: V3[][], keep: (j: number, i: number) => boolean, close = false) { const I = g[0].length, q = inset(g, .05, close); for (let j = 0; j + 1 < g.length; j++) for (let i = 0; i < (close ? I : I - 1); i++) if (keep(j, i)) { const a = g[j][i], b = g[j][(i + 1) % I], c = g[j + 1][(i + 1) % I], d = g[j + 1][i]; m.poly([a, b, c]); m.poly([a, c, d]); const e = q[j][i], f = q[j + 1][(i + 1) % I]; m.poly([f, q[j][(i + 1) % I], e]); m.poly([q[j + 1][i], f, e]); } }
 const CON = mx(MC.concrete, MC.ceramic, .3, .95), OLD = mx(MC.concrete, MC.canvas, .3, .85), STEEL = mx(MC.alloy, MC.graphite, .3), WHITE = mx(MC.ceramic, MC.concrete, .25), PAVE = mx(MC.concrete, MC.canvas, .25, .9);
 export const site = (id: string, e: Era) => { const q = lotOf(id); return new Site(e, [q.x, q.z], q.r); };
 

@@ -4,7 +4,9 @@ import { site } from '../../src/shared/geo.ts';
 import type { Bld } from '../../src/scenes/city/city.ts';
 import { build } from '../../src/scenes/city/mass.ts';
 import { Mesh, unpack } from '../../src/scenes/city/mesh.ts';
-import { DECK, edge } from '../../src/scenes/city/sites/lixiang/plan.ts';
+import { ROADS } from '../../src/scenes/city/sites/lixiang/marks/ring.ts';
+import { DECK, LOT, edge } from '../../src/scenes/city/sites/lixiang/plan.ts';
+import { bbox, distLine, sdPoly } from '../../src/scenes/city/poly.ts';
 import { town } from '../../src/scenes/city/town.ts';
 import { F, KEY, STRIDE, holo, spot, upTo } from '../../src/scenes/lixiang/holo.ts';
 
@@ -31,4 +33,12 @@ test('屏不插进墙里，也不悬空：和城市引擎画出来的楼比对',
     seen++; rays += n; worst = Math.max(worst, hit / n); if (hit > 1) { bad++; if (why.length < 8) why.push(`第${k}块 版式${q[10]} 高${q[7].toFixed(0)} 宽${(q[5] * 2).toFixed(0)} 离地${q[14].toFixed(0)} 挡住${hit}/${n}`); } if (off > n * .3) { loose++; if (why.length < 8) why.push(`第${k}块 版式${q[10]} 高${q[7].toFixed(0)} 离地${q[14].toFixed(0)} 悬空${off}/${n}`); }
   }
   console.log(`看了 ${seen} 块、${rays} 个点：碰到楼的 ${bad}，悬空的 ${loose}`, why); assert.ok(bad / seen < .03, `${bad}/${seen} 插墙 ${why.join('；')}`); assert.ok(loose / seen < .02, `${loose}/${seen} 悬空 ${why.join('；')}`);
+});
+test('地标四周的街道都接上了环广场路，没有断头', () => {
+  // 失败说明路网或地块变了：重新跑 node tools/loops.mjs，把表贴进 marks/ring.ts
+  const U = T.at(630), loose: string[] = []; for (const [id, roads] of Object.entries(ROADS)) {
+    const q = LOT[id], b = bbox(q), v = { x0: b.x0 - 90, z0: b.z0 - 90, x1: b.x1 + 90, z1: b.z1 + 90 }, all = [...U.cellsIn(v).flatMap(c => U.streets(c, v)), ...U.mainRoads(v)];
+    for (const s of all) { const n = s.p.length - 1; for (const [e, f] of [[0, 1], [n, n - 1]]) { const [x, z] = s.p[e], d = sdPoly(q, x, z), l = Math.hypot(x - s.p[f][0], z - s.p[f][1]) || 1; if (d < 0 || d > 30) continue; const u = [x + (x - s.p[f][0]) / l * 2, z + (z - s.p[f][1]) / l * 2]; if (![...all.filter(o => o !== s), ...roads].some(o => distLine(o.p, u[0], u[1]) < o.hw + 1.5)) loose.push(`${id} ${x.toFixed(0)},${z.toFixed(0)}`); } }
+  }
+  assert.ok(loose.length <= 1, loose.join('；'));
 });

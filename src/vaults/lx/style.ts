@@ -3,7 +3,7 @@
 import { person as man } from '../people.ts';
 import { fence, lay, note, settle, sitAt } from './mark.ts';
 import { M, type Kit, type RGB } from '../kit.ts';
-/** 市民：白、淡蓝、深蓝的衣服。suit 0 连体工装，1 夹克，2 警卫，3 白大褂，4 毛衣 */ export const person = (k: Kit, x: number, z: number, r = 0, pose: 'stand' | 'sit' | 'walk' | 'work' = 'stand', suit?: number, y = 0) => { const v = suit ?? [0, 1, 1, 4, 4][k.rnd() * 5 | 0]; if (pose === 'sit') { const s = settle(k, x, z, r, y); if (!s) return; [x, z, r] = s; } note(k, x, z, .28, y); man(k, x, z, r, pose, 5 + (k.cast?.[v] ?? v), y); };
+/** 市民：白、淡蓝、深蓝的衣服。suit 0 连体工装，1 夹克，2 警卫，3 白大褂，4 毛衣 */ export const person = (k: Kit, x: number, z: number, r = 0, pose: 'stand' | 'sit' | 'walk' | 'work' = 'stand', suit?: number, y = 0) => { const v = suit ?? [0, 1, 1, 4, 4][k.rnd() * 5 | 0]; if (pose === 'sit') { const s = settle(k, x, z, r, y); if (!s) return; [x, z, r] = s; } note(k, x, z, .28, y); man(k, x, z, r, pose, v > 4 ? 10 + v /* 5–9 是泳装 */ : 5 + (k.cast?.[v] ?? v), y); };
 const PI = Math.PI, TAU = PI * 2;
 export type P = [number, number];
 /** 白、浅灰、银、石墨、天蓝、深蓝、木色、叶绿 */

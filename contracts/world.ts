@@ -54,7 +54,7 @@ export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boole
 
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
-  run<T = unknown>(task: string, payload: unknown, o?: { /** 越大越先做。给函数时，每次挑任务都重新问一遍：用户点开了才急的任务用它。低于 0 是预备用的，等别的都做完再做 */ priority?: number | (() => number); signal?: AbortSignal; transfer?: Transferable[]; /** 只交给第几个 Worker */ only?: number }): Promise<T>;
+  run<T = unknown>(task: string, payload: unknown, o?: { /** 越大越先做。给函数时，每次挑任务都重新问一遍：用户点开了才急的任务用它。低于 0 是预备用的，等别的都做完再做 */ priority?: number | (() => number); signal?: AbortSignal; transfer?: Transferable[]; /** 只交给第几个 Worker */ /** 只交给前几个线程；不写时按任务种类定 */ few?: boolean; only?: number }): Promise<T>;
   /** 把建几何体、传显存这类工作排进分帧队列，每帧有毫秒预算，避免卡顿。 */
   upload(fn: () => void, priority?: number): void;
   readonly pending: number; /** Worker 个数 */ readonly size?: number;
@@ -71,10 +71,10 @@ export interface TexSet { map: THREE.Texture; normalMap: THREE.Texture; /** R=AO
 /** 剖面：引擎在地面和建筑上挖开一个局部坐标的盒子，露出地下结构。 */
 export interface Cut {
   siteKey: string; /** [x0, y0, z0, x1, y1, z1]，局部米；y 是海拔，和 SiteFrame.toWorld 一致 */ box: [number, number, number, number, number, number];
-  /** 默认由引擎画坑壁和坑底（土层、岩层）；自己画坑壁时传 false */ walls?: boolean;
+  /** 默认由引擎画坑壁和坑底（土层、岩层）；自己画坑壁时传 false */ walls?: boolean; /** 水面的海拔：坑边在水里的那几段，坑壁立到水面，画成水的切面 */ wet?: number;
   /** 被切开的墙体填什么颜色：默认砖红，white 是深蓝，给理想城的白色楼房用 */ tone?: 'white';
   /** 高楼的剖面用：城市沿一个竖直的面切开，镜头这一侧的建筑只留地面，后面的楼才不会被挡住。每帧读一次，直接改这个对象就生效 */
-  see?: { /** 切面上的一点（局部米，y 是海拔）：比它低的不切 */ at: [number, number, number]; /** 切面朝镜头的方向（局部的 x、z） */ n: [number, number]; /** 离切面上那一点多少米以内有效 */ r: number };
+  see?: { /** 切面上的一点（局部米，y 是海拔）：比它低的不切 */ at: [number, number, number]; /** 切面朝镜头的方向（局部的 x、z） */ n: [number, number]; /** 离切面上那一点多少米以内有效 */ r: number; /** 镜头在楼里：窗外照常有低云；在外面看剖面时低云让开 */ inside?: boolean };
 }
 /** 界面和声音读的当前天气。阴、暴雨、沙尘分别归入 cloudy、rain、fog */
 export type WeatherNow = 'clear' | 'cloudy' | 'rain' | 'snow' | 'fog';
@@ -133,6 +133,7 @@ export interface World {
   prime(...g: (THREE.BufferGeometry | undefined)[]): void;
   /** 提前在后台编译一组物体的着色器，编译好才完成。要和别的东西同时切换时，等它完成再切换，免得中间空一下 */
   warm(o: THREE.Object3D): Promise<void>;
+  /** 这个材质的着色器已经编译好、现在就能画出来。没画过的一律算没好 */ drawable?(m: THREE.Material): boolean;
   /** 同上，但分几帧传，移动镜头时不掉帧；超过 1 MB 的都该用它。全部传完得到 true，这时再 mount；signal 取消时得到 false，已传的由引擎收回 */
   send(list: (THREE.BufferGeometry | THREE.Texture | undefined)[], signal?: AbortSignal): Promise<boolean>;
   baked(files: string[], o: { size: number; kind: 'color' | 'data'; aniso?: number }): Promise<{ tex: THREE.Texture; bytes: number } | undefined>;

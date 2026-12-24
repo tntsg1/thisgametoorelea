@@ -7,7 +7,9 @@ import { berth } from './berth.ts';
 import { dem } from './dem.ts';
 import { AIRPORT, DECK, FUSION, HUB, INTAKE, LINES, LOT, QUAY, edge, lift, shoreT, st, works } from './plan.ts';
 import { MARKS } from './marks/index.ts';
-import { airport, hub } from './places.ts';
+import { airport } from './places.ts';
+import { hub } from './hub.ts';
+import { CARVE } from './marks/ring.ts';
 import { EDGES, RIMS } from './rim.ts';
 import { fringe } from './street.ts';
 import { block, builds, heightAt, rise } from './towers.ts';
@@ -45,7 +47,7 @@ function open(): Site {
     ruin: (x, z) => edge(x, z) < 0 ? 0 : .92, worn: (x, z) => edge(x, z) < 0 ? 0 : .85, marks: (x, z) => edge(x, z) < 0 ? 1 : .2, turf: (x, z) => edge(x, z) < 0 ? 0 : .5, farm: () => 'none',
     height: (x, z, _b, r) => edge(x, z) < 0 ? heightAt(x, z, r) : 10 + 42 * r() * r(),
     webs: .78, solid: (x, z) => edge(x, z) < 0, fringe, build(c) { const z = c.bl.z; if (edge(c.bl.c[0], c.bl.c[1]) > 0) return false; if (builds(z)) { block(c); return true; } return z === Z.Industry && fab(c, 6, 1.15); },
-    places: [hub, airport, intake, fusion, ...MARKS, ...RIMS], place,
+    places: [hub, airport, intake, fusion, ...MARKS, ...RIMS], place, carve: CARVE,
   };
 }
 export const lixiang: SiteDef = { id: 'lixiang', siteKey: 'lixiang:', bounds: BOUNDS, top: 1500, changesAt: [514, 518], open };

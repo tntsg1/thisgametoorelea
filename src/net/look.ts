@@ -1,5 +1,5 @@
 // 端点云的样子：以白为主，配一种蓝。只有直线和圆点两种图形，一条线走到头就是一个端点。
-export const NET = { paper: '#ffffff', mist: '#f3f6fa', ink: '#0b1a2c', grey: '#66768a', line: '#d7dfe9', blue: '#0a56ff', deep: '#07276f', pale: '#e8efff' } as const;
+export const NET = { paper: '#ffffff', mist: '#f3f6fa', ink: '#0b1a2c', grey: '#66768a', line: '#d7dfe9', blue: '#0a56ff', deep: '#07276f', pale: '#e8efff', /** 用线画的城：白天的线，夜里的底色、线和楼顶的点 */ wire: '#b3c3d9', night: '#061634', wireN: '#23407c', wireT: '#5f83c9' } as const;
 const C = NET, sans = '"Noto Sans SC","Microsoft YaHei UI","PingFang SC",sans-serif', num = 'Bahnschrift,"DIN Alternate","Noto Sans SC","Microsoft YaHei UI",sans-serif', serif = '"Noto Serif SC","Source Han Serif SC","Songti SC","STZhongsong","SimSun",serif';
 export const CSS = `
 #ui.has-net{--l:var(--nw)}#ui.has-net .rail{background:var(--ink)}/* 网页占左边时，地图画布只占右边露出来的那一块：镜头对准的东西就在它正中，也不用渲染被挡住的部分。玩游戏时画布铺满 */body:has(#ui.has-net:not(.playing)) #view{left:var(--nw);width:calc(100% - var(--nw))}#ui.has-net:not(.playing) .atlas-labels{left:var(--nw)!important;width:calc(100% - var(--nw))!important}#ui.has-net .search,#ui.has-net .pos,#ui.has-net .atlas-labels .none{visibility:hidden}#ui.net-full>:not(.net):not(.rail):not(.toast):not(.netgame){visibility:hidden}

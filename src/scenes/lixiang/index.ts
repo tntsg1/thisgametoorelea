@@ -1,6 +1,7 @@
 // 理想城的空中部分：楼面全息屏、飞行器和无人机、楼间列车、虎鲸运输机、第 500 章的全息烟花。楼本身在 src/scenes/city/sites/lixiang/。
 // 整个时间轴都在。离城 90 公里以外不加载，走远 20 秒后全部释放。
 import type { World, WorldModule } from '../../../contracts/world.ts';
+import { LU } from '../../engine/lighting.ts';
 import { DECK, edge } from '../city/sites/lixiang/plan.ts';
 import type { Craft } from './craft.ts';
 import { Fireworks } from './fireworks.ts';
@@ -14,6 +15,7 @@ import { Screens } from './screens.ts';
 import { festive } from './shows.ts';
 
 const SEE = 90000, REST = 20;
+/** 全城都是白楼：阴影里有楼面反光。盖住整座城的圆，城中心坐标 */ const GLOW = [1500, -2800, 15500] as const; let heart: readonly number[] | undefined;
 interface Part { visible: boolean; readonly bytes: number; dispose(): void }
 let w: World, idle = 0, asked = false, gen = 0, screens: Screens | undefined, traffic: Traffic | undefined, rails: Rails | undefined, orcas: Orcas | undefined, works: Fireworks | undefined;
 const parts = (): Part[] => [screens, traffic, rails, orcas, works].filter(q => !!q);
@@ -28,7 +30,8 @@ function open() {
 const mod: WorldModule = {
   id: 'lixiang', init(q) { w = q; },
   update(_w, dt) {
-    const p = w.site(KEY).toLocal(w.camera.pos), far = Number.isNaN(p[0]) ? Infinity : Math.hypot(p[0], p[1], p[2]); if (far > SEE) { if (!asked) return; idle += dt; for (const q of parts()) q.visible = false; if (idle > REST) shut(); return; }
+    const c = heart ??= w.site(KEY).toWorld(GLOW[0], 0, GLOW[1]), g = w.camera.pos; LU.uBnc.value.set(c[0] - g[0], c[1] - g[1], c[2] - g[2], GLOW[2]);
+    const p = w.site(KEY).toLocal(g), far = Number.isNaN(p[0]) ? Infinity : Math.hypot(p[0], p[1], p[2]); if (far > SEE) { if (!asked) return; idle += dt; for (const q of parts()) q.visible = false; if (idle > REST) shut(); return; }
     idle = 0; if (!asked) open(); const near = Math.hypot(Math.max(0, edge(p[0], p[2])), Math.max(0, p[1] - DECK - 1250)); for (const q of parts()) q.visible = true; screens?.update(near); traffic?.update(p, near); rails?.update(p); orcas?.update(p); if (!works && festive(w.chapter)) works = new Fireworks(w); works?.update(near);
   },
   trim(l) { if (l > 1) shut(); },

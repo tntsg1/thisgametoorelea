@@ -2,6 +2,7 @@
 import type { Spec } from './spec.ts';
 import { CELLS } from './lx/cells.spec.ts';
 import { CHICKEN } from './lx/chicken.spec.ts';
+import { CAFE } from './lx/cafe.spec.ts';
 import { DUANDIAN } from './lx/duandian.spec.ts';
 import { IDEAL } from './lx/ideal.spec.ts';
 import { KANGMAO } from './lx/kangmao.spec.ts';
@@ -25,4 +26,4 @@ import { AIRFIELD } from './lx/airport.spec.ts';
 import { MANSIONS } from './lx/mansions.spec.ts';
 import { INDUSTRY } from './lx/industry.spec.ts';
 import { CLIFF } from './lx/cliff.spec.ts';
-export const TOWERS: Spec[] = [ KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU, HOSPITAL, POWERSTATION, WATERWORKS, COUNCIL, UNIV, RY, SKULL, STOCK, BANQUET, NIGHT, DUANDIAN, YINYI, IDEAL, CHANGGE, AIRFIELD, MANSIONS, CELLS, CHICKEN, INDUSTRY, CLIFF ];
+export const TOWERS: Spec[] = [ KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU, HOSPITAL, POWERSTATION, WATERWORKS, COUNCIL, UNIV, RY, SKULL, STOCK, BANQUET, NIGHT, DUANDIAN, YINYI, IDEAL, CHANGGE, AIRFIELD, MANSIONS, CELLS, CHICKEN, CAFE, INDUSTRY, CLIFF ];

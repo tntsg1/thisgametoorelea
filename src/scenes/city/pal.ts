@@ -10,6 +10,7 @@ export const enc = (c: readonly number[]): RGB => c.map(v => Math.max(0, v) ** (
 const { alloy, graphite, ceramic, concrete, rust, canvas, vaultBlue } = C;
 /** 晒干的泥土：土路、荒地。只用 soil 掺沥青会偏紫，所以掺帆布黄和水泥灰 */ export const EARTH: RGB = mx(mx(C.soil, canvas, .5), concrete, .22, .86);
 /** 新厂区的堆场：中灰的沥青混凝土，白厂房才显得出来 */ export const APRON: RGB = mx(C.asphalt, alloy, .38, 1);
+/** 新厂区里住宅街坊的铺地：比堆场浅一截，比理想城的街坊深，从高空看不会整块跳出来 */ export const COURT: RGB = mx(APRON, mx(ceramic, alloy, .34, .92), .27);
 export const PAL = {
   /** 战前巨楼：陶瓷白、合金灰、石墨黑为主 */ mega: [mx(ceramic, alloy, .15), mx(ceramic, concrete, .35), alloy, mx(alloy, graphite, .3), mx(alloy, graphite, .55), mx(graphite, alloy, .2, 1.15), mx(alloy, ceramic, .4)],
   res: [mx(concrete, ceramic, .35), mx(concrete, ceramic, .55), concrete, mx(concrete, canvas, .3), mx(ceramic, alloy, .4), mx(concrete, alloy, .5), mx(ceramic, canvas, .2)],

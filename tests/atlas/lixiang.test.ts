@@ -12,10 +12,13 @@ import { TBUILD } from '../../src/vaults/btowers.ts';
 import { MISSING } from '../../src/vaults/kit.ts';
 import * as CELL from '../../src/scenes/city/sites/lixiang/marks/cells.ts';
 import * as CHICK from '../../src/scenes/city/sites/lixiang/marks/chicken.ts';
+import * as COFFEE from '../../src/scenes/city/sites/lixiang/marks/cafe.ts';
 import { cells, homes, inside } from '../../src/vaults/lx/cells.ts';
 import { B as HUT, CELLS, CX, CZ, POD, SC, STAR, SX, TIP, TOW } from '../../src/vaults/lx/cells.spec.ts';
 import { chicken } from '../../src/vaults/lx/chicken.ts';
-import { CHICKEN, E as KE, F1, F2, G as KG, S as KS, STAIRS, TOP, ZC } from '../../src/vaults/lx/chicken.spec.ts';
+import { cafe } from '../../src/vaults/lx/cafe.ts';
+import * as CF from '../../src/vaults/lx/cafe.spec.ts';
+import { CHICKEN, E as KE, F1, F2, G as KG, S as KS, STAIRS, TOP, UP, ZC } from '../../src/vaults/lx/chicken.spec.ts';
 import { duandian } from '../../src/vaults/lx/duandian.ts';
 import { D, DUANDIAN } from '../../src/vaults/lx/duandian.spec.ts';
 import { I, IDEAL, Z0, base, cutOf, lid } from '../../src/vaults/lx/ideal.spec.ts';
@@ -37,13 +40,13 @@ import { HOIST } from '../../src/vaults/lx/cliffdeep.ts';
 import { TOWERS } from '../../src/vaults/stowers.ts';
 
 const centre = (p: [number, number][]) => [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2];
-const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells, chicken, industry: works, cliff };
+const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells, chicken, cafe, industry: works, cliff };
 
 /** 通高的大厅、整片的场地：别的房间本来就在它们里面。端点集团的塔芯和外环同高并排，不查 */
 const NEST: Record<string, string[]> = { fusion: ['堆厅', '厂区'], intake: ['厂区'], uni: ['大厅'], ruyue: ['大厅'], airport: ['机位'], industry: ['厂区', '管廊'] }; const nest = (id: string, a: string, b: string) => id === 'duandian' || !!NEST[id]?.some(t => t === a || t === b);
 test('每座楼的楼层表自洽：同一处的楼层不重叠，房间标注落在自己那一层里', () => {
   for (const s of TOWERS) {
-    assert.ok(TBUILD[s.id], `${s.id} 没有登记画法`); const R = s.levels.map(l => s.regions.find(r => r.level === l.k)!);
+    assert.ok(TBUILD[s.id], `${s.id} 没有登记画法`); const R = s.levels.map(l => { const q = s.regions.filter(r => r.level === l.k), x0 = Math.min(...q.map(r => r.x0)), z0 = Math.min(...q.map(r => r.z0)); return { x0, z0, w: Math.max(...q.map(r => r.x0 + r.w)) - x0, d: Math.max(...q.map(r => r.z0 + r.d)) - z0 }; });
     s.levels.forEach((l, i) => { const a = R[i]; assert.ok(l.tag.length <= 5, `${s.id} 的按钮字太长：${l.tag}`); assert.ok(l.y + l.h <= s.tower!.top, `${s.id} ${l.tag} 高过切口`);
       for (const [n, x, z] of s.rooms[l.k]) assert.ok(x >= a.x0 && x <= a.x0 + a.w && z >= a.z0 && z <= a.z0 + a.d, `${s.id} ${l.tag} 的“${n}”在楼外`);
       s.levels.forEach((m, j) => { if (j <= i) return; const b = R[j], over = (p: number, q: number, u: number, v: number) => Math.min(p + q, u + v) - Math.max(p, u); if (l.y < m.y + m.h - .11 && m.y < l.y + l.h - .11 && !nest(s.id, l.tag, m.tag)) assert.ok(Math.min(over(a.x0, a.w, b.x0, b.w), over(a.z0, a.d, b.z0, b.d)) <= 2.01, `${s.id}：${l.tag} 和 ${m.tag} 重叠`); });
@@ -118,6 +121,31 @@ test('没有窗户的小公寓：每一层生成一遍，没有坏点，三角�
   assert.deepEqual([...MISSING], []);
 });
 
+test('肯打鸡：外墙、楼面和屋檐与城里手工做的外观一致，位置和朝向取自地块，第 514 章才开业', () => {
+  const near = (p: number, q: number, w: string, e = .01) => assert.ok(Math.abs(p - q) < e, `${w} ${p} / ${q}`), Q = CHICK.Q, p = LOT.chicken, r = Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), c = [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], t = Q.t + ZC, at = CHICKEN.at!;
+  near(at.x, c[0] + Math.cos(r) * Q.s - Math.sin(r) * t, '中心 x', .05); near(at.z, c[1] + Math.sin(r) * Q.s + Math.cos(r) * t, '中心 z', .05); near(CHICKEN.turn!, r, '朝向', .0005); near(KS.a, Q.a, '半长'); near(KS.b, Q.b, '半宽'); near(KS.R, Q.R, '圆角'); near(F1, CHICK.F1, '一楼'); near(F2, CHICK.F2, '二楼'); near(TOP, CHICK.TOP, '屋面'); near(KG.a, Q.a - 1.1, '玻璃'); near(KE.a, Q.a + 1.6, '屋檐');
+  assert.equal(CHICKEN.since, 514); let y = F1 + UP; for (const l of [...CHICKEN.levels].sort((p, q) => p.y - q.y)) { near(l.y, y, l.tag); y = l.y + l.h; } assert.ok(y <= 22);
+  for (const [x0, z0, x1, z1] of STAIRS) assert.ok(x0 > -KG.a && x1 < KG.a && z0 > -KG.b && z1 < KG.b && x0 < x1 && z0 < z1);
+});
+
+test('肯打鸡：每一层生成一遍，没有坏点，三角数在预算里，字都在字库里', () => {
+  let sum = 0; for (const l of CHICKEN.levels) { const { chunks, baked } = TBUILD.chicken(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length && n > 1e4, `${l.tag} ${n | 0} 三角`); sum += n; }
+  assert.ok(sum < 34e5, `共 ${sum | 0} 三角`); assert.equal([...MISSING].join(''), '');
+});
+
+test('赛博朋克咖啡厅：屋子的尺寸、楼面和平台与城里手工做的外观一致，位置和朝向取自地块', () => {
+  const near = (p: number, q: number, w: string, e = .01) => assert.ok(Math.abs(p - q) < e, `${w} ${p} / ${q}`), p = LOT.cafe, r = Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), c = [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], { CAFE } = CF, at = CAFE.at!;
+  near(at.x, c[0] - Math.sin(r) * CF.TC, '中心 x', .05); near(at.z, c[1] + Math.cos(r) * CF.TC, '中心 z', .05); near(CAFE.turn!, r, '朝向', .0005); near(CF.A, COFFEE.A, '半长'); near(CF.T0, COFFEE.T0, '后墙'); near(CF.T1, COFFEE.T1, '窗'); near(CF.F, COFFEE.F, '地板'); near(CF.F + CF.H, COFFEE.Y1, '顶棚');
+  let y = CF.G0 + CF.UP; for (const l of [...CAFE.levels].sort((p, q) => p.y - q.y)) { near(l.y, y, l.tag); y = l.y + l.h; }
+  // 店堂的光照分四块：不重叠，合起来盖住整个平台，屋里的那块刚好是屋子
+  const R = CAFE.regions.filter(r => r.level === 2), z = (t: number) => t - CF.TC; assert.equal(R.length, 4); for (const [i, a] of R.entries()) for (const b of R.slice(i + 1)) assert.ok(a.x0 + a.w <= b.x0 + .01 || b.x0 + b.w <= a.x0 + .01 || a.z0 + a.d <= b.z0 + .01 || b.z0 + b.d <= a.z0 + .01, '光照区重叠');
+  for (const [s, t] of [[0, 17], [-19, 9], [19, 23], [0, 26], [-43, 27], [43, 27], [0, 45.5], [-30, 12], [30, 12]]) assert.ok(R.some(r => s > r.x0 && s < r.x0 + r.w && z(t) > r.z0 && z(t) < r.z0 + r.d), `(${s}, ${t}) 没有光照`);
+});
+
+test('赛博朋克咖啡厅：每一层生成一遍，没有坏点，三角数在预算里，字都在字库里', () => {
+  let sum = 0; for (const l of CF.CAFE.levels) { const { chunks, baked } = TBUILD.cafe(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length === (l.tag === '店堂' ? 4 : 1) && n > 1e4, `${l.tag} ${n | 0} 三角`); sum += n; }
+  assert.ok(sum < 34e5, `共 ${sum | 0} 三角`); assert.equal([...MISSING].join(''), '');
+});
 test('工业区：厂房、材料塔、办公楼、装配大厅的位置和尺寸就是城里那片厂区', () => {
   assert.deepEqual([FAC.F.cai, FAC.F.dian, FAC.F.ji], HALLS.map(h => h.slice(0, 5))); assert.deepEqual(FAC.T, COLS); assert.deepEqual([...FAC.O], OFFICE.slice(0, 2)); assert.deepEqual([FAC.H.x, FAC.H.z], HANGAR_AT); for (const q of ['a', 'b', 'H', 'dw', 'dh'] as const) assert.equal(FAC.H[q], HANGAR[q], q);
   const S = FAC.INDUSTRY, g = S.at!, q = LOT.industry, mid = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2]; assert.ok(Math.hypot(g.x - mid[0], g.z - mid[1]) < .01, '中心不在地块正中');
@@ -144,16 +172,4 @@ test('外围连体大厦：四栋楼、尖碑、层高和楼顶的炮、停机�
 });
 test('外围连体大厦：每层都能生成，没有坏点，没有缺字', () => {
   MISSING.clear(); for (const l of CLF.CLIFF.levels) { const { chunks, baked } = TBUILD.cliff(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length && n > 6e3 && n < 34e5, `${l.tag} ${n | 0} 三角`); } assert.deepEqual([...MISSING], []);
-});
-
-test('肯打鸡：外墙、楼面和屋檐与城里手工做的外观一致，位置和朝向取自地块，第 514 章才开业', () => {
-  const near = (p: number, q: number, w: string, e = .01) => assert.ok(Math.abs(p - q) < e, `${w} ${p} / ${q}`), Q = CHICK.Q, p = LOT.chicken, r = Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), c = [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], t = Q.t + ZC, at = CHICKEN.at!;
-  near(at.x, c[0] + Math.cos(r) * Q.s - Math.sin(r) * t, '中心 x', .05); near(at.z, c[1] + Math.sin(r) * Q.s + Math.cos(r) * t, '中心 z', .05); near(CHICKEN.turn!, r, '朝向', .0005); near(KS.a, Q.a, '半长'); near(KS.b, Q.b, '半宽'); near(KS.R, Q.R, '圆角'); near(F1, CHICK.F1, '一楼'); near(F2, CHICK.F2, '二楼'); near(TOP, CHICK.TOP, '屋面'); near(KG.a, Q.a - 1.1, '玻璃'); near(KE.a, Q.a + 1.6, '屋檐');
-  assert.equal(CHICKEN.since, 514); let y = F1; for (const l of [...CHICKEN.levels].sort((p, q) => p.y - q.y)) { near(l.y, y, l.tag); y = l.y + l.h; } assert.ok(y <= 22);
-  for (const [x0, z0, x1, z1] of STAIRS) assert.ok(x0 > -KG.a && x1 < KG.a && z0 > -KG.b && z1 < KG.b && x0 < x1 && z0 < z1);
-});
-
-test('肯打鸡：每一层生成一遍，没有坏点，三角数在预算里，字都在字库里', () => {
-  let sum = 0; for (const l of CHICKEN.levels) { const { chunks, baked } = TBUILD.chicken(l.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${l.tag} 有坏点`); } assert.ok(baked.length && n > 1e4, `${l.tag} ${n | 0} 三角`); sum += n; }
-  assert.ok(sum < 34e5, `共 ${sum | 0} 三角`); assert.equal([...MISSING].join(''), '');
 });

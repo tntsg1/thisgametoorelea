@@ -40,7 +40,7 @@ export class Pass {
   static ahead(r: THREE.WebGLRenderer): Promise<() => void> { const t = target(4, 4), old = r.getRenderTarget(); r.setRenderTarget(t); const ps = Pass.list.map(s => new Pass(s, {})), all = Pass.warm(r); r.setRenderTarget(old); return all.then(() => () => { for (const p of ps) p.dispose(); t.dispose(); }); }
   /** 只用一次的通道用完后释放，也不再参加预编译 */
   dispose() { this.mat.dispose(); const i = Pass.all.indexOf(this); if (i >= 0) Pass.all.splice(i, 1); }
-  /** 全屏通道的结果会被别的步骤用到，必须当场画出来，不走闸门 */ static gate?: { on: boolean; waiting: number };
+  /** 全屏通道的结果会被别的步骤用到，必须当场画出来，不走闸门 */ static gate?: { on: boolean; waiting: number; ready(m: THREE.Material): boolean };
   /** 一次性的计算（环境光、预算贴图）必须当场画完：闸门开着会把还没编译好的那一步跳过去，结果是全黑，而且不会再算第二次 */
   static now<T>(f: () => T): T { const g = Pass.gate, on = g?.on; if (g) g.on = false; try { return f(); } finally { if (g) g.on = on!; } }
   run(r: THREE.WebGLRenderer, to: THREE.WebGLRenderTarget | null, layer = 0, level = 0) { const g = Pass.gate, on = g?.on; if (g) g.on = false; r.setRenderTarget(to, layer, level); r.render(this.scene, cam); if (g) g.on = on!; }
