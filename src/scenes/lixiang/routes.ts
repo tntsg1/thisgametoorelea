@@ -114,12 +114,14 @@ const skip = (p: P[], m: number): P[] => { for (let i = 1; i < p.length; i++) { 
 const fits = (B: Blocks, p: P3[]): boolean => p.every((a, i) => { const b = p[(i + 1) % p.length]; return !B.hit(a[0], a[2], a[1], 6.5, 4) && !B.hit((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, (a[1] + b[1]) / 2, 6.5, 4); });
 /** 先在近处找空档，找不到再放宽范围；几种走法里挑硬穿最少的。way 写了就让去、回错开高度，不行整条升降几米再试，最后才不错开 */
 function seek(B: Blocks, ways: (() => P[])[], y: number, room: [number, number][], way = '', clear = CLEAR): Way { let best: Way | undefined; for (const [g, dy] of (way ? [[way, 0], [way, 7], [way, -6], [way, 14], ['', 5]] : [['', 0]]) as [string, number][]) for (const [l, r] of room) for (const w of ways) { const t = thread(B, w(), y + dy, l, r, clear, g); if (!best || t.stuck < best.stuck) best = t; if (!t.stuck || t.stuck < 3 && /* 只是余量不到 10 米，没有真碰上 */ fits(B, t.p())) return t; } return best!; }
+/** 第一轮还有硬穿的地方，换一批掉头的位置再找一轮 */
+const again = (a: Way, more: () => Way): Way => { if (!a.stuck) return a; const b = more(); return b.stuck < a.stuck ? b : a; };
 /** 分几份算：全部算完要四十多秒，拆给几个 Worker */ export const PARTS = 6;
 /** part 是第几份，不写就算全部 */
 export function routes(B: Blocks, part = -1): Route[] {
   return LAYERS.filter((_, k) => part < 0 || k % PARTS === part).map((l): Route => {
-    const y = DECK + l.h, out = (t: Way): Route => ({ id: l.way, h: l.h, stuck: t.stuck, ...timed(t.p(), l.v) }); if (l.way === 'axis') return out(seek(B, [215, 260, 310, 370, 440, 520].map(m => () => round(trunk(15, m), 60)), y, [[40, 160], [120, 320], [240, 480]], l.way));
-    if (l.way.startsWith('ring')) { const p = line(l.way.slice(0, 5)); return out(seek(B, [12, 50, 90, -40, -80].map(w => () => round(shift(l.way.endsWith('+') ? p : [...p].reverse(), w, true), 110)), y, [[100, 100], [220, 220], [400, 400]])); }
+    const y = DECK + l.h, out = (t: Way): Route => ({ id: l.way, h: l.h, stuck: t.stuck, ...timed(t.p(), l.v) }); if (l.way === 'axis') { const go = (m: number[], room: [number, number][]) => seek(B, m.map(m => () => round(trunk(15, m), 60)), y, room, l.way); return out(again(go([215, 260, 310, 370, 440, 520], [[40, 160], [120, 320], [240, 480]]), () => go([600, 690, 780, 880, 990], [[240, 480], [420, 720]]))); }
+    if (l.way.startsWith('ring')) { const p = line(l.way.slice(0, 5)); const go = (w: number[], room: [number, number][]) => seek(B, w.map(w => () => round(shift(l.way.endsWith('+') ? p : [...p].reverse(), w, true), 110)), y, room); return out(again(go([12, 50, 90, -40, -80], [[100, 100], [220, 220], [400, 400]]), () => go([140, -130, 200, -190, 270], [[220, 220], [400, 400]]))); }
     // 干道两头断在街区里，掉头的地方换几处试试
     const p = trim([...line(l.way)].reverse(), 185), cut = (a: number, b: number) => () => round(there(skip(skip(p, a).reverse(), b).reverse(), 11), 11); return out(seek(B, ([[0, 0], [70, 80], [150, 150], [260, 80], [80, 260], [380, 200], [200, 420], [420, 420], [600, 300]] as const).map(([a, b]) => cut(a, b)), y, [[32, 120], [110, 260], [240, 440]], l.way));
   });

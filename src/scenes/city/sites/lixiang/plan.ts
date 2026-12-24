@@ -73,14 +73,18 @@ export const INTAKE = W([[-2.75, 14.03], [-1.85, 14.34], [-2.15, 15.21], [-3.05,
 export const LOTS: [string, string, number, number, number, number, number][] = [
   ['council', '理事会大厦', .43, -1.34, 210, 165, 0], ['ideal', '理想集团总部', 1.22, -1.5, 170, 140, .5], ['kangmao', '康茂集团大厦', -1.52, 1.72, 165, 135, -.3], ['hospital', '康茂集团医院', -.98, 1.62, 130, 105, -.2], ['yinyi', '银翼集团总部', -1.62, -1.32, 160, 130, .4], ['duandian', '端点集团总部', 1.42, 1.32, 160, 130, -.4], ['changge', '长戈集团总部', -1.95, .12, 150, 130, 0],
   ['uni', '云间大学', 1.72, 4.05, 175, 150, .2], ['nightcity', '夜之城酒吧', 2.02, 4.62, 95, 80, .2], ['ruyue', '如月集团办公大厦', 3.1, 2.62, 140, 115, .5], ['banquet', '核心区宴会厅', .62, 2.02, 130, 115, 0], ['stock', '理想城证券交易所', 2.05, .72, 135, 110, .1], ['skull', '骷髅工作室所在的写字楼', -4.0, 5.55, 110, 90, .3],
+  // 补的五处（云间-补漏）：前四处和原来的街坊对齐，整块换掉；工业区贴着外圈大厦的背面，离聚变电站两公里
+  ['mansions', '云海豪宅', -1.2779, .0169, 80, 148, -.888], ['cells', '没有窗户的小公寓', 5.8876, 2.055, 156, 110, -.868], ['cafe', '赛博朋克咖啡厅', .3819, 3.0411, 62, 72, -.888], ['chicken', '肯打鸡理想城首家门店', .1391, -1.205, 47, 62, 2.2535], ['industry', '理想城工业区', -8.42, 11.63, 420, 290, -.428],
 ];
 const lot = ([, , s, t, a, b, q]: (typeof LOTS)[number]): P[] => { const c = V(s, t), r = Math.atan2(C[1], C[0]) + q, x = Math.cos(r), z = Math.sin(r); return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([u, v]) => [c[0] + x * u - z * v, c[1] + z * u + x * v] as P); };
 /** 编号 → 四角。场地里的坐标原点用四角的中心 */
 export const LOT = Object.fromEntries(LOTS.map(q => [q[0], lot(q)])) as Record<string, P[]>;
+/** 工业区在外墙脚下的装船码头：和工业区地块同一套坐标，往海里再伸一段。推测 */
+export const QUAY: P[] = (() => { const p = LOT.industry, x = (p[0][0] + p[2][0]) / 2, z = (p[0][1] + p[2][1]) / 2, a = Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), c = Math.cos(a), d = Math.sin(a); return [[-330, -1130], [330, -1130], [330, -446], [-330, -446]].map(([s, t]) => [x + c * s - d * t, z + d * s + c * t] as P); })();
 /** 理事会大厦正面到中央广场的视线走廊：里面的楼压低，站在广场上能看全那面银幕（500） */
 export const sight = (() => { const q = LOT.council, L = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), ux = (q[1][0] - q[0][0]) / L, uz = (q[1][1] - q[0][1]) / L, cx = (q[0][0] + q[2][0]) / 2, cz = (q[0][1] + q[2][1]) / 2; return (x: number, z: number) => { const s = (x - cx) * ux + (z - cz) * uz, t = -(x - cx) * uz + (z - cz) * ux; return t < -60 && t > -760 && Math.abs(s) < 150 - t * .22; }; })();
 /** 地标四周限高：贴着地块的楼最矮，每离开一米放高一点，远近都认得出地标。[贴边的高度, 每米放高多少] */
-const LOW: Record<string, [number, number]> = { council: [150, .95], uni: [110, 1], hospital: [70, .8], banquet: [55, .62], stock: [55, .62], nightcity: [34, .5], skull: [170, 1.6] };
+const LOW: Record<string, [number, number]> = { council: [150, .95], uni: [110, 1], hospital: [70, .8], banquet: [55, .62], stock: [55, .62], nightcity: [34, .5], skull: [170, 1.6], mansions: [460, 1.1], cells: [300, 2.2], cafe: [400, 6], chicken: [400, 6], industry: [130, 1] };
 const RECT = Object.entries(LOT).map(([k, q]) => { const a = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), b = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]); return { x: (q[0][0] + q[2][0]) / 2, z: (q[0][1] + q[2][1]) / 2, ux: (q[1][0] - q[0][0]) / a, uz: (q[1][1] - q[0][1]) / a, a: a / 2, b: b / 2, q: LOW[k] ?? [120, 1.05] }; });
 export const cap = (x: number, z: number) => { let h = 1e9; for (const r of RECT) { const X = x - r.x, Z = z - r.z; if (Math.abs(X) > 1500 || Math.abs(Z) > 1500) continue; const s = Math.max(0, Math.abs(X * r.ux + Z * r.uz) - r.a), t = Math.max(0, Math.abs(Z * r.ux - X * r.uz) - r.b); h = Math.min(h, r.q[0] + r.q[1] * Math.hypot(s, t)); } return h; };
 const mid = (id: string): P => { const p = LOT[id]; return [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2]; };

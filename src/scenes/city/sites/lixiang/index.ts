@@ -3,8 +3,9 @@ import { Surf } from '../../../../../contracts/world.ts';
 import { clamp, mix, smooth } from '../../../../shared/noise.ts';
 import { Z, within, wn, type Site, type SiteDef } from '../../site.ts';
 import type { P } from '../../poly.ts';
+import { berth } from './berth.ts';
 import { dem } from './dem.ts';
-import { AIRPORT, DECK, FUSION, HUB, INTAKE, LINES, LOT, edge, lift, shoreT, st, works } from './plan.ts';
+import { AIRPORT, DECK, FUSION, HUB, INTAKE, LINES, LOT, QUAY, edge, lift, shoreT, st, works } from './plan.ts';
 import { MARKS } from './marks/index.ts';
 import { airport, hub } from './places.ts';
 import { EDGES, RIMS } from './rim.ts';
@@ -14,7 +15,7 @@ import { fusion, intake } from './works.ts';
 
 const BOUNDS: [number, number, number, number] = [-18700, -23400, 25900, 19000];
 function open(): Site {
-  const place = within([['lx:hub', HUB], ['lx:airport', AIRPORT], ['lx:intake', INTAKE], ['lx:fusion', FUSION], ...Object.entries(LOT).map(([k, p]): [string, P[]] => ['lx:' + k, p]), ...EDGES]), shore = (x: number, z: number) => { const [s, t] = st(x, z); return (shoreT(s) - t) * 1000; };
+  const place = within([['lx:hub', HUB], ['lx:airport', AIRPORT], ['lx:intake', INTAKE], ['lx:fusion', FUSION], ['lx:quay', QUAY], ...Object.entries(LOT).map(([k, p]): [string, P[]] => ['lx:' + k, p]), ...EDGES]), shore = (x: number, z: number) => { const [s, t] = st(x, z); return (shoreT(s) - t) * 1000; };
   // 城外：半公里空地（420），再往外是旧工业区的废墟（145），越远越稀
   const far = (x: number, z: number) => edge(x, z) + 700 * wn(x, z, 2600, 11) + 260 * wn(x, z, 800, 12), ruins = (x: number, z: number) => (1 - smooth(1700, 4300, far(x, z))) * (1 - smooth(3500, 4100, edge(x, z)));
   const plain = (x: number, z: number) => { const e = edge(x, z), h = Math.max(1.6, dem(x, z)) + wn(x, z, 260, 8) * .5; return e > -24 ? h : mix(h, DECK, lift(e)); };
@@ -22,7 +23,7 @@ function open(): Site {
     center: [0, 0], weight: (x, z) => { const e = edge(x, z); return e < 4200 ? 1 : 1 - smooth(4700, 6300, e + 340 * wn(x, z, 1900, 13)); }, plain,
     ground(x, z, g) {
       const e = edge(x, z); g.water = -Infinity; if (e < -24) { g.h = plain(x, z); g.veg = 0; g.surf = Surf.Paving; g.surfW = 1; return; }
-      const d = shore(x, z); if (d < 60) { g.h = mix(dem(x, z), 1.4, smooth(-10, 60, d)); g.veg = 0; g.surf = d < 0 ? Surf.Seabed : e < 700 ? Surf.Concrete : Surf.Mud; g.surfW = 1; return; }
+      const d = shore(x, z); if (d < 60) { g.h = berth(x, z, mix(dem(x, z), 1.4, smooth(-10, 60, d))); g.veg = 0; g.surf = d < 0 ? Surf.Seabed : e < 700 ? Surf.Concrete : Surf.Mud; g.surfW = 1; return; }
       g.h = plain(x, z); const k = smooth(430, 640, e); g.veg = k * (1 - ruins(x, z) * .75) * .9; g.surf = k < .5 ? Surf.Concrete : ruins(x, z) > .3 ? Surf.Rubble : Surf.Auto; g.surfW = k < .5 ? .95 : ruins(x, z) * .7;
     },
     lake: shore, core: (x, z) => edge(x, z) < 4100 ? 1 : 0,
@@ -39,4 +40,4 @@ function open(): Site {
     places: [hub, airport, intake, fusion, ...MARKS, ...RIMS], place,
   };
 }
-export const lixiang: SiteDef = { id: 'lixiang', siteKey: 'lixiang:', bounds: BOUNDS, top: 1500, changesAt: [], open };
+export const lixiang: SiteDef = { id: 'lixiang', siteKey: 'lixiang:', bounds: BOUNDS, top: 1500, changesAt: [514], open };
