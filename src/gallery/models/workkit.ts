@@ -11,6 +11,8 @@ import { EMBLEM } from '../../shared/emblem.ts';
 export const Z: V3 = [0, 0, 1], X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0];
 /** 旋转体轮廓：没写圆角的补 0 */
 export const L3 = (p: readonly (readonly number[])[]) => p.map(v => [v[0], v[1], v[2] ?? 0]);
+/** 任意点列当轮廓用：只取前两个数 */
+export const q2 = (p: readonly (readonly (number | undefined)[])[]): P2[] => p.map(v => [v[0]!, v[1]!]);
 /** 工程设备材质：白壳、灰壳、警示黄、黑件、镀铬杆、镀锌件、混凝土 */
 export const WORK: Model['mats'] = {
   ...INSIDE, ...VEH as unknown as Record<string, [Finish, Skin?]>,
