@@ -12,6 +12,7 @@ import { lixiang } from './lixiang/index.ts';
 import { luoye } from './luoye/index.ts';
 import { qingquan } from './qingquan/index.ts';
 import { ruigu } from './ruigu/index.ts';
+import { yunxia } from './yunxia/index.ts';
 import { xizhou } from './xizhou/index.ts';
 
-export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang];
+export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia];

@@ -58,9 +58,9 @@ export function sampleGrid(g: HeightGrid, lon: number, lat: number): number { sa
 interface Placed { p: TerrainPatch; f: SiteFrame; dir: V3; ang: number }
 /** sample 写回的地面，比 Ground 多两个着色用的量 */
 export interface GroundX extends Ground { /** 到最近一条省内支流岸边的距离（米，附近没有时 1e9）和它的水位。抬高谷坡的补丁要从岸边慢慢抬起，不然支流成了直壁槽 */ rd?: number; rl?: number; /** 到最近一条河（含干流）岸边的距离和水位 */ nd?: number; nl?: number; /** -1 沟底 … 1 山脊 */ ridge?: number; /** 局部起伏（米） */ relief?: number; /** 0 干燥的山脊 … .5 一般 … 1 湿润的谷底和河边 */ wet?: number; /** 这里的基准水面：海洋 0，里海 -28，干盆地为很大的负数 */ sea?: number; /** 这次取样的精细程度（米），给 patch 看：自建网格盖住地形的地方，远处的粗格子要多让出一些 */ detail?: number; /** 河水的流向和坡降，坡降为负表示这里没有河 */ flow?: { x: number; y: number; z: number; fall: number; /** 河面海拔。场景把水面改到别的高度时，这里就不再是河 */ lv: number; /** 半宽 */ hw: number; /** 到岸线的距离（米），负数在水里，远处的窄河已经加宽。场景改过地形的地方是 1e9 */ d: number } }
-/** 省内一点实际取样的经纬度（Terrain.sample 第 1 步的扭曲）。场景里按真实坐标画的河，要这样换算以后写进河网，两边才接得上 */
-export function warpLL(dir: ArrayLike<number>): [number, number] {
-  const p = [dir[0] * R, dir[1] * R, dir[2] * R], w = [0, 0, 0]; for (let i = 0, wl = 5200, a = 520 * WARP_IN; i < 3; i++, wl *= .29, a *= .3) { const k = 1 / wl; gnoise3(p[0] * k + 31.7, p[1] * k + 11.3, p[2] * k - 7.9); w[0] += G.x * a; w[1] += G.y * a; w[2] += G.z * a; }
+/** 省内一点实际取样的经纬度（Terrain.sample 第 1 步的扭曲）。场景里按真实坐标画的河，要这样换算以后写进河网，两边才接得上。k0 是扭曲的力度：有精细地形的省里减半，别处传 1 */
+export function warpLL(dir: ArrayLike<number>, k0 = WARP_IN): [number, number] {
+  const p = [dir[0] * R, dir[1] * R, dir[2] * R], w = [0, 0, 0]; for (let i = 0, wl = 5200, a = 520 * k0; i < 3; i++, wl *= .29, a *= .3) { const k = 1 / wl; gnoise3(p[0] * k + 31.7, p[1] * k + 11.3, p[2] * k - 7.9); w[0] += G.x * a; w[1] += G.y * a; w[2] += G.z * a; }
   const x = dir[0] + w[0] / R, y = dir[1] + w[1] / R, z = dir[2] + w[2] / R; return [Math.atan2(x, z) / D2R, Math.asin(y / Math.hypot(x, y, z)) / D2R];
 }
 /** 这一点的水面海拔，没有水时为 -1e9 */

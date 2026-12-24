@@ -1253,11 +1253,11 @@
 ],
 "coord": {
 "from": "yunxiashi",
-"e": 0.6,
-"n": -0.4
+"e": 0.12,
+"n": -0.52
 },
 "layout": {
-"size_m": 900
+"size_m": 880
 },
 "facts": [
 {
@@ -1274,7 +1274,7 @@
 },
 {
 "type": "appearance",
-"text": "样子和确切位置没有写，按废城中心的母巢推测。",
+"text": "样子和确切位置没有写。按废城中心的母巢推测：菌柄从塌陷的地铁枢纽里长出来，伞盖搭在六座高楼上。",
 "ch": 655,
 "basis": "推测"
 }
@@ -1299,11 +1299,11 @@
 ],
 "coord": {
 "from": "yunxiashi",
-"e": 4.2,
-"n": 1.6
+"e": 7.05,
+"n": 3.5
 },
 "layout": {
-"size_m": 1500
+"size_m": 1050
 },
 "facts": [
 {
@@ -1320,7 +1320,7 @@
 },
 {
 "type": "location",
-"text": "在城里哪个位置没有写，放在城东是推测。",
+"text": "在城里哪个位置没有写。放在江东、离母巢隔着一条江的旧住宅区是推测。",
 "ch": 730,
 "basis": "推测"
 }
@@ -1468,6 +1468,391 @@
 "text": "周围的聚居地靠商路和战前遗产富了起来。",
 "ch": 363,
 "basis": "原文"
+}
+]
+},
+{
+"id": "yxs_bridge",
+"name": "云下市跨江大桥",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 3.74,
+"n": -1.1
+},
+"layout": {
+"size_m": 2780
+},
+"facts": [
+{
+"type": "appearance",
+"text": "双塔斜拉桥，西岸引桥断了两跨；第 730 章定居点开放以后用钢桁架便桥接通。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_station",
+"name": "云下市西站",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": -7.15,
+"n": 1.48
+},
+"layout": {
+"size_m": 1040
+},
+"facts": [
+{
+"type": "appearance",
+"text": "拱形玻璃屋顶破了一半，站台边停着锈死的列车，站前广场长满杂草。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_port",
+"name": "云下市内河码头",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 5.85,
+"n": 5.35
+},
+"layout": {
+"size_m": 1200
+},
+"facts": [
+{
+"type": "appearance",
+"text": "条石岸壁，几台门座起重机锈在原地，箱场和仓库长出了树，岸边搁着一条驳船。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_plant",
+"name": "云下市热电厂",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": -11.1,
+"n": 1.2
+},
+"layout": {
+"size_m": 840
+},
+"facts": [
+{
+"type": "appearance",
+"text": "三座冷却塔塌了一座的上半截，锅炉房只剩钢架和锈板，管廊还连着变电站。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_uni",
+"name": "云下大学",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": -3.3,
+"n": 5.65
+},
+"layout": {
+"size_m": 840
+},
+"facts": [
+{
+"type": "appearance",
+"text": "中轴线正对带穹顶的主楼，两侧是教学楼，跑道和草坪已经长荒。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_market",
+"name": "云下老城水街",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 0.64,
+"n": -4.85
+},
+"layout": {
+"size_m": 700
+},
+"facts": [
+{
+"type": "appearance",
+"text": "临水的木楼和骑楼，石驳岸，拱桥，几条旧船沉在水巷里。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_stadium",
+"name": "云下江东体育场",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 7.75,
+"n": -2.15
+},
+"layout": {
+"size_m": 520
+},
+"facts": [
+{
+"type": "appearance",
+"text": "环形看台上的膜结构屋顶撕掉了大半。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_opera",
+"name": "云下江湾歌剧院",
+"aliases": [],
+"kind": "building",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 3.19,
+"n": -2.4
+},
+"layout": {
+"size_m": 400
+},
+"facts": [
+{
+"type": "appearance",
+"text": "几片白色壳体叠在一起，靠江一侧的玻璃幕墙全碎了。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_tvtower",
+"name": "云下山顶电视塔",
+"aliases": [],
+"kind": "building",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": 0.7,
+"n": -10.35
+},
+"layout": {
+"size_m": 300
+},
+"facts": [
+{
+"type": "appearance",
+"text": "立在城南的山顶上，塔尖断了；第 855 章成为特区以后修好，重新亮灯。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_pagoda",
+"name": "云下湖心岛石塔",
+"aliases": [],
+"kind": "building",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 855,
+"in": [
+145
+],
+"coord": {
+"from": "yunxiashi",
+"e": -4.59,
+"n": -3.87
+},
+"layout": {
+"size_m": 510
+},
+"facts": [
+{
+"type": "appearance",
+"text": "湖心岛上的七层石塔，靠一条长堤和岸边相连，塔檐缺了几角。",
+"ch": 145,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "书里没有写到这处地方，按战前沿海大都市该有的设施补上。",
+"ch": 145,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_fort",
+"name": "企业前哨（云下市北）",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 655,
+"last_ch": 709,
+"in": [
+655
+],
+"coord": {
+"from": "yunxiashi",
+"e": -3.35,
+"n": 8.25
+},
+"layout": {
+"size_m": 660
+},
+"facts": [
+{
+"type": "appearance",
+"text": "围墙里有停机坪、机库、罐区和朝着母巢的火力点；母巢处理完以后撤走。",
+"ch": 655,
+"basis": "推测"
+},
+{
+"type": "location",
+"text": "第 655 章说企业一直没能除掉母巢，据此推测城外有常驻的前哨；位置是推测。",
+"ch": 655,
+"basis": "推测"
 }
 ]
 }
