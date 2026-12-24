@@ -26,7 +26,7 @@ export interface Spec {
   door?: { level: number; rect: [number, number, number, number]; y: number; near: number };
   /** 镜头对准入口多少米以内、离地多近时自动打开剖面，默认 60 和 350。地面上有要看的建筑时收小，免得剖面把它切掉 */ auto?: [number, number];
   /** 地面上的楼（见 tower.ts）：不挖土坑，城市里的外壳让开，换成剖面模型。a、b 是外墙连同凸出物沿 x、z 的半长，top 是最高处（含天线）高出入口地面多少；模型在离中心 cut 米处剖开，从 foot 高度起换；side、front 是切口向两侧、向镜头方向多让开多少米，挡视线的邻楼一起切掉 */
-  tower?: { /** 室内以白色为主的程度 0–1，默认 1；墙面是深色的写 0，夜里曝光会高一些 */ pale?: number; a: number; b: number; top: number; cut: number; foot: number; side: number; front: number; /** 全貌里只切掉朝镜头的一半，另一半留着城市里的外壳（船壳很厚，里面看不到外面）；默认整座让开 */ half?: boolean; /** 远处隐藏家具的距离放大几倍，给几百米高的舱室用 */ far?: number; /** 一块地上分开的几座楼：走进一层时只让开这一层所在的那座，别的楼留着城市里的外观；单看一层时整块地都从地面让开，下面几层由 under 画 */ apart?: boolean; /** 底比周围地面低（船坞、水闸、坐底的船）：[低多少米, 水面在底以上多少米]。切口照真实的地面立起坑壁、铺上坑底；单看低于地面的楼层时也从最底下开挖 */ pit?: [number, number?] };
+  tower?: { /** 室内以白色为主的程度 0–1，默认 1；墙面是深色的写 0，夜里曝光会高一些 */ pale?: number; a: number; b: number; top: number; cut: number; foot: number; side: number; front: number; /** 全貌里只切掉朝镜头的一半，另一半留着城市里的外壳（船壳很厚，里面看不到外面）；默认整座让开 */ half?: boolean; /** 远处隐藏家具的距离放大几倍，给几百米高的舱室用 */ far?: number; /** 一块地上分开的几座楼：走进一层时只让开这一层所在的那座，别的楼留着城市里的外观；单看一层时整块地都从地面让开，下面几层由 under 画。'row' 是肩并肩连成一排的楼：单看一层时和普通高楼一样切到这一层 */ apart?: boolean | 'row'; /** 从 +z 一侧看时切口的底：楼前的地面比背后低（楼建在陡坎边上）时写 */ low?: number; /** 底比周围地面低（船坞、水闸、坐底的船）：[低多少米, 水面在底以上多少米]。切口照真实的地面立起坑壁、铺上坑底；单看低于地面的楼层时也从最底下开挖 */ pit?: [number, number?] };
   /** 坑壁朝镜头放宽的上限，默认 165 米 */ reach?: number; solids: Solid[]; /** 全貌里楼层标签放在哪里 [x, z, 离地多高]，不给就放在剖切边上；不在中心的楼层要给 */ label?: Record<number, [number, number, number?]>; rooms: Record<number, Room[]>; about: Record<number, string>; note: string;
 }
 
