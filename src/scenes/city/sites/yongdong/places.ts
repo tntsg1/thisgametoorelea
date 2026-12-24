@@ -1,7 +1,8 @@
 // 永东市的手工场地。位置在 plan.ts 的 LOTS 里，做法各写在自己的文件里。
 import type { Place } from '../../kit.ts';
 import { camp } from './camp.ts';
+import { cbd, drumT, walkSt } from './core.ts';
 import { hive } from './hive.ts';
 import { metro } from './metro.ts';
 
-export const places: Place[] = [hive, camp, ...metro];
+export const places: Place[] = [hive, camp, cbd, walkSt, drumT, ...metro];
