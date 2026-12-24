@@ -2,8 +2,10 @@
 import { raise } from './raise.ts';
 import { DUANDIAN } from './lx/duandian.spec.ts';
 import { duandian } from './lx/duandian.ts';
+import { IDEAL } from './lx/ideal.spec.ts';
+import { ideal } from './lx/ideal.ts';
 import { KANGMAO } from './lx/kangmao.spec.ts';
 import { kangmao } from './lx/kangmao.ts';
 import { YINYI } from './lx/yinyi.spec.ts';
 import { yinyi } from './lx/yinyi.ts';
-export const TBUILD: Record<string, ReturnType<typeof raise>> = { kangmao: raise(KANGMAO, kangmao, 3), duandian: raise(DUANDIAN, duandian, 5, { cast: [3, 1, 4, 3, 4] }), yinyi: raise(YINYI, yinyi, 7, { cast: [0, 1, 4, 3, 4] }) };
+export const TBUILD: Record<string, ReturnType<typeof raise>> = { kangmao: raise(KANGMAO, kangmao, 3), duandian: raise(DUANDIAN, duandian, 5, { cast: [3, 1, 4, 3, 4] }), yinyi: raise(YINYI, yinyi, 7, { cast: [0, 1, 4, 3, 4] }), ideal: raise(IDEAL, ideal, 9, { cast: [0, 1, 4, 3, 4] }) };

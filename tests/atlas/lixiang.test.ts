@@ -2,16 +2,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DP, HANG, Y1 } from '../../src/scenes/city/sites/lixiang/marks/duandian.ts';
+import { BAY, ID, PUSH } from '../../src/scenes/city/sites/lixiang/marks/ideal.ts';
 import { SKY, WING } from '../../src/scenes/city/sites/lixiang/marks/yinyi.ts';
 import { TBUILD } from '../../src/vaults/btowers.ts';
 import { MISSING } from '../../src/vaults/kit.ts';
 import { duandian } from '../../src/vaults/lx/duandian.ts';
 import { D, DUANDIAN } from '../../src/vaults/lx/duandian.spec.ts';
+import { I, IDEAL, Z0, base, cutOf, lid } from '../../src/vaults/lx/ideal.spec.ts';
+import { ideal } from '../../src/vaults/lx/ideal.ts';
 import { YINYI, Y, cutAt, foil } from '../../src/vaults/lx/yinyi.spec.ts';
 import { yinyi } from '../../src/vaults/lx/yinyi.ts';
 import { TOWERS } from '../../src/vaults/stowers.ts';
 
-const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi };
+const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal };
 
 test('每座楼的楼层表自洽：同一处的楼层不重叠，房间标注落在自己那一层里', () => {
   for (const s of TOWERS) {
@@ -46,4 +49,16 @@ test('银翼集团：大厅、总装厅、指挥中心、飞行甲板能生成�
   const seen = new Map<string, number>(); let all = 0, own = 0;
   for (const t of ['大厅', '总装厅', '指挥中心', '飞行甲板']) { const { chunks, baked } = TBUILD.yinyi(YINYI.levels.find(l => l.tag === t)!.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${t} 有坏点`); if (!c.same) continue; const v = c.pos.length; if (v) { all += v; if (!seen.has(c.same)) own += v; else assert.equal(seen.get(c.same), v); seen.set(c.same, v); } else assert.ok(seen.has(c.same), `${t} 的 ${c.key} 找不到共用的网格`); } assert.ok(baked.length && n > 1e4 && n < 34e5, `${t} ${n | 0} 三角`); }
   assert.ok(own < all * .9, '几层之间没有共用网格'); assert.deepEqual([...MISSING], []);
+});
+
+test('理想集团总部：柱网、十格模块、错开的距离和外观一致，剖面都落在核心筒里', () => {
+  assert.deepEqual([I.a, I.b, I.n, I.bay, I.gap], [ID.a, ID.b, ID.n, BAY, ID.gap]); assert.deepEqual([...I.push], PUSH);
+  for (let i = 0; i < I.n; i++) assert.ok(Math.abs(cutOf(i)) < I.cb - 1, `第 ${i + 1} 格的剖面出了核心筒`);
+  // 每一格的楼层从下到上接得上，不重叠也不漏；空着的那一格只有吊装层
+  for (let i = 0; i < I.n; i++) { if (i === I.gap) continue; const ls = IDEAL.levels.filter(l => l.y >= base(i) - .1 && l.y < lid(i)).sort((a, b) => a.y - b.y); let y = base(i); for (const l of ls) { assert.ok(Math.abs(l.y - y) < .06, `${l.tag} 离地 ${l.y}，应该是 ${y}`); y = l.y + l.h; } assert.ok(y > lid(i) - 8 && y <= lid(i) + .1, `第 ${i + 1} 格到 ${y}`); }
+  for (const l of IDEAL.levels) for (const [n, x, z] of IDEAL.rooms[l.k] ?? []) assert.ok(Math.abs(x) < 142 && Math.abs(z - Z0) < 140, `${l.tag} 的“${n}”标在楼外`);
+});
+
+test('理想集团总部：几层挑出来生成一遍，没有坏点，三角数在预算里', () => {
+  for (const t of ['吊装层', '连廊站', '结构大厅', '公寓层']) { const { chunks, baked } = TBUILD.ideal(IDEAL.levels.find(l => l.tag === t)!.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${t} 有坏点`); } assert.ok(baked.length && n > 1e4 && n < 34e5, `${t} ${n | 0} 三角`); }
 });

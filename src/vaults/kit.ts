@@ -74,7 +74,7 @@ export class Kit {
     this.mul([cy * cz * a, (sx * sy * cz - cx * sz) * b, (cx * sy * cz + sx * sz) * c, cy * sz * a, (sx * sy * sz + cx * cz) * b, (cx * sy * sz - sx * cz) * c, -sy * a, sx * cy * b, cx * cy * c, p[0], p[1], p[2]], fn);
   }
   private mul(b: number[], fn: () => void) { const a = this.T; this.stack.push(a); const t: number[] = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) t.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); for (let i = 0; i < 3; i++) t.push(a[i * 3] * b[9] + a[i * 3 + 1] * b[10] + a[i * 3 + 2] * b[11] + a[9 + i]); for (let i = 0; i < 3; i++) t.push(1 / (t[i] ** 2 + t[3 + i] ** 2 + t[6 + i] ** 2 || 1)); this.T = t; fn(); this.T = this.stack.pop()!; }
-  private w(x: number, y: number, z: number): [number, number, number] { const t = this.T; return [t[0] * x + t[1] * y + t[2] * z + t[9], t[3] * x + t[4] * y + t[5] * z + t[10], t[6] * x + t[7] * y + t[8] * z + t[11]]; }
+  w(x: number, y: number, z: number): [number, number, number] { const t = this.T; return [t[0] * x + t[1] * y + t[2] * z + t[9], t[3] * x + t[4] * y + t[5] * z + t[10], t[6] * x + t[7] * y + t[8] * z + t[11]]; }
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, dark = 1): number {
     const b = this.b, k = b.p.length / 3, t = this.T; b.p.push(t[0] * x + t[1] * y + t[2] * z + t[9], t[3] * x + t[4] * y + t[5] * z + t[10], t[6] * x + t[7] * y + t[8] * z + t[11]); nx *= t[12]; ny *= t[13]; nz *= t[14];
     b.n.push(t[0] * nx + t[1] * ny + t[2] * nz, t[3] * nx + t[4] * ny + t[5] * nz, t[6] * nx + t[7] * ny + t[8] * nz, this.mat); b.u.push(u, v); b.c.push(this.tint[0], this.tint[1], this.tint[2], this.emi); b.f.push(dark * 255, this.outer ? 255 : 0, this.anim, this.anim ? Math.max(0, this.phase) * 255 : 0); return k;
@@ -224,5 +224,5 @@ function ears(p: number[][]): number[][] {
 /** 印刷字的字表，8×8 排在一张贴图里 */
 /** 字牌里用到、字库里没有的字，测试用 */
 export const MISSING = new Set<string>();
-export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场菜单今日餐具收告时早晚汤饭面包肉鱼豆节约用产喧哗回给营沼净意识上载止内低温开关柜无尘物北南售票车篮球绝与东登记体检值班合学标本解剖测序央枪装外骨骼黑箱洗衣型辆兑教资裁缝铺发杂吧影泳池酒龄戏冰果子可咖啡液育苗共鸣档案鞋更伪作疫笼舍饲兽滑间手泵孵化馈员游院树议藏茶药病休息会卫巨石城菱湖湿曙光坡断防淹封锁闲人免速限希望镇火山田土=肥门风井点云智脑集团康茂银翼想坊';
+export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场菜单今日餐具收告时早晚汤饭面包肉鱼豆节约用产喧哗回给营沼净意识上载止内低温开关柜无尘物北南售票车篮球绝与东登记体检值班合学标本解剖测序央枪装外骨骼黑箱洗衣型辆兑教资裁缝铺发杂吧影泳池酒龄戏冰果子可咖啡液育苗共鸣档案鞋更伪作疫笼舍饲兽滑间手泵孵化馈员游院树议藏茶药病休息会卫巨石城菱湖湿曙光坡断防淹封锁闲人免速限希望镇火山田土=肥门风井点云智脑集团康茂银翼想坊建部规划板报续租投迎';
 export const buffers = (c: Chunk[]): Transferable[] => c.flatMap(k => [k.pos.buffer, k.nor.buffer, k.uv.buffer, k.col.buffer, k.ext.buffer, k.idx.buffer, ...(k.inst ? [k.inst.buffer] : [])] as Transferable[]);
