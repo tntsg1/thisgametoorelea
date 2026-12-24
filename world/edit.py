@@ -169,4 +169,4 @@ def borders():
             for _ in range(3): o = p.copy(); o[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4; p = o
             done[key] = [key[0]] + [(round(float(x), 3), round(float(y), 3)) for x, y in p[2:-1:2]] + [key[1]]
     json.dump([v for v in done.values()], open(os.path.join(W_, 'borders.json'), 'w'), separators=(',', ':')); print('省界', len(done), '段', sum(len(v) for v in done.values()), '点')
-{'height': height, 'color': color, 'rivers': rivers, 'borders': borders}[sys.argv[1]]()
+if __name__ == '__main__': {'height': height, 'color': color, 'rivers': rivers, 'borders': borders}[sys.argv[1]]()

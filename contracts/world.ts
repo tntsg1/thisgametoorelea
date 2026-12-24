@@ -90,6 +90,7 @@ export type Events = {
   chapter: number; select: string | undefined; hover: string | undefined; ready: void;
   /** 打开图鉴、阅读器等界面 */ open: { panel: string; arg?: string };
   quality: Quality; cut: Cut | undefined; settings: Readonly<Settings>;
+  /** 一个省的精细地形读好了（或放掉了），这个经纬范围里的地面高度会变，记着旧高度的地方要重取 */ terrain: { lon0: number; lon1: number; lat0: number; lat1: number };
 };
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -111,6 +112,8 @@ export interface World {
   site(key: string): SiteFrame;
   /** 地面海拔（含全部 patch），同步，可在主线程随时调用。 */
   groundAt(siteKey: string, x: number, z: number): number;
+  /** 这个地方的精细地形读好时完成；已经读好、或本来就没有时立刻完成。要长期记住地面高度的先等它，见 terrain 事件 */
+  groundReady(siteKey: string, x: number, z: number): Promise<void>;
   /** 批量取一片网格的地面海拔，在 Worker 里算，结果按行排列（先 x 后 z），与 groundAt 一致（只差 deck：这里给的是地形本身）。上千个点以上用这个。 */
   groundGrid(siteKey: string, x0: number, z0: number, dx: number, dz: number, nx: number, nz: number): Promise<Float32Array>;
   /**

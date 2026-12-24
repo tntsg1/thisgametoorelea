@@ -46,11 +46,14 @@ export function roundBends(st: Streams): Streams {
   return { box: st.box, main: st.main, len, lon: Float32Array.from(o[0]), lat: Float32Array.from(o[1]), lv: Float32Array.from(o[2]), hw: Float32Array.from(o[3]) };
 }
 
-/** 平滑折线、算水位。水位顺流不升；河道穿过山脊时最多下切 260 米，不会挖出两公里深的裂缝。精细河网覆盖的范围用它自己的干支流 */
-export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) => number, st?: Streams): RiverData {
+type Span = readonly [number, number, number, number];
+/** 只有一个省的精细河网，和粗河道分开存，省加载进来时单独发给各 Worker */
+export const fineRivers = (st: Streams): RiverData => buildRivers([], () => 0, st);
+/** 平滑折线、算水位。水位顺流不升；河道穿过山脊时最多下切 260 米，不会挖出两公里深的裂缝。精细河网覆盖的范围（skip，[西, 东, 南, 北]）用它自己的干支流 */
+export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) => number, st?: Streams, skip: readonly Span[] = st ? [st.box] : []): RiverData {
   if (st) st = roundBends(st);
   const out: number[] = [], off = [0], v = new Float64Array(3), u = new Float64Array(3), end = () => { const a = off.at(-1)!, b = out.length / ST; if (b - a > 1) off.push(b); else out.length = a * ST; };
-  const inside = (x: number, y: number) => !!st && x > st.box[0] + .13 && x < st.box[1] - .13 && y > st.box[2] + .13 && y < st.box[3] - .13;
+  const inside = (x: number, y: number) => skip.some(b => x > b[0] + .13 && x < b[1] - .13 && y > b[2] + .13 && y < b[3] - .13);
   for (const r of src) {
     let q = r.pts.map(p => [p[0], p[1]]); for (let k = 0; k < 3; k++) q = q.map((p, i) => i && i < q.length - 1 ? [p[0] * .5 + (q[i - 1][0] + q[i + 1][0]) * .25, p[1] * .5 + (q[i - 1][1] + q[i + 1][1]) * .25] : p);
     const lv: number[] = []; let run = 1e9;
@@ -76,33 +79,39 @@ export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) 
 /** 查询结果：d 为到河岸的距离（负数在水里），lv 水位，hw 半宽，wf 河漫滩宽（0 表示粗河道），s 沿河距离，l 横向位置（米，河心为 0，左岸为正） */
 export const RV = { d: 1e9, lv: 0, hw: 0, wf: 0, s: 0, l: 0, /** 水流方向（单位向量，拐弯处已接顺） */ tx: 1, ty: 0, tz: 0, /** 坡降：每走一米下降多少米 */ fall: 0 };
 /** 第二近的另一条河，汇流处用来把两边的河岸接顺；没有时 d 为 1e9 */ export const RV2 = { ...RV };
+interface Part { q: RiverData; rid: Int32Array; /** 粗河道按 0.1° 的格子登记 */ cells: Map<number, number[]>; count: number }
+/** 河道查询。粗河道一份，每个省的精细河网各一份；省与省不重叠，一处最多落在一份精细河网里 */
 export class Rivers {
-  private cells = new Map<number, number[]>(); private rid: Int32Array; readonly count: number;
-  constructor(private q: RiverData) {
-    const { p, off } = q; let n = 0; this.rid = new Int32Array(p.length / ST); for (let r = 0; r + 1 < off.length; r++) this.rid.fill(r, off[r], off[r + 1]);
+  private parts = new Map<string, Part>();
+  constructor(q: RiverData) { this.set('', q); }
+  get count(): number { let n = 0; for (const p of this.parts.values()) n += p.count; return n; }
+  /** 装上或换掉一份；q 不给时拿掉 */
+  set(id: string, q?: RiverData): void {
+    if (!q) { this.parts.delete(id); return; }
+    const { p, off } = q, cells = new Map<number, number[]>(); let n = 0; const rid = new Int32Array(p.length / ST); for (let r = 0; r + 1 < off.length; r++) rid.fill(r, off[r], off[r + 1]);
     for (let r = 0; r < q.fine; r++) for (let i = off[r]; i + 1 < off[r + 1]; i++, n++) {
       const a = Rivers.ll(p, i), b = Rivers.ll(p, i + 1); let dx = b[0] - a[0]; if (dx > 180) dx -= 360; else if (dx < -180) dx += 360; const k = PAD / Math.max(.1, Math.cos(Math.max(Math.abs(a[1]), Math.abs(b[1])) * D2R)), x0 = Math.min(a[0], a[0] + dx) - k, x1 = Math.max(a[0], a[0] + dx) + k, y0 = Math.min(a[1], b[1]) - PAD, y1 = Math.max(a[1], b[1]) + PAD;
-      for (let y = Math.floor((y0 + 90) * CELL); y <= (y1 + 90) * CELL; y++) for (let x = Math.floor((x0 + 180) * CELL); x <= (x1 + 180) * CELL; x++) { const key = y * 3600 + ((x % 3600) + 3600) % 3600, c = this.cells.get(key); if (c) c.push(i); else this.cells.set(key, [i]); }
+      for (let y = Math.floor((y0 + 90) * CELL); y <= (y1 + 90) * CELL; y++) for (let x = Math.floor((x0 + 180) * CELL); x <= (x1 + 180) * CELL; x++) { const key = y * 3600 + ((x % 3600) + 3600) % 3600, c = cells.get(key); if (c) c.push(i); else cells.set(key, [i]); }
     }
-    this.count = n;
+    this.parts.set(id, { q, rid, cells, count: n });
   }
   private static ll(p: Float32Array, i: number): [number, number] { const x = p[i * ST], y = p[i * ST + 1], z = p[i * ST + 2]; return [Math.atan2(x, z) / D2R, Math.asin(Math.max(-1, Math.min(1, y / R))) / D2R]; }
   /** 离 (x,y,z) 最近的河段。lon/lat 用来找格子。附近没有河时返回 false */
   near(lon: number, lat: number, x: number, y: number, z: number): boolean {
-    const g = this.q.grid; if (g) { const a = Math.floor((lon - g.lon0) * FC), b = Math.floor((lat - g.lat0) * FC); if (a >= 0 && b >= 0 && a < g.w && b < g.h) { const c = b * g.w + a, e = g.start[c + 1]; if (e > g.start[c]) { this.find(g.list, g.start[c], e, x, y, z, true); if (RV.d < 1e8) return true; } } }
-    const c = this.cells.get(Math.floor((lat + 90) * CELL) * 3600 + (Math.floor((lon + 180) * CELL) % 3600 + 3600) % 3600); if (!c) return false; this.find(c, 0, c.length, x, y, z, false); return RV.d < 2600;
+    for (const s of this.parts.values()) { const g = s.q.grid; if (g) { const a = Math.floor((lon - g.lon0) * FC), b = Math.floor((lat - g.lat0) * FC); if (a >= 0 && b >= 0 && a < g.w && b < g.h) { const c = b * g.w + a, e = g.start[c + 1]; if (e > g.start[c]) { this.find(s, g.list, g.start[c], e, x, y, z, true); if (RV.d < 1e8) return true; } } } }
+    const key = Math.floor((lat + 90) * CELL) * 3600 + (Math.floor((lon + 180) * CELL) % 3600 + 3600) % 3600; for (const s of this.parts.values()) { const c = s.cells.get(key); if (!c) continue; this.find(s, c, 0, c.length, x, y, z, false); return RV.d < 2600; } return false;
   }
   /** lim：离得比自己的影响范围还远的河不算。小溪管六百米，大河管一公里多，不剔掉的话，近处的小溪会挡住远一点的大河，大河的岸坡就断成直壁 */
-  private find(c: ArrayLike<number>, from: number, to: number, x: number, y: number, z: number, lim: boolean): void {
-    const p = this.q.p, id = this.rid; let m = 1e9, bi = -1, bt = 0, br = -1, m2 = 1e9, bi2 = -1, bt2 = 0;
+  private find(s: Part, c: ArrayLike<number>, from: number, to: number, x: number, y: number, z: number, lim: boolean): void {
+    const p = s.q.p, id = s.rid; let m = 1e9, bi = -1, bt = 0, br = -1, m2 = 1e9, bi2 = -1, bt2 = 0;
     for (let k = from; k < to; k++) { const o = c[k] * ST, ax = p[o], ay = p[o + 1], az = p[o + 2], ex = p[o + ST] - ax, ey = p[o + ST + 1] - ay, ez = p[o + ST + 2] - az, dx = x - ax, dy = y - ay, dz = z - az, l = ex * ex + ey * ey + ez * ez, t = l > 0 ? Math.max(0, Math.min(1, (dx * ex + dy * ey + dz * ez) / l)) : 0, fx = dx - ex * t, fy = dy - ey * t, fz = dz - ez * t, d = Math.sqrt(fx * fx + fy * fy + fz * fz) - (p[o + 4] + (p[o + ST + 4] - p[o + 4]) * t); if (d >= m2 || lim && d > 500 && d >= reach(p[o + 4] + (p[o + ST + 4] - p[o + 4]) * t, p[o + 6] + (p[o + ST + 6] - p[o + 6]) * t)) continue; if (d < m) { const r = id[c[k]]; if (r !== br) { m2 = m; bi2 = bi; bt2 = bt; br = r; } m = d; bi = o; bt = t; } else if (d < m2 && id[c[k]] !== br) { m2 = d; bi2 = o; bt2 = t; } }
-    this.put(RV, m, bi, bt, x, y, z); this.put(RV2, m2, bi2, bt2, x, y, z);
+    this.put(s, RV, m, bi, bt, x, y, z); this.put(s, RV2, m2, bi2, bt2, x, y, z);
   }
-  private put(V: typeof RV, m: number, bi: number, t: number, x: number, y: number, z: number): void {
-    const p = this.q.p;    if (bi < 0) { V.d = 1e9; return; } const o = bi, e = o + ST, ex = p[e] - p[o], ey = p[e + 1] - p[o + 1], ez = p[e + 2] - p[o + 2], dx = x - p[o], dy = y - p[o + 1], dz = z - p[o + 2];
+  private put(s: Part, V: typeof RV, m: number, bi: number, t: number, x: number, y: number, z: number): void {
+    const p = s.q.p; if (bi < 0) { V.d = 1e9; return; } const o = bi, e = o + ST, ex = p[e] - p[o], ey = p[e + 1] - p[o + 1], ez = p[e + 2] - p[o + 2], dx = x - p[o], dy = y - p[o + 1], dz = z - p[o + 2];
     V.d = m; V.lv = p[o + 3] + (p[e + 3] - p[o + 3]) * t; V.hw = p[o + 4] + (p[e + 4] - p[o + 4]) * t; V.s = p[o + 5] + (p[e + 5] - p[o + 5]) * t; V.wf = p[o + 6] + (p[e + 6] - p[o + 6]) * t; V.l = (x * (ey * dz - ez * dy) + y * (ez * dx - ex * dz) + z * (ex * dy - ey * dx)) < 0 ? -(m + V.hw) : m + V.hw;
     // 流向：两端顶点各取前后两点的连线，中间按位置过渡
-    const i = bi / ST, id = this.rid[i], a = i > 0 && this.rid[i - 1] === id ? o - ST : o, b = e + ST < p.length && this.rid[i + 2] === id ? e + ST : e; let X = 0, Y = 0, Z = 0;
+    const i = bi / ST, id = s.rid[i], a = i > 0 && s.rid[i - 1] === id ? o - ST : o, b = e + ST < p.length && s.rid[i + 2] === id ? e + ST : e; let X = 0, Y = 0, Z = 0;
     for (const [f, g, w] of [[a, e, 1 - t], [o, b, t]] as const) { const x0 = p[g] - p[f], y0 = p[g + 1] - p[f + 1], z0 = p[g + 2] - p[f + 2], k = w / (Math.hypot(x0, y0, z0) || 1); X += x0 * k; Y += y0 * k; Z += z0 * k; }
     const L = Math.hypot(X, Y, Z) || 1; V.tx = X / L; V.ty = Y / L; V.tz = Z / L; V.fall = Math.max(0, p[a + 3] - p[b + 3]) / Math.max(1, p[b + 5] - p[a + 5]);
   }

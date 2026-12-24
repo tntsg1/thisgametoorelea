@@ -1,16 +1,16 @@
 // 引擎的 Worker 任务：解高程、建地块、批量取地面高度、合成材质贴图。Worker 自己不存高程，每个请求附带裁剪好的一小块。
 import type { Tasks } from '../../contracts/world.ts';
 import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
-import { decodeHeights, mipChain, prominence, Terrain, waterTop, type GroundX, type HeightGrid } from '../shared/terrain.ts';
-import { Rivers, type RiverData } from '../shared/water.ts';
+import { decodeHeights, mipChain, prominence, Terrain, waterTop, type Fine, type GroundX, type HeightGrid } from '../shared/terrain.ts';
+import { decodeStreams, fineRivers, Rivers, type RiverData } from '../shared/water.ts';
 import { overlays, patches } from '../scenes/ground.ts';
 import { lampsAt } from './lamps.ts';
 import { faceDir, GUT, MAP, MAPW, MESH, OVL } from './cube.ts';
 
 let terrain: Terrain | undefined, rivers: Rivers | undefined;
-/** 随请求送来的几块高程：全球、亚洲、河谷行省、谷地程度 */
-export interface Crops { lo?: HeightGrid; hi?: HeightGrid; pv?: HeightGrid; tp?: HeightGrid }
-const T = (q: Crops) => { if (!terrain) { terrain = new Terrain(undefined, undefined, patches); terrain.rivers = rivers; } terrain.lo = q.lo; terrain.hi = q.hi; terrain.pv = q.pv; terrain.tp = q.tp; return terrain; };
+/** 随请求送来的几块高程：全球、亚洲、碰到的各省 */
+export interface Crops { lo?: HeightGrid; hi?: HeightGrid; fine?: Fine[] }
+const T = (q: Crops) => { if (!terrain) { terrain = new Terrain(undefined, undefined, patches); terrain.rivers = rivers; } terrain.lo = q.lo; terrain.hi = q.hi; terrain.fine = q.fine ?? []; return terrain; };
 export interface TileReq extends Crops { face: number; level: number; x: number; y: number; chapter: number }
 export interface TileRes { /** 地块中心（世界坐标） */ center: V3; /** 相对中心的位置 xyz + 海拔 */ pos: Float32Array; /** 半浮点：法线 u/v 分量、沟脊、水深（负为高出水面） */ a: Uint16Array; /** 材质号、材质权重、植被、湿润程度 */ b: Uint8Array; minH: number; maxH: number; /** 最高水面海拔，没有水时为 -1e9 */ maxW: number; water: boolean; /** 粗网格的最大偏差（米） */ err: number; /** 预乘透明度的道路贴图及其缩小级 */ ov?: Uint8Array[] }
 export interface GridReq extends Crops { key: string; x0: number; z0: number; dx: number; dz: number; nx: number; nz: number; chapter: number; detail: number }
@@ -57,6 +57,8 @@ export const tasks: Tasks = {
   /** 有人住的聚落夜里的灯 */
   'earth:lamps'(q: { ch: number; city: string }) { const r = lampsAt(q.ch, q.city); return [r, r.map(q => q.data.buffer as ArrayBuffer)]; },
   'earth:rivers'(q: RiverData) { rivers = new Rivers(q); if (terrain) terrain.rivers = rivers; return [rivers.count]; },
+  /** 装上一个省的精细河网，每个 Worker 各做一次；b 不给时放掉。give：顺便把建好的表交给主线程 */
+  async 'earth:streams'(q: { id: string; b?: ArrayBuffer; give?: boolean }) { const r = q.b && fineRivers(await decodeStreams(q.b)); rivers?.set(q.id, r); if (!r || !q.give) return [undefined]; const c = structuredClone(r); return [c, [c.p.buffer, c.off.buffer, ...(c.grid ? [c.grid.start.buffer, c.grid.list.buffer] : [])] as ArrayBuffer[]]; },
   'earth:tile'(q: TileReq) {
     const t = T(q), size = 2 / 2 ** q.level, u0 = -1 + q.x * size, v0 = -1 + q.y * size, st = size / MAP, step = st * R, cd = faceDir(q.face, u0 + size / 2, v0 + size / 2), sel = t.near(cd, size * .75);
     const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0, flow: { x: 0, y: 0, z: 0, fall: -1, lv: 0, hw: 0, d: 1e9 } }, fl = g.flow!, d: V3 = [0, 0, 0], a = new Uint16Array(N * N * 4), b = new Uint8Array(N * N * 4), det = step * 1.4;

@@ -12,7 +12,7 @@ const TIP = [`uniform vec2 uAx[2];`, `\n vCt=vec3(1.);vCn=vec3(iQ.y*(1.+.12*sin(
 export class Orcas {
   private m: THREE.InstancedMesh; private q: THREE.InstancedBufferAttribute; private mount: Mount; private mat: THREE.MeshStandardMaterial; private o = new Float32Array(3); shown = 0; bytes: number;
   constructor(private w: World, private P: Pad[], c: Craft, glow: { value: THREE.Vector2 }) {
-    const g = craftGeometry(c), m = this.mat = craftMaterial(glow, TIP), f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { s.uniforms.uAx = { value: AX.map(a => new THREE.Vector2(a[0], a[1])) }; f.call(m, s, r); }; m.name = '虎鲸运输机';
+    const g = craftGeometry(c), m = this.mat = craftMaterial(glow, TIP, { uAx: { value: AX.map(a => new THREE.Vector2(a[0], a[1])) } }); m.name = '虎鲸运输机';
     this.q = new THREE.InstancedBufferAttribute(new Float32Array(SHIPS * 4), 4); this.q.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iQ', this.q); const M = this.m = new THREE.InstancedMesh(g, m, SHIPS); M.count = 0; M.frustumCulled = false; M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 30000); M.receiveShadow = true; M.castShadow = false; M.userData.noShadow = true; this.mount = w.mount(M, KEY, 0, DECK, 0, { radius: 30000, castShadow: false }); this.bytes = c.p.length * 9;
   }
   /** p 是镜头的城市坐标。九公里外不画 */
