@@ -10,6 +10,9 @@ export async function play(w: World, id: string): Promise<void> {
   try {
     if (id === 'island') { const { Island } = await import('./island.ts'), g = new Island(w, quit, again); hold(w, g); await g.setup(); return; }
     if (id === 'zone') { const { Zone } = await import('./zone.ts'), g = new Zone(w, quit, again); hold(w, g); await g.setup(); return; }
+    if (id === 'ideal') { const { Ideal } = await import('./ideal.ts'), g = new Ideal(w, quit, again); hold(w, g); await g.setup(); return; }
+    if (id === 'five') { const { Five } = await import('./five.ts'), g = new Five(w, quit, again); hold(w, g); await g.setup(); return; }
+    if (id === 'link') { const { Link } = await import('./link.ts'); now = new Link(quit); w.setStage({ render() { } }); (window as unknown as { game: unknown }).game = now; return; }
     stop(w); toast2('这款游戏还在制作');
   } catch (e) { console.error('游戏', id, e); stop(w); toast2('游戏没有启动成功，请再试一次'); }
 }
