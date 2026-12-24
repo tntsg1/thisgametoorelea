@@ -29,7 +29,7 @@ export function pad(x: number, y: number, z: number, ux: number, uz: number, R: 
   return { x, z, r: R * 1.2, min: 1, build(m, _y, lod) {
     m.frame(x, y, z, ux, uz); const h = (k: number): P[] => Array.from({ length: 6 }, (_, i) => { const a = (i + .5) / 6 * 6.28318; return [Math.cos(a) * k, Math.sin(a) * k]; }); m.mat('armor', 'concrete_panel', SILVER[1], { seed, wear: .15 }); m.loft(h(R * .5), h(R), 0, 7, { v0: 0, flat: true }); m.loft(h(R), h(R), 7, 9, { v0: 0, flat: true }); m.mat('plain', 'concrete', mx(MC.graphite, MC.alloy, .18), { seed, wear: .2 }); m.cap(h(R), 9);
     if (lod < 2) return; m.mat('plain', 'concrete', WHITE[0], { wear: .1 }); for (let i = 0; i < 6; i++) { const a = h(R * .62)[i], b = h(R * .62)[(i + 1) % 6]; m.bar([a[0], 9.06, a[1]], [b[0], 9.06, b[1]], .7, .1); } for (const e of [-1, 1]) m.box(e * R * .16, 9.02, 0, .5, 9.12, R * .2); m.box(0, 9.02, 0, R * .16, 9.12, .5);
-    m.mat('lamp', 'concrete', [.74, .87, 1], { lit: 1 }); for (const q of h(R * .97)) for (const k of [0, .5]) { const n = [q[0] * Math.cos(k) - q[1] * Math.sin(k), q[0] * Math.sin(k) + q[1] * Math.cos(k)]; m.box(n[0] * .96, 9, n[1] * .96, .35, 9.5, .35); }
+    m.mat('lamp', 'concrete', [.74, .87, 1], { lit: 1 }); for (const [i, q] of h(R * .94).entries()) { const n = h(R * .94)[(i + 1) % 6]; m.box(q[0], 9, q[1], .35, 9.5, .35); m.box((q[0] + n[0]) / 2, 9, (q[1] + n[1]) / 2, .35, 9.5, .35); }
   } };
 }
 

@@ -1,12 +1,12 @@
 // 合并网格构造器。所有几何体都写进同一种顶点格式，一个区块只需一次绘制。
-// 顶点 28 字节：坐标 i16×4（第四个空着，凑成显卡原生的四分量）| 法线 i8×4（第四个是贴图坐标的倍率）| uv i16×2（米）| a0 u8×4 层、样式、种子、遮蔽 | a1 u8×4 底色 rgb、磨损 | a2 u8×4 绿化、熏黑、灯光、菌毯
+// 顶点 28 字节：坐标 i16×4（第四个空着，凑成显卡原生的四分量；近处有高楼的区块改用 f32×3，见 pack）| 法线 i8×4（第四个是贴图坐标的倍率）| uv i16×2（米）| a0 u8×4 层、样式、种子、遮蔽 | a1 u8×4 底色 rgb、磨损 | a2 u8×4 绿化、熏黑、灯光、菌毯
 // 每项都是四分量或两分量，显卡驱动不用再转换一份。
 import type { P } from './poly.ts';
 import { release } from './mem.ts';
 import { LY, SI, STY, type Layer, type StyName } from './styles.ts';
 import type { RGB } from './city.ts';
 
-export interface Shell { pos: Int16Array; /** 坐标的水平、竖直半径 */ sx: number; sy: number; idx: Uint32Array | Uint16Array }
+export interface Shell { /** 一般是量化过的 i16×4；f32×3 的是没量化的米，这时 sx、sy 都是 1 */ pos: Int16Array | Float32Array; /** 坐标的水平、竖直半径 */ sx: number; sy: number; idx: Uint32Array | Uint16Array }
 export interface Geo extends Shell { nor: Int8Array; uv: Int16Array; a0: Uint8Array; a1: Uint8Array; a2: Uint8Array; /** 按三角形大小排过序时，各档累计的索引数，档见 PART */ part?: number[] }
 /** 三角形分档的面积界限（平方米） */
 export const PART = [.3, .1, .03, .01] as const;
@@ -117,10 +117,10 @@ export class Mesh {
   }
   private indices(): Uint32Array | Uint16Array { const o = this.n > 65535 ? new Uint32Array(this.ni) : new Uint16Array(this.ni); this.I.forEach((x, g) => o.set(this.ni - g * PG * 3 < PG * 3 ? x.subarray(0, this.ni - g * PG * 3) : x, g * PG * 3)); return o; }
   /** 压成显卡直接能读的格式，每个顶点 28 字节。坐标精度是区块半径的三万分之一：街道级 3 毫米，8 公里级 9 厘米（只在 7 公里以外显示）。不加余量位，深度预绘和投影才能直接用同一份坐标 */
-  done(split = false): Geo {
+  done(): Geo & { pos: Int16Array }; done(split: boolean, fine: boolean): Geo; done(split = false, fine = false): Geo {
     this.shut();
     // 抄完一项就归还这一项的工作页：成品和工作页不会整份同时占着
-    const k = this.n, all0 = this.indices(); back(IDX, this.I); const part = split ? this.sorted(all0) : undefined, idx = part ? part.idx : all0; if (part) release(all0); const q = pack(this.P, k, new Int16Array(k * 4)); back(POS, this.P); const A = this.A; this.A = []; const all = <T extends Int8Array | Int16Array>(o: T, s: number, f: (a: Att) => T, pool: T[]): T => { A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); back(pool, A.map(f)); return o; };
+    const k = this.n, all0 = this.indices(); back(IDX, this.I); const part = split ? this.sorted(all0) : undefined, idx = part ? part.idx : all0; if (part) release(all0); const q = pack(this.P, k, undefined, fine); back(POS, this.P); const A = this.A; this.A = []; const all = <T extends Int8Array | Int16Array>(o: T, s: number, f: (a: Att) => T, pool: T[]): T => { A.forEach((a, g) => o.set((k - g * PG < PG ? f(a).subarray(0, (k - g * PG) * s) : f(a)) as never, g * PG * s)); back(pool, A.map(f)); return o; };
     return { ...q, nor: all(new Int8Array(k * 4), 4, a => a.nor, NOR), uv: all(new Int16Array(k * 2), 2, a => a.uv, UVS), ...this.spread(A), idx, part: part?.end };
   }
   /** 把材质编号摊成每个顶点自己的三组参数 */
@@ -130,20 +130,24 @@ export class Mesh {
   }
   /** 只要外形：投影用。位置相同的顶点合成一个，去掉压扁的三角形 */
   outline(): Shell {
-    const N = this.n; let H = 1024; while (H < N * 2) H *= 2; const B = tmp(H * 4 + N * 12), at = new Int32Array(B, 0, H).fill(-1), to = new Uint32Array(B, H * 4, N), { pos, sx, sy } = pack(this.P, N, new Int16Array(B, H * 4 + N * 4, N * 4)); let m = 0;
+    const N = this.n; let H = 1024; while (H < N * 2) H *= 2; const B = tmp(H * 4 + N * 12), at = new Int32Array(B, 0, H).fill(-1), to = new Uint32Array(B, H * 4, N), q = pack(this.P, N, new Int16Array(B, H * 4 + N * 4, N * 4)), pos = q.pos as Int16Array, { sx, sy } = q; let m = 0;
     for (let i = 0; i < N; i++) { const a = pos[i * 4], b = pos[i * 4 + 1], c = pos[i * 4 + 2]; let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791); h = (h ^ h >>> 15) & H - 1; let j; while ((j = at[h]) >= 0 && (pos[j * 4] !== a || pos[j * 4 + 1] !== b || pos[j * 4 + 2] !== c)) h = h + 1 & H - 1; if (j < 0) { at[h] = j = m++; pos[j * 4] = a; pos[j * 4 + 1] = b; pos[j * 4 + 2] = c; pos[j * 4 + 3] = 0; } to[i] = j; }
     let n = 0; const each = (f: (a: number, b: number, c: number) => void) => { for (let i = 0; i < this.ni; i += 3) { const x = this.I[i / 3 >> BIT], q = (i / 3 & MASK) * 3, a = to[x[q]], b = to[x[q + 1]], c = to[x[q + 2]]; if (a !== b && b !== c && a !== c) f(a, b, c); } };
     each(() => { n += 3; }); const idx = m > 65535 ? new Uint32Array(n) : new Uint16Array(n); n = 0; each((a, b, c) => { idx[n++] = a; idx[n++] = b; idx[n++] = c; }); return { pos: pos.slice(0, m * 4), sx, sy, idx };
   }
 }
+/** 竖直半径超过这么多米，量化的一档就超过 6 毫米 */
+const COARSE = 200;
 /** 贴图坐标的倍率：数值小的多留几位小数 */
 const scale = (v: number) => { const a = Math.abs(v); return a < 7.99 ? 12 : Math.max(2, 14 - Math.floor(Math.log2(a * 1.00004))); };
-/** 坐标量化。sx 是水平两轴的半径，sy 是竖直半径，画的时候乘回来 */
-function pack(P: Float32Array[], n: number, pos: Int16Array): { pos: Int16Array; sx: number; sy: number } {
+/** 坐标量化。sx 是水平两轴的半径，sy 是竖直半径，画的时候乘回来。
+ * fine：近处的区块。里面有高楼时一档太粗（一千三百米的塔是 4 厘米），铺装、镶边、标线这些只差一两厘米的面会落到同一层上闪，这种区块不量化，每个顶点多 4 字节 */
+function pack(P: Float32Array[], n: number, into?: Int16Array, fine = false): { pos: Int16Array | Float32Array; sx: number; sy: number } {
   let sx = 1, sy = 1; for (let g = 0; g * PG < n; g++) { const p = P[g], e = Math.min(PG, n - g * PG) * 3; for (let i = 0; i < e; i += 3) { sx = Math.max(sx, Math.abs(p[i]), Math.abs(p[i + 2])); sy = Math.max(sy, Math.abs(p[i + 1])); } }
-  const kx = 32767 / sx, ky = 32767 / sy; for (let g = 0; g * PG < n; g++) { const p = P[g], e = Math.min(PG, n - g * PG); for (let i = 0, o = g * PG * 4; i < e; i++, o += 4) { pos[o] = Math.round(p[i * 3] * kx); pos[o + 1] = Math.round(p[i * 3 + 1] * ky); pos[o + 2] = Math.round(p[i * 3 + 2] * kx); pos[o + 3] = 0; } }
+  if (fine && sy > COARSE) { const pos = new Float32Array(n * 3); for (let g = 0; g * PG < n; g++) pos.set(P[g].subarray(0, Math.min(PG, n - g * PG) * 3), g * PG * 3); return { pos, sx: 1, sy: 1 }; }
+  const pos = into ?? new Int16Array(n * 4), kx = 32767 / sx, ky = 32767 / sy; for (let g = 0; g * PG < n; g++) { const p = P[g], e = Math.min(PG, n - g * PG); for (let i = 0, o = g * PG * 4; i < e; i++, o += 4) { pos[o] = Math.round(p[i * 3] * kx); pos[o + 1] = Math.round(p[i * 3 + 1] * ky); pos[o + 2] = Math.round(p[i * 3 + 2] * kx); pos[o + 3] = 0; } }
   return { pos, sx, sy };
 }
 /** 还原坐标和贴图坐标，检查和测试用 */
-export const unpack = (g: Shell & { uv?: Int16Array; nor?: Int8Array }) => { const n = g.pos.length / 4, pos = new Float32Array(n * 3), uv = new Float32Array(g.uv ? n * 2 : 0); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = g.pos[i * 4 + j] / 32767 * (j === 1 ? g.sy : g.sx); if (g.uv && g.nor) { const c = g.nor[i * 4 + 3]; uv[i * 2] = g.uv[i * 2] / 2 ** (c % 11 + 2); uv[i * 2 + 1] = g.uv[i * 2 + 1] / 2 ** ((c / 11 | 0) + 2); } } return { pos, uv }; };
+export const unpack = (g: Shell & { uv?: Int16Array; nor?: Int8Array }) => { const w = g.pos instanceof Float32Array ? 3 : 4, u = w === 3 ? 1 : 32767, n = g.pos.length / w, pos = new Float32Array(n * 3), uv = new Float32Array(g.uv ? n * 2 : 0); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = g.pos[i * w + j] / u * (j === 1 ? g.sy : g.sx); if (g.uv && g.nor) { const c = g.nor[i * 4 + 3]; uv[i * 2] = g.uv[i * 2] / 2 ** (c % 11 + 2); uv[i * 2 + 1] = g.uv[i * 2 + 1] / 2 ** ((c / 11 | 0) + 2); } } return { pos, uv }; };
 export const buffers = (g: object): Transferable[] => Object.values(g).filter(a => ArrayBuffer.isView(a)).map(a => (a as Uint8Array).buffer as ArrayBuffer);

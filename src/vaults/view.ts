@@ -286,7 +286,7 @@ export class Shelter {
     /* 镜头和楼之间的城市整个切掉，只留地面。单看一层时切到这一层的高度，走进楼里时不切。切面从镜头那里推过来，关上时退回去 */
     { const S = this.see, o = L ? s.view(L.k) : { x: 0, z: 0 }, far = Math.hypot(this.eye.x - o.x, this.eye.z - o.z), k = I ? 1 : 1 - this.open; S.inside = !!I; S.n = [d.x, d.y]; S.at = [this.cx + o.x + d.x * far * k * 1.1, this.base + (L ? Math.max(1.2, L.y - .6) : 1.2) + (I ? 1e5 : 0), this.cz + o.z + d.y * far * k * 1.1]; S.r = Math.max(700, far * 1.4); }
     if (first && !I) { for (let i = 0; i < 6; i++) B[i] = q[i]; B[1] = top - 2; } for (let i = 0; i < 6; i++) B[i] = Math.abs(q[i] - B[i]) < .6 || I ? q[i] : ease(B[i], q[i], dt, i === 1 ? 3.2 : 7); if (this.mode === 'off' && !I) B[1] = top - (top - B[1]) * this.open; if (B[4] - B[1] < .5) B[1] = B[4] - .5;
-    if (!first && B.every((v, i) => Math.abs(v - this.sent[i]) < .25)) return; this.sent = [...B]; this.carve({ siteKey: this.site.key, box: [B[0] + this.cx, B[1] + this.base, B[2] + this.cz, B[3] + this.cx, B[4] + this.base, B[5] + this.cz], walls: !!T.pit && !I && B[1] < T.foot + .3, wet: T.pit?.[1] === undefined ? undefined : T.pit[1] + this.base, tone: 'white', see: this.see });
+    if (!first && B.every((v, i) => Math.abs(v - this.sent[i]) < .25)) return; this.sent = [...B]; this.carve({ siteKey: this.site.key, box: [B[0] + this.cx, B[1] + this.base, B[2] + this.cz, B[3] + this.cx, B[4] + this.base, B[5] + this.cz], walls: B[1] < T.foot + .3 && (T.pit ? !I : B[1] > -.6) /* 地面高低不平，高出切口底的地方要铺上挖平的地面 */, wet: T.pit?.[1] === undefined ? undefined : T.pit[1] + this.base, tone: 'white', see: this.see });
   }
   /** 挖开的范围：罩住要看的楼层，并朝镜头一侧放宽，让斜上方的视线能到底。每一侧只有放宽和收紧两种状态，转过阈值才切换：引擎每次 setCut 都要重建坑壁、重画阴影，不能每帧都改 */
   private over = { q: '', y: 40 };

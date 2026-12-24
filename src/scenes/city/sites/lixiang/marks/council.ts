@@ -72,7 +72,7 @@ function hall(p: Pen, m: Mesh, q: P[]) {
 }
 /** 架空的门洞：大厅、斜柱、顶棚 */
 function gate(p: Pen) {
-  const m = p.f(), { lod } = p, near = lod > 1; metal(m, HUE.silver, 30); soffit(m, rect(0, -20, 97, 73), GATE); m.wall(97, 50, -97, 50, GATE, GATE + 3);
+  const m = p.f(), { lod } = p, near = lod > 1; metal(m, HUE.silver, 30); soffit(m, rect(0, -20, 97, 73), GATE); m.wall(97, 50, -97, 50, GATE, GATE + 2);
   // V 形柱：前后两排
   plate(m, HUE.white, 31); for (const t of [-66, 34]) for (const s of [-68, -25, 25, 68]) for (const e of [-1, 1]) { const P0: P[] = oval(s + e * 2.2, t, 2.8, 2.8, near ? 10 : 5), P1: P[] = oval(s + e * 17, t, 1.8, 1.8, near ? 10 : 5); m.loft(P0, P1, 0, GATE, { v0: 0, flat: true, ao0: .75 }); }
   // 电梯核心筒，从大厅直通上去
