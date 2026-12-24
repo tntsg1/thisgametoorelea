@@ -48,6 +48,11 @@ export const ship: Item = {
     }
     // 六道棱：外包护角，每隔一段断开
     if (lod) for (let e = 0; e < 6; e++) { const t = rng(e * 31 + 9); let v = 74; while (v < H * .97) { const h = Math.min(H * .97 - v, 160 + t() * 420), k = Math.max(0, RINGS.findIndex(q => q.y > v + h / 2) - 1); arm(PLATE[t() < .5 ? 2 : 0]); const a = on(k, e, -1, Math.max(v, RINGS[k].y), 4), b = on(k, e, -1, Math.min(v + h - 12, RINGS[k + 1].y), 4); m.bar(a, b, 30, 30); v += h; } }
+    // 夜里亮的灯：六道棱上断续的光带，几处收腰的横线，再加零散的舷窗。白天看不出来
+    { const t = rng(861), glow = (c: number[], lit: number) => m.mat('seam', 'concrete', c, { lit, soot: 1 }), at = (y: number) => Math.max(0, Math.min(RINGS.length - 2, RINGS.findIndex(q => q.y > y) - 1)), w0 = lod > 1 ? 2.4 : lod ? 4 : 7;
+      glow([.5, .8, 1], .6); for (let e = 0; e < 6; e++) { let v = 120; while (v < H * .93) { const h = 150 + t() * 380; for (let k = at(v); k <= at(Math.min(H * .95, v + h)); k++) { const a = Math.max(v, RINGS[k].y), b = Math.min(v + h, H * .95, RINGS[k + 1].y); if (b - a > 4) m.bar(on(k, e, -1, a, 21), on(k, e, -1, b, 21), w0, w0); } v += h + 40 + t() * 160; } }
+      for (const y of [.052, .292, .333, .602, .638, .802]) for (let f = 0; f < 6; f++) slab(m, f, -.97, .97, H * y, H * y + w0 * 1.3, 36, 38, .2);
+      if (lod) { glow([1, .8, .55], .42); for (let f = 0; f < 6; f++) for (let i = 0; i < (lod > 1 ? 120 : 60); i++) { const y = 90 + t() * H * .82, w = wide(f, y) / 2, u = -.9 + t() * 1.7, l = 5 + t() * 34; slab(m, f, u, Math.min(.94, u + l / w), y, y + 2.6, 36, 37.4, .2); } } }
     keels(m, H, lod, arm); mastsOf(m, H, lod); if (lod) foot(m, R, lod);
   },
 };

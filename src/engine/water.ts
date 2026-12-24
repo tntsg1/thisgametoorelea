@@ -42,7 +42,7 @@ vec4 mirror(vec3 P,vec3 R,vec3 up,float z,float sg,float ref){if(uAoOn<.5)return
    float a=p0,b=t,r=g;vec2 y=u;for(int k=0;k<5;k++){float m=(a+b)*.5;vec4 e=A+B*m;vec2 h=e.xy/e.w*.5+.5;float x=e.w-dAt(fold(h));if(x>0.){b=m;y=h;r=x;}else a=m;}
    if(r<(b-a)*abs(B.w)*2.+.012*d+.15){hit=true;t=b;u=y;break;}}p0=t;t*=1.4;}
  if(!hit&&w==1.){if(B.w<=1e-4)return vec4(0);u=B.xy/B.w*.5+.5;if(u.y<0.||u.x<-1.||u.x>2.)return vec4(0);}
- /* 看不清的细浪把倒影上下抹开，离岸越近越清楚 */float l=sg*2.6*(hit?t/(t+z*.5):1.)*uVp.y/uPix;vec3 c=vec3(0);float n=0.;int N=l>uVp.y*4.?10:4;/* 岸上的灯又小又亮，取样稀了会漏掉，倒影就拉不成长条 */for(int i=0;i<N;i++){float k=((float(i)+jitN())/float(N)-.5)*5.;vec3 s=textureLod(tPrev,fold(u+vec2(0.,l*k*.5)),0.).rgb;if(any(isnan(s))||any(isinf(s)))continue;float q=exp(-k*k*.45)*(1.+min(40.,lum(s)/ref)*.18);/* 比天空亮得多的点多算一些：灯画出来比真灯暗，按面积平均会看不见 */c+=s*q;n+=q;}if(n<=0.)return vec4(0);c/=n;vec2 f=fold(u);
+ /* 看不清的细浪把倒影上下抹开，离岸越近越清楚 */float l=sg*2.6*(hit?t/(t+z*.5):1.)*uVp.y/uPix;vec3 c=vec3(0);float n=0.;int N=l>uVp.y*4.?10:4;/* 岸上的灯又小又亮，取样稀了会漏掉，倒影就拉不成长条 */for(int i=0;i<N;i++){float k=((float(i)+jitN())/float(N)-.5)*5.;vec2 su=fold(u+vec2(0.,l*k*.5));if(dAt(su)<z*.9)continue;/* 比这片水还近的东西照不进来 */vec3 s=textureLod(tPrev,su,0.).rgb;if(any(isnan(s))||any(isinf(s)))continue;float q=exp(-k*k*.45)*(1.+min(40.,lum(s)/ref)*.18);/* 比天空亮得多的点多算一些：灯画出来比真灯暗，按面积平均会看不见 */c+=s*q;n+=q;}if(n<=0.)return vec4(0);c/=n;vec2 f=fold(u);
  if(dAt(f)>4e6)w*=1.-smoothstep(.82,1.,u.y);return vec4(c,w*smoothstep(-1.,-.6,u.x)*smoothstep(2.,1.6,u.x));}
 void main(){
 #ifdef CUT
