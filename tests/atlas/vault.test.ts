@@ -29,6 +29,9 @@ import * as Vxw from '../../src/vaults/xiwang.ts';
 import { S6 } from '../../src/vaults/s6.ts';
 import * as V6 from '../../src/vaults/v6.ts';
 import { HOSPITAL } from '../../src/vaults/lx/hospital.spec.ts';
+import { CHANGGE, GLASS, keep } from '../../src/vaults/lx/changge.spec.ts';
+import { POWERSTATION } from '../../src/vaults/lx/fusion.spec.ts';
+import { WATERWORKS } from '../../src/vaults/lx/intake.spec.ts';
 import { TBUILD } from '../../src/vaults/btowers.ts';
 import { heap, mawAt } from '../../src/shared/maw.ts';
 import { spot } from '../../src/atlas/places.ts';
@@ -80,6 +83,12 @@ test('6 号避难所几何体有效且不超预算；越往下越大，最宽处
 test('6 号避难所每层都有说明和房间标注', () => { for (const l of S6.levels) { assert.ok(S6.about[l.k]); assert.ok(S6.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S6.hole(l.k); for (const [n, x, z] of S6.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); } });
 test('打开剖面后的取景不会被当成“离开”而自动关掉', () => { for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS]) for (const k of [0, ...s.levels.map(l => l.k)]) { const v = aimed(s, k, 0, 50 * Math.PI / 180), t = v.tilt * Math.PI / 180, h = v.heading * Math.PI / 180, y = v.y + v.d * Math.cos(t); if (y <= 0) continue; const q = -v.y * Math.tan(t), x = v.x - Math.sin(h) * q, z = v.z + Math.cos(h) * q, [ex, ez] = s.door ? [(s.door.rect[0] + s.door.rect[2]) / 2, (s.door.rect[1] + s.door.rect[3]) / 2] : s.entry; assert.ok(Math.min(Math.hypot(x, z), Math.hypot(x - ex, z - ez)) < 400 * (s.big ?? 1), `${s.id} 第 ${k} 层`); } });
 test('康茂集团医院几何体有效且不超预算', () => check(HOSPITAL, TBUILD.hospital, { tri: 3.4e6, n: 600, mb: 190 }));
+test('聚变电站、取水口和长戈集团总部几何体有效且不超预算', () => { check(POWERSTATION, TBUILD.fusion, { tri: 3.4e6, n: 480, mb: 190 }); check(WATERWORKS, TBUILD.intake, { tri: 3.4e6, n: 480, mb: 190 }); check(CHANGGE, TBUILD.changge, { tri: 3.4e6, n: 600, mb: 190 }); });
+test('理想城四座楼：每层都有说明和三个左右的房间名，房间名落在那一层的范围里；长戈每层首尾相接，玻璃退层和外观的八道横缝对得上', () => {
+  for (const s of [HOSPITAL, POWERSTATION, WATERWORKS, CHANGGE]) for (const l of s.levels) { const r = s.regions.find(q => q.level === l.k)!; assert.ok(s.about[l.k].length > 20, l.name); assert.ok(s.rooms[l.k].length >= 1, l.name); for (const [n, x, z] of s.rooms[l.k]) assert.ok(x > r.x0 && x < r.x0 + r.w && z > r.z0 && z < r.z0 + r.d, `${s.id} ${l.tag} ${n}`); }
+  const up = [...CHANGGE.levels].sort((a, b) => a.y - b.y); assert.ok(up.length >= 25); up.forEach((l, i) => { const n = up[i + 1]; if (n && l.tag !== '指挥') assert.ok(Math.abs(l.y + l.h - n.y) < 1.5, `${l.tag} 到 ${n.tag} 之间空了 ${(n.y - l.y - l.h).toFixed(1)} 米`); });
+  const cut = [146, 292, 420, 560, 700, 840, 980, 1090]; assert.equal(GLASS.size, cut.length); up.filter(l => GLASS.has(l.tag)).forEach((l, i) => assert.ok(Math.abs(l.y - cut[i]) < 1 && l.h <= 9.6, l.tag)); assert.ok(keep(0)[0] > 85 && keep(1160)[0] < 28);
+});
 test('79 几何体有效且不超预算，异种盘踞和联盟接管两个时期都算', () => { for (const c of [390, 630]) check(S79, V79.build, { tri: 2e6, n: 260, mb: 130 }, c); });
 test('79 的大厦、黑箱和各层设备数量', () => {
   assert.equal(TOWERS.length, 28); assert.equal(new Set(TOWERS.map(([i, j]) => segs(i, j))).size, 2); const t = (l: number) => V79.plan(l).tally; assert.equal(t(6).可用黑箱, 12, '底层十二台黑箱（第 397 章）'); assert.equal(t(6).聚变堆, 1); assert.ok(t(4).标本罐 >= 12); assert.ok(t(4).隔离笼 >= 4); assert.ok(t(5).重型外骨骼 >= 20 && t(5).轻型外骨骼 >= 20);

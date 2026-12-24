@@ -18,4 +18,6 @@ import { STOCK } from './lx/stock.spec.ts';
 import { BANQUET } from './lx/banquet.spec.ts';
 import { NIGHT } from './lx/nightcity.spec.ts';
 import { YINYI } from './lx/yinyi.spec.ts';
-export const TOWERS: Spec[] = [ KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU, HOSPITAL, POWERSTATION, WATERWORKS, COUNCIL, UNIV, RY, SKULL, STOCK, BANQUET, NIGHT, DUANDIAN, YINYI, IDEAL ];
+import { CHANGGE } from './lx/changge.spec.ts';
+import { AIRFIELD } from './lx/airport.spec.ts';
+export const TOWERS: Spec[] = [ KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU, HOSPITAL, POWERSTATION, WATERWORKS, COUNCIL, UNIV, RY, SKULL, STOCK, BANQUET, NIGHT, DUANDIAN, YINYI, IDEAL, CHANGGE, AIRFIELD ];
