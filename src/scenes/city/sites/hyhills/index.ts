@@ -24,7 +24,7 @@ const hill = (o: Hill) => (): Site => {
       g.water = -Infinity; g.h = g0(x, z); const e = 4, st = Math.hypot(o.dem(x + e, z) - o.dem(x - e, z), o.dem(x, z + e) - o.dem(x, z - e)) / (2 * e), d = distLine(o.lot, x, z, true) * (place(x, z) ? -1 : 1), k = smooth(-20, 60, d + 24 * wn(x, z, 70, 5));
       const r = clamp(o.rock * (.35 + st * 1.6 + .9 * wn(x, z, 60, 21) + .5 * wn(x, z, 19, 22))); g.veg = clamp((o.bare + (.9 - o.bare) * k) * (1 - .85 * r)); g.surf = r > .42 ? Surf.Rock : Surf.Auto; g.surfW = r > .42 ? clamp((r - .42) * 3) : 0;
     },
-    region: [[-S, -S], [S, -S], [S, S], [-S, S]], lines: o.lines ?? [], zone: (x, z) => place(x, z) ? Z.Place : Z.Wild, dense: () => 0, wild: () => .8, ruin: () => .9, places: [o.place], place, lit: (_id, ch) => ch < (o.id === 'hy:laishan' ? 773 : 802),
+    region: [[-S, -S], [S, -S], [S, S], [-S, S]], lines: o.lines ?? [], zone: (x, z) => place(x, z) ? Z.Place : Z.Wild, dense: () => 0, wild: () => .8, ruin: () => .9, places: [o.place], place, lit: (_id, ch) => ch < (o.id === 'hy:laishan' ? 773 : 802), /* 在“天国”里：601–830 章草木枯死 */ gloom: [601, 830],
   };
 };
 /** 罗松山整座是岩石山：四公里内的陡坡露出石头，树少一截 */
