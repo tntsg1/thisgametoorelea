@@ -13,8 +13,8 @@ import { FUN_O } from './polys.ts';
 
 const TAU = Math.PI * 2, st = (seed: number, wear = .9, green = .15) => ({ seed, wear, green });
 /** 褪了色的漆：铁锈红、旧蓝、草黄、灰白 */
-const FADE = [mx(MC.rust, MC.ceramic, .22), mx(MC.vaultBlue, MC.ceramic, .38, .9), mx(MC.straw, MC.ceramic, .3, .95), mx(MC.ceramic, MC.concrete, .4), mx(MC.olive, MC.ceramic, .3)];
-const RUSTY = mx(MC.rust, MC.graphite, .22), FRAME = mx(mx(MC.ceramic, MC.concrete, .5), MC.rust, .3);
+export const FADE = [mx(MC.rust, MC.ceramic, .22), mx(MC.vaultBlue, MC.ceramic, .38, .9), mx(MC.straw, MC.ceramic, .3, .95), mx(MC.ceramic, MC.concrete, .4), mx(MC.olive, MC.ceramic, .3)];
+export const RUSTY = mx(MC.rust, MC.graphite, .22), FRAME = mx(mx(MC.ceramic, MC.concrete, .5), MC.rust, .3);
 
 /** 摩天轮：两副 A 字架、双层轮圈、拉杆、二十四个吊舱，掉了四个，一个砸在地上 */
 function bigWheel(p: Pen) {
@@ -27,13 +27,13 @@ function bigWheel(p: Pen) {
   const gone = new Set([5, 11, 12, 20]); for (let i = 0; i < N; i++) if (!gone.has(i)) { const q = at(i, R, 0); cabinAt(p, q[0], q[1], 0, i); }
 }
 /** 一个吊舱：吊臂、圆底、玻璃腰线、圆顶 */
-function cabinAt(p: Pen, s: number, y: number, t: number, i: number) {
+export function cabinAt(p: Pen, s: number, y: number, t: number, i: number) {
   const m = p.f(), n = p.lod > 2 ? 14 : p.lod > 1 ? 10 : 6, c = FADE[i % 3]; if (p.lod > 1) { m.mat('metal', 'rust', RUSTY, st(i)); for (const e of [-1, 1]) m.bar([s, y, t + e * 1.7], [s, y - 1.5, t + e * .5], .12); }
   m.mat('plain', 'rust', c, st(i, .85, .1)); m.tube(s, y - 4, t, .8, y - 3.6, 1.35, n); m.tube(s, y - 3.6, t, 1.4, y - 2.8, 1.45, n, false); m.mat('curtain', 'concrete', T.glass, st(i, .6)); m.tube(s, y - 2.8, t, 1.34, y - 1.9, 1.3, n, false); m.mat('plain', 'rust', jig(c, .92), st(i + 3, .9, .1)); m.tube(s, y - 1.9, t, 1.5, y - 1.72, 1.5, n, false); m.tube(s, y - 1.72, t, 1.5, y - 1.2, .3, n);
   if (p.lod > 2) for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; m.bar([s + Math.cos(a) * 1.4, y - 2.8, t + Math.sin(a) * 1.4], [s + Math.cos(a) * 1.38, y - 1.85, t + Math.sin(a) * 1.38], .08); }
 }
 /** 旋转木马：圆台、镜面中柱、锥形顶棚，三圈马缺了一多半 */
-function carousel(p: Pen) {
+export function carousel(p: Pen) {
   const m = p.f(), n = p.lod > 1 ? 24 : 10, R = 9.4; m.mat('plain', 'concrete_worn', T.conc, st(1, .9, .3)); m.tube(0, -.4, 0, R + 1.5, .22, R + 1.4, n); m.mat('plain', 'bark', T.plank, st(2, 1, .2)); m.tube(0, .22, 0, R, .6, R, n);
   m.mat('plain', 'plaster', FADE[3], st(3)); m.tube(0, .6, 0, 2, 5.2, 2, 12, false); m.mat('metal', 'rust', mx(MC.straw, MC.rust, .4), st(4)); for (const y of [.6, 2.6, 4.9]) m.tube(0, y, 0, 2.12, y + .3, 2.12, 12, false);
   // 顶棚：一瓣红一瓣白，塌掉两瓣
@@ -49,31 +49,32 @@ function horse(p: Pen, i: number, headless: boolean) {
 }
 
 // ───────── 过山车 ─────────
-type Tr = { p: number[]; /** 右手方向 */ r: number[]; /** 轨道面朝上的方向 */ u: number[] };
+export type Tr = { p: number[]; /** 右手方向 */ r: number[]; /** 轨道面朝上的方向 */ u: number[] };
 /** 轨道：控制点是 (s, t, 高, 侧倾)，中间插一个竖直回环。返回等距取样 */
-const TRACK: Tr[] = (() => {
-  const C: number[][] = [[-52, 62, 3.2, 0], [-20, 62, 3.2, 0], [14, 62, 5, 0], [44, 60, 17, 0], [70, 52, 29, .1], [88, 32, 33, .5], [86, 8, 27, .6], [70, -6, 9, .3], [44, -10, 3.4, 0], [16, -10, 3.4, 0], [-14, -10, 3.4, 0], [-44, -14, 14, -.3], [-66, -32, 21, -.8], [-58, -56, 18, -.9], [-32, -60, 8, -.5], [-2, -48, 4.6, .1], [26, -44, 12, .5], [50, -54, 15, .9], [46, -78, 11, .9], [18, -84, 5, .3], [-20, -82, 8, .1], [-60, -74, 12, .5], [-88, -46, 13, .9], [-92, -6, 9, .8], [-88, 34, 6, .7], [-74, 58, 3.6, .3]];
+const TRACK: Tr[] = trackOf([[-52, 62, 3.2, 0], [-20, 62, 3.2, 0], [14, 62, 5, 0], [44, 60, 17, 0], [70, 52, 29, .1], [88, 32, 33, .5], [86, 8, 27, .6], [70, -6, 9, .3], [44, -10, 3.4, 0], [16, -10, 3.4, 0], [-14, -10, 3.4, 0], [-44, -14, 14, -.3], [-66, -32, 21, -.8], [-58, -56, 18, -.9], [-32, -60, 8, -.5], [-2, -48, 4.6, .1], [26, -44, 12, .5], [50, -54, 15, .9], [46, -78, 11, .9], [18, -84, 5, .3], [-20, -82, 8, .1], [-60, -74, 12, .5], [-88, -46, 13, .9], [-92, -6, 9, .8], [-88, 34, 6, .7], [-74, 58, 3.6, .3]], 9);
+/** C 是控制点，loop 是在第几个控制点后面插回环 */
+export function trackOf(C: number[][], loop = -1): Tr[] {
   const at = (i: number, k: number) => { const q = [-1, 0, 1, 2].map(j => C[(i + j + C.length) % C.length]); return [0, 1, 2, 3].map(j => { const [a, b, c, d] = q.map(v => v[j]); return .5 * (2 * b + (c - a) * k + (2 * a - 5 * b + 4 * c - d) * k * k + (3 * b - a - 3 * c + d) * k * k * k); }); };
   const raw: Tr[] = []; for (let i = 0; i < C.length; i++) for (let k = 0; k < 1; k += .125) { const a = at(i, k), b = at(i, k + .01), d = [b[0] - a[0], b[2] - a[2], b[1] - a[1]], L = Math.hypot(...d) || 1, f = d.map(v => v / L), h = Math.hypot(f[0], f[2]) || 1, r0 = [-f[2] / h, 0, f[0] / h], u0 = [r0[1] * f[2] - r0[2] * f[1], r0[2] * f[0] - r0[0] * f[2], r0[0] * f[1] - r0[1] * f[0]].map(v => -v), c = Math.cos(a[3]), s = Math.sin(a[3]); if (u0[1] < 0) for (let j = 0; j < 3; j++) u0[j] = -u0[j];
-    raw.push({ p: [a[0], a[2], a[1]], r: r0.map((v, j) => v * c - u0[j] * s), u: u0.map((v, j) => v * c + r0[j] * s) }); if (i === 9 && k === 0) for (let q = 1; q < 28; q++) { const w = q / 28 * TAU, R = 8.6 - 1.6 * Math.sin(w / 2); raw.push({ p: [16 - Math.sin(w) * R - q * .1, 3.4 + (1 - Math.cos(w)) * R, -10 - q * .17], r: [0, 0, -1], u: [Math.sin(w), Math.cos(w), 0] }); } }
+    raw.push({ p: [a[0], a[2], a[1]], r: r0.map((v, j) => v * c - u0[j] * s), u: u0.map((v, j) => v * c + r0[j] * s) }); if (i === loop && k === 0) for (let q = 1; q < 28; q++) { const w = q / 28 * TAU, R = 8.6 - 1.6 * Math.sin(w / 2); raw.push({ p: [16 - Math.sin(w) * R - q * .1, 3.4 + (1 - Math.cos(w)) * R, -10 - q * .17], r: [0, 0, -1], u: [Math.sin(w), Math.cos(w), 0] }); } }
   return raw;
-})();
+}
 /** 塌掉的一段：第二个弯道的高处 */
 const DOWN = (i: number) => i > 122 && i < 136;
 const mixv = (o: Tr, a: number, b: number) => o.p.map((v, j) => v + o.r[j] * a + o.u[j] * b);
 /** 一段轨道：两根轨、一根脊管、枕铁；每隔一段一根立柱 */
-function rail(p: Pen, i0: number, i1: number, o: P) {
+export function rail(p: Pen, i0: number, i1: number, o: P, K = TRACK, gone = DOWN) {
   const m = p.f(), q = (v: number[]) => [v[0] - o[0], v[1], v[2] - o[1]], paint = FADE[0]; for (let i = i0; i < i1; i++) {
-    const a = TRACK[i % TRACK.length], b = TRACK[(i + 1) % TRACK.length]; if (DOWN(i)) continue; m.mat('metal', 'rust', mx(paint, MC.rust, .3 + (i * 7 % 5) * .1), st(i)); m.bar(q(mixv(a, 0, -.7)), q(mixv(b, 0, -.7)), .5); if (p.lod < 1) continue; m.mat('metal', 'rust', mx(FRAME, MC.rust, .3), st(i + 1)); for (const e of [-1, 1]) m.bar(q(mixv(a, e * .65, 0)), q(mixv(b, e * .65, 0)), .16);
+    const a = K[i % K.length], b = K[(i + 1) % K.length]; if (gone(i)) continue; m.mat('metal', 'rust', mx(paint, MC.rust, .3 + (i * 7 % 5) * .1), st(i)); m.bar(q(mixv(a, 0, -.7)), q(mixv(b, 0, -.7)), .5); if (p.lod < 1) continue; m.mat('metal', 'rust', mx(FRAME, MC.rust, .3), st(i + 1)); for (const e of [-1, 1]) m.bar(q(mixv(a, e * .65, 0)), q(mixv(b, e * .65, 0)), .16);
     if (p.lod > 1) for (const k of p.lod > 2 ? [0, .33, .66] : [0]) { const c = { p: a.p.map((v, j) => v + (b.p[j] - v) * k), r: a.r, u: a.u }; m.bar(q(mixv(c, -.65, -.04)), q(mixv(c, 0, -.62)), .1); m.bar(q(mixv(c, .65, -.04)), q(mixv(c, 0, -.62)), .1); }
     if (i % 3 === 0 && a.u[1] > .3) { const v = q(mixv(a, 0, -.9)), g = p.h(v[0], v[2]), hh = v[1] - g; m.mat('metal', 'rust', mx(FADE[3], MC.rust, .25), st(i + 2)); if (hh > 9) { for (const e of [-1, 1]) m.bar([v[0] + a.r[0] * e * hh * .16, g - .5, v[2] + a.r[2] * e * hh * .16], v, .42); if (p.lod > 1) for (let y = 5; y < hh - 3; y += 6) { const k = 1 - y / hh, w = hh * .16 * k; m.bar([v[0] - a.r[0] * w, g + y, v[2] - a.r[2] * w], [v[0] + a.r[0] * w, g + y, v[2] + a.r[2] * w], .2); } } else m.bar([v[0], g - .5, v[2]], v, .5); if (p.lod > 1) { m.mat('plain', 'concrete_worn', T.conc, st(i, .9, .4)); for (const e of hh > 9 ? [-1, 1] : [0]) m.box(v[0] + a.r[0] * e * hh * .16, g - .4, v[2] + a.r[2] * e * hh * .16, .8, g + .35, .8); } }
   }
 }
 /** 一节车：前罩、两排座椅、压杠 */
-function coach(p: Pen, i: number) { const m = p.f(), c = FADE[1]; m.mat('plain', 'rust', c, st(i, .95)); m.loft([[-1.2, -.7], [1.3, -.6], [1.3, .6], [-1.2, .7]], [[-1.25, -.8], [1.1, -.75], [1.1, .75], [-1.25, .8]], .15, .75); m.mat('plain', 'plaster', T.dark, st(i)); m.box(-.1, .5, 0, 1, .78, .62); m.mat('plain', 'plaster', jig(FADE[0], .7), st(i + 1)); for (const s of [-.9, .05]) { m.box(s, .5, 0, .14, 1.5, .6); if (p.lod > 2) for (const e of [-1, 1]) { m.mat('metal', 'rust', T.steel, st(i)); m.bar([s + .15, 1.2, e * .3], [s + .55, .95, e * .3], .07); } m.mat('plain', 'plaster', jig(FADE[0], .7), st(i + 1)); } }
+export function coach(p: Pen, i: number) { const m = p.f(), c = FADE[1]; m.mat('plain', 'rust', c, st(i, .95)); m.loft([[-1.2, -.7], [1.3, -.6], [1.3, .6], [-1.2, .7]], [[-1.25, -.8], [1.1, -.75], [1.1, .75], [-1.25, .8]], .15, .75); m.mat('plain', 'plaster', T.dark, st(i)); m.box(-.1, .5, 0, 1, .78, .62); m.mat('plain', 'plaster', jig(FADE[0], .7), st(i + 1)); for (const s of [-.9, .05]) { m.box(s, .5, 0, .14, 1.5, .6); if (p.lod > 2) for (const e of [-1, 1]) { m.mat('metal', 'rust', T.steel, st(i)); m.bar([s + .15, 1.2, e * .3], [s + .55, .95, e * .3], .07); } m.mat('plain', 'plaster', jig(FADE[0], .7), st(i + 1)); } }
 
 /** 海盗船：A 字架吊着一条木船，停在歪的位置 */
-function ship(p: Pen) {
+export function ship(p: Pen) {
   const m = p.f(), H = 13; m.mat('metal', 'rust', FRAME, st(1)); for (const e of [-1, 1]) { for (const f of [-1, 1]) m.bar([f * 6.4, -.6, e * 3.4], [0, H, e * 2.6], .55); m.bar([-3.6, 5.4, e * 3.1], [3.6, 5.4, e * 3.1], .24); } m.limb([[0, H, -3], [0, H, 3]], [.5, .5], 10, true); if (p.lod < 1) { m.mat('plain', 'bark', T.plank); m.box(0, 1, 0, 6.6, 3, 1.6, { bottom: true }); return; }
   const w = .2, q = (s: number, y: number, t: number) => { const dy = y - H; return [s * Math.cos(w) - dy * Math.sin(w), H + s * Math.sin(w) + dy * Math.cos(w), t]; }; m.mat('metal', 'rust', RUSTY, st(2)); for (const e of [-1, 1]) for (const f of [-1, 1]) m.bar(q(0, H - .2, e * 2), q(f * 4.2, 3.4, e * 1.5), .22);
   const K = p.lod > 1 ? 12 : 6, rib = (i: number) => { const u = i / K * 2 - 1, z = 1.75 * (1 - .75 * Math.abs(u) ** 3), top = 3 + 1.7 * Math.abs(u) ** 2.4, bot = 1.1 + 1.5 * Math.abs(u) ** 3; return { s: u * 7, z, top, bot }; };
@@ -83,7 +84,7 @@ function ship(p: Pen) {
 /** 跳楼机：格构塔，座椅圈停在离地两米 */
 function drop(p: Pen) { const m = p.f(), H = 46; m.mat('plain', 'concrete_worn', T.conc, st(1, .9, .4)); m.box(0, -.5, 0, 4.4, .7, 4.4); m.mat('metal', 'rust', mx(FADE[3], MC.rust, .3), st(2)); lattice(m, p.lod, [0, .7, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], H, 1.1, p.lod > 1 ? 20 : 8, .18); m.mat('metal', 'rust', RUSTY, st(3)); m.box(0, H + .6, 0, 1.9, H + 1.8, 1.9, { bottom: true }); m.tube(0, H + 1.8, 0, .1, H + 5, .04, 5); if (p.lod < 1) return; m.mat('plain', 'rust', FADE[0], st(4)); m.tube(0, 1.8, 0, 2.7, 2.5, 2.7, 16); m.tube(0, 2.5, 0, 1.9, 4.4, 1.8, 12, false); if (p.lod > 1) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = p.at(Math.cos(a) * 2.9, Math.sin(a) * 2.9, a, true).f(); q.mat('plain', 'plaster', i % 5 === 2 ? T.dark : FADE[1], st(i)); q.box(0, 1.9, 0, .3, 2.2, .34, { bottom: true }); q.box(-.24, 2.2, 0, .1, 3.3, .34); q.mat('metal', 'rust', T.steel, st(i)); q.bar([-.2, 3.2, .3], [.35, 2.6, .3], .07); q.bar([-.2, 3.2, -.3], [.35, 2.6, -.3], .07); } }
 /** 碰碰车馆：钢柱大棚，顶网塌下来一角，车挤成一堆 */
-function bumper(p: Pen) {
+export function bumper(p: Pen) {
   const m = p.f(), A = 14, B = 9; m.mat('plain', 'concrete_worn', T.conc, st(1, .9, .3)); m.box(0, -.4, 0, A + 1, .25, B + 1); m.mat('metal', 'rust', T.steel, st(2, 1)); m.box(0, .25, 0, A, .3, B); m.mat('metal', 'rust', FRAME, st(3)); for (const s of [-A, -A / 3, A / 3, A]) for (const t of [-B, B]) m.box(s, .2, t, .22, 4.8, .22); m.mat('plain', 'corrugated', mx(FADE[1], MC.rust, .2), st(4, 1, .3)); for (const e of [-1, 1]) { const f = [[-A - 1, 6.6, 0], [e > 0 ? A * .45 : A + 1, 6.6, 0], [e > 0 ? A * .45 : A + 1, 4.8, e * (B + 1)], [-A - 1, 4.8, e * (B + 1)]]; face(m, f, [0, .98, e * .2]); face(m, f.map(v => [v[0], v[1] - .06, v[2]]), [0, -.98, -e * .2]); } if (p.lod < 1) return;
   m.mat('plain', 'corrugated', mx(T.tin, MC.rust, .5), st(5, 1, .3)); const d = [[A * .45, 5.6, 1], [A + 1, .6, 2], [A + 1.6, .5, B + 1], [A * .45, 4.4, B + 1]]; face(m, d, [.5, .86, 0]); face(m, d.map(v => [v[0], v[1] - .05, v[2]]), [-.5, -.86, 0]);
   m.mat('plain', 'rust', FADE[2], st(6)); for (const t of [-B - .4, B + .4]) m.box(-1, .3, t, A - 1, .95, .12); m.box(-A - .4, .3, 0, .12, .95, B); const r = rng(5); for (let i = 0; i < 15; i++) { const s = -A + 3 + (i % 5) * 4.6 + r() * 1.6, t = -B + 3.4 + Math.floor(i / 5) * 5 + r() * 1.6, q = p.at(s, t, r() * TAU, true, .3), g = q.f(); g.mat('plain', 'asphalt', T.tire, st(i)); g.tube(0, .12, 0, .98, .42, .98, p.lod > 2 ? 12 : 7); g.mat('plain', 'rust', FADE[i % 5], st(i, .9, .05)); g.loft([[-.75, -.6], [.8, -.5], [.8, .5], [-.75, .6]], [[-.7, -.5], [.35, -.42], [.35, .42], [-.7, .5]], .42, .95); if (p.lod > 2) { g.mat('metal', 'rust', T.steel, st(i)); g.bar([-.7, .8, 0], [-.85, 3.4, 0], .05); g.mat('plain', 'plaster', T.dark); g.box(-.25, .9, 0, .36, .98, .36); } }
@@ -98,7 +99,7 @@ function castle(p: Pen, post: boolean, fresh: boolean) {
 /** 转转杯：大圆盘上九只杯子 */
 function cups(p: Pen) { const m = p.f(), n = p.lod > 1 ? 20 : 10; m.mat('plain', 'rust', mx(FADE[1], MC.concrete, .3), st(1, 1, .2)); m.tube(0, -.3, 0, 7.4, .3, 7.3, n); if (p.lod < 1) return; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, R = i % 3 ? 5.2 : 2.6, q = p.at(Math.cos(a) * R, Math.sin(a) * R, a * 3, true, .3), g = q.f(), c = FADE[i % 5], k = p.lod > 2 ? 12 : 8; if (i === 4) { g.mat('plain', 'plaster', T.dark); g.tube(0, 0, 0, .5, .12, .5, k); continue; } g.mat('plain', 'plaster', c, st(i, .95, .1)); g.tube(0, 0, 0, .75, 1.05, 1.25, k, false); g.mat('plain', 'plaster', jig(c, .6), st(i)); g.tube(0, .35, 0, 1, .4, 1, k); g.mat('metal', 'rust', T.steel); g.tube(0, .4, 0, .08, .95, .08, 5); g.tube(0, .95, 0, .4, 1, .4, k); if (p.lod > 2) { g.mat('plain', 'plaster', c, st(i)); g.limb([[1.15, .85, 0], [1.6, .75, 0], [1.55, .35, 0], [.95, .25, 0]], [.07, .08, .08, .06], 5); } } }
 /** 天鹅船：歪在干塘里 */
-function swan(p: Pen, i: number) { const m = p.f(.1), n = p.lod > 2 ? 9 : 5, w = i % 3 === 1 ? .35 : -.12; m.mat('plain', 'plaster', T.white, st(i, 1, .35)); m.loft([[-1.5, -.6], [1.3, -.35], [1.3, .35], [-1.5, .6]], [[-1.75, -.95], [1.6, -.6], [1.6, .6], [-1.75, .95]], -.2, .6); m.mat('plain', 'plaster', T.dark); m.box(-.2, .3, 0, 1.1, .62, .55); if (p.lod < 1) return; m.mat('plain', 'plaster', T.white, st(i, 1, .25)); if (i % 4 !== 2) { m.limb([[1.3, .5, 0], [1.75, 1.3, w * .2], [1.5, 2, w * .4], [1.75, 2.35, w * .5]], [.26, .18, .15, .17], n, true); m.mat('plain', 'plaster', FADE[0], st(i)); m.limb([[1.85, 2.34, w * .5], [2.2, 2.22, w * .5]], [.1, .03], 5, true); } m.mat('plain', 'plaster', FADE[3], st(i, 1, .2)); for (const e of [-1, 1]) m.limb([[.7, .7, e * .8], [-.6, 1.1, e * .98], [-1.7, 1.3, e * .8]], [.12, .24, .04], n, true); }
+export function swan(p: Pen, i: number) { const m = p.f(.1), n = p.lod > 2 ? 9 : 5, w = i % 3 === 1 ? .35 : -.12; m.mat('plain', 'plaster', T.white, st(i, 1, .35)); m.loft([[-1.5, -.6], [1.3, -.35], [1.3, .35], [-1.5, .6]], [[-1.75, -.95], [1.6, -.6], [1.6, .6], [-1.75, .95]], -.2, .6); m.mat('plain', 'plaster', T.dark); m.box(-.2, .3, 0, 1.1, .62, .55); if (p.lod < 1) return; m.mat('plain', 'plaster', T.white, st(i, 1, .25)); if (i % 4 !== 2) { m.limb([[1.3, .5, 0], [1.75, 1.3, w * .2], [1.5, 2, w * .4], [1.75, 2.35, w * .5]], [.26, .18, .15, .17], n, true); m.mat('plain', 'plaster', FADE[0], st(i)); m.limb([[1.85, 2.34, w * .5], [2.2, 2.22, w * .5]], [.1, .03], 5, true); } m.mat('plain', 'plaster', FADE[3], st(i, 1, .2)); for (const e of [-1, 1]) m.limb([[.7, .7, e * .8], [-.6, 1.1, e * .98], [-1.7, 1.3, e * .8]], [.12, .24, .04], n, true); }
 /** 园门：两座圆顶塔楼夹一道拱梁，字挂在梁上，票亭 */
 function gate(p: Pen) {
   const m = p.f(), G = 11, wall = mx(FADE[3], MC.rust, .12); for (const e of [-1, 1]) { const n = p.lod > 1 ? 14 : 8; m.mat('plain', 'plaster', wall, st(e + 3, 1, .35)); m.box(e * (G + 3), -.6, 0, 3, 10.4, 3); m.box(e * (G + 3), 10.4, 0, 3.5, 11.2, 3.5, { bottom: true }); m.mat('plain', 'plaster', e > 0 ? FADE[1] : FADE[0], st(e + 5, 1, .2)); m.tube(e * (G + 3), 11.2, 0, 2.9, 12.8, 2.8, n, false); m.tube(e * (G + 3), 12.8, 0, 3.2, 15, 2.3, n, false); m.tube(e * (G + 3), 15, 0, 2.3, 17, .2, n); m.mat('metal', 'rust', T.iron); m.tube(e * (G + 3), 16.8, 0, .07, 20.5, .04, 4); if (p.lod > 0) { m.mat('plain', 'concrete', T.dark); m.box(e * (G + 3), 0, 3.02, 1, 2.6, .05); for (const y of [5, 7.8]) m.box(e * (G + 3), y, 3.02, .9, y + 1.6, .05, { bottom: true }); } }

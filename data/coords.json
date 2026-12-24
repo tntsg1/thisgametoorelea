@@ -28,7 +28,7 @@
 "yunjian_zones":{"none":"原文没有写位置"},
 "dlg_shengdun":{"from":"qiyuancheng","e":0,"n":0},
 "dlg_crater":{"from":"daliegu","e":-150,"n":0},
-"duandiancheng":{"in":"daliegu"},
+"duandiancheng":{"at":[110.5957,35.6335]},
 "railway_4_south":{"none":"原文没有写位置"},
 "site721":{"in":"huangzhao"},
 "luoxia":{"at":[93,36.5]},
