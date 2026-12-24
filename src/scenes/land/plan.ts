@@ -27,7 +27,7 @@ export function things(l: Link): Things {
   const own = l.land !== 'hegu', gap = l.kind === 'exp' ? 41000 : l.kind === 'road' && !own ? 23000 : 0; if (gap) for (let s0 = gap * .55, k = 0; s0 < l.len - 3000; s0 += gap, k++) for (let e = 0; e < 60; e++) { const s = s0 + (e & 1 ? -1 : 1) * (e >> 1) * 260; if (s < 3000 || s > l.len - 3000) continue; const i = seg(l, s - 170), j = seg(l, s + 170) + 1; let ok = true; for (let q = i; q <= j; q++) if (l.t[q] || Math.abs(l.dg[q]) > 3.5) ok = false; if (!ok) continue; r.stops.push({ s, side: hash3(k, l.seed, 5) < .5 ? 1 : -1, kind: l.kind === 'exp' ? 'service' : 'village', k }); break; }
   for (const [kind, s] of own ? spotsOf(l) : []) if (r.stops.every(t => Math.abs(t.s - Math.abs(s)) > 700)) r.stops.push({ s: Math.abs(s), side: s < 0 ? -1 : 1, kind: kind as Stop['kind'], k: 100 + r.stops.length });
   // 海北铁路哨卡往一号方向十公里，居民拦车的地方（910）
-  if (l.id === 'hy_rail' && r.stops[0]) for (let s = r.stops[0].s + 10000; s < l.len - 2000; s += 200) { const i = seg(l, s - 110), j = seg(l, s + 40) + 1; let ok = true; for (let q = i; q <= j; q++) if (l.t[q]) ok = false; if (ok) { r.stops.push({ s, side: 1, kind: 'halt', k: 99 }); break; } }
+  if (l.id === 'hy_rail') { let s0 = 0, m = 9; for (let i = 0; i < l.n; i++) { const d = Math.hypot((l.lon[i] - 108.1408) * .923, l.lat[i] - 22.605); if (d < m) { m = d; s0 = l.s[i]; } } for (let s = s0 + 10000; s < l.len - 2000; s += 200) { const i = seg(l, s - 110), j = seg(l, s + 40) + 1; let ok = true; for (let q = i; q <= j; q++) if (l.t[q]) ok = false; if (ok) { r.stops.push({ s, side: 1, kind: 'halt', k: 99 }); break; } } }
   r.stops.sort((a, b) => a.s - b.s); return r;
 }
 /** 洞门的尺寸：半宽、孔洞 [中心, 半宽]、净高、往里做多深、里面要空出来的半宽 */
