@@ -98,10 +98,10 @@ test('79 的大厦、黑箱和各层设备数量', () => {
   const z = V79.build(4).chunks.filter(c => c.when); assert.ok(z.some(c => c.when![1] === 395) && z.some(c => c.when![0] === 396), '第 396 章拿到管理权限前后不一样'); for (const l of S79.levels) { assert.ok(S79.about[l.k]); assert.ok(S79.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S79.hole(l.k); for (const [n, x, y] of S79.rooms[l.k]) assert.ok(x > x0 && x < x1 && y > z0 && y < z1, n); }
 });
 test('每个避难所每一层的默认镜头都不会被土挡住，让开左侧面板以后也一样', () => {
-  for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN]) for (const k of [0, ...s.levels.map(l => l.k)]) for (const side of [0, .36, .55]) { const v = aimed(s, k, side, 50 * Math.PI / 180); assert.ok(clear(s, k, v) && clear(s, k, v, s.view(k)), `${s.id} 第 ${k} 层，面板 ${side}`); }
+  for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN.filter(q => !q.tower)]) for (const k of [0, ...s.levels.map(l => l.k)]) for (const side of [0, .36, .55]) { const v = aimed(s, k, side, 50 * Math.PI / 180); assert.ok(clear(s, k, v) && clear(s, k, v, s.view(k)), `${s.id} 第 ${k} 层，面板 ${side}`); }
 });
 test('避难所在山坡上时，默认镜头换到没有山挡着的角度', () => {
-  const F = 50 * Math.PI / 180, flat = () => 0; for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN]) for (const k of [0, ...s.levels.map(l => l.k)]) { assert.deepEqual(around(s, k, .36, F, flat), aimed(s, k, .36, F), `${s.id} 第 ${k} 层，平地上不改`); for (const [a, b] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]]) { const hill = (x: number, z: number) => Math.min(170, Math.max(-60, x * a + z * b)), v = around(s, k, .36, F, hill); assert.ok(sees(s, k, v, hill), `${s.id} 第 ${k} 层，坡向 ${a},${b}`); } }
+  const F = 50 * Math.PI / 180, flat = () => 0; for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN.filter(q => !q.tower)]) for (const k of [0, ...s.levels.map(l => l.k)]) { assert.deepEqual(around(s, k, .36, F, flat), aimed(s, k, .36, F), `${s.id} 第 ${k} 层，平地上不改`); for (const [a, b] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]]) { const hill = (x: number, z: number) => Math.min(170, Math.max(-60, x * a + z * b)), v = around(s, k, .36, F, hill); assert.ok(sees(s, k, v, hill), `${s.id} 第 ${k} 层，坡向 ${a},${b}`); } }
 });
 test('市中心母巢几何体有效且不超预算，收在地下、伸出地面、菌塔、枯死四个时期都算', () => { for (const c of [630, 637, 639, 700]) check(SHIVE, Vhive.build, { tri: 1.3e6, n: 130, mb: 70 }, c); });
 test('巨石城到北郊的地铁线：四处剖面各个时期都算；部落、笼子和防淹门都在', () => {

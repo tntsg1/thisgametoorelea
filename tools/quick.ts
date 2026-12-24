@@ -1,0 +1,8 @@
+// 快速检查云间三城的剖面：每层的面数、绘制次数、字库缺字、房间是不是在范围里。比整套测试快得多，写新楼时先跑它。node tools/quick.mjs [剖面id…]
+import { MISSING } from '../src/vaults/kit.ts';
+import { TOWERS } from '../src/vaults/stowers.ts';
+import { YUN } from '../src/vaults/yun/index.ts';
+import { YBUILD } from '../src/vaults/yun/build.ts';
+void TOWERS; const want = process.argv.slice(2);
+for (const s of YUN) { if (want.length && !want.includes(s.id)) continue; let tri = 0, n = 0, mb = 0; const row: string[] = [], bad: string[] = []; for (const l of s.levels) { const t = performance.now(), { chunks, baked } = YBUILD[s.id](l.k); const base = new Map<string, number>(), T = chunks.reduce((a, c) => { let b = c.base; if (c.inst) { const g = `${c.key.split('|').slice(1, 4)}`; if (b) base.set(g, b); b = base.get(g) ?? 0; } return a + b / 3 * (c.inst ? c.inst.length / 16 : 1); }, 0), M = chunks.reduce((a, c) => a + c.pos.byteLength + c.nor.byteLength + c.uv.byteLength + c.col.byteLength + c.ext.byteLength + c.idx.byteLength, 0) / 1048576; tri += T; n += chunks.length; mb += M; row.push(`${l.tag} ${(T / 1e4).toFixed(1)}万/${chunks.length}/${M.toFixed(0)}MB/${((performance.now() - t) / 1000).toFixed(1)}s`); void baked; const [x0, z0, x1, z1] = s.hole(l.k); for (const c of chunks) if (c.pos.some(v => !Number.isFinite(v))) { bad.push(`${l.tag} 坐标不是数 ${c.key}`); } for (const [q, x, z] of s.rooms[l.k]) if (!(x > x0 && x < x1 && z > z0 && z < z1)) bad.push(`${l.tag} ${q} 出界`); if (s.rooms[l.k].length < 3) bad.push(`${l.tag} 房间少于三个`); }
+  console.log(`${s.id} 共 ${(tri / 1e4).toFixed(0)} 万三角 ${n} 次 ${mb.toFixed(0)} MB｜${row.join('｜')}${bad.length ? '\n  问题：' + bad.join('；') : ''}`); if (MISSING.size) { console.log('  缺字：' + [...MISSING].join('')); MISSING.clear(); } }

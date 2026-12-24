@@ -1,17 +1,12 @@
 // 永东市母巢：藏在体育中心地下的地铁站里（363、632）。球场和站厅的地面塌下去，菌体从坑里往上长，顺着看台爬上屋盖。
 // 推测：位置、塌陷的形状、体育场和站厅的样子。书里只说有母巢、会伪装设埋伏。
 import { board, jersey, poles, rubble, booth } from '../../north/kit.ts';
+import { C, IN, OUT, RISE, ROOF, el, lost, tier } from './bowl.ts';
 import { BOWL, HALL, sinkAt } from './plan.ts';
 import { COL, DUST, HV, M, MC, Pen, T, block, bushes, bus, canopy, cars, climb, crate, dives, face, flesh, hanzi, ivy, jig, lerp, lumps, manhole, mimic, mx, mycel, noise2, oval, rect, ring, rng, rowTrees, sheet, sign, site, slab, truss, up, type P, type Site } from './lib.ts';
 const { sin, cos, PI, hypot, max, min, abs, floor } = Math, TAU = PI * 2;
 
 // ───────── 体育场 ─────────
-const C: P = [-190, 105], IN: P = [84, 50], OUT: P = [136, 102], RISE = 25, ROOF = 34;
-/** 看台面高度：k 是从场边 0 到外圈 1。中间有一圈包厢，上下两层看台 */
-const tier = (k: number) => k < .46 ? 1.6 + k / .46 * 8.4 : k < .52 ? 10 : 13.6 + (k - .52) / .48 * (RISE - 13.6);
-const el = (a: number, k: number): P => [C[0] + cos(a) * lerp(IN[0], OUT[0], k), C[1] + sin(a) * lerp(IN[1], OUT[1], k)];
-/** 朝东的一段看台塌进站厅里；0 完好，1 全塌 */
-const lost = (a: number) => { let d = a > PI ? a - TAU : a; d = abs(d + .02); return d < .3 ? 1 : d < .42 ? .5 : 0; };
 /** 场地里某处看台有多高，给爬上去的菌索用 */
 function stand(s: number, t: number): number { const a = Math.atan2((t - C[1]) / OUT[1], (s - C[0]) / OUT[0]), k = (hypot((s - C[0]) / OUT[0], (t - C[1]) / OUT[1]) - IN[0] / OUT[0] * .72) / (1 - IN[0] / OUT[0] * .72); let lo = 0, hi = 1.2; for (let i = 0; i < 12; i++) { const q = (lo + hi) / 2, e = el(a, q); if (hypot(e[0] - C[0], e[1] - C[1]) < hypot(s - C[0], t - C[1])) lo = q; else hi = q; } return k < 0 || lo <= 0 || lo >= 1 || lost(a) > .4 ? 0 : tier(lo); }
 

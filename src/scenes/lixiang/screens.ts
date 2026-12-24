@@ -109,7 +109,7 @@ void main(){
  if(f<.045)c.rgb+=vec3(.5,.7,.9)*ed(S.x*.004-abs(seam));
  // 边上不到一米收干净。走近了看得见一粒粒灯珠，平均亮度不变
  float in_=clamp((W-abs(vM.x))/wq+.5,0.,1.)*clamp(min(vM.y,H-vM.y)/wq+.5,0.,1.);if(vS.w<=0.)in_=1.;float g=1.-smoothstep(.035,.10,wq);if(g>0.){vec2 q=fract(vM/.32)-.5;c.rgb*=mix(1.,1.75*(1.-smoothstep(.20,.46,length(q))),g*.75);}
- if(seeAway(eRel))discard;float al=c.a*in_*mix(uGain.z,1.,1.-day);vec3 em=c.rgb*in_*mix(uGain.y,uGain.x,day)*vK;al*=min(vK,1.);
+ if(seeAway(eRel))discard;float al=c.a*in_*mix(uGain.z,1.,1.-day);vec3 em=c.rgb*in_*mix(uGain.y,uGain.x,day)*vK;/* 夜里大片的白会糊成一团，越亮的地方压得越多，深色和字不动 */{float L=dot(c.rgb,vec3(.3,.6,.1));em*=mix(1./(1.+1.6*L*L),1.,day);}al*=min(vK,1.);
  vec3 Tr,L=airTo(eRel,gl_FragCoord.xy*uVp,jitN(),Tr);gl_FragColor=vec4(em*Tr+L*al,al);}`;
 
 export class Screens {
