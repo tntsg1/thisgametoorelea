@@ -17,7 +17,7 @@ export const Y = { B1: -18, B2: -29, B3: -47, B4: -59, B5: -69 }, H = { B1: 6.4,
 const CH = '第 791–793 章由火炬教会占着，第 793 章起归联盟';
 export const S20 = deep({
   id: '20', anchor: 'vault20', title: '20 号避难所', sub: '制药公司大楼地下五层', entry: [-70, 0],
-  look: { x: -8, y: -45, z: 0, d: 158, tilt: 60, heading: 0 }, pit: [-84, -28, 62, 28], reach: 92, auto: [12, 60], done: 2, tall: ['dome', 'roof'],
+  look: { x: -8, y: -45, z: 0, d: 158, tilt: 60, heading: 0 }, pit: [-84, -28, 62, 28], reach: 92, auto: [12, 60], done: 3, tall: ['dome', 'roof'],
   floors: [
     { tag: 'B1', name: 'B1 大门、安保室与骑士团驻地', y: Y.B1, h: H.B1, A, B, step: .4, up: .4, say: CH, lit: LIT, look: { x: -12, z: 0, d: 104, tilt: 48 }, pit: [-82, -25, 58, 25],
       zones: [{ x0: -80, z0: -8.6, w: 26.4, d: 17.2, n: 300 }, { x0: -80, z0: -7, w: 17, d: 14, y: 6.3, h: 12, n: 160 }, { x0: -A - .4, z0: -B - 1, w: A * 2 + 1.4, d: B * 2 + 2 }],
