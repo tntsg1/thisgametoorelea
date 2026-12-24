@@ -6,4 +6,6 @@ import { UNIV } from './lx/uni.spec.ts';
 import { RY } from './lx/ruyue.spec.ts';
 import { SKULL } from './lx/skull.spec.ts';
 import { STOCK } from './lx/stock.spec.ts';
-export const TOWERS: Spec[] = [KANGMAO, COUNCIL, UNIV, RY, SKULL, STOCK];
+import { BANQUET } from './lx/banquet.spec.ts';
+import { NIGHT } from './lx/nightcity.spec.ts';
+export const TOWERS: Spec[] = [KANGMAO, COUNCIL, UNIV, RY, SKULL, STOCK, BANQUET, NIGHT];

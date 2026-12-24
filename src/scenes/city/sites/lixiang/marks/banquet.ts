@@ -2,10 +2,10 @@
 // 推测：楼高约 300 米，白壳、浅金色竖肋，往上略微外张，托着一座椭圆的玻璃穹顶；穹顶没有做玻璃面，只画肋，好让人看见里面。正门朝 +t。
 import { folk } from '../../../folk.ts';
 import { Marks } from '../../xizhou/lib.ts';
+import { BALL, ballBody } from './shape.ts';
 import { guest, spark, porch, mark, HUE, PAVE, pave, rr, seam, rail, podium, roofOf, grove, connect, SEAM, WARM, oval, off, use, metal, plate, flat, lit, rim, belt, hoop, frame, top, beacon, gondola, port, shine, post, planter, bench, bollards, people, pod, MC, mix, mx, rng, type P, type Pen } from './lib.ts';
 
-/** 黄铜 */ const BRASS = mx(MC.hazard, MC.sand, .9, .72), CREAM = mx(MC.ceramic, MC.sand, .3, .98), B0 = 28, Y0 = 262, FL = 268, D = { t: 2, a: 58, b: 47, h: 33 };
-const body = (k: number): P[] => oval(0, 0, mix(56, 66, k ** 3), mix(48, 57, k ** 3), 28, 0, 1.6);
+/** 黄铜 */ const BRASS = mx(MC.hazard, MC.sand, .9, .72), CREAM = mx(MC.ceramic, MC.sand, .3, .98), { y0: B0, y1: Y0, fl: FL } = BALL, D = BALL, body = ballBody;
 /** 穹顶上的一点：u 绕圈，v 从 0 到 1 往上 */
 const dome = (u: number, v: number, d = 0): number[] => { const a = v * 1.5708, c = Math.cos(a); return [Math.cos(u) * (D.a + d) * c, FL + 9 + Math.sin(a) * (D.h + d), D.t + Math.sin(u) * (D.b + d) * c]; };
 

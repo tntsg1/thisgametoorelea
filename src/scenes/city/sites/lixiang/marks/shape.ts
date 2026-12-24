@@ -14,3 +14,7 @@ export const page = ([s0, s1, t, b]: readonly [number, number, number, number, .
 /** s 处的楼顶高度 */ export const lid = (s: number) => { const { A, CUT, TOP } = RUYUE, h = TOP[0] + (TOP[1] - TOP[0]) * (s + A) / (2 * A), d = s - CUT.s; return Math.abs(d) < CUT.R ? Math.min(h, CUT.y - Math.sqrt(CUT.R ** 2 - d * d)) : Math.min(h, 1039); };
 /** s 处的半厚 */ export const thick = (s: number) => RUYUE.B * (.42 + .58 * Math.sqrt(Math.max(0, 1 - (s / RUYUE.A) ** 2)));
 /** 楼身上重复的月弧：[弧底的高度, 半径] */ export const MOONS = [1, 2, 3, 4, 5].map(k => [RUYUE.CUT.y - 56 - k * 158, 56 + k * 9] as const);
+
+// ───────── 核心区宴会厅 ─────────
+/** 楼身从 y0 到 y1；宴会厅楼面 fl；穹顶的中心 t、半长、半宽、高（底下还有 9 米直墙）；顶层露台往外挑 out 米 */ export const BALL = { y0: 28, y1: 262, fl: 268, t: 2, a: 58, b: 47, h: 33, wall: 9, out: 13 };
+/** 楼身在 k（0 到底、1 到顶）处的平面：两头略尖的椭圆，越往上越大 */ export const ballBody = (k: number, d = 0, n = 28): P[] => { const a = 56 + 10 * k ** 3 + d, b = 48 + 9 * k ** 3 + d; return Array.from({ length: n }, (_, i) => { const w = (i + .5) / n * 6.283185, C = Math.cos(w), D = Math.sin(w), q = (Math.abs(C) ** 1.25 + Math.abs(D) ** 1.25) ** -.8; return [C * a * q, D * b * q]; }); };
