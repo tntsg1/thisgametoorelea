@@ -14,7 +14,7 @@ import { LOT } from '../../src/scenes/city/sites/lixiang/plan.ts';
 import { cells, homes, inside } from '../../src/vaults/lx/cells.ts';
 import { B as HUT, CELLS, CX, CZ, POD, SC, STAR, SX, TIP, TOW } from '../../src/vaults/lx/cells.spec.ts';
 import { chicken } from '../../src/vaults/lx/chicken.ts';
-import { CHICKEN, E as KE, F1, F2, G as KG, S as KS, STAIRS, TOP, ZC } from '../../src/vaults/lx/chicken.spec.ts';
+import { CHICKEN, E as KE, F1, F2, G as KG, S as KS, STAIRS, TOP, UP, ZC } from '../../src/vaults/lx/chicken.spec.ts';
 import { duandian } from '../../src/vaults/lx/duandian.ts';
 import { D, DUANDIAN } from '../../src/vaults/lx/duandian.spec.ts';
 import { I, IDEAL, Z0, base, cutOf, lid } from '../../src/vaults/lx/ideal.spec.ts';
@@ -111,7 +111,7 @@ test('没有窗户的小公寓：每一层生成一遍，没有坏点，三角�
 test('肯打鸡：外墙、楼面和屋檐与城里手工做的外观一致，位置和朝向取自地块，第 514 章才开业', () => {
   const near = (p: number, q: number, w: string, e = .01) => assert.ok(Math.abs(p - q) < e, `${w} ${p} / ${q}`), Q = CHICK.Q, p = LOT.chicken, r = Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), c = [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], t = Q.t + ZC, at = CHICKEN.at!;
   near(at.x, c[0] + Math.cos(r) * Q.s - Math.sin(r) * t, '中心 x', .05); near(at.z, c[1] + Math.sin(r) * Q.s + Math.cos(r) * t, '中心 z', .05); near(CHICKEN.turn!, r, '朝向', .0005); near(KS.a, Q.a, '半长'); near(KS.b, Q.b, '半宽'); near(KS.R, Q.R, '圆角'); near(F1, CHICK.F1, '一楼'); near(F2, CHICK.F2, '二楼'); near(TOP, CHICK.TOP, '屋面'); near(KG.a, Q.a - 1.1, '玻璃'); near(KE.a, Q.a + 1.6, '屋檐');
-  assert.equal(CHICKEN.since, 514); let y = F1; for (const l of [...CHICKEN.levels].sort((p, q) => p.y - q.y)) { near(l.y, y, l.tag); y = l.y + l.h; } assert.ok(y <= 22);
+  assert.equal(CHICKEN.since, 514); let y = F1 + UP; for (const l of [...CHICKEN.levels].sort((p, q) => p.y - q.y)) { near(l.y, y, l.tag); y = l.y + l.h; } assert.ok(y <= 22);
   for (const [x0, z0, x1, z1] of STAIRS) assert.ok(x0 > -KG.a && x1 < KG.a && z0 > -KG.b && z1 < KG.b && x0 < x1 && z0 < z1);
 });
 
