@@ -28,6 +28,10 @@ export const STY = {
   // 六百米以上的巨楼：竖向结构肋，隔若干层一道磁轨交通层（85）
   mega: s({ k: K.Mega, fh: 4.6, bay: 4.6, gf: 14, ww: .82, wh: .64, wy: .54, rec: .7, frame: [.2, .2, .21], mull: 1, glass: [.03, .045, .055], refl: .95, brk: .3, lit: .05, band: 13 }),
   megaB: s({ k: K.Mega, fh: 4.8, bay: 3.2, gf: 16, ww: .66, wh: .74, wy: .52, rec: .9, frame: [.3, .3, .29], mull: 0, brk: .32, lit: .05, band: 16 }),
+  // 理想城：有人住、常年维修的整面玻璃和白色外壳，没有破窗，夜里大半亮着
+  pane: s({ k: K.Curtain, fh: 4.2, bay: 2.8, gf: 9, ww: .97, wh: .84, wy: .52, rec: .06, frame: [.62, .65, .68], mull: 0, glass: [.05, .068, .085], refl: 1, brk: 0, lit: .4, cur: .1, band: 24 }),
+  shellH: s({ k: K.Mega, fh: 4.6, bay: 9.2, gf: 12, ww: .94, wh: .4, wy: .56, rec: .5, frame: [.24, .25, .27], mull: 2, glass: [.03, .04, .05], refl: 1, brk: 0, lit: .4, cur: .1, band: 22 }),
+  shellV: s({ k: K.Mega, fh: 4.8, bay: 4.8, gf: 14, ww: .44, wh: .9, wy: .5, rec: .8, frame: [.3, .31, .33], mull: 0, glass: [.03, .04, .05], refl: 1, brk: 0, lit: .4, cur: .1, band: 26 }),
   podium: s({ k: K.Window, fh: 5.6, bay: 8.4, gf: 7.5, ww: .84, wh: .6, rec: .6, frame: [.2, .2, .2], mull: 3, brk: .5, cur: .05 }),
   // 阳台列（栏板 + 深凹口）、楼梯间、招牌
   balc: s({ k: K.Window, fh: 3, bay: 3.2, ww: .94, wh: .56, wy: .67, rec: 1.1, frame: [.4, .4, .38], mull: 3, brk: .55, cur: .3 }), stair: s({ k: K.Window, fh: 3, bay: 3, ww: .4, wh: .34, wy: .7, rec: .14, brk: .6, cur: 0 }), sign: s({ k: K.Sign, lit: .5 }),
