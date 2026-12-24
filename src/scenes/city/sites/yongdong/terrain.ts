@@ -41,7 +41,7 @@ export function ground(x: number, z: number, g: Ground): void {
   const r = riverAt(x, z), c = creekAt(x, z), k = dockAt(x, z), lk = lakeAt(x, z);
   if (r && r.d < 150) { const st = wall(x, z); h = shore(h, r.d, r.lv, 7 + 26 * (1 - st), Math.min(1.2 + r.hw * .07, .5 - r.d / 6), g, st); if (st < .5 && r.d > 0 && r.d < 40) reeds(x, z, g, 1 - smooth(8, 40, r.d)); }
   if (c && c.d < 40) { const q = shore(h, c.d, c.lv, 5, Math.min(1.1, .3 - c.d / 4), g, .5); h = r && r.d < 6 ? Math.min(h, q) : q; if (r && r.d < 0) g.water = r.lv; if (c.d > 0 && c.d < 14) reeds(x, z, g, .7 * (1 - smooth(4, 14, c.d))); }
-  if (k < 30) { if (k < 0) { g.water = POOL; h = POOL - Math.min(4.2, 1.6 - k / 2); g.veg = 0; g.surf = Surf.Mud; g.surfW = .9; } else { h = k < 1.6 ? mix(POOL - 1.5, POOL + 2.6, smooth(0, 1.4, k)) : h; g.surf = Surf.Concrete; g.surfW = .9; g.veg = 0; } }
+  if (k < 30) { if (k < 0) { g.water = POOL; h = POOL - Math.min(4.2, 1.6 - k / 2); g.veg = 0; g.surf = Surf.Mud; g.surfW = .9; } else { h = k < 1.6 ? mix(POOL - 1.5, POOL + 2.6, smooth(0, 1.4, k)) : h; g.surf = Surf.Mud; g.surfW = .75 * (1 - smooth(2, 16, k)); g.veg *= smooth(3, 18, k); } }
   if (lk < 60) h = shore(h, lk, LAKE_Y, 9, Math.min(2.4, .4 - lk / 9), g, smooth(-.1, .1, wn(x, z, 300, 60)));
   if (o > 100) { const p = pondAt(x, z); if (p && p.d < 40) { h = shore(Math.min(h, p.y + 2.2), p.d, p.y, 8, Math.min(1.5, .3 - p.d / 9), g, 0); if (p.k > .5 && p.d < 12) reeds(x, z, g, .9 * (1 - smooth(2, 12, p.d))); } }
   if (Math.abs(x + 420) < 300 && Math.abs(z + 840) < 260) { const [u, v] = hiveLocal(x, z), q = sinkAt(u, v); if (q > 0) { h -= q; g.veg = 0; g.surf = Surf.Mud; g.surfW = Math.max(g.surfW, smooth(.4, 2, q)); } }
