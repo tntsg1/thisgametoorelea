@@ -10,13 +10,17 @@ import { bankW, MAIN_WF, reach, RV, RV2, seaLevel, type Rivers } from './water.t
 export interface HeightGrid { w: number; h: number; lon0: number; lon1: number; lat0: number; lat1: number; data: Int16Array; ox: number; oy: number; cw: number; ch: number; /** 起伏换算系数，首次取样时算好 */ rk?: number; /** 每个数代表多少米，默认 1 */ scale?: number }
 
 /** 解开 tools/assets.py 写的 HGT1 文件 */
-export async function decodeHeights(buf: ArrayBuffer): Promise<HeightGrid> {
+export const decodeHeights = async (buf: ArrayBuffer): Promise<HeightGrid> => (await decodePlanes(buf))[0];
+/** 一个文件里可以有几层同样大小的网格：省级文件的第二层是湖面（world/write.ts） */
+export async function decodePlanes(buf: ArrayBuffer): Promise<HeightGrid[]> {
   const dv = new DataView(buf), n = dv.getUint32(4, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
   const s = new Blob([new Uint8Array(buf, 8 + n)]).stream().pipeThrough(new DecompressionStream('deflate'));
-  const u = new Uint8Array(await new Response(s).arrayBuffer()), { w, h } = meta, N = w * h, data = new Int16Array(N);
+  const all = new Uint8Array(await new Response(s).arrayBuffer()), { w, h } = meta, N = w * h, out: HeightGrid[] = [];
+  for (let k = 0; k < (meta.planes ?? 1); k++) { const data = new Int16Array(N), u = all.subarray(k * N * 2);
   if (meta.pred === 2) for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const d = u[i] | u[i + N] << 8; data[i] = d + (!y ? x ? data[i - 1] : 0 : !x ? data[i - w] : data[i - 1] + data[i - w] - data[i - w - 1]); }
   else for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const d = u[i] | u[i + N] << 8; data[i] = d + (x ? data[i - 1] : y ? data[i - w] : 0); }
-  return { w, h, lon0: meta.lon0, lon1: meta.lon1, lat0: meta.lat0, lat1: meta.lat1, data, ox: 0, oy: 0, cw: w, ch: h, scale: meta.scale };
+  out.push({ w, h, lon0: meta.lon0, lon1: meta.lon1, lat0: meta.lat0, lat1: meta.lat1, data, ox: 0, oy: 0, cw: w, ch: h, scale: meta.scale }); }
+  return out;
 }
 /** 按面积平均缩小一半（奇数边长也可以），范围不变 */
 export function halve(g: HeightGrid): HeightGrid {
@@ -27,6 +31,9 @@ export function halve(g: HeightGrid): HeightGrid {
 }
 /** 分级缩小：第 0 级是原图。远处的地块用缩小后的，既不闪又省传输。 */
 export const mipChain = (g: HeightGrid): HeightGrid[] => { const a = [g]; while (a.at(-1)!.w > 700) a.push(halve(a.at(-1)!)); return a; };
+/** 湖面的分级缩小，级数和 mipChain 一样。湖面不能和旁边的 0 取平均：四格里过半是湖才算湖，取这些格子的平均 */
+export const lakeChain = (g: HeightGrid): HeightGrid[] => { const a = [g]; while (a.at(-1)!.w > 700) { const p = a.at(-1)!, w = p.w >> 1, h = p.h >> 1, data = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, t = 0; for (const [i, j] of FOUR) { const v = p.data[(y * 2 + j) * p.w + x * 2 + i]; if (v) { s += v; t++; } } data[y * w + x] = t > 1 ? Math.round(s / t) : 0; } a.push({ ...p, w, h, data, cw: w, ch: h }); } return a; };
+const FOUR = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 const isWrap = (g: HeightGrid) => g.lon1 - g.lon0 >= 359.9;
 /** 裁剪出经纬度范围内的一块（含双三次采样需要的边）。lon 可以越过 ±180°；整圈时传 lonA=-180, lonB=180。没有交集返回 undefined。 */
 export function cropGrid(g: HeightGrid, lonA: number, lonB: number, latA: number, latB: number): HeightGrid | undefined {
@@ -84,6 +91,7 @@ export interface Box { lon0: number; lon1: number; lat0: number; lat1: number }
 export interface Province extends Box { id: string; /** assets/earth 里的文件名，不带 .bin：高程、河网 */ height: string; streams: string; keep?: boolean }
 export const PROVINCES: readonly Province[] = [
   { id: 'hegu', lon0: 103.2, lon1: 114.7, lat0: 29.1, lat1: 45.7, height: 'province', streams: 'streams', keep: true },
+  { id: 'yunjian', lon0: 116.8, lon1: 123.6, lat0: 28.9, lat1: 37.7, height: 'yunjian', streams: 'yunjian_rivers' },
 ];
 /** 省内取样位置的扭曲是外面的 WARP_IN 倍，场景里复制了扭曲算法的地方（西洲的 river.ts）也用它。不管精细高程加载了没有，扭曲都按省的范围算 */
 export const PV: Box = PROVINCES[0], WARP_IN = .5;
@@ -166,6 +174,8 @@ export class Terrain {
     else { const t = h0 + h, e = h0 * .5; h = t <= e ? t : e + (t - e) / (1 + (t - e) / Math.max(.2, -e * .8)); }
     h += SL; g.h = h; g.sea = SL; g.rd = 1e9; g.rl = 0; g.nd = 1e9; g.nl = 0; g.water = -Infinity; g.veg = 1; g.surf = 0; g.surfW = 0; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const tp = this.cur?.tp, t = tp && pw > 0 ? bilinear(tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
+    // 海堤：堤顶几米宽，两面缓坡，年久失修，有的地方塌成缺口。河道在它后面算，所以河口自然断开
+    let dyke = 0; if (pw > 0 && detail < 150 && this.rivers?.diked && this.rivers.dike(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { gnoise3(RV.s / 700, 3.3, 7.1); const f = 1 - smooth(40, 150, detail), gap = smooth(.3, .42, G.v), e = Math.max(0, RV.d); gnoise3(RV.s / 60, RV.l / 60, 9.3); const top = RV.lv - gap * 3.4 + G.v * .5 - e * .3; if (top > h) { dyke = f * clamp((top - h) * 2); h += (top - h) * f; g.h = h; g.ridge = 0; } }
     // 6 河道：和海岸线用同一套扭曲，所以河弯和山谷对得上。远处按格距加宽到能看见，格距超过一公里就不画
     if (!sea && detail < (pw > .5 ? 6500 : 1100) /* 省里的大河有一两公里宽，两百公里高也看得见；按河宽淡出，在 river() 里 */ && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { const w = g.flow; if (w) { w.x = RV.tx; w.y = RV.ty; w.z = RV.tz; w.fall = RV.fall; w.lv = RV.lv; w.hw = RV.hw; w.d = RV.d; } if (RV.wf > 0) { g.nd = Math.max(0, RV.d); g.nl = RV.lv; if (RV.wf !== MAIN_WF) { g.rd = Math.max(0, RV.d); g.rl = RV.lv; }
       this.river(g, h, detail, RV); const band = 70 + RV.hw, gap = RV2.d - RV.d;
@@ -175,6 +185,7 @@ export class Terrain {
       if (d < 0) { g.h = Math.min(h, lv - (.5 + Math.min(9, -d / 14)) * f); g.water = lv; g.surfW = 0; g.veg = 0; g.ridge = 0; }
       else if (f > 0) { const top = lv + .5 + d * .16 + d * d * .0009; if (h > top) h += (top - h) * (1 - smooth(300, 2200, d)) * f; g.h = Math.max(h, lv + .4 - Math.max(0, d - 60) * .08); g.veg = smooth(4, 60, d); }
     } }
+    if (dyke > 0 && g.water < -1e8 && g.surfW < .3) { g.surf = GRAVEL; g.surfW = dyke * .45; g.veg *= 1 - .45 * dyke; }
     if (sel.length) { const gh = g.h, gw = g.water; g.detail = detail; W3[0] = px; W3[1] = py; W3[2] = pz; for (const s of sel) { s.f.toLocal(W3, Q3); const b = s.p.bounds; if (Q3[0] >= b[0] && Q3[2] >= b[1] && Q3[0] <= b[2] && Q3[2] <= b[3]) s.p.apply(Q3[0], Q3[2], chapter, g); } if (g.flow && (g.h !== gh || g.water !== gw)) g.flow.d = 1e9; }
     return g;
   }

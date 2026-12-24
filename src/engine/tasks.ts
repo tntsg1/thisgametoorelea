@@ -1,8 +1,8 @@
 // 引擎的 Worker 任务：解高程、建地块、批量取地面高度、合成材质贴图。Worker 自己不存高程，每个请求附带裁剪好的一小块。
 import type { Tasks } from '../../contracts/world.ts';
 import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
-import { decodeHeights, mipChain, prominence, Terrain, waterTop, type Fine, type GroundX, type HeightGrid } from '../shared/terrain.ts';
-import { decodeStreams, fineRivers, Rivers, type RiverData } from '../shared/water.ts';
+import { decodeHeights, decodePlanes, lakeChain, mipChain, prominence, Terrain, waterTop, type Fine, type GroundX, type HeightGrid } from '../shared/terrain.ts';
+import { decodeStreams, fineRivers, riverBuffers, Rivers, type RiverData } from '../shared/water.ts';
 import { overlays, patches } from '../scenes/ground.ts';
 import { lampsAt } from './lamps.ts';
 import { faceDir, GUT, MAP, MAPW, MESH, OVL } from './cube.ts';
@@ -52,13 +52,13 @@ export const tasks: Tasks = {
   /** 解压高程并做好分级缩小，结果整个转交主线程 */
   async 'earth:decode'(b: ArrayBuffer) { const m = mipChain(await decodeHeights(b)); return [m, m.map(g => g.data.buffer as ArrayBuffer)]; },
   /** 省级高程：分级缩小，外加一份谷地程度 */
-  async 'earth:province'(b: ArrayBuffer) { const g = await decodeHeights(b), pv = mipChain(g), tp = mipChain(prominence(g)); return [{ pv, tp }, [...pv, ...tp].map(g => g.data.buffer as ArrayBuffer)]; },
+  async 'earth:province'(b: ArrayBuffer) { const [g, l] = await decodePlanes(b), pv = mipChain(g), tp = mipChain(prominence(g)), lk = l && lakeChain(l); return [{ pv, tp, lk }, [...pv, ...tp, ...lk ?? []].map(g => g.data.buffer as ArrayBuffer)]; },
   /** 每个 Worker 启动时装一次河道 */
   /** 有人住的聚落夜里的灯 */
   'earth:lamps'(q: { ch: number; city: string }) { const r = lampsAt(q.ch, q.city); return [r, r.map(q => q.data.buffer as ArrayBuffer)]; },
   'earth:rivers'(q: RiverData) { rivers = new Rivers(q); if (terrain) terrain.rivers = rivers; return [rivers.count]; },
   /** 装上一个省的精细河网，每个 Worker 各做一次；b 不给时放掉。give：顺便把建好的表交给主线程 */
-  async 'earth:streams'(q: { id: string; b?: ArrayBuffer; give?: boolean }) { const r = q.b && fineRivers(await decodeStreams(q.b)); rivers?.set(q.id, r); if (!r || !q.give) return [undefined]; const c = structuredClone(r); return [c, [c.p.buffer, c.off.buffer, ...(c.grid ? [c.grid.start.buffer, c.grid.list.buffer] : [])] as ArrayBuffer[]]; },
+  async 'earth:streams'(q: { id: string; b?: ArrayBuffer; give?: boolean }) { const r = q.b && fineRivers(await decodeStreams(q.b)); rivers?.set(q.id, r); if (!r || !q.give) return [undefined]; const c = structuredClone(r); return [c, riverBuffers(c)]; },
   'earth:tile'(q: TileReq) {
     const t = T(q), size = 2 / 2 ** q.level, u0 = -1 + q.x * size, v0 = -1 + q.y * size, st = size / MAP, step = st * R, cd = faceDir(q.face, u0 + size / 2, v0 + size / 2), sel = t.near(cd, size * .75);
     const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0, flow: { x: 0, y: 0, z: 0, fall: -1, lv: 0, hw: 0, d: 1e9 } }, fl = g.flow!, d: V3 = [0, 0, 0], a = new Uint16Array(N * N * 4), b = new Uint8Array(N * N * 4), det = step * 1.4;

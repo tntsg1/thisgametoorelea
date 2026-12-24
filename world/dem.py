@@ -27,6 +27,6 @@ if len(sys.argv) > 2 and sys.argv[2] == 'yunjian':
     on = (z > .5) & ~L0; land = on & (c > 0); new = big.copy(); new[land] = (c * (1 - near) + np.minimum(c, 6 + c * .06) * near)[land]; sea = ~L0 & ~land; new[sea] = np.minimum(-1, (big * (1 - z) + np.minimum(c, -2) * z))[sea]; new[lake] = big[lake]
     out = new[round((B.lat1 - LAT1) * K):][:out.shape[0], round((LON0 - B.lon0) * K):][:, :out.shape[1]]
 # 北纬 45 度以北没有下载，用最北一行顶上；province.ts 只用到 45.7 度，那里另外接回全球底图
-n = np.argmax(got.any(axis=1)); out = out.copy(); out[:n] = out[n]; b = np.clip(np.rint(out * 4), -32768, 32767).astype('<i2')
-head = json.dumps(dict(w=out.shape[1], h=out.shape[0], lon0=LON0, lon1=LON1, lat0=LAT0, lat1=LAT1, north=round(LAT1 - n / K, 4))).encode()
+n = np.argmax(got.any(axis=1)); out = out.copy(); out[:n] = out[n]; SC = 4 if OUT == 'dem15.bin' else 10; b = np.clip(np.rint(out * SC), -32768, 32767).astype('<i2')  # 河谷 0.25 米一级；平原多的省 0.1 米一级，才认得出湖面那种完全平的格子
+head = json.dumps(dict(w=out.shape[1], h=out.shape[0], lon0=LON0, lon1=LON1, lat0=LAT0, lat1=LAT1, north=round(LAT1 - n / K, 4), **({} if SC == 4 else dict(scale=1 / SC)))).encode()
 os.makedirs(os.path.join(ROOT, 'assets_src'), exist_ok=True); open(os.path.join(ROOT, 'assets_src', OUT), 'wb').write(struct.pack('<4sI', b'DEM1', len(head)) + head + b.tobytes()); print(out.shape, out.min(), out.max(), '缺', float(1 - got.mean()))

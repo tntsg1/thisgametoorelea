@@ -3,7 +3,7 @@
 import type { Assets } from '../../contracts/world.ts';
 import { D2R, R, dirToLL, llToDir, type V3 } from '../shared/geo.ts';
 import { PROVINCES, type Fine, type HeightGrid, type Province, type Terrain } from '../shared/terrain.ts';
-import type { RiverData } from '../shared/water.ts';
+import { riverBuffers, type RiverData } from '../shared/water.ts';
 import type { JobPool } from './jobs.ts';
 
 /** 一个省的高程、谷地程度、湖面，各级缩小 */
@@ -41,7 +41,7 @@ export class Provinces {
           this.pool.run<{ pv: HeightGrid[]; tp: HeightGrid[]; lk?: HeightGrid[] }>('earth:province', h, { priority: 1e6, transfer: [h] }),
           Promise.all(Array.from({ length: this.pool.size }, (_, i) => this.pool.run<RiverData | undefined>('earth:streams', { id: p.id, b: r, give: !i }, { priority: 1e6, only: i }))).then(a => a[0]!),
         ]);
-        const all = [...fine.pv, ...fine.tp, ...fine.lk ?? []]; s.bytes = all.reduce((n, g) => n + g.data.byteLength, 0) + river.p.byteLength + river.off.byteLength + (river.grid ? river.grid.start.byteLength + river.grid.list.byteLength : 0);
+        const all = [...fine.pv, ...fine.tp, ...fine.lk ?? []]; s.bytes = all.reduce((n, g) => n + g.data.byteLength, 0) + riverBuffers(river).reduce((n, b) => n + b.byteLength, 0);
         await new Promise<void>(ok => this.pool.upload(() => { this.put(p, { id: p.id, box: p, ...fine }, river); s.state = 'ready'; this.mark(); ok(); }, 1e3));
       } catch (e) { console.error(`读不到 ${p.id} 的精细地形，先用粗的`, e); s.state = 'failed'; s.retry = 30; this.mark(); this.drop(s); }
       finally { s.wait = undefined; }
