@@ -22,3 +22,5 @@ export const PAL = {
   brick: [mx(rust, concrete, .5), mx(rust, graphite, .28), mx(mx(rust, canvas, .4), concrete, .42)],
   shed: [mx(alloy, graphite, .25), mx(alloy, graphite, .4), mx(concrete, alloy, .4, .9), mx(alloy, rust, .25), mx(alloy, vaultBlue, .15, .85)],
 };
+/** 人物的头、颈、手：时装店模特的浅灰白，全世界一致（人和仿生人都不画五官） */
+export const PALE = mx(C.ceramic, C.concrete, .25, .96);

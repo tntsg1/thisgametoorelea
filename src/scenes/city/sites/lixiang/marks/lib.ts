@@ -5,7 +5,7 @@ import { folk, type Folk } from '../../../folk.ts';
 import { place, type Era, type Place } from '../../../kit.ts';
 import type { Mesh } from '../../../mesh.ts';
 import { Pen, Site, face, jig, lattice, walk } from '../../../north/kit.ts';
-import { C as MC, enc, mx } from '../../../pal.ts';
+import { C as MC, enc, mx, PALE } from '../../../pal.ts';
 import type { P } from '../../../poly.ts';
 import type { RGB } from '../../../city.ts';
 import type { Layer, StyName } from '../../../styles.ts';
@@ -240,7 +240,7 @@ const COATS: RGB[] = [HUE.pale, HUE.silver, HUE.steel, HUE.lead, HUE.black, mx(M
 /** 高处的人：引擎在一百来米外就不画小于 0.03 平方米的三角形，人全由小面拼成，会整个消失。衣服里面藏四根大面的杆子，远了还剩一个人影 */
 export function guest(m: Mesh, s: number, y: number, t: number, a: number, seed: number, near: boolean, o: Folk = {}) {
   folk(m, s, y, t, a, seed, near, o); const h = (o.h ?? 1.56 + rng(seed * 97 + 13)() * .26) / 1.75, c = Math.cos(a), d = Math.sin(a), at = (f: number, u: number, w: number) => [s + (c * f - d * w) * h, y + u * h, t + (d * f + c * w) * h], st = o.step ?? .1;
-  m.mat('plain', 'plaster', o.coat ?? HUE.slate, { seed }); m.bar(at(0, .9, 0), at(0, 1.42, 0), .15); m.mat('plain', 'plaster', HUE.black, { seed }); for (const e of [-1, 1]) m.bar(at(e * st * .9, .1, e * .1), at(0, .92, e * .09), .085); m.mat('plain', 'plaster', mx(MC.canvas, MC.sand, .5), { seed }); m.bar(at(-.012, 1.25, 0), at(-.012, 1.745, 0), .125);
+  m.mat('plain', 'plaster', o.coat ?? HUE.slate, { seed }); m.bar(at(0, .9, 0), at(0, 1.42, 0), .15); m.mat('plain', 'plaster', HUE.black, { seed }); for (const e of [-1, 1]) m.bar(at(e * st * .9, .1, e * .1), at(0, .92, e * .09), .085); m.mat('plain', 'plaster', PALE, { seed }); m.bar(at(0, 1.25, 0), at(0, 1.72, 0), .1);
 }
 /** 市民：衣服是银、白、灰、黑（420）。每组 [s, t, 人数, 半径, 离地高]，每组合成一件 */
 export function people(S: Site, g: [number, number, number, number, number?][], seed: number, o: Partial<Folk> = {}) {

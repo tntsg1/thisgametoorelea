@@ -27,9 +27,12 @@
 | 云间-补漏 | 云间-补漏.md | src/scenes/city/sites/lixiang 里的五处；src/vaults 的 6 号避难所 |
 | 云间-战前遗存 | 云间-战前遗存.md | src/scenes/city/sites/yjrelic |
 | 理想城-内部 | 理想城-内部.md | src/vaults/lx；四个云端会话分工，见任务书 |
+| 海涯-地形 | 海涯-地形.md | world 里海涯的高程和河网，src/scenes/land 里海涯的道路、铁路、村落、山口 |
+| 海涯-海岸 | 海涯-海岸.md | src/scenes/city/sites/haiya1、haiya182、haiya10、yanshan |
+| 海涯-地下 | 海涯-地下.md | src/vaults 里的 20 号、182 号避难所和海北市地下 |
 | 主会话 | — | 合并、查原文、北郊新场地 src/scenes/city/north*.ts、音频、本机测速 |
 
-**同时在跑的对话最多 4 个，主会话、本地和云端合计。** 现在三个云端会话在做理想城-内部，分工见 理想城-内部.md：避难所（happy-mayer）、瑞谷市（tender-ride）、裂谷（great-faraday）；图鉴二（ecstatic-knuth）停着。云间的地形、城外和战前遗存先停着，理想城做完再接。其余已经做完或暂停。
+**同时在跑的对话最多 4 个，主会话、本地和云端合计。** **2026-12-24 起全部转做海涯行省**：裂谷（great-faraday）做 海涯-地形，瑞谷市（tender-ride）做 海涯-海岸，避难所（happy-mayer）做 海涯-地下；图鉴二（ecstatic-knuth）停着。已经做完的地方不再打磨。
 
 需要改别人负责的文件时，只做最小改动，并在进度里写明。
 

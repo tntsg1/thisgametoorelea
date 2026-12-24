@@ -14,6 +14,7 @@ import { shine } from '../xizhou/lib.ts';
 import { gun100 } from '../ruigu/wreck.ts';
 import { beast } from '../ruigu/kating.ts';
 import { clamp } from '../../../../shared/noise.ts';
+import { PALE } from '../../pal.ts';
 import { face, DUST, HUE, MC, MUD, Pen, Site, T, WARM, captive, container, goods, hearth, jig, legion, mix, mx, noise2, person, rifle, rng, stakes, truck, type Era, type P, type RGB } from './lib.ts';
 import { CENTER, FENCE, GATE_E, GATE_S, GATE_W, T as C } from './plan.ts';
 
@@ -25,10 +26,10 @@ const LANES: [P[], number][] = [[[GS, [-14, 240], [4, 150], [0, 74]], 4.6], [[GE
 const laneD = (s: number, t: number) => { let d = 1e9; for (const [l, w] of LANES) for (let i = 0; i < l.length - 1; i++) { const a = l[i], x = l[i + 1][0] - a[0], z = l[i + 1][1] - a[1], k = Math.max(0, Math.min(1, ((s - a[0]) * x + (t - a[1]) * z) / (x * x + z * z || 1))); d = Math.min(d, Math.hypot(s - a[0] - x * k, t - a[1] - z * k) - w); } return d; };
 /** 坐着、站着的人，便宜的画法：几百个挤在一起时用。带不带包裹看种子 */
 export function sitter(p: Pen, seed: number, stand = false) {
-  if (p.lod < 3) { const m = p.f(), k = Math.abs(seed) % 6, h = stand ? 1.5 : .72; m.mat('plain', 'plaster', [MC.olive, MC.soil, mx(MC.vaultBlue, MC.graphite, .4), MC.canvas, mx(MC.rust, MC.soil, .5), T.char][k], { wear: .6 }); m.box(0, 0, stand ? 0 : -.08, .2, h, stand ? .14 : .28); m.mat('plain', 'plaster', mx(MC.graphite, MC.soil, .5)); m.box(0, h, 0, .1, h + .26, .1); return; }
-  const m = p.f(), r = rng(seed * 19 + 7), c = jig([MC.olive, MC.soil, mx(MC.vaultBlue, MC.graphite, .4), MC.canvas, mx(MC.rust, MC.soil, .5), mx(MC.graphite, MC.concrete, .3)][Math.floor(r() * 6)], .7 + r() * .4), n = p.lod > 2 ? 6 : 3, k = stand ? .9 : .14, sk = mx(MC.flesh, r() < .5 ? MC.straw : MC.sand, .45, .85 + r() * .2);
+  if (p.lod < 3) { const m = p.f(), k = Math.abs(seed) % 6, h = stand ? 1.5 : .72; m.mat('plain', 'plaster', [MC.olive, MC.soil, mx(MC.vaultBlue, MC.graphite, .4), MC.canvas, mx(MC.rust, MC.soil, .5), T.char][k], { wear: .6 }); m.box(0, 0, stand ? 0 : -.08, .2, h, stand ? .14 : .28); m.mat('plain', 'plaster', PALE); m.box(0, h, 0, .09, h + .26, .1); return; }
+  const m = p.f(), r = rng(seed * 19 + 7), c = jig([MC.olive, MC.soil, mx(MC.vaultBlue, MC.graphite, .4), MC.canvas, mx(MC.rust, MC.soil, .5), mx(MC.graphite, MC.concrete, .3)][Math.floor(r() * 6)], .7 + r() * .4), n = p.lod > 2 ? 6 : 3, k = stand ? .9 : .14;
   m.mat('plain', 'plaster', c, { seed: seed & 255, wear: .6 }); m.limb([[0, k - .04, .04], [0, k + .3, .02], [0, k + .58, -.02], [0, k + .68, -.02]], [.18, .19, .19, .08], n); if (p.lod > 2) { for (const e of [-1, 1]) m.limb(stand ? [[e * .09, k, 0], [e * .1, .02, 0]] : [[e * .1, k + .02, 0], [e * .17, .42, -.32], [e * .12, .05, -.5]], stand ? [.09, .06] : [.1, .08, .06], 4); for (const e of [-1, 1]) m.limb(stand ? [[e * .2, k + .55, 0], [e * .24, k + .08, -.06]] : [[e * .2, k + .54, 0], [e * .22, k + .28, -.22], [e * .08, k + .32, -.36]], stand ? [.06, .045] : [.06, .05, .04], 4); } else if (!stand) m.box(0, .02, -.26, .18, .36, .22);
-  m.mat('plain', 'plaster', sk); m.limb([[0, k + .66, -.03], [0, k + .78, -.05], [0, k + .87, -.03]], [.055, .09, .07], n, true); m.mat('plain', 'bark', jig(mx(MC.graphite, MC.soil, r() * .7), .7)); m.limb([[0, k + .82, -.02], [0, k + .92, 0]], [.1, .05], n, true);
+  m.mat('plain', 'plaster', PALE); m.limb([[0, k + .64, -.03], [0, k + .7, -.05], [0, k + .8, -.05], [0, k + .88, -.035], [0, k + .92, -.03]], [.052, .07, .092, .08, .035], n, true);
   if (r() < .45) { const s = (r() < .5 ? -1 : 1) * (.42 + r() * .2), h = .3 + r() * .35; m.mat('plain', 'plaster', jig(CLOTHS[Math.floor(r() * 7)], .75 + r() * .4), { seed: seed & 127, wear: .7 }); m.limb([[s, .02, .1], [s, h * .5, .12], [s, h, .1]], [.2, .3, .1], p.lod > 2 ? 7 : 4, true); }
 }
 /** 一群人，四米一格合成一件 */
