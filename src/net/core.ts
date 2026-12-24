@@ -3,7 +3,7 @@
 import type { World } from '../../contracts/world.ts';
 import { h, store } from '../ui/dom.ts';
 
-export interface Page { title: string; el: HTMLElement; /** 每秒大约十次 */ tick?(t: number): void; /** 离开这一页时调用 */ leave?(): void; /** 每次换页都从头看；不写就是 true */ top?: boolean }
+export interface Page { title: string; el: HTMLElement; /** 这一页要放那座用线画的城：放在哪个框里、镜头对着哪里 */ scene?: [HTMLElement, import('./fx/city.ts').Look]; /** 每帧一次 */ frame?(dt: number): void; /** 每秒大约十次 */ tick?(t: number): void; /** 离开这一页时调用 */ leave?(): void; /** 每次换页都从头看；不写就是 true */ top?: boolean }
 export interface Ctx {
   world: World; ch: number; /** 地址 */ url: string;
   /** 打开一个地址：站名/路径 */ go(url: string, tab?: boolean): void;
@@ -11,7 +11,7 @@ export interface Ctx {
   /** 在地图上看一个地方 */ place(id: string): void;
   /** 地图镜头飞到一个机位 */ cam(v: Shot): void;
   toast(s: string): void;
-  /** 收起浏览器窗口 */ hide(): void;
+  /** 收起浏览器窗口 */ hide(): void; /** 那座用线画的城 */ city(): import('./fx/city.ts').City | undefined;
   /** 打开一款游戏 */ play(id: string): void;
 }
 export interface Site { id: string; name: string; alias?: string[]; desc: string; /** 从第几章起才有 */ from?: number; group: '资讯' | '社区' | '生活' | '娱乐' | '公共' | '企业'; page(path: string[], c: Ctx): Page }

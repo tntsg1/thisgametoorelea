@@ -5,14 +5,17 @@ import { quote } from '../market.ts';
 import { CAMS, CORPS, TOURS, type Corp } from '../text/corp.ts';
 import { NEWS } from '../text/news.ts';
 import { GAMES } from '../games/list.ts';
+import { MARKS, near } from '../fx/city.ts';
 
 const corp = (q: Corp): Site => ({ id: q.id, name: q.name, alias: q.alias, desc: q.line, group: '企业', from: q.from, page: (_, c) => {
   const v = q.sym ? quote(q.sym, c.ch) : undefined, N = NEWS.filter(n => n.ch <= c.ch && (n.title + n.sum + n.body.join('')).includes(q.name.slice(0, 2))).sort((a, b) => b.ch - a.ch).slice(0, 4);
-  return page(q.name, '', h('div', { class: 'hero', style: 'margin-top:-34px;height:380px' }, pic(q.pic, '', 'auto')), h('div', { class: 'row', style: 'align-items:flex-end;margin-top:26px' }, h('div', null, h('p', { class: 'in' }, q.name), h('h1', { style: 'font-size:44px;line-height:1.25;margin-top:6px' }, q.line)), h('span', { class: 'sp' }), v ? h('div', { class: 'n', style: 'font-size:30px;text-align:right' }, num(v.price, 2), h('div', { class: 'g s' }, `${v.pct >= 0 ? '涨' : '跌'} ${Math.abs(v.pct).toFixed(2)}%`)) : ''),
+  const spot = MARKS.some(m => m.id === q.id) ? q.id : '', hero = h('div', { class: 'hero city corp' + (spot ? '' : ' none') });
+  const P = page(q.name, 'home', spot ? hero : h('div', { class: 'hero', style: 'height:380px' }, pic(q.pic, '', 'auto')), h('div', { class: 'row', style: 'align-items:flex-end;margin-top:26px' }, h('div', null, h('p', { class: 'in' }, q.name), h('h1', { style: 'font-size:44px;line-height:1.25;margin-top:6px' }, q.line)), h('span', { class: 'sp' }), v ? h('div', { class: 'n', style: 'font-size:30px;text-align:right' }, num(v.price, 2), h('div', { class: 'g s' }, `${v.pct >= 0 ? '涨' : '跌'} ${Math.abs(v.pct).toFixed(2)}%`)) : ''),
     h('div', { class: 'row', style: 'margin-top:26px' }, btn('进楼看内部', () => { c.place(q.place); c.world.emit('open', { panel: 'inside', arg: q.place }); }, 'p'), btn('设计图纸', () => c.world.emit('open', { panel: 'plans', arg: q.place })), btn('在地图上看', () => c.place(q.place)), q.sym ? btn('股价', () => c.go('交易所/' + q.sym)) : ''),
     h('div', { class: 'two', style: 'margin-top:34px' }, h('div', { class: 'doc' }, ...q.about.map(t => h('p', null, t))), kv(...q.does, ...q.facts)),
-    ep('产品'), h('div', null, ...q.items.filter(x => (x.from ?? 0) <= c.ch).map(x => { const el = h('div', { class: 'li', style: 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center' }, h('div', null, h('b', { style: 'font-size:19px;font-weight:400' }, x.name), h('p', null, x.text)), x.g ? h('span', { class: 'in s' }, '看三维模型') : ''); return x.g ? link(c, '百科/物/' + x.g, el) : x.name === '《大逃杀》' ? link(c, '游戏大厅/island', el) : el; })),
+    spot ? h('div', { style: 'margin-top:34px' }, pic(q.pic, q.name + '，从城市机位拍摄', '16/7.4')) : '', ep('产品'), h('div', null, ...q.items.filter(x => (x.from ?? 0) <= c.ch).map(x => { const el = h('div', { class: 'li', style: 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center' }, h('div', null, h('b', { style: 'font-size:19px;font-weight:400' }, x.name), h('p', null, x.text)), x.g ? h('span', { class: 'in s' }, '看三维模型') : ''); return x.g ? link(c, '百科/物/' + x.g, el) : x.name === '《大逃杀》' ? link(c, '游戏大厅/island', el) : el; })),
     N.length ? ep('新闻') : '', ...N.map(n => link(c, '致远报/' + n.id, h('div', { class: 'li' }, h('b', null, n.title), h('div', { class: 'meta' }, '致远报', ago(n.ch, c.ch, n.id))))));
+  if (spot) P.scene = [hero, near(spot, 3000)]; return P;
 } });
 export const corps: Site[] = CORPS.map(corp);
 
