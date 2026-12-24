@@ -1,4 +1,4 @@
-// 贝特街的游乐设施。写到的（4）：战前是儿童乐园，有大量的游乐设施和一片宽阔的草坪；战后先当难民的临时避难点，后来成了镇子。
+// 贝特街的游乐设施。写到的（4）：战前是儿童乐园，设施很多，草坪很大；战后先当难民的临时避难点，后来成了镇子。
 // 推测的：设施的种类、位置、坏成什么样，以及居民把碰碰车馆、蘑菇屋、木马台改成住处，把铁架上的铁皮拆去搭窝棚。
 import { rng } from '../../../shared/noise.ts';
 import { bushes, cabin, face, jig, junk, laundry, tent, woodpile, Site, T, type Pen } from '../north/kit.ts';
