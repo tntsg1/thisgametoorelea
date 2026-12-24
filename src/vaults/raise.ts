@@ -10,7 +10,7 @@ function fold(k: Pick<Kit, 'lights' | 'occ' | 'glow'>, H: number, f: number) { c
 export function raise(s: Spec, parts: Record<string, Draw>, seed = 1, o: { cast?: number[] } = {}): (level: number) => { chunks: Chunk[]; baked: Baked[] } {
   return level => {
     const l = s.levels[level - 1], draw = parts[l.tag]; if (!draw) throw new Error(`${s.id} 没有写“${l.tag}”这一层`); const rs = s.regions.filter(r => r.level === level), rep = rs.find(r => r.rep), H = rep?.h ?? 0, n = rep ? Math.round(l.h / H) : 1, B = 8;
-    const ks = lits(l).map(([, state]) => { const k = new Kit(s.id + l.tag, seed * 101 + level * 17); k.state = state; k.cell = 64; k.cast = o.cast; k.apart = [...s.hidden, ...s.tall, ...s.apron, ...s.core]; if (!rep) draw(k, l, 0, true); else { for (let b = 0; b * B < n; b++) k.apart.push(`f${b}`, `ceil${b}`); for (let i = 0; i < n; i++) k.storey(i * H, `f${i / B | 0}`, () => draw(k, l, i, i === n - 1)); } return k; });
+    const ks = lits(l).map(([, state]) => { const k = new Kit(s.id + l.tag, seed * 101 + level * 17); k.state = state; k.cell = 64; k.share = true; k.cast = o.cast; k.apart = [...s.hidden, ...s.tall, ...s.apron, ...s.core]; if (!rep) draw(k, l, 0, true); else { for (let b = 0; b * B < n; b++) k.apart.push(`f${b}`, `ceil${b}`); for (let i = 0; i < n; i++) k.storey(i * H, `f${i / B | 0}`, () => draw(k, l, i, i === n - 1)); } return k; });
     return { chunks: ks[0].finish(rs), baked: ks.flatMap(k => rs.map(r => { const q = r.rep ? fold(k, r.h, n - 1) : k; return bake(r, q.lights, q.occ, q.glow); })) };
   };
 }

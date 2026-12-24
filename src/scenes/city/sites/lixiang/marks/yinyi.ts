@@ -4,12 +4,12 @@ import { Marks } from '../../xizhou/lib.ts';
 import { folk } from '../../../folk.ts';
 import { spark, porch, mark, HUE, PAVE, pave, rr, seam, shift, slab, podium, roofOf, grove, connect, SEAM, COOL, oval, off, use, metal, plate, flat, lit, rim, soffit, top, beacon, port, mast, text, sign, shine, post, planter, pool, bench, bollards, people, pod, face, mix, rng, type P, type Pen, type RGB } from './lib.ts';
 
-/** 两翼之间的空中花园 */ const SKY = [346, 454, 562, 670, 778];
+/** 两翼之间的空中花园 */ export const SKY = [346, 454, 562, 670, 778];
 const span = (y: number): P => { const a = lean(WING.a, y / WING.H), b = lean(WING.b, y / WING.h); return [(a + b) / 2, (b - a) / 2 - 10]; }, garden = (y: number, n: number) => { const [t, b] = span(y); return shift(rr(26, b, 14, n), 50, t); };
 /** 机翼截面：s0 前缘、s1 后缘、t 中线、w 半厚 */
 const camber = (u: number) => Math.max(.05, 2.598 * Math.sqrt(u) * (1 - u));
 const foil = (s0: number, s1: number, t: number, w: number, n: number): P[] => { const f = camber, U = (i: number) => (1 - Math.cos(Math.PI * i / n)) / 2, o: P[] = []; for (let i = 0; i <= n; i++) o.push([mix(s0, s1, U(i)), t - w * f(U(i))]); for (let i = n - 1; i > 0; i--) o.push([mix(s0, s1, U(i)), t + w * f(U(i))]); return o; };
-const WING = { H: 1290, a: { s: [-124, 34], e: [104, 122], t: -34, l: -58, w: [31, 8] }, h: 880, b: { s: [-92, 6], e: [112, 124], t: 36, l: 30, w: [29, 17] } };
+export const WING = { H: 1290, a: { s: [-124, 34], e: [104, 122], t: -34, l: -58, w: [31, 8] }, h: 880, b: { s: [-92, 6], e: [112, 124], t: 36, l: 30, w: [29, 17] } };
 /** 两片翼子越往上越向两边张开 */ const lean = (q: typeof WING.a, k: number) => q.t + q.l * k ** 1.7;
 const wingAt = (q: typeof WING.a, k: number, n: number) => foil(mix(q.s[0], q.s[1], k ** 1.45), mix(q.e[0], q.e[1], k), lean(q, k), mix(q.w[0], q.w[1], k), n);
 /** 翼面外侧的一点：s 处、y 高，f 是哪一面。返回 [t, 朝外的转角] */ const side = (q: typeof WING.a, H: number, s: number, y: number, f: number): number => { const k = y / H, a = mix(q.s[0], q.s[1], k ** 1.45), b = mix(q.e[0], q.e[1], k); return lean(q, k) + f * mix(q.w[0], q.w[1], k) * camber((s - a) / (b - a)); };
