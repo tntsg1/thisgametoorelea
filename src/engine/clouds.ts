@@ -24,7 +24,7 @@ export const lowAmount = (L: Low, w: Pick<Weather, 'low' | 'dawn' | 'winter'>) =
 
 const v3 = () => ({ value: new THREE.Vector3() }), v4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) });
 export const CU: Record<string, THREE.IUniform> = {
-  tCov: { value: null }, tC3: { value: null }, /** 当地覆盖目标、权重、浓度、积雨云程度 */ uCW: v4(.3, 0, 1, 0), uCL: v3(), uCWind: v3(), /** 低云：云底、云顶（海拔）、半径、量 */ uLow: v4(), uLowC: v3(), /** 镜头在楼里时，低云从多远处开始画：屋里不能起雾 */ uLowN: { value: 0 }, /** 云顶的轮廓：0 慢慢变淡，1 一团一团 */ uLowS: { value: 0 }, /** 薄雾：每米消光、底面海拔、厚度、朝太阳的亮度 */ uFog: v4(), uFogC: { value: new THREE.Vector3(1, 1, 1) }, uVol: { value: 1 }, uRain: { value: new THREE.Vector2() },
+  tCov: { value: null }, tC3: { value: null }, /** 当地覆盖目标、权重、浓度、积雨云程度 */ uCW: v4(.3, 0, 1, 0), uCL: v3(), uCWind: v3(), /** 低云：云底、云顶（海拔）、半径、量 */ uLow: v4(), uLowC: v3(), /** 镜头在楼里时，低云从多远处开始画：屋里不能起雾 */ uLowN: { value: 0 }, uLowG: { value: .28 }, /** 云顶的轮廓：0 慢慢变淡，1 一团一团 */ uLowS: { value: 0 }, /** 薄雾：每米消光、底面海拔、厚度、朝太阳的亮度 */ uFog: v4(), uFogC: { value: new THREE.Vector3(1, 1, 1) }, uVol: { value: 1 }, uRain: { value: new THREE.Vector2() },
 };
 const CLOUD = /* glsl */`
 uniform sampler2D tCov;uniform highp sampler3D tC3;uniform vec4 uCW,uLow,uFog;uniform vec3 uCL,uCWind,uLowC,uFogC;uniform float uVol,uLowS;
@@ -96,7 +96,7 @@ void main(){vec3 g=uO+uE*(v.x-.5)*${SPAN}.+uN*(v.y-.5)*${SPAN}.,up=normalize(g);
 const MARCH_FS = COMMON + /* glsl */`layout(location=0)out vec4 oC;layout(location=1)out vec4 oD;
 #include <lighting>
 ${CLOUD}
-uniform highp sampler2D tD;uniform vec2 uTan,uJ;uniform mat4 uCamM;uniform float uSteps,uBeam,uLowN;uniform vec4 uTown[${TOWNS}];
+uniform highp sampler2D tD;uniform vec2 uTan,uJ;uniform mat4 uCamM;uniform float uSteps,uBeam,uLowN,uLowG;uniform vec4 uTown[${TOWNS}];
 vec2 sh2(vec3 o,vec3 d,float r){float b=dot(o,d),c=(length(o)-r)*(length(o)+r),D=b*b-c;if(D<0.)return vec2(1e12,-1e12);D=sqrt(D);return vec2(-b-D,-b+D);}
 /** 视线穿过两个同心球之间的第一段 */
 vec2 slab(vec3 o,vec3 d,float r0,float r1){float r=length(o);vec2 a=sh2(o,d,r0),b=sh2(o,d,r1);if(b.y<=0.)return vec2(1.,-1.);if(r<r0)return vec2(max(0.,a.y),b.y);bool in0=a.x>0.&&a.y>a.x;return vec2(max(0.,b.x),in0?a.x:b.y);}
@@ -114,7 +114,7 @@ void main(){vec2 n=(v+uJ)*2.-1.;vec3 vd=vec3(n*uTan,-1.),rd=normalize(mat3(uCamM
  /* 日照按云所在的位置算：高空的太阳落得晚，按镜头附近算的话傍晚的云会亮得发白 */vec3 rc=rd*min(max(A.x,W.x),9e4);Sky S=skyAt0(rc,normalize(ro+rc));bool mo=S.sun.g*smoothstep(-.12,.02,S.mu)<S.moon.g*max(S.mm,0.);vec3 K=mo?uMoon:uSun,E=mo?S.moon:S.sun,am=S.sky*(mix(.52,.36,smoothstep(0.,.3,S.mu))/PI);am=mix(am,vec3(lum(S.sky)*.22+lum(S.sun)*max(0.,S.mu)*.035),uCOv);float cs=dot(rd,K);
  float nk=nightK(S.mu);E=mix(vec3(lum(E)),E,mix(.40,1.,smoothstep(.0,.30,mo?1.:S.mu)))*nk;am*=nk;vec3 E1=E*mix(1.,.16,uCOv);
  if(al>uLow.y){run(0,ro,rd,A.x,A.y,jit,K,E,am,cs);run(1,ro,rd,W.x,W.y,jit,K,E1,am,cs);}else{run(1,ro,rd,W.x,W.y,jit,K,E1,am,cs);run(0,ro,rd,A.x,A.y,jit,K,E,am,cs);}
- float td=tw>1e-3?tm/tw:min(ts,6e4);if(T<.999){vec3 Ta,La=airTo(rd*td,v,jit,Ta);/* 城镇的灯从下面照亮云底，隔着云透上来一点 */ if(uTown[0].w>0.&&nk<1.){vec3 q=ro+rd*td;float g=0.;for(int i=0;i<${TOWNS};i++){vec3 e=(q-uTown[i].xyz)*3.3e-4;g+=uTown[i].w*exp(-dot(e,e));}L+=vec3(1.,.62,.30)*g*(1.-T)*(.35+T);}L=L*Ta+La*(1.-T);}
+ float td=tw>1e-3?tm/tw:min(ts,6e4);if(T<.999){vec3 Ta,La=airTo(rd*td,v,jit,Ta);/* 城镇的灯从下面照亮云底，隔着云透上来一点 */ if(uTown[0].w>0.&&nk<1.){vec3 q=ro+rd*td;float g=0.;for(int i=0;i<${TOWNS};i++){vec3 e=(q-uTown[i].xyz)*3.3e-4;g+=uTown[i].w*exp(-dot(e,e));}L+=vec3(1.,.62,.30)*g*(1.-T)*(.35+T);}L=L*Ta+La*(1.-T);if(uLowN>0.)L=L*.93+vec3(.72,.86,.95)*S.sky*uLowG*(1.-T);/* 从楼里看出去：云是画完窗玻璃之后才叠上来的，补上玻璃那层偏蓝的反光，否则云发黄 */}
  // 城市薄雾：沿视线取样主光阴影，楼间因此有光束
  if(uFog.x>0.&&uCutOn<.5&&T>.04){float te=min(min(ts,td>0.&&T<.3?td:ts),16e3);vec3 q=ro-uLowC*length(ro);if(length(q)<uLow.z+16e3&&te>1.){vec3 F=vec3(0);float f=1.,pt=0.;float ph=mix(hg(cs,.62),hg(cs,-.1),.5);int M=int(uBeam);
    for(int i=0;i<M;i++){float a=(float(i)+jit)/float(M),t=te*a*a,nt=te*(float(i+1)/float(M))*(float(i+1)/float(M)),s=nt-pt;pt=nt;vec3 p=ro+rd*t;float h=length(p)-RE,k=uFog.x*exp(-max(0.,h-uFog.y)/uFog.z)*(1.-smoothstep(.6,1.,length(p-uLowC*length(p))/uLow.z))*(.55+.9*c3(p-uCWind*.4,2300.,40.));
