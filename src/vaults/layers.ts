@@ -17,10 +17,10 @@ export async function layers(files: Record<string, ArrayBuffer>) {
     const o = m * N * 4; if (!tex) { for (let i = 0; i < N; i++) { colour.fill(255, o + i * 4, o + i * 4 + 4); detail[o + i * 4] = detail[o + i * 4 + 1] = 128; detail[o + i * 4 + 2] = 150; detail[o + i * 4 + 3] = 255; } continue; }
     const [c, n, r] = await Promise.all(['c', 'n', 'o'].map(k => read(`${tex}_${k}`))); let a = 0, b = 0, d = 0; for (let i = 0; i < N * 4; i += 64) { a += c[i]; b += c[i + 1]; d += c[i + 2]; } const q = N / 16, avg = [a / q, b / q, d / q], mean = (avg[0] + avg[1] + avg[2]) / 3, natural = m === M.Rock || m === M.Dirt || m === M.Rust || m === M.Gravel || m === M.Asphalt, gain = Math.min(1.7, 150 / Math.max(30, mean));
     for (let i = 0; i < N; i++) {
-      // 木纹：把树皮的起伏沿 x 拉长八倍，得到顺直的纹理
-      const x = i % S, y = i / S | 0, p = (m === M.Wood ? y * S + (x >> 3) : i) * 4, k = fine ?? 1, g = (c[p] + c[p + 1] + c[p + 2]) / 3 - mean, fade = m === M.Wood ? 1 - (x / S) ** 6 : 1; // 平移接缝处淡出
+      // 木纹：把树皮的起伏沿 x 拉长八倍，得到顺直的纹理；拉长后要插值，不然是一格一格的小砖
+      const x = i % S, y = i / S | 0, wood = m === M.Wood, p = (wood ? y * S + (x >> 3) : i) * 4, lerp = (q: ArrayLike<number>, e: number) => wood ? q[p + e] + (q[p + e + 4] - q[p + e]) * (x & 7) / 8 : q[p + e], k = fine ?? 1, g = (lerp(c, 0) + lerp(c, 1) + lerp(c, 2)) / 3 - mean, fade = m === M.Wood ? 1 - (x / S) ** 6 : 1; // 平移接缝处淡出
       for (let e = 0; e < 3; e++) colour[o + i * 4 + e] = sat(natural ? c[p + e] * gain : fine ? 208 + g * k * fade : 205 + (c[p + e] - avg[e])); colour[o + i * 4 + 3] = 255;
-      detail[o + i * 4] = sat(128 + (n[p] - 128) * k * fade); detail[o + i * 4 + 1] = sat(128 + (n[p + 1] - 128) * k * fade); detail[o + i * 4 + 2] = sat(rough !== undefined ? rough + (r[p + 1] - 128) * .35 : r[p + 1]); detail[o + i * 4 + 3] = fine ? 255 : r[p];
+      detail[o + i * 4] = sat(128 + (lerp(n, 0) - 128) * k * fade); detail[o + i * 4 + 1] = sat(128 + (lerp(n, 1) - 128) * k * fade); detail[o + i * 4 + 2] = sat(rough !== undefined ? rough + (lerp(r, 1) - 128) * .35 : r[p + 1]); detail[o + i * 4 + 3] = fine ? 255 : r[p];
     }
   }
   const cv = new OffscreenCanvas(SIGN, SIGN_H), g = cv.getContext('2d', { willReadFrequently: true })!, W = SIGN / 16; g.fillStyle = '#000'; g.fillRect(0, 0, SIGN, SIGN_H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
