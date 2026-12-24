@@ -59,7 +59,9 @@ export function add(c: Ctx, f: { x: number; z: number; ux: number; uz: number; a
 }
 /** 积灰：偏土的、偏黑的 */
 const GRIME: RGB[] = [blend(MC.concrete, MC.soil, .42, .8), blend(MC.concrete, MC.graphite, .4, .82)];
-export function lots(poly: P[], T: number, gap: number, r: () => number): P[][] { return subdivide({ p: poly, e: poly.map(() => 0) }, () => T, () => gap / 2, r, []).map(q => inset(q)?.p).filter((q): q is P[] => !!q && areaOf(q) > T * .22); }
+/** 街坊小到不用再切时，inset 会因为面积没变小而把整块丢掉，街坊就空了。已经做好的城市都是照这个样子调的，不动；新场地在 build 里用 filled 包一层，整块留下当一个地块 */
+let FILL = false; export function filled<R>(f: () => R): R { FILL = true; try { return f(); } finally { FILL = false; } }
+export function lots(poly: P[], T: number, gap: number, r: () => number): P[][] { return subdivide({ p: poly, e: poly.map(() => 0) }, () => T, () => gap / 2, r, []).map(q => inset(q)?.p ?? (FILL ? q.p : undefined)).filter((q): q is P[] => !!q && areaOf(q) > T * .22); }
 
 const FACADE: { s: StyName; m: Layer; p: RGB[]; w: number }[] = [{ s: 'mega', m: 'concrete_panel', p: PAL.mega, w: 4 }, { s: 'megaB', m: 'concrete', p: PAL.mega, w: 3.2 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 1.6 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1.2 }, { s: 'mega', m: 'concrete_panel', p: PAL.dark, w: 1 }];
 const OFFICE: typeof FACADE = [{ s: 'office', m: 'concrete_worn', p: PAL.off, w: 3 }, { s: 'ribbon', m: 'concrete', p: PAL.off, w: 2.4 }, { s: 'grid', m: 'concrete', p: PAL.off, w: 2 }, { s: 'curtain', m: 'concrete', p: PAL.glass, w: 1.6 }, { s: 'curtainG', m: 'concrete', p: PAL.glass, w: 1 }, { s: 'grid', m: 'concrete_panel', p: PAL.dark, w: .8 }];

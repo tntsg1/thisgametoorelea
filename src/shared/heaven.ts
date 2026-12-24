@@ -19,3 +19,5 @@ export function heavenAt(lon: number, lat: number, ch: number, k = 0): number {
   const c = heavenCells(ch), x = (lon - HV.lon0) / (HV.lon1 - HV.lon0) * HV.w - .5, y = (HV.lat1 - lat) / (HV.lat1 - HV.lat0) * HV.h - .5; if (!c || !(x > 0 && y > 0 && x < HV.w - 1 && y < HV.h - 1)) return 0;
   const i = x | 0, j = y | 0, u = x - i, v = y - j, q = (a: number, b: number) => c[((j + b) * HV.w + i + a) * 2 + k]; return ((q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - v) + (q(0, 1) * (1 - u) + q(1, 1) * u) * v) / 255;
 }
+/** 雾的浓淡：菌毯放出来的雾会飘进中间没长菌的废城，只是薄一些 */
+export function mistAt(lon: number, lat: number, ch: number): number { const h = heavenAt(lon, lat, ch); if (h > .95) return h; let s = 0; for (let i = 0; i < 8; i++) s += heavenAt(lon + Math.cos(i * .7854) * .11, lat + Math.sin(i * .7854) * .1, ch); return Math.max(h, s / 8 * .72); }
