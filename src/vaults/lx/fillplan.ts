@@ -1,5 +1,8 @@
 // 各楼哪些楼层要补空、补什么。功能区在 fillin.ts，按这一层的用途选。
 import type { Fill } from './fillin.ts';
+import { UX, ZC, ZR, ZT, ZX } from './fusion.spec.ts';
+import { BX, BZ, HA, HB, HX, HZ, SX } from './intake.spec.ts';
+type Hole = [number, number, number, number]; const box = (a: number, b: number): [number, number][] => [[-a, -b], [a, -b], [a, b], [-a, b]];
 export const FILL: Record<string, Record<string, Fill>> = {
   council: {
     楼顶: { zones: [['air', 6], ['cabinets', 4], ['pot', 8]], people: 6 },
@@ -13,7 +16,7 @@ export const FILL: Record<string, Record<string, Fill>> = {
   },
   uni: {
     天文台: { zones: [['scope', 6], ['watch', 2], ['grove', 4], ['sun', 2], ['bench', 8], ['pot', 12]], people: 12 },
-    大厅: { zones: [['grove', 6], ['cafe', 4], ['seats', 2], ['stand', 6], ['sofa', 10], ['ask', 6], ['talk', 6], ['bench', 12], ['pot', 16]], people: 60 },
+    大厅: { holes: [[78, -88, 20, 13], [78, 2, 20, 13]], zones: [['grove', 6], ['cafe', 4], ['seats', 2], ['stand', 6], ['sofa', 10], ['ask', 6], ['talk', 6], ['bench', 12], ['pot', 16]], people: 60 },
     操场: { zones: [['grove', 4], ['bench', 10], ['pair', 8], ['pot', 12]], people: 20 },
     校园二: { zones: [['cafe', 2], ['bench', 10], ['pair', 8], ['pot', 14]], people: 24 },
     校园三: { zones: [['cafe', 2], ['bench', 10], ['pair', 8], ['pot', 14]], people: 24 },
@@ -67,6 +70,51 @@ export const FILL: Record<string, Record<string, Fill>> = {
     风洞: { zones: [['watch', 2], ['scan', 4], ['tool', 6], ['cabinets', 4], ['desks', 2]], people: 12 },
     大厅: { zones: [['stand', 2], ['sofa', 6], ['ask', 4], ['bench', 6], ['pot', 12]], people: 24 },
   },
+  intake: {
+    调度: { zones: [['watch', 2], ['seats', 1], ['sofa', 2], ['talk', 2], ['bench', 2], ['pot', 4]], people: 10 },
+    水质: { zones: [['scan', 2], ['cabinets', 1], ['desks', 1], ['tool', 2], ['pot', 4]], people: 8 },
+    护鱼: { zones: [['stand', 2], ['cafe', 1], ['seats', 1], ['sofa', 2], ['ask', 2], ['bench', 2], ['pair', 2], ['pot', 4]], people: 12 },
+    变频: { zones: [['cabinets', 2], ['air', 2], ['watch', 1], ['tool', 2]], people: 6 },
+    潜水: { holes: [[HX + 9, HZ[4] - 13, 10.5, 15.5]], zones: [['tool', 2], ['pallet', 2], ['cabinets', 1], ['watch', 1], ['spare', 1]], people: 8 },
+    格栅: { zones: [['tool', 2], ['pallet', 2], ['cabinets', 1], ['spare', 1], ['pot', 2]], people: 8 },
+    屋顶: { more: 6, zones: [['grove', 2], ['cafe', 1], ['bench', 3], ['pair', 3], ['scope', 2], ['pot', 4]], people: 24 },
+    /* 泵房、调压塔和两条路留空 */ 厂区: { floor: box(BX, BZ), rim: 2, more: 4, holes: [[-59, 0, 9, BZ], [35, 0, 6, BZ], ...HZ.flatMap((z): Hole[] => [[HX, z, HA + 3, HB + 3], [SX + 8, z, 18, 26], [-52, z, 26, 22]])], zones: [['grove', 6], ['pallet', 6], ['cafe', 2], ['bench', 10], ['pair', 6], ['pot', 12]], people: 40 },
+  },
+  fusion: { /* 堆厅、发电厅、水池、升压站和路留空 */ 厂区: { floor: box(300, 300), rim: 2, more: 4, holes: [...UX.flatMap((x): Hole[] => [[x, ZR, 74, 74], [x, ZT, 46, 42], [x, ZC, 80, 40]]), [0, 262, 300, 9], [0, -274, 300, 9], [-292, 0, 9, 300], [292, 0, 9, 300], [0, -88, 300, 7], [0, 34, 300, 6], [0, ZX + 10, 285, 34], [252, 54, 22, 16]], zones: [['grove', 10], ['cafe', 4], ['pallet', 6], ['air', 6], ['stand', 2], ['bench', 12], ['pair', 8], ['pot', 16]], people: 40 } },
+  hangtian: {
+    总控: { more: 3, zones: [['watch', 6], ['desks', 4], ['stand', 4], ['seats', 2], ['sofa', 6], ['talk', 6], ['bench', 8], ['pot', 14]], people: 40 },
+    总装: { zones: [['tool', 6], ['pallet', 6], ['scan', 4], ['cabinets', 4], ['air', 2]], people: 24 },
+  },
+  jiqi: { /* 几乎没有人：只补设备 */
+    校准: { droids: true, more: 4, zones: [['scan', 8], ['cabinets', 8], ['tool', 6], ['watch', 4], ['pallet', 4], ['pot', 10]] },
+    总装: { droids: true, more: 1, zones: [['pallet', 6], ['cabinets', 6]] },
+  },
+  shuniu: {
+    调度: { zones: [['watch', 2], ['sofa', 2], ['talk', 2], ['pot', 4]], people: 6 },
+    中转: { zones: [['pallet', 4], ['cabinets', 2], ['ask', 2], ['bench', 2]], people: 8 },
+  },
+  ruyue: {
+    平台层: { zones: [['cafe', 2], ['art', 1], ['seats', 1], ['sofa', 4], ['ask', 2], ['bench', 4], ['pair', 2], ['pot', 10]], people: 20 },
+    大厅: { zones: [['art', 1], ['sofa', 4], ['ask', 2], ['talk', 2], ['bench', 4], ['pot', 8]], people: 16 },
+  },
+  skull: {
+    平台层: { zones: [['stand', 2], ['sofa', 6], ['ask', 2], ['talk', 4], ['bench', 4], ['pot', 8]], people: 16 },
+    大厅: { zones: [['art', 1], ['stand', 2], ['cafe', 1], ['seats', 2], ['sofa', 6], ['talk', 4], ['bench', 6], ['pot', 10]], people: 24 },
+    屋顶花园: { y: -.06, zones: [['grove', 2], ['sun', 1], ['cafe', 1], ['bench', 6], ['pair', 4], ['pot', 10]], people: 16 },
+  },
+  stock: { 大厅: { y: -.06, zones: [['bench', 6], ['pair', 4], ['cafe', 1], ['pot', 12]], people: 20 } },
+  banquet: {
+    后台: { zones: [['pallet', 2], ['sofa', 4], ['cabinets', 2], ['talk', 4], ['tool', 1], ['pot', 6]], people: 16 },
+    大堂: { y: -.05, zones: [['grove', 1], ['bench', 6], ['pair', 4], ['sun', 1], ['pot', 6]], people: 20 },
+  },
+  mansions: { 车库: { zones: [['tool', 1], ['ask', 1], ['sofa', 2], ['bench', 2], ['pot', 6]], people: 6 } },
+  cliff: {
+    停机坪: { zones: [['pallet', 4], ['tool', 4], ['spare', 1], ['bench', 4]], people: 14 },
+    学校: { holes: [[-50, 27, 48, 11]], zones: [['play', 1], ['grove', 1], ['stand', 2], ['sofa', 4], ['bench', 4], ['pair', 2], ['pot', 8]], people: 16 },
+    能源站: { zones: [['cabinets', 4], ['air', 4], ['watch', 1], ['tool', 4], ['pallet', 4]], people: 12 },
+  },
+  kangmao: { 康乐: { more: 1, zones: [['art', 2], ['sofa', 3], ['talk', 1], ['pot', 6]], people: 3 } },
+  airport: { 机位: { more: 1.6, zones: [['pallet', 8], ['tool', 4]], people: 10 } },
   zhiyuan: { 瞭望: { zones: [['cafe', 2], ['seats', 1], ['scope', 6], ['sofa', 4], ['show', 1], ['talk', 6], ['bench', 4], ['pot', 10]], people: 24 } },
   industry: {
     总装: { zones: [['spare', 4], ['tool', 8], ['pallet', 8], ['scan', 4], ['watch', 2], ['cabinets', 6]], people: 24 },

@@ -45,7 +45,7 @@ export class Town {
       ruin: s.ruin ?? ((x, z, w) => clamp(.2 + w * .35 + noise2(x / 700, z / 700, 91) * .2, 0, 1)) };
   }
   /** 地面海拔，与 world.groundAt 相同（weight 为 1 的地方） */ readonly y = (x: number, z: number): number => { this.s.ground(x, z, this.g); return this.g.h; };
-  /** 菌毯清干净以后（Site.hiveEnd 的第二个章号起）地面、路面不再带菌色。chunk.ts 和 overlay.ts 开工前按章号设好 */ clean = false; at(ch: number): this { this.clean = ch >= (this.s.hiveEnd ?? [640, 660])[1]; return this; }
+  /** 菌毯清干净以后（Site.hiveEnd 的第二个章号起）地面、路面不再带菌色。chunk.ts 和 overlay.ts 开工前按章号设好 */ clean = false; /** 这一章草木是不是枯死的（Site.gloom） */ dead = false; at(ch: number): this { this.dead = !!this.s.gloom?.some((a, i, g) => i % 2 === 0 && ch >= a && ch < g[i + 1]); this.clean = ch >= (this.s.hiveEnd ?? [640, 660])[1]; return this; }
   /** 这一章里地面的菌毯，0 没有，1 盖满 */ readonly carpet = (x: number, z: number): number => this.clean ? 0 : this.s.hive(x, z);
   /** 有没有积水 */ drowned(x: number, z: number) { this.s.ground(x, z, this.g); return this.g.water > this.g.h + .15; }
 

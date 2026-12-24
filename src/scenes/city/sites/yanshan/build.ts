@@ -1,6 +1,6 @@
 // 岩山市各片的房子：城中商业街、湖边的旅馆、北边服务人员住的老街、中间的民宿和公寓、山脚的别墅。高楼少（917），多数两到七层。
 // 街坊由引擎切，这里只管每个街坊里盖什么，以及 921 章的冲击波把它们压成什么样。各片的样子是推测。
-import { M, PAL, Use, fit, jit, lots, pick, shopRow, type Bld, type Ctx, type RGB } from '../../city.ts';
+import { M, PAL, Use, filled, fit, jit, lots, pick, shopRow, type Bld, type Ctx, type RGB } from '../../city.ts';
 import { inside, obb, rectIn } from '../../poly.ts';
 import { C as MC, mx } from '../../pal.ts';
 import { STY, type Layer, type StyName } from '../../styles.ts';
@@ -39,7 +39,8 @@ function villas(c: Ctx) {
   const { r, bl } = c, wood = r() < .35; for (const q of lots(bl.lot, 1150 + r() * 650, 7, r)) { if (r() < .16) continue; const f = fit(q, 7 + r() * 3.4, 5 + r() * 1.7, .66); if (!f || f.b < 3.6) continue; const a = (r() - .5) * .7, C = Math.cos(a), S = Math.sin(a); [f.ux, f.uz] = [f.ux * C - f.uz * S, f.uz * C + f.ux * S]; const lay: Layer = wood ? 'bark' : r() < .3 ? 'brick' : 'plaster', tint = jit(r, pick(r, wood ? WOOD : WASH), .1), rt = jit(r, pick(r, TROOF), .14), o = { mat: lay, tint, roof: 'roof_tile' as Layer, rtint: rt, lean: 0 };
     if (r() < .16) { put(c, f, 1, M.Rubble, 'plain', { h: 1.2 + r() * 1.8, mat: 'rubble', roof: 'rubble', tint: jit(r, mx(MC.concrete, MC.soil, .35, .85)), keep: 1, lean: 0, green: .7 }); continue; } const b = put(c, f, 2 + (r() < .2 ? 1 : 0), M.House, 'flatBay', o); if (b && r() < .6) { const e = r() < .5 ? 1 : -1, a2 = 3.2 + r() * 1.6; put(c, { ...f, x: f.x + f.ux * e * (f.a + a2 - .6) - f.uz * 1.2, z: f.z + f.uz * e * (f.a + a2 - .6) + f.ux * 1.2, a: a2, b: f.b * .72 }, 1, M.House, 'flatBay', { ...o, seed: b.seed + 1 }); } }
 }
-export function build(c: Ctx): boolean {
+export const build = (c: Ctx): boolean => filled(() => cover(c));
+function cover(c: Ctx): boolean {
   const { bl, r } = c, [x, z] = bl.c; if (bl.use === Use.Rubble) c.ruin = Math.max(c.ruin, .95); const w = ward(x, z); switch (w) { case 'core': r() < .16 ? rows(c, 'core', 5 + Math.floor(r() * 3)) : blocks(c, 'core', 1100, 2.5, [3, 7.5], .16, 26, 14); break; case 'shore': r() < .45 ? rows(c, 'shore', 4 + Math.floor(r() * 3)) : villas(c); break; case 'old': blocks(c, 'old', 520, 2, [2.6, 5], .5, 16, 7); break; case 'town': r() < .3 ? rows(c, 'town', 3 + Math.floor(r() * 3)) : blocks(c, 'town', 760, 3, [2.6, 5.4], .34, 20, 9); break; default: villas(c); } return true;
 }
 

@@ -9,6 +9,7 @@ import { RoadCls, Z, road, wn, type Line, type Site as Def, type SiteDef } from 
 import { Path, sdPoly, type P } from '../../poly.ts';
 import { bushes, crater, fire, junk, poles, trees, well } from '../../north/kit.ts';
 import type { Fire } from '../../fx.ts';
+import { mossOf } from '../laishan/moss.ts';
 import { slim } from '../luoye/lib.ts';
 import { people } from '../xizhou/folk.ts';
 import { wreck } from '../xizhou/war.ts';
@@ -45,9 +46,11 @@ const town: Place = place('h10:fuji', EDGE.map(([x, z]): P => [x * 1.12, z * 1.1
 });
 const smoke: Fire[] = [{ at: [[-8, 176, 60, .5], [16, 100, 55, .45], [4, -30, 70, .55], [-60, -118, 45, .4]], from: T.fight, to: T.after, black: true, R: 500 }, { at: [[-8, 176, 35, .3], [16, 100, 30, .25]], from: T.after, to: 922, R: 500 }];
 const places: Place[] = [town], region: P[] = [[BOX[0], BOX[1]], [BOX[2], BOX[1]], [BOX[2], BOX[3]], [BOX[0], BOX[3]]];
+const live = (x: number, z: number) => Math.min(1, .8 + .4 * noise2(x / 210, z / 210, 777)), veil = mossOf({ box: BOX, from: 601, to: 860, live: 789, veil: (x, z, ch) => ch > 789 ? 0 : live(x, z), husk: (x, z, ch) => ch < 790 ? 0 : (1 - (ch - 790) / 70) * live(x, z), edge: weightAt });
 const open = (): Def => ({
   center: [0, 0], weight: weightAt, ground, plain: shape, lake: () => 1e4, region, lines: LINES, split: () => [{ p: region, e: [0, 0, 0, 0] }], sizes: { [Z.Wild]: [4e6, 4e6], [Z.Place]: [4e6, 4e6] },
   zone: () => Z.Wild, dense: () => 0, wild: () => .8, ruin: () => .5, worn: () => 1, marks: () => 0, farm: () => 'none', places, place: (x, z, m) => sdPoly(EDGE, x, z) < m ? 'village' : undefined, lit: () => false,
+  /* “天国”：601 章盖满，790 章清掉以后剩干皮 */ gloom: [601, 830], over: veil,
 });
-export const haiya10t: SiteDef = { id: 'haiya10t', siteKey: SITE, bounds: [...BOX], top: 45, changesAt: [T.wait, T.fight, T.after, 922], smoke, open };
+export const haiya10t: SiteDef = { id: 'haiya10t', siteKey: SITE, bounds: [...BOX], top: 45, changesAt: [601, 790, 800, 815, 830, 845, 860, T.wait, T.fight, T.after, 922], smoke, open };
 export type { Item };

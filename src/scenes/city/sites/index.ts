@@ -8,6 +8,8 @@ import { haiya10t } from './haiya10/ambush.ts';
 import { haiya10g } from './haiya10/glow.ts';
 import { haiya10 } from './haiya10/index.ts';
 import { haiya182 } from './haiya182/index.ts';
+import { haibei } from './haibei/index.ts';
+import { laishan } from './laishan/index.ts';
 import { hangtian } from './hangtian/index.ts';
 import { honghe } from './honghe/index.ts';
 import { huishou } from './huishou/index.ts';
@@ -26,4 +28,4 @@ import { yunshang } from './yunshang/index.ts';
 import { yjind1 } from './yjind1/index.ts';
 import { RELICS } from './yjrelic/index.ts';
 
-export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, yongdong, yjind1, haiya1, haiya182, haiya10, haiya10g, haiya10t, haoku, yanshan, ...RELICS];
+export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, haiya1, haiya182, haiya10, haiya10g, haiya10t, haoku, yanshan, ...RELICS];
