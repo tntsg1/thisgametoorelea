@@ -2,7 +2,7 @@
 export const NET = { paper: '#ffffff', mist: '#f3f6fa', ink: '#0b1a2c', grey: '#66768a', line: '#d7dfe9', blue: '#0a56ff', deep: '#07276f', pale: '#e8efff' } as const;
 const C = NET, sans = '"Noto Sans SC","Microsoft YaHei UI","PingFang SC",sans-serif', num = 'Bahnschrift,"DIN Alternate","Noto Sans SC","Microsoft YaHei UI",sans-serif', serif = '"Noto Serif SC","Source Han Serif SC","Songti SC","STZhongsong","SimSun",serif';
 export const CSS = `
-#ui.has-net{--l:var(--nw)}#ui.has-net .search,#ui.has-net .pos,#ui.has-net .atlas-labels .none{visibility:hidden}#ui.net-full>:not(.net):not(.rail):not(.toast):not(.netgame){visibility:hidden}
+#ui.has-net{--l:var(--nw)}#ui.has-net .rail{background:var(--ink)}/* 网页占左边时，地图画布只占右边露出来的那一块：镜头对准的东西就在它正中，也不用渲染被挡住的部分。玩游戏时画布铺满 */body:has(#ui.has-net:not(.playing)) #view{left:var(--nw);width:calc(100% - var(--nw))}#ui.has-net:not(.playing) .atlas-labels{left:var(--nw)!important;width:calc(100% - var(--nw))!important}#ui.has-net .search,#ui.has-net .pos,#ui.has-net .atlas-labels .none{visibility:hidden}#ui.net-full>:not(.net):not(.rail):not(.toast):not(.netgame){visibility:hidden}
 #ui.playing>:not(.netgame):not(.toast){visibility:hidden}
 .net{position:absolute;left:72px;top:0;bottom:0;width:calc(var(--nw) - 72px);background:${C.paper};color:${C.ink};display:flex;flex-direction:column;z-index:5;font:15px/1.7 ${sans};--num:${num};animation:netin .26s cubic-bezier(.2,.7,.2,1)}@keyframes netin{from{transform:translateX(-36px);opacity:0}}
 #ui.net-full .net{width:auto;right:0}.net ::selection{background:${C.blue};color:#fff}.net :focus-visible{outline:2px solid ${C.blue}!important;outline-offset:2px}

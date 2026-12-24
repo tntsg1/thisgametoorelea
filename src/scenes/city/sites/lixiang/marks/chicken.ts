@@ -9,7 +9,7 @@ import { mark, HUE, PAVE, SEAM, WARM, COOL, LINE, pave, off, rr, shift, rim, sea
 /** 店里的颜色：玫红和暖白；灯只用品红、琥珀 */
 const RED = mx(MC.scarlet, MC.flesh, .08, .95), ROSE: RGB = [1, .07, .34], AMBER: RGB = [1, .62, .16], GOLD = mx(MC.sand, MC.hazard, .42, 1.12), BONE = mx(MC.ceramic, MC.sand, .18, 1.05), STEEL = HUE.silver;
 /** 房子：中心、半长、半宽、圆角；一楼、二楼、屋面 */
-const Q = { s: 12, t: 27, a: 29, b: 22, R: 10 }, F1 = .16, F2 = 5.8, TOP = 11.2;
+export const Q = { s: 12, t: 27, a: 29, b: 22, R: 10 }, F1 = .16, F2 = 5.8, TOP = 11.2;
 const wing = (b: number, n: number): P[] => rr(Q.a - b, Q.b - b, Q.R - b, n);
 
 /** 一只鸡腿：炸得金黄的一头、骨头和两个骨节。沿 (dx, dy) 斜着放，近处起皮 */

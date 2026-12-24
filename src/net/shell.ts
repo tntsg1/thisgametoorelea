@@ -22,7 +22,7 @@ export function shell(world: World, sites: Site[], play: (id: string) => void): 
   // 在窗口里打字时，不触发地图的快捷键
   box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (!sug.hidden) { sug.hidden = true; input.blur(); } else if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) (document.activeElement as HTMLElement).blur(); else hide(); } else if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); });
   const badge = () => { const n = me.mails.filter(m => !m.read).length; who.replaceChildren(h('button', { onclick: () => go('信箱') }, '信箱', n ? h('span', { class: 'dot' }, String(n)) : ''), h('button', { onclick: () => go('市民中心/我的') }, h('b', null, num(me.cr)), ' Cr')); }; onMe(() => { if (on) badge(); });
-  const width = () => Math.max(700, Math.min(innerWidth - 60, Math.round(innerWidth * .6))), fit = () => root.style.setProperty('--nw', (on ? width() : 72) + 'px'); addEventListener('resize', fit);
+  const width = () => Math.max(700, Math.min(innerWidth - 60, Math.round(innerWidth * .6))), fit = () => document.documentElement.style.setProperty('--nw', (on ? width() : 72) + 'px'); addEventListener('resize', fit);
   const size = (f: boolean) => { full = f; root.classList.toggle('net-full', on && f); wide.title = f ? '缩小到左侧' : '铺满'; wide.setAttribute('aria-label', wide.title); wide.replaceChildren(icon(f ? 'side' : 'full')); };
 
   // ── 地址补全

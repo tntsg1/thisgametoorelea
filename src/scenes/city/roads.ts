@@ -1,6 +1,6 @@
 // 道路几何：高架（桥面、护栏、桥墩、断口）、地面道路、街坊台地与路缘、铁路、弃置车辆、路灯、电线杆、树。
 // 高架按 40 米一跨编号，断口由跨号决定，各级 LOD 看到的是同一处断口。
-import { C as MC, EARTH, mx as blend } from './pal.ts';
+import { APRON, C as MC, EARTH, mx as blend } from './pal.ts';
 import { clamp, hash3, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { Use, tarred, type Block, type RGB, type Street } from './city.ts';
 import type { Mesh } from './mesh.ts';
@@ -118,7 +118,7 @@ export function slab(T: Town, m: Mesh, b: Block, lod: number) {
   const walk = inset({ p: c, e: c.map(() => 4.2) })?.p; const cap = (p: P[]) => { for (const h of T.s.pits ?? []) p = punch(p, h); const f = m.n; for (const q of p) /* 贴图坐标从街坊中心量起。按 512 米取余的话，跨过整数线的街坊两头对不上，纹理会拉成长条 */ m.v(q[0] - X, y(q), q[1] - Zc, 0, 1, 0, q[0] - X, q[1] - Zc, 1); const t = earcut(p); for (let i = 0; i < t.length; i += 3) m.tri(f + t[i], f + t[i + 2], f + t[i + 1]); };
   if (walk && walk.length === n && !T.s.solid?.(b.c[0], b.c[1])) { m.mat('plain', 'paving', blend(MC.concrete, MC.canvas, .15, .86), o); for (let i = 0; i < n; i++) { const a = c[i], d = c[(i + 1) % n], e = walk[(i + 1) % n], f = walk[i]; wq(m, [a, d, e, f].map(q => [q[0] - X, y(q), q[1] - Zc]), [a, d, e, f].map(q => [q[0] - X, q[1] - Zc])); } }
   // 底色与 overlay.ts 的 ground() 同源，远近切换时不变色
-  if (T.s.solid?.(b.c[0], b.c[1])) { m.mat('pave', 'concrete', SHELL, { seed: b.seed, wear: .04 }); cap(c); curb(false); m.mat('seam', 'concrete', COOL, { lit: .5 }); curb(true); return; }
+  if (T.s.solid?.(b.c[0], b.c[1])) { m.mat('pave', 'concrete', b.z === Z.Industry ? APRON : SHELL, { seed: b.seed, wear: .04 }); cap(c); if (b.z === Z.Industry) m.mat('pave', 'concrete', SHELL, { seed: b.seed, wear: .04 }); curb(false); m.mat('seam', 'concrete', COOL, { lit: .5 }); curb(true); return; }
   const rub = b.use === Use.Rubble || b.z === Z.Blast; m.mat('yard', rub ? 'rubble' : b.z === Z.Industry ? 'concrete_worn' : r() < .45 ? 'concrete_worn' : r() < .6 ? 'paving' : 'gravel', rub ? blend(MC.soil, MC.ceramic, .25, .84) : blend(blend(MC.concrete, MC.asphalt, .5), MC.sand, .14 + .12 * r(), .9 + .1 * r()), { ...o, green: clamp(.16 + Math.max(b.wild, T.s.turf?.(b.c[0], b.c[1]) ?? 0) * .95) }); cap(walk && walk.length === n ? walk : c);
   m.mat('plain', 'concrete_worn', blend(MC.concrete, MC.alloy, 0, 1.02), { ...o, green: o.green * .5 }); for (let i = 0; i < n; i++) { const a = c[i], d = c[(i + 1) % n], L = Math.hypot(d[0] - a[0], d[1] - a[1]), k = Math.max(1, Math.round(L / 40)); for (let j = 0; j < k; j++) { const p: P = [mix(a[0], d[0], j / k), mix(a[1], d[1], j / k)], q: P = [mix(a[0], d[0], (j + 1) / k), mix(a[1], d[1], (j + 1) / k)], nx = (d[1] - a[1]) / L, nz = -(d[0] - a[0]) / L; const v = [[p[0] - X, y(p) - .3, p[1] - Zc], [q[0] - X, y(q) - .3, q[1] - Zc], [q[0] - X, y(q), q[1] - Zc], [p[0] - X, y(p), p[1] - Zc]], w = [v[0], v[3], v[2], v[1]]; m.quad(w, [nx, 0, nz], [[0, 0], [0, .3], [L / k, .3], [L / k, 0]], .8); } }
   void lod;
