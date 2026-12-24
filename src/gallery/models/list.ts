@@ -69,6 +69,7 @@ import { academy } from './academy.ts';
 import { limbs } from './limbs.ts';
 import { limbs2 } from './limbs2.ts';
 import { corpkit } from './corpkit.ts';
+import { shield } from './shield.ts';
 import { rifles2 } from './rifles2.ts';
 import { truth } from './truth.ts';
 import { heavylift } from './heavylift.ts';
@@ -92,6 +93,8 @@ import { skypalace } from './tiangong.ts';
 import { dread } from './dread.ts';
 import { tokamaks } from './pangu.ts';
 import { works2 } from './works2.ts';
+import { workshop } from './workshop.ts';
+import { diggers } from './digger.ts';
 import { academy2 } from './academy2.ts';
 import { tanks } from './tanks.ts';
 import { trains } from './train.ts';
@@ -170,9 +173,9 @@ export const MODELS: Record<string, Model> = {
   ...academy,
   ...limbs,
   ...academy2,
-  ...works2,
+  ...works2, ...workshop, ...diggers,
   ...limbs2,
-  ...corpkit,
+  ...corpkit, ...shield,
   ...rifles2,
   ...truth,
   ...heavylift,
