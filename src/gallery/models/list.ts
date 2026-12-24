@@ -70,6 +70,10 @@ import { limbs } from './limbs.ts';
 import { limbs2 } from './limbs2.ts';
 import { corpkit } from './corpkit.ts';
 import { rifles2 } from './rifles2.ts';
+import { truth } from './truth.ts';
+import { heavylift } from './heavylift.ts';
+import { crabs } from './crabtank.ts';
+import { conchs } from './conch.ts';
 import { works2 } from './works2.ts';
 import { academy2 } from './academy2.ts';
 import { tanks } from './tanks.ts';
@@ -153,4 +157,8 @@ export const MODELS: Record<string, Model> = {
   ...limbs2,
   ...corpkit,
   ...rifles2,
+  ...truth,
+  ...heavylift,
+  ...crabs,
+  ...conchs,
 };
