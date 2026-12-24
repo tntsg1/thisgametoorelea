@@ -107,7 +107,7 @@ export function holo(): Holo {
     }
   }
   // 理事会大厦的银幕（500、514）：一整面墙，全城最大。墙外 1.6 米
-  { const { p: [l, r, t] } = screenAt(1.6), hw = Math.hypot(r[0] - l[0], r[2] - l[2]) / 2; out.push([...spot((l[0] + r[0]) / 2, DECK + l[1], (l[2] + r[2]) / 2), (r[0] - l[0]) / hw / 2, (r[2] - l[2]) / hw / 2, hw, hw, t[1] - l[1], 0, 0, F.Giant, 7, 0, 0, l[1], 1.5]); }
+  { const { p: [l, r, t] } = screenAt(1.6), hw = Math.hypot(r[0] - l[0], r[2] - l[2]) / 2; out.push([...spot((l[0] + r[0]) / 2, DECK + l[1], (l[2] + r[2]) / 2), (r[0] - l[0]) / hw / 2, (r[2] - l[2]) / hw / 2, hw, hw, t[1] - l[1], 0, 0, F.Giant, 7, 0, 0, l[1], 1]); }
   // 大的排前面：离得远时只画前面一段
   out.sort((p, q) => size(q) - size(p)); const d = new Float32Array(out.length * STRIDE); out.forEach((q, k) => d.set(q, k * STRIDE)); return { d, n: out.length, share: lit / open, big, spires };
 }
