@@ -68,6 +68,8 @@ import { works } from './works.ts';
 import { academy } from './academy.ts';
 import { limbs } from './limbs.ts';
 import { limbs2 } from './limbs2.ts';
+import { corpkit } from './corpkit.ts';
+import { rifles2 } from './rifles2.ts';
 import { works2 } from './works2.ts';
 import { academy2 } from './academy2.ts';
 import { tanks } from './tanks.ts';
@@ -149,4 +151,6 @@ export const MODELS: Record<string, Model> = {
   ...academy2,
   ...works2,
   ...limbs2,
+  ...corpkit,
+  ...rifles2,
 };
