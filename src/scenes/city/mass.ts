@@ -170,6 +170,7 @@ function tank(m: Mesh, b: Bld, lod: number) { const n = lod > 1 ? 22 : 10; skin(
 
 /** 屋顶：楼梯间、机房、水箱、冷却塔、管线、天线 */
 function roofKit(m: Mesh, b: Bld, q: Tier, y: number, lod: number, r: () => number) {
+  if (b.tag === 'crest') return; // 楼顶另有构件
   if (b.tag === 'jushi') { // 住户在屋顶上自己加盖的铁皮棚、油布棚、煤炉烟囱和储水桶
     const n = q.a * q.b < 40 ? 1 : 1 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const w = Math.min(q.a * .5, 1.8 + r() * 2.6), d = Math.min(q.b * .5, 1.5 + r() * 2), s = q.s + (r() * 2 - 1) * (q.a - w - .3), t = q.t + (r() * 2 - 1) * (q.b - d - .3), h = 2.2 + r() * 1.5, k = r(); m.mat(k < .6 ? 'shack' : 'plain', k < .45 ? 'corrugated' : k < .7 ? 'rust' : 'plaster', k < .45 ? blend(MC.alloy, MC.graphite, .15 + .4 * r()) : k < .7 ? blend(MC.rust, MC.graphite, .3 * r() + .1) : blend(MC.canvas, MC.concrete, r() * .6), { seed: b.seed + i, wear: .85, lit: b.lit }); m.box(s, y, t, w, y + h, d); m.mat('plain', k > .7 ? 'plaster' : 'corrugated', k > .85 ? blend(MC.vaultBlue, MC.graphite, .3) : k > .7 ? blend(MC.olive, MC.graphite, .3) : blend(MC.alloy, MC.graphite, .1 + .45 * r()), { seed: b.seed + i, wear: .9 }); m.quad([[s - w - .3, y + h + .05, t + d + .3], [s + w + .3, y + h + .05, t + d + .3], [s + w + .3, y + h + .75, t - d - .3], [s - w - .3, y + h + .75, t - d - .3]], [0, .97, .2], [[0, 0], [w * 2, 0], [w * 2, d * 2], [0, d * 2]]); if (lod > 2 || i === 0 && !m.far) { m.mat('plain', 'rust', blend(MC.graphite, MC.rust, .35), { wear: 1 }); m.bar([s + w * .7, y + h, t], [s + w * .7, y + h + 1.6 + r() * 1.6, t], .2); } }
   }
