@@ -36,7 +36,7 @@ void main(){
   if(ng<.02&&dist>2500.||rail&&iB.w!=(id<.5?0.:5.)){/* 列车只有第一节亮车头灯、最后一节亮车尾灯 */gl_Position=vec4(2.);return;}bool hd=id<.5;float r=hd?.36:.28,w=max(r*2.6,px*1.1),e=hd?.12+2.2*pow(max(along,0.),3.):.16+.7*max(-along,0.);vec3 col=hd?mix(lc,vec3(1.),.25):lc;
   if(k==2)e*=.45;e*=mix(.30,1.,smoothstep(25.,140.,dist));/* 近处模型自己有灯 */vC=vec4(col*e*mix(uGlow.x*.35,uGlow.y,ng)*min(1.,r*r*6.8/(w*w)),1.);q=c+dv*(hd?-uLamp[k].x:-uLamp[k].y)+uv_*uLamp[k].z+vec3(position.xy*w,0.);
  }else{ // 车身：白天是一小条漆面；夜里是一道细光，离得远时往后拖长，前后接成线。离得近时交给模型
-  float fade=smoothstep(uNear*.95,uNear,dist);vec3 s=cross(dv,V);float sl=length(s);s=s/max(sl,.05);float tail=rail?0.:ng*min(px*34.,62.)*(k==2?.45:1.),hl=L.x*.5+tail*.5,hw=mix(L.y*.5,rail?.30:.11,ng),wx=max(hl,px*.7),wy=max(hw,px*.60),en=(hw/wy)*(hl/wx);
+  float fade=smoothstep(uNear*.95,uNear,dist);vec3 s=cross(dv,V);float sl=length(s);s=s/max(sl,.05);float tail=rail?0.:ng*min(px*34.,mix(62.,130.,smoothstep(900.,2600.,dist)))*(k==2?.45:1.),hl=L.x*.5+tail*.5,hw=mix(L.y*.5,rail?.30:.11,ng),wx=max(hl,px*.7),wy=max(hw,px*.60),en=(hw/wy)*(hl/wx);
   if(fade<=0.&&ng<=0.){gl_Position=vec4(2.);return;}
   /* 一两个像素宽的线按面积算会暗得看不见，补到和窗光差不多；十公里外渐渐淡掉 */vC=vec4(lc*uGlow.y*(k==2?1.2:2.4)*ng*min(1.,en*9.)*(fade<=0.?0.:1.),rail?3.:2.);vB=vec4(uTint[rail?1:int(mod(sd,${TINT.length}.))],(1.-ng)*en*fade);q=c+uv_*L.y*.5-dv*tail*.5+dv*position.x*wx+s*position.y*wy;
  }
