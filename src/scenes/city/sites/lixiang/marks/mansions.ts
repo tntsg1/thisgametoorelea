@@ -4,7 +4,7 @@
 import { Marks } from '../../xizhou/lib.ts';
 import { craft } from '../works.ts';
 import { FAB, bed, chair, cove, lampOn, plant, round, rug, sofa, stool, table } from './indoor.ts';
-import { mark, HUE, PAVE, SEAM, WARM, COOL, LINE, pave, off, rr, shift, rect, rail, seam, glow, slab, podium, roofOf, grove, porch, connect, use, metal, plate, flat, lit, soffit, beacon, mast, post, planter, pool, bench, guest, people, pod, MC, mix, mx, rng, type P, type Pen } from './lib.ts';
+import { mark, HUE, PAVE, SEAM, WARM, COOL, LINE, pave, off, rr, shift, rect, rail, seam, glow, slab, podium, roofOf, grove, porch, connect, use, metal, plate, flat, lit, soffit, beacon, mast, post, planter, pool, bench, guest, people, pod, MC, mix, mx, rng, type P, type Pen, type RGB } from './lib.ts';
 
 /** 塔身顶、第一层平层的地面、层距、层数 */
 const BODY = 868, V0 = 904, DV = 41, N = 7, Z0 = -14, LH = 9.6;
@@ -30,7 +30,7 @@ function terrace(p: Pen, i: number) {
 }
 /** 临窗一圈：会客厅、餐桌、吧台、书桌、卧室；里面一道实墙贴着塔芯 */
 function rooms(p: Pen, i: number) {
-  if (p.lod < 2) return; const m = p.f(), near = p.lod > 2, n = near ? 9 : 4, G = GLASS(n), r = rng(6520 + i), y = .03, tone = [FAB.cream, FAB.navy, FAB.sage, HUE.pale, FAB.plum][i % 5]; m.mat('plain', 'concrete', i % 2 ? HUE.wood : HUE.pale, { wear: .04 }); m.cap(off(G, -.15), .02); flat(m, HUE.white, .04); soffit(m, off(G, -.1), LH - .02); if (near) cove(m, off(G, -2.4), LH - .04, 0, WARM, .55); const core = shift(rr(15.4, 12, 9, n), 0, 0); plate(m, i % 2 ? HUE.pale : mx(HUE.wood, HUE.white, .35), 7); m.loft(core, core, 0, LH, { v0: 0 });
+  if (p.lod < 2) return; const m = p.f(), near = p.lod > 2, n = near ? 9 : 4, G = GLASS(n), r = rng(6520 + i), y = .03, tone = [FAB.cream, FAB.navy, FAB.sage, HUE.pale, FAB.plum][i % 5]; /* 夜里的室内光：七户叠在同一根柱子上，照明图会把灯的高度平均掉，所以让天花、地面和内墙自己发一点暖光 */ const own = (c: RGB, k: number) => m.mat('seam', 'concrete', c, { lit: k, soot: 1 }); own(i % 2 ? mx(HUE.wood, WARM, .1) : mx(HUE.pale, WARM, .12), .13); m.cap(off(G, -.15), .02); own(mx(HUE.white, WARM, .22), .3); soffit(m, off(G, -.1), LH - .02); if (near) cove(m, off(G, -2.4), LH - .04, 0, WARM, .55); const core = shift(rr(15.4, 12, 9, n), 0, 0); own(i % 2 ? mx(HUE.pale, WARM, .16) : mx(mx(HUE.wood, HUE.white, .35), WARM, .12), .26); m.loft(core, core, 0, LH, { v0: 0 });
   // 会客厅：朝挑出去的一头，两组沙发围着地毯；墙上一幅画
   rug(m, 34, y, 0, 7, 8, mx(tone, HUE.white, .5)); sofa(m, 29, y, 0, 0, 3.4, tone, .85); sofa(m, 34, y, -6.4, 1.57, 2.4, tone, .85); sofa(m, 34, y, 6.4, -1.57, 2.4, tone, .85); table(m, 33.6, y, 0, 1.57, 1.5, .8, .4, HUE.white); if (near) { lampOn(m, 29.4, y, -5); lampOn(m, 29.4, y, 5); plant(m, 41, y, -11.6, 2.6, i + 1); plant(m, 41, y, 11.6, 2.4, i + 2); } flat(m, HUE.black); m.box(15.6, 2, 0, .06, 6, 4.6, { bottom: true }); glow(m, [[.95, .32, .5], [.3, .62, 1], [.98, .7, .34]][i % 3] as [number, number, number], .16); for (let k = 0; k < 5; k++) m.box(15.7, 2.4 + r() * 2.4, -3.8 + k * 1.8, .03, 3.2 + r() * 2.2, .55, { bottom: true });
   if (!near) return; // 两翼：一边是长餐桌和开放厨房，一边是书桌、卧室
