@@ -5,6 +5,7 @@ import { h, icon } from '../ui/dom.ts';
 import { me, num, onMe, type Ctx, type Page, type Shot, type Site } from './core.ts';
 import { CSS } from './look.ts';
 import { FX_CSS } from './fx/style.ts';
+import { FOOD_CSS } from './takeout/style.ts';
 import { City, near, SITES3, type Look, type Mark } from './fx/city.ts';
 import { calm, Motion, reveal, split } from './fx/motion.ts';
 import { pluck } from './fx/pane.ts';
@@ -15,7 +16,7 @@ export interface Shell { open(url?: string): void; hide(): void; readonly on: bo
 const HOME = '首页', SCHEME = '端点://';
 
 export function shell(world: World, sites: Site[], play: (id: string) => void): Shell {
-  const root = document.getElementById('ui')!; document.head.append(h('style', null, CSS + FX_CSS)); let on = false, full = false, page: Page | undefined, t0 = 0;
+  const root = document.getElementById('ui')!; document.head.append(h('style', null, CSS + FX_CSS + FOOD_CSS)); let on = false, full = false, page: Page | undefined, t0 = 0;
   const tabs: Tab[] = [{ hist: [HOME], i: 0, top: [0], title: HOME }]; let cur = tabs[0];
   const find = (s: string) => { const k = s.trim().toLowerCase(); return sites.find(x => x.id === k || x.name === s.trim() || x.alias?.some(a => a.toLowerCase() === k)); };
 
@@ -59,7 +60,7 @@ export function shell(world: World, sites: Site[], play: (id: string) => void): 
     tabsEl.replaceChildren(...tabs.map(t => h('div', { class: 'tab' + (t === cur ? ' on' : '') }, h('button', { role: 'tab', 'aria-selected': String(t === cur), title: t.title, onclick: () => { if (t !== cur) { keep(); cur = t; show(false, 1); } } }, t.title), tabs.length > 1 ? h('button', { class: 'cl', 'aria-label': '关闭标签页', onclick: () => shut(t) }, icon('close')) : ''))); };
   const keep = () => { cur.top[cur.i] = view.scrollTop; };
   const lost = (u: string): Page => ({ title: '没有这个地址', el: h('div', { class: 'pg' }, h('div', { class: 'err' }, h('div', { class: 'huge' }, '断点'), h('h2', { style: 'margin:16px 0 8px' }, '这条线的末端没有东西'), h('p', { class: 'g' }, `“${u}”不存在，可能是地址写错了，或者这个站还没有开。`), h('div', { class: 'row', style: 'margin-top:24px' }, h('button', { class: 'bt p', onclick: () => go(HOME) }, '回首页')))) });
-  const ctx = (): Ctx => ({ world, ch: Math.max(1, Math.floor(world.chapter)), url: url(), go, redraw: () => show(true), place: id => { aside(); if (full) size(false); world.emit('select', id); root.dispatchEvent(new CustomEvent('net-place', { detail: id })); }, cam: fly, toast, hide, play, city: () => city });
+  const ctx = (): Ctx => ({ world, ch: Math.max(1, Math.floor(world.chapter)), url: url(), go, at: u => { cur.hist[cur.i] = u; if (page) paint(); }, redraw: () => show(true), place: id => { aside(); if (full) size(false); world.emit('select', id); root.dispatchEvent(new CustomEvent('net-place', { detail: id })); }, cam: fly, toast, hide, play, city: () => city });
   /** 要看地图时，白色展厅让开 */ const aside = () => { if (showroom.shown()) showroom.hide(); };
   const fly = (s: Shot) => { aside(); if (full) size(false); if (s.hour !== undefined) world.set({ hour: s.hour }); void world.flyTo(s.ll ? { lon: s.ll[0], lat: s.ll[1], distance: s.dist, tilt: s.tilt, heading: s.heading, seconds: s.seconds } : { siteKey: s.site ?? 'll:123.3,31.2', x: s.xz![0], z: s.xz![1], y: s.y, distance: s.dist, tilt: s.tilt, heading: s.heading, seconds: s.seconds }); };
   let tt = 0; const toast = (s: string) => { const e = root.querySelector('.toast'); if (!e) return; e.textContent = s; e.classList.add('on'); clearTimeout(tt); tt = window.setTimeout(() => e.classList.remove('on'), 2600); };

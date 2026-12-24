@@ -7,6 +7,7 @@ export interface Page { title: string; el: HTMLElement; /** 这一页要放那�
 export interface Ctx {
   world: World; ch: number; /** 地址 */ url: string;
   /** 打开一个地址：站名/路径 */ go(url: string, tab?: boolean): void;
+  /** 只改地址栏，不换页 */ at?(url: string): void;
   /** 原地重画这一页，保留滚动位置 */ redraw(): void;
   /** 在地图上看一个地方 */ place(id: string): void;
   /** 地图镜头飞到一个机位 */ cam(v: Shot): void;
@@ -20,7 +21,7 @@ export interface Shot { ll?: [number, number]; site?: string; xz?: [number, numb
 
 // ── 个人资料：存在这台电脑上
 export interface Mail { id: string; from: string; title: string; body: string[]; ch: number; read?: boolean; go?: [string, string] }
-export interface Me { name: string; id: string; from: string; cr: number; mails: Mail[]; hold: Record<string, number>; cost: Record<string, number>; votes: Record<string, number>; gave: Record<string, number>; posts: { id: string; board: string; title: string; body: string; ch: number; at: number }[]; says: Record<string, { by: string; text: string; ch: number; at: number }[]>; likes: Record<string, 1>; orders: { id: string; what: string; at: number; eta: number; cr: number }[]; card?: 1; best: Record<string, number>; seen?: 1 }
+export interface Me { name: string; id: string; from: string; cr: number; mails: Mail[]; hold: Record<string, number>; cost: Record<string, number>; votes: Record<string, number>; gave: Record<string, number>; posts: { id: string; board: string; title: string; body: string; ch: number; at: number }[]; says: Record<string, { by: string; text: string; ch: number; at: number }[]>; likes: Record<string, 1>; orders: { id: string; what: string; at: number; eta: number; cr: number; /** 外卖：哪家店、送到哪里、买了什么（名字、份数、单价、图）、打了几星 */ shop?: string; home?: number; note?: string; items?: [string, number, number, string][]; star?: number }[]; /** 红包：减多少、满多少可用 */ bag?: { v: number; min: number }[]; /** 哪天领过红包 */ bagDay?: string; /** 饭卡 */ vip?: 1; card?: 1; best: Record<string, number>; seen?: 1 }
 const blank = (): Me => { const n = String(1000 + Math.floor(Math.random() * 9000)); return { name: '访客' + n, id: 'V-' + n + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), from: '城外', cr: 50000, mails: [], hold: {}, cost: {}, votes: {}, gave: {}, posts: [], says: {}, likes: {}, orders: [], best: {} }; };
 export const me: Me = { ...blank(), ...store.get<Partial<Me>>('net', {}) };
 const watch = new Set<() => void>(); export const onMe = (f: () => void) => { watch.add(f); return () => watch.delete(f); };
