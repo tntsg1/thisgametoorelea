@@ -11,7 +11,9 @@ export const HULL: [number, number, number, number, number][] = [[-38, 10.6, .3,
 type Sec = [number, number, number, number, number];
 /** 截面之间补成平滑的曲线；机身外壳就照这一串截面画 */
 export const FINE = (() => { const o: Sec[] = []; for (let i = 0; i + 1 < HULL.length; i++) { const n = i < 2 || i > 7 ? 2 : 3; for (let j = 0; j < n; j++) o.push(HULL[i].map((v, e) => { const t = j / n, a = HULL[Math.max(0, i - 1)][e], b = v, c = HULL[i + 1][e], q = HULL[Math.min(HULL.length - 1, i + 2)][e]; return e ? .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - q) * t * t + (3 * b - a - 3 * c + q) * t ** 3) : b + (c - b) * t; }) as Sec); } o.push(HULL[HULL.length - 1]); return o; })();
-/** 机身在 x 处、高度 y 的半宽 */ export const beam = (x: number, y: number): number => { let i = 0; while (i < FINE.length - 2 && FINE[i + 1][0] < x) i++; const a = FINE[i], b = FINE[i + 1], t = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))), m = a.map((v, j) => v + (b[j] - v) * t), q = Math.abs(y - m[1]) / (y < m[1] ? m[3] : m[4]); return q >= 1 ? 0 : m[2] * (1 - q ** 2.6) ** (1 / 2.6); };
+/** x 处的截面 */ const sec = (x: number): number[] => { let i = 0; while (i < FINE.length - 2 && FINE[i + 1][0] < x) i++; const a = FINE[i], b = FINE[i + 1], t = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); return a.map((v, j) => v + (b[j] - v) * t); };
+/** 机身在 x 处、高度 y 的半宽。d 是整个截面往里收的厚度 */ export const beam = (x: number, y: number, d = 0): number => { const m = sec(x), q = Math.abs(y - m[1]) / Math.max(.1, (y < m[1] ? m[3] : m[4]) - d); return q >= 1 ? 0 : (m[2] - d) * (1 - q ** 2.6) ** (1 / 2.6); };
+/** 机身在 x 处的顶高 */ export const crown = (x: number): number => { const m = sec(x); return m[1] + m[4]; };
 /** 航站楼剖在前窗后面十六米，塔台剖在正中 */ const TC = 4;
 const all = { x: 0, z: TZ, A: TA, B: TB, cut: TC, n: 1000 }, disc = (r: number) => ({ x: 0, z: TZ, A: r, B: r, cut: TZ, round: true, n: 420 }), whale = (a0: number, a1: number, b: number) => ({ x: (a0 + a1) / 2, z: WZ, A: (a1 - a0) / 2, B: b, cut: WZ, n: 560, tilt: 38 });
 export const AIRFIELD = tower({
