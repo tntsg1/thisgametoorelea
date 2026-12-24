@@ -179,13 +179,16 @@ export class Field {
 export const thin = (p: P[], n: number) => p.filter((_, i) => i % n === 0 || i === p.length - 1);
 /** 折线分桶：查最近距离和沿线插值。超出 reach 返回 undefined。 */
 export class Path {
-  private bins = new Map<number, number[]>(); readonly a: P[] = []; readonly b: P[] = []; private va: number[] = []; private vb: number[] = [];
-  constructor(lines: P[][], readonly reach: number, v?: number[], private g = 512) {
-    for (const p of lines) for (let i = 0; i < p.length - 1; i++) { const k0 = this.a.length, a = p[i], b = p[i + 1]; this.a.push(a); this.b.push(b); this.va.push(v ? v[i] : 0); this.vb.push(v ? v[i + 1] : 0);
-      for (let gx = Math.floor((Math.min(a[0], b[0]) - reach) / g); gx <= Math.floor((Math.max(a[0], b[0]) + reach) / g); gx++) for (let gz = Math.floor((Math.min(a[1], b[1]) - reach) / g); gz <= Math.floor((Math.max(a[1], b[1]) + reach) / g); gz++) { const k = gx * 4096 + gz; let q = this.bins.get(k); if (!q) this.bins.set(k, q = []); q.push(k0); } }
+  // 第一次查询才建表：每座城都在模块顶层建好几张，后台线程装着全部场地，没去过的城不该占内存
+  private bins?: Map<number, number[]>; readonly a: P[] = []; readonly b: P[] = []; private va: number[] = []; private vb: number[] = [];
+  constructor(private lines: P[][], readonly reach: number, private v?: number[], private g = 512) {}
+  private build(): Map<number, number[]> {
+    const { lines, reach, v, g } = this, bins = new Map<number, number[]>(); for (const p of lines) for (let i = 0; i < p.length - 1; i++) { const k0 = this.a.length, a = p[i], b = p[i + 1]; this.a.push(a); this.b.push(b); this.va.push(v ? v[i] : 0); this.vb.push(v ? v[i + 1] : 0);
+      for (let gx = Math.floor((Math.min(a[0], b[0]) - reach) / g); gx <= Math.floor((Math.max(a[0], b[0]) + reach) / g); gx++) for (let gz = Math.floor((Math.min(a[1], b[1]) - reach) / g); gz <= Math.floor((Math.max(a[1], b[1]) + reach) / g); gz++) { const k = gx * 4096 + gz; let q = bins.get(k); if (!q) bins.set(k, q = []); q.push(k0); } }
+    this.lines = []; this.v = undefined; return this.bins = bins;
   }
   near(x: number, z: number): { d: number; v: number; i: number } | undefined {
-    const q = this.bins.get(Math.floor(x / this.g) * 4096 + Math.floor(z / this.g)); if (!q) return undefined; let d = 1e18, k = q[0]; for (const i of q) { const e = seg2(x, z, this.a[i], this.b[i]); if (e < d) { d = e; k = i; } }
+    const q = (this.bins ?? this.build()).get(Math.floor(x / this.g) * 4096 + Math.floor(z / this.g)); if (!q) return undefined; let d = 1e18, k = q[0]; for (const i of q) { const e = seg2(x, z, this.a[i], this.b[i]); if (e < d) { d = e; k = i; } }
     const a = this.a[k], b = this.b[k], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return { d: Math.sqrt(d), v: this.va[k] + (this.vb[k] - this.va[k]) * t, i: k };
   }
 }

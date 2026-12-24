@@ -19,7 +19,7 @@ void main(){
  // 太小、背对镜头的不画
  float front=dot((modelViewMatrix*vec4(N,0.)).xyz,mid),sz=2.*min(wm,H*.5);vK=smoothstep(.35,1.1,sqrt(2.*wm*H)/px)*smoothstep(.0,.10,c);
  if(vK<=0.||front>0.){gl_Position=vec4(2.,2.,2.,1.);return;}
- float kx=max(1.,.62*px/max(wm*max(c,.2),.01)),ky=max(1.,1.2*px/H);vK*=iD.z/(kx*ky)*mix(1.,.42,smoothstep(2500.,11000.,D));/* 远处画面整体更暗，自动曝光抬得高，同样的亮度会冲淡成粉色 */
+ float kx=max(1.,.62*px/max(wm*max(c,.2),.01)),ky=max(1.,1.2*px/H);vK*=iD.z/(kx*ky)*mix(1.,.40,smoothstep(700.,6500.,D));/* 远处画面整体更暗，自动曝光抬得高，同样的亮度会冲淡成粉色 */
  // 四周多留两个像素，边缘才能抹平
  float M=px>1.2?0.:2.*px;float s=position.x,t=position.y*2.-1.,y=H*.5+t*(H*.5*ky+M),f=y/H,w=mix(w0,w1,f)*kx+M;
  vec3 P=iA.xyz+U*y+R*(s*w+iC.y*f)+N*(iC.x*f);vec4 mv=modelViewMatrix*vec4(P,1.);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);mv.xyz*=1.-min(.0012,9./D);
@@ -31,7 +31,6 @@ varying highp vec3 eRel;varying highp vec2 vM;flat varying vec4 vS;flat varying 
 ${COMMON}
 #include <lighting>
 float hs(float n){return fract(sin(n*12.9898+4.137)*43758.5453);}
-// 八种颜色：青、白、品红、橙、绿、黄、红、蓝，青和白最多
 ${TONE}
 float wq;/* 每像素几米 */
 // 一个字：q 是格子里的位置（左下角为原点），k 是第几格，e 是字宽（米）。返回离笔画边缘的距离，单位是像素，里面为正
@@ -44,8 +43,8 @@ float row(vec2 p,float e,float n,float k){float i=floor(p.x/e);return i<0.||i>=n
 float col_(vec2 p,float e,float n,float k,float H){float i=floor((H-p.y)/e);return i<0.||i>=n||p.x<0.||p.x>e?0.:ink(gly(vec2(p.x/e,1.-fract((H-p.y)/e)),k+i,e),e);}
 float ed(float d){return clamp(d/wq+.5,0.,1.);}
 float bx(vec2 p,vec2 a,vec2 b){vec2 d=min(p-a,b-p);return ed(min(d.x,d.y));}
-/* 细小的说明文字：一行行长短不一的短线 */
-float fine(vec2 p,vec2 a,vec2 b,float h,float s){if(p.x<a.x||p.x>b.x||p.y<a.y||p.y>b.y)return 0.;float r=floor((b.y-p.y)/h),x=(p.x-a.x)/h,y=fract((b.y-p.y)/h),L=(b.x-a.x)/h*(.45+.55*hs(r*7.3+s));if(x>L)return 0.;float k=step(.3,y)*step(y,.72)*step(.16,fract(x*1.3))*step(.12,hs(floor(x*1.3)+r*31.+s));return mix(k,.3,smoothstep(.12,.4,wq/h));}
+/* 细小的说明文字：一行行长短不一的词，看不清时化成平均的一片 */
+float fine(vec2 p,vec2 a,vec2 b,float h,float s){if(p.x<a.x||p.x>b.x||p.y<a.y||p.y>b.y)return 0.;float e=h*.66,r=floor((b.y-p.y)/h),x=(p.x-a.x)/e,i=floor(x),n=max(1.,floor((b.x-a.x)/e/4.5*(.5+.5*hs(r*7.3+s)))),j=floor(x/4.5),y=((1.-fract((b.y-p.y)/h))*h-h*.17)/e;if(j>=n||(r+1.)*h>b.y-a.y+.01)return 0.;x-=j*4.5;i=floor(x);return i>3.||y<0.||y>1.?0.:ink(gly(vec2(fract(x),y),word(hs(r*31.+j*3.7+s))+i,e),e);}
 // 图集：第 k 格，q 从左下角量，m 是这一格画成多少米宽。x 是线稿，y 是明暗，z 是主体的轮廓
 vec3 pic(vec2 q,float k,float m){if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec3(0.);vec2 u=vec2((mod(k,4.)+clamp(q.x,.004,.996))/8.,(floor(k/4.)+1.-clamp(q.y,.002,.998))/3.);float g=wq/m,b=textureGrad(tP,u+vec2(.5,0.),vec2(g*.125,0.),vec2(0.,g/6.)).r,l=textureGrad(tP,u,vec2(g*.125,0.),vec2(0.,g/6.)).r;
  return vec3(min(1.,l*(1.+1.6*smoothstep(.002,.010,g))),clamp((b-.12)/.88,0.,1.),smoothstep(.03,.10,b));}
@@ -54,12 +53,12 @@ float rise(float f,float e){float t=clamp((f-.03)/.07,0.,1.);return (1.-t)*(1.-t
 
 /* 海报：一件商品、一个词、几行小字，留白多。三种：整块亮底、深底线稿、深底单色照片 */
 vec4 poster(vec2 p,vec2 S,float s,float f,vec3 A,vec3 B,float k){
- bool tall=S.y>S.x*1.1;float v=hs(s+.7),lit=lum(A);vec2 a=tall?vec2(0.,S.y*.25):vec2(S.x*.42,0.),z=tall?vec2(S.x,S.y*.75):vec2(S.x*.58,S.y),e=(p-a-z*.5);float m=min(z.x*.86,z.y*.62)*(1.+.05*f);
+ bool tall=S.y>S.x*1.1;float v=hs(s+.7),lit=lum(A);vec2 a=tall?vec2(0.,S.y*.25):vec2(S.x*.42,0.),z=tall?vec2(S.x,S.y*.75):vec2(S.x*.58,S.y),e=(p-a-z*.5);float m0=min(z.x*.86,z.y*.62),m=m0*(1.+.05*f);
  vec3 g=pic(e/m/vec2(1.,2.)+.5,k,m),c,T;float al=1.;
- if(v<.30){c=A*.50;c=mix(c,mix(A*.02,vec3(.85),g.y*g.y),g.z);T=lit>.4?vec3(.01):vec3(.9);}
- else if(v<.68){c=A*.006;c=mix(c,A*.05*(.4+g.y),g.z);c=mix(c,mix(A,vec3(1.),.35),g.x);T=vec3(.8,.88,1.);al=.96;}
+ if(v<.18){al=.97;c=A*.30;c=mix(c,mix(A*.02,vec3(.85),g.y*g.y),g.z);T=lit>.4?vec3(.01):vec3(.9);}
+ else if(v<.60){c=A*.006;c=mix(c,A*.05*(.4+g.y),g.z);c=mix(c,mix(A,vec3(1.),.35),g.x);T=vec3(.8,.88,1.);al=.96;}
  else{c=B*.010;c=mix(c,A*g.y*1.15+vec3(.5)*pow(g.y,6.),g.z);T=vec3(.8,.88,1.);al=.97;}
- float w=word(hs(s+3.7)),M=min(S.x,S.y)*.07;if(tall){float e=min((S.x-2.*M)/4.,S.y*.13),y=M*2.4+e*.75;c=mix(c,T,row(p-vec2(M,y-rise(f,e))*vec2(1.,1.),e,4.,w)*step(y-e*.1,p.y));c=mix(c,T,.75*fine(p,vec2(M,M),vec2(S.x*.62,M+e*.55),max(e*.16,.4),s));c=mix(c,T,.9*bx(p,vec2(M,S.y-M*1.25),vec2(M+S.x*.16,S.y-M)));c=mix(c,T,.6*fine(p,vec2(S.x*.60,S.y-M*2.),vec2(S.x-M,S.y-M),max(e*.14,.4),s+5.));}
+ float w=word(hs(s+3.7)),M=min(S.x,S.y)*.07;if(tall){float e=min((S.x-2.*M)/4.,S.y*.13),y=max(M*2.4+e*.75,a.y+z.y*.5-m0*1.04-e*1.7);/* 很高的屏上字也紧跟在商品下面 */c=mix(c,T,row(p-vec2(M,y-rise(f,e))*vec2(1.,1.),e,4.,w)*step(y-e*.1,p.y));c=mix(c,T,.75*fine(p,vec2(M,y-e*.85),vec2(S.x*.80,y-e*.2),max(e*.16,.4),s));c=mix(c,T,.9*bx(p,vec2(M,S.y-M*1.25),vec2(M+S.x*.16,S.y-M)));c=mix(c,T,.6*fine(p,vec2(S.x*.60,S.y-M*2.),vec2(S.x-M,S.y-M),max(e*.14,.4),s+5.));}
  else{float e=min((S.x*.42-M)/4.,S.y*.26),y=S.y*.5-e*.3;c=mix(c,T,row(p-vec2(M,y-rise(f,e)),e,4.,w)*step(y-e*.1,p.y));c=mix(c,T,.75*fine(p,vec2(M,S.y*.5-e*1.5),vec2(S.x*.40,S.y*.5-e*.65),max(e*.17,.4),s));c=mix(c,T,.9*bx(p,vec2(M,S.y*.5+e*1.05),vec2(M+S.x*.09,S.y*.5+e*1.05+M*.18)));}
  return vec4(c,al);}
 /* 人像：一粒粒大小不同的光点拼出来，点跟着明暗慢慢起伏 */
@@ -68,10 +67,10 @@ vec4 face(vec2 p,vec2 S,float s,float T,float f,vec3 A,float k){
  d=mix(d,3.1416*r*r,smoothstep(.45,1.2,z));vec3 C=mix(A,vec3(1.),.15+.35*t.z*t.y);float e=min(S.x*.13,S.y*.08),M=S.x*.07;vec3 o=mix(A*.006,C,d);o=mix(o,vec3(.8,.88,1.),row(p-vec2(M,M),e,4.,word(hs(s+3.7))));return vec4(o,.96);}
 /* 大字：一个词占满，底下一行小字 */
 vec4 type(vec2 p,vec2 S,float s,float T,float f,vec3 A){
- float v=hs(s+.3),w=word(hs(s+5.1)),c=0.,M=min(S.x,S.y)*.08;vec3 bg=v<.5?A*.50:A*.008,fg=v<.5?(lum(A)>.4?vec3(.01):vec3(.92)):mix(A,vec3(1.),.35);
+ float v=hs(s+.3),w=word(hs(s+5.1)),c=0.,M=min(S.x,S.y)*.08;vec3 bg=v<.5?A*.36:A*.008,fg=v<.5?(lum(A)>.4?vec3(.01):vec3(.92)):mix(A,vec3(1.),.35);
  if(S.y>S.x*2.1){float e=min(S.x-2.*M,(S.y-3.*M)/4.4);c=col_(p-vec2((S.x-e)*.5,S.y-M-e*4.+rise(f,e)*.0),e,4.,w,e*4.);c=max(c,.75*fine(p,vec2(M,M),vec2(S.x-M,max(M*1.5,S.y-M*2.-e*4.)),max(e*.09,.4),s));}
  else{float n=S.y>S.x*.8?2.:4.,e=min((S.x-2.*M)/n,(S.y-2.*M)/(n<3.?2.5:1.9));vec2 o=vec2(M,S.y-M-e);c=row(p-o,e,n,w);if(n<3.)c=max(c,row(p-o+vec2(0.,e*1.04),e,2.,w+2.));c=max(c,.75*fine(p,vec2(M,M),vec2(S.x*.7,M+e*.42),max(e*.10,.4),s));}
- return vec4(mix(bg,fg,c),v<.5?1.:.96);}
+ return vec4(mix(bg,fg,c),.97);}
 /* 行情：名称、价格、涨跌，下面一排蜡烛图。品红涨、青跌 */
 vec4 quotes(vec2 p,vec2 S,float s,float T){
  vec3 c=vec3(.0012,.0025,.005),up=vec3(1.,.05,.40),dn=vec3(.03,.62,1.);float M=S.x*.05;p-=M;S-=2.*M;if(p.x<0.||p.y<0.||p.x>S.x||p.y>S.y)return vec4(c,.96);float hc=S.y>S.x*.6?S.y*.36:0.,h=clamp((S.y-hc)/max(3.,floor((S.y-hc)/(S.x*.125))),1.,60.);

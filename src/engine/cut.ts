@@ -26,7 +26,7 @@ export class CutAway {
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: 'precision highp sampler2DArray;\n' + FS, uniforms: u })); this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
   }
   set(c: Cut | undefined) {
-    this.cut = c; EU.uCutOn.value = c ? 1 : 0; this.mesh.visible = false; if (!c) return; const [x0, y0, z0, x1, y1, z1] = c.box, f = this.f = site(c.siteKey), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; this.c = [cx, cy, cz]; this.h = [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2]; this.b = f.basis(cx, cz); this.w = f.toWorld(cx, cy, cz);
+    this.cut = c; EU.uCutOn.value = c ? 1 : 0; EU.uCutT.value = c?.tone === 'white' ? 1 : 0; this.mesh.visible = false; if (!c) return; const [x0, y0, z0, x1, y1, z1] = c.box, f = this.f = site(c.siteKey), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; this.c = [cx, cy, cz]; this.h = [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2]; this.b = f.basis(cx, cz); this.w = f.toWorld(cx, cy, cz);
     this.surf = Math.min(this.h[1], this.heightAt(f, cx, cz) - cy); EU.uCutS.value.set(this.h[0], this.h[1], this.h[2], this.surf / this.h[1]); if (c.walls !== false) this.build();
   }
   private build() {

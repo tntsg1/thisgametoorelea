@@ -7,7 +7,7 @@ import type { RGB } from './kit.ts';
 /** 一盏灯。p 是朝下发光的集中程度：0 向四周发光，1 普通灯盘，4 以上是筒灯；ax、az 是灯管方向的半长 */
 export interface Light { x: number; y: number; z: number; c: RGB; i: number; r: number; p: number; ax: number; az: number }
 /** 烘焙范围，y 相对楼层地面。n 是地面图长边的格数，cv 是光照体的格距（米） */
-export interface Region { level: number; x0: number; z0: number; w: number; d: number; y?: number; h: number; n?: number; cv?: number; /** 底光：设备指示灯和远处散光 */ amb?: RGB; /** 光照体竖向的格数，默认按层高定，最多 24 */ vy?: number; /** 竖井里每隔 h 米重复用同一份光照 */ rep?: boolean }
+export interface Region { level: number; x0: number; z0: number; w: number; d: number; y?: number; h: number; n?: number; cv?: number; /** 底光：设备指示灯和远处散光 */ amb?: RGB; /** 光照体竖向的格数，默认按层高定，最多 24 */ vy?: number; /** 竖井里每隔 h 米重复用同一份光照 */ rep?: boolean; /** 楼房的玻璃幕墙：[平面形状 1 椭圆 0 矩形, 透进多少天光] */ win?: [number, number] }
 export interface Baked { map: Uint8Array; mw: number; mh: number; v0: Uint8Array; v1: Uint8Array; vx: number; vy: number; vz: number }
 /** 编码上限：地面图存 √(E/4)，光照体存 √(A/8) */
 export const EMAX = 4, AMAX = 8;

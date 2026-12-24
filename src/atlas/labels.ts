@@ -9,7 +9,7 @@ import { spot, type Spot } from './places.ts';
 
 export interface Item {
   id: string; text: string; kind: string; pri: number; /** 最远、最近显示距离（米） */ far: number; near: number; lift: number;
-  spot: Spot; w: V3; up: V3; ground: number; a: number; want: number; blocked: boolean; checked: number; x: number; y: number; gx: number; gy: number; d: number; slot: number; vis: boolean; sp?: Sprite; /** 当前归属的势力，决定旗标 */ own?: string;
+  spot: Spot; w: V3; up: V3; ground: number; /** 地面换过高程，等着重取 */ old?: boolean; a: number; want: number; blocked: boolean; checked: number; x: number; y: number; gx: number; gy: number; d: number; slot: number; vis: boolean; sp?: Sprite; /** 当前归属的势力，决定旗标 */ own?: string;
 }
 interface Sprite { c: HTMLCanvasElement; x: number; y: number; w: number; h: number; /** 文字宽（CSS 像素） */ tw: number; th: number }
 const FAR: Record<string, number> = { city: 2.5e6, town: 3.5e5, vault: 2.6e5, district: 6e4, facility: 6e4, region: 5e5, station: 2.2e4, rail: 6e4, road: 2.4e4, building: 1.1e4, water: 5e5, mountain: 5e5, ship: 3e5, other: 4e4 };
@@ -43,7 +43,9 @@ export class Labels {
     g.globalAlpha = it.kind === 'water' ? .82 : 1; g.fillStyle = UI.text; g.fillText(it.text, x + pad, y + h / 2); g.restore();
     return { c: p.c, x, y, w, h, tw: w / D, th: h / D };
   }
-  private place(w: World, it: Item) { const s = it.spot, g = w.groundAt(s.site.key, s.x, s.z); it.ground = Math.max(0, g); s.site.toWorld(s.x, it.ground, s.z, it.w); }
+  /** 这一带的地面换了精细高程，标注重新落地 */
+  settle(b: { lon0: number; lon1: number; lat0: number; lat1: number }) { for (const i of this.items) { const { lon, lat } = dirToLL(i.up as V3); if (lon > b.lon0 && lon < b.lon1 && lat > b.lat0 && lat < b.lat1) i.old = true; } this.lines.again(); }
+  private place(w: World, it: Item) { it.old = false; const s = it.spot, g = w.groundAt(s.site.key, s.x, s.z); it.ground = Math.max(0, g); s.site.toWorld(s.x, it.ground, s.z, it.w); }
   /** 从镜头到标注取 9 个点，看是否钻进地面 */
   private occluded(w: World, it: Item) {
     const o = w.camera.pos, s = it.spot.site, p: V3 = [0, 0, 0], q: V3 = [0, 0, 0], h = it.lift + 6; for (let k = 1; k <= 9; k++) { const t = k / 9.6; for (let i = 0; i < 3; i++) p[i] = o[i] + (it.w[i] + it.up[i] * h - o[i]) * t; s.toLocal(p, q); if (q[1] > 9000 || Number.isNaN(q[0])) continue; if (w.groundAt(s.key, q[0], q[2]) > q[1] + 4) return true; } return false;
@@ -54,7 +56,7 @@ export class Labels {
     if (this.canvas.width !== Math.round(W * D) || this.canvas.height !== Math.round(H * D)) { this.canvas.width = Math.round(W * D); this.canvas.height = Math.round(H * D); this.dirty = true; }
     const L = this.items, n = L.length, P = C.pos, F = C.forward, U = C.up, Xx = F[1] * U[2] - F[2] * U[1], Xy = F[2] * U[0] - F[0] * U[2], Xz = F[0] * U[1] - F[1] * U[0], f = H / 2 / Math.tan(C.fovY / 2), rr = (R - 300) ** 2, pp = P[0] * P[0] + P[1] * P[1] + P[2] * P[2] - rr;
     // 补地面高度：优先补正在显示的
-    for (let k = 0, b = 0; k < 40 && b < 2 && n; k++) { this.cur = (this.cur + 1) % n; const i = L[this.cur]; if (Number.isNaN(i.ground) && i.d < i.far * 1.5) { this.place(w, i); b++; this.dirty = true; } }
+    for (let k = 0, b = 0; k < 40 && b < 2 && n; k++) { this.cur = (this.cur + 1) % n; const i = L[this.cur]; if ((i.old || Number.isNaN(i.ground)) && i.d < i.far * 1.5) { this.place(w, i); b++; this.dirty = true; } }
     if (this.lines.update(w, this.show ? this.selected : undefined)) this.dirty = true;
     const layout = this.dirty || this.frame % 6 === 0; if (layout) this.order.length = 0;
     for (let k = 0; k < n; k++) {
