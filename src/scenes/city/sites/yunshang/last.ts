@@ -1,5 +1,5 @@
 // 水和人留下的四处：运河口的水闸、楼脚泡在水里的街区、企业撤走后的岗哨、第 658 章以后清理过的街区。
-// 依据：企业的远行队在这一带走动、和当地人做买卖（363、412）；黏菌很难根除（267）；各地从第 658 章开始对变种黏菌做无害化处理。水闸、积水街区、岗哨和清理现场的样子都是推测。
+// 依据：企业常年和附近的聚居地做买卖（363、412）；城里的黏菌很难根除（267）；各地从第 658 章开始对变种黏菌做无害化处理。水闸、积水街区、岗哨和清理现场的样子都是推测。
 import type { RGB } from '../../city.ts';
 import { M } from '../../city.ts';
 import { boom, booth, crater, digger, flag, jersey, junk, lattice, oil, pile, razor, ruin, sandbags, tent, tower as watch, trees, truck } from '../../north/kit.ts';

@@ -162,6 +162,8 @@ export const LINES: Line[] = [
   // 沿江高架的中段从楼的门洞里过去，断得少；东段接着往外走
   road('jiangm', [[2250, -300], [2345, -315], [3200, -450], [4135, -147.5], [4220, -120]], 40, RoadCls.Exp, { ruin: .16, hang: true, through: true }), road('jiange', [[4220, -120], [4305, -92.5], [4900, 100], [6900, 900], [9300, 900], [11900, 500], [14700, 1000], [18700, 900]], 40, RoadCls.Exp, { ruin: .3, hang: true, through: true }),
 ];
+/** 自动切出来的路有四处顺着水道压在水面上，圈里不画 [x, z, 半径] */
+export const NOROAD: [number, number, number][] = [[-3927, 1252, 135], [-2582, 2735, 80], [15473, 1394, 120], [-10700, 1805, 130], [-10940, 1825, 130], [-11180, 1860, 130], [-11420, 1900, 130]];
 /** 切街区用的线：沿江高架画成三段，切的时候还按一整条，不然断在街坊里切不开 */
 export const CUTS: Line[] = LINES.flatMap(l => l.id === 'jiang' ? [{ ...l, pts: ['jiang', 'jiangm', 'jiange'].flatMap((id, i) => LINES.find(q => q.id === id)!.pts.slice(i ? 1 : 0)) }] : l.id === 'jiangm' || l.id === 'jiange' ? [] : [l]);
 /** 铁路：从西边进站前副中心，绕城北到东岸，一条支线下到港口。高架轨道已经没有车在跑 */
@@ -189,7 +191,7 @@ export const SPOTS: Spot[] = [
 export const placeAt = within(SPOTS.map(s => [s.id, s.p]));
 /** 菌毯冒头的地方 [x, z, 半径]：地铁口、地下商场和几栋楼。没有大母巢（267） */
 export const MYCEL: [number, number, number][] = [[830, -760, 105], [-230, 1430, 130], [7050, 2700, 90], [-3700, -4550, 85], [2350, 4350, 80], [-1750, 6900, 75], [8700, 650, 80], [3950, -2350, 70], [-6450, -1150, 65], [-2850, 2600, 60]];
-export const hiveAt = (x: number, z: number) => { let k = 0; for (const [a, b, r] of MYCEL) { const u = x - a, v = z - b, d = u * u + v * v < r * r * 2.25 ? Math.sqrt(u * u + v * v) : 1e9; if (d < r * 1.5) k = Math.max(k, 1 - smooth(.3, 1.15, d / r + .3 * wn(x, z, 60, 37))); } return k; };
+export const hiveAt = (x: number, z: number) => { /* 手工做的两处自己摆菌毯，不再整条街染红 */ const p = placeAt(x, z); if (p === 'metro' || p === 'mall') return 0; let k = 0; for (const [a, b, r] of MYCEL) { const u = x - a, v = z - b, d = u * u + v * v < r * r * 2.25 ? Math.sqrt(u * u + v * v) : 1e9; if (d < r * 1.5) k = Math.max(k, 1 - smooth(.3, 1.15, d / r + .3 * wn(x, z, 60, 37))); } return k; };
 /** 弹坑：烧毁的几片里最密，菌毯冒头的地方四周也有 [x, z, 半径, 深] */
 export const HOLES: [number, number, number, number][] = (() => { const o: [number, number, number, number][] = [], put = (x: number, z: number, r: number) => { if (riverD(x, z) > r + 30 && creekD(x, z) > r + 12 && !placeAt(x, z, r + 6)) o.push([x, z, r, r * .34]); };
   BURNS.forEach(([a, b, R], i) => { for (let k = 0; k < R / 15; k++) { const t = hash3(i, k, 5) * 6.283, d = R * Math.sqrt(hash3(i, k, 6)); put(a + Math.cos(t) * d, b + Math.sin(t) * d, 6 + 16 * hash3(i, k, 7) ** 2.5); } });
