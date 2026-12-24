@@ -15,7 +15,7 @@ export function tower(o: Tower): Spec {
     open: [], hidden: ['ceil', ...fs.some(f => f.rep) ? Array.from({ length: 48 }, (_, i) => `ceil${i}`) : []], tall: ['skin'], apron: [], core: [], big: Math.max(1, o.top / 700), auto: [0, 0],
     regions: fs.map((f, i) => { const A = (f.A ?? o.A) + 1, B = (f.B ?? o.B) + 1; return { level: i + 1, x0: (f.x ?? 0) - A, z0: (f.z ?? 0) - B, w: A * 2, d: B * 2, h: f.h, amb: amb(f), win: [+(f.round ?? o.round ?? false), f.sun ?? 1], ...f.rep && { rep: true }, ...f.n && { n: f.n }, ...f.cv && { cv: f.cv } }; }),
     within(k, x, _y, z) { const f = fs[k - 1]; return Math.abs(x - (f.x ?? 0)) < (f.A ?? o.A) && Math.abs(z - (f.z ?? 0)) < (f.B ?? o.B); },
-    view(k) { const f = fs[k - 1]; if (!f) return { x: 0, y: o.look?.y ?? o.top * .5, z: 0, d: o.look?.d ?? 0, tilt: o.look?.tilt ?? 64, heading: o.look?.heading ?? 0 }; const A = f.A ?? o.A, B = f.B ?? o.B; return { x: f.x ?? 0, y: f.y + 1 + ((f.rep ?? 1) - 1) * f.h, z: f.z ?? 0, d: f.d ?? Math.max(A * 2, B * 2.7) * 1.12, tilt: f.tilt ?? 46, heading: f.heading ?? 0 }; },
+    view(k) { const f = fs[k - 1]; if (!f) return { x: 0, y: o.look?.y ?? o.top * .5, z: 0, d: o.look?.d ?? 0, tilt: o.look?.tilt ?? 64, heading: o.look?.heading ?? 0 }; const A = f.A ?? o.A, B = f.B ?? o.B; return { x: f.x ?? 0, y: f.y + 1 + ((f.rep ?? 1) - 1) * f.h, z: f.z ?? 0, d: f.d ?? Math.max(A * 2, B * 2.7) * 1.12, tilt: f.tilt ?? 46, heading: f.heading ?? o.look?.heading ?? 0 }; },
     hole: () => [-o.a, -o.b, o.a, o.b, -1], tower: { a: o.a, b: o.b, top: o.top, cut, foot: o.foot ?? .4, side: o.side ?? 14, front: o.front ?? 60, half: o.half, far: o.far },
     solids: [], rooms: by(f => f.rooms), about: by(f => f.about), note: o.note,
   };

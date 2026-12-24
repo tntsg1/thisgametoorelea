@@ -2,4 +2,7 @@
 import type { Spec } from './spec.ts';
 import { KANGMAO } from './lx/kangmao.spec.ts';
 import { ZHIYUAN } from './lx/zhiyuan.spec.ts';
-export const TOWERS: Spec[] = [KANGMAO, ZHIYUAN];
+import { HANGTIAN } from './lx/hangtian.spec.ts';
+import { JIQI } from './lx/jiqi.spec.ts';
+import { SHUNIU } from './lx/shuniu.spec.ts';
+export const TOWERS: Spec[] = [KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU];

@@ -26,7 +26,7 @@ export function sporeTree(): Puff[] {
   return o;
 }
 /** 场地里冒烟的地方：每处 [x, z, 烟柱高, 浓淡, 从离地多高冒出来（烟囱口，不写是地面）]，第 from 章起、第 to 章以前。同一条里的几处共用一次绘制，彼此别超过 R 米 */
-export interface Fire { at: [number, number, number, number?, number?][]; from: number; to: number; /** 烧油的黑烟，不写是灰烟 */ black?: boolean; R?: number }
+export interface Fire { at: [number, number, number, number?, number?][]; from: number; to: number; /** 烧油的黑烟，不写是灰烟 */ black?: boolean; /** 冷却塔的白汽 */ steam?: boolean; R?: number }
 /** 烟柱：粒子沿风向上升、变大、变淡，循环不断 */
 export interface Plume { x: number; y: number; z: number; r: number; h: number; c: [number, number, number]; k: number }
 
@@ -83,7 +83,7 @@ export class Fx {
   plumes(ps: Plume[], x: number, y: number, z: number, R: number, from = 1, to = 1e9, site = SITE) { const K = 26, P = new Float32Array(ps.length * K * 4), Q = new Float32Array(ps.length * K * 4), r = rng(77); ps.forEach((p, i) => { const s = r(); for (let k = 0; k < K; k++) { P.set([p.x - x, p.y - y, p.z - z, p.h], (i * K + k) * 4); Q.set([p.k, .3 + r() * .5, (k + s) / K, 1 / 46], (i * K + k) * 4); } }); this.make(ps.length * K, P, Q, true, ps[0].c.map(v => v * .7), ps[0].c, x, y, z, R, from, to, 1, site); }
   /** 各场地自己写的烟（SiteDef.smoke）。到了那几章才建，别的章没有开销 */
   private lit = new Set<object>();
-  burn(defs: readonly { siteKey: string; smoke?: readonly Fire[] }[], ch: number, c: [number, number, number][]) { for (const d of defs) for (const q of d.smoke ?? []) { if (this.lit.has(q) || ch < q.from || ch >= q.to) continue; this.lit.add(q); const y = this.w.groundAt(d.siteKey, q.at[0][0], q.at[0][1]), [x, z] = q.at[0]; this.plumes(q.at.map(([a, b, h, k = .55, up = .5]) => ({ x: a, y: this.w.groundAt(d.siteKey, a, b) + up, z: b, r: 1, h, c: c[q.black ? 1 : 0], k })), x, y, z, q.R ?? 400, q.from, q.to, d.siteKey); } }
+  burn(defs: readonly { siteKey: string; smoke?: readonly Fire[] }[], ch: number, c: [number, number, number][]) { for (const d of defs) for (const q of d.smoke ?? []) { if (this.lit.has(q) || ch < q.from || ch >= q.to) continue; this.lit.add(q); const y = this.w.groundAt(d.siteKey, q.at[0][0], q.at[0][1]), [x, z] = q.at[0]; this.plumes(q.at.map(([a, b, h, k = .55, up = .5]) => ({ x: a, y: this.w.groundAt(d.siteKey, a, b) + up, z: b, r: 1, h, c: q.steam ? [.93, .95, .97] : c[q.black ? 1 : 0], k })), x, y, z, q.R ?? 400, q.from, q.to, d.siteKey); } }
   update(dt: number) {
     const w = this.w, p = w.site(SITE).toLocal(w.camera.pos); this.tick++;
     for (const q of this.list) { const on = w.chapter >= q.from && w.chapter < q.to; q.f = Math.max(0, Math.min(1, q.f + dt / 1.6 * (on ? 1 : -1))); q.mount.visible = q.f > 0; if (q.f <= 0) continue; q.mat.uniforms.uTime2.value = w.time; q.mat.uniforms.uGrow.value = .4 + .6 * q.f;

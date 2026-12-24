@@ -10,7 +10,8 @@ import { MARKS } from './marks/index.ts';
 import { airport, hub } from './places.ts';
 import { EDGES, RIMS } from './rim.ts';
 import { fringe } from './street.ts';
-import { block, builds, heightAt, rise, works as plant } from './towers.ts';
+import { block, builds, heightAt, rise } from './towers.ts';
+import { fab } from '../yjind1/blocks.ts';
 import { fusion, intake } from './works.ts';
 
 const BOUNDS: [number, number, number, number] = [-18700, -23400, 25900, 19000];
@@ -36,7 +37,7 @@ function open(): Site {
     dense: (x, z) => edge(x, z) < 0 ? 1 : ruins(x, z) * .85, wild: (x, z) => edge(x, z) < 0 ? 0 : clamp(.35 + .5 * smooth(700, 3800, edge(x, z))), belt: (x, z) => edge(x, z) < 0 ? Math.floor((1 - rise(x, z)) * 5) : 6,
     ruin: (x, z) => edge(x, z) < 0 ? 0 : .92, worn: (x, z) => edge(x, z) < 0 ? 0 : .85, marks: (x, z) => edge(x, z) < 0 ? 1 : .2, turf: (x, z) => edge(x, z) < 0 ? 0 : .5, farm: () => 'none',
     height: (x, z, _b, r) => edge(x, z) < 0 ? heightAt(x, z, r) : 10 + 42 * r() * r(),
-    webs: .78, solid: (x, z) => edge(x, z) < 0, fringe, build(c) { const z = c.bl.z; if (edge(c.bl.c[0], c.bl.c[1]) > 0) return false; if (builds(z)) { block(c); return true; } return z === Z.Industry && plant(c); },
+    webs: .78, solid: (x, z) => edge(x, z) < 0, fringe, build(c) { const z = c.bl.z; if (edge(c.bl.c[0], c.bl.c[1]) > 0) return false; if (builds(z)) { block(c); return true; } return z === Z.Industry && fab(c, 6, 1.15); },
     places: [hub, airport, intake, fusion, ...MARKS, ...RIMS], place,
   };
 }
