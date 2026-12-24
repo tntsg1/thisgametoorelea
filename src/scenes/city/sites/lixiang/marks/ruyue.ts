@@ -2,14 +2,12 @@
 // 推测：高约 1060 米，一片细长的深蓝色楼，两侧是通高的白色圆边，楼头挖出一个大圆弧，两只尖角一高一低，像一弯新月；楼身上再一道一道往下重复这条弧。办公室嵌在高的那只角里。正门朝 +t。
 import { folk } from '../../../folk.ts';
 import { Marks } from '../../xizhou/lib.ts';
+import { lid, MOONS, RUYUE, thick } from './shape.ts';
 import { spark, deck, mark, HUE, PAVE, pave, rr, seam, slab, podium, roofOf, grove, connect, SEAM, COOL, WARM, HOLO, oval, off, use, metal, plate, flat, lit, glow, soffit, frame, top, beacon, gondola, port, doors, sign, shine, post, planter, pool, bench, bollards, people, pod, MC, face, jig, mix, mx, type Deck, type Pen } from './lib.ts';
 
-const A = 52, B = 15, CUT = { s: 10, y: 1040, R: 56 }, TOP = [1064, 1000];
-/** s 处的楼顶高度、半厚 */
-const lid = (s: number) => { const h = mix(TOP[0], TOP[1], (s + A) / (2 * A)), d = s - CUT.s; return Math.abs(d) < CUT.R ? Math.min(h, CUT.y - Math.sqrt(CUT.R ** 2 - d * d)) : Math.min(h, 1039); }, thick = (s: number) => B * (.42 + .58 * Math.sqrt(Math.max(0, 1 - (s / A) ** 2)));
+const { A, B, CUT } = RUYUE;
 const cuts = (n: number) => Array.from({ length: n + 1 }, (_, i) => -A * Math.cos(i / n * Math.PI));
 
-/** 楼身上重复的月弧：[弧底的高度, 半径] */ const MOONS = [1, 2, 3, 4, 5].map(k => [CUT.y - 56 - k * 158, 56 + k * 9] as const);
 function tower(p: Pen) {
   const m = p.f(), { lod } = p, near = lod > 1, S = cuts(lod > 2 ? 40 : near ? 22 : lod ? 18 : 10), n = S.length - 1; m.aoLo = .7; for (let i = 0; i < n; i++) {
     const s0 = S[i], s1 = S[i + 1], b0 = thick(s0), b1 = thick(s1), h0 = lid(s0), h1 = lid(s1), L = Math.hypot(s1 - s0, b1 - b0); /* 深蓝的外壳：周围全是白楼和浅色玻璃，白边和月弧要靠它衬出来 */ use(m, { sty: 'veil', tint: mx(MC.vaultBlue, MC.graphite, .3, .72), lit: .85, seed: 200 }); const Y = lod ? [20, 280, 540, 800] : [20]; for (const f of [-1, 1]) for (let k = 0; k < Y.length; k++) { const y = Y[k], t0 = Y[k + 1] ?? h0, t1 = Y[k + 1] ?? h1; m.quad([[s0, y, f * b0], [s1, y, f * b1], [s1, t1, f * b1], [s0, t0, f * b0]], [-(b1 - b0) / L, 0, f * (s1 - s0) / L], [[s0 + A, y], [s1 + A, y], [s1 + A, t1], [s0 + A, t0]]); }

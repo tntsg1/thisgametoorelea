@@ -1,4 +1,9 @@
 // 地面上的楼：规格在这里登记，几何在 btowers.ts 登记。每座楼一个目录里的两个文件：lx/<编号>.spec.ts 只放数据，lx/<编号>.ts 画每一层。
 import type { Spec } from './spec.ts';
 import { KANGMAO } from './lx/kangmao.spec.ts';
-export const TOWERS: Spec[] = [KANGMAO];
+import { COUNCIL } from './lx/council.spec.ts';
+import { UNIV } from './lx/uni.spec.ts';
+import { RY } from './lx/ruyue.spec.ts';
+import { SKULL } from './lx/skull.spec.ts';
+import { STOCK } from './lx/stock.spec.ts';
+export const TOWERS: Spec[] = [KANGMAO, COUNCIL, UNIV, RY, SKULL, STOCK];

@@ -3,15 +3,12 @@
 import { tree } from '../../../roads.ts';
 import { folk } from '../../../folk.ts';
 import { Marks } from '../../xizhou/lib.ts';
+import { FIELD, LIFT, page, TUBES, UNI } from './shape.ts';
 import { spark, mark, HUE, PAVE, pave, rr, seam, shift, slab, rail, podium, roofOf, grove, connect, SEAM, COOL, WARM, HOLO, oval, off, use, metal, plate, flat, lit, glow, rim, soffit, frame, top, beacon, units, gondola, port, mast, canopy, doors, steps, text, shine, post, planter, bench, bollards, people, pod, MC, face, jig, mix, mx, rng, type Mesh, type P, type Pen, type Sk } from './lib.ts';
 
-/** 六本“书”：左边、右边、t 的中心和半深、底、顶。右边对齐，留给电梯；左边参差 */
-const BOOKS: [number, number, number, number, number, number, Sk][] = [
-  [-106, 78, -32, 52, 62, 282, { sty: 'wave', tint: HUE.white, lit: .85, seed: 11 }], [-48, 78, -18, 46, 298, 436, { sty: 'clear', tint: HUE.silver, lit: .9, seed: 12 }], [-66, 78, -40, 46, 456, 640, { sty: 'veil', tint: HUE.white, lit: .85, seed: 13 }], [-132, 78, -22, 41, 654, 830, { sty: 'clear', tint: HUE.silver, lit: .9, seed: 14 }], [-58, 78, -46, 42, 842, 966, { sty: 'wave', tint: HUE.white, lit: .85, seed: 16 }], [-94, 78, -36, 39, 982, 1180, { sty: 'veil', tint: HUE.white, lit: .8, seed: 15 }]];
-/** 空中操场：台面高、中心、半长半宽 */ const FIELD = { y: 446, s: -112, t: -28, a: 60, b: 44 };
-/** 一本书的平面：前六个点是右边两只小圆角，后面 n+1 个点是左端鼓起来的书脊。d 是往外放多少 */
-const page = ([s0, s1, t, b]: readonly [number, number, number, number, ...unknown[]], n: number, d = 0): P[] => { const o: P[] = [], arc = (s: number, z: number, a: number, r: number, a0: number, w: number, k: number) => { for (let i = 0; i <= k; i++) { const u = a0 + w * i / k; o.push([s + Math.cos(u) * a, z + Math.sin(u) * r]); } }, h = Math.PI / 2, r = 6 + d; arc(s1 - 6, t - b + 6, r, r, -h, h, 2); arc(s1 - 6, t + b - 6, r, r, 0, h, 2); arc(s0 + 18, t, 18 + d, b + d, h, Math.PI, n); return o; };
-/** 电梯井的中心 */ const LIFT = 85, TUBES = [-50, -32, -14];
+/** 六本“书”：轮廓在 shape.ts，这里补上外墙的样式 */
+const SKIN: Sk[] = [{ sty: 'wave', tint: HUE.white, lit: .85, seed: 11 }, { sty: 'clear', tint: HUE.silver, lit: .9, seed: 12 }, { sty: 'veil', tint: HUE.white, lit: .85, seed: 13 }, { sty: 'clear', tint: HUE.silver, lit: .9, seed: 14 }, { sty: 'wave', tint: HUE.white, lit: .85, seed: 16 }, { sty: 'veil', tint: HUE.white, lit: .8, seed: 15 }];
+const BOOKS = UNI.map((b, i): [number, number, number, number, number, number, Sk] => [...b, SKIN[i]]);
 
 function tower(p: Pen) {
   const m = p.f(), { lod } = p, near = lod > 1; m.aoLo = .65;
