@@ -105,10 +105,10 @@ export const riverSpans = (list: readonly Box[] = PROVINCES): [number, number, n
 export interface Fine { pv: HeightGrid; tp?: HeightGrid; lk?: HeightGrid }
 /** 黄土高原的程度 0..1：沟壑更深更密，土质松软。范围与 world/province.ts 的 loess 一致，这里少一层扰动 */
 export const loess = (lon: number, lat: number): number => smooth(34.8, 35.3, lat) * (1 - smooth(38.3 + (lon - 109) * .35, 39.3 + (lon - 109) * .35, lat)) * smooth(103.3, 104.5, lon) * (1 - smooth(111.5, 112.7, lon));
-/** 石灰岩峰林的程度 0..1：海涯行省西北部，连到西边的省界；西南还有一小片。莱山市的城区和北边的营地让出来 */
+/** 石灰岩峰林的程度 0..1：海涯行省西北部，连到西边的省界；西南还有一小片。莱山市的城区和十峰山让出来 */
 export const karst = (lon: number, lat: number): number => {
   if (lat < 21.9 || lat > 25.4 || lon < 104.6 || lon > 111.8) return 0; const x = (lon - 107.99) * 101.8, y = (lat - 23.565) * 111.2, a = smooth(23.3, 23.95, lat + .16 * Math.sin(lon * 5.1) + .07 * Math.sin(lon * 13.7 + 1)) * (1 - smooth(109.7, 110.7, lon - (lat - 23.6) * .75)), b = 1 - smooth(.45, 1, Math.hypot((lon - 107) / .8, (lat - 22.55) / .62));
-  return Math.max(a, b) * smooth(3.4, 7, Math.hypot(x, y));
+  return Math.max(a, b) * smooth(3.4, 7, Math.hypot(x, y)) * /* 十峰山是另一种石头的高山 */ smooth(5.5, 9, Math.hypot(x + .5, Math.max(0, 4 - y, y - 42)));
 };
 /** 峰林的一处：高出多少、东向和北向坡度、离峰心多近（1 峰顶） */ const KA = { h: 0, e: 0, n: 0, t: 0 };
 /** 两种峰：山里的锥峰一座挨一座，中间是洼地；平地上的石峰零散立着，壁更陡。L 间距，r0、r1 峰脚半径，k0、k1 高和半径的比，s 种子 */
