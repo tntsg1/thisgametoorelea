@@ -15,7 +15,7 @@ export interface Bld {
   /** 顶部坍塌：残留高度比例的下限，1 = 完整 */ keep: number; /** 倾斜角（弧度）与方向 */ lean: number; dir: number; /** 整体倒伏 */ fallen?: boolean;
   wear: number; green: number; soot: number; lit: number; /** 菌毯覆盖 */ hive: number; y?: number; from?: number; to?: number; /** 战前废楼：供电只点亮磁轨带，窗户不亮（琥珀窗灯只属于幸存者） */ pre?: boolean; /** 附加标记，供细节阶段使用 */ tag?: string;
 }
-export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number; /** true：路窄也装路灯（聚落的主路）；false：没有亮着的路灯；不写：宽的街道才有 */ lamps?: boolean; /** 车轮踩出来的便道：只画在地面贴图上，没有长草的路肩和硬边 */ flat?: boolean; /** 理想城的磁悬浮道：无缝浅色路面，地里嵌光带 */ lume?: boolean; /** 见 Line.hang */ hang?: boolean }
+export interface Street { p: P[]; hw: number; cls: RoadCls; seed: number; id?: string; ruin?: number; from?: number; to?: number; /** 两端所接道路的半宽 */ h0?: number; h1?: number; /** true：路窄也装路灯（聚落的主路）；false：没有亮着的路灯；不写：宽的街道才有 */ lamps?: boolean; /** 车轮踩出来的便道：只画在地面贴图上，没有长草的路肩和硬边 */ flat?: boolean; /** 理想城的磁悬浮道：无缝浅色路面，地里嵌光带 */ lume?: boolean; /** 见 Line.hang */ hang?: boolean; /** 路上不停民用的废车（军事禁区里的路） */ bare?: boolean }
 /** 新修的路用什么料：主路沥青，小街水泥。近处的路面和远处的贴图都按它来 */
 export const tarred = (s: Street) => s.cls === RoadCls.New && s.hw >= 5.5;
 export interface Block { /** 路缘线 */ curb: P[]; /** 建筑退线 */ lot: P[]; c: P; b: Box; z: Z; seed: number; wild: number; belt: number; use: Use }
