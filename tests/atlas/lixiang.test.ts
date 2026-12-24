@@ -12,7 +12,6 @@ import { TBUILD } from '../../src/vaults/btowers.ts';
 import { MISSING } from '../../src/vaults/kit.ts';
 import * as CELL from '../../src/scenes/city/sites/lixiang/marks/cells.ts';
 import * as CHICK from '../../src/scenes/city/sites/lixiang/marks/chicken.ts';
-import { LOT } from '../../src/scenes/city/sites/lixiang/plan.ts';
 import { cells, homes, inside } from '../../src/vaults/lx/cells.ts';
 import { B as HUT, CELLS, CX, CZ, POD, SC, STAR, SX, TIP, TOW } from '../../src/vaults/lx/cells.spec.ts';
 import { chicken } from '../../src/vaults/lx/chicken.ts';
