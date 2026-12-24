@@ -96,7 +96,7 @@ export class Town {
       const w = s.wild(ct[0], ct[1]), t = r(); let use = Use.Built;
       if (z === Z.Field) use = Use.Field; else if (z === Z.Wild) use = belt < 6 ? Use.Wood : Use.Wild;
       else if (z !== Z.Village && s.dense(ct[0], ct[1]) < .04 + .34 * hash(ct[1], ct[0])) use = Use.Wild;
-      else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if (z !== Z.OldRes && t < .1 + w * .05) use = Use.Plaza; else if (z === Z.Blast ? t < .5 : t < .1 + w * .09) use = Use.Rubble;
+      else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (s.solid?.(ct[0], ct[1])) use = Use.Built; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if (z !== Z.OldRes && t < .1 + w * .05) use = Use.Plaza; else if (z === Z.Blast ? t < .5 : t < .1 + w * .09) use = Use.Rubble;
       out.push({ curb: curb.p, lot: lot?.p ?? curb.p, c: ct, b: bbox(curb.p), z, seed, wild: w, belt, use });
     }
     return { blocks: out, streets };

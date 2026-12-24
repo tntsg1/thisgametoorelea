@@ -48,7 +48,7 @@ function spans(T: Town): Spans {
 const ARM = 3.4, headsOf = (s: Span): [x: number, z: number, y: number][] => !s.lit || s.st ? [] : [1, -1].map(k => [s.a[0] - s.ta[1] * ARM * k, s.a[1] + s.ta[0] * ARM * k, s.ya + 10.3]);
 export const deckHeads = (T: Town) => { const S = spans(T), out: [number, number, number][] = []; for (let k = 0; k < S.u.length / 2; k++) if (S.u[k * 2 + 1] & 16) out.push(...headsOf(span(S, k))); return out; };
 function deck(m: Mesh, s: Span, lod: number) {
-  const { a, b, ta, tb, hw } = s, r = rng(s.seed), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, na: P = [-ta[1], ta[0]], nb: P = [-tb[1], tb[0]], T: RGB = blend(MC.concrete, MC.alloy, 0, .91), th = 2.3, md = (sty: StyName, layer: 'concrete_worn' | 'road_worn' | 'asphalt' | 'rust', c: RGB, k = 0) => m.mat(sty, layer, c, { seed: s.seed + k, wear: .85, green: s.wild * .55, hive: s.hive });
+  const { a, b, ta, tb, hw } = s, r = rng(s.seed), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, na: P = [-ta[1], ta[0]], nb: P = [-tb[1], tb[0]], T: RGB = blend(MC.concrete, MC.alloy, 0, .91), th = 2.3, md = (sty: StyName, layer: 'concrete_worn' | 'road_worn' | 'asphalt' | 'rust', c: RGB, k = 0) => m.mat(sty, layer, c, { seed: s.seed + k, wear: s.lit && s.wild < .02 ? .12 : .85, green: s.wild * .55, hive: s.hive });
   m.frame(mx, 0, mz); let ya = s.ya, yb = s.yb; if (s.st === 1) { if (r() < .5) ya = s.ga + .6; else yb = s.gb + .6; if (r() < .3) { ya = s.ga + .5; yb = s.gb + .5; } } const roll = s.st === 1 ? (r() - .5) * 3 : 0;
   const pt = (e: number, u: number, dy = 0): number[] => { const p = e ? b : a, n = e ? nb : na; return [p[0] + n[0] * u - mx, (e ? yb : ya) + dy + roll * u / hw, p[1] + n[1] * u - mz]; };
   if (s.st < 2) {
