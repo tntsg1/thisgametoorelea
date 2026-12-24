@@ -3,7 +3,7 @@ import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/w
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { dem } from './dem.ts';
-import { GAUGE, LAKE_Y, LOTS, PADS, SHOE, SITE, creekAt, dockAt, hash, hiveAt, lakeAt, outAt, pondAt, railAt, riverAt, trackAt, wildAt } from './plan.ts';
+import { GAUGE, LAKE_Y, LOTS, PADS, SHOE, SITE, creekAt, dockAt, hash, hiveAt, hiveLocal, lakeAt, outAt, pondAt, railAt, riverAt, sinkAt, trackAt, wildAt } from './plan.ts';
 import { POOL } from './river.ts';
 
 /** 不含河湖的地面 */
@@ -37,13 +37,14 @@ export function ground(x: number, z: number, g: Ground): void {
   if (o < -40) { const e = smooth(-480, -170, o + 80 * n); g.veg = Math.max(.12 + .3 * w * smooth(-.1, .5, n), e * (.45 + .5 * smooth(-.4, .1, wn(x, z, 130, 48)))); }
   else { g.veg = clamp(.5 + .4 * smooth(-60, 60, o + 60 * n + 60 * wn(x, z, 900, 45)) * smooth(-.4, .3, wn(x, z, 1500, 46))); const f = smooth(-.3, 0, wn(x, z, 1300, 27)) * smooth(40, 240, o); if (f > 0) fields(x, z, f, g); }
   const l = inLot(x, z); if (l > 0) g.veg = mix(g.veg, .1, l); if (railAt(x, z) < 24) g.veg *= smooth(8, 24, railAt(x, z));
-  if (hv > .3) { g.veg *= 1 - smooth(.3, .6, hv); g.surf = Surf.Mud; g.surfW = Math.max(g.surfW, .8 * smooth(.3, .75, hv)); }
+  if (hv > .3) { g.veg *= 1 - smooth(.3, .5, hv); g.surf = Surf.Mud; g.surfW = Math.max(g.surfW, .6 * smooth(.3, .55, hv)); }
   const r = riverAt(x, z), c = creekAt(x, z), k = dockAt(x, z), lk = lakeAt(x, z);
   if (r && r.d < 150) { const st = wall(x, z); h = shore(h, r.d, r.lv, 7 + 26 * (1 - st), Math.min(1.2 + r.hw * .07, .5 - r.d / 6), g, st); if (st < .5 && r.d > 0 && r.d < 40) reeds(x, z, g, 1 - smooth(8, 40, r.d)); }
   if (c && c.d < 40) { const q = shore(h, c.d, c.lv, 5, Math.min(1.1, .3 - c.d / 4), g, .5); h = r && r.d < 6 ? Math.min(h, q) : q; if (r && r.d < 0) g.water = r.lv; if (c.d > 0 && c.d < 14) reeds(x, z, g, .7 * (1 - smooth(4, 14, c.d))); }
   if (k < 30) { if (k < 0) { g.water = POOL; h = POOL - Math.min(4.2, 1.6 - k / 2); g.veg = 0; g.surf = Surf.Mud; g.surfW = .9; } else { h = k < 1.6 ? mix(POOL - 1.5, POOL + 2.6, smooth(0, 1.4, k)) : h; g.surf = Surf.Concrete; g.surfW = .9; g.veg = 0; } }
   if (lk < 60) h = shore(h, lk, LAKE_Y, 9, Math.min(2.4, .4 - lk / 9), g, smooth(-.1, .1, wn(x, z, 300, 60)));
   if (o > 100) { const p = pondAt(x, z); if (p && p.d < 40) { h = shore(Math.min(h, p.y + 2.2), p.d, p.y, 8, Math.min(1.5, .3 - p.d / 9), g, 0); if (p.k > .5 && p.d < 12) reeds(x, z, g, .9 * (1 - smooth(2, 12, p.d))); } }
+  if (Math.abs(x + 420) < 300 && Math.abs(z + 840) < 260) { const [u, v] = hiveLocal(x, z), q = sinkAt(u, v); if (q > 0) { h -= q; g.veg = 0; g.surf = Surf.Mud; g.surfW = Math.max(g.surfW, smooth(.4, 2, q)); } }
   g.h = h;
 }
 /** 芦苇：水边一片一片的，枯黄夹着绿 */

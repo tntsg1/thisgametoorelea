@@ -155,6 +155,16 @@ export const LOTS: Lot[] = [
 /** 场地里整平的地块（terrain.ts 用） */
 export const PADS: { x: number; z: number; r: number; b: [number, number, number, number]; run: number; y: number }[] = [];
 export const lotOf = (id: string) => LOTS.find(q => q.id === id)!;
+/** 母巢塌下去的两块：球场（碗形）和旁边的地铁站厅（直壁）。坐标在体育中心地块里，原点是地块中心 */
+export const BOWL = { s: -172, t: 102, a: 56, b: 37, dep: 19 }, HALL = { s: -44, t: 96, a: 50, b: 19, dep: 9.2 };
+const HIVE = lotOf('hive'), hvC = Math.cos(HIVE.r), hvS = Math.sin(HIVE.r);
+export const hiveLocal = (x: number, z: number): P => { const dx = x - HIVE.x, dz = z - HIVE.z; return [dx * hvC + dz * hvS, dz * hvC - dx * hvS]; };
+/** 体育中心地块里 (s,t) 处塌下去多少米 */
+export function sinkAt(s: number, t: number): number {
+  if (s < -260 || s > 20 || t < 40 || t > 170) return 0; const n = noise2(s / 17, t / 17, 81), n2 = noise2(s / 6, t / 6, 82), e = Math.hypot((s - BOWL.s) / BOWL.a, (t - BOWL.t) / BOWL.b) + .13 * n + .04 * n2; let d = BOWL.dep * (1 - smooth(.42, 1.06, e)) + 1.6 * (1 - smooth(1, 1.35, e));
+  const q = Math.max(Math.abs(s - HALL.s) - HALL.a, Math.abs(t - HALL.t) - HALL.b); d = Math.max(d, HALL.dep * (1 - smooth(-.4, 1.6, q)));
+  const g = Math.abs(t - 98 - 5 * n) - 13 - 4 * n2; if (s > -140 && s < -80) d = Math.max(d, (HALL.dep + 2.5 * smooth(-92, -130, s)) * (1 - smooth(-3, 5, g))); return d;
+}
 /** 地铁口：两条线，站在大路边上（推测）。母巢沿隧道往外长，所以越靠近枢纽的口菌丝越多 */
 export const METRO: { id: string; name: string; x: number; z: number; r: number }[] = ([['m1', '站前', ...inC(26, -1560), 1.41], ['m2', '中山路', ...inC(24, -560), 1.41], ['m3', '大街', ...inC(60, 826), -.16], ['m4', '湖滨', -388, 1180, 1.45], ['m5', '南城', -300, 1840, .3], ['m6', '金桥', -3240, -40, .2], ['m7', '副中心', -4330, -280, .2], ['m8', '北街', -1050, -3820, 1.3], ['m9', '老城', 1420, -170, -.1], ['m10', '河东', 4350, 420, .4]] as [string, string, number, number, number][]).map(([id, name, x, z, r]) => ({ id, name, x, z, r }));
 /** 地铁线，也是菌毯在地面上露头的走向 */
@@ -177,5 +187,5 @@ export const turfAt = (x: number, z: number) => clamp(.66 + .22 * wn(x, z, 700, 
 const tube = new Path(TUBE, 260), HUB: P = CORE([430, -120])[0];
 /** 菌毯：母巢口上最厚，往外沿两条地铁线断断续续，越远越少 */
 export function hiveAt(x: number, z: number): number {
-  const r = Math.hypot(x - HUB[0], z - HUB[1]); if (r > 5200) return 0; const n = wn(x, z, 190, 40), a = 1 - smooth(240, 900, r + 260 * n), t = tube.near(x, z), b = t ? (1 - smooth(26, 150, t.d + 60 * n)) * (1 - smooth(500, 4600, r)) * smooth(-.25, .3, wn(x, z, 420, 41)) : 0; return clamp(Math.max(a, b * .8));
+  const r = Math.hypot(x - HUB[0], z - HUB[1]); if (r > 5200) return 0; const n = wn(x, z, 190, 40), a = .52 * (1 - smooth(200, 820, r + 300 * n)), t = tube.near(x, z), b = t ? (1 - smooth(26, 150, t.d + 60 * n)) * (1 - smooth(500, 4600, r)) * smooth(-.25, .3, wn(x, z, 420, 41)) : 0; return clamp(Math.max(a, b * .5));
 }
