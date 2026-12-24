@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Assets, CameraState } from '../../contracts/world.ts';
 import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
-import { cropGrid, Terrain, type HeightGrid, PV } from '../shared/terrain.ts';
+import { cropGrid, Terrain, type Fine, type HeightGrid, type Province, PV } from '../shared/terrain.ts';
 import { overlays, patches } from '../scenes/ground.ts';
 import { baked } from './baked.ts';
 import { fallback } from './gate.ts';
@@ -12,6 +12,7 @@ import { canopyTex, layersTex, noiseTex } from './gentex.ts';
 import { Pass, TexArray } from './gl.ts';
 import { CHI, GROUND_DEPTH_FS, GROUND_FS, GROUND_VS, MATS } from './ground.glsl.ts';
 import type { JobPool } from './jobs.ts';
+import { spanOf, touches, type FineSet } from './provinces.ts';
 import { LU } from './lighting.ts';
 import { CASC } from './shadows.ts';
 import type { Crops, GridReq, TileReq, TileRes } from './tasks.ts';
@@ -20,14 +21,14 @@ import { WATER_FS, waveTex } from './water.ts';
 const mod = (a: number, m: number) => (a % m + m) % m;
 interface Node { f: number; l: number; x: number; y: number; par?: Node; kids?: Node[]; dir: V3; e1: V3; e2: V3; size: number; hu: number; hv: number; /** 地块半张角的余弦和正弦 */ ca: number; sa: number; sag: number; minH: number; maxH: number; center: V3; rad: number; layer: number; ov: number; water: boolean; /** 整块都在很深的水下，地面完全看不见 */ deep: boolean; /** 粗网格的最大偏差（米） */ err: number; /** 离镜头多远 */ d: number; ac?: AbortController; used: number; shown: number; dirty: boolean; /** 道路贴图被让出去的帧号，0 为没有让出 */ lost: number; pri: number; u0: number; v0: number; du: number; w: [number, number, number, number]; img?: HTMLImageElement }
 const STRIDE = 28, SHN = 400;
-/** 交给 Worker 的高程数据直接移交，不复制 */ const moved = (c: Crops) => [c.lo, c.hi, c.pv, c.tp].flatMap(g => g ? [g.data.buffer as ArrayBuffer] : []);
+/** 交给 Worker 的高程数据直接移交，不复制 */ const moved = (c: Crops) => [c.lo, c.hi, ...(c.fine ?? []).flatMap(f => [f.pv, f.tp, f.lk])].flatMap(g => g ? [g.data.buffer as ArrayBuffer] : []);
 
 // 启动时处理底图的三步，见 stack、landOnly
 const STACK_FS = Pass.once(`uniform sampler2D a,b;out vec4 o;void main(){ivec2 q=ivec2(gl_FragCoord.xy);o=q.y<${CHI.py - 8}?texelFetch(a,min(q,ivec2(${CHI.w - 1},${CHI.h - 1})),0):texelFetch(b,clamp(q-ivec2(0,${CHI.py}),ivec2(0),ivec2(${CHI.pw - 1},${CHI.ph - 1})),0);o.a=1.;}`),
   LAND_FS = Pass.once('uniform sampler2D s,h;out vec4 o;void main(){vec4 c=texture(s,v);float m=smoothstep(.2,1.5,texture(h,v).r*32767.)*step(c.b,max(c.r,c.g)*1.25+.004);o=vec4(c.rgb*m,m);}'),
   FILL_FS = Pass.once('uniform sampler2D s;out vec4 o;void main(){vec4 c=texture(s,v);float k=c.a;vec3 r=c.rgb;for(int i=1;i<11&&k<.98;i++){vec4 d=textureLod(s,v,float(i)+.5);float w=(1.-k)*smoothstep(0.,.35,d.a);if(d.a>.001){r+=d.rgb/d.a*w;k+=w;}}o=vec4(r/max(k,.001),1.);}');
 export class Ground {
-  /** 河谷行省的精细高程和谷地程度，各级缩小 */ pv?: HeightGrid[]; tp?: HeightGrid[];
+  /** 已经读进来的各省精细高程，由 Provinces 增减 */ fine: FineSet[] = []; /** 正在读的省：碰到它们的细地块先不生成，免得先出一版粗的再跳一下 */ pending: () => readonly Province[] = () => [];
   readonly group = new THREE.Group(); readonly mesh: THREE.Mesh; /** 粗网格画的地块 */ readonly meshH: THREE.Mesh; readonly water: THREE.Mesh; readonly waterH: THREE.Mesh; readonly mat: THREE.ShaderMaterial; readonly uniforms: Record<string, THREE.IUniform>;
   /** 细分系数：镜头离地块小于 K 倍边长就细分。画质档位和分辨率会调它。 */ K = 2.1; maxLevel = 18;
   readonly stat = { tiles: 0, drawn: 0, inflight: 0, wanted: 0, overlays: 0, bytes: 0, /** 这一帧用到的地块，含上级和视野外预备的 */ used: 0, /** 为了放得下而降低的精度，1 为没有降低 */ fit: 1 };
@@ -102,16 +103,21 @@ export class Ground {
   /** 镜头到地块包围盒的距离 */
   private dist(n: Node, p: ArrayLike<number>) { const a = p[0], b = p[1], c = p[2], e = n.e1, f = n.e2, d = n.dir; let x = Math.abs(a * e[0] + b * e[1] + c * e[2]) - n.hu, y = Math.abs(a * f[0] + b * f[1] + c * f[2]) - n.hv; if (x < 0) x = 0; if (y < 0) y = 0; const z = a * d[0] + b * d[1] + c * d[2] - R, h = Math.max(0, z - n.maxH, n.minH - n.sag - z); return Math.sqrt(x * x + y * y + h * h); }
   private seen(n: Node, p: ArrayLike<number>) { const c = n.center, x = c[0] - p[0], y = c[1] - p[1], z = c[2] - p[2], q = this.planes, r = -n.rad; return q[0] * x + q[1] * y + q[2] * z + q[3] >= r && q[4] * x + q[5] * y + q[6] * z + q[7] >= r && q[8] * x + q[9] * y + q[10] * z + q[11] >= r && q[12] * x + q[13] * y + q[14] * z + q[15] >= r; }
-  private request(n: Node, pri: number) { if (n.ac || (n.layer >= 0 && !n.dirty)) return; n.pri = pri; this.want.push(n); }
+  private request(n: Node, pri: number) { if (n.ac || (n.layer >= 0 && !n.dirty) || this.held(n)) return; n.pri = pri; this.want.push(n); }
+  /** 格子细过九百米的地块要等精细高程；更粗的看不出差别 */
+  private held(n: Node) { const w = this.pending(); return w.length > 0 && n.hu * 2 / MAP < 900 && w.some(p => this.meets(n, p)); }
+  private meets(n: Node, p: Province) { const { lon, lat } = dirToLL(n.dir), [dl, da] = spanOf(lat, Math.hypot(n.hu, n.hv) / R * 1.02); return touches(p, lon, lat, dl, da); }
+  /** 一个省的精细数据换过了：碰到它的地块都要重做，旧的先留在画面上；正在做的做完也再做一遍 */
+  renew(p: Province) { const go = (n: Node) => { if (!this.meets(n, p)) return; if (n.layer >= 0 || n.ac) n.dirty = true; n.kids?.forEach(go); }; this.roots.forEach(go); this.rest = 0; this.version++; }
   private crops(n: Node): Crops {
     const { lon, lat } = dirToLL(n.dir), ang = Math.hypot(n.hu, n.hv) / R / D2R * 1.02 + .02, a = Math.max(-90, lat - ang), b = Math.min(90, lat + ang), full = Math.abs(lat) + ang > 89.5, dl = full ? 180 : Math.asin(Math.min(1, Math.sin(ang * D2R) / Math.cos(lat * D2R))) / D2R + .02, A = full ? -180 : lon - dl, B = full ? 180 : lon + dl, step = n.hu * 2 / MAP;
-    const pick = (m: HeightGrid[]) => { let k = 0; while (k + 1 < m.length && (m[k + 1].lat1 - m[k + 1].lat0) / m[k + 1].h * D2R * R <= step * 1.4) k++; return m[k]; }; const P = this.pv?.[0], out: Crops = {}; if (P && B > P.lon0 && A < P.lon1 && b > P.lat0 && a < P.lat1) { out.pv = cropGrid(pick(this.pv!), A, B, a, b); out.tp = cropGrid(pick(this.tp!), A, B, a, b); if (A > P.lon0 + .45 && B < P.lon1 - .45 && a > P.lat0 + .45 && b < P.lat1 - .45) return out; } const h = this.hi?.[0]; let hi: HeightGrid | undefined, inside = false;
+    const pick = (m: HeightGrid[]) => { let k = 0; while (k + 1 < m.length && (m[k + 1].lat1 - m[k + 1].lat0) / m[k + 1].h * D2R * R <= step * 1.4) k++; return m[k]; }; const out: Crops = {}; for (const f of this.fine) { const P = f.box; if (!(B > P.lon0 && A < P.lon1 && b > P.lat0 && a < P.lat1)) continue; const c = (g: HeightGrid[]) => cropGrid(pick(g), A, B, a, b), pv = c(f.pv); if (!pv) continue; (out.fine ??= []).push({ pv, tp: c(f.tp), lk: f.lk && c(f.lk) }); if (A > P.lon0 + .45 && B < P.lon1 - .45 && a > P.lat0 + .45 && b < P.lat1 - .45) return out; } const h = this.hi?.[0]; let hi: HeightGrid | undefined, inside = false;
     if (h && B > h.lon0 && A < h.lon1 && b > h.lat0 && a < h.lat1) { hi = cropGrid(pick(this.hi!), A, B, a, b); inside = A > h.lon0 + .7 && B < h.lon1 - .7 && a > h.lat0 + .7 && b < h.lat1 - .7; } return { ...out, hi, lo: inside ? undefined : cropGrid(pick(this.lo), A, B, a, b) };
   }
   /** 批量取高：裁一块高程交给 Worker */
   grid(q: Omit<GridReq, keyof Crops>): Promise<Float32Array> {
     const f = site(q.key), c = f.toLL(q.x0 + q.dx * q.nx / 2, q.z0 + q.dz * q.nz / 2), ang = Math.hypot(q.dx * q.nx, q.dz * q.nz) / 2 / R / D2R + .05, full = Math.abs(c.lat) + ang > 89.5, dl = full ? 180 : ang / Math.cos(c.lat * D2R) * 1.1, A = full ? -180 : c.lon - dl, B = full ? 180 : c.lon + dl, a = Math.max(-90, c.lat - ang), b = Math.min(90, c.lat + ang);
-    const cut = (g?: HeightGrid[]) => g && cropGrid(g[0], A, B, a, b), crop: Crops = { lo: cut(this.lo), hi: cut(this.hi), pv: cut(this.pv), tp: cut(this.tp) }; return this.pool.run<Float32Array>('earth:grid', { ...q, ...crop }, { priority: 60, transfer: moved(crop) });
+    const cut = (g: HeightGrid[]) => cropGrid(g[0], A, B, a, b), crop: Crops = { lo: cut(this.lo), hi: this.hi && cut(this.hi), fine: this.fine.flatMap((f): Fine[] => { const pv = cut(f.pv); return pv ? [{ pv, tp: cut(f.tp), lk: f.lk && cut(f.lk) }] : []; }) }; return this.pool.run<Float32Array>('earth:grid', { ...q, ...crop }, { priority: 60, transfer: moved(crop) });
   }
   /** 会画到城市图层的地块。只有这些地块需要城市规划数据 */
   private city = overlays.map(o => { const f = site(o.siteKey), [a, b, c, d] = o.bounds; return { dir: f.dir((a + c) / 2, (b + d) / 2), ang: Math.hypot(c - a, d - b) / 2 / R }; });

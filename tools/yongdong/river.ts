@@ -1,0 +1,24 @@
+// 把滁河写进 world/rivers.json：城里一段照 sites/yongdong/river.ts，出了城沿真实谷底走到大江（天水）边上，在平地上加一点河曲。
+// 合并时 world/rivers.json 冲突的话，取 main 的版本再跑一次这条命令就行，它只替换 id 为 chuhe 的一条。
+import { readFileSync, writeFileSync } from 'node:fs';
+import { COURSE, HW, SITE, river } from '../../src/scenes/city/sites/yongdong/river.ts';
+import { site } from '../../src/shared/geo.ts';
+import { G, gnoise3, smooth } from '../../src/shared/noise.ts';
+import { warpLL, world } from './world.ts';
+const f = site(SITE), { t, q } = await world(), D = 180 / Math.PI, K = Math.cos(32.1 / D) * 111.2, km = (lon: number, lat: number): [number, number] => [(lon - 117.55) * K, (lat - 31.95) * 111.2], ll = (x: number, n: number): [number, number] => [117.55 + x / K, 31.95 + n / 111.2];
+// 大江的中心线和水位：汇入点取在 118.86 度附近
+let E = [0, 0, 0]; { let m = 1e9; for (let i = q.off[0]; i < q.off[1]; i++) { const [x, y, z] = [q.p[i * 7], q.p[i * 7 + 1], q.p[i * 7 + 2]], lon = Math.atan2(x, z) * D, lat = Math.asin(y / 6371000) * D, d = Math.abs(lon - 118.94); if (d < m && lat > 32) { m = d; E = [...km(lon, lat), q.p[i * 7 + 3]]; } } }
+// 沿低处走：半公里一格的最短路，越高越贵
+const x0 = 4, y0 = -30, s = .5, W = 290, H = 160, A = COURSE[COURSE.length - 1], a = km(...warpLL(f.dir(A[0], A[1]))), id = (x: number, n: number) => Math.round((n - y0) / s) * W + Math.round((x - x0) / s), h = Float64Array.from({ length: W * H }, (_, i) => t.raw(...ll(x0 + i % W * s, y0 + Math.floor(i / W) * s))), C = new Float64Array(W * H).fill(1e18), P = new Int32Array(W * H).fill(-1), heap: [number, number][] = [];
+const push = (c: number, i: number) => { heap.push([c, i]); let k = heap.length - 1; while (k) { const p = k - 1 >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } }, pop = () => { const r = heap[0], e = heap.pop()!; if (heap.length) { heap[0] = e; for (let k = 0; ;) { let c = 2 * k + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[k][0] <= heap[c][0]) break; [heap[k], heap[c]] = [heap[c], heap[k]]; k = c; } } return r; };
+const from = id(a[0], a[1]), to = id(E[0], E[1]); C[from] = 0; push(0, from); while (heap.length) { const [c, i] = pop(); if (c > C[i]) continue; if (i === to) break; const x = i % W, y = Math.floor(i / W); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const X = x + u, Y = y + v; if (!u && !v || X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X, n = c + Math.hypot(u, v) * (.25 + (Math.max(0, h[j]) / 7) ** 2); if (n < C[j]) { C[j] = n; P[j] = i; push(n, j); } } }
+const path: [number, number][] = []; for (let i = to; i >= 0; i = P[i]) path.unshift([x0 + i % W * s, y0 + Math.floor(i / W) * s]);
+let w = path; for (let k = 0; k < 3; k++) w = w.map((p, i) => i && i < w.length - 1 ? [(p[0] * 2 + w[i - 1][0] + w[i + 1][0]) / 4, (p[1] * 2 + w[i - 1][1] + w[i + 1][1]) / 4] : p); w[0] = a; w[w.length - 1] = [E[0], E[1]];
+const S = [0]; for (let i = 1; i < w.length; i++) S.push(S[i - 1] + Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1])); const L = S[S.length - 1];
+const out = w.map((p, i): [number, number, number] => { const b = w[Math.max(0, i - 2)], c = w[Math.min(w.length - 1, i + 2)], l = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1; gnoise3(S[i] / 5.5, 3.1, 8.2); let v = G.v * 1.2; gnoise3(S[i] / 2.6, 3.1, 4.4); v += G.v * .5; const m = v * smooth(0, 5, Math.min(S[i], L - S[i])); return [p[0] - (c[1] - b[1]) / l * m, p[1] + (c[0] - b[0]) / l * m, 0]; });
+let run = A[2]; const end = E[2] + .1; out.forEach((p, i) => { let g = 1e9; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) g = Math.min(g, t.raw(...ll(p[0] + u * .5, p[1] + v * .5))); const line = A[2] + (end - A[2]) * S[i] / L; run = Math.min(run, Math.max(end, Math.min(g - 1.5, line + 6), line - 9)); p[2] = i === out.length - 1 ? end : run; });
+// 城里一段照 river.ts。规划范围里的地面由城市自己画，河网里只从河身够宽的地方写起
+const c = river(), k0 = c.hw.findIndex(h => h >= HW - .01), n = c.p.length - 1;
+const r5 = (v: number) => Math.round(v * 1e5) / 1e5, pts = [...c.p.slice(k0, n).map(p => warpLL(f.dir(p[0], p[1])).map(r5)), ...out.map(p => ll(p[0], p[1]).map(r5))], lv = [...c.lv.slice(k0, n), ...out.map(p => p[2])]; let r = 1e9; const lvs = lv.map(v => Math.round((r = Math.min(r, v)) * 10) / 10 + 1.5).map(v => Math.round(v * 10) / 10);
+const file = 'world/rivers.json', rs = JSON.parse(readFileSync(file, 'utf8')).filter((x: { id: string }) => x.id !== 'chuhe'); rs.push({ id: 'chuhe', width: 1, hw: HW, even: true, inBook: false, pts, lv: lvs }); writeFileSync(file, JSON.stringify(rs));
+console.log('滁河', pts.length, '点，城外', L.toFixed(0), '公里，水位', lvs[0], '→', lvs[lvs.length - 1], '，汇入', ll(E[0], E[1]).map(v => v.toFixed(3)).join()); console.log(out.filter((_, i) => i % 12 === 0).map(p => `${ll(p[0], p[1]).map(v => v.toFixed(2)).join('/')}@${p[2].toFixed(1)}`).join(' '));

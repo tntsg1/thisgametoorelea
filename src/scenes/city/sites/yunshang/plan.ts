@@ -11,7 +11,7 @@ export const BOUNDS: [number, number, number, number] = [-19800, -15800, 20600, 
 export const T = { clean: 658 };
 
 // ───────── 水 ─────────
-/** 江面海拔。感潮河段，和外海一样高；引擎画的入海河段也用这个数 */
+/** 江面海拔。感潮河段，和外海一样高；写进河网的水位也用这个数 */
 export const LV = .05;
 /** 江的中心线和半宽 [x, z, 半宽]。从南边 75 公里外的天水大江分出来，顺着真实地形里的旧河槽往北、绕过水网洼地，从西边进城，向东 40 公里入海 */
 const COURSE: [number, number, number][] = [
@@ -22,18 +22,18 @@ const COURSE: [number, number, number][] = [
 const pair = curve(COURSE.map(([x, z]) => [x, z] as P), 180);
 /** 每个控制点之间各取了多少点，照着把半宽摊开 */
 const widths = (() => { const o: number[] = []; for (let i = 0; i < COURSE.length - 1; i++) { const a = COURSE[i], b = COURSE[i + 1], k = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 180)); for (let j = 0; j < k; j++) o.push(mix(a[2], b[2], j / k)); } o.push(COURSE[COURSE.length - 1][2]); return o; })();
-/** 城里和城郊的一段，城外的两段（地形补丁用） */
+/** 城里和城郊的一段 */
 const cutX = (a: (p: P) => boolean) => { const i = pair.findIndex(a); return i < 0 ? pair.length - 1 : i; }, IN = cutX(p => p[0] > -21500 && p[1] < 11000), OUT_ = cutX(p => p[0] > 21500);
 export const MAIN: P[] = pair.slice(IN, OUT_ + 1);
-export const UP: P[] = pair.slice(0, IN + 8), DOWN: P[] = pair.slice(OUT_ - 8);
-const main = new Path([MAIN], 1700, widths.slice(IN, OUT_ + 1)), up = new Path([UP], 1000, widths.slice(0, IN + 8)), down = new Path([DOWN], 2900, widths.slice(OUT_ - 8));
+/** 整条江，从天水大江的分汊口到海里，和每点的半宽。tools/yunshang/river.mjs 照它写 world/rivers.json 里的 yunshang，场地以外的江由引擎按那份画 */
+export const RIVER = pair, RIVER_HW = widths;
+const main = new Path([MAIN], 1700, widths.slice(IN, OUT_ + 1));
 /** 离江岸多少米，水里是负数。岸线有几十米的进退，城里的一段砌了驳岸，直得多 */
 const bank = (x: number, z: number, k: number) => k * (22 * wn(x, z, 620, 11) + 9 * wn(x, z, 170, 12));
 export const mainD = (x: number, z: number): number => { const q = main.near(x, z); if (!q) return 1e4; const d = q.d - q.v + bank(x, z, smooth(-1200, 900, outAt(x, z))); return d < -90 ? Math.max(d, -isleD(x, z)) : d; };
 /** 江心洲：城西江面上的一长条沙洲，长满芦苇。返回离洲边多少米，洲上是负数 */
 export const ISLE: [number, number, number, number, number] = [-9750, 3830, 1050, 125, .3];
 const isleD = (x: number, z: number) => { const [cx, cz, a, b, r] = ISLE, dx = x - cx, dz = z - cz; if (Math.abs(dx) > 1700 || Math.abs(dz) > 1200) return 1e4; const c = Math.cos(r), s = Math.sin(r), u = dx * c + dz * s, v = dz * c - dx * s - 190 * (u / a) ** 2 * .35; return (Math.hypot(u / a, v / b) - 1) * b * .9 + 18 * wn(x, z, 160, 38); };
-export const outerD = (x: number, z: number): number => { const a = up.near(x, z), b = down.near(x, z), n = bank(x, z, 2.2); return Math.min(a ? a.d - a.v + n : 1e4, b ? b.d - b.v + n : 1e4); };
 
 /** 通江的支流 [线, 半宽]：北河从西北水网下来，在核心区西边入江；东河在核心区东边；南河从南岸汇入；都和江面一样高 */
 const TRIBS: [string, P[], number][] = [
@@ -162,6 +162,8 @@ export const LINES: Line[] = [
   // 沿江高架的中段从楼的门洞里过去，断得少；东段接着往外走
   road('jiangm', [[2250, -300], [2345, -315], [3200, -450], [4135, -147.5], [4220, -120]], 40, RoadCls.Exp, { ruin: .16, hang: true, through: true }), road('jiange', [[4220, -120], [4305, -92.5], [4900, 100], [6900, 900], [9300, 900], [11900, 500], [14700, 1000], [18700, 900]], 40, RoadCls.Exp, { ruin: .3, hang: true, through: true }),
 ];
+/** 自动切出来的路有几处顺着水道压在水面上，圈里不画 [x, z, 半径] */
+export const NOROAD: [number, number, number][] = [[-2540, 2197, 105], [-2555, 2316, 105], [-2616, 2793, 105], [-2626, 2877, 105], [-7395, 1916, 105], [-7532, 1898, 105], [-9817, 1601, 105], [-9257, 869, 105], [-6117, 1520, 105], [-9965, 5572, 105], [-9936, 5720, 105], [-9908, 5861, 105]];
 /** 切街区用的线：沿江高架画成三段，切的时候还按一整条，不然断在街坊里切不开 */
 export const CUTS: Line[] = LINES.flatMap(l => l.id === 'jiang' ? [{ ...l, pts: ['jiang', 'jiangm', 'jiange'].flatMap((id, i) => LINES.find(q => q.id === id)!.pts.slice(i ? 1 : 0)) }] : l.id === 'jiangm' || l.id === 'jiange' ? [] : [l]);
 /** 铁路：从西边进站前副中心，绕城北到东岸，一条支线下到港口。高架轨道已经没有车在跑 */
@@ -169,8 +171,10 @@ export const RAIL: Line[] = [road('tie', [[-19300, -5600], [-15600, -4600], [-12
 const track = new Path(RAIL.map(l => l.pts), 330);
 export const railD = (x: number, z: number) => track.near(x, z)?.d ?? 1e4;
 
-/** 切街区的次序：先干道，再沿支流、护城河和运河切，两岸各留一条走道，房子顺着水排 */
-export const slices = (): Line[] => [...CUTS, { id: 'moat', pts: moat, hw: 22, cls: RoadCls.Lane, closed: true }, ...tribs.map((t): Line => ({ id: t.id, pts: t.p, hw: t.hw + 26, cls: RoadCls.St })), ...canals.slice(1).map((t, i): Line => ({ id: 'c' + i, pts: t.p, hw: t.hw + 8, cls: RoadCls.St }))];
+/** 江岸往里 d 米的线：街坊切到这儿为止，铺装的尖角不伸进江里 */
+const shoreLine = (side: 1 | -1, d: number): P[] => { const k = widths.slice(IN, OUT_ + 1); return MAIN.map((p, i) => offsetLine(MAIN.slice(Math.max(0, i - 1), i + 2), side * (k[i] + d))[i ? 1 : 0]); };
+/** 切街区的次序：先干道，再沿江岸，然后沿支流、护城河和运河切，两岸各留一条走道，房子顺着水排 */
+export const slices = (): Line[] => [...CUTS, ...([1, -1] as const).map((k): Line => ({ id: 'bank' + k, pts: shoreLine(k, 9), hw: 2, cls: RoadCls.St })), { id: 'moat', pts: moat, hw: 22, cls: RoadCls.Lane, closed: true }, ...tribs.map((t): Line => ({ id: t.id, pts: t.p, hw: t.hw + 26, cls: RoadCls.St })), ...canals.slice(1).map((t, i): Line => ({ id: 'c' + i, pts: t.p, hw: t.hw + 8, cls: RoadCls.St }))];
 
 // ───────── 手工地点 ─────────
 export interface Spot { id: string; name: string; x: number; z: number; /** 半长、半宽、朝向 */ a: number; b: number; r: number; note: string; p: P[] }
@@ -189,7 +193,7 @@ export const SPOTS: Spot[] = [
 export const placeAt = within(SPOTS.map(s => [s.id, s.p]));
 /** 菌毯冒头的地方 [x, z, 半径]：地铁口、地下商场和几栋楼。没有大母巢（267） */
 export const MYCEL: [number, number, number][] = [[830, -760, 105], [-230, 1430, 130], [7050, 2700, 90], [-3700, -4550, 85], [2350, 4350, 80], [-1750, 6900, 75], [8700, 650, 80], [3950, -2350, 70], [-6450, -1150, 65], [-2850, 2600, 60]];
-export const hiveAt = (x: number, z: number) => { let k = 0; for (const [a, b, r] of MYCEL) { const u = x - a, v = z - b, d = u * u + v * v < r * r * 2.25 ? Math.sqrt(u * u + v * v) : 1e9; if (d < r * 1.5) k = Math.max(k, 1 - smooth(.3, 1.15, d / r + .3 * wn(x, z, 60, 37))); } return k; };
+export const hiveAt = (x: number, z: number) => { /* 手工做的两处自己摆菌毯，不再整条街染红 */ const p = placeAt(x, z); if (p === 'metro' || p === 'mall') return 0; let k = 0; for (const [a, b, r] of MYCEL) { const u = x - a, v = z - b, d = u * u + v * v < r * r * 2.25 ? Math.sqrt(u * u + v * v) : 1e9; if (d < r * 1.5) k = Math.max(k, 1 - smooth(.3, 1.15, d / r + .3 * wn(x, z, 60, 37))); } return k; };
 /** 弹坑：烧毁的几片里最密，菌毯冒头的地方四周也有 [x, z, 半径, 深] */
 export const HOLES: [number, number, number, number][] = (() => { const o: [number, number, number, number][] = [], put = (x: number, z: number, r: number) => { if (riverD(x, z) > r + 30 && creekD(x, z) > r + 12 && !placeAt(x, z, r + 6)) o.push([x, z, r, r * .34]); };
   BURNS.forEach(([a, b, R], i) => { for (let k = 0; k < R / 15; k++) { const t = hash3(i, k, 5) * 6.283, d = R * Math.sqrt(hash3(i, k, 6)); put(a + Math.cos(t) * d, b + Math.sin(t) * d, 6 + 16 * hash3(i, k, 7) ** 2.5); } });

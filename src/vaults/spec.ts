@@ -25,6 +25,8 @@ export interface Spec {
   /** 地面上真的能看下去的楼梯口：没打开剖面时，透过这个洞画出 level 层在洞口附近的部分。rect 是洞口 [x0, z0, x1, z1]，y 是洞口高出入口地面多少，near 离多近才画（米） */
   door?: { level: number; rect: [number, number, number, number]; y: number; near: number };
   /** 镜头对准入口多少米以内、离地多近时自动打开剖面，默认 60 和 350。地面上有要看的建筑时收小，免得剖面把它切掉 */ auto?: [number, number];
+  /** 地面上的楼（见 tower.ts）：不挖土坑，城市里的外壳让开，换成剖面模型。a、b 是外墙连同凸出物沿 x、z 的半长，top 是最高处（含天线）高出入口地面多少；模型在离中心 cut 米处剖开，从 foot 高度起换；side、front 是切口向两侧、向镜头方向多让开多少米，挡视线的邻楼一起切掉 */
+  tower?: { a: number; b: number; top: number; cut: number; foot: number; side: number; front: number };
   /** 坑壁朝镜头放宽的上限，默认 165 米 */ reach?: number; solids: Solid[]; /** 全貌里楼层标签放在哪里 [x, z]，不给就放在剖切边上；不在中心的楼层要给 */ label?: Record<number, [number, number]>; rooms: Record<number, Room[]>; about: Record<number, string>; note: string;
 }
 

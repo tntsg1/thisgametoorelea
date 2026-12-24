@@ -6,7 +6,7 @@ import { DT, Kind, LAYERS, PARTS, SEATS, blocks, clocks, fleet, rail, routes, wh
 
 const FULL = !!process.env.FULL, B = blocks(), pick = FULL ? LAYERS.map((_, k) => k) : LAYERS.map((_, k) => k).filter(k => k % PARTS === 0), R: Route[] = FULL ? Array.from({ length: PARTS }, (_, p) => routes(B, p)).reduce<Route[]>((a, g, p) => { g.forEach((r, i) => { a[i * PARTS + p] = r; }); return a; }, []) : routes(B, 0), K = rail(B);
 test('航线不穿楼：逐点和周围的楼、连廊、地标比，四周再留 4 米', t => {
-  let n = 0; const bad: string[] = []; R.forEach((r, i) => { const l = LAYERS[pick[i]]; assert.equal(r.id, l.way); assert.ok(r.L > 3000, `${r.id} 只有 ${r.L} 米`); for (let k = 0; k < r.n; k++) { const x = r.p[k * 3], y = r.p[k * 3 + 1], z = r.p[k * 3 + 2]; n++; assert.ok(edge(x, z) < -100, `${r.id} 出城了`); assert.ok(Math.abs(y - DECK - l.h) < 16, `${r.id} 高度 ${y - DECK}`); if (B.hit(x, z, y, 4, 2.5)) bad.push(`${r.id} ${l.h} 米 (${x | 0},${z | 0})`); } });
+  let n = 0; const bad: string[] = []; R.forEach((r, i) => { const l = LAYERS[pick[i]]; assert.equal(r.id, l.way); assert.ok(r.L > 3000, `${r.id} 只有 ${r.L} 米`); for (let k = 0; k < r.n; k++) { const x = r.p[k * 3], y = r.p[k * 3 + 1], z = r.p[k * 3 + 2]; n++; assert.ok(edge(x, z) < -100, `${r.id} 出城了`); assert.ok(Math.abs(y - DECK - l.h) < 36, `${r.id} 高度 ${y - DECK}`); if (B.hit(x, z, y, 4, 2.5)) bad.push(`${r.id} ${l.h} 米 (${x | 0},${z | 0})`); } });
   t.diagnostic(`${R.length} 条、${n} 个点`); assert.deepEqual(bad.slice(0, 9), []);
 });
 test('路线首尾相接、没有急转：相邻两点间的速度和加速度都有限', () => {

@@ -20,15 +20,23 @@ const TOP: Look[] = [{ s: 'curtain', m: 'concrete', p: SEA, w: 3 }, { s: 'curtai
 const MIDDLE: Look[] = [{ s: 'curtain', m: 'concrete', p: SEA, w: 1.4 }, { s: 'grid', m: 'concrete', p: PALE, w: 2 }, { s: 'office', m: 'concrete_worn', p: PAL.off, w: 1.8 }, { s: 'ribbon', m: 'concrete', p: PALE, w: 1.8 }, { s: 'flatBay', m: 'plaster', p: PAL.res, w: 1.4 }];
 const look = (r: () => number, a: Look[]) => { let s = 0; for (const q of a) s += q.w; let t = r() * s, f = a[0]; for (const q of a) if ((t -= q.w) <= 0) { f = q; break; } return { sty: f.s, mat: f.m, tint: jit(r, pick(r, f.p)) }; };
 
+/** 江边的高楼废了两百来年：六成断了顶，一成只剩骨架，墙上一片片熏黑和水渍，颜色发灰发褐 */
+function decay(b: Bld, ruin: number, r: () => number) {
+  const k = clamp(.34 + ruin * .55, .36, .92), t = r(), u = r(); b.wear = clamp(.82 + r() * .2); b.tint = mx(b.tint, u < .45 ? MC.soil : u < .8 ? MC.concrete : MC.graphite, .16 + r() * .26, .66 + r() * .2); b.soot = Math.max(b.soot, r() ** 1.6 * .8); if (b.h < 70) return;
+  if (b.keep > .97) { if (t < k * .34) b.keep = .28 + r() * .34; else if (t < k * .78) b.keep = .58 + r() * .26; else if (t < k) b.keep = .85 + r() * .1; }
+  if (r() < k * .2) { b.soot = .75 + r() * .25; b.keep = Math.min(b.keep, .66 + r() * .28); }
+  if (r() < k * (b.m === M.Tower ? .2 : .13)) Object.assign(b, { m: M.Frame, sty: 'frame', h: Math.round(b.h * (b.m === M.Mega ? .82 : 1) / 3.2) * 3.2, mat: 'concrete_worn', tint: jit(r, mx(MC.concrete, MC.graphite, .35)) });
+}
 /** 核心区和副中心：临街一圈两到六层的裙房，上面立两三座塔。高楼收分，一座比一座靠江高 */
 function towers(c: Ctx, hub: boolean) {
-  const { r, bl } = c, A = areaOf(bl.lot), yard = inset({ p: bl.lot, e: bl.lot.map(() => 7) })?.p ?? bl.lot;
+  const { r, bl } = c, at = c.out.length, A = areaOf(bl.lot), yard = inset({ p: bl.lot, e: bl.lot.map(() => 7) })?.p ?? bl.lot;
   for (const q of lots(bl.lot, 17000 + r() * 9000, 16, r)) { if (r() < .12) continue; const f = fit(q, 88, 62, .9); if (f && f.b > 13) add(c, f, 5.6 * (2 + Math.floor(r() * 4)), M.Podium, 'podium', { ...look(r, MIDDLE), sty: 'podium', keep: r() < c.ruin * .25 ? .5 : 1, lean: 0, fallen: false }); }
   for (const q of lots(yard, Math.min((hub ? 13000 : 17000) + r() * 6000, A * .7), 26 + r() * 14, r)) {
     const f = fit(q, hub ? 38 : 47, hub ? 30 : 38, .72); if (!f || f.b < 14) continue; if (f.a > f.b * 1.6) f.a = f.b * (1.1 + r() * .5); const h = heightAt(f.x, f.z, r), big = h > 235; if (r() < .1) continue;
     if (h < 70) { add(c, f, h, M.Box, look(r, MIDDLE).sty, look(r, MIDDLE)); continue; }
-    const lk = look(r, big ? TOP : MIDDLE), on = r() < .06; add(c, f, h, big ? M.Mega : M.Tower, lk.sty, { ...lk, lit: on ? .25 + r() * .5 : 0, pre: true, fallen: false });
+    const lk = look(r, big ? TOP : MIDDLE); add(c, f, h, big ? M.Mega : M.Tower, lk.sty, { ...lk, lit: 0, pre: true, fallen: false });
   }
+  for (const b of c.out.slice(at)) decay(b, c.ruin, r);
 }
 /** 里弄：两三层的联排，一排挨一排，红砖或青砖，瓦顶；沿街是铺面 */
 function lanes(c: Ctx, fl: number) {
@@ -61,6 +69,7 @@ export function build(c: Ctx): boolean {
 }
 /** 泡在积水里的楼留下水线和墙脚的泥；菌毯只爬上紧挨着的几栋 */
 function finish(b: Bld) {
+  b.lit = 0; /* 城里早就没有供电，外墙的光带也灭了 */
   const s = sinkAt(b.x, b.z); if (s > .6) { const d = FLOOD - (plain(b.x, b.z) - s); if (d > .3 && !b.tag) { b.tag = wetTag(d + .35); b.green = clamp(b.green + .12, 0, .75); } }
   const h = hiveAt(b.x, b.z); b.hive = h > .25 ? h * .9 : 0;
 }

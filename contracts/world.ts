@@ -72,6 +72,7 @@ export interface TexSet { map: THREE.Texture; normalMap: THREE.Texture; /** R=AO
 export interface Cut {
   siteKey: string; /** [x0, y0, z0, x1, y1, z1]，局部米；y 是海拔，和 SiteFrame.toWorld 一致 */ box: [number, number, number, number, number, number];
   /** 默认由引擎画坑壁和坑底（土层、岩层）；自己画坑壁时传 false */ walls?: boolean;
+  /** 被切开的墙体填什么颜色：默认砖红，white 是深蓝，给理想城的白色楼房用 */ tone?: 'white';
 }
 /** 界面和声音读的当前天气。阴、暴雨、沙尘分别归入 cloudy、rain、fog */
 export type WeatherNow = 'clear' | 'cloudy' | 'rain' | 'snow' | 'fog';
@@ -90,6 +91,7 @@ export type Events = {
   chapter: number; select: string | undefined; hover: string | undefined; ready: void;
   /** 打开图鉴、阅读器等界面 */ open: { panel: string; arg?: string };
   quality: Quality; cut: Cut | undefined; settings: Readonly<Settings>;
+  /** 一个省的精细地形读好了（或放掉了），这个经纬范围里的地面高度会变，记着旧高度的地方要重取 */ terrain: { lon0: number; lon1: number; lat0: number; lat1: number };
 };
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -111,6 +113,8 @@ export interface World {
   site(key: string): SiteFrame;
   /** 地面海拔（含全部 patch），同步，可在主线程随时调用。 */
   groundAt(siteKey: string, x: number, z: number): number;
+  /** 这个地方的精细地形读好时完成；已经读好、或本来就没有时立刻完成。要长期记住地面高度的先等它，见 terrain 事件 */
+  groundReady(siteKey: string, x: number, z: number): Promise<void>;
   /** 批量取一片网格的地面海拔，在 Worker 里算，结果按行排列（先 x 后 z），与 groundAt 一致（只差 deck：这里给的是地形本身）。上千个点以上用这个。 */
   groundGrid(siteKey: string, x0: number, z0: number, dx: number, dz: number, nx: number, nz: number): Promise<Float32Array>;
   /**
@@ -132,7 +136,7 @@ export interface World {
   baked(files: string[], o: { size: number; kind: 'color' | 'data'; aniso?: number }): Promise<{ tex: THREE.Texture; bytes: number } | undefined>;
   setCut(c: Cut | undefined): void;
   /** 室内测光：lit 是画面里亮着灯的室内所占的程度 0–1，夜里不设会过曝；enclosed 表示镜头就在室内，这时不再参考室外地面的亮度。用完要设回 0 */
-  setInterior(lit: number, enclosed?: boolean): void;
+  setInterior(lit: number, enclosed?: boolean, /** 房间以白色为主的程度 0–1，曝光会高一些 */ pale?: number): void;
   /** 图鉴展台：设置后停止画地图，每帧改为调用 render，直接画到画布；传 undefined 回到地图 */ setStage(s: Stage | undefined): void;
   setChapter(ch: number): void;
   /** 飞过去；distance 不给时按目标大小自动取。飞行可被用户随时打断。 */

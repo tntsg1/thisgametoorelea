@@ -1,0 +1,423 @@
+[
+ {
+  "id": "yongdong_cbd",
+  "name": "永东商务区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": 0.74,
+   "n": 1.11
+  },
+  "layout": {
+   "size_m": 740
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "全城最高的一片楼，最高不到一百八十米；楼大体完整，一个人也没有。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_walk",
+  "name": "永东步行街和商场",
+  "aliases": [],
+  "kind": "district",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": -0.17,
+   "n": 0.23
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "两层三层的老铺面夹着一条步行街，摊子和桌椅还摆在原地；东头的商场塌了中庭的顶，破橱窗里挤着成群的啃食者。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_drum",
+  "name": "永东鼓楼和集市",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": 1.82,
+   "n": 0.33
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "老城中心的鼓楼，台基下是撂了两百年的集市。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_station",
+  "name": "永东站",
+  "aliases": [],
+  "kind": "station",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260,
+   363
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": -1.09,
+   "n": 2.76
+  },
+  "layout": {
+   "size_m": 520
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "四座站台、六股道的客运站，几列客车门开着停在站里，行李还在站台上；候车厅里坐着的“人”脚和地面连在一起。",
+    "ch": 363,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_hospital",
+  "name": "永东市第一人民医院",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": -1.92,
+   "n": -0.93
+  },
+  "layout": {
+   "size_m": 320
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "急诊楼前停着救护车，院子里搭着收治帐篷；地下车库的坡道里挤着啃食者。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_expo",
+  "name": "永东会展中心",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": -4.61,
+   "n": 1.38
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "三座拱顶展厅，东边一座塌了；门前两片停车场停得满满的，车主没有回来。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_port",
+  "name": "永东港",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": 4.26,
+   "n": 2.27
+  },
+  "layout": {
+   "size_m": 800
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "滁河北岸挖进去的一条港池，三台岸吊、集装箱堆场、筒仓和油罐都锈在原地。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_power",
+  "name": "永东热电厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": 5.48,
+   "n": 1.96
+  },
+  "layout": {
+   "size_m": 500
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "两座冷却塔塌了一座的半边，煤场和输煤栈桥还在。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_weir",
+  "name": "永东水闸",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": 6.29,
+   "n": 3.34
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "滁河上的九孔闸，两孔闸门卡在半开，上下游差三米多。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_tower",
+  "name": "永东电视塔",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": -2.23,
+   "n": -3.56
+  },
+  "layout": {
+   "size_m": 180
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "混凝土塔身三条斜腿，连天线高一百七十八米，观景层的玻璃碎了一圈。",
+    "ch": 260,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在城里哪个位置没有写，是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_ambush",
+  "name": "远行队遇袭的路口",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 363,
+  "last_ch": 632,
+  "in": [
+   363
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": -1.96,
+   "n": -0.14
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "企业的远行队在城里被装成幸存者的黏菌伏击，四人死亡，二十人感染。",
+    "ch": 363,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "路上留着弹壳、弹痕和两辆丢下的车；具体在哪个路口、丢下几辆车是推测。",
+    "ch": 363,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yongdong_ruts",
+  "name": "被压断的公路",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "yongdong",
+  "region": "r04",
+  "first_ch": 260,
+  "last_ch": 632,
+  "in": [
+   260
+  ],
+  "coord": {
+   "from": "yongdong",
+   "e": -2.96,
+   "n": -5.13
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "开拓者号从城边经过，往西去的履带印又宽又深。",
+    "ch": 260,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "履带印把进城的公路压断了，几辆车被碾成铁饼；在哪里压过公路是推测。",
+    "ch": 260,
+    "basis": "推测"
+   }
+  ]
+ }
+]

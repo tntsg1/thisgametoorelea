@@ -15,7 +15,7 @@ import { fusion, intake } from './works.ts';
 
 const BOUNDS: [number, number, number, number] = [-18700, -23400, 25900, 19000];
 function open(): Site {
-  const place = within([['lx:hub', HUB], ['lx:airport', AIRPORT], ['lx:intake', INTAKE], ['lx:fusion', FUSION], ['lx:quay', QUAY], ...Object.entries(LOT).map(([k, p]): [string, P[]] => ['lx:' + k, p]), ...EDGES]), shore = (x: number, z: number) => { const [s, t] = st(x, z); return (shoreT(s) - t) * 1000; };
+  const place = within([['lx:chicken', LOT.chicken], ['lx:hub', HUB], ['lx:airport', AIRPORT], ['lx:intake', INTAKE], ['lx:fusion', FUSION], ['lx:quay', QUAY], ...Object.entries(LOT).map(([k, p]): [string, P[]] => ['lx:' + k, p]), ...EDGES]), shore = (x: number, z: number) => { const [s, t] = st(x, z); return (shoreT(s) - t) * 1000; };
   // 城外：半公里空地（420），再往外是旧工业区的废墟（145），越远越稀
   const far = (x: number, z: number) => edge(x, z) + 700 * wn(x, z, 2600, 11) + 260 * wn(x, z, 800, 12), ruins = (x: number, z: number) => (1 - smooth(1700, 4300, far(x, z))) * (1 - smooth(3500, 4100, edge(x, z)));
   const plain = (x: number, z: number) => { const e = edge(x, z), h = Math.max(1.6, dem(x, z)) + wn(x, z, 260, 8) * .5; return e > -24 ? h : mix(h, DECK, lift(e)); };

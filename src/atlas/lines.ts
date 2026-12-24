@@ -24,6 +24,7 @@ interface Node { x: number; z: number; w: V3; h: number; name?: string; /** 一�
 const STEP = 90;
 
 export class Lines {
+  /** 地面换了高程，各点重新取高，旧高度先用着 */ again() { this.cur = 0; }
   private id?: string; private site?: SiteFrame; private n: Node[] = []; private cur = 0; private ch = NaN;
   /** 站名占的屏幕范围，地名标注避开 */ rects: number[] = [];
   get on() { return this.n.length > 0; }

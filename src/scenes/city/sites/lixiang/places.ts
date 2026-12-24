@@ -1,10 +1,10 @@
 // 理想城里手工做的地方：中央广场、边缘机场
 import { rng } from '../../../../shared/noise.ts';
 import { M, pick } from '../../city.ts';
-import { bx, lampRow, place, street } from '../../kit.ts';
+import { bx, lampRow, place, street, type Place } from '../../kit.ts';
 import { C as MC, mx } from '../../pal.ts';
-import { inset, type P } from '../../poly.ts';
-import { AIRPORT, HUB } from './plan.ts';
+import { bbox, inset, inside, type P } from '../../poly.ts';
+import { AIRPORT, HUB, LOT } from './plan.ts';
 import { pad } from './rim.ts';
 import { DECK } from './plan.ts';
 import { ship } from './ship.ts';
@@ -13,10 +13,12 @@ import { craft } from './works.ts';
 
 const ring = (p: P[], d: number): P[] => inset({ p, e: p.map(() => d) })!.p;
 /** 中央广场：致远号就立在正中（420、500）。铺地、环舰道路和一圈低矮的登舰楼是推测 */
-export const hub = place('lx:hub', HUB, [], (_ch, e) => {
+const plaza = place('lx:hub', HUB, [], (_ch, e) => {
   const stone = mx(MC.ceramic, MC.concrete, .35, .92), dark = mx(MC.graphite, MC.alloy, .35); e.areas.push({ p: HUB, c: stone }); for (const [d, c] of [[90, dark], [102, stone], [330, dark], [345, stone]] as const) e.areas.push({ p: ring(HUB, d), c }); const a = ring(HUB, 210); e.streets.push(street([...a, a[0]], 12)); lampRow(e.items, [...ring(HUB, 60), ring(HUB, 60)[0]], 46); lampRow(e.items, [...ring(HUB, 250), ring(HUB, 250)[0]], 46);
-  e.items.push(ship); const r = rng(420); for (let i = 0; i < 6; i++) { const p = ring(HUB, 150), a0 = p[i], b0 = p[(i + 1) % 6], L = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]), ang = Math.atan2(b0[1] - a0[1], b0[0] - a0[0]); for (let k = 0; k < 7; k++) { const t = (k + 1) / 8; if (Math.abs(t - .5) < .06) continue; const s = skin(r); e.blds.push(bx(a0[0] + (b0[0] - a0[0]) * t, a0[1] + (b0[1] - a0[1]) * t, Math.min(48, L / 22), 26, 26 + r() * 34, s.sty, s.mat, pick(r, WHITE), { ...CLEAN, lit: .8, seed: Math.floor(r() * 65535) }, ang)); } }
+  e.items.push(ship); const r = rng(420); for (let i = 0; i < 6; i++) { const p = ring(HUB, 150), a0 = p[i], b0 = p[(i + 1) % 6], L = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]), ang = Math.atan2(b0[1] - a0[1], b0[0] - a0[0]); for (let k = 0; k < 7; k++) { const t = (k + 1) / 8; if (Math.abs(t - .5) < .06) continue; const s = skin(r), h = 26 + r() * 34, tint = pick(r, WHITE), seed = Math.floor(r() * 65535); /* 让给炸鸡店的那一栋 */ if (inside(LOT.chicken, a0[0] + (b0[0] - a0[0]) * t, a0[1] + (b0[1] - a0[1]) * t)) continue; e.blds.push(bx(a0[0] + (b0[0] - a0[0]) * t, a0[1] + (b0[1] - a0[1]) * t, Math.min(48, L / 22), 26, h, s.sty, s.mat, tint, { ...CLEAN, lit: .8, seed }, ang)); } }
 });
+/** 周围的街坊沿广场外的路切开，不伸进广场，也不压在路上 */
+export const hub: Place = (() => { const p = HUB.map(([x, z]): P => [x * 1.03, z * 1.03]); return { ...plaza, poly: p, b: bbox(p), trim: true }; })();
 /** 边缘的机场（518）：飞行器垂直起降，一格格停机坪、机库和一座塔台。布局是推测 */
 export const airport = place('lx:airport', AIRPORT, [], (_ch, e) => {
   const r = rng(518), [A, B, , D] = AIRPORT, L = Math.hypot(B[0] - A[0], B[1] - A[1]), W = Math.hypot(D[0] - A[0], D[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, vx = (D[0] - A[0]) / W, vz = (D[1] - A[1]) / W, at = (s: number, t: number): P => [A[0] + ux * s + vx * t, A[1] + uz * s + vz * t], ang = Math.atan2(uz, ux);

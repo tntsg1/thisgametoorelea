@@ -14,7 +14,7 @@ const mod: WorldModule & { canvas: HTMLCanvasElement; atlas: typeof atlas } = {
     world = w;
     const ui = document.getElementById('ui')!; ui.prepend(atlas.labels.canvas); atlas.labels.rebuild(w); atlas.labels.hidden = id => atlas.areas.shown(id);
     w.jobs.upload(() => atlas.areas.init(w), -5); atlas.borders.init(w).catch(e => console.error('行省边界生成失败', e));
-    w.on('select', id => { atlas.selected = id; atlas.labels.select(id); });
+    w.on('select', id => { atlas.selected = id; atlas.labels.select(id); }); w.on('terrain', b => atlas.labels.settle(b));
     // 点标注选中，拖动不算
     const v = w.renderer.domElement; let down: [number, number] | undefined;
     v.addEventListener('pointerdown', e => { down = e.button === 0 ? [e.offsetX, e.offsetY] : undefined; });

@@ -1,9 +1,9 @@
 // 不开浏览器看建模：直接生成城市区块，单线程光栅化成 PNG，几秒一张。只看形状、比例和底色，没有贴图、窗户和真实光照；最后要用 shot.mjs 看真实画面。
 //   npx esbuild tools/look.ts --bundle --platform=node --format=esm --loader:.glsl=text --outfile=assets_src/look.mjs
-//   node assets_src/look.mjs --site=qingquan --x=2150 --z=2060 --dist=300 --tilt=55 --heading=0 --ch=630 --out=shots/look.png [--lv=5 只用这一级] [--r=半径] [--up=抬高] [--w=1400 --h=700]
+//   node assets_src/look.mjs --site=qingquan --x=2150 --z=2060 --dist=300 --tilt=55 --heading=0 --ch=630 --out=shots/look.png [--lv=5 只用这一级] [--r=半径] [--up=抬高] [--w=1400 --h=700] [--sea=1 海面和岩石、沙滩也上色]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import type { Ground } from '../contracts/world.ts';
+import { Surf, type Ground } from '../contracts/world.ts';
 import { CUBE, expand } from '../src/scenes/city/boxes.ts';
 import { NEAR, SIZE, chunk } from '../src/scenes/city/chunk.ts';
 import { unpack, type Geo } from '../src/scenes/city/mesh.ts';
@@ -32,13 +32,14 @@ function geo(g: Geo, cx: number, cy: number, cz: number) {
 const box: Box = { x0: X - R * 2.2, z0: Z - R * 2.2, x1: X + R * 2.2, z1: Z + R * 2.2 }, eras = s.places.filter(p => hitBox(p.b, box)).map(p => ({ b: p.b, e: p.era(ch) })), segs = new Map<number, [P, P, number, number][]>(), GC = 64;
 const road = (p: P[], hw: number, cls: number) => { for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; for (let u = Math.floor((Math.min(a[0], b[0]) - hw) / GC); u <= (Math.max(a[0], b[0]) + hw) / GC; u++) for (let v = Math.floor((Math.min(a[1], b[1]) - hw) / GC); v <= (Math.max(a[1], b[1]) + hw) / GC; v++) { const k = u * 65536 + v; let q = segs.get(k); if (!q) segs.set(k, q = []); q.push([a, b, hw, cls]); } } };
 const on = (q: { from?: number; to?: number }) => ch >= (q.from ?? 0) && ch < (q.to ?? 1e9); for (const c of T.cellsIn(box)) for (const q of T.streets(c)) road(q.p, q.hw, q.cls); for (const q of [...T.mainRoads(box), ...eras.flatMap(e => e.e.streets)]) if (on(q)) road(q.p, q.hw, q.cls);
-const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, ink = (x: number, z: number): [number, number, number] => {
-  const w = s.weight(x, z); if (w > 0) { s.ground(x, z, g); if (g.water > g.h) return [70, 92, 98]; }
+const sea = arg('sea', 0) > 0, g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, ink = (x: number, z: number): [number, number, number] => {
+  const w = s.weight(x, z); if (w > 0) { s.ground(x, z, g); if (g.water > g.h || sea && g.h < 0) return [70, 92, 98]; }
   for (const [a, b, hw, cls] of segs.get(Math.floor(x / GC) * 65536 + Math.floor(z / GC)) ?? []) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < hw) return cls === RoadCls.Dirt ? [128, 108, 82] : cls === RoadCls.New ? [150, 148, 142] : [84, 84, 86]; }
   for (const { b, e } of eras) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) for (let k = e.paint.n - 1; k >= 0; k--) { const a = e.paint.at(k); if (inside(a.p, x, z)) return [a.c[0] * 255, a.c[1] * 255, a.c[2] * 255]; }
-  const k = w >= 1 ? s.zone(x, z) : Zone.Wild; return k === Zone.Field ? [132, 130, 78] : k === Zone.Wild ? [88, 98, 66] : k === Zone.Industry ? [120, 116, 108] : k === Zone.Village ? [116, 112, 84] : [112, 110, 102];
+  if (sea && w > 0 && g.surfW > .35 && (g.surf === Surf.Rock || g.surf === Surf.Sand)) return g.surf === Surf.Rock ? [122, 114, 102] : [176, 160, 126];
+  const k0 = w >= 1 ? s.zone(x, z) : Zone.Wild, k = sea && k0 === Zone.Place ? Zone.Wild : k0; return k === Zone.Field ? [132, 130, 78] : k === Zone.Wild ? [88, 98, 66] : k === Zone.Industry ? [120, 116, 108] : k === Zone.Village ? [116, 112, 84] : [112, 110, 102];
 };
-const gy = (x: number, z: number) => s.weight(x, z) > 0 ? (s.ground(x, z, g), Math.max(g.h, g.water)) : s.plain(x, z);
+const gy = (x: number, z: number) => s.weight(x, z) > 0 ? (s.ground(x, z, g), Math.max(g.h, g.water, sea ? 0 : -1e9)) : s.plain(x, z);
 for (const [a, G] of [[R * .5, Math.max(1.5, D / 160)], [R * 2.2, Math.max(6, D / 45)]]) { const n = Math.ceil(a / G), row = (j: number) => Array.from({ length: n * 2 + 1 }, (_, i) => { const x = X + (i - n) * G, z = Z + (j - n) * G; return [x, gy(x, z), z]; }); let A = row(0); for (let j = 1; j <= n * 2; j++) { const B = row(j); for (let i = 0; i < n * 2; i++) { const [p, q, r, t] = [A[i], A[i + 1], B[i + 1], B[i]], k = proj(p[0], p[1], p[2]); if (k[2] < 1 || k[0] < -200 || k[0] > W + 200 || k[1] < -200 || k[1] > Q + 400) continue; const c = ink(p[0] + G / 2, p[2] + G / 2), nx = p[1] - q[1], nz = p[1] - t[1], l = Math.hypot(nx, G, nz), e = lit([nx / l, G / l, nz / l]) * 1.02, v = [q, r, t].map(o => proj(o[0], o[1], o[2])); tri(k, v[0], v[1], c[0] * e, c[1] * e, c[2] * e); tri(k, v[1], v[2], c[0] * e, c[1] * e, c[2] * e); } A = B; } }
 // 楼：与真实画面同样的规则，近处细、远处粗；给了 --lv 就只用这一级
 let N = 0, B = 0, C = 0; const draw = (lv: number, i: number, j: number) => { const S = SIZE[lv], x0 = i * S, z0 = j * S; if (x0 > X + R || x0 + S < X - R || z0 > Z + R || z0 + S < Z - R) return;
