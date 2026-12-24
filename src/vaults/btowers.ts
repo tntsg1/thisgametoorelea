@@ -1,5 +1,7 @@
 // 地面上的楼：几何登记，由 tasks.ts 用。规格见 stowers.ts。
 import { raise } from './raise.ts';
+import { DUANDIAN } from './lx/duandian.spec.ts';
+import { duandian } from './lx/duandian.ts';
 import { KANGMAO } from './lx/kangmao.spec.ts';
 import { kangmao } from './lx/kangmao.ts';
 import { ZHIYUAN } from './lx/zhiyuan.spec.ts';
@@ -30,4 +32,6 @@ import { BANQUET } from './lx/banquet.spec.ts';
 import { banquet } from './lx/banquet.ts';
 import { NIGHT } from './lx/nightcity.spec.ts';
 import { nightcity } from './lx/nightcity.ts';
-export const TBUILD: Record<string, ReturnType<typeof raise>> = { kangmao: raise(KANGMAO, kangmao, 3), zhiyuan: raise(ZHIYUAN, zhiyuan, 5), hangtian: raise(HANGTIAN, hangtian, 7), jiqi: raise(JIQI, jiqi, 9), shuniu: raise(SHUNIU, shuniu, 11), hospital: raise(HOSPITAL, hospital, 5), fusion: raise(POWERSTATION, powerstation, 7), intake: raise(WATERWORKS, waterworks, 11), council: raise(COUNCIL, council, 5), uni: raise(UNIV, uni, 7), ruyue: raise(RY, ruyue, 11), skull: raise(SKULL, skull, 13), stock: raise(STOCK, stock, 17), banquet: raise(BANQUET, banquet, 19), nightcity: raise(NIGHT, nightcity, 23) };
+import { YINYI } from './lx/yinyi.spec.ts';
+import { yinyi } from './lx/yinyi.ts';
+export const TBUILD: Record<string, ReturnType<typeof raise>> = { kangmao: raise(KANGMAO, kangmao, 3), zhiyuan: raise(ZHIYUAN, zhiyuan, 5), hangtian: raise(HANGTIAN, hangtian, 7), jiqi: raise(JIQI, jiqi, 9), shuniu: raise(SHUNIU, shuniu, 11), hospital: raise(HOSPITAL, hospital, 5), fusion: raise(POWERSTATION, powerstation, 7), intake: raise(WATERWORKS, waterworks, 11), council: raise(COUNCIL, council, 5), uni: raise(UNIV, uni, 7), ruyue: raise(RY, ruyue, 11), skull: raise(SKULL, skull, 13), stock: raise(STOCK, stock, 17), banquet: raise(BANQUET, banquet, 19), nightcity: raise(NIGHT, nightcity, 23), duandian: raise(DUANDIAN, duandian, 5, { cast: [3, 1, 4, 3, 4] }), yinyi: raise(YINYI, yinyi, 7, { cast: [0, 1, 4, 3, 4] }) };
