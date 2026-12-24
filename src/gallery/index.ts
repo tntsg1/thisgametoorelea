@@ -15,7 +15,7 @@ const CSS = `#ui.has-stage>:not(.rail):not(.side):not(.stage):not(.sheet):not(.t
 #ui.has-show>:not(.net):not(.rail):not(.stage):not(.toast){visibility:hidden}.stage.show{inset:0 0 0 var(--nw)}
 @media(max-width:1180px){#ui{--sheet:320px}.sheet{width:320px;padding:26px 24px 28px 22px}.sheet h2{font-size:28px}}`;
 
-type Part = NonNullable<Exhibit['parts']>[number]; interface Line { l: SVGLineElement; e: HTMLElement; p: Part; w: number; /** 标签现在的位置，缓慢跟随目标 */ x: number; y: number; on: boolean }
+type Part = NonNullable<Exhibit['parts']>[number]; interface Line { l: SVGLineElement; e: HTMLElement; p: Part; w: number; /** 标签现在的位置，缓慢跟随目标 */ x: number; y: number; on: boolean; /** 排队用的高度 */ k?: number }
 let world: World, studio: Studio | undefined, root: HTMLElement, stage: HTMLElement | undefined, sheet: HTMLElement | undefined, cap: HTMLElement | undefined, note: HTMLElement | undefined, wait: HTMLElement | undefined, cutBtn: HTMLElement | undefined, fold: HTMLElement | undefined, at = '', cur: string | undefined, lines: Line[] = [], turn = 0;
 const NS = 'http://www.w3.org/2000/svg';
 export const has = (id: string) => id in EXHIBITS;
@@ -24,7 +24,7 @@ export const current = () => { const q = hallId(); return q ? 'in:' + q : cur; }
 /** 收起或展开左边的列表，把地方让给模型 */
 const slim = (on: boolean) => { root.classList.toggle('slim', on); if (fold) fold.textContent = on ? '展开列表' : '收起列表'; };
 /** 剖开或合上。长条形的展品剖开时先收起列表，合上再放回来 */
-const open = (on: boolean) => { studio!.open(on); if (cutBtn) cutBtn.textContent = studio!.cutOn ? '合上' : '剖开'; if (studio!.wide) slim(studio!.cutOn); };
+const open = (on: boolean) => { studio!.open(on); if (cutBtn) cutBtn.textContent = studio!.cutOn ? '合上' : '剖开'; if (studio!.wide || studio!.tall) slim(studio!.cutOn); };
 /** 走近一处 */
 const go = (p: Part) => { if (p.inner && !studio!.cutOn) open(true); at = p.name; studio!.focus(p.at, p.r ?? studio!.radius * .16); };
 const fill = (it: GalleryItem, e: Exhibit | undefined, read: (ch: number) => void, close: () => void) => {
@@ -71,8 +71,9 @@ const lay = () => {
     for (const [S, g] of [[up, -1], [dn, 1]] as const) { S.sort((a, b) => b.x - a.x); const T: { l: number; r: number; x: number; t: number }[] = []; for (const { q, x, y } of S) { const L = Math.max(4, Math.min(x, W - q.w - 14)), R = L + q.w + 22; let t = 0; for (const o of T) if (o.x > L - 8 && o.x < R) t = Math.max(t, o.t + 1); while (T.some(o => o.t === t && o.l < R && o.r > L)) t++; T.push({ l: L, r: R, x, t }); const Y = g < 0 ? Math.max(16, E.t - 26 - t * 27) : Math.min(H - 16, E.b + 26 + t * 27); put(q, L + 7, Y, L, Y - g * -8, x, y); } }
     return;
   }
-  const cx = (l + r) / 2, L = A.filter(a => a.x < cx), R = A.filter(a => a.x >= cx);
-  for (const [S, g] of [[L, -1], [R, 1]] as const) { S.sort((a, b) => a.y - b.y); const Y = S.map(a => a.y - 14); for (let i = 0; i < Y.length; i++) Y[i] = Math.max(22, Y[i], i ? Y[i - 1] + 27 : 0); for (let i = Y.length - 1, m = H - 22; i >= 0; m = Y[i--] - 27) Y[i] = Math.min(Y[i], m); S.forEach(({ q, x, y }, i) => { const e = g < 0 ? Math.max(q.w + 10, l - 26) : Math.min(W - q.w - 10, r + 26); put(q, g < 0 ? e - q.w : e, Y[i], e - g * 8, Y[i], x, y); }); }
+  const cx = (l + r) / 2, tall = s.tall && s.cutOn; /* 剖开的高楼：点都在中线附近，按高低轮流排到左右两列 */ if (tall) A.sort((a, b) => a.q.p.at[1] - b.q.p.at[1] || a.q.p.at[0] - b.q.p.at[0]);
+  const L = A.filter((a, i) => tall ? i % 2 : a.x < cx), R = A.filter(a => !L.includes(a));
+  for (const [S, g] of [[L, -1], [R, 1]] as const) { for (const a of S) if (!(Math.abs((a.q.k ?? 1e9) - a.y) < 9)) a.q.k = a.y; /* 高度差不多的两个标签不来回换位 */ S.sort((a, b) => a.q.k! - b.q.k! || a.q.p.at[0] - b.q.p.at[0]); const Y = S.map(a => a.y - 14); for (let i = 0; i < Y.length; i++) Y[i] = Math.max(22, Y[i], i ? Y[i - 1] + 27 : 0); for (let i = Y.length - 1, m = H - 22; i >= 0; m = Y[i--] - 27) Y[i] = Math.min(Y[i], m); S.forEach(({ q, x, y }, i) => { const e = g < 0 ? Math.max(q.w + 10, l - 26) : Math.min(W - q.w - 10, r + 26); put(q, g < 0 ? e - q.w : e, Y[i], e - g * 8, Y[i], x, y); }); }
 };
 const bind = (el: HTMLElement) => {
   let p: [number, number] | undefined, slide = false; const s = studio!; el.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('.pt,.btn')) return; p = [e.clientX, e.clientY]; slide = e.button === 2 || e.button === 1 || e.shiftKey; el.setPointerCapture(e.pointerId); s.idle = 0; });
