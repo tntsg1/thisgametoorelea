@@ -72,6 +72,7 @@ export interface Site {
 
   // ── 手工场地 ──
   places: Place[];
+  /** 街坊伸进场地里的那一块台地沿这些边切掉（楼不动），免得盖住场地自己的铺地和路 */ carve?: { p: P[]; b: Box }[];
   /** 落在哪个手工场地里（m 为外扩米数）。通用生成器全部让开 */ place?(x: number, z: number, m: number): string | undefined;
   /** 街坊台地上要留的洞，例如下地库的坡道口：台地是平的，不留洞会把挖下去的地形盖住 */ pits?: P[][];
 
