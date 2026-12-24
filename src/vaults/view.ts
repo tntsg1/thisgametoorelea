@@ -10,6 +10,7 @@ import { FILES, LAYERS, SIGN, SIGN_H, SRC } from './layers.ts';
 import { Pit } from './pit.ts';
 import { S100 } from './s100.ts';
 import { S117 } from './s117.ts';
+import { S6 } from './s6.ts';
 import { S101 } from './s101.ts';
 import { alive, around, lits, type Level, type Spec } from './spec.ts';
 import { S404 } from './s404.ts';
@@ -22,7 +23,7 @@ import { SWS } from './swenshi.ts';
 import { SXW } from './sxiwang.ts';
 import { lin, MAT } from '../shared/style.ts';
 import { SMALL } from './kit.ts';
-export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS];
+export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS];
 
 /** off 地面；all 阶梯剖面；数字是单层俯视 */
 export type Mode = 'off' | 'all' | number;
