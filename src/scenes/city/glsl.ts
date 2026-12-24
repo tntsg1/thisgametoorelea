@@ -115,7 +115,7 @@ export const FRAG = /* glsl */`
   // 理想城的灯幕：嵌在外壳里的彩色光，夜里才亮。四成是一层层向上走的横线，一成是整面会动的画面，两成是竖线，其余只有窗灯（420、421）
   if(T4.x<-.5&&uDay<1.&&lit>.1&&vM.y>0.){float h=h1(vec3(seed,11.,2.)),t=uCityT,hy=w.y*fh,hx=w.x*bay,nt=(1.-uDay);vec3 c1=neo(h1(vec3(seed,5.,8.))),c2=neo(h1(vec3(seed,9.,4.))),e=vec3(0.);
    bool lan=abs(fh-4.75)<.01;/* 尖顶玻璃罩：灯装在底下，光往上渐渐暗下去，窗格挡出细线 */
-   if(lan){float g=exp(-vM.y/26.),gx=pul(q.x,.035,.965,w.x),gy=pul(q.y,.03,.97,w.y);e=mix(vec3(.72,.88,1.),vec3(1.,.66,.36),step(.72,h1(vec3(seed,8.,1.))))*(.0012+.034*g)*(.35+.65*gx*gy)*(.82+.36*cell);}
+   if(lan){float g=exp(-vM.y/26.),gx=pul(q.x,.035,.965,w.x),gy=pul(q.y,.03,.97,w.y);e=mix(vec3(.72,.88,1.),vec3(1.,.74,.48),step(.86,h1(vec3(seed,8.,1.))))*(.0012+.034*g)*(.35+.65*gx*gy)*(.82+.36*cell);}
    else if(h<.4){float s=24.*floor(1.+2.*h1(vec3(seed,2.,6.)));float up=fract(vM.y/300.-t*.09+seed*3.);e=mix(c1,c2,step(.5,h1(vec3(floor(vM.y/s/6.),seed,1.))))*ln(mod(vM.y,s),s*.5,.4,hy)*(.3+1.5*smoothstep(.0,.5,up)*(1.-smoothstep(.5,.55,up)))*.5;}
    else if(h<.5){ // 一成的楼有整面画面：一块块竖屏，里面是慢慢起伏的数据柱，或者缓缓推过去的宽光带
     float W=57.6,Hh=134.4,n=floor(vM.y/Hh),on=step(.5,h1(vec3(n,seed,21.)));vec2 P=vec2(fract(vM.x/W+.5),fract(vM.y/Hh)),wp=vec2(hx/W,hy/Hh);
