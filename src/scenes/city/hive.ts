@@ -15,7 +15,7 @@ type Coat = typeof LIVE;
 const flesh = (m: Mesh, c: RGB, seed: number) => m.mat('hive', 'mud', c, { seed, wear: .5, hive: 1 });
 
 /** 点阵曲面，正面朝 i 方向叉乘 j 方向，法线由相邻点算 */
-function sheet(m: Mesh, P: Grid, close = false, ao: (j: number, i: number) => number = () => 1) {
+export function sheet(m: Mesh, P: Grid, close = false, ao: (j: number, i: number) => number = () => 1) {
   const J = P.length, I = P[0].length, f = m.n, w = close ? I + 1 : I, at = (j: number, i: number) => P[clamp(j, 0, J - 1)][close ? (i % I + I) % I : clamp(i, 0, I - 1)]; let v = 0;
   for (let j = 0; j < J; j++) { let u = 0; if (j) v += hypot(...P[j][0].map((q, e) => q - P[j - 1][0][e])); for (let i = 0; i < w; i++) {
     const p = at(j, i), a = at(j, i - 1), b = at(j, i + 1), c = at(j - 1, i), d = at(j + 1, i), e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], g = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]], l = hypot(n[0], n[1], n[2]) || 1; if (i) u += hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]);
