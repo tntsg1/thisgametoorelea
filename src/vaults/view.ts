@@ -135,7 +135,11 @@ void main(){
   else if(m==3){vec2 s=seam(vU,vec2(.6),.0025);cav*=1.-.42*s.x;ro+=.35*s.x;}
   else if(m==15){vec2 s=seam(vU,vec2(3.6),.005);cav*=1.-.5*s.x;ro+=.3*s.x;}
   /* 木地板：错缝的长条板，每块深浅略有差别 */
-  else if(m==10&&N.y>.9&&h<.1){float r=floor(vU.y/.15);vec2 u=vec2(vU.x+h1(r)*1.9,vU.y),s=seam(u-vec2(0.,0.),vec2(1.9,.15),.0016);float id=h1(r*7.+floor(u.x/1.9+.5)*13.);cav*=1.-.6*s.x;paint*=mix(.72,1.1,id)*(1.+.08*(s.y-s.x));ro=mix(ro,.42,.5)+.3*s.x;}
+  else if(m==10&&N.y>.9&&h<.1){float r=floor(vU.y/.15);vec2 u=vec2(vU.x+h1(r)*1.9,vU.y),s=seam(u-vec2(0.,0.),vec2(1.9,.15),.0016);float id=h1(r*7.+floor(u.x/1.9+.5)*13.);cav*=1.-.6*s.x;paint*=mix(.72,1.1,id)*(1.+.08*(s.y-s.x));ro=mix(ro,.42,.5)+.3*s.x;
+#ifdef TOWER
+  /* 地面上的新楼：木板是平整的漆面，不要树皮的起伏 */ n=normalize(mix(n,N,.86));ro=mix(.44,ro,.25)+.2*s.x;
+#endif
+  }
   if(int(vF.y+.5)==8&&vC.a<.02&&N.y>.7){vec2 w=vP.xz;float k=exp(-dist*.05);n=normalize(vec3((sin(w.x*2.3+w.y*1.1+uT*.9)+.6*sin(w.x*5.1-w.y*3.7-uT*1.3)+.4*sin(w.y*9.1+uT*1.7))*.012*k,1.,(sin(w.y*2.7-w.x*.9+uT*.8)+.6*sin(w.y*4.7+w.x*4.1+uT*1.1)+.4*sin(w.x*8.3-uT*1.5))*.012*k));ro=.04;cav=1.;if(uBio.x>.5){vec3 b=vec3(w*.5,uT*.04);float a=vn3(b)+.35*vn3(b*2.7);n=normalize(vec3(a-vn3(b+vec3(.12,0.,0.))-.35*vn3(b*2.7+vec3(.32,0.,0.)),.62,a-vn3(b+vec3(0.,.12,0.))-.35*vn3(b*2.7+vec3(0.,.32,0.))));ro=.2;}}
   bool wet=int(vF.y+.5)==8&&vC.a<.02&&N.y>.7;
   if(int(vF.y+.5)==9||int(vF.y+.5)==12)paint*=.05; /* 灯灭着的窗和灯管是深色的 */
