@@ -19,3 +19,7 @@ test('从坑外看同一层：傍晚和夜里的室内亮度与正午相差不�
   const see = (s: number, wall: number, gain: number) => expose([...room.map(l => l * .5 * gain), ...room.map(() => wall)], meter(s, 0, 1, false)), noon = see(.93, .072, 1); assert.ok(Math.abs(noon - 2.07) < .15, `正午曝光 ${noon.toFixed(2)}`);
   for (const [s, wall, gain] of [[.32, .03, 1], [.1, .012, 1], [-.005, .003, .73], [-.5, 2e-5, .2]] as const) { const r = see(s, wall, gain) * gain / noon; assert.ok(r > .75 && r < 1.25, `太阳高度正弦 ${s}：${r.toFixed(2)} 倍`); }
 });
+test('夜里从外面看高楼剖面：室内只占一半比重，也不会被接近零的地面亮度拖得过曝', () => {
+  const view = [...room.map(l => l * .2), ...room.map(() => 2e-5), ...room.map(() => 2e-5)], v = expose(view, meter(NIGHT, 0, .55, false)); assert.ok(v < 30 && v * mid * .2 > .1, `曝光 ${v.toFixed(1)}`);
+  for (const s of [-.5, -.05, .1, .8]) assert.deepEqual([meter(s, 0, 0, false).ref > 0, meter(s, 0, 0, false).weight <= .62], [true, true]);
+});
