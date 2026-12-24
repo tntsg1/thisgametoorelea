@@ -77,6 +77,9 @@ import { conchs } from './conch.ts';
 import { cash } from './cash.ts';
 import { relics } from './relics.ts';
 import { minds } from './minds.ts';
+import { robots } from './robots.ts';
+import { swarm } from './swarm.ts';
+import { crates } from './crates.ts';
 import { works2 } from './works2.ts';
 import { academy2 } from './academy2.ts';
 import { tanks } from './tanks.ts';
@@ -167,4 +170,7 @@ export const MODELS: Record<string, Model> = {
   ...cash,
   ...relics,
   ...minds,
+  ...robots,
+  ...swarm,
+  ...crates,
 };
