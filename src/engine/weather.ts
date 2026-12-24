@@ -5,6 +5,7 @@ export interface Sky {
   /** 当地云量，0.3 晴、1 以上铺满 */ cover: number; /** 0 淡积云 … 1 积雨云 */ type: number; /** 云的浓度倍数 */ dens: number; /** 城市低云量 */ low: number; /** 城市薄雾，每米消光 */ mist: number; /** 天光变灰的程度 */ overcast: number;
   rain: number; snow: number; /** 全局雾、沙尘：每公里消光 */ haze: number; /** 雾的颜色 */ tint: [number, number, number];
   /** 清晨（六点半前后）、冬天：0–1，低云按地方加量时用 */ dawn: number; winter: number;
+  /** “天国”贴地的灰绿雾：浓淡 0–1、地面海拔 */ veil?: number; base?: number;
 }
 type Kind = Exclude<Settings['weather'], 'auto'>;
 const S = (cover: number, type: number, dens: number, low: number, mist: number, overcast: number, rain = 0, snow = 0, haze = 0, tint: Sky['tint'] = [1, 1, 1]): Sky => ({ cover, type, dens, low, mist, overcast, rain, snow, haze, tint, dawn: 0, winter: 0 });
@@ -18,6 +19,11 @@ const hash = (n: number) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^
 export function autoKind(day: number, hour: number, lat: number, month: number): Kind {
   const slot = Math.floor(hour / 6), r = hash(day * 4 + slot), cold = Math.abs(lat) > 42 && (lat > 0 ? month < 3 || month > 10 : month > 4 && month < 9);
   if (slot === 1 && r < .10) return 'fog'; if (r > .90) return cold ? 'snow' : 'rain'; return r < .70 ? 'clear' : 'cloudy';
+}
+/** 镜头进了海涯的“天国”：雾贴着地，抬头看不见太阳；升高以后雾留在脚下，能看清省的轮廓。k 菌毯程度，agl 离地高度 */
+export function veiled(s: Sky, k: number, agl: number, base: number): Sky {
+  if (k < .004) return s; const f = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (agl - a) / (b - a))); return 1 - t * t * (3 - 2 * t); }, h = k * f(250, 5200), m = (a: number, b: number, t: number) => a + (b - a) * t;
+  return { ...s, cover: m(s.cover, .5, h), type: m(s.type, .1, h), overcast: m(s.overcast, .82, h), haze: m(s.haze, .46, h), tint: [m(s.tint[0], .80, h), m(s.tint[1], .93, h), m(s.tint[2], .74, h)], veil: k * f(9e3, 15e3), base };
 }
 export class WeatherState {
   readonly sky: Sky = { ...KINDS.clear, tint: [1, 1, 1] }; now: WeatherNow = 'clear'; kind: Kind = 'clear'; private first = true;
