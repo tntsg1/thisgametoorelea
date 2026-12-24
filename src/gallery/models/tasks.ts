@@ -1,5 +1,5 @@
 import type { Tasks } from '../../../contracts/world.ts';
-import { B, snap, type Built, type Chunk } from './geo.ts';
+import { B, snap, type Built, type Chunk, type V3 } from './geo.ts';
 import { keep, recall } from './cache.ts';
 import { bake, type Glow } from './glow.ts';
 import { MODELS } from './list.ts';
@@ -32,5 +32,12 @@ export const tasks: Tasks = {
   'gallery:draft': async ({ id }: { id: string }) => { const r = await draft(id); return [r, bufs(r.chunks)]; },
   'gallery:make': async ({ id }: { id: string }) => { const m = MODELS[id], r = form(m, await make(id)), t = bufs(r.chunks); await keep(id, r, size(t)); return [r, t]; },
   'gallery:glow': async ({ id }: { id: string }) => { const g = glows(MODELS[id], await make(id)), t = maps(g); await keep(id + '|glow', g, size(t)); return [g, t]; },
+  /** 把一件展品撒成 n 个点（端点云商城用）：按面积在表面上取，每点六个数：位置和法线。at 是展品里某一件的中心，只取它左右 half 米以内的 */
+  'gallery:cloud': async ({ id, n, at, half }: { id: string; n: number; at?: [number, number, number]; half?: number }) => {
+    let r = await recall<Built>(id); if (!r) { r = form(MODELS[id], await make(id)); await keep(id, r, size(bufs(r.chunks))); } const A: number[] = [], T: [Chunk, number, V3][] = []; let S = 0; const G = (v: Float32Array, i: number, k: number) => v[i * 3 + k], hash = (x: number) => { x = Math.imul(x ^ x >>> 15, 2246822519); x = Math.imul(x ^ x >>> 13, 3266489917); return ((x ^ x >>> 16) >>> 0) / 4294967296; };
+    for (const c of r.chunks) { if (c.inner) continue; const o = r.pivots[c.node] ?? [0, 0, 0], p = c.pos, I = c.idx; for (let t = 0; t + 2 < I.length; t += 3) { const [i, j, k] = [I[t], I[t + 1], I[t + 2]]; if (at && Math.abs(G(p, i, 0) + o[0] - at[0]) > (half ?? .55)) continue; const e = [0, 1, 2].map(q => G(p, j, q) - G(p, i, q)), f = [0, 1, 2].map(q => G(p, k, q) - G(p, i, q)), a = Math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]); if (!(a > 0)) continue; S += a; A.push(S); T.push([c, t, o]); } }
+    const out = new Float32Array(n * 6); for (let q = 0, g = 0; q < n && T.length; q++) { const s = (q + hash(q + 1)) / n * S; while (g < A.length - 1 && A[g] < s) g++; const [c, t, o] = T[g], v = [c.idx[t], c.idx[t + 1], c.idx[t + 2]]; let u = hash(q * 3 + 11), w = hash(q * 7 + 5); if (u + w > 1) { u = 1 - u; w = 1 - w; } const P = [0, 1, 2].map(k => G(c.pos, v[0], k) * (1 - u - w) + G(c.pos, v[1], k) * u + G(c.pos, v[2], k) * w + o[k]), e = [0, 1, 2].map(k => G(c.pos, v[1], k) - G(c.pos, v[0], k)), f = [0, 1, 2].map(k => G(c.pos, v[2], k) - G(c.pos, v[0], k)), N = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], L = Math.hypot(...N) || 1; out.set([...P, N[0] / L, N[1] / L, N[2] / L], q * 6); }
+    return [out, [out.buffer as ArrayBuffer]];
+  },
   'gallery:fine': async ({ id, i }: { id: string; i: number }) => { const r = await fine(id, i); return [r, bufs(r.chunks)]; },
 };

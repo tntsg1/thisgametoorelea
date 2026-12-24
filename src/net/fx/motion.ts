@@ -86,6 +86,6 @@ export function reveal(view: HTMLElement, delay: number): () => void {
 }
 /** 数字像里程表一样滚到新的值 */
 export function roll(e: HTMLElement, s: string) {
-  if (e.dataset.v === s) return; const old = e.dataset.v ?? ''; e.dataset.v = s; e.setAttribute('aria-label', s); if (old.length !== s.length || !e.firstElementChild) { e.classList.add('roll'); e.replaceChildren(...[...s].map(c => { const w = document.createElement('span'); w.setAttribute('aria-hidden', 'true'); if (/\d/.test(c)) { w.className = 'dg'; const i = document.createElement('i'); i.textContent = '0\n1\n2\n3\n4\n5\n6\n7\n8\n9'; w.append(i); i.style.transform = `translateY(${-c}0%)`; } else w.textContent = c; return w; })); return; }
+  const now = performance.now(); if (e.dataset.v === s || now - +(e.dataset.t ?? -1e9) < 2400) return; e.dataset.t = String(now); const old = e.dataset.v ?? ''; e.dataset.v = s; e.setAttribute('aria-label', s); if (old.length !== s.length || !e.firstElementChild) { e.classList.add('roll'); e.replaceChildren(...[...s].map(c => { const w = document.createElement('span'); w.setAttribute('aria-hidden', 'true'); if (/\d/.test(c)) { w.className = 'dg'; const i = document.createElement('i'); i.textContent = '0\n1\n2\n3\n4\n5\n6\n7\n8\n9'; w.append(i); i.style.transform = `translateY(${-c}0%)`; } else w.textContent = c; return w; })); return; }
   [...s].forEach((c, i) => { if (c === old[i]) return; const w = e.children[i], q = w.firstElementChild as HTMLElement | null; if (q && /\d/.test(c)) q.style.transform = `translateY(${-c}0%)`; else w.textContent = c; });
 }
