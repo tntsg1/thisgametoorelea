@@ -10,7 +10,7 @@ const box = (i: number, n: number, d = 0): P[] => rr(ID.a - 11 + d, ID.b - 4 + d
 export const ideal = mark('ideal', S => {
   const { a, b, n: NB, gap } = ID, H = NB * BAY, O = mx(MC.hazard, MC.ceramic, .35, .95);
   S.put(0, 0, 0, 170, 0, p => {
-    const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 8 : near ? 5 : lod ? 3 : 2, c = lod > 2 ? 18 : near ? 10 : lod ? 8 : 4; m.aoLo = .7; plate(m, HUE.white, 150); for (const e of [-1, 1]) for (const f of [-1, 1]) m.limb([[e * a, -2.5, f * b], [e * a, H * .5, f * b], [e * a, H + 12, f * b]], [8.6, 7.4, 6], c, true);
+    const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 8 : near ? 4 : lod ? 3 : 2, c = lod > 2 ? 18 : near ? 10 : lod ? 8 : 4; m.aoLo = .7; plate(m, HUE.white, 150); for (const e of [-1, 1]) for (const f of [-1, 1]) m.limb([[e * a, -2.5, f * b], [e * a, H * .5, f * b], [e * a, H + 12, f * b]], [8.6, 7.4, 6], c, true);
     // 两侧的大交叉撑：两格一道；前后两面只在模块的缝里拉横杆
     for (let i = 0; i < NB; i += 2) { const y0 = 24 + i * BAY, y1 = Math.min(H + 4, 24 + (i + 2) * BAY); plate(m, HUE.white, 151); for (const e of [-1, 1]) { const g = lod > 2 ? 10 : near ? 7 : lod ? 5 : 3; m.limb([[e * a, y0, -b], [e * a, y1, b]], [3.2, 3.2], g); m.limb([[e * a, y0, b], [e * a, y1, -b]], [3.2, 3.2], g); if (lod) m.limb([[e * a, y0, -b], [e * a, y0, b]], [3.4, 3.4], g); } if (lod) for (const f of [-1, 1]) m.limb([[-a, y0, f * b], [a, y0, f * b]], [2.8, 2.8], near ? 10 : 5); }
     // 贯通上下的玻璃核心筒

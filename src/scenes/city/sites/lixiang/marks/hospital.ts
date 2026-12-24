@@ -11,7 +11,7 @@ const RED = mx(ALARM, MC.ceramic, .1), cross = (m: Mesh, s: number, y: number, t
 export const hospital = mark('hospital', (S, e) => {
   const A = (n: number, d = 0) => shift(rr(26 + d, 52 + d, 25 + d, n), -34, -34), B = (n: number, d = 0) => shift(rr(26 + d, 58 + d, 25 + d, n), 40, -22), HA = 462, HB = 396, base = 32;
   S.put(0, 0, 0, 160, 0, p => {
-    const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 8 : near ? 6 : lod ? 4 : 2; m.aoLo = .72; for (const [Q, h, sd] of [[A, HA, 1], [B, HB, 2]] as const) { const q = Q(n); use(m, { sty: 'wave', tint: HUE.white, lit: .95, seed: 60 + sd }); m.loft(q, q, base - 2, h, { v0: base }); slab(m, Q(n, 2.6), h + 1, 3.4, { under: near, seam: lod ? .7 : 0, top: HUE.white }); if (!lod) continue; // 病房的大露台：隔几十米一圈，宽窄不一
+    const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 8 : near ? 4 : lod ? 3 : 2; m.aoLo = .72; for (const [Q, h, sd] of [[A, HA, 1], [B, HB, 2]] as const) { const q = Q(n); use(m, { sty: 'wave', tint: HUE.white, lit: .95, seed: 60 + sd }); m.loft(q, q, base - 2, h, { v0: base }); slab(m, Q(n, 2.6), h + 1, 3.4, { under: near, seam: lod ? .7 : 0, top: HUE.white }); if (!lod) continue; // 病房的大露台：隔几十米一圈，宽窄不一
       for (let y = base + 38, i = 0; y < h - 20; y += lod > 1 ? 38.4 : 76.8, i++) slab(m, Q(n, 2.2 + 1.8 * Math.sin(i * 1.7 + sd)), y, 1.8, { under: near, seam: i % 2 ? .45 : 0, top: HUE.white }); }
     // 两楼之间：一根玻璃电梯筒，五座连桥花园
     use(m, { sty: 'clear', tint: HUE.silver, lit: 1, seed: 63 }); const c = shift(rr(8, 9, 7, near ? 6 : 2), 3, -32); m.loft(c, c, base, 388, { v0: 0 }); for (const y of lod ? DECKS : [DECKS[1], DECKS[3]]) slab(m, shift(rr(17, 38, 12, near ? 6 : 3), 3, -28), y, 3, { under: lod > 0, seam: lod ? .6 : 0, top: HUE.white });

@@ -11,7 +11,7 @@ const cuts = (n: number) => Array.from({ length: n + 1 }, (_, i) => -A * Math.co
 
 /** 楼身上重复的月弧：[弧底的高度, 半径] */ const MOONS = [1, 2, 3, 4, 5].map(k => [CUT.y - 56 - k * 158, 56 + k * 9] as const);
 function tower(p: Pen) {
-  const m = p.f(), { lod } = p, near = lod > 1, S = cuts(lod > 2 ? 40 : near ? 28 : lod ? 18 : 10), n = S.length - 1; m.aoLo = .7; for (let i = 0; i < n; i++) {
+  const m = p.f(), { lod } = p, near = lod > 1, S = cuts(lod > 2 ? 40 : near ? 22 : lod ? 18 : 10), n = S.length - 1; m.aoLo = .7; for (let i = 0; i < n; i++) {
     const s0 = S[i], s1 = S[i + 1], b0 = thick(s0), b1 = thick(s1), h0 = lid(s0), h1 = lid(s1), L = Math.hypot(s1 - s0, b1 - b0); use(m, { sty: 'clear', tint: mx(HUE.silver, MC.vaultBlue, .12), lit: .9, seed: 200 }); const Y = lod ? [20, 280, 540, 800] : [20]; for (const f of [-1, 1]) for (let k = 0; k < Y.length; k++) { const y = Y[k], t0 = Y[k + 1] ?? h0, t1 = Y[k + 1] ?? h1; m.quad([[s0, y, f * b0], [s1, y, f * b1], [s1, t1, f * b1], [s0, t0, f * b0]], [-(b1 - b0) / L, 0, f * (s1 - s0) / L], [[s0 + A, y], [s1 + A, y], [s1 + A, t1], [s0 + A, t0]]); }
     // 斜顶和月弧：白色厚边
     plate(m, HUE.white, 201); const d = [h0 - h1, s1 - s0], l = Math.hypot(d[0], d[1]); m.quad([[s0, h0, -b0], [s1, h1, -b1], [s1, h1, b1], [s0, h0, b0]], [d[0] / l, d[1] / l, 0], [[0, 0], [l, 0], [l, 2 * b1], [0, 2 * b0]]); if (lod) for (const f of [-1, 1]) m.bar([s0, h0 - 1.4, f * (b0 + .3)], [s1, h1 - 1.4, f * (b1 + .3)], 3.6, 2.2);

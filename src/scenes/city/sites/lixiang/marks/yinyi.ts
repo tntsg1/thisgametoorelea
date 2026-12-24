@@ -24,7 +24,7 @@ function rover(p: Pen, c: RGB) {
   for (const s of [-7.6, 0, 7.6]) for (const e of [-1, 1]) { flat(m, HUE.coal); m.limb([[s, 2.1, e * 3.6], [s, 2.1, e * 5.6]], [2.1, 2.1], p.lod > 2 ? 20 : near ? 12 : 6, true); if (near) { plate(m, c); m.limb([[s, 2.1, e * 5.5], [s, 2.1, e * 5.75]], [1.2, 1], 12, true); } } for (const e of [-1, 1]) if (near) { lit(m, COOL, .8); m.box(10.9, 4.9, e * 2.2, .2, 5.3, .5, { bottom: true }); }
 }
 function wings(p: Pen) {
-  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 14 : near ? 10 : lod ? 7 : 4, K = lod > 2 ? 16 : near ? 10 : lod ? 7 : 4; m.aoLo = .66;
+  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 14 : near ? 8 : lod ? 7 : 4, K = lod > 2 ? 16 : near ? 9 : lod ? 7 : 4; m.aoLo = .66;
   for (const [q, H, sd] of [[WING.a, WING.H, 1], [WING.b, WING.h, 2]] as const) {
     const kk = (y: number) => y / H; for (let i = 0; i < K; i++) { const y0 = H * i / K, y1 = H * (i + 1) / K; use(m, { sty: 'clear', tint: HUE.silver, lit: .9, seed: 80 + sd }); m.loft(wingAt(q, kk(y0), n), wingAt(q, kk(y1), n), y0 ? y0 : -2.5, y1, { v0: y0, ao0: .7 + .3 * kk(y0) }); }
     const cap = wingAt(q, 1, n); metal(m, HUE.white); m.cap(cap, H);

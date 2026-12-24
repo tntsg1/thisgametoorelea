@@ -15,7 +15,7 @@ const helix = (y: number, k: number, d: number): P => { const w = swell(y), a = 
 /** 绿化中庭：楼身上切出来的开敞层，[底, 顶] */ const ATR: [number, number][] = [[176, 212], [400, 438], [620, 660], [836, 876], [1040, 1076]];
 
 function tower(p: Pen) {
-  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 36 : near ? 28 : lod ? 18 : 10; m.aoLo = .7;
+  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 36 : near ? 24 : lod ? 18 : 10; m.aoLo = .7;
   const cut = [36, ...ATR.flat(), H - 24]; for (let i = 0; i < cut.length; i += 2) { const y0 = cut[i], y1 = cut[i + 1], ks = lod > 2 ? 6 : lod ? 4 : 2; for (let k = 0; k < ks; k++) { const a = mix(y0, y1, k / ks), b = mix(y0, y1, (k + 1) / ks); use(m, { sty: 'wave', tint: HUE.white, lit: .85, seed: 31 }); m.loft(plan(a, n), plan(b, n), a, b, { v0: a, ao0: .72 + .28 * a / H }); } }
   // 中庭：上下两块圆边厚板，中间只留一只玻璃筒和八根张开的柱子，前后看得穿
   for (const [y0, y1] of ATR) { slab(m, plan(y0, n, 3.4), y0 + 1, 4.2, { under: near, seam: lod ? .6 : 0, top: HUE.white }); slab(m, plan(y1, n, 2.4), y1 + 2, 4, { under: lod > 0, seam: lod ? .6 : 0, top: null }); const w = swell(y0), c = shift(oval(0, 0, 25 * w, 18 * w, near ? 20 : 8), 0, -8, turn(y0)); use(m, { sty: 'clear', tint: HUE.silver, lit: 1, seed: 33 }); m.loft(c, c, y0 + 1, y1 - 2, { v0: 0, ao0: .7 }); if (!lod) continue; plate(m, HUE.white, 33); for (let k = 0; k < 8; k++) { const u = (k + .5) / 8 * 6.2832, A = on(u, y0), B = on(u, y1), z = .74; m.limb([[A[0] * z, y0 + .8, -8 + A[1] * z], [(A[0] + B[0]) / 2 * z, (y0 + y1) / 2, -8 + (A[1] + B[1]) / 2 * z], [B[0] * z, y1 - 1.8, -8 + B[1] * z]], [2.3 * w + .4, 1.3 * w + .3, 3.4 * w], lod > 2 ? 12 : near ? 7 : 4); } }
