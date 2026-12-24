@@ -1,6 +1,6 @@
 // 避难所的显示：按需生成、分级显示、剖切和挖洞范围。只在剖面打开或镜头进入地下时占用绘制调用。每个避难所一个 Shelter，内容由 spec 描述。
 import * as THREE from 'three';
-import type { Mount, World } from '../../contracts/world.ts';
+import type { Cut, Mount, World } from '../../contracts/world.ts';
 import { EU } from '../engine/lighting.ts';
 import { spot } from '../atlas/places.ts';
 import { anchorAt, site, type SiteFrame } from '../shared/geo.ts';
@@ -255,12 +255,15 @@ export class Shelter {
   }
   private own = false; private readonly glim = new THREE.Vector3();
   /** 高楼的切口：城市里那座楼的外壳整个让开，由剖面模型代替（外壳不透明，留着后一半的话，从窗里看不到外面的城市）。全貌从楼顶往下揭开，朝镜头一侧多让开 front 米；单看一层时只切这一层以上的部分；走进某一层时只让开这一层。做好一层以上才切，免得先露出空壳 */
+  private see: NonNullable<Cut['see']> = { at: [0, 0, 0], n: [0, 1], r: 0 };
   private slice(dt: number, L?: Level) {
     const { spec: s, box: B, dir: d } = this, T = s.tower!, I = this.inside ? s.levels[this.inside - 1] : undefined, e = Math.min(T.front, 140), W = this.wide, z = d.y < 0 ? -1 : 1, first = !this.ready || this.sent[0] > 1e8, top = T.top + 6;
     if (this.mode !== 'off' && !this.ready) return; [-d.x, -d.y, d.x, d.y].forEach((v, i) => { W[i] = v > (W[i] ? .26 : .36) ? 1 : 0; }); const E = T.front, A = T.a + T.side, C = T.b + T.side;
     const q = I ? [-T.a - 2, I.y - .4, -T.b - 2, T.a + 2, I.y + I.h + .4, T.b + 2] : L ? [-A - e * W[0], L.y - .4, -C - e * W[1], A + e * W[2], top, C + e * W[3]] : T.half ? [-A, T.foot, z < 0 ? -T.b - 1 - E : T.cut, A, top, z < 0 ? T.cut : T.b + 1 + E] : [-A, T.foot, -T.b - 1 - (z < 0 ? E : 0), A, top, T.b + 1 + (z > 0 ? E : 0)];
+    /* 镜头和楼之间的城市整个切掉，只留地面。单看一层时切到这一层的高度，走进楼里时不切。切面从镜头那里推过来，关上时退回去 */
+    { const S = this.see, o = L ? s.view(L.k) : { x: 0, z: 0 }, far = Math.hypot(this.eye.x - o.x, this.eye.z - o.z), k = I ? 1 : 1 - this.open; S.n = [d.x, d.y]; S.at = [this.cx + o.x + d.x * far * k * 1.1, this.base + (L ? Math.max(1.2, L.y - .6) : 1.2) + (I ? 1e5 : 0), this.cz + o.z + d.y * far * k * 1.1]; S.r = Math.max(700, far * 1.4); }
     if (first && !I) { for (let i = 0; i < 6; i++) B[i] = q[i]; B[1] = top - 2; } for (let i = 0; i < 6; i++) B[i] = Math.abs(q[i] - B[i]) < .6 || I ? q[i] : ease(B[i], q[i], dt, i === 1 ? 3.2 : 7); if (this.mode === 'off' && !I) B[1] = top - (top - B[1]) * this.open; if (B[4] - B[1] < .5) B[1] = B[4] - .5;
-    if (!first && B.every((v, i) => Math.abs(v - this.sent[i]) < .25)) return; this.sent = [...B]; this.w.setCut({ siteKey: this.site.key, box: [B[0] + this.cx, B[1] + this.base, B[2] + this.cz, B[3] + this.cx, B[4] + this.base, B[5] + this.cz], walls: false, tone: 'white' });
+    if (!first && B.every((v, i) => Math.abs(v - this.sent[i]) < .25)) return; this.sent = [...B]; this.w.setCut({ siteKey: this.site.key, box: [B[0] + this.cx, B[1] + this.base, B[2] + this.cz, B[3] + this.cx, B[4] + this.base, B[5] + this.cz], walls: false, tone: 'white', see: this.see });
   }
   /** 挖开的范围：罩住要看的楼层，并朝镜头一侧放宽，让斜上方的视线能到底。每一侧只有放宽和收紧两种状态，转过阈值才切换：引擎每次 setCut 都要重建坑壁、重画阴影，不能每帧都改 */
   private over = { q: '', y: 40 };

@@ -48,7 +48,7 @@ function band(x: number, z: number, ux: number, uz: number, nx: number, nz: numb
 
 /** 外圈大厦背后到内环路的人行道，和街坊的铺面同一种材质、同一个高度 */
 function walk(q: [P, P, P, P], seed: number): Item {
-  const x = (q[0][0] + q[2][0]) / 2, z = (q[0][1] + q[2][1]) / 2; return { x, z, r: Math.hypot(q[0][0] - x, q[0][1] - z), min: 1, build(m, _y, _lod, gy) { m.frame(x, 0, z); m.mat('pave', 'concrete', SHELL, { seed, wear: .04 }); m.quad(q.map(p => [p[0] - x, gy(p[0], p[1]) + .16, p[1] - z]), [0, 1, 0], q.map(p => [p[0] % 512, p[1] % 512])); } };
+  const x = (q[0][0] + q[2][0]) / 2, z = (q[0][1] + q[2][1]) / 2; return { x, z, r: Math.hypot(q[0][0] - x, q[0][1] - z), min: 1, build(m, _y, _lod, gy) { m.frame(x, 0, z); m.mat('pave', 'concrete', SHELL, { seed, wear: .04 }); m.quad(q.map(p => [p[0] - x, gy(p[0], p[1]) + .16, p[1] - z]), [0, 1, 0], q.map(p => [p[0] - x, p[1] - z])); } };
 }
 
 /** 一条边：一段段外墙紧挨着，脸齐、顶不齐 */

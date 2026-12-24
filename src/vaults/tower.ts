@@ -22,5 +22,5 @@ export function tower(o: Tower): Spec {
 }
 /** 取景：全貌让整座楼占满没被面板盖住的画面；单看一层往左让开面板 */
 export function stand(s: Spec, k: number, side: number, fovY: number, aspect: number): ReturnType<Spec['view']> {
-  const v = { ...s.view(k) }, T = s.tower!, t = Math.tan(fovY / 2); if (!k && !v.d) v.d = Math.max(T.top * 1.16 / (2 * t), T.a * 2.6 / (2 * t * Math.max(.4, aspect - side))) + T.b; const q = .5 * side * t * v.d, a = v.heading * Math.PI / 180; return { ...v, x: v.x - Math.cos(a) * q, z: v.z - Math.sin(a) * q };
+  const v = { ...s.view(k) }, T = s.tower!, t = Math.tan(fovY / 2); /* 前面的楼已经剖掉，高楼的全貌可以放平了看 */ if (!k && T.top > 150) v.tilt = Math.max(v.tilt ?? 0, 79); if (!k && !v.d) v.d = Math.max(T.top * 1.16 / (2 * t), T.a * 2.6 / (2 * t * Math.max(.4, aspect - side))) + T.b; const q = .5 * side * t * v.d, a = v.heading * Math.PI / 180; return { ...v, x: v.x - Math.cos(a) * q, z: v.z - Math.sin(a) * q };
 }

@@ -98,7 +98,8 @@ void main(){
  // 换画面：一条竖线从左往右扫过去，左边是新的，右边还是旧的
  float t=clamp(f/.045,0.,1.);t=t*t*(3.-2.*t);float seam=S.x*t-p.x;if(f<.045&&seam<0.){sl-=1.;f=1.;}
  float s=s0+sl*17.31,a=hs(s+8.1);vec3 A=tone(a),B=tone(a+.2+.5*hs(s+9.7));float T=uTime,k=hs(s+4.4),n=floor(hs(s+1.3)*12.);vec4 c;
- if(fm>3.5&&uShow.x>.5&&mod(sl,uShow.x+1.)<uShow.x)c=show(p,S,f,mod(sl,uShow.x+1.));
+ float sn=max(uShow.x,2.);/* 章节画面占三分之二的时间，剩下的放广告 */
+ if(fm>3.5&&uShow.x>.5&&mod(sl,sn+1.)<sn)c=show(p,S,f,mod(sl,sn+1.));
  else if(fm>3.5){float j=mod(sl,5.);A=j<1.?vec3(.02,.60,1.):j<2.?vec3(1.,.44,.045):j<3.?vec3(1.,.04,.46):vec3(.52,.70,.92);B=vec3(.23,.13,1.);c=j<1.?face(p,S,s,T,f,A,6.):j<2.?poster(p,S,s,f,A,B,7.):j<3.?type(p,S,s,T,f,A):j<4.?face(p,S,s,T,f,A,3.):poster(p,S,s,f,A,B,0.);}
  else if(n==3.||n==6.)c=face(p,S,s,T,f,A,n);
  else if(k<.62)c=poster(p,S,s,f,A,B,n);
@@ -108,7 +109,7 @@ void main(){
  if(f<.045)c.rgb+=vec3(.5,.7,.9)*ed(S.x*.004-abs(seam));
  // 边上不到一米收干净。走近了看得见一粒粒灯珠，平均亮度不变
  float in_=clamp((W-abs(vM.x))/wq+.5,0.,1.)*clamp(min(vM.y,H-vM.y)/wq+.5,0.,1.);if(vS.w<=0.)in_=1.;float g=1.-smoothstep(.035,.10,wq);if(g>0.){vec2 q=fract(vM/.32)-.5;c.rgb*=mix(1.,1.75*(1.-smoothstep(.20,.46,length(q))),g*.75);}
- float al=c.a*in_*mix(uGain.z,1.,1.-day);vec3 em=c.rgb*in_*mix(uGain.y,uGain.x,day)*vK;al*=min(vK,1.);
+ if(seeAway(eRel))discard;float al=c.a*in_*mix(uGain.z,1.,1.-day);vec3 em=c.rgb*in_*mix(uGain.y,uGain.x,day)*vK;al*=min(vK,1.);
  vec3 Tr,L=airTo(eRel,gl_FragCoord.xy*uVp,jitN(),Tr);gl_FragColor=vec4(em*Tr+L*al,al);}`;
 
 export class Screens {
