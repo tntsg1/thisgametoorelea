@@ -5,7 +5,7 @@ import { DECK, edge } from '../city/sites/lixiang/plan.ts';
 import type { Craft } from './craft.ts';
 import { Traffic } from './fleet.ts';
 import { KEY, type Holo } from './holo.ts';
-import type { Fleet } from './routes.ts';
+import { PARTS, type Fleet, type Route } from './routes.ts';
 import { Screens } from './screens.ts';
 
 const SEE = 90000, REST = 20;
@@ -17,7 +17,7 @@ function shut() { gen++; asked = false; for (const p of parts()) p.dispose(); sc
 function open() {
   asked = true; const g = gen, load = async (name: string, f: () => Promise<() => void>) => { try { const done = await f(); if (g === gen) w.jobs.upload(() => { if (g === gen) done(); }, 6); } catch (e) { console.error('理想城：' + name, e); } };
   void load('全息屏', async () => { const [h, t, a] = await Promise.all([w.jobs.run<Holo>('scenes:lixiangholo', 0, { priority: 6 }), w.jobs.run<Uint8Array>('scenes:lixiangtype', 0, { priority: 6 }), w.assets.image('assets/tex/lixiang_ads.webp')]); return () => { screens = new Screens(w, h, t, a); }; });
-  void load('飞行器', async () => { const q = await w.jobs.run<{ F: Fleet & { tex: Float32Array }; crafts: Craft[] }>('scenes:lixiangfleet', 0, { priority: 5 }); return () => { traffic = new Traffic(w, q.F, q.crafts); }; });
+  void load('飞行器', async () => { const r = await Promise.all(Array.from({ length: PARTS }, (_, k) => w.jobs.run<Route[]>('scenes:lixiangroutes', k, { priority: 5 }))), q = await w.jobs.run<{ F: Fleet; crafts: Craft[] }>('scenes:lixiangfleet', r, { priority: 5 }); return () => { traffic = new Traffic(w, q.F, q.crafts); }; });
 }
 const mod: WorldModule = {
   id: 'lixiang', init(q) { w = q; },

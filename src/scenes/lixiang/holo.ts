@@ -5,7 +5,8 @@ import { clamp, mix, rng } from '../../shared/noise.ts';
 import { M, type Bld, type Link } from '../city/city.ts';
 import { form, type Form, type Seg } from '../city/mega.ts';
 import { distLine } from '../city/poly.ts';
-import { DECK, LINES, LOT, edge } from '../city/sites/lixiang/plan.ts';
+import { DECK, LINES, edge } from '../city/sites/lixiang/plan.ts';
+import { screenAt } from '../city/sites/lixiang/marks/council.ts';
 import { STY } from '../city/styles.ts';
 import { town } from '../city/town.ts';
 
@@ -17,9 +18,6 @@ export const STRIDE = 16;
 export interface Holo { d: Float32Array; n: number; /** 露在外面的墙面里屏占的比例 */ share: number; /** 挂了大屏的有几栋 */ big: number; spires: number }
 /** 屏离墙多远：近处的结构肋伸出 2.6 米 */
 export const OFF = 3.1, SHOP_OFF = 1.3;
-
-/** 银幕在大厦上的位置，和 marks/council.ts 的 SCREEN（编号 lx:council:screen）一致：半宽、离城市地面的高度、墙面在进深方向的位置 */
-const BANK = { w: 94, y0: 540, y1: 1178, t: -84 };
 
 const F0 = site(KEY), O = F0.toWorld(0, DECK, 0), B0 = F0.basis(0, 0);
 /** 城市坐标 → 相对城心的位置：和各个区块自己的坐标系在同一点上对齐 */
@@ -69,21 +67,21 @@ export function holo(): Holo {
   const slots = (b: Bld, segs: Seg[], links: Link[], least: number, rings: Form['rings']): Slot[] => {
     const me = id.get(key(b)) ?? -1, Y = foot(b), S: Slot[] = [];
     for (const g of segs) { if (g.plain || g.core || g.y1 - g.y0 < least + 8) continue; const ym = (g.y0 + g.y1) / 2; for (let i = 0; i < 4; i++) {
-      const f = face(g, i, ym), w = f.hi - f.lo; if (w < 13) continue; const n = normal(b, i), rx = n[1], rz = -n[0], um = (f.lo + f.hi) / 2; let y0 = g.y0 + 6, road = false;
+      const f = face(g, i, ym), w = f.hi - f.lo, wide = (y: number) => { const q = face(g, i, y); return q.hi - q.lo; }; if (w < 13) continue; const n = normal(b, i), rx = n[1], rz = -n[0], um = (f.lo + f.hi) / 2; let y0 = g.y0 + 6, road = false;
       // 自己的另一段挡在前面（双碑朝里的两面）
       if (segs.some(q => { if (q === g || q.y1 < ym || q.y0 > ym) return false; const s = n[0] * b.ux + n[1] * b.uz, t = -n[0] * b.uz + n[1] * b.ux, us = rx * b.ux + rz * b.uz, ut = -rx * b.uz + rz * b.ux, e = q.p.map((v, j) => (v + q.q[j]) / 2); return [5, 16].some(d => Math.abs(s * (f.d + d) + us * um - e[0]) < e[2] && Math.abs(t * (f.d + d) + ut * um - e[1]) < e[3]); })) continue;
       for (const d of [5, 11, 21, 34, 50]) for (const k of d < 12 ? [-.56, .56] : [-.32, .32]) { const u = um + w * k, D = f.d + d; y0 = Math.max(y0, tops.at(b.x + n[0] * D + rx * u, b.z + n[1] * D + rz * u, me) - Y + 2 - (d - 5) * .9); /* 离得远一点的楼可以略高，从斜上方仍看得见 */ if (y0 > g.y1 - least) break; }
       if (y0 > g.y1 - least - 5) continue; { const x = b.x + n[0] * (f.d + 40), z = b.z + n[1] * (f.d + 40), x2 = b.x + n[0] * (f.d + 110), z2 = b.z + n[1] * (f.d + 110); road = NEAR.has(gk(x, z)) && mains.some(l => distLine(l, x, z) < 46 || distLine(l, x2, z2) < 60); }
       // 连廊和磁轨环把墙切成几截，取最高的一截
       const stop: [number, number][] = rails(b, g).map(y => [y - 3, y + 5.5]); for (const q of rings) stop.push([q.y - 4, q.y + q.h + 4]); for (const l of links) { const a = l.a === b; if (!a && l.b !== b) continue; const e = a ? l.p : l.q, dx = e[0] - b.x, dz = e[1] - b.z, on = [0, 1, 2, 3].reduce((p, j) => { const q = normal(b, j), v = (dx * q[0] + dz * q[1]) / (j % 2 ? b.b : b.a); return v > p[0] ? [v, j] : p; }, [-1, 0])[1]; if (on === i) { const y = a ? l.ya : l.yb; stop.push([y - 5, y + l.h + 5]); } }
-      stop.sort((p, q) => p[0] - q[0]); let at = y0; const top = g.y1 - 5; for (const [p, q] of [...stop, [top, top] as [number, number]]) { const e = Math.min(p, top); if (e - at >= least) S.push({ g, i, y0: at, y1: e, w, road }); at = Math.max(at, q); }
+      stop.sort((p, q) => p[0] - q[0]); let at = y0; const top = g.y1 - 5; for (const [p, q] of [...stop, [top, top] as [number, number]]) { const e = Math.min(p, top); if (e - at >= least) S.push({ g, i, y0: at, y1: e, w: Math.min(wide(at), wide(e)), road }); at = Math.max(at, q); }
     } } return S;
   };
   /** 一栋楼挂一块大屏，偶尔两块或一块转角屏：占满大半面墙，内容才看得清。much 是朝着街区的楼挂屏的机会 */
   const dress = (b: Bld, segs: Seg[], links: Link[], much: number, rings: Form['rings'] = []) => {
-    const r = rng(b.seed * 7 + Math.round(Math.abs(b.x) * 3 + Math.abs(b.z))), S = slots(b, segs, links, 40, rings).filter(s => s.w > 24), n0 = out.length; for (const s of S) open += (s.y1 - s.y0) * s.w; if (!S.length || r() > (S.some(s => s.road) ? much * 3 : much)) return;
+    const r = rng(b.seed * 7 + Math.round(Math.abs(b.x) * 3 + Math.abs(b.z))), S = slots(b, segs, links, 40, rings).filter(s => s.w > 26), n0 = out.length; for (const s of S) open += (s.y1 - s.y0) * s.w; if (!S.length || r() > (S.some(s => s.road) ? much * 3 : much)) return;
     const sd = () => Math.floor(r() * 4096), [s, o] = S.map(s => [Math.min(s.y1 - s.y0, 200) * s.w * (s.road ? 2.4 : 1) * (.7 + r() * .6), s] as [number, Slot]).sort((p, q) => q[0] - p[0]).map(q => q[1]), H = s.y1 - s.y0, t = r(), at = (h: number) => s.y1 - h - (H - h) * r() * .4; big++;
-    const tall = (s: Slot, h: number) => { const w = s.w * (.40 + r() * .07), g = Math.min(h, w * 2 * (1.7 + r() * 1.1)); hang(b, s, s.y1 - g - (s.y1 - s.y0 - g) * r() * .4, 0, F.Tall, { w, h: g, seed: sd() }); };
+    const tall = (s: Slot, h: number) => { const w = s.w * (.40 + r() * .07), g = Math.min(h, Math.max(w * 2 * (1.7 + r() * 1.1), 450 / w)); hang(b, s, s.y1 - g - (s.y1 - s.y0 - g) * r() * .4, 0, F.Tall, { w, h: g, seed: sd() }); };
     if (t < .5) tall(s, H); else if (t < .68) { const h = Math.min(H, 110 + r() * 190), y = at(h); hang(b, s, y, y + h, F.Full, { seed: sd() }); }
     else { // 转角屏：相邻两面拼成一幅，只用在直角的楼上；没有合适的就挂横幅
       const nx = t > .84 && s.g.p[4] <= .5 ? S.find(q => q.g === s.g && q.i === (s.i + 3) % 4 && Math.min(q.y1, s.y1) - Math.max(q.y0, s.y0) > 40) : undefined; if (nx) { const y1 = Math.min(s.y1, nx.y1), y0 = Math.max(s.y0, nx.y0), h = Math.min(y1 - y0, s.w * (.9 + r() * .8)), y = y1 - h - (y1 - y0 - h) * r() * .5, seed = sd(), a = secHalf(s.g, s.i, y + h / 2) * 2 + OFF * 2, c = secHalf(nx.g, nx.i, y + h / 2) * 2 + OFF * 2; hang(b, s, y, y + h, F.Wide, { seed, from: 0, all: a + c }); hang(b, nx, y, y + h, F.Wide, { seed, from: a, all: a + c }); }
@@ -108,8 +106,8 @@ export function holo(): Holo {
       for (let k = 1; k <= N; k++) { if (r() > .07) continue; const h = Math.min(lh - 2.8, 5), hw = Math.min(w * .85, h * (.7 + r() * .9)); if (h < 2.4) continue; put(D - Math.max(back(k), back(k + 1)) - 2.4 + SHOP_OFF, (r() * 2 - 1) * (w - hw), 8 + (k - 1) * lh + 1.3, hw, h); }
     }
   }
-  // 理事会大厦的银幕（500、514）：一整面墙，全城最大。地标的模型合进来以前那里是一栋占位的方尖碑，不挂
-  const hall = T.s.places.find(p => p.id === 'lx:council'); if (hall && !hall.era(500).blds.some(b => b.tag === 'spire')) { const q = LOT.council, L = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), ux = (q[1][0] - q[0][0]) / L, uz = (q[1][1] - q[0][1]) / L, d = BANK.t - 1.6, x = (q[0][0] + q[2][0]) / 2 - uz * d, z = (q[0][1] + q[2][1]) / 2 + ux * d; out.push([...spot(x, DECK + BANK.y0, z), -ux, -uz, BANK.w, BANK.w, BANK.y1 - BANK.y0, 0, 0, F.Giant, 7, 0, 0, BANK.y0, 1.5]); }
+  // 理事会大厦的银幕（500、514）：一整面墙，全城最大。墙外 1.6 米
+  { const { p: [l, r, t] } = screenAt(1.6), hw = Math.hypot(r[0] - l[0], r[2] - l[2]) / 2; out.push([...spot((l[0] + r[0]) / 2, DECK + l[1], (l[2] + r[2]) / 2), (r[0] - l[0]) / hw / 2, (r[2] - l[2]) / hw / 2, hw, hw, t[1] - l[1], 0, 0, F.Giant, 7, 0, 0, l[1], 1.5]); }
   // 大的排前面：离得远时只画前面一段
   out.sort((p, q) => size(q) - size(p)); const d = new Float32Array(out.length * STRIDE); out.forEach((q, k) => d.set(q, k * STRIDE)); return { d, n: out.length, share: lit / open, big, spires };
 }

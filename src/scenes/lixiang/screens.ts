@@ -8,8 +8,8 @@ import { DECK } from '../city/sites/lixiang/plan.ts';
 import { KEY, STRIDE, upTo, type Holo } from './holo.ts';
 import { CELL, COLS, ROWS, SPREAD, WORDS } from './type.ts';
 
-/** 只用五种颜色：冷白、青、蓝紫、品红、琥珀。飞行器的灯带也用 */
-export const TONE = /* glsl */`vec3 tone(float k){k=fract(k);return k<.30?vec3(.52,.70,.92):k<.56?vec3(.02,.60,1.):k<.72?vec3(.23,.13,1.):k<.88?vec3(1.,.04,.46):vec3(1.,.44,.045);}`;
+/** 只用五种颜色：冷白、青、蓝紫、品红、琥珀 */
+const TONE = /* glsl */`vec3 tone(float k){k=fract(k);return k<.30?vec3(.52,.70,.92):k<.56?vec3(.02,.60,1.):k<.72?vec3(.23,.13,1.):k<.88?vec3(1.,.04,.46):vec3(1.,.44,.045);}`;
 export const VS = /* glsl */`
 #include <common>
 attribute vec4 iA,iB,iC,iD;varying highp vec3 eRel;varying highp vec2 vM;flat varying vec4 vS;flat varying vec4 vT;flat varying float vK;uniform float uPix;

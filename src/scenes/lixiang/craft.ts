@@ -1,18 +1,18 @@
-// 理想城天上的几种飞行器：飞行车、空中巴士、货运四旋翼。写到的只有“按固定轨道巡航的悬浮飞行器”和“载货无人机”（420）；外形、尺寸、灯都是推测。
+// 理想城天上的几种飞行器：飞行车、空中巴士、货运无人机。写到的只有“按固定轨道巡航的悬浮飞行器”和“载货无人机”（420）；外形、尺寸、灯都是推测：
+// 两百年后的样子，整块的流线壳体，白色或深灰，没有外露的旋翼、轮子和支架，灯是嵌在壳体接缝里的细线。
 // Worker 里算好顶点，主线程只管上传。机头朝 -z，单位米，原点在机腹离地面最近的中点。
-const enum P { /** 按每一架自己的颜色上漆 */ Paint = 1, /** 旋翼，绕自己的轴转 */ Spin = 2 }
-/** 一种表面：线性颜色、粗糙度、金属度、发光（乘在颜色上）、标记 */
-interface Skin { c: [number, number, number]; r: number; m: number; e?: number; f?: number }
+/** 一种表面：线性颜色、粗糙度、金属度、发光（乘在颜色上）。own：颜色随每一架变——壳体用自己的漆色，灯用所在车道的灯色 */
+interface Skin { c: [number, number, number]; r: number; m: number; e?: number; own?: boolean }
 const S = {
-  paint: { c: [1, 1, 1], r: .32, m: .25, f: P.Paint } as Skin, white: { c: [.62, .65, .68], r: .42, m: .1 } as Skin, dark: { c: [.022, .025, .030], r: .5, m: .3 } as Skin, metal: { c: [.34, .35, .37], r: .34, m: .9 } as Skin, glass: { c: [.012, .018, .024], r: .06, m: 0 } as Skin,
-  head: { c: [.80, .92, 1], r: .3, m: 0, e: 1 } as Skin, tail: { c: [1, .03, .015], r: .3, m: 0, e: .8 } as Skin, vent: { c: [.10, .55, 1], r: .5, m: 0, e: .5 } as Skin, cabin: { c: [1, .80, .55], r: .4, m: 0, e: .22 } as Skin, amber: { c: [1, .42, .04], r: .4, m: 0, e: .6 } as Skin, green: { c: [.05, 1, .25], r: .4, m: 0, e: .6 } as Skin, neon: { c: [1, 1, 1], r: .4, m: 0, e: .7, f: P.Paint } as Skin, box: { c: [.9, .9, .9], r: .62, m: 0, f: P.Paint } as Skin, rotor: { c: [.03, .03, .034], r: .5, m: 0, f: P.Spin } as Skin,
+  paint: { c: [1, 1, 1], r: .30, m: .08, own: true } as Skin, belly: { c: [.030, .033, .038], r: .46, m: .25 } as Skin, glass: { c: [.012, .016, .022], r: .05, m: 0 } as Skin, seam: { c: [.02, .022, .025], r: .5, m: .2 } as Skin,
+  front: { c: [1, 1, 1], r: .3, m: 0, e: 1, own: true } as Skin, line: { c: [1, 1, 1], r: .3, m: 0, e: .55, own: true } as Skin, cabin: { c: [.86, .92, 1], r: .4, m: 0, e: .12 } as Skin, pad: { c: [.35, .70, 1], r: .4, m: 0, e: .16 } as Skin,
 };
-/** 顶点数据：位置（米）、法线、颜色加粗糙度、发光加金属度加标记 */
+/** 顶点数据：位置（米）、法线、颜色加粗糙度、发光、金属度、颜色是不是各架自己的 */
 export interface Craft { p: Float32Array; n: Int8Array; c: Uint8Array; k: Uint8Array; i: Uint16Array; /** 灯的位置：头灯、尾灯离原点的前后和高度，车长 */ lamp: [number, number, number, number, number] }
 type V = [number, number, number];
 class Build {
   p: number[] = []; n: number[] = []; c: number[] = []; k: number[] = []; i: number[] = [];
-  v(p: V, n: V, s: Skin) { const l = Math.hypot(...n) || 1; this.p.push(...p); this.n.push(...n.map(q => Math.round(q / l * 127)), 0); this.c.push(...s.c.map(q => Math.round(Math.sqrt(q) * 255)), Math.round(s.r * 255)); this.k.push(Math.round((s.e ?? 0) * 255), Math.round(s.m * 255), (s.f ?? 0) & P.Paint ? 255 : 0, (s.f ?? 0) & P.Spin ? 255 : 0); return this.p.length / 3 - 1; }
+  v(p: V, n: V, s: Skin) { const l = Math.hypot(...n) || 1; this.p.push(...p); this.n.push(...n.map(q => Math.round(q / l * 127)), 0); this.c.push(...s.c.map(q => Math.round(Math.sqrt(q) * 255)), Math.round(s.r * 255)); this.k.push(Math.round((s.e ?? 0) * 255), Math.round(s.m * 255), s.own ? 255 : 0, 0); return this.p.length / 3 - 1; }
   tri(a: number, b: number, c: number) { this.i.push(a, b, c); }
   quad(a: V, b: V, c: V, d: V, s: Skin) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n: V = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], q = [a, b, c, d].map(p => this.v(p, n, s)); this.tri(q[0], q[1], q[2]); this.tri(q[0], q[2], q[3]); }
   /** 盒子：中心、半边长。top 是顶面缩进多少 */
@@ -23,32 +23,35 @@ class Build {
     const at = (i: number, a: number): V => { const [z, w, y0, y1, e] = q[i], c = Math.cos(a), s = Math.sin(a), g = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / e); return [w * g(c), (y0 + y1) / 2 + (y1 - y0) / 2 * g(s), z]; };
     const nor = (i: number, a: number): V => { const h = .03, A = at(i, a - h), B = at(i, a + h), C = at(Math.max(0, i - 1), a), D = at(Math.min(q.length - 1, i + 1), a), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w = [D[0] - C[0], D[1] - C[1], D[2] - C[2]]; return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; };
     for (let i = 0; i < q.length - 1; i++) for (let k = 0; k < seg; k++) { const a = k / seg * 2 * Math.PI, b = (k + 1) / seg * 2 * Math.PI, s = skin(i, (a + b) / 2); if (!s) continue; const v = [this.v(at(i, a), nor(i, a), s), this.v(at(i, b), nor(i, b), s), this.v(at(i + 1, b), nor(i + 1, b), s), this.v(at(i + 1, a), nor(i + 1, a), s)]; this.tri(v[0], v[1], v[2]); this.tri(v[0], v[2], v[3]); }
-    for (const [i, d] of [[0, -1], [q.length - 1, 1]]) { const s = skin(Math.min(i, q.length - 2), 0) ?? S.dark, o = this.v([0, (q[i][2] + q[i][3]) / 2, q[i][0]], [0, 0, d], s); for (let k = 0; k < seg; k++) { const a = this.v(at(i, k / seg * 2 * Math.PI), [0, 0, d], s), b = this.v(at(i, (k + 1) / seg * 2 * Math.PI), [0, 0, d], s); if (d > 0) this.tri(o, a, b); else this.tri(o, b, a); } }
+    for (const [i, d] of [[0, -1], [q.length - 1, 1]]) { const s = skin(Math.min(i, q.length - 2), 0) ?? S.belly, o = this.v([0, (q[i][2] + q[i][3]) / 2, q[i][0]], [0, 0, d], s); for (let k = 0; k < seg; k++) { const a = this.v(at(i, k / seg * 2 * Math.PI), [0, 0, d], s), b = this.v(at(i, (k + 1) / seg * 2 * Math.PI), [0, 0, d], s); if (d > 0) this.tri(o, a, b); else this.tri(o, b, a); } }
   }
-  /** 竖着的圆筒；in_ 是内半径，0 就是实心 */
-  tube(x: number, y0: number, y1: number, z: number, R: number, r: number, seg: number, s: Skin, cap = s) { for (let k = 0; k < seg; k++) { const a = k / seg * 2 * Math.PI, b = (k + 1) / seg * 2 * Math.PI, q = (t: number, R: number, y: number): V => [x + Math.cos(t) * R, y, z + Math.sin(t) * R], w = (R: number, n: number) => { const v = [this.v(q(a, R, y0), [Math.cos(a) * n, 0, Math.sin(a) * n], s), this.v(q(b, R, y0), [Math.cos(b) * n, 0, Math.sin(b) * n], s), this.v(q(b, R, y1), [Math.cos(b) * n, 0, Math.sin(b) * n], s), this.v(q(a, R, y1), [Math.cos(a) * n, 0, Math.sin(a) * n], s)]; if (n > 0) { this.tri(v[0], v[2], v[1]); this.tri(v[0], v[3], v[2]); } else { this.tri(v[0], v[1], v[2]); this.tri(v[0], v[2], v[3]); } }; w(R, 1); if (r > 0) w(r, -1); for (const [y, n] of [[y1, 1], [y0, -1]]) { const v = [this.v(q(a, r, y), [0, n, 0], cap), this.v(q(b, r, y), [0, n, 0], cap), this.v(q(b, R, y), [0, n, 0], cap), this.v(q(a, R, y), [0, n, 0], cap)]; if (n > 0) { this.tri(v[0], v[1], v[2]); this.tri(v[0], v[2], v[3]); } else { this.tri(v[0], v[2], v[1]); this.tri(v[0], v[3], v[2]); } } } }
   done(lamp: Craft['lamp']): Craft { if (this.p.length / 3 > 65535) throw Error('顶点太多'); return { p: new Float32Array(this.p), n: new Int8Array(this.n), c: new Uint8Array(this.c), k: new Uint8Array(this.k), i: new Uint16Array(this.i), lamp }; }
 }
 
-/** 飞行车：长 5 米，没有轮子，四角各一个下吹口 */
+type Ring = [number, number, number, number, number];
+/** 沿 z 平滑加密截面：给几个关键截面，中间用三次曲线连 */
+function smooth(q: Ring[], n: number): Ring[] { const o: Ring[] = []; for (let i = 0; i < q.length - 1; i++) { const a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(q.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n; o.push(b.map((_, j) => { if (!j) return b[0] + (c[0] - b[0]) * t; const m0 = (c[j] - a[j]) / (c[0] - a[0]) * (c[0] - b[0]), m1 = (d[j] - b[j]) / (d[0] - b[0]) * (c[0] - b[0]), u = t * t, v = u * t; return (2 * v - 3 * u + 1) * b[j] + (v - 2 * u + t) * m0 + (3 * u - 2 * v) * c[j] + (v - u) * m1; }) as Ring); } } o.push(q[q.length - 1]); return o; }
+/** 飞行车：长 5 米的水滴，前后收尖，座舱罩和车身齐平 */
 function car(): Craft {
-  const b = new Build(); b.loft([[-2.5, .55, .52, .70, 2.4], [-2.38, .82, .40, .82, 2.8], [-1.9, .98, .30, .96, 3.2], [-1.1, 1.04, .26, 1.06, 3.6], [.2, 1.05, .25, 1.10, 3.8], [1.4, 1.03, .28, 1.12, 3.6], [2.1, .95, .36, 1.08, 3.2], [2.42, .80, .50, 1.00, 2.8]], 20, (_i, a) => Math.sin(a) < -.55 ? S.dark : S.paint);
-  // 座舱罩：整块深色玻璃，两道漆面的框
-  b.loft([[-1.35, .10, .98, 1.02, 2], [-1.0, .56, .95, 1.22, 2.3], [-.35, .74, .95, 1.50, 2.5], [.45, .78, .95, 1.62, 2.6], [1.15, .72, .95, 1.55, 2.5], [1.7, .52, .95, 1.34, 2.3], [2.15, .16, .98, 1.10, 2]], 18, (i, a) => Math.sin(a) < 0 ? undefined : i > 3 && Math.sin(a) > .72 ? S.paint : S.glass);
-  b.box(0, .70, -2.47, .60, .022, .05, S.head); b.both(s => { b.box(s * .74, .72, -2.30, .16, .035, .10, S.head, 0, s * -.5); b.box(s * .70, .84, 2.36, .22, .03, .08, S.tail, 0, s * .45); b.box(s * 1.045, .40, 0, .012, .018, 1.35, S.neon); b.box(s * .86, 1.24, 1.95, .03, .20, .34, S.paint, .25); for (const z of [-1.55, 1.45]) { b.tube(s * .98, .20, .44, z, .40, .30, 14, S.dark); b.tube(s * .98, .30, .33, z, .30, 0, 12, S.vent); } });
-  b.box(0, .86, 2.40, .52, .014, .05, S.tail); b.box(0, 1.645, .45, .26, .035, .10, S.amber, .2); return b.done([-2.5, .7, 2.45, .8, 5]);
+  const b = new Build(), q = smooth([[-2.55, .30, .60, .70, 2], [-2.3, .72, .42, .86, 2.3], [-1.5, 1.00, .28, 1.18, 2.6], [-.3, 1.08, .24, 1.50, 2.6], [.9, 1.04, .28, 1.48, 2.5], [1.9, .82, .44, 1.20, 2.3], [2.55, .34, .72, .92, 2]], 4), last = q.length - 1;
+  b.loft(q, 32, (i, a) => { const s = Math.sin(a), z = (q[i][0] + q[i + 1][0]) / 2; return s < -.50 ? S.belly : s > .40 && z > -1.75 && z < 1.35 ? (Math.abs(z - .42) < .09 ? S.paint : S.glass) : S.paint; });
+  // 接缝里的灯：车头一道横线、车尾一道横线、两侧通长的细线
+  const edge = (i0: number, i1: number, s: Skin, h: number, up: number) => b.both(d => { for (let i = i0; i < i1; i++) { const A = q[i], B = q[i + 1], y = (r: Ring) => (r[2] + r[3]) / 2 + up, x = (r: Ring) => d * (r[1] + .008), p: V[] = [[x(A), y(A) - h, A[0]], [x(B), y(B) - h, B[0]], [x(B), y(B) + h, B[0]], [x(A), y(A) + h, A[0]]]; if (d > 0) b.quad(p[3], p[2], p[1], p[0], s); else b.quad(p[0], p[1], p[2], p[3], s); } });
+  edge(0, 5, S.front, .022, 0); edge(5, last - 4, S.line, .009, 0); edge(last - 4, last, S.front, .020, 0); b.box(0, .65, -2.555, .29, .024, .012, S.front); b.box(0, .82, 2.555, .33, .022, .012, S.front);
+  b.both(s => { for (const z of [-1.25, 1.2]) b.box(s * .52, .285, z, .30, .012, .46, S.pad); }); return b.done([-2.5, .66, 2.5, .82, 5.1]);
 }
-/** 空中巴士：长 15 米，两侧通长的亮窗 */
+/** 空中巴士：长 15 米的胶囊，腰上一圈连着的弧形玻璃 */
 function bus(): Craft {
-  const b = new Build(); b.loft([[-7.5, 1.0, .9, 1.9, 2.4], [-7.2, 1.35, .6, 2.6, 2.8], [-6.4, 1.6, .4, 3.05, 3.6], [-5.4, 1.65, .35, 3.2, 4.5], [5.8, 1.65, .35, 3.2, 4.5], [6.9, 1.55, .5, 3.05, 3.8], [7.4, 1.25, .8, 2.7, 3]], 28, (i, a) => Math.sin(a) < -.6 ? S.dark : i < 3 && Math.sin(a) > .02 && Math.sin(a) < .93 ? S.glass : S.paint);
-  b.both(s => { for (let k = 0; k < 9; k++) { b.box(s * 1.625, 2.10, -4.55 + k * 1.16, .035, .40, .50, S.cabin); b.box(s * 1.652, 2.10, -3.97 + k * 1.16, .02, .44, .045, S.dark); } b.box(s * 1.665, 1.42, .2, .012, .04, 5.5, S.neon); b.box(s * 1.0, 1.35, -7.28, .22, .06, .12, S.head, 0, s * -.35); b.box(s * 1.02, 1.7, 7.33, .10, .42, .06, S.tail); for (const z of [-4.8, 0, 4.8]) { b.tube(s * 1.72, .22, .75, z, .62, .46, 16, S.dark); b.tube(s * 1.72, .36, .40, z, .46, 0, 14, S.vent); } });
-  b.box(0, 2.88, -6.72, .85, .13, .10, S.amber); b.box(0, 3.28, 1.5, .9, .10, 3.2, S.white, .08); return b.done([-7.5, 1.35, 7.4, 1.7, 15]);
+  const b = new Build(), q = smooth([[-7.6, .55, 1.25, 1.85, 2], [-7.1, 1.15, .75, 2.55, 2.3], [-5.9, 1.58, .42, 3.10, 2.9], [-3.5, 1.70, .34, 3.25, 3.2], [3.5, 1.70, .34, 3.25, 3.2], [6.0, 1.50, .50, 3.08, 2.8], [7.2, .98, .98, 2.60, 2.3], [7.65, .50, 1.45, 2.05, 2]], 5), last = q.length - 1;
+  b.loft(q, 40, (i, a) => { const s = Math.sin(a), z = (q[i][0] + q[i + 1][0]) / 2; return s < -.62 ? S.belly : s > .02 && s < .74 && z > -7.2 && z < 6.2 ? S.glass : S.paint; });
+  const band = (y: (r: Ring) => number, h: number, i0: number, i1: number, s: Skin, off: number) => b.both(d => { const X = (r: Ring, v: number) => { const m = (r[2] + r[3]) / 2, H = (r[3] - r[2]) / 2, t = Math.min(.999, Math.abs(v - m) / H); return d * (r[1] * (1 - t ** r[4]) ** (1 / r[4]) + off); }; for (let i = i0; i < i1; i++) { const A = q[i], B = q[i + 1], a = y(A), c = y(B), p: V[] = [[X(A, a - h), a - h, A[0]], [X(B, c - h), c - h, B[0]], [X(B, c + h), c + h, B[0]], [X(A, a + h), a + h, A[0]]]; if (d > 0) b.quad(p[3], p[2], p[1], p[0], s); else b.quad(p[0], p[1], p[2], p[3], s); } });
+  const at = (k: number) => (r: Ring) => r[2] + (r[3] - r[2]) * k; band(at(.66), .10, 5, last - 9, S.cabin, .012); band(at(.42), .020, 3, last - 3, S.line, .012); band(at(.42), .045, 0, 3, S.front, .012); band(at(.42), .045, last - 3, last, S.front, .012); b.box(0, 1.50, -7.61, .53, .05, .012, S.front); b.box(0, 1.70, 7.66, .48, .05, .012, S.front);
+  for (const z of [-4.2, 0, 4.2]) b.box(0, .335, z, .95, .012, 1.1, S.pad); return b.done([-7.5, 1.5, 7.55, 1.7, 15.2]);
 }
-/** 货运四旋翼：机架两米多，下面夹一只货箱 */
+/** 货运无人机：两米多宽的扁壳体，风道藏在壳体里，货舱嵌在肚子下面 */
 function drone(): Craft {
-  const b = new Build(); b.loft([[-1.3, .22, 1.62, 1.86, 2.4], [-.95, .46, 1.52, 1.98, 3], [.7, .48, 1.52, 2.0, 3.2], [1.2, .28, 1.60, 1.90, 2.6]], 16, (_i, a) => Math.sin(a) < -.2 ? S.dark : S.white); b.box(0, .72, 0, .72, .62, .95, S.box); b.box(0, .72, 0, .735, .05, .965, S.dark); b.both(s => { b.box(s * .52, 1.42, 0, .05, .14, .80, S.metal); b.box(s * .30, 1.76, -1.24, .07, .04, .05, S.head); });
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const cx = x * ROTOR, cz = z * ROTOR; b.box(x * ROTOR * .56, 1.80, z * ROTOR * .56, .065, .05, ROTOR * .52, S.dark, 0, Math.atan2(x, z)); b.tube(cx, 1.72, 2.0, cz, .96, .90, 20, S.white); b.tube(cx, 1.70, 2.04, cz, .13, 0, 8, S.metal); for (let k = 0; k < 3; k++) { const a = k * 2.0944; b.box(cx + Math.cos(a) * .46, 1.96, cz + Math.sin(a) * .46, .42, .010, .055, S.rotor, 0, -a); } b.box(cx + x * .70, 1.66, cz + z * .70, .05, .035, .05, z < 0 ? S.green : S.tail); }
-  b.box(0, 1.78, 1.24, .16, .04, .05, S.tail); return b.done([-1.3, 1.75, 1.25, 1.78, 3.4]);
+  const b = new Build(), q = smooth([[-1.35, .34, 1.52, 1.66, 2], [-1.0, .92, 1.36, 1.84, 2.3], [0, 1.28, 1.28, 1.98, 2.6], [1.0, .98, 1.36, 1.88, 2.3], [1.4, .36, 1.56, 1.72, 2]], 4); b.loft(q, 28, (_i, a) => { const s = Math.sin(a); return Math.abs(s) < .10 ? S.seam : s < 0 ? S.belly : S.paint; });
+  const c = smooth([[-.92, .42, .72, 1.16, 2.6], [-.66, .62, .52, 1.34, 3.4], [.66, .62, .52, 1.34, 3.4], [.92, .42, .72, 1.16, 2.6]], 3); b.loft(c, 20, (i) => Math.abs((c[i][0] + c[i + 1][0]) / 2) < .05 ? S.seam : S.paint);
+  b.box(0, 1.59, -1.355, .30, .022, .012, S.front); b.box(0, 1.64, 1.405, .32, .020, .012, S.front); b.both(s => { b.box(s * 1.275, 1.63, 0, .012, .014, .42, S.line); b.box(s * .86, 1.315, 0, .20, .012, .40, S.pad); }); return b.done([-1.35, 1.6, 1.4, 1.65, 2.8]);
 }
-/** 旋翼中心离机身中线多远，着色器转旋翼时要用 */ export const ROTOR = 1.45;
 export const CRAFTS = (): Craft[] => [car(), bus(), drone()];
