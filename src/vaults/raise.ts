@@ -7,10 +7,10 @@ import { lits, type Level, type Spec } from './spec.ts';
 /** 标准层把灯光折算到同一层里：第 f 层的灯和遮挡挪到最下面 */
 function fold(k: Pick<Kit, 'lights' | 'occ' | 'glow'>, H: number, f: number) { const L = k.lights.filter(l => Math.floor(l.y / H) === f).map(l => ({ ...l, y: l.y - f * H })), O: number[] = []; for (let i = 0; i < k.occ.length; i += 8) { if (Math.floor((k.occ[i + 6] + .5) / H) !== f) continue; const o = k.occ.slice(i, i + 8); o[6] -= f * H; o[7] -= f * H; O.push(...o); } return { lights: L, occ: O, glow: k.glow }; }
 /** parts 的键是楼层的 tag。标准层的函数只画一层，由这里往上重复，每 8 层一块，远近分开取舍 */
-export function raise(s: Spec, parts: Record<string, Draw>, seed = 1): (level: number) => { chunks: Chunk[]; baked: Baked[] } {
+export function raise(s: Spec, parts: Record<string, Draw>, seed = 1, o: { cast?: number[] } = {}): (level: number) => { chunks: Chunk[]; baked: Baked[] } {
   return level => {
     const l = s.levels[level - 1], draw = parts[l.tag]; if (!draw) throw new Error(`${s.id} 没有写“${l.tag}”这一层`); const rs = s.regions.filter(r => r.level === level), rep = rs.find(r => r.rep), H = rep?.h ?? 0, n = rep ? Math.round(l.h / H) : 1, B = 8;
-    const ks = lits(l).map(([, state]) => { const k = new Kit(s.id + l.tag, seed * 101 + level * 17); k.state = state; k.apart = [...s.hidden, ...s.tall, ...s.apron, ...s.core]; if (!rep) draw(k, l, 0, true); else { for (let b = 0; b * B < n; b++) k.apart.push(`f${b}`, `ceil${b}`); for (let i = 0; i < n; i++) k.storey(i * H, `f${i / B | 0}`, () => draw(k, l, i, i === n - 1)); } return k; });
+    const ks = lits(l).map(([, state]) => { const k = new Kit(s.id + l.tag, seed * 101 + level * 17); k.state = state; k.cell = 64; k.cast = o.cast; k.apart = [...s.hidden, ...s.tall, ...s.apron, ...s.core]; if (!rep) draw(k, l, 0, true); else { for (let b = 0; b * B < n; b++) k.apart.push(`f${b}`, `ceil${b}`); for (let i = 0; i < n; i++) k.storey(i * H, `f${i / B | 0}`, () => draw(k, l, i, i === n - 1)); } return k; });
     return { chunks: ks[0].finish(rs), baked: ks.flatMap(k => rs.map(r => { const q = r.rep ? fold(k, r.h, n - 1) : k; return bake(r, q.lights, q.occ, q.glow); })) };
   };
 }
