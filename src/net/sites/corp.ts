@@ -1,11 +1,11 @@
 // 企业官网、实况、影像、游戏大厅、云间大学
 import { h } from '../../ui/dom.ts';
-import { ago, big, btn, ep, kv, link, me, num, page, pic, rnd, save, type Ctx, type Page, type Site } from '../core.ts';
+import { ago, big, btn, ep, kv, link, me, num, over, page, pic, rnd, save, type Ctx, type Page, type Site } from '../core.ts';
 import { quote } from '../market.ts';
 import { CAMS, CORPS, TOURS, type Corp } from '../text/corp.ts';
 import { NEWS } from '../text/news.ts';
 import { GAMES } from '../games/list.ts';
-import { MARKS, near } from '../fx/city.ts';
+import { HOME, MARKS, near, same, type Look } from '../fx/city.ts';
 import { Wheel } from '../fx/wheel.ts';
 
 const corp = (q: Corp): Site => ({ id: q.id, name: q.name, alias: q.alias, desc: q.line, group: '企业', from: q.from, page: (_, c) => {
@@ -24,10 +24,11 @@ export const corps: Site[] = CORPS.map(corp);
 let run = 0; const cap = (t?: string) => { document.querySelector('.netcap')?.remove(); if (t) document.getElementById('ui')!.append(h('div', { class: 'netcap' }, t)); };
 const play = async (c: Ctx, id: string) => { const T = TOURS.find(t => t.id === id)!, me0 = ++run; c.world.emit('select', undefined); for (const q of T.shots) { if (me0 !== run) return; c.cam(q.s); await new Promise(r => setTimeout(r, (q.s.seconds ?? 4) * 600)); if (me0 !== run) return; cap(q.t); await new Promise(r => setTimeout(r, (q.s.seconds ?? 4) * 400 + q.hold * 1000)); } if (me0 === run) cap(); };
 export const live: Site = { id: 'live', name: '实况', alias: ['直播', '机位', '影像', '电视'], desc: '城市机位和影像，画面在右边', group: '娱乐', page: (_, c): Page => {
-  const L = CAMS.filter(x => (x.from ?? 0) <= c.ch), stop = () => { run++; cap(); };
-  return { ...page('实况', '', h('h1', null, '实况'), h('p', { class: 'g' }, '点一个机位，右边的画面就切过去。画面是真实的此刻，可以自己转动镜头。'), ep('机位'), h('div', { class: 'cards' }, ...L.map(x => h('a', { class: 'lk', onclick: () => { stop(); c.world.emit('select', undefined); c.cam({ ...x.s, seconds: 3 }); } }, pic(x.pic, '', '16/10'), h('b', null, h('span', { class: 'n in', style: 'margin-right:8px;color:inherit' }, x.n), x.name), h('span', null, x.text)))),
+  const L = CAMS.filter(x => (x.from ?? 0) <= c.ch), stop = () => { run++; cap(); }, cut = (x: typeof L[0]) => { stop(); c.world.emit('select', undefined); c.cam({ ...x.s, seconds: 3 }); }, hero = h('div', { class: 'hero city corp stick' }), here = (x: typeof L[0]) => !!x.s.xz && !x.s.site;
+  const wide: Look = { ...HOME, t: [0, 2700, 0], dist: 19500, pitch: .3, turn: true, own: L.filter(x => here(x) && Math.hypot(...x.s.xz!) > 60).map(x => ({ id: x.n, name: x.n, sub: x.name, x: x.s.xz![0], z: x.s.xz![1], h: Math.max(60, x.s.y ?? 60), go: '', act: () => cut(x) })) };
+  return { ...page('实况', 'home', hero, h('h1', { style: 'margin-top:26px' }, '实况'), h('p', { class: 'g' }, '指到一个机位，上面的线城会转到同样的角度；点下去，右边切成真实的画面，可以自己转动镜头。'), ep('机位'), h('div', { class: 'cards' }, ...L.map(x => over(h('a', { class: 'lk', onclick: () => cut(x) }, pic(x.pic, '', '16/10'), h('b', null, h('span', { class: 'n in', style: 'margin-right:8px;color:inherit' }, x.n), x.name), h('span', null, x.text)), () => { if (here(x)) c.city()?.view({ ...same(x.s as never), own: wide.own }); }, () => c.city()?.view(wide)))),
     ep('影像', h('button', { onclick: stop }, '停止播放')), ...TOURS.map(t => h('a', { class: 'lk', onclick: () => void play(c, t.id) }, h('div', { class: 'li' }, h('b', null, t.name), h('p', null, t.text), h('div', { class: 'meta' }, `${t.shots.length} 个镜头`, `${Math.round(t.shots.reduce((a, s) => a + (s.s.seconds ?? 4) + s.hold, 0))} 秒`)))),
-    ep('时间'), h('div', { class: 'opt' }, ...([['清晨', 6.4], ['正午', 12], ['黄昏', 17.6], ['夜里', 21.5]] as [string, number][]).map(([t, H]) => h('button', { onclick: () => c.world.set({ hour: H }) }, t)), h('button', { onclick: () => c.world.set({ hour: undefined }) }, '跟随此刻'))), leave: stop };
+    ep('时间'), h('div', { class: 'opt' }, ...([['清晨', 6.4], ['正午', 12], ['黄昏', 17.6], ['夜里', 21.5]] as [string, number][]).map(([t, H]) => h('button', { onclick: () => c.world.set({ hour: H }) }, t)), h('button', { onclick: () => c.world.set({ hour: undefined }) }, '跟随此刻'))), leave: stop, stick: true, scene: [hero, wide] };
 } };
 
 // ── 游戏大厅

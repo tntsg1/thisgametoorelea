@@ -74,6 +74,12 @@ const wake = () => { if (!audio.on) return; if (!ctx) start(); ctx!.resume(); };
 function start() {
   ctx = new AudioContext({ latencyHint: 'playback' }); const c = ctx.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; c.connect(ctx.destination); master = ctx.createGain(); master.gain.value = 0; master.connect(c); fx = ctx.createGain(); fx.gain.value = .5; fx.connect(c); master.gain.setTargetAtTime(audio.volume, ctx.currentTime, 1.2);
 }
+/** 拨一根弦：高低 0–1、轻重 0–1。只在打开声音时响，跟界面声走同一档音量 */
+let struck = 0; const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
+export function pluck(f: number, k: number) {
+  if (!ctx || !audio.on || !audio.ui || ctx.currentTime - struck < .035) return; const t = struck = ctx.currentTime, hz = 220 * 2 ** (NOTES[Math.round(Math.max(0, Math.min(1, f)) * 12)] / 12), v = .05 + .11 * Math.min(1, k);
+  for (const [n, a, d] of [[1, 1, .9], [2.003, .42, .5], [3.01, .2, .28]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = hz * n; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + .004); g.gain.exponentialRampToValueAtTime(1e-4, t + d); o.connect(g).connect(fx); o.start(t); o.stop(t + d + .02); }
+}
 export const audio = {
   on: store.get('sound', false), volume: store.get('volume', .7), ui: store.get('soundUi', true), /** 是否带有录音素材 */ clips: false,
   set(v: boolean) { audio.on = v; store.set('sound', v); if (v) { wake(); play('open', .8, true); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .25); const c = ctx; setTimeout(() => { if (!audio.on) c.suspend(); }, 1200); return; } if (ctx) master.gain.setTargetAtTime(audio.volume, ctx.currentTime, .6); },
