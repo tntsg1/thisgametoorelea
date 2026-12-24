@@ -86,6 +86,9 @@ import { quadrotors } from './quads.ts';
 import { pods } from './pods.ts';
 import { clones } from './clones.ts';
 import { androids } from './kangmao.ts';
+import { colony } from './zhiyuan.ts';
+import { dolphins } from './dolphin.ts';
+import { skypalace } from './tiangong.ts';
 import { dread } from './dread.ts';
 import { tokamaks } from './pangu.ts';
 import { works2 } from './works2.ts';
@@ -187,6 +190,9 @@ export const MODELS: Record<string, Model> = {
   ...pods,
   ...clones,
   ...androids,
+  ...colony,
+  ...dolphins,
+  ...skypalace,
   ...dread,
   ...tokamaks,
 };
