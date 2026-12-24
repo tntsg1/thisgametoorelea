@@ -68,7 +68,13 @@ const lay = () => {
   /** 把标签放到目标位置，引线从 (ax, ay) 连到模型上的点 */ const put = (q: Line, x: number, y: number, ax: number, ay: number, px: number, py: number) => { const k = q.on && Number.isFinite(q.x) && Math.hypot(x - q.x, y - q.y) < 60 ? .35 : 1; q.x = Number.isFinite(q.x) ? q.x + (x - q.x) * k : x; q.y += (y - q.y) * k; const dx = q.x - x, dy = q.y - y; q.e.style.transform = `translate(${q.x.toFixed(1)}px,${(q.y - 10).toFixed(1)}px)`; for (const [k, v] of Object.entries({ x1: px, y1: py, x2: ax + dx, y2: ay + dy })) q.l.setAttribute(k, v.toFixed(1)); };
   if (s.wide) {
     const up: typeof A = [], dn: typeof A = [], mid = (E.t + E.b) / 2; for (const a of A) (a.y < mid ? up : dn).push(a); for (const [a, b] of [[up, dn], [dn, up]]) { a.sort((p, q) => Math.abs(q.y - mid) - Math.abs(p.y - mid)); while (a.length > b.length + 3) b.push(a.pop()!); }
-    for (const [S, g] of [[up, -1], [dn, 1]] as const) { S.sort((a, b) => b.x - a.x); const T: { l: number; r: number; x: number; t: number }[] = []; for (const { q, x, y } of S) { const L = Math.max(4, Math.min(x, W - q.w - 14)), R = L + q.w + 22; let t = 0; for (const o of T) if (o.x > L - 8 && o.x < R) t = Math.max(t, o.t + 1); while (T.some(o => o.t === t && o.l < R && o.r > L)) t++; T.push({ l: L, r: R, x, t }); const Y = g < 0 ? Math.max(16, E.t - 26 - t * 27) : Math.min(H - 16, E.b + 26 + t * 27); put(q, L + 7, Y, L, Y - g * -8, x, y); } }
+    /* 名字多的时候，左半边的小旗朝左、右半边的朝右，层数减半；还是放不下就把行距收紧到 20 像素 */
+    for (const [S, g] of [[up, -1], [dn, 1]] as const) {
+      S.sort((a, b) => b.x - a.x); const n = A.length > 14 ? S.length >> 1 : 0, P: { q: Line; x: number; y: number; X: number; t: number; e: number }[] = []; let top = 0;
+      for (const [G, e] of [[S.slice(0, S.length - n), 1], [S.slice(S.length - n).reverse(), -1]] as const) { const T: { l: number; r: number; x: number; t: number }[] = []; for (const { q, x, y } of G) { const X = e > 0 ? Math.max(4, Math.min(x, W - q.w - 14)) : Math.min(W - 4, Math.max(x, q.w + 14)), L = e > 0 ? X : X - q.w - 22, R = e > 0 ? X + q.w + 22 : X; let t = 0; for (const o of T) if (e > 0 ? o.x > L - 8 && o.x < R : o.x > L && o.x < R + 8) t = Math.max(t, o.t + 1); while (T.some(o => o.t === t && o.l < R && o.r > L)) t++; T.push({ l: L, r: R, x, t }); P.push({ q, x, y, X, t, e }); top = Math.max(top, t); } }
+      const room = (g < 0 ? E.t - 26 : H - E.b - 26) - 16, d = Math.min(27, Math.max(20, room / Math.max(1, top)));
+      for (const { q, x, y, X, t, e } of P) { const Y = g < 0 ? Math.max(16, E.t - 26 - t * d) : Math.min(H - 16, E.b + 26 + t * d); put(q, e > 0 ? X + 7 : X - 7 - q.w, Y, X, Y - g * -8, x, y); }
+    }
     return;
   }
   const cx = (l + r) / 2, tall = s.tall && s.cutOn; /* 剖开的高楼：点都在中线附近，按高低轮流排到左右两列 */ if (tall) A.sort((a, b) => a.q.p.at[1] - b.q.p.at[1] || a.q.p.at[0] - b.q.p.at[0]);
