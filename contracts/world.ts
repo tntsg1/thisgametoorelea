@@ -74,7 +74,7 @@ export interface Cut {
   /** 默认由引擎画坑壁和坑底（土层、岩层）；自己画坑壁时传 false */ walls?: boolean;
   /** 被切开的墙体填什么颜色：默认砖红，white 是深蓝，给理想城的白色楼房用 */ tone?: 'white';
   /** 高楼的剖面用：城市沿一个竖直的面切开，镜头这一侧的建筑只留地面，后面的楼才不会被挡住。每帧读一次，直接改这个对象就生效 */
-  see?: { /** 切面上的一点（局部米，y 是海拔）：比它低的不切 */ at: [number, number, number]; /** 切面朝镜头的方向（局部的 x、z） */ n: [number, number]; /** 离切面上那一点多少米以内有效 */ r: number };
+  see?: { /** 切面上的一点（局部米，y 是海拔）：比它低的不切 */ at: [number, number, number]; /** 切面朝镜头的方向（局部的 x、z） */ n: [number, number]; /** 离切面上那一点多少米以内有效 */ r: number; /** 镜头在楼里：窗外照常有低云；在外面看剖面时低云让开 */ inside?: boolean };
 }
 /** 界面和声音读的当前天气。阴、暴雨、沙尘分别归入 cloudy、rain、fog */
 export type WeatherNow = 'clear' | 'cloudy' | 'rain' | 'snow' | 'fog';
