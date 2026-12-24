@@ -52,4 +52,4 @@ export function spots(q: Local, a: number, b: number, lod: number): Spot[] {
 }
 /** 全部小段：第几条线、第几个大段、起止里程 */
 export interface Bit { l: Link; c: number; a: number; b: number; /** 有桥、洞口或输电塔，远处也要画 */ big: boolean }
-export function bits(): Bit[] { const o: Bit[] = []; for (const l of links()) { const T = things(l); parts(l).forEach(([i, j], c) => { const A = l.s[i], B = l.s[j], n = Math.max(1, Math.round((B - A) / STEP)); for (let k = 0; k < n; k++) { const a = A + (B - A) * k / n, b = A + (B - A) * (k + 1) / n; o.push({ l, c, a, b, big: l.kind === 'power' || T.runs.some(r => r.a < b && r.b > a && r.top > 7) }); } }); } return o; }
+export function bits(land?: string): Bit[] { const o: Bit[] = []; for (const l of links()) { if (land && l.land !== land) continue; const T = things(l); parts(l).forEach(([i, j], c) => { const A = l.s[i], B = l.s[j], n = Math.max(1, Math.round((B - A) / STEP)); for (let k = 0; k < n; k++) { const a = A + (B - A) * k / n, b = A + (B - A) * (k + 1) / n; o.push({ l, c, a, b, big: l.kind === 'power' || T.runs.some(r => r.a < b && r.b > a && r.top > 7) }); } }); } return o; }

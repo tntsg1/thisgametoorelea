@@ -1,6 +1,6 @@
 // 城际公路、铁路、输电线的离线选线：在省级高程上按坡度找路，再定纵断面，分出路堤、路堑、桥和隧道，写成 src/scenes/land/data.ts。
-// 用法：把本文件用 esbuild 打包后在仓库根目录运行（见 tools/land.md）。[--only=id,id] [--png=目录]
-// 线路和依据写在 world/links.json。省级高程（world/province.ts）或 terrain.ts 的地形有改动后要重跑，否则路会悬空或埋进土里。
+// 用法：把本文件用 esbuild 打包后在仓库根目录运行。[--p=haiya] [--only=id,id] [--png=目录]
+// 线路和依据写在 world/links.json；别的省写在 world/links-编号.json，结果在 data.编号.ts，互不影响。省级高程（world/province.ts）或 terrain.ts 的地形有改动后要重跑，否则路会悬空或埋进土里。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { LINES as QL, RAIL as QR } from '../src/scenes/city/plan.ts';
 import { LINES as XL, RAILS as XR } from '../src/scenes/city/sites/xizhou/plan.ts';
@@ -10,20 +10,22 @@ import { patches as cityP } from '../src/scenes/city/town.ts';
 import { patches as riftP } from '../src/scenes/rift/terrain.ts';
 import { D2R, llToDir, R, site } from '../src/shared/geo.ts';
 import { smooth } from '../src/shared/noise.ts';
-import { decodeHeights, prominence, Terrain, type GroundX } from '../src/shared/terrain.ts';
-import { buildRivers, decodeStreams, Rivers } from '../src/shared/water.ts';
+import { decodeHeights, decodePlanes, prominence, PROVINCES, riverSpans, Terrain, type GroundX } from '../src/shared/terrain.ts';
+import { buildRivers, decodeStreams, fineRivers, Rivers } from '../src/shared/water.ts';
 import { png } from '../tools/png.ts';
-type P = [number, number]; interface Link { id: string; kind: string; name: string; from?: number; ruin?: number; src: number[]; note: string; head?: string[]; tail?: string[]; pts: (string | number)[][] }
+type P = [number, number]; interface Link { id: string; kind: string; name: string; from?: number; ruin?: number; cave?: number; /** 比同类线路陡的山路自己写坡度上限 */ g?: number; src: number[]; note: string; head?: string[]; tail?: string[]; pts: (string | number)[][] }
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('='))) as Record<string, string>, t0 = Date.now(), log = (...a: unknown[]) => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}s`, ...a);
 const raw = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; };
-const t = new Terrain(undefined, await decodeHeights(raw('height_hi')), [...cityP, ...riftP]); t.pv = await decodeHeights(raw('province')); t.tp = prominence(t.pv); t.rivers = new Rivers(buildRivers(JSON.parse(readFileSync('world/rivers.json', 'utf8')), (a, b) => t.raw(a, b), await decodeStreams(raw('streams'))));
+const HG = !args.p || args.p === 'hegu', CH = HG ? 700 : 900, SRC = HG ? 'world/links.json' : `world/links-${args.p}.json`, OUT = args.out ?? (HG ? 'src/scenes/land/data.ts' : `src/scenes/land/data.${args.p}.ts`);
+const t = new Terrain(undefined, await decodeHeights(raw('height_hi')), [...cityP, ...riftP]); if (HG) { t.pv = await decodeHeights(raw('province')); t.tp = prominence(t.pv); t.rivers = new Rivers(buildRivers(JSON.parse(readFileSync('world/rivers.json', 'utf8')), (a, b) => t.raw(a, b), await decodeStreams(raw('streams')))); }
+else { const P = PROVINCES.find(p => p.id === args.p)!, [pv, lk] = await decodePlanes(raw(P.height)); t.fine = [{ pv, tp: prominence(pv), lk }]; t.rivers = new Rivers(buildRivers(JSON.parse(readFileSync('world/rivers.json', 'utf8')), (a, b) => t.raw(a, b), undefined, riverSpans())); t.rivers.set(P.id, fineRivers(await decodeStreams(raw(P.streams)))); }
 /** 各类线路：路基半宽、最大坡度、曲线磨圆的程度、纵断面磨平的尺度（米）、桥隧单价（相当于多走多少米） */
 const KIND: Record<string, { hw: number; g: number; round: number; sm: number; big: number; clear: number; tun: number; side: number }> = {
   rail: { hw: 4, g: .018, round: 60, sm: 240, big: 70, clear: 11, tun: 16, side: 150 }, exp: { hw: 12.5, g: .036, round: 44, sm: 170, big: 70, clear: 10, tun: 18, side: 170 }, road: { hw: 4.8, g: .065, round: 6, sm: 60, big: 90, clear: 6, tun: 44, side: 200 }, track: { hw: 2.4, g: .10, round: 4, sm: 45, big: 90, clear: 3, tun: 60, side: 200 }, power: { hw: 0, g: 9, round: 0, sm: 10, big: 0, clear: 0, tun: 0, side: 0 },
 };
 const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, ST = 300, DEG = R * D2R;
-const at = (lon: number, lat: number, detail: number) => { const d = llToDir(lon, lat); t.sample(d, 700, t.near(d, 0), g, detail); return g; };
-const ll = (q: (string | number)[]): P => { if (q[0] === 'll') return [q[1] as number, q[2] as number]; const o = site(q[0] as string).toLL(q[1] as number, q[2] as number); return [o.lon, o.lat]; };
+const at = (lon: number, lat: number, detail: number) => { const d = llToDir(lon, lat); t.sample(d, CH, t.near(d, 0), g, detail); return g; };
+const ll = (q: (string | number)[]): P => { if (q[0] === 'll' || q[0] === 'tun') return [q[1] as number, q[2] as number]; const o = site(q[0] as string).toLL(q[1] as number, q[2] as number); return [o.lon, o.lat]; };
 /** 城市里已经画好的线：取城外那一段原样沿用，接头不错开 */
 /** 已经选好的线，给支线接 */
 const laid = new Map<string, { p: P[]; z: Float32Array; T: Uint8Array }>();
@@ -32,7 +34,7 @@ const near = new Map<number, [number, number, number, number, number][]>(), nk =
 /** 离已有线路最近的一点：[距离, 高程, 类型, 半宽] */
 function other(lon: number, lat: number, R: number): [number, number, number, number] | undefined { let m = R, r: [number, number, number, number] | undefined; const c = Math.cos(lat * D2R); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of near.get(nk(lon + i * .002, lat + j * .002)) ?? []) { const d = Math.hypot((q[0] - lon) * c, q[1] - lat) * DEG; if (d < m) { m = d; r = [d, q[2], q[3], q[4]]; } } return r; }
 /** 'link:编号@米' 从另一条线上分岔：取它在那里（往后找第一处贴地的地方）之前的几百米，方向和高程都接得上 */
-function fork(ref: string): { p: P[]; z: number } { const [id, m] = ref.slice(5).split('@'), q = laid.get(id); if (!q) throw Error('要先选好 ' + id); let i = m === 'end' ? q.p.length - 1 : Math.round(+m / 25); while (i + 1 < q.p.length && (q.T[i] || q.T[i - 6] || q.T[Math.min(q.p.length - 1, i + 6)])) i++; return { p: q.p.slice(Math.max(0, i - 32), i + 1).filter((_, k, a) => (a.length - 1 - k) % 4 === 0), z: q.z[i] }; }
+function fork(ref: string): { p: P[]; z: number } { const [id, m] = ref.slice(5).split('@'), q = laid.get(id); if (!q) throw Error('要先选好 ' + id); let i = m.startsWith('end') ? q.p.length - 1 + Math.round(+(m.slice(3) || 0) / 25) : Math.round(+m / 25); while (i + 1 < q.p.length && (q.T[i] || q.T[i - 6] || q.T[Math.min(q.p.length - 1, i + 6)])) i++; return { p: q.p.slice(Math.max(0, i - 32), i + 1).filter((_, k, a) => (a.length - 1 - k) % 4 === 0), z: q.z[i] }; }
 /** 城里那条线的半宽和损毁程度：接口处要从它过渡过来 */ let CITY: [number, number] = [0, 0];
 function city(ref: string): P[] { const [s, path] = ref.split(/(?<=:)/), [grp, id] = path.split('.'), all = s === 'bugela:' ? bugela.open().lines : s === 'qingquan:' ? grp === 'RAIL' ? QR : QL : grp === 'RAILS' ? XR : XL, rev = !!id?.startsWith('-'), l = all.find(e => !id || e.id === (rev ? id.slice(1) : id))!, q = drawn(l); CITY = [l.hw, Math.round((l.ruin ?? 0) * 100) / 100]; /* 编号前加减号：城市画的方向是从外往里，倒过来用 */ return (rev ? q.slice().reverse() : q).map(p => ll([s, p[0], p[1]])); }
 
@@ -63,12 +65,12 @@ function profile(G: Float32Array, Z: Float32Array, wet: Uint8Array, k: (typeof K
     const z = new Float32Array(n); for (let i = 0; i < n; i++) { const u = i / M, a = Math.min(m - 2, Math.floor(u)); z[i] = y[a] + (y[a + 1] - y[a]) * (u - a); } const o = gauss(z, k.sm / 25), e0 = Z[0] - o[0], e1 = Z[n - 1] - o[n - 1], F = Math.min(k.sm * 3 / 25, n / 3); for (let i = 0; i < n; i++) o[i] += e0 * Math.max(0, 1 - i / F) + e1 * Math.max(0, 1 - (n - 1 - i) / F); return o; }
 }
 
-const links = (JSON.parse(readFileSync('world/links.json', 'utf8')) as Link[]).filter(l => !args.only || args.only.split(',').includes(l.id)), recs: string[] = [], bytes: number[] = []; let total = 0;
+const links = (JSON.parse(readFileSync(SRC, 'utf8')) as Link[]).filter(l => !args.only || args.only.split(',').includes(l.id)), recs: string[] = [], bytes: number[] = []; let total = 0;
 /** 类型：0 贴地（路堤、路堑由高差决定） 1 桥 2 隧道 */
 for (const l of links) {
-  const k = KIND[l.kind], fk = l.head?.[0].startsWith('link:') ? fork(l.head[0]) : undefined, none = (CITY = [0, 0]), head = fk ? fk.p : l.head ? city(l.head[0]) : [], cwA = CITY, tail = (CITY = none, l.tail ? city(l.tail[0]).reverse() : []), cwB = CITY, mid = l.pts.map(ll), pin = fk ? [] : head.slice(-7, -1), lead = head.length > 1 ? head[head.length - 2] : undefined, way: P[] = [...(head.length ? [head[head.length - 1]] : []), ...mid, ...(tail.length ? [tail[0]] : [])];
+  const k = l.g ? { ...KIND[l.kind], g: l.g } : KIND[l.kind], fk = l.head?.[0].startsWith('link:') ? fork(l.head[0]) : undefined, none = (CITY = [0, 0]), head = fk ? fk.p : l.head ? city(l.head[0]) : [], cwA = CITY, tail = (CITY = none, l.tail ? city(l.tail[0]).reverse() : []), cwB = CITY, mid = l.pts.map(ll), pin = fk ? [] : head.slice(-7, -1), lead = head.length > 1 ? head[head.length - 2] : undefined, way: P[] = [...(head.length ? [head[head.length - 1]] : []), ...mid, ...(tail.length ? [tail[0]] : [])];
   if (lead) { const a = way[0], c = Math.cos(a[1] * D2R), u = dist(lead, a); for (const q of l.kind === 'rail' ? [400, 200] : [250, 120]) way.splice(1, 0, [a[0] + (a[0] - lead[0]) / u * q, a[1] + (a[1] - lead[1]) / u * q]); void c; } /* 顺着母线再走两百多米才拐开 */
-  let line: P[] = []; if (l.kind === 'power') line = way; else for (let i = 0; i + 1 < way.length; i++) { const r = route(way[i], way[i + 1], k, resample(route(way[i], way[i + 1], k), 500)); line.push(...(i ? r.slice(1) : r)); }
+  let line: P[] = []; if (l.kind === 'power') line = way; else for (let i = 0; i + 1 < way.length; i++) { /* ['tun', …]：直着从山底下穿过去，不找路 */ const r = way.length === l.pts.length && l.pts[i + 1][0] === 'tun' ? resample([way[i], way[i + 1]], 90) : route(way[i], way[i + 1], k, resample(route(way[i], way[i + 1], k), 500)); line.push(...(i ? r.slice(1) : r)); }
   // 磨圆：两端不动
   // 接头处沿用城里那条线的最后几百米，方向才对得上
   let p = resample([...pin, ...line], 50); let pl = 0; if (pin.length) { const h = [...pin, head[head.length - 1]]; for (let i = 0; i + 1 < h.length; i++) pl += dist(h[i], h[i + 1]); } const fix = pin.length ? Math.round(pl / 50) + 2 : 0; for (let n = 0; n < k.round; n++) { const q = p.map(e => [...e] as P); for (let i = 1 + fix; i + 1 < p.length; i++) q[i] = [p[i][0] * .5 + (p[i - 1][0] + p[i + 1][0]) * .25, p[i][1] * .5 + (p[i - 1][1] + p[i + 1][1]) * .25]; p = q; }
@@ -103,11 +105,11 @@ for (const l of links) {
   let up = 0, br = 0, tn = 0, mxg = 0; for (let i = 0; i + 1 < n; i++) { mxg = Math.max(mxg, Math.abs(z[i + 1] - z[i]) / 25); if (T[i] === 1) br += 25; if (T[i] === 2) tn += 25; up = Math.max(up, z[i] - G[i]); }
   // 编码：经纬度 1e-6 度的差分（变长整数），高程 0.1 米的差分，地面高差 0.2 米，类型
   const vi = (v: number) => { let u = v < 0 ? -v * 2 - 1 : v * 2; do { bytes.push(u & 127 | (u > 127 ? 128 : 0)); u = Math.floor(u / 128); } while (u); }; const start = bytes.length; let a0 = 0, b0 = 0, c0 = 0; for (const i of keep) { const f = F[i], a = Math.round(f.p[0] * 1e6), b = Math.round(f.p[1] * 1e6), c = Math.round(f.z * 10); vi(a - a0); vi(b - b0); vi(c - c0); vi(Math.round((f.G - f.z) * 5)); bytes.push(f.T); a0 = a; b0 = b; c0 = c; }
-  laid.set(l.id, { p, z, T }); if (l.kind !== 'power') p.forEach((q, i) => { const c = nk(q[0], q[1]), a = near.get(c), v: [number, number, number, number, number] = [q[0], q[1], z[i], T[i], k.hw]; if (a) a.push(v); else near.set(c, [v]); }); const km = n * 25 / 1000; total += km; recs.push(`  { id: '${l.id}', kind: '${l.kind}', name: '${l.name}', hw: ${k.hw}, from: ${l.from ?? 0}, ruin: ${l.ruin ?? 0}, ends: [${[...cwA, ...cwB].join(', ')}], at: ${start}, n: ${keep.length} },`);
+  laid.set(l.id, { p, z, T }); if (l.kind !== 'power') p.forEach((q, i) => { const c = nk(q[0], q[1]), a = near.get(c), v: [number, number, number, number, number] = [q[0], q[1], z[i], T[i], k.hw]; if (a) a.push(v); else near.set(c, [v]); }); const km = n * 25 / 1000; total += km; recs.push(`  { id: '${l.id}', kind: '${l.kind}', name: '${l.name}', hw: ${k.hw}, from: ${l.from ?? 0}, ruin: ${l.ruin ?? 0},${l.cave ? ' cave: 1,' : ''} ends: [${[...cwA, ...cwB].join(', ')}], at: ${start}, n: ${keep.length} },`);
   log(l.id, l.name, `${km.toFixed(0)} 公里，${keep.length} 点，桥 ${(br / 1000).toFixed(1)} 公里，隧道 ${(tn / 1000).toFixed(1)} 公里，最大坡度 ${(mxg * 100).toFixed(1)}%，最高桥 ${up.toFixed(0)} 米`);
   if (args.map) { const [cx, cy, wd] = args.map.split(',').map(Number), N = 900, im = new Uint8Array(N * N * 3), stp = wd / N, kx = 1 / (DEG * Math.cos(cy * D2R)), H = new Float32Array((N + 1) * (N + 1)); for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const o = at(cx + (i - N / 2) * stp * kx, cy - (j - N / 2) * stp / DEG, stp * 1.4); H[j * (N + 1) + i] = o.water > o.h ? NaN : o.h; } for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = j * (N + 1) + i, dx = (H[q + 1] - H[q]) / stp, dy = (H[q + N + 1] - H[q]) / stp, v = dx === dx && dy === dy ? 50 + 190 * Math.max(0, (dx * .54 + dy * .54 + .64) / Math.sqrt(1 + dx * dx + dy * dy)) : -1, e = (j * N + i) * 3; im[e] = v < 0 ? 40 : v; im[e + 1] = v < 0 ? 90 : v; im[e + 2] = v < 0 ? 200 : v * .85; }
     for (let i = 0; i < n; i++) { const x = Math.round((p[i][0] - cx) / kx / stp + N / 2), y = Math.round((cy - p[i][1]) * DEG / stp + N / 2); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (x + a >= 0 && x + a < N && y + b >= 0 && y + b < N) { const e = ((y + b) * N + x + a) * 3; im[e] = T[i] === 2 ? 40 : 235; im[e + 1] = T[i] ? 40 : 200; im[e + 2] = T[i] === 2 ? 235 : 20; } } writeFileSync(`shots/map_${l.id}.png`, png(im, N, N)); }
   if (args.png) { const W2 = 1600, H2 = 300, im = new Uint8Array(W2 * H2 * 3).fill(255); let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { lo = Math.min(lo, G[i], z[i]); hi = Math.max(hi, G[i], z[i]); } for (let x = 0; x < W2; x++) { const i = Math.min(n - 1, Math.floor(x / W2 * n)), y = (v: number) => H2 - 5 - Math.floor((v - lo) / (hi - lo + 1) * (H2 - 10)); for (let j = y(G[i]); j < H2; j++) { const e = (j * W2 + x) * 3; im[e] = 190; im[e + 1] = 200; im[e + 2] = 170; } for (let j = -1; j < 2; j++) { const e = ((y(z[i]) + j) * W2 + x) * 3; if (e >= 0 && e < im.length) { im[e] = T[i] === 1 ? 220 : 30; im[e + 1] = 30; im[e + 2] = T[i] === 2 ? 230 : 30; } } } writeFileSync(`${args.png}/route_${l.id}.png`, png(im, W2, H2)); }
 }
 log('合计', total.toFixed(0), '公里，', bytes.length, '字节');
-if (!args.only) writeFileSync('src/scenes/land/data.ts', `// 由 world/routes.ts 从 world/links.json 生成，不要手改。\nexport const LINKS = [\n${recs.join('\n')}\n] as const;\nexport const B64 = '${Buffer.from(bytes).toString('base64')}';\n`);
+if (!args.only) writeFileSync(OUT, `// 由 world/routes.ts 从 ${SRC} 生成，不要手改。\nexport const LINKS = [\n${recs.join('\n')}\n] as const;\nexport const B64 = '${Buffer.from(bytes).toString('base64')}';\n`);

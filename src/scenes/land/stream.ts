@@ -10,6 +10,7 @@ import type { Made } from '../rift/tree.ts';
 import type { LandJob } from './build.ts';
 import { LENGTH, WAGONS, carLights, shuttle, type CarKind } from './cars.ts';
 import { links, seg, type Link, type Local } from './links.ts';
+import { LANDS, type Land } from './lands.ts';
 import { at, bits, part, parts, spots, type Bit } from './plan.ts';
 
 /** 三级各看多远；开着的离地高度；离开多少秒后释放；同时在算几块 */
@@ -21,18 +22,18 @@ const lift = (d: number) => Math.min(.35, Math.max(0, d - 60) * .0015);
 interface Fleet { l: Link; phase: number; v: number; cars: CarKind[]; off: number[]; len: number; lane: number; bus: Moving[]; /** 列车：这条线上的第几列、一共几列 */ no?: [number, number]; /** 截图时停在这个里程 */ hold?: number }
 interface Moving { o: THREE.Group; mount?: Mount; part: number; /** 车灯，走近了才登记 */ light?: LightGroup }
 export class LandStream {
-  private mat?: CityMaterial; private pts?: THREE.ShaderMaterial; private all: Live[] = []; private fleets: Fleet[] = []; private cars = new Map<CarKind, THREE.Group | 'busy'>(); private carGeo: (THREE.BufferGeometry | undefined)[] = []; private flight = 0; private idle = 0; private tick = 0; private gen = 0; private t = 0; calls = 0; tris = 0; moving = 0;
+  private mat?: CityMaterial; private pts?: THREE.ShaderMaterial; private all: Live[] = []; private fleets: Fleet[] = []; private cars = new Map<CarKind, THREE.Group | 'busy'>(); private carGeo: (THREE.BufferGeometry | undefined)[] = []; private flight = 0; private idle = 0; private tick = 0; private gen = 0; private t = 0; private land?: Land; calls = 0; tris = 0; moving = 0;
   constructor(private w: World, /** 和城市共用，不归这里释放 */ private shared: CityMaterial) {}
-  private open() {
+  private open(land: Land) {
     const g = (globalThis as { dbg?: { land?: LandStream } }).dbg; if (g) g.land = this;
-    const w = this.w, L = links(); this.mat = this.shared; this.pts = lampPoints(); this.all = bits().map(b => { const q = part(b.l, b.c), p = at(q, (b.a + b.b) / 2); return { ...b, q, k: L.indexOf(b.l), w: q.f.toWorld(p.x, p.y, p.z) as [number, number, number], lod: -1, want: -1, d: 1e9, busy: false, geo: [], tris: 0, up: 0 }; });
+    const w = this.w, L = links(); this.land = land; this.mat = this.shared; this.pts = lampPoints(); this.all = bits(land.id).map(b => { const q = part(b.l, b.c), p = at(q, (b.a + b.b) / 2); return { ...b, q, k: L.indexOf(b.l), w: q.f.toWorld(p.x, p.y, p.z) as [number, number, number], lod: -1, want: -1, d: 1e9, busy: false, geo: [], tris: 0, up: 0 }; });
     const train = (id: string, n: number, v: number) => { const l = L.find(e => e.id === id); if (l) for (let i = 0; i < n; i++) { const cars: CarKind[] = ['loco']; if (i % 3 === 2) for (let k = 0; k < 7; k++) cars.push('coach'); else { const N = 11 + Math.floor(hash3(i, 3, l.seed) * 7); for (let k = 0; k < N; k++) cars.push(WAGONS[1 + Math.floor(hash3(k >> 1, i, l.seed) * 4)]); } const off: number[] = []; let d = 0; for (const c of cars) { off.push(d + LENGTH[c] / 2); d += LENGTH[c]; } this.fleets.push({ l, phase: .8 * l.len, v, cars, off, len: d, lane: 0, bus: [], no: [i, n] }); } };
     const convoy = (id: string, gap: number, max: number, v: number) => { const l = L.find(e => e.id === id); if (!l) return; const n = Math.round(2 * l.len / gap); for (let i = 0; i < n; i++) { const cars: CarKind[] = [], off: number[] = [], N = 1 + Math.floor(hash3(i, 5, l.seed) * max); let d = 0; for (let k = 0; k < N; k++) { cars.push(`truck${Math.floor(hash3(k, i, l.seed + 1) * 4)}`); off.push(d + 4); d += 26 + hash3(k, i, l.seed + 2) * 22; } this.fleets.push({ l, phase: (i + hash3(i, 7, l.seed) * .7) * gap, v, /* 同一条路上车速一样，否则后车会从前车身上穿过去 */ cars, off, len: d, lane: 2.3, bus: [] }); } };
-    train('rail_n', 4, 17); train('rail_w', 9, 17); convoy('hwy_w', 6500, 4, 14); convoy('hwy_l', 9000, 4, 14); convoy('road_g', 15000, 3, 11); convoy('road_lj', 12000, 2, 8);
+    for (const e of land.trains) train(...e); for (const e of land.convoys) convoy(...e);
   }
   update(dt: number) {
     const w = this.w, c = w.camera; this.t += dt; if (c.agl > TOP) { if (!this.mat) return; this.idle += dt; if (this.idle > REST) this.shut(); else this.hide(); return; }
-    this.idle = 0; if (!this.mat) { if (!this.near()) return; this.open(); } const mat = this.mat!; mat.near(c.agl); const s = w.sun, l = Math.hypot(...c.pos) || 1, F = c.forward, V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]], day = Math.max(0, Math.min(1, ((c.pos[0] * s[0] + c.pos[1] * s[1] + c.pos[2] * s[2]) / l + .12) / .34));
+    this.idle = 0; if (this.tick % 32 === 0 || !this.mat) { const land = this.near(); if (land !== this.land && this.mat && land) this.shut(); if (!this.mat) { if (!land) return; this.open(land); } } const mat = this.mat!; mat.near(c.agl); const s = w.sun, l = Math.hypot(...c.pos) || 1, F = c.forward, V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]], day = Math.max(0, Math.min(1, ((c.pos[0] * s[0] + c.pos[1] * s[1] + c.pos[2] * s[2]) / l + .12) / .34));
     mat.update(day, new THREE.Vector3(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])), w.time);
     if (this.tick++ % 8 === 0) { this.calls = this.tris = 0; for (const t of this.all) { const d = Math.max(0, Math.hypot(t.w[0] - c.pos[0], t.w[1] - c.pos[1], t.w[2] - c.pos[2]) - (t.b - t.a) / 2), k = (n: number, lod: number) => n * (t.lod >= lod ? 1.12 : 1); t.d = d; t.want = w.chapter < t.l.from ? -1 : d < k(FINE, 3) ? 3 : d < k(MID, 1) ? 1 : t.big && d < k(FAR, 0) ? 0 : -1; if (t.want < 0) { if (t.mount || t.lod >= 0) this.drop(t); continue; } if (t.mount) { const u = t.lod > 1 ? Math.round(lift(d) * 50) / 50 : 0; if (t.at && u !== t.up) { t.up = u; t.mount.move(t.at[0], t.at[1] + u, t.at[2]); } t.mount.visible = mat.ready; this.calls++; this.tris += t.tris; } } }
     while (this.flight < FLIGHT) { let best: Live | undefined; for (const t of this.all) if (t.want >= 0 && t.want !== t.lod && !t.busy && (!best || t.d < best.d)) best = t; if (!best) break; void this.load(best); }
@@ -40,8 +41,8 @@ export class LandStream {
   }
   /** 截图用（dbg.land）：把某条线上的第 n 队车停在离这个经纬度最近的地方，车头再往前 ahead 米 */
   stage(id: string, lon: number, lat: number, ahead = 0, n = 0): string { const f = this.fleets.filter(e => e.l.id === id)[n]; if (!f) return '没有'; const u = llToDir(lon, lat); let best = 0, s0 = 0; for (let s = 0; s < f.l.len; s += 4) { const q = part(f.l, this.partOf(f.l, seg(f.l, s))), p = at(q, s), v = q.f.toWorld(p.x, p.y, p.z), k = (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / Math.hypot(...v); if (k > best) { best = k; s0 = s; } } for (const e of this.fleets) if (e.l === f.l) { e.hold = -1; this.park(e); } f.hold = s0 + ahead; return `${f.cars.join(' ')} 里程 ${s0}`; }
-  /** 省的范围以外不打开 */
-  private near() { const c = this.w.camera.pos, r = Math.hypot(...c), lat = Math.asin(c[1] / r) * 57.2958, lon = Math.atan2(c[0], c[2]) * 57.2958; return lon > 102 && lon < 116 && lat > 29 && lat < 41; }
+  /** 镜头在哪个省的范围里。哪个都不在就不打开 */
+  private near(): Land | undefined { const c = this.w.camera.pos, r = Math.hypot(...c), lat = Math.asin(c[1] / r) * 57.2958, lon = Math.atan2(c[0], c[2]) * 57.2958, inn = (l: Land) => lon > l.box[0] && lon < l.box[1] && lat > l.box[2] && lat < l.box[3]; return this.land && inn(this.land) ? this.land : LANDS.find(inn); }
   private async load(t: Live) {
     const w = this.w, lod = t.want as 0 | 1 | 3, gen = this.gen; t.busy = true; this.flight++;
     try { const g = Float32Array.from(spots(t.q, t.a, t.b, lod), h => w.groundAt(t.q.key, h.x, h.z)), m = await w.jobs.run<Made | undefined>('scenes:land', { k: t.k, c: t.c, a: t.a, b: t.b, lod, g, ch: w.chapter } satisfies LandJob, { priority: lod ? 35 : 25 });
@@ -68,7 +69,7 @@ export class LandStream {
   private hide() { for (const t of this.all) if (t.mount) t.mount.visible = false; for (const f of this.fleets) this.park(f); }
   setChapter(ch: number) { for (const t of this.all) if (ch < t.l.from && t.lod >= 0) this.drop(t); }
   trim(level: number) { if (level) this.shut(); }
-  private shut() { this.gen++; for (const t of this.all) this.drop(t); for (const f of this.fleets) this.park(f); this.all = []; this.fleets = []; for (const g of this.carGeo) g?.dispose(); this.carGeo = []; this.cars.clear(); this.pts?.dispose(); this.mat = undefined; this.pts = undefined; }
+  private shut() { this.gen++; for (const t of this.all) this.drop(t); for (const f of this.fleets) this.park(f); this.all = []; this.fleets = []; for (const g of this.carGeo) g?.dispose(); this.carGeo = []; this.cars.clear(); this.pts?.dispose(); this.mat = undefined; this.pts = undefined; this.land = undefined; }
   stats(): Record<string, number> { return this.mat ? { 城际小段: this.calls, 城际三角: Math.round(this.tris), 城际车辆: this.moving } : {}; }
   dispose() { this.shut(); }
 }
