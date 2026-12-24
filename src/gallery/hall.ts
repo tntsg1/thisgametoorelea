@@ -50,8 +50,11 @@ export class Hall implements Stage {
     const spec = SPECS.find(q => q.id === id); if (!spec) return; let s = this.kept.get(id); if (s) this.kept.delete(id); else s = new Shelter(this.flat, spec); this.kept.set(id, s); for (const [k, o] of this.kept) if (o !== s) { o.show(false); if (this.kept.size > 2) { o.unload(); this.kept.delete(k); } } this.s = s; s.show(true); this.ready = false; (this.p.out.u.uIn.value as number) = 0; this.exp = 0; this.cells = undefined; return s;
   }
   /** 看整座、看某一层 */
-  go(m: Mode, jump = false) { const s = this.s; if (!s) return; this.mode = m; s.set(m); this.want = this.home(); this.idle = 0; if (jump) { this.cur = { ...this.want, d: this.want.d * 1.12, yaw: this.want.yaw - .22 }; } else { /* 走近路转过去 */ const t = Math.PI * 2; this.want.yaw += Math.round((this.cur.yaw - this.want.yaw) / t) * t; } }
+  go(m: Mode, jump = false) { const s = this.s; if (!s) return; this.mode = m; s.set(m); this.want = this.home(); this.base = { ...this.want }; this.key = this.size; this.idle = 0; if (jump) { this.cur = { ...this.want, d: this.want.d * 1.12, yaw: this.want.yaw - .22 }; } else { /* 走近路转过去 */ const t = Math.PI * 2; this.want.yaw += Math.round((this.cur.yaw - this.want.yaw) / t) * t; } }
   /** 全貌右边那一列楼层名要占多宽（像素） */ get names() { const s = this.s?.spec; return s?.tower && !s.tower.apart && this.mode === 'all' ? 78 + 14 * Math.max(...s.levels.filter(l => alive(l, this.w.chapter)).map(l => l.name.length)) : 0; }
+  private base?: Pose; private key = ''; private get size() { return `${this.free | 0} ${this.names | 0} ${this.w.camera.viewW} ${this.w.camera.viewH}`; }
+  /** 画面大小或两侧文字的宽度变了（第一次打开时要过一帧才量得准；收起列表；改窗口大小）：没有动过镜头就重新取景 */
+  refit() { if (this.key === this.size) return; this.key = this.size; const w = this.want, b = this.base; if (!b || Math.abs(w.d - b.d) + Math.abs(w.x - b.x) + Math.abs(w.y - b.y) + Math.abs(w.z - b.z) > b.d * .002) return; const n = this.home(); Object.assign(w, { x: n.x, y: n.y, z: n.z, d: n.d }); this.base = { ...w }; }
   /** 默认取景：让要看的几层正好占满左右两列之间的画面。按每层的平面范围和层高算八个角，再试着移到正中 */
   private home(): Pose {
     const s = this.s!.spec, m = this.mode, k = typeof m === 'number' ? m : 0, v = s.view(k), T = s.tower, S = this.w.camera /* 刚打开时自己的尺寸还没更新 */, t = Math.tan(FOV * D / 2), W = Math.max(320, S.viewW - this.free), side = k && T ? 46 : k ? 44 : 0; let tilt = v.tilt; if (!k && T && T.top > 150 && T.top > T.a) tilt = Math.max(tilt, 84); if (side) tilt = Math.min(tilt, side);
@@ -116,7 +119,7 @@ export function openHall(w: World, arg: string, close: () => void, out: (s: Spec
 }
 export function closeHall() { if (!el) return; el.remove(); x?.remove(); el = x = wait = fold = undefined; document.getElementById('ui')!.classList.remove('has-hall', 'slim'); panel!.update(false); hall!.free_(); world.setStage(undefined); }
 const layout = () => { if (!el || !hall) return; panel!.right = innerWidth - el.getBoundingClientRect().right; const b = el.getBoundingClientRect(), v = world.camera.viewW; hall.free = v - b.width; hall.shift = (b.left + b.right) / 2 - v / 2 - hall.names / 2; };
-export function tickHall() { if (!el || !hall?.s) return; layout(); panel!.update(true); const n = hall.s.spec.levels.length, r = hall.s.ready; if (wait) wait.textContent = r < n ? `正在搭建 ${r}/${n}` : hall.lit ? '' : '正在准备画面'; }
+export function tickHall() { if (!el || !hall?.s) return; layout(); hall.refit(); panel!.update(true); const n = hall.s.spec.levels.length, r = hall.s.ready; if (wait) wait.textContent = r < n ? `正在搭建 ${r}/${n}` : hall.lit ? '' : '正在准备画面'; }
 function bind(e: HTMLElement, q: Hall) {
   let p: [number, number] | undefined, slide = false; const rel = (v: MouseEvent): [number, number] => { const b = document.getElementById('ui')!.getBoundingClientRect(); return [v.clientX - b.left, v.clientY - b.top]; };
   e.addEventListener('pointerdown', v => { if ((v.target as HTMLElement).closest('button')) return; p = [v.clientX, v.clientY]; slide = v.button > 0 || v.shiftKey; e.setPointerCapture(v.pointerId); }); e.addEventListener('pointermove', v => { if (!p) return; const a = v.clientX - p[0], b = v.clientY - p[1]; if (slide) q.pan(a, b); else q.turn(a, b); p = [v.clientX, v.clientY]; }); for (const k of ['pointerup', 'pointercancel'] as const) e.addEventListener(k, () => { p = undefined; }); e.addEventListener('contextmenu', v => v.preventDefault());
