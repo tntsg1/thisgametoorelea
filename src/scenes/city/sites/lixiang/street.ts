@@ -6,7 +6,8 @@ import { folk } from '../../folk.ts';
 import { NEON } from '../../mass.ts';
 import type { Mesh } from '../../mesh.ts';
 import { C as MC, mx } from '../../pal.ts';
-import { edge, st, works } from './plan.ts';
+import { within } from '../../site.ts';
+import { LOT, edge, st, works } from './plan.ts';
 import { overpass } from './terrace.ts';
 import { BLACK, GREY, SILVER, WHITE } from './towers.ts';
 
@@ -29,17 +30,19 @@ function holo(m: Mesh, x: number, y: number, z: number, ux: number, uz: number, 
 /** 自助售货亭 */
 function kiosk(m: Mesh, x: number, y: number, z: number, ux: number, uz: number, seed: number) { const c = NEON[seed % NEON.length]; m.frame(x, y, z, ux, uz); m.mat('metal', 'concrete', WHITE[seed % 3], { seed, wear: .06 }); m.box(0, 0, 0, 1.5, 2.5, .8); m.box(0, 2.5, .3, 1.7, 2.62, 1.25, { bottom: true }); m.mat('glow', 'concrete', c, { lit: .8 }); m.box(0, 1.1, .82, 1.25, 2.2, .02); m.mat('glow', 'concrete', [.9, .95, 1], { lit: .6 }); m.box(0, 2.48, .9, 1.3, 2.5, .04, { bottom: true }); m.mat('metal', 'concrete', BLACK[1], { wear: .06 }); m.box(0, .2, .82, 1.25, .95, .03); }
 
+/** 地标的地块里不摆街上的东西：街坊边线会从地块里穿过去 */
+const inLot = within(Object.entries(LOT));
 export function fringe(m: Mesh, bl: Block, y: Y, lod: number, here: (q: { x: number; z: number }) => boolean, all: Block[]): void {
-  const [cx, cz] = bl.c; if (bl.use >= Use.Rubble || edge(cx, cz) > -60) return; const [s, t] = st(cx, cz), quiet = works(s, t) ? .25 : 1, r = rng(bl.seed ^ 0x51c3), p = bl.curb, n = p.length;
+  const free = (o: { x: number; z: number }) => here(o) && !inLot(o.x, o.z), [cx, cz] = bl.c; if (bl.use >= Use.Rubble || edge(cx, cz) > -60) return; const [s, t] = st(cx, cz), quiet = works(s, t) ? .25 : 1, r = rng(bl.seed ^ 0x51c3), p = bl.curb, n = p.length;
   let A = 0; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; } const side = A > 0 ? 1 : -1;
   for (let i = 0; i < n; i++) {
     const a = p[i], b = p[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 14) continue; const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz * side, nz = ux * side; // 朝街坊里面
     if (L > 90 && r() < .75) { const k = .42 + r() * .16, x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k; if (nx > .02 || Math.abs(nx) <= .02 && nz > 0) overpass(m, all, bl, x, z, -nx, -nz, y, here, lod, bl.seed + i); }
     for (let d = 6; d < L - 6; d += 7) {
       const k = r(), q = r(), sd = Math.floor(r() * 65535), at = (w: number, e = 0) => ({ x: a[0] + ux * (d + e) + nx * w, z: a[1] + uz * (d + e) + nz * w });
-      if (k < .15 * quiet) { const o = at(1.5); if (here(o)) holo(m, o.x, y(o.x, o.z) + .16, o.z, q < .5 ? ux : nx, q < .5 ? uz : nz, sd, lod); } else if (k < .17 && lod > 2.2) { const o = at(3.2); if (here(o)) kiosk(m, o.x, y(o.x, o.z) + .16, o.z, -ux * side, -uz * side, sd); }
-      else if (k < .42) { const o = at(-1.7); if (here(o)) glider(m, o.x, y(o.x, o.z) + .1, o.z, ux * side, uz * side, sd, lod); }
-      if (lod < 2.4) continue; const many = lod > 2.8 ? 3 : 1; for (let j = 0; j < many; j++) { if (r() > .62 * quiet) continue; const o = at(.7 + r() * 3.4, r() * 7), dir = Math.atan2(uz, ux) + (r() < .5 ? 0 : Math.PI) + (r() - .5) * .5, e = Math.floor(r() * 65535); if (!here(o)) continue; m.frame(0, 0, 0); folk(m, o.x, y(o.x, o.z) + .17, o.z, dir, e, lod > 2.8 && j === 0 && e % 5 === 0, { step: r() < .75 ? .3 : 0, coat: COATS[e % COATS.length] }); }
+      if (k < .15 * quiet) { const o = at(1.5); if (free(o)) holo(m, o.x, y(o.x, o.z) + .16, o.z, q < .5 ? ux : nx, q < .5 ? uz : nz, sd, lod); } else if (k < .17 && lod > 2.2) { const o = at(3.2); if (free(o)) kiosk(m, o.x, y(o.x, o.z) + .16, o.z, -ux * side, -uz * side, sd); }
+      else if (k < .42) { const o = at(-1.7); if (free(o)) glider(m, o.x, y(o.x, o.z) + .1, o.z, ux * side, uz * side, sd, lod); }
+      if (lod < 2.4) continue; const many = lod > 2.8 ? 3 : 1; for (let j = 0; j < many; j++) { if (r() > .62 * quiet) continue; const o = at(.7 + r() * 3.4, r() * 7), dir = Math.atan2(uz, ux) + (r() < .5 ? 0 : Math.PI) + (r() - .5) * .5, e = Math.floor(r() * 65535); if (!free(o)) continue; m.frame(0, 0, 0); folk(m, o.x, y(o.x, o.z) + .17, o.z, dir, e, lod > 2.8 && j === 0 && e % 5 === 0, { step: r() < .75 ? .3 : 0, coat: COATS[e % COATS.length] }); }
     }
   }
 }
