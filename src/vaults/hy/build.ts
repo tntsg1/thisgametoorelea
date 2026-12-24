@@ -1,0 +1,8 @@
+// 海涯行省地下剖面的几何清单，由 Worker 调用。键是规格的 id。规格见 index.ts。
+import { layers } from '../lx/layer.ts';
+import { raise, type Draw } from '../raise.ts';
+import { b1 } from './b20.ts';
+import { S20 } from './s20.ts';
+type Parts = Record<string, Draw>;
+const up = (s: Parameters<typeof raise>[0], parts: Parts, seed: number) => raise(s, parts, seed, { tidy: layers });
+export const HBUILD: Record<string, ReturnType<typeof raise>> = { 20: up(S20, { B1: b1, B2: () => {}, B3: () => {}, B4: () => {}, B5: () => {} }, 20) };
