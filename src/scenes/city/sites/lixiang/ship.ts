@@ -5,13 +5,10 @@ import type { Item } from '../../kit.ts';
 import type { Mesh } from '../../mesh.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
+import { HULLS, SHIP, six } from './shipform.ts';
 import { BLACK, SILVER } from './towers.ts';
 
-/** 露出地面的长度、横截面的半长和半宽、倾角（弧度）和倒向。用户若要改大小，只动这一行 */
-export const SHIP = { H: 6000, A: 540, B: 464, lean: .05, dir: 2.1, turn: .358 }; const R = (SHIP.A + SHIP.B) / 2, /** 装甲分段、龙骨按 3.8 公里长定的尺寸，跟着舰长放大 */ S = SHIP.H / 3800;
-/** 舰身的轮廓：[占全长的比例, 半长倍率, 半宽倍率]。中部收腰，舰首收成一道斜刃 */
-const HULLS: [number, number, number][] = [[-.03, 1, 1], [.05, 1, 1], [.29, 1.05, 1.06], [.335, .93, .9], [.6, .95, .94], [.64, 1.03, 1.02], [.8, 1, .95], [.93, .74, .56], [1, .4, .13]];
-const six = (a: number, b: number): P[] => [[a, 0], [a * .56, b], [-a * .56, b], [-a, 0], [-a * .56, -b], [a * .56, -b]];
+const R = (SHIP.A + SHIP.B) / 2, /** 装甲分段、龙骨按 3.8 公里长定的尺寸，跟着舰长放大 */ S = SHIP.H / 3800;
 const hex = (R: number): P[] => Array.from({ length: 6 }, (_, i) => { const a = (i + .5) / 6 * 6.283185; return [Math.cos(a) * R, Math.sin(a) * R]; });
 const HULL = mx(MC.graphite, MC.asphalt, .3, .62), PLATE = [mx(MC.graphite, MC.alloy, .07, .8), mx(MC.graphite, MC.alloy, .03, .66), mx(MC.graphite, MC.alloy, .16, .88), mx(MC.graphite, MC.vaultBlue, .1, .8)], DEEP = mx(MC.graphite, MC.asphalt, .5, .36);
 const RINGS = HULLS.map(([k, a, b]) => ({ y: k * SHIP.H, p: six(SHIP.A * a, SHIP.B * b) }));
