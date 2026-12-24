@@ -2,6 +2,8 @@
 import type { World, WorldModule } from '../../contracts/world.ts';
 import { GALLERY, chapterName, type GalleryItem } from '../atlas/data.ts';
 import { UI } from '../shared/style.ts';
+import type { Spec } from '../vaults/spec.ts';
+import { closeHall, hallId, openHall, tickHall } from './hall.ts';
 import { h, icon } from '../ui/dom.ts';
 import { EXHIBITS } from './models/index.ts';
 import { Studio } from './stage.ts';
@@ -17,7 +19,7 @@ type Part = NonNullable<Exhibit['parts']>[number]; interface Line { l: SVGLineEl
 let world: World, studio: Studio | undefined, root: HTMLElement, stage: HTMLElement | undefined, sheet: HTMLElement | undefined, cap: HTMLElement | undefined, note: HTMLElement | undefined, wait: HTMLElement | undefined, cutBtn: HTMLElement | undefined, fold: HTMLElement | undefined, at = '', cur: string | undefined, lines: Line[] = [], turn = 0;
 const NS = 'http://www.w3.org/2000/svg';
 export const has = (id: string) => id in EXHIBITS;
-export const current = () => cur;
+export const current = () => { const q = hallId(); return q ? 'in:' + q : cur; };
 
 /** 收起或展开左边的列表，把地方让给模型 */
 const slim = (on: boolean) => { root.classList.toggle('slim', on); if (fold) fold.textContent = on ? '展开列表' : '收起列表'; };
@@ -27,12 +29,13 @@ const open = (on: boolean) => { studio!.open(on); if (cutBtn) cutBtn.textContent
 const go = (p: Part) => { if (p.inner && !studio!.cutOn) open(true); at = p.name; studio!.focus(p.at, p.r ?? studio!.radius * .16); };
 const fill = (it: GalleryItem, e: Exhibit | undefined, read: (ch: number) => void, close: () => void) => {
   const guess = (g?: boolean, ch?: number) => g ? h('small', null, '推测') : ch !== undefined ? h('small', null, h('button', { class: 'ch', onclick: () => read(ch) }, `第 ${ch} 章`)) : '', cut = cutBtn = e?.cut ? h('button', { class: 'btn pri', onclick: () => open(!studio!.cutOn) }, '剖开') : undefined, rooms = (e?.parts ?? []).filter(p => p.inner && p.r);
-  sheet!.replaceChildren(h('button', { class: 'x', 'aria-label': '回到地图', title: '回到地图', onclick: close }, icon('close')), h('div', { class: 'k' }, it.cat), h('h2', null, it.name), it.sub ? h('p', { class: 'sub' }, it.sub) : '', cut ? h('div', { class: 'acts' }, cut) : '',
+  sheet!.replaceChildren(h('button', { class: 'x', 'aria-label': '回到地图', title: '回到地图', onclick: close }, icon('close')), h('div', { class: 'k' }, it.cat), h('h2', null, it.name), it.sub ? h('p', { class: 'sub' }, it.sub) : '', cut || it.id === 'zhiyuan' ? h('div', { class: 'acts' }, cut ?? '', it.id === 'zhiyuan' ? h('button', { class: 'btn pri', onclick: () => world.emit('open', { panel: 'gallery', arg: 'in:zhiyuan:all' }) }, '看内部') : '') : '',
     e?.rows?.length ? h('dl', null, ...e.rows.flatMap(([a, b, ch, g]) => [h('dt', null, a), h('dd', null, b, guess(g, ch))])) : '', rooms.length ? h('div', null, h('h3', null, '内部'), h('div', { class: 'chs' }, ...rooms.map(p => h('button', { class: 'ch', title: `剖开并走近${p.name}`, onclick: () => go(p) }, p.name)))) : '', e ? '' : h('p', { class: 'note', style: 'margin-top:26px' }, '这一件的三维模型还在制作。'),
     h('h3', null, '出处'), h('div', { class: 'chs' }, ...it.ch.slice(0, 12).map(n => h('button', { class: 'ch', title: chapterName(n), onclick: () => read(n) }, `第 ${n} 章`))));
 };
 /** 展示一件；read 打开原文，close 回到地图 */
-export async function show(id: string, read: (ch: number) => void, close: () => void) {
+export async function show(id: string, read: (ch: number) => void, close: () => void, out: (s: Spec) => void = close) {
+  /* 建筑内部：编号前面带 in: */ if (id.startsWith('in:')) { clear(); openHall(world, id.slice(3), close, out); return; } closeHall();
   const it = GALLERY.find(g => g.id === id); if (!it) return; cur = id; const n = ++turn; studio ??= new Studio(world);
   if (!stage) { stage = h('div', { class: 'stage' }); sheet = h('div', { class: 'sheet' }); root.append(stage, sheet); root.classList.add('has-stage'); bind(stage); world.setStage(studio); }
   await studio.show(undefined); let e: Exhibit | undefined; try { e = await EXHIBITS[id]?.(); } catch (x) { console.error('图鉴模型', id, x); } if (n !== turn || !stage) return; fill(it, e, read, close); stage.replaceChildren(); lines = []; note = wait = undefined; at = ''; slim(false);
@@ -45,7 +48,8 @@ export async function show(id: string, read: (ch: number) => void, close: () => 
 /** 没画出来时在画面里说明，不留空白 */
 /** 画布左边缘在窗口里的位置：端点云打开时画布只占右边 */ const left = () => document.getElementById('view')?.getBoundingClientRect().left ?? 0;
 const say = () => { if (stage && !note) stage.append(note = h('p', { class: 'note' }, '这件模型在这台电脑上没有画出来。回到地图再打开一次试试。')); };
-export function hide() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet?.remove(); studio!.white = false; stage = sheet = cap = note = wait = cutBtn = fold = undefined; lines = []; root.classList.remove('has-stage', 'has-show', 'slim'); void studio!.show(undefined); world.setStage(undefined); }
+export function hide() { const on = !!stage; clear(); closeHall(); if (on) world.setStage(undefined); }
+function clear() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet?.remove(); studio!.white = false; stage = sheet = cap = note = wait = cutBtn = fold = undefined; lines = []; root.classList.remove('has-stage', 'has-show', 'slim'); void studio!.show(undefined); }
 
 /** 端点云商城的展厅：浏览器右边露出来的那块画面里放一件，白色背景，没有文字。返回模型的部件，用来走近看 */
 export async function display(id: string): Promise<Part[] | undefined> {
@@ -81,6 +85,6 @@ const bind = (el: HTMLElement) => {
 
 const mod: WorldModule = {
   id: 'gallery', init(w) { world = w; root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); },
-  update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.place(v - b.width, (b.left + b.right) / 2 - left() - v / 2); if (studio.fault) say(); lay(); },
+  update() { tickHall(); if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.place(v - b.width, (b.left + b.right) / 2 - left() - v / 2); if (studio.fault) say(); lay(); },
 };
 export default mod;

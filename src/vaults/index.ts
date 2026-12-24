@@ -1,8 +1,16 @@
-// 避难所模块。镜头对准某个避难所的入口并靠近时自动打开剖面；也可以从地点卡、搜索或楼层面板打开。同一时间只开一个。
+// 避难所模块。地下的设施（避难所、母巢、地铁、地下室）在地图上从外面拉近就能看进去：镜头对准入口并靠近时自动打开剖面，也可以从地点卡、搜索或楼层面板打开，同一时间只开一个。
+// 地面上的楼不在地图上剖开，它们的内部在图鉴里看，见 gallery/hall.ts。
 import type { World, WorldModule } from '../../contracts/world.ts';
 import { atlas } from '../atlas/index.ts';
 import { Panel } from './panel.ts';
 import { open, SPECS, type Mode, type Shelter } from './view.ts';
+
+/** 地面上的楼：希望镇和温室也是 */ export const building = (id: string) => id === 'xiwang' || id === 'wenshi' || !!SPECS.find(q => q.id === id)?.tower;
+/** 飞到外面看它的外观。没有位置时返回 false */
+export function outside(w: World, id: string): boolean {
+  if (!SPECS.some(q => q.id === id)) return false; const n = open(w, id); n.locate(); if (!n.site) return false; const [x, z] = n.spec.entry, T = n.spec.tower, q = n.spec.view(0);
+  void w.flyTo(T ? { siteKey: n.site.key, x: n.cx, z: n.cz, y: T.top * .42, distance: Math.max(260, T.top * 2.3, T.a * 3.4), tilt: T.top > 200 ? 68 : 58, heading: q.heading + (n.spec.turn ?? 0) * 180 / Math.PI } : { siteKey: n.site.key, x: n.cx + x, z: n.cz + z, distance: 420, tilt: 55 }); return true;
+}
 
 let all: Shelter[] = [], s: Shelter | undefined, panel: Panel, world: World, hold = 0, muted = false, dismissed = false, came = false, spin = 0, away = 0, trip = 0; /* 正在飞过去的次数：飞行途中镜头不对着楼，不能当成离开 */ const ms: number[] = [];
 /** 视线中心落在地面上的位置（off 离入口，mid 离避难所正中：大的避难所入口在边上，只看入口会把正常的取景当成离开）和距离 */
@@ -13,9 +21,9 @@ export function show(id: string, m: Mode, fly = true) { const n = open(world, id
 const mod: WorldModule & { readonly shelter?: Shelter; readonly shelters: Shelter[]; show: typeof show } = {
   id: 'vaults', show, get shelter() { return s; }, get shelters() { return all; },
   init(w) {
-    world = w; all = SPECS.map(q => open(w, q.id)); panel = new Panel(m => { if (s) show(s.spec.id, m); }); panel.attach(w); turn(all[0]);
+    world = w; all = SPECS.filter(q => !building(q.id)).map(q => open(w, q.id)); panel = new Panel(m => { if (s) show(s.spec.id, m); }); panel.attach(w); turn(all[0]);
     // arg：楼层、all 或 off；前面可以带避难所编号，例如 “117:2”，不带就是 404
-    w.on('open', o => { if (o.panel !== 'vault') return; const [a, b] = (o.arg ?? '').split(':'), id = b === undefined ? '404' : a, q = b ?? a, n = SPECS.find(v => v.id === id); if (n) show(id, q === 'all' || !q ? 'all' : q === 'off' ? 'off' : Math.max(1, Math.min(n.levels.length, +q || 1))); });
+    w.on('open', o => { if (o.panel !== 'vault') return; const [a, b] = (o.arg ?? '').split(':'), id = b === undefined ? '404' : a, q = b ?? a, n = SPECS.find(v => v.id === id); if (n && !building(id)) show(id, q === 'all' || !q ? 'all' : q === 'off' ? 'off' : Math.max(1, Math.min(n.levels.length, +q || 1))); });
   },
   setChapter() { for (const q of all) q.locate(); },
   update(w, dt) {

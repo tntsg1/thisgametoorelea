@@ -82,9 +82,9 @@ class Plans {
 }
 
 let now: Plans | undefined; const close = () => { const p = now; now = undefined; p?.dispose(); };
-const mod: WorldModule & { readonly view?: Plans; open(w: World, id: string, sheet?: string): boolean } = {
+const mod: WorldModule & { readonly view?: Plans; open(w: World, id: string, sheet?: string, back?: boolean): boolean } = {
   id: 'plans', get view() { return now; },
-  open(w, id, sheet) { const s = TOWERS.find(t => t.id === id); if (!s) return false; close(); now = new Plans(w, s, sheet, close); return true; },
-  init(w) { w.on('open', e => { if (e.panel !== 'plans' || !e.arg) return; const [a, b] = e.arg.split(':'); if (!mod.open(w, a, b)) mod.open(w, inside(a)?.split(':')[0] ?? '', b); }); },
+  open(w, id, sheet, back) { const s = TOWERS.find(t => t.id === id); if (!s) return false; close(); now = new Plans(w, s, sheet, () => { close(); if (back) w.emit('open', { panel: 'gallery', arg: `in:${id}:${/^l\d+$/.test(sheet ?? '') ? sheet!.slice(1) : 'all'}` }); }); return true; },
+  init(w) { w.on('open', e => { if (e.panel !== 'plans' || !e.arg) return; const [a, b, c] = e.arg.split(':'); if (!mod.open(w, a, b, c === 'in')) mod.open(w, inside(a)?.split(':')[0] ?? '', b); }); },
 };
 export default mod;
