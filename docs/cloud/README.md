@@ -17,9 +17,11 @@
 | 瑞谷市 | 瑞谷市.md | src/scenes/city/sites/ruigu |
 | 红河镇 | 红河镇.md | src/scenes/city/sites/honghe |
 | 垃圾城 | 垃圾城.md | src/scenes/city/sites/laji |
+| 理想城-地标 | 理想城-地标.md | src/scenes/city/sites/lixiang/marks |
+| 理想城-空中 | 理想城-空中.md | src/scenes/lixiang |
 | 主会话 | — | 合并、查原文、北郊新场地 src/scenes/city/north*.ts、音频、本机测速 |
 
-**同时在跑的对话最多 5 个，主会话、本地和云端合计。** 现在在跑：图鉴三、人形。其余已经做完或暂停。
+**同时在跑的对话最多 5 个，主会话、本地和云端合计。** 现在在跑：图鉴三、人形、理想城-地标、理想城-空中。其余已经做完或暂停。
 
 需要改别人负责的文件时，只做最小改动，并在进度里写明。
 
