@@ -21,10 +21,14 @@
 | 理想城-空中 | 理想城-空中.md | src/scenes/lixiang |
 | 云上市 | 云上市.md | src/scenes/city/sites/yunshang |
 | 永东市 | 永东市.md | src/scenes/city/sites/yongdong |
-| 云下市 | 主会话自己做 | src/scenes/city/sites/yunxia |
+| 云下市 | 已做完，见 进度-云下市.md | src/scenes/city/sites/yunxia |
+| 云间-地形 | 云间-地形.md | world/province.ts、src/shared/terrain.ts、water.ts 的多份支持；assets/earth 里云间的高程和河网 |
+| 云间-城外 | 云间-城外.md | src/scenes/land 的多省支持；云间的公路、村镇和手工地点 |
+| 云间-补漏 | 云间-补漏.md | src/scenes/city/sites/lixiang 里的五处；src/vaults 的 6 号避难所 |
+| 云间-战前遗存 | 云间-战前遗存.md | src/scenes/city/sites/yjrelic |
 | 主会话 | — | 合并、查原文、北郊新场地 src/scenes/city/north*.ts、音频、本机测速 |
 
-**同时在跑的对话最多 5 个，主会话、本地和云端合计。** 现在在跑：图鉴三（做完后接永东市）、云上市（原来做人形的对话）、理想城-地标、理想城-空中。其余已经做完或暂停。
+**同时在跑的对话最多 5 个，主会话、本地和云端合计。** 现在在跑：永东市，之后接云间-补漏的乙（原图鉴三）、云上市收尾后接云间-战前遗存（原图鉴二）、理想城-地标收尾后先做云间-补漏的甲，再接云间-城外（原瑞谷市）、理想城-空中收尾后接云间-地形（原裂谷）。其余已经做完或暂停。
 
 需要改别人负责的文件时，只做最小改动，并在进度里写明。
 
