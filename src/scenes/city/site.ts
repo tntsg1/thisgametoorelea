@@ -62,6 +62,7 @@ export interface Site {
   /** 某一章起有一片街区的旧楼变样（清泉市东区第 646 章）：在 b 范围里、到了 from 章，逐栋楼改一遍 */ turn?: { b: Box; from: number; run(q: Bld): void };
   /** 菌毯覆盖程度 0–1 */ hive?(x: number, z: number): number;
   /** 菌毯 [枯死, 清干净] 的章号，默认是清泉市的 [640, 660] */ hiveEnd?: [number, number];
+  /** 草木全部枯死的章段（“天国”盖住的地方）：树只剩枝干，灌木和草不画 */ gloom?: [number, number];
   /** 每种用地的目标面积（平方米）：[大街区, 街坊] */ sizes?: Partial<Record<Z, [number, number]>>;
   /** 850 米以内，沿街坊边再摆些零碎（摊子、板车、行人）：直接画进网格，不占楼的记录。lod：2 是 250 米外，2.5 是 150 米外，3 是跟前；here 判断是不是归这一块画 */ fringe?(m: Mesh, bl: Block, y: (x: number, z: number) => number, lod: number, here: (q: { x: number; z: number }) => boolean, /** 附近的街坊 */ all: Block[], /** 这一点周围 r 米内有没有楼 */ hit: (x: number, z: number, r: number) => boolean): void;
   /** 写 false：瓦砾街坊不铺通用的大瓦砾堆，也交给 build */ debris?: boolean;
