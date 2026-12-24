@@ -33,12 +33,13 @@ export const ship: Item = {
       // 每列装甲板各分各的段，长短、厚薄都不同，相邻两列的接缝不对齐
       for (let c = 0; c < n; c++) { const deep = t() < .24; let v = 74 + t() * 60; while (v < H * .985) {
         const big = t(), h = Math.min(H * .985 - v, (big < .3 ? 420 + t() * 520 : big < .75 ? 170 + t() * 230 : 60 + t() * 90) * S), g = lod ? 7 + t() * 7 : 5, w = wide(f, v + h / 2) / 2, u0 = cut[c] + 7 / w, u1 = cut[c + 1] - 7 / w, bay = !deep && t() < .13 && h > 110 && v > 300 && v < H * .78, d = deep ? 4 + t() * 5 : 14 + t() * 26, v1 = v + h - g;
+        /* 细节另用一串随机数：远近各级精细度画的东西多少不同，不能影响后面装甲板的厚薄，不然走近时舰壳会跳变 */ const x = rng(f * 7919 + c * 613 + Math.round(v) * 7);
         if (lod < 1 && h < 100 * S) { v += h; continue; } if (bay && lod) { // 舱口：凹进去的门洞，里面透出白灯
           arm(PLATE[0]); const e = 11 / w, D = d + 8; slab(m, f, u0, u1, v, v + 11, 0, D, 3); slab(m, f, u0, u1, v1 - 11, v1, 0, D, 3); slab(m, f, u0, u0 + e, v + 11, v1 - 11, 0, D, 2); slab(m, f, u1 - e, u1, v + 11, v1 - 11, 0, D, 2); m.mat('plain', 'concrete', DEEP, { wear: .4 }); slab(m, f, u0 + e, u1 - e, v + 11, v1 - 11, 0, .8, 0);
           if (lod > 1) { m.mat('glow', 'concrete', [.74, .87, 1], { lit: .5 }); for (let q = v + 30; q < v1 - 24; q += 38) slab(m, f, u0 + e * 1.6, u1 - e * 1.6, q, q + 2.4, .8, 1.5, .2); m.mat('metal', 'concrete', PLATE[2], { wear: .3 }); for (let q = u0 + e * 2.2; q < u1 - e * 2; q += 27 / w) slab(m, f, q, q + 3 / w, v + 11, v1 - 11, .8, 5, .6); }
         } else {
-          arm(PLATE[Math.floor(t() * 4)], .2 + t() * .35); slab(m, f, u0, u1, v, v1, 0, d, deep ? 3 : 8);
-          if (lod) { const k = h > 380 ? 3 : h > 160 ? 2 : 1, W = (u1 - u0) * w; for (let i = 0; i < k; i++) { if (t() < .3) continue; const s0 = v + (v1 - v) * (i + .1 + t() * .1) / k, s1 = v + (v1 - v) * (i + .62 + t() * .28) / k, side = t(), p0 = u0 + (side < .4 ? .1 : side < .7 ? .46 : .22) * (u1 - u0), p1 = p0 + (.34 + t() * .18) * (u1 - u0); arm(PLATE[Math.floor(t() * 4)], .3); slab(m, f, p0, Math.min(p1, u1 - 9 / w), s0, s1, d, d + 5 + t() * 7, 4); } if (lod > 1) for (let i = 0; i < Math.max(1, Math.round(W * h / 14000)); i++) detail(m, f, d, u0 + 9 / w, u1 - 9 / w, v + 9, v1 - 9, w, t, lod); }
+          arm(PLATE[Math.floor(x() * 4)], .2 + x() * .35); slab(m, f, u0, u1, v, v1, 0, d, deep ? 3 : 8);
+          if (lod) { const k = h > 380 ? 3 : h > 160 ? 2 : 1, W = (u1 - u0) * w; for (let i = 0; i < k; i++) { if (x() < .3) continue; const s0 = v + (v1 - v) * (i + .1 + x() * .1) / k, s1 = v + (v1 - v) * (i + .62 + x() * .28) / k, side = x(), p0 = u0 + (side < .4 ? .1 : side < .7 ? .46 : .22) * (u1 - u0), p1 = p0 + (.34 + x() * .18) * (u1 - u0); arm(PLATE[Math.floor(x() * 4)], .3); slab(m, f, p0, Math.min(p1, u1 - 9 / w), s0, s1, d, d + 5 + x() * 7, 4); } if (lod > 1) for (let i = 0; i < Math.max(1, Math.round(W * h / 14000)); i++) detail(m, f, d, u0 + 9 / w, u1 - 9 / w, v + 9, v1 - 9, w, x, lod); }
         } v += h; } }
     }
     // 六道棱：外包护角，每隔一段断开
