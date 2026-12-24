@@ -1,5 +1,6 @@
 // 企业与各势力的设备：“候鸟”通讯系统、“河马”聚变堆、“猛禽-1”推进器、“爬虫”爆破机器人、“窜天猴”、三种注射剂。没写到的外形是推测。
 import { Convex, TAU, add, circle, dist, lerp, mul, ngon, noise3, norm, path, rect, sub, type B, type P2, type V3 } from './geo.ts';
+import { CUTH, HY, HZ, INF, ROOMSH, hippoCore, hippoIn } from './cellin.ts';
 import { BIRD, CUTM, ROOMSM, TILT, migrantIn } from './corpin.ts';
 import { WHOLE, uncut } from './crawlin.ts';
 import type { Model } from './skin.ts';
@@ -53,10 +54,10 @@ const migrant: Model = {
 // ───────── “河马”-1 与 -2 ─────────
 /** 便携聚变堆：轴线沿 z。R 是外接半径，L 长；v 是第几代 */
 const hippo = (b: B, R: number, L: number, v: 1 | 2) => { const h = L / 2, n = v === 1 ? 4 : 6;
-  b.m('gun').lathe(L3([[0, -h * .80], [R * .60, -h * .80], [R * .70, -h * .5, R * .1], [R * .70, h * .5, R * .1], [R * .60, h * .80], [0, h * .80]]), { dir: Z, seg: 56 });
+  hippoCore(b, R, h);
   for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * h * 1.06 / n; b.m('cu').lathe(L3([[R * .70, z - h * .10], [R * .86, z - h * .10, R * .02], [R * .86, z + h * .10, R * .02], [R * .70, z + h * .10]]), { dir: Z, loop: true, seg: 60 }); b.m('graph').spin(6, 'z', () => b.box([R * .80, 0, z], [R * .20, R * .17, h * .24], R * .02), .26); b.m('insul').ring([0, 0, z], Z, R * .865, R * .012, 56, 6); }
   // 两端的六角端盖，拉杆把它们拉紧
-  for (const s of S2) { b.m('shell').prism(ngon(6, R * 1.04), s > 0 ? h * .70 : -h * .98, s > 0 ? h * .98 : -h * .70, { b: R * .05 }); b.m('cyan').prism(ngon(6, R * 1.052), s * h * .80 - h * .02, s * h * .80 + h * .02, { b: .001 }); b.m('graph').lathe(L3([[0, 0], [R * .74, 0, R * .02], [R * .68, h * .06, R * .02], [0, h * .06]]), { at: [0, 0, s * h * .97], dir: [0, 0, s], seg: 48 }); } b.m('alu').spin(6, 'z', () => { b.cyl([R * .93, 0, -h * .72], [R * .93, 0, h * .72], R * .045, R * .045, 0, 16); b.both(() => { }); b.bolt([R * .82, 0, h * .98], Z, R * .055).bolt([R * .82, 0, -h * .98], N1, R * .055); }, Math.PI / 6);
+  for (const s of S2) { b.m('shell').prism(ngon(6, R * 1.04), s > 0 ? h * .70 : -h * .98, s > 0 ? h * .98 : -h * .70, { b: R * .05, holes: [circle(R * .715, 48)] }); b.m('cyan').prism(ngon(6, R * 1.052), s * h * .80 - h * .02, s * h * .80 + h * .02, { b: .001, holes: [circle(R * .80, 40)] }); b.m('graph').lathe(L3([[0, 0], [R * .74, 0, R * .02], [R * .68, h * .06, R * .02], [0, h * .06]]), { at: [0, 0, s * h * .97], dir: [0, 0, s], seg: 48 }); } b.m('alu').spin(6, 'z', () => { b.cyl([R * .93, 0, -h * .72], [R * .93, 0, h * .72], R * .045, R * .045, 0, 16); b.both(() => { }); b.bolt([R * .82, 0, h * .98], Z, R * .055).bolt([R * .82, 0, -h * .98], N1, R * .055); }, Math.PI / 6);
   // 上半边罩着外壳，能看到线圈的缝
   for (const [a0, a1] of [[.62, 1.52], [1.62, 2.52]] as const) b.m('shell').tile((u, q) => { const a = a0 + (a1 - a0) * q; return [Math.cos(a) * R * 1.03, Math.sin(a) * R * 1.03, (u - .5) * h * 1.32]; }, [0, 1, 0, 1], { t: R * .05, b: R * .014, side: -1, nu: 4, nv: 16 }); b.m('black').box([0, R * 1.035, 0], [R * .10, R * .01, h * 1.2], 0); for (let i = 0; i < 5; i++) b.m(i < 4 ? 'ledc' : 'gun').box([0, R * 1.042, (i - 2) * h * .11], [R * .05, R * .012, h * .07], .0004);
   // +z 端：输出端子、测温口；-z 端：燃料阀和冷却快接
@@ -65,19 +66,19 @@ const hippo = (b: B, R: number, L: number, v: 1 | 2) => { const h = L / 2, n = v
   // 下面一块换热器：散热片和两根弯管
   b.m('graph').box([0, -R * 1.10, 0], [R * 1.10, R * .22, h * 1.16], R * .03); b.m('alu'); const k = v === 1 ? 14 : 22; for (let i = 0; i < k; i++) b.box([0, -R * 1.12, (i - (k - 1) / 2) * h * 1.06 / k], [R * 1.32, R * .22, h * .022], 0); for (const s of S2) hose(b, [[s * R * .34, R * .10, -h * 1.12], [s * R * .52, -R * .1, -h * 1.26], [s * R * .52, -R * .9, -h * 1.12], [s * R * .42, -R * 1.10, -h * .60]], R * .055, s > 0 ? 'ired' : 'blue', 'alu'); };
 const hippoM: Model = {
-  tol: .0009, view: [34, 16, 1.0], mats: { ...KITM, blue: ['rubber', { color: '#2c5d8c', rough: .5, dust: .04 }], ired: ['rubber', { color: '#8c352a', rough: .5, dust: .04 }] },
+  tol: .0009, view: [34, 16, 1.0], cut: CUTH, glow: false, inner: { tol: .0005, make: b => { for (const [x, R, L, n, i] of [[-.52, .120, .40, 4, 0], [.34, .170, .66, 6, 1]] as const) b.at([x, HY[i], HZ[i]], [0, Math.PI / 2, 0], () => hippoIn(b, R, L, n)); } }, mats: { ...MECH, ...INF, ...WHOLE(KITM, Object.keys(KITM)), ...KITM, blue: ['rubber', { color: '#2c5d8c', rough: .5, dust: .04 }], ired: ['rubber', { color: '#8c352a', rough: .5, dust: .04 }] },
   marks: [text('河马-1', [-.52, .0246, .335], Y, .042, '#c9d4d8', { up: N1 }), text('河马-2', [.34, .0246, .335], Y, .042, '#c9d4d8', { up: N1 })],
   make(b) {
-    slab(b, 1.62, .80); 
-    b.at([-.52, .024, -.02], [0, Math.PI / 2 - .10, 0], () => { const R = .120, L = .40, y = .215; for (const z of [-.105, .105]) { b.m('gun').box([0, .010, z], [.24, .020, .040], .004); b.m('rub').both(() => b.box([.090, .045, z], [.020, .070, .032], .003)); } b.at([0, y, 0], 0, () => { hippo(b, R, L, 1); b.m('gun').tube([[0, R * 1.03, -L * .27], [0, R * 1.36, -L * .22], [0, R * 1.36, L * .22], [0, R * 1.03, L * .27]], .0085, { n: 24, seg: 12 }); b.m('alu').both(() => { for (const z of [-L * .42, L * .42]) b.box([R * .98, 0, z], [.030, .050, .030], .004); }); }); });
-    b.at([.34, .024, -.03], [0, Math.PI / 2 - .10, 0], () => { const R = .170, L = .66, y = .305; b.at([0, y, 0], 0, () => { hippo(b, R, L, 2);
+    uncut(b, () => slab(b, 1.62, .80));
+    b.at([-.52, .024, HZ[0]], [0, Math.PI / 2, 0], () => { const R = .120, L = .40, y = .215; uncut(b, () => { for (const z of [-.105, .105]) { b.m('gun').box([0, .010, z], [.24, .020, .040], .004); b.m('rub').both(() => b.box([.090, .045, z], [.020, .070, .032], .003)); } }); b.at([0, y, 0], 0, () => { hippo(b, R, L, 1); b.m('gun').tube([[0, R * 1.03, -L * .27], [0, R * 1.36, -L * .22], [0, R * 1.36, L * .22], [0, R * 1.03, L * .27]], .0085, { n: 24, seg: 12 }); b.m('alu').both(() => { for (const z of [-L * .42, L * .42]) b.box([R * .98, 0, z], [.030, .050, .030], .004); }); }); });
+    b.at([.34, .024, HZ[1]], [0, Math.PI / 2, 0], () => { const R = .170, L = .66, y = .305; b.at([0, y, 0], 0, () => { hippo(b, R, L, 2);
       // 二代装在一只方框里：四角吊耳、减震座、一对低温泵
       const W = R * 1.30, H = R * 1.30, D = L * .56; b.m('alu'); for (const sx of S2) for (const sy of S2) b.cyl([sx * W, sy * H - R * .1, -D], [sx * W, sy * H - R * .1, D], .012, .012, .002, 16); for (const sz of S2) { for (const sx of S2) b.cyl([sx * W, -H - R * .1, sz * D], [sx * W, H - R * .1, sz * D], .012, .012, .002, 16); for (const sy of S2) b.cyl([-W, sy * H - R * .1, sz * D], [W, sy * H - R * .1, sz * D], .012, .012, .002, 16); for (const sx of S2) for (const sy of S2) b.ball([sx * W, sy * H - R * .1, sz * D], .019, 18); for (const sx of S2) { b.m('gun').ring([sx * W, H - R * .1 + .030, sz * D], X, .018, .006, 24, 10); b.m('rub').cyl([sx * W, -H - R * .1 - .012, sz * D], [sx * W, -H - R * .1 - .044, sz * D], .030, .034, .004, 24); b.m('alu'); } b.m('gun'); for (const sx of S2) b.stick([sx * W, -R * .1, sz * D], [sx * R * .95, 0, sz * L * .42], .010, 10); b.m('alu'); }
       for (const sx of S2) motor(b, [sx * R * 1.10, -R * .92, -.02], .20, .042, 'graph'); }); });
-    pad(b, [-.10, .024, .25], norm([0, .92, .4]), .16, .11);
+    uncut(b, () => pad(b, [-.10, .024, .25], norm([0, .92, .4]), .16, .11));
   },
   rows: [['名称', '“河马”便携式聚变反应堆', 184], ['河马-1', '装在动力装甲里用', 184], ['河马-2', '新一代，车辆和低空飞行器也能用', 397], ['尺寸', '一代长 40 厘米、直径 25 厘米；二代连框架长 75 厘米、宽 44 厘米', undefined, true], ['结构', '磁体线圈夹在两只六角端盖之间，下面是换热器', undefined, true], ['接口', '一端是三只输出端子，另一端是燃料阀和两只冷却快接', undefined, true]],
-  parts: [{ name: '河马-1', at: [-.50, .385, .02], ch: 184, dir: [-.2, 1, .2] }, { name: '河马-2', at: [.34, .515, .03], ch: 397, dir: [.2, 1, .2] }, { name: '磁体线圈', at: [-.50, .235, .098], dir: [-.4, -.5, 1], guess: true }, { name: '输出端子', at: [.69, .33, .0], dir: [1, .3, .5], guess: true }, { name: '冷却快接', at: [-.03, .34, -.02], dir: [0, .4, 1], guess: true }, { name: '低温泵', at: [.36, .17, .20], dir: [.3, -.8, 1], guess: true }],
+  parts: [{ name: '河马-1', at: [-.50, .385, .02], ch: 184, dir: [-.2, 1, .2] }, { name: '河马-2', at: [.34, .515, .03], ch: 397, dir: [.2, 1, .2] }, { name: '磁体线圈', at: [-.50, .235, .098], dir: [-.4, -.5, 1], guess: true }, { name: '输出端子', at: [.69, .33, .0], dir: [1, .3, .5], guess: true }, { name: '冷却快接', at: [-.03, .34, -.02], dir: [0, .4, 1], guess: true }, { name: '低温泵', at: [.36, .17, .20], dir: [.3, -.8, 1], guess: true }, ...ROOMSH!],
 };
 
 // ───────── “猛禽-1” ─────────
