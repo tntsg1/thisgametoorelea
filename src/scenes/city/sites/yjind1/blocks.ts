@@ -1,5 +1,5 @@
 // 一号工业区的通用街坊：按厂区给不同的厂房和设备，全部是 fab.ts 的洁净工业建筑。理想城西北的厂区也用它。推测。
-import { M, add, fit, jit, lots, pick, type Block, type Ctx } from '../../city.ts';
+import { M, add, fit, jit, lots, pick, type Block, type Ctx, type RGB } from '../../city.ts';
 import { FAB } from '../../fab.ts';
 import { rng } from '../../../../shared/noise.ts';
 import type { Mesh } from '../../mesh.ts';
@@ -7,12 +7,13 @@ import { C as MC, mx } from '../../pal.ts';
 
 const CLEAN = { wear: .05, green: 0, soot: 0, keep: 1, lean: 0, fallen: false, roof: 'concrete' as const, mat: 'concrete' as const };
 type Tag = 'fabA' | 'fabB' | 'fabC' | 'fabCol' | 'fabBall' | 'fabDrum' | 'fabSilo' | 'fabCool';
+/** 屋面：一半白，三成铺满深蓝的太阳能板，其余银灰 */ const SOLAR: RGB = mx(MC.vaultBlue, MC.graphite, .42, .62), BLUE: RGB = mx(MC.vaultBlue, MC.alloy, .3, 1.05), roofs = (r: () => number): RGB => { const t = r(); return t < .5 ? pick(r, [FAB.WHITE, FAB.PALE]) : t < .8 ? SOLAR : FAB.SILVER; };
 /** 各厂区里几种房子的比例 */
 const MIX: Record<number, [Tag, number][]> = { 0: [['fabA', .7], ['fabC', .3]], 1: [['fabB', .55], ['fabA', .35], ['fabBall', .1]], 2: [['fabA', .6], ['fabB', .22], ['fabCool', .06], ['fabCol', .12]], 3: [['fabCol', .34], ['fabDrum', .26], ['fabBall', .2], ['fabA', .2]], 4: [['fabC', .42], ['fabB', .26], ['fabSilo', .16], ['fabCol', .16]], 5: [['fabA', 1]], 6: [['fabA', .42], ['fabC', .26], ['fabB', .14], ['fabCol', .1], ['fabDrum', .08]] };
 /** k 是厂区编号，6 是理想城里的混合厂区；amp 是高度倍数 */
 export function fab(c: Ctx, k: number, amp = 1): boolean {
   const { r, bl } = c, T = MIX[k], base = r(); let tag: Tag = 'fabA', u = 0; for (const [t, p] of T) { u += p; if (base < u) { tag = t; break; } }
-  const put = (f: { x: number; z: number; ux: number; uz: number; a: number; b: number }, t: Tag, h: number) => add(c, f, h, M.Custom, 'plain', { ...CLEAN, tag: t, dir: k === 6 ? Math.floor(r() * 5) : k, tint: jit(r, pick(r, r() < .74 ? [FAB.WHITE, FAB.PALE] : [FAB.SILVER]), .035), rtint: jit(r, pick(r, r() < .62 ? [FAB.WHITE, FAB.PALE] : [FAB.SILVER]), .04), lit: .75 + r() * .25, seed: Math.floor(r() * 65535) });
+  const put = (f: { x: number; z: number; ux: number; uz: number; a: number; b: number }, t: Tag, h: number) => add(c, f, h, M.Custom, 'plain', { ...CLEAN, tag: t, dir: k === 6 ? Math.floor(r() * 5) : k, tint: jit(r, pick(r, r() < .74 ? [FAB.WHITE, FAB.PALE] : r() < .7 ? [FAB.SILVER] : [BLUE]), .035), rtint: jit(r, roofs(r), .04), lit: .75 + r() * .25, seed: Math.floor(r() * 65535) });
   if (tag === 'fabA' || tag === 'fabB' || tag === 'fabC') { const size = 15000 + r() * 26000; for (const q of lots(bl.lot, size, 16, r)) { const f = fit(q, 210, 78, .94); if (!f || f.b < 11) continue; const t: Tag = r() < .8 ? tag : pick(r, ['fabA', 'fabB', 'fabC'] as Tag[]); const h = (t === 'fabB' ? f.b * (.62 + r() * .25) : 17 + r() * 22) * amp; put(f, t, Math.max(15, h)); } return true; }
   // 设备场：一半街坊一格格排开同一种设备，边上留一座厂房
   const cell = tag === 'fabCol' ? 5200 : tag === 'fabCool' ? 15000 : tag === 'fabSilo' ? 7000 : 3300 + r() * 2600; for (const q of lots(bl.lot, cell, 9, r)) { const s = tag === 'fabSilo' || tag === 'fabCol', f = fit(q, s ? 62 : 46, s ? 34 : 46, .84); if (!f || f.b < 8) continue; if (r() < .1) { put(f, 'fabA', 14 + r() * 8); continue; } if (!s) f.a = f.b = Math.min(f.a, f.b); put(f, tag, tag === 'fabCol' ? 60 + r() * r() * 170 : tag === 'fabCool' ? f.a * 2.5 : tag === 'fabSilo' ? 34 + r() * 26 : tag === 'fabDrum' ? f.a * (.55 + r() * .4) : f.a * 2.3); } return true;

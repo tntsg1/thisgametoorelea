@@ -6,7 +6,7 @@ import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
 import { M, Use, tarred, type Bld, type Block, type RGB, type Street, clip } from './city.ts';
 import type { Area, Built, Place } from './kit.ts';
 import { sweep } from './mem.ts';
-import { C as MC, EARTH, mx as blend } from './pal.ts';
+import { APRON, C as MC, EARTH, mx as blend } from './pal.ts';
 import { Batch, DRY, GREEN, HIVE, PAVE, RUB, css, line, strokes, type Pic, type View } from './paper.ts';
 import { bbox, hitBox, inside, offsetLine, type Box, type P } from './poly.ts';
 import type { Recs } from './recs.ts';
@@ -66,7 +66,7 @@ function ground(T: Town, g: Ctx, B: Batch, b: Block, px: number, ch: number) {
   if (b.z === Z.Village && T.s.dense(b.c[0], b.c[1]) <= (T.s.turf ? .6 : 0)) return hamlet(B, b, px, T.s.turf ? .45 : 1);
   if (b.z === Z.Village) { if (px > .05) B.poly(b.curb, mix3(DRY, blend(MC.canvas, MC.alloy, 0, .72), .4), .55); else B.poly(b.curb, mix3(DRY, GREEN, .5), .6); return; }
   if (1 - rim(T, b.c) < THIN) return hamlet(B, b, px); // 城缘最外面几排：铺面早被草盖住，只剩房前屋后
-  if (T.s.solid?.(b.c[0], b.c[1])) { const g = clamp(turf(T, b)), c = mix3(NEAT, mix3(GREEN, DRY, .22), g * .85); B.poly(b.curb, mix3(NEAT, c, .35), 1); B.poly(b.lot, c, 1); return; } // 有人打扫的街坊：浅色铺地，种草的按草地画
+  if (T.s.solid?.(b.c[0], b.c[1])) { const g = clamp(turf(T, b)), n = b.z === Z.Industry ? APRON : NEAT, c = mix3(n, mix3(GREEN, DRY, .22), g * .85); B.poly(b.curb, mix3(n, c, .35), 1); B.poly(b.lot, c, 1); return; } // 有人打扫的街坊：浅色铺地，种草的按草地画
   if (px < .045) { const e = rim(T, b.c); B.poly(e > .12 ? soft(b.curb, -4 * e, 5 + 16 * e, 40, .6 * e) : b.curb, tone(T, b), 1 - e ** .85 * .97); return; }
   if (T.s.buried?.(b.c[0], b.c[1])) { B.poly(soft(b.curb, -6, 12, 18, .4), mix3(RUB, YARD, .5), .3); B.poly(soft(b.curb, -16, 14, 18, .5), RUB, .3); return; } // 半埋在沙里的街坊，边已经看不清
   const w = clamp(turf(T, b) * 1.1 - .1), c = mix3(b.use === Use.Rubble || b.z === Z.Blast ? RUB : b.z === Z.Industry || b.use === Use.Plaza ? PAVE : YARD, mix3(mix3(GREEN, DRY, .4), EARTH, T.s.turf ? .4 - .32 * w : .4), .12 + w * .76), h = T.carpet(b.c[0], b.c[1]); const e = rim(T, b.c), al = 1 - e ** 1.6 * .92; B.poly(b.curb, mix3(blend(MC.alloy, MC.sand, .5, .76), c, .5), al); B.poly(b.lot, h > 0 ? mix3(c, HIVE, h * .7) : mix3(c, GREEN, e * .5), b.use === Use.Park ? .35 : al);
