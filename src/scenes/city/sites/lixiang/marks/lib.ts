@@ -51,7 +51,7 @@ export const metal = (m: Mesh, c: RGB = HUE.steel, seed = 1): Mesh => m.mat(fine
 export const flat = (m: Mesh, c: RGB, w = .05): Mesh => m.mat('plain', 'concrete', c, { wear: w });
 /** 照明灯。引擎里的灯具一律是暖光，冷白的灯改用发光面，照出来的光才是冷白 */ export const lit = (m: Mesh, c: RGB, k = 1): Mesh => c[2] > c[0] * .95 ? m.mat('glow', 'concrete', c, { lit: k, soot: 1 }) : m.mat('lamp', 'concrete', c, { lit: k });
 /** 只发亮、不照明的灯：高处的室内灯用它。灯光照明只按水平距离截断，几十盏灯挂在八百米高处，会把下面整栋楼照成灯的颜色 */ export const spark = (m: Mesh, c: RGB, k = .9): Mesh => m.mat('seam', 'concrete', c, { lit: k, soot: 1 });
-export const glow = (m: Mesh, c: RGB, k = .4): Mesh => m.mat('glow', 'concrete', c, { lit: k });
+/** 屏幕、招牌：白天也看得见，只发亮、不照明（理由同上） */ export const glow = (m: Mesh, c: RGB, k = .4): Mesh => m.mat('seam', 'concrete', c, { lit: k });
 
 // ───────── 墙身 ─────────
 /** 环形的水平面：外圈 o、内圈 i 点数相同 */
@@ -193,9 +193,9 @@ export function text(m: Mesh, txt: string, s: number, y: number, t: number, h: n
 }
 
 /** 架在楼顶的停机坪，y 是屋面离地高 */
-export const padAt = (S: Site, s: number, t: number, y: number, R: number, seed: number) => { const [x, z] = S.w(s, t), c = Math.cos(S.a), d = Math.sin(S.a); S.e.items.push({ ...pad(x, 0, z, c, d, R, seed), min: 1, build: (m, g, lod, gy) => pad(x, g + y, z, c, d, R, seed).build(m, g, lod, gy) }); };
+export const padAt = (S: Site, s: number, t: number, y: number, R: number, seed: number) => { const [x, z] = S.w(s, t), c = Math.cos(S.a), d = Math.sin(S.a); S.e.items.push({ ...pad(x, 0, z, c, d, R, seed), min: 1, build: (m, g, lod, gy) => { const n = m.lamps.length; pad(x, g + y, z, c, d, R, seed).build(m, g, lod, gy); plate(m); /* 坪边的灯只发亮，不照明 */ m.lamps.length = n; } }); };
 /** 楼名牌：深色底板上的亮字，(原点) 是字的底边中点。朝 +t */
-export const sign = (p: Pen, txt: string, h: number, w: number, c: RGB = COOL) => { const m = p.f(); metal(m, HUE.slate, 3); m.box(0, -h * .35, 0, w, h * 1.35, .5, { bottom: true }); m.mat('glow', 'concrete', c, { lit: .34 }); text(m, txt, 0, 0, .8, h, { step: h * 1.4, w: h * .11 }); };
+export const sign = (p: Pen, txt: string, h: number, w: number, c: RGB = COOL) => { const m = p.f(); metal(m, HUE.slate, 3); m.box(0, -h * .35, 0, w, h * 1.35, .5, { bottom: true }); m.mat('seam', 'concrete', c, { lit: .34 }); text(m, txt, 0, 0, .8, h, { step: h * 1.4, w: h * .11 }); };
 
 // ───────── 广场 ─────────
 /** 照亮地面的灯：最近登记的那件构件上加一盏 */
@@ -220,5 +220,5 @@ export function people(S: Site, g: [number, number, number, number, number?][], 
 /** 磁悬浮汽车（420）：停着，离地一掌高。车头朝 +s */
 export function pod(p: Pen, c: RGB, seed = 1) {
   const m = p.f(.22), n = p.lod > 2; m.mat('plain', 'concrete', c, { seed, wear: .05 }); const S = [[-2.25, .3, .66, .62], [-1.9, .16, .92, .86], [-.7, .12, .98, .95], [1, .12, .98, .92], [1.95, .2, .74, .84], [2.3, .34, .5, .5]] as const, q = (k: (typeof S)[number]): number[][] => [[k[0], k[1], -k[3]], [k[0], k[1] + (k[2] - k[1]) * .45, -k[3] - .05], [k[0], k[2], -k[3] * .86], [k[0], k[2], k[3] * .86], [k[0], k[1] + (k[2] - k[1]) * .45, k[3] + .05], [k[0], k[1], k[3]]]; for (let i = 0; i + 1 < S.length; i++) { const A = q(S[i]), B = q(S[i + 1]); for (let j = 0; j < 6; j++) { const u = (j + 1) % 6, d = [0, (A[j][1] + A[u][1]) / 2 - .5, (A[j][2] + A[u][2]) / 2], l = Math.hypot(d[1], d[2]) || 1; face(m, [A[j], A[u], B[u], B[j]], [0, d[1] / l, d[2] / l]); } } face(m, q(S[0]), [-1, 0, 0]); face(m, q(S[5]), [1, 0, 0]);
-  flat(m, HUE.glass, 0); const C = [[-1.5, .92, .78], [-.8, 1.36, .6], [.4, 1.38, .6], [1.45, .9, .74]]; for (let i = 0; i < 3; i++) { const [a, y, w] = C[i], [b, z, v] = C[i + 1]; face(m, [[a, y, -w], [b, z, -v], [b, z, v], [a, y, w]], [i === 0 ? -.5 : i === 2 ? .5 : 0, .85, 0]); for (const e of [-1, 1]) if (i === 1) face(m, [[a, y, e * w], [b, z, e * v], [1.45, .9, e * .74], [-1.5, .92, e * .78]], [0, .3, e]); } if (!n) return; lit(m, COOL, .6); for (const e of [-1, 1]) m.box(2.22, .46, e * .42, .06, .52, .2, { bottom: true }); m.mat('glow', 'concrete', ALARM, { lit: .2 }); m.box(-2.25, .52, 0, .03, .56, .55, { bottom: true });
+  flat(m, HUE.glass, 0); const C = [[-1.5, .92, .78], [-.8, 1.36, .6], [.4, 1.38, .6], [1.45, .9, .74]]; for (let i = 0; i < 3; i++) { const [a, y, w] = C[i], [b, z, v] = C[i + 1]; face(m, [[a, y, -w], [b, z, -v], [b, z, v], [a, y, w]], [i === 0 ? -.5 : i === 2 ? .5 : 0, .85, 0]); for (const e of [-1, 1]) if (i === 1) face(m, [[a, y, e * w], [b, z, e * v], [1.45, .9, e * .74], [-1.5, .92, e * .78]], [0, .3, e]); } if (!n) return; lit(m, COOL, .6); for (const e of [-1, 1]) m.box(2.22, .46, e * .42, .06, .52, .2, { bottom: true }); m.mat('seam', 'concrete', ALARM, { lit: .2 }); m.box(-2.25, .52, 0, .03, .56, .55, { bottom: true });
 }

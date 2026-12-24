@@ -2,10 +2,9 @@
 // 推测：高 1450 米；两片墙柱夹着银幕，底下架空成一道门，会场横架在银幕上方，整体像一座门楼。正面朝中央广场（−t）。
 // 前排的普通大楼有一千两百来米高，银幕放低了从哪边都看不见，所以挂在 540 米以上，会场再往上。
 import { LOT } from '../plan.ts';
-import { pad } from '../rim.ts';
 import { tree } from '../../../roads.ts';
 import { Marks } from '../../xizhou/lib.ts';
-import { spark, deck, mark, HUE, PAVE, pave, WALK, rr, seam, shift, slab, podium, roofOf, grove, connect, SEAM, COOL, WARM, HOLO, rect, oval, off, use, metal, plate, flat, lit, glow, rim, soffit, frame, top, beacon, units, gondola, port, mast, canopy, doors, text, shine, post, planter, pool, bench, bollards, people, pod, MC, face, jig, mix, mx, rng, type Deck, type Mesh, type P, type Pen } from './lib.ts';
+import { spark, deck, mark, HUE, PAVE, pave, WALK, rr, seam, shift, slab, podium, roofOf, grove, connect, SEAM, COOL, WARM, HOLO, rect, oval, off, use, metal, plate, flat, lit, glow, rim, soffit, frame, top, beacon, units, gondola, port, mast, canopy, doors, text, padAt, shine, post, planter, pool, bench, bollards, people, pod, MC, face, jig, mix, mx, rng, type Deck, type Mesh, type P, type Pen } from './lib.ts';
 
 /** 正面的银幕：编号、局部坐标的左右边、下沿和上沿离地高、墙面的 t，朝 −t。动画由 src/scenes/lixiang/ 画，贴在墙外半米到两米 */
 export const SCREEN = { id: 'lx:council:screen', s0: -94, s1: 94, y0: 540, y1: 1178, t: -84 };
@@ -79,7 +78,7 @@ function gate(p: Pen) {
   // 电梯核心筒，从大厅直通上去
   use(m, { sty: 'clear', tint: HUE.silver, lit: .9, seed: 32 }); const core = shift(rr(30, 14, 13, near ? 6 : 2), 0, -8); m.loft(core, core, 0, GATE, { v0: 0 }); if (!lod) return; for (const y of [58, 88, 118]) slab(m, off(core, 2), y, 1.6, { under: near, seam: .5 });
   // 顶棚：肋和灯箱
-  for (let s = -84; s <= 84; s += lod > 2 ? 14 : 28) { plate(m, HUE.white, 34); m.box(s, GATE - 4, -20, 1, GATE, 72, { bottom: true, top: false }); if (near) { lit(m, COOL, .9); for (let t = -80; t < 48; t += 21) m.box(s + 7, GATE - .6, t, 3.2, GATE - .1, .7, { bottom: true }); } }
+  for (let s = -84; s <= 84; s += lod > 2 ? 14 : 28) { plate(m, HUE.white, 34); m.box(s, GATE - 4, -20, 1, GATE, 72, { bottom: true, top: false }); if (near) { spark(m, COOL, .9); for (let t = -80; t < 48; t += 21) m.box(s + 7, GATE - .6, t, 3.2, GATE - .1, .7, { bottom: true }); } }
   // 大厅：玻璃盒子，三层通高，顶上是能走的平台
   const G = shift(rr(74, 33, 26, near ? 5 : 2), 0, -10), H = 27; slab(m, off(G, 6), H + 2.4, 3, { under: near, seam: .6, top: HUE.white });
   if (!near) { use(m, { sty: 'clear', tint: HUE.silver, lit: 1, seed: 36 }); m.loft(G, G, 0, H, { v0: 0 }); return; }
@@ -89,7 +88,7 @@ function gate(p: Pen) {
   const IN = jig(HUE.stone, .72); flat(m, IN, .08); for (const y of [9.4, 18.6]) { for (const t of [-38, 18]) m.box(0, y, t, 66, y + .5, 4, { bottom: true }); if (lod > 2) { metal(m, HUE.silver); for (const t of [-34, 14]) for (const h of [.6, 1.1]) m.bar([-66, y + .5 + h, t], [66, y + .5 + h, t], .06); flat(m, IN, .08); } }
   for (const e of [-1, 1]) { metal(m, HUE.steel, 38); m.bar([e * 36, .3, -24], [e * 52, 9.6, -24], 1.6, .7); m.bar([e * 52, 9.8, 6], [e * 36, 18.9, 6], 1.6, .7); metal(m, HUE.silver, 39); for (const z of [-24.9, -23.1]) m.bar([e * 36, 1.2, z], [e * 52, 10.5, z], .1, .12); for (const z of [5.1, 6.9]) m.bar([e * 52, 10.7, z], [e * 36, 19.8, z], .1, .12); } flat(m, HUE.wood, .1); m.box(0, 0, -34, 9, 1.15, 1.1); flat(m, HUE.slate, .1); m.box(0, 1.15, -34, 9.3, 1.25, 1.4, { bottom: true }); if (lod > 2) { metal(m, HUE.silver); for (let s = -30; s <= 30; s += 2.2) if (Math.abs(s) > 11) m.box(s, .2, -30, .18, 1.2, .9); glow(m, HOLO, .3); for (const s of [-5, 0, 5]) m.box(s, 1.4, -34.2, .8, 1.9, .03, { bottom: true }); }
 }
-export const council = mark('council', (S, e) => {
+export const council = mark('council', S => {
   S.put(0, 0, 0, 220, 0, shaft); S.put(0, -8, 0, 110, 0, p => gate(p.at(0, 8, 0, true)));
   // 楼名：门楣上，字高 15 米
   S.put(0, -93, 0, 90, 1, p => { const m = p.f(); p.lod > 0 && seam(m, .55); if (!p.lod) metal(m, HUE.slate, 40); text(m, '理事会大厦', 0, GATE + 4.4, -.7, 15, { back: true, step: 27, w: 1.7 }); if (p.lod > 1) { lit(m, COOL, .8); m.box(0, GATE + 1.6, -.6, 70, GATE + 2.1, .35, { bottom: true }); } });
@@ -104,7 +103,7 @@ export const council = mark('council', (S, e) => {
   S.put(0, 0, 0, 120, 1, p => { units(p.at(-46, -13, 0, true, ROOF + 1), 32, 14, 7); units(p.at(48, -13, 0, true, ROOF + 1), 30, 14, 8); gondola(p.at(44, 66, 0, true, HALL1 + 8), 300); const m = p.f(); for (const e of [-1, 1]) { beacon(m, e * 99, TOPS[e] - 1, -96, 1.1, e + 3); beacon(m, e * 150, HALL1 + 8, -30, .9, e + 5); } });
   S.put(99, -90, 0, 6, 0, p => mast(p.at(0, 0, 0, true, 1412), 40, 3.4, 3));
   // 会场顶上的贵宾停机坪
-  { const [x, z] = S.w(-118, -30), c = Math.cos(S.a), d = Math.sin(S.a), q = pad(x, 0, z, c, d, 26, 11); e.items.push({ ...q, min: 1, build: (m, y, lod, gy) => pad(x, y + HALL1 + 10, z, c, d, 26, 11).build(m, y, lod, gy) }); }
+  padAt(S, -118, -30, HALL1 + 10, 26, 11);
   // 裙楼：背后一座台地，屋顶是花园；两条手臂一样的平台从两侧绕到前广场
   S.put(0, 116, 0, 180, 0, p => { podium(p, 178, 38, 36, 3, { seed: 21 }); const m = p.f(); use(m, { sty: 'clear', tint: HUE.silver, lit: 1, seed: 22 }); m.box(0, 0, -52, 9, WALK - 1, 16); slab(m, shift(rr(13, 18, 6, 3), 0, -52), WALK, 1.2, { under: p.lod > 1, seam: .5 }); });
   grove(S, 0, 116, 0, rr(174, 34, 32, 5), roofOf(3), 9, 300); const ARM: Deck[] = [[-164, -24, 9, 106, 9], [164, -24, 9, 106, 9]]; for (const d of ARM) deck(S, d);
@@ -116,5 +115,5 @@ export const council = mark('council', (S, e) => {
   // 正门：台阶、雨棚、门
   S.put(0, -43, Math.PI, 60, 1, p => { canopy(p, 30, 17, 8.4, { rods: true }); doors(p.at(0, .4, 0, true), 9, 4); }); shine(S, 9, 8, 26);
   // 停着的车和行人
-  for (let i = 0; i < 6; i++) S.put(-198 + i * 7.5 + (i > 2 ? 354 : 0), 74, Math.PI / 2, 4, 2, p => pod(p, [HUE.black, HUE.silver, HUE.white, HUE.lead][i % 4], i)); people(S, [[-8, -140, 7, 9], [10, -112, 6, 8], [-34, -98, 5, 7], [38, -150, 6, 8], [0, -62, 8, 10], [150, -120, 5, 9], [-150, -90, 5, 8], [18, -24, 5, 8, .2], [-24, -14, 4, 7, .2], [0, 160, 6, 4]], 863);
+  for (let i = 0; i < 6; i++) S.put(-198 + i * 7.5 + (i > 2 ? 354 : 0), 74, Math.PI / 2, 4, 2, p => pod(p, [HUE.black, HUE.silver, HUE.white, HUE.lead][i % 4], i)); people(S, [[-8, -140, 7, 9], [10, -112, 6, 8], [-34, -98, 5, 7], [18, -152, 6, 8], [0, -62, 8, 10], [150, -120, 5, 9], [-150, -90, 5, 8], [18, -24, 5, 8, .2], [-24, -14, 4, 7, .2], [0, 160, 6, 4]], 863);
 });
