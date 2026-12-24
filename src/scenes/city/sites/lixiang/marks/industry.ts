@@ -6,7 +6,7 @@ import { place, type Place } from '../../../kit.ts';
 import { Marks } from '../../xizhou/lib.ts';
 import { DECK, LOT, QUAY } from '../plan.ts';
 import { craft } from '../works.ts';
-import { mark, HUE, PAVE, SEAM, COOL, LINE, off, rr, shift, seam, glow, slab, grove, use, metal, plate, flat, lit, units, beacon, text, shine, post, planter, bollards, people, pod, Site, MC, mix, mx, rng, type Mesh, type P, type Pen, type RGB } from './lib.ts';
+import { court, kerb, mark, tile, HUE, PAVE, SEAM, COOL, LINE, off, rr, shift, seam, glow, slab, grove, use, metal, plate, flat, lit, units, beacon, text, shine, post, planter, bollards, people, pod, Site, MC, mix, mx, rng, type Mesh, type P, type Pen, type RGB } from './lib.ts';
 
 export const BOX: RGB[] = [HUE.white, HUE.silver, HUE.pale, HUE.lead, mx(MC.vaultBlue, MC.alloy, .35, .9), HUE.black, mx(MC.hazard, MC.ceramic, .25, .9)], HULL = mx(HUE.white, MC.alloy, .12);
 /** 货箱：带角件和箱门。沿 s 放，长 12 米、宽 2.5、高 2.9 */
@@ -58,8 +58,9 @@ export const COLS: [number, number, number, number][] = [[-110, 30, 11, 168], [-
 export const LINKS = [[0, 1, 64], [1, 3, 66], [0, 2, 72], [2, 3, 70], [3, 4, 58], [2, 5, 88], [3, 6, 92], [5, 6, 76], [6, 7, 60], [4, 7, 58], [3, 5, 104]] as const;
 export const OFFICE: [number, number, number] = [290, 176, 30], /** 装配大厅的中心 */ HANGAR_AT: [number, number] = [262, -60];
 
-export const industry = mark('industry', S => {
-  S.e.areas.push({ p: ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]) => S.w(u * 440, v * 306)), c: PAVE }); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) S.put(-370 + i * 148, -222 + j * 148, 0, 105, 2, p => { const m = p.f(); m.mat('pave', 'concrete', PAVE, { wear: .05 }); m.flat(-74, -74, 74, 74, .012); });
+export const industry = mark('industry', S => { const Q = court('industry');
+  S.e.areas.push({ p: ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]) => S.w(u * 440, v * 306)), c: PAVE }); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) S.put(-370 + i * 148, -222 + j * 148, 0, 105, 2, p => { const m = p.f(); const s = -370 + i * 148, t = -222 + j * 148, q = tile(Q, s - 74, t - 74, s + 74, t + 74).map(([x, z]): P => [x - s, z - t]); if (q.length < 3) return; m.mat('pave', 'concrete', PAVE, { wear: .05 }); m.cap(q, .012); });
+  S.put(0, 0, 0, 510, 2, p => kerb(p.f(), 'industry', .012)); S.put(0, 0, 0, 520, 2, p => { const m = p.f(), y = -.1; m.mat('pave', 'concrete', PAVE, { wear: .05 }); for (const e of [-1, 1]) { m.flat(e > 0 ? 412 : -440, -302, e > 0 ? 440 : -412, 306, y); m.flat(-412, e > 0 ? 282 : -302, 412, e > 0 ? 306 : -282, y); } });
   // 三座洁净厂房和一片材料塔在磁轨西边，装配大厅在东边；磁轨从中间过
   for (const [i, [s, t, a, b, H, name]] of HALLS.entries()) { S.put(s, t, 0, Math.hypot(a, b), 0, p => clean(p, a, b, H, name, 20 + i)); shine(S, 9, 7, 34); }
   for (const [i, [s, t, R, H]] of COLS.entries()) S.put(s, t, i * .7, 20, 0, p => column(p, R, H, i)); S.put(-90, -20, 0, 70, 1, p => { const m = p.f(), n = p.lod > 2 ? 10 : 5; metal(m, HUE.silver); for (const [i, j, y] of LINKS) { const a = COLS[i], b = COLS[j], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / L, v = (b[1] - a[1]) / L; m.limb([[a[0] + 90 + u * a[2] * .9, y, a[1] + 20 + v * a[2] * .9], [b[0] + 90 - u * b[2] * .9, y, b[1] + 20 - v * b[2] * .9]], [1.7, 1.7], n); if (p.lod > 1) for (const d of [.3, .7]) { const s = mix(a[0], b[0], d) + 90, t = mix(a[1], b[1], d) + 20; m.limb([[s - u * .5, y, t - v * .5], [s + u * .5, y, t + v * .5]], [2.2, 2.2], n, true); } } });
