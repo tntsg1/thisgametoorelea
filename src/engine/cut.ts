@@ -15,7 +15,7 @@ in vec3 vR,vP;in float vT;flat in vec3 vNn;uniform sampler2DArray tMA,tMN;unifor
 vec3 lay(int id,vec2 q,vec3 c,out float r){vec2 u=q/uAvg[id].w;vec3 t=texture(tMA,vec3(u,id)).rgb/uAvg[id].rgb;r=uMatS>.5?texture(tMN,vec3(u,id+${MATS.length})).y:texture(tMN,vec3(u,id)).w;return c*mix(vec3(1),clamp(t,.3,2.2),uMatOn*.85);}
 void main(){vec3 N=normalize(vNn);bool aq=dot(vNn,vNn)>2.;bool fl=dot(N,normalize(vR+uCam))>.7;float d=max(0.,vT-vP.y);vec2 q=fl?vP.xz:vec2(vP.x+vP.z,vP.y);
  vec4 n=texture(tN,vec2(q.x,q.y*.6)/64.),n2=texture(tN,q/vec2(23.,7.));float w=d+(n.x-.5)*min(d,5.)*1.1+(n2.y-.5)*min(d,2.)*.5,r=.9;vec3 c;
- if(aq){float k=exp(-d*.45);c=mix(vec3(.018,.034,.036),vec3(.050,.092,.092),k)*(.92+.16*n.x);r=.35;}else if(fl)c=lay(${m('gravel')},q,vec3(.20,.17,.135),r)*(.8+.4*n.x);
+ if(aq){float k=exp(-d*.45);c=mix(vec3(.018,.034,.036),vec3(.050,.092,.092),k)*(.92+.16*n.x);r=.35;}else if(fl)c=lay(${m('gravel')},q,vec3(.20,.17,.135)*mix(.5,1.,smoothstep(1.,3.,d)) /* 只挖平一点的，接近原来的地面 */,r)*(.8+.4*n.x);
  else if(w<.55)c=lay(${m('dirt')},q,vec3(.075,.052,.034),r);else if(w<4.)c=lay(${m('dirt')},q,vec3(.190,.140,.092),r)*(.8+.4*n2.x);else if(w<11.)c=lay(${m('mud')},q,vec3(.235,.172,.112),r)*(.85+.3*n2.y);
  else if(w<24.)c=lay(${m('gravel')},q,mix(vec3(.225,.180,.130),vec3(.17,.155,.14),smoothstep(11.,24.,w)),r)*(.75+.5*n2.x);else{float b=sin(w*1.9+n.y*7.)*.5+.5;c=lay(${m('cliff')},q,mix(vec3(.135,.130,.125),vec3(.185,.170,.150),b),r);}
  if(!fl&&!aq){float e=min(min(abs(w-.55),abs(w-4.)),min(abs(w-11.),abs(w-24.)));c*=mix(.62,1.,smoothstep(0.,.10+.02*d,e));}
@@ -30,10 +30,11 @@ export class CutAway {
     this.surf = Math.min(this.h[1], this.heightAt(f, cx, cz) - cy); EU.uCutS.value.set(this.h[0], this.h[1], this.h[2], this.surf / this.h[1]); if (c.walls !== false) this.build();
   }
   private build() {
-    const [hx, hy, hz] = this.h, [cx, cy, cz] = this.c, wet = (this.cut?.wet ?? -1e9) - cy, P: number[] = [], T: number[] = [], N: number[] = [], I: number[] = [], top = (x: number, z: number) => Math.min(hy, this.heightAt(this.f!, cx + x, cz + z) - cy + .04);
-    const side = (a: V3, b: V3, n: V3) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), s = Math.max(4, Math.min(200, Math.ceil(L / .8))), o = P.length / 3; for (let i = 0; i <= s; i++) { const k = i / s, x = a[0] + (b[0] - a[0]) * k, z = a[2] + (b[2] - a[2]) * k, g = top(x, z), aq = g < wet && wet < hy, t = aq ? wet : g, q = aq ? 2 : 1 /* 法线加长一倍，着色器里认作水 */; P.push(x, Math.max(-hy, t), z, x, -hy, z); T.push(t, t); for (let j = 0; j < 2; j++) N.push(n[0] * q, n[1], n[2] * q); if (i) { const q = o + i * 2; I.push(q - 2, q - 1, q, q - 1, q + 1, q); } } };
+    const [hx, hy, hz] = this.h, [cx, cy, cz] = this.c, wet = (this.cut?.wet ?? -1e9) - cy, P: number[] = [], T: number[] = [], N: number[] = [], I: number[] = [], top = (x: number, z: number) => Math.min(hy, this.heightAt(this.f!, cx + x, cz + z) - cy + .04), /* 只是把高出来的地面铲平时，铲到盒底以下一点：楼里的地面和盒底差不多高，铲得一样平会盖住它 */ bot = -hy - (this.surf + hy < 3 ? .35 : 0);
+    const side = (a: V3, b: V3, n: V3) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), s = Math.max(4, Math.min(200, Math.ceil(L / .8))), o = P.length / 3; for (let i = 0; i <= s; i++) { const k = i / s, x = a[0] + (b[0] - a[0]) * k, z = a[2] + (b[2] - a[2]) * k, g = top(x, z), aq = g < wet && wet < hy, t = aq ? wet : g, q = aq ? 2 : 1 /* 法线加长一倍，着色器里认作水 */; P.push(x, Math.max(bot, t), z, x, bot, z); T.push(t, t); for (let j = 0; j < 2; j++) N.push(n[0] * q, n[1], n[2] * q); if (i) { const q = o + i * 2; I.push(q - 2, q - 1, q, q - 1, q + 1, q); } } };
     side([-hx, 0, -hz], [hx, 0, -hz], [0, 0, 1]); side([hx, 0, -hz], [hx, 0, hz], [-1, 0, 0]); side([hx, 0, hz], [-hx, 0, hz], [0, 0, -1]); side([-hx, 0, hz], [-hx, 0, -hz], [1, 0, 0]);
-    const o = P.length / 3; for (const [x, z] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) { P.push(x, -hy, z); T.push(this.surf); N.push(0, 1, 0); } I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
+    // 坑底：地形比坑底还低的地方跟着地形走，藏在土下面；高的地方就是挖平了的地面
+    const o = P.length / 3, n = 40; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = hx * (i / n * 2 - 1), z = hz * (j / n * 2 - 1); P.push(x, Math.min(bot, top(x, z) - .1), z); T.push(this.surf); N.push(0, 1, 0); if (i && j) { const q = o + j * (n + 1) + i; I.push(q - n - 2, q - 1, q - n - 1, q - n - 1, q - 1, q); } }
     const g = this.mesh.geometry; g.dispose(); const q = this.mesh.geometry = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('top', new THREE.Float32BufferAttribute(T, 1)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setIndex(I); this.mesh.visible = true;
   }
   /** 地形重建（换时代）后重新贴合坑沿 */

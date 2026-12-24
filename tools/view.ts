@@ -20,7 +20,7 @@ export async function boot(w: number, h: number) {
   const world: any = { renderer: R, assets: { json: (u: string) => get(u).then(r => r.json()).catch(() => null), bytes: (u: string) => get(u).then(r => r.arrayBuffer()) }, jobs: { run: async (t: string, q: any) => { const r = await (cityTasks as any)[t](q); return Array.isArray(r) ? r[0] : r; }, upload: (f: () => void) => f() }, baked: async () => null };
   mat = new CityMaterial(world); mat.uniforms.uSunE = { value: new THREE.Vector3(3.2, 3.05, 2.85) }; ready = mat.load(); await ready;
 }
-const shell = (q: Shell) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(q.pos, 4, true)); e.setIndex(new THREE.BufferAttribute(q.idx, 1)); return e; };
+const shell = (q: Shell) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', q.pos instanceof Float32Array ? new THREE.BufferAttribute(q.pos, 3) : new THREE.BufferAttribute(q.pos, 4, true)); e.setIndex(new THREE.BufferAttribute(q.idx, 1)); return e; };
 export async function shot(o: Shot) {
   const t0 = performance.now(), T = town(o.site), Y = o.site === 'qingquan' ? Y0 : T.y, H = o.heading * rad, L = o.tilt * rad, f = [Math.sin(H) * Math.sin(L), -Math.cos(L), -Math.cos(H) * Math.sin(L)], ty = Y(o.x, o.z) + o.up, E = [o.x - f[0] * o.dist, ty - f[1] * o.dist, o.z - f[2] * o.dist]; E[1] = Math.max(E[1], Y(E[0], E[2]) + 2);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(o.fov, o.w / o.h, Math.max(.5, o.dist * .02), 4e4), at = (g: THREE.Object3D, x: number, y: number, z: number) => { g.position.set(x - o.x, y - ty, z - o.z); scene.add(g); return g; }; cam.position.set(E[0] - o.x, E[1] - ty, E[2] - o.z); cam.lookAt(0, 0, 0);

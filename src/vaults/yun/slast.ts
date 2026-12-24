@@ -9,9 +9,9 @@ type W4 = [number, number, number, number, ...number[]]; type Rect = [number, nu
 type Slot = [number, string | null, Kind?, Cell[6]?];
 const row = (x0: number, z0: number, z1: number, wall: number, L: Slot[]): { cells: Cell[]; walls: W4[] } => { let a = x0; const cells: Cell[] = [], walls: W4[] = []; L.forEach(([b, n, kind, q], i) => { if (n !== null) { cells.push([n, kind ?? '空屋', a, z0, b, z1, q]); const w = b - a; walls.push([a, wall, b, wall, ...w > 9 ? [w * .22, w * .78] : [w / 2]]); } if (i) walls.push([a, z0, a, z1]); a = b; }); return { cells, walls }; };
 /** 一层：中间走廊，北边一排、南边一排 */
-const aisle = (A: number, B: number, c: number, back: Slot[], front: Slot[]) => { const p = row(-A, -B, -c, -c, back), q = row(-A, c, B, c, front); return { cells: [...p.cells, ...q.cells], walls: [...p.walls, ...q.walls] }; };
+export const aisle = (A: number, B: number, c: number, back: Slot[], front: Slot[]) => { const p = row(-A, -B, -c, -c, back), q = row(-A, c, B, c, front); return { cells: [...p.cells, ...q.cells], walls: [...p.walls, ...q.walls] }; };
 /** 楼梯间：在北边中间，左右两跑轮流用 */
-const up = (i: number, z: number, run = 4.4): [number, number, number, undefined, number, number][] => [[i % 2 ? -2.2 : 2.2, z, 0, undefined, 1.6, run]], well = (i: number, z: number, run = 4.4): Rect[] => [[(i % 2 ? 2.2 : -2.2) - .9, z - .1, (i % 2 ? 2.2 : -2.2) + .9, z + run]];
+export const up = (i: number, z: number, run = 4.4): [number, number, number, undefined, number, number][] => [[i % 2 ? -2.2 : 2.2, z, 0, undefined, 1.6, run]], well = (i: number, z: number, run = 4.4): Rect[] => [[(i % 2 ? 2.2 : -2.2) - .9, z - .1, (i % 2 ? 2.2 : -2.2) + .9, z + run]];
 
 // ───────── 废弃岗哨 ─────────
 const po = spotOf('post'), WAS = '第 267 章说这里的黏菌很难根除，据此推测企业派人清剿过。岗哨摆在哪里、怎么分、人是怎么撤的，书里都没有写，是推测。';

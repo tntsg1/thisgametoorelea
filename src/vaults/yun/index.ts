@@ -13,4 +13,6 @@ import { STREETS } from './smarket.ts';
 import { STADS } from './sstad.ts';
 import { WATERS } from './swater.ts';
 import { WORKS } from './sworks.ts';
-export const YUN: Spec[] = [HUB, ARENA, CAMP, TOWN_SPEC, ...UPS, ...DOWNS, ...WORKS, ...STADS, ...MARKS, ...WATERS, ...STREETS, ...LASTS, ...SPANS];
+import { YONGS } from './syd.ts';
+import { YONGS2 } from './syd2.ts';
+export const YUN: Spec[] = [HUB, ARENA, CAMP, TOWN_SPEC, ...UPS, ...DOWNS, ...WORKS, ...STADS, ...MARKS, ...WATERS, ...STREETS, ...LASTS, ...SPANS, ...YONGS, ...YONGS2];

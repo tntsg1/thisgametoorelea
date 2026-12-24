@@ -21,8 +21,8 @@ function open(): Site {
     region: [[-9400, -9400], [9400, -9400], [9400, 9400], [-9400, 9400]], lines: LINES, core: (x, z) => edge(x, z) < 1900 ? 1 : 0,
     cutLine: (l, x, z) => (l.id === 'east' || l.id === 'west') ? false : l.id.startsWith('sp') ? edge(x, z) > -60 || hex(x, z) < 990 : edge(x, z) > 0, keepOut: (x, z, m) => { const e = edge(x, z); return e > -70 - Math.min(m, 6) && e < 130; },
     zone(x, z) { const e = edge(x, z); if (place(x, z)) return Z.Place; if (e > 0) return e > 160 && wn(x, z, 1400, 5) > .12 ? Z.Field : Z.Wild; return Z.Industry; },
-    sizes: { [Z.Industry]: [5e5, 8.5e4], [Z.Field]: [3e5, 5e4] }, dense: (x, z) => edge(x, z) < 0 ? 1 : 0, wild: (x, z) => edge(x, z) < 0 ? 0 : .5, belt: (x, z) => edge(x, z) < 0 ? 3 : 6, ruin: () => 0, worn: () => 0, marks: () => 1, turf: (x, z) => edge(x, z) < 0 ? sector(x, z) === 5 ? .8 : 0 : .5, farm: () => 'crop',
-    solid: (x, z) => edge(x, z) < 0,
+    sizes: { [Z.Industry]: [5e5, 8.5e4], [Z.Field]: [3e5, 5e4] }, dense: (x, z) => edge(x, z) < 0 ? 1 : 0, wild: (x, z) => edge(x, z) < 0 ? 0 : .5, belt: (x, z) => edge(x, z) < 0 ? 3 : 6, ruin: () => 0, worn: () => 0, marks: () => 1, turf: (x, z) => edge(x, z) < 0 ? 0 : .5, farm: () => 'crop',
+    solid: (x, z) => edge(x, z) < 0, homes: (x, z) => sector(x, z) === 5,
     fringe(m, bl, y, lod, here) { if (edge(bl.c[0], bl.c[1]) < 0) yard(m, bl, y, lod, here); },
     build(c) {
       const [x, z] = c.bl.c; if (edge(x, z) > 0 || c.bl.z !== Z.Industry) return false; const k = sector(x, z), h = hex(x, z); if (k !== 5 || h > 5100 && c.r() < .6) return fab(c, k, h > 5000 ? .8 : 1);

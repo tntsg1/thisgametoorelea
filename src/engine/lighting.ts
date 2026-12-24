@@ -104,6 +104,8 @@ function inject(this: THREE.Material, s: THREE.WebGLProgramParametersWithUniform
   if (s.fragmentShader.includes('varying highp vec3 eRel;')) return; // 场景把取出来的钩子又包了一层：里面那层已经加过
   const m = this as any, lit = m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial, depth = m.isMeshDepthMaterial || m.isMeshDistanceMaterial, ud = m.userData; Object.assign(s.uniforms, LU);
   s.vertexShader = s.vertexShader.replace('void main() {', 'varying highp vec3 eRel;\nvoid main() {').replace(/#include <project_vertex>/, '#include <project_vertex>\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
+  // 剖面打开时背面也画、填剖面色。很多薄顶、棚布是同一组坐标正反各画一遍，两面一样远就会闪出剖面的蓝色：背对镜头的面在深度上让开 6 厘米
+  if (lit && ud.cutFill && s.vertexShader.includes('#include <defaultnormal_vertex>')) s.vertexShader = s.vertexShader.replace(' eRel=(', ' if(dot(transformedNormal,mvPosition.xyz)>0.)gl_Position.z*=1.-.06/max(gl_Position.w,.2);\n eRel=(');
   if (!s.vertexShader.includes('eRel=')) s.vertexShader = s.vertexShader.replace(/(vec4 mvPosition[^;]*;)/, '$1\n eRel=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);');
   const head = depth ? 'varying highp vec3 eRel;\n' + CUT_GLSL.replace(/cutAway|seeAway|poche/g, 'e_$&') : 'varying highp vec3 eRel;\n' + INJ;
   let f = s.fragmentShader.replace('void main() {', head + '\nvoid main() {'); if (ud.cutOn && !ud.noCut) f = f.replace('#include <clipping_planes_fragment>', 'if(e_cutAway(eRel)||e_seeAway(eRel))discard;\n#include <clipping_planes_fragment>');

@@ -29,6 +29,7 @@ const cl = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v;
 export const SMALL = 1.1;
 
 export class Kit {
+  /** 图纸专用：落地的方盒、圆柱平时不带底面，从上往下剖开就什么都不剩；打开后在离地几厘米处补一个底，剖到的才是实心的 */ static solid = false;
   private bufs = new Map<string, Buf>(); private b!: Buf; /** 灯具，交给 bake.ts */ lights: Light[] = []; /** 遮挡盒，格式见 bake.ts */ occ: number[] = []; private protos = new Map<string, Proto>(); private uses = new Map<string, { name: string; when?: [number, number]; m: number[] }>(); private rec = false;
   /** 当前变换：前 9 个是旋转缩放（按行），后 3 个是平移，最后 3 个是各轴缩放平方的倒数（法线用） */ private T = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1]; private stack: number[][] = [];
   /** 灯罩的位置：[中心 x, 中心 z, 半宽, 半深, 宽度方向 x, 宽度方向 z]，给光滑地面算倒影 */ glow: number[] = [];
@@ -103,6 +104,7 @@ export class Kit {
   box(x: number, y: number, z: number, w: number, h: number, d: number, o: { rot?: number; step?: number; bottom?: boolean; top?: boolean; b?: number } = {}) {
     this.mark(x, y, z, w / 2, d / 2, h, o.rot);
     this.put(x, y, z, o.rot ?? 0, () => {
+      if (Kit.solid && h > .1 && !(o.bottom ?? y > .3)) this.quad([-w / 2, Math.min(.06, h * .3), -d / 2], [w, 0, 0], [0, 0, d]);
       const X = w / 2, Z = d / 2, s = o.step ?? 99, k = y < .06 && h > .1 ? .7 : 1, bot = o.bottom ?? y > .3, top = o.top !== false, e = o.step && o.b === undefined ? 0 : Math.min(o.b ?? this.bev, Math.min(w, h, d) * .3);
       if (e < .002) { this.quad([-X, 0, Z], [w, 0, 0], [0, h, 0], s, k); this.quad([X, 0, -Z], [-w, 0, 0], [0, h, 0], s, k); this.quad([X, 0, Z], [0, 0, -d], [0, h, 0], s, k); this.quad([-X, 0, -Z], [0, 0, d], [0, h, 0], s, k); if (top) this.quad([-X, h, Z], [w, 0, 0], [0, 0, -d], s); if (bot) this.quad([-X, 0, -Z], [w, 0, 0], [0, 0, d], s); return; }
       const y0 = bot ? e : 0, y1 = top ? h - e : h, a = X - e, c = Z - e, q = (P: number[][], n: number[], uv: (p: number[]) => [number, number]) => { const f = this.b.p.length / 3; for (const p of P) this.v(p[0], p[1], p[2], n[0], n[1], n[2], ...uv(p), p[1] < .02 ? k : 1); this.b.i.push(f, f + 1, f + 2, f, f + 2, f + 3); return f; };
@@ -115,7 +117,7 @@ export class Kit {
   cyl(x: number, y: number, z: number, r: number, h: number, o: { r1?: number; n?: number; cap?: boolean; bottom?: boolean; step?: number } = {}) {
     const n = o.n ?? 12, r1 = o.r1 ?? r, e = o.cap === false || r1 < .02 ? 0 : Math.min(this.bev, r1 * .3, h * .3), sl = (r - r1) / Math.hypot(h, r - r1 || 1e-9), m = 1; this.mark(x, y, z, r * .89, r * .89, h); this.put(x, y, z, 0, () => {
       const b = this.b.p.length / 3; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), R = r + (r1 - r) * j / m; this.v(c * R, h * j / m - (j === m ? e : 0), s * R, c, sl, s, a * r, h * j / m); if (i < n && j < m) { const q = b + j * (n + 1) + i; this.b.i.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); } }
-      for (const top of [true, false]) { if (top ? o.cap === false || r1 < .001 : !o.bottom) continue; const R = top ? r1 - e : r, Y = top ? h : 0, rim = this.b.p.length / 3 - n - 1, c = this.v(0, Y, 0, 0, top ? 1 : -1, 0, 0, 0); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; this.v(Math.cos(a) * R, Y, Math.sin(a) * R, 0, top ? 1 : -1, 0, Math.cos(a) * R, Math.sin(a) * R); if (top && e && i < n) this.b.j.push(rim + i, c + i + 1, rim + i + 1, rim + i + 1, c + i + 1, c + i + 2); if (i < n) top ? this.b.i.push(c, c + i + 2, c + i + 1) : this.b.i.push(c, c + i + 1, c + i + 2); } } });
+      const under = Kit.solid && !o.bottom && h > .1; for (const top of [true, false]) { if (top ? o.cap === false || r1 < .001 : !o.bottom && !under) continue; const R = top ? r1 - e : r, Y = top ? h : under ? Math.min(.06, h * .3) : 0, rim = this.b.p.length / 3 - n - 1, c = this.v(0, Y, 0, 0, top ? 1 : -1, 0, 0, 0); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; this.v(Math.cos(a) * R, Y, Math.sin(a) * R, 0, top ? 1 : -1, 0, Math.cos(a) * R, Math.sin(a) * R); if (top && e && i < n) this.b.j.push(rim + i, c + i + 1, rim + i + 1, rim + i + 1, c + i + 1, c + i + 2); if (i < n) top ? this.b.i.push(c, c + i + 2, c + i + 1) : this.b.i.push(c, c + i + 1, c + i + 2); } } });
   }
   /** 不规则圆丘：底面贴地的半球，表面起伏，法线平滑 */
   dome(x: number, y: number, z: number, rx: number, ry: number, rz: number, n = 14, m = 6) {
@@ -196,7 +198,7 @@ export class Kit {
     for (let k = 0; k < L.length; k++) { const a = L[Math.max(0, k - 1)], b = L[Math.min(L.length - 1, k + 1)], t = nz([b[0] - a[0], b[1] - a[1], b[2] - a[2]]); if (!e) e = nz(X(Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0], t)); else { const d = e[0] * t[0] + e[1] * t[1] + e[2] * t[2]; e = nz([e[0] - d * t[0], e[1] - d * t[1], e[2] - d * t[2]]); } const f = X(t, e), w = R(k / (L.length - 1)), ring = (s: number) => Array.from({ length: n }, (_, i) => { const A = i / n * Math.PI * 2, c = Math.cos(A) * s, d = Math.sin(A) * s * (o.flat ?? 1); return [0, 1, 2].map(j => L[k][j] + e![j] * c + f[j] * d); }); if (o.cap && !k) P.push(ring(1e-5)); P.push(ring(w)); if (o.cap && k === L.length - 1) P.push(ring(1e-5)); }
     this.grid(P, { close: true, crease: 50, dye: o.dye });
   }
-  /** 第 2 级小件的分块边长。大楼一层人多、种类也多，块大一些，同一种人才凑得够数用实例，不必一人存一份 */ cell = 18;
+  /** 第 2 级小件的分块边长。大楼一层人多、种类也多，块大一些，同一种人才凑得够数用实例，不必一人存一份。一定按原点分四块；写 Infinity 就整层一块 */ cell = 18;
   /** 几层楼共用同一份实例几何（见 Chunk.same）。这时一件也值得用实例，只有很小的件才并进网格 */ share = false;
   /** 五种装束各换成哪一种，不给就原样。人很多的楼只用三种，省显存 */ cast?: number[];
   /** 收尾：返回各区块。regions 用来决定每个区块取哪一份光照；tall 是竖井，重复的设备按 42 米一段、每段按方位分块 */
@@ -228,5 +230,5 @@ function ears(p: number[][]): number[][] {
 /** 字牌里用到、字库里没有的字，测试用 */
 export const MISSING = new Set<string>();
 /** 字库贴图每行几个字；行数是它的两倍，最多 800 个字 */ export const SIGN_C = 20;
-export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场菜单今日餐具收告时早晚汤饭面包肉鱼豆节约用产喧哗回给营沼净意识上载止内低温开关柜无尘物北南售票车篮球绝与东登记体检值班合学标本解剖测序央枪装外骨骼黑箱洗衣型辆兑教资裁缝铺发杂吧影泳池酒龄戏冰果子可咖啡液育苗共鸣档案鞋更伪作疫笼舍饲兽滑间手泵孵化馈员游院树议藏茶药病休息会卫巨石城菱湖湿曙光坡断防淹封锁闲人免速限希望镇火山田土=肥门风井网供致远交事过打集码头清主滤沉淀墙塔聚变厂调度抢救厦点银翼长戈想康茂云证券易如月骷髅夜之宴窗同传贵宾智脑团坊建部规划板报续租投迎楼准到前李航蓝起轨达飞鲸候商店海港湾河谷费退层有位二饮肯鸡吉取家桶腿堡香辣翅薯条第一卸训牛马快便超数乘三下枢纽菌未污染永寄存婴问讯剧左右席舞音队判船甲驾驶锅炉汽轮讲礼观景联盟旅五六西灶任男女闸桥索缆坝哨卡粮布米油盐庙祠佛灯坞吊舵锚渡看径幕后妆操磨煤灰硫除凝栈照相';
+export const GLYPHS = '0123456789BACD-·居民大厅食堂淋浴诊所仓库种植动力实验隔离机房医疗械出口整备浏览健身终端办公室接待熔炼←→↑↓禁入EFGHIJKLMNOPQRSTUVWXYZ%/+.:货梯客安全通道电站台花园街地铁四新区号避难管理者生活娱乐研究中心培养舱反应堆水处空气换循环配信指挥控制缓冲冷暖氧危险高压小勿进样品母巢羽加工原料成输送维修储能源线往方向市图书馆农林业保护展服务器虚拟世界请触摸运行正常重要设施广场菜单今日餐具收告时早晚汤饭面包肉鱼豆节约用产喧哗回给营沼净意识上载止内低温开关柜无尘物北南售票车篮球绝与东登记体检值班合学标本解剖测序央枪装外骨骼黑箱洗衣型辆兑教资裁缝铺发杂吧影泳池酒龄戏冰果子可咖啡液育苗共鸣档案鞋更伪作疫笼舍饲兽滑间手泵孵化馈员游院树议藏茶药病休息会卫巨石城菱湖湿曙光坡断防淹封锁闲人免速限希望镇火山田土=肥门风井网供致远交事过打集码头清主滤沉淀墙塔聚变厂调度抢救厦点银翼长戈想康茂云证券易如月骷髅夜之宴窗同传贵宾智脑团坊建部规划板报续租投迎楼准到前李航蓝起轨达飞鲸候商店海港湾河谷费退层有位二饮肯鸡吉取家桶腿堡香辣翅薯条第一卸训牛马快便超数乘三下枢纽菌未污染永寄存婴问讯剧左右席舞音队判船甲驾驶锅炉汽轮讲礼观景联盟旅五六西灶任男女闸桥索缆坝哨卡粮布米油盐庙祠佛灯坞吊舵锚渡看径幕后妆操磨煤灰硫除凝栈照相次状态停江卖去命贸华律师零领里没了，别敲';
 export const buffers = (c: Chunk[]): Transferable[] => c.flatMap(k => [k.pos.buffer, k.nor.buffer, k.uv.buffer, k.col.buffer, k.ext.buffer, k.idx.buffer, ...(k.inst ? [k.inst.buffer] : [])] as Transferable[]);

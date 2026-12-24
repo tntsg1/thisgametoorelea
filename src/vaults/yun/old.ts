@@ -11,7 +11,7 @@ export function raiseOld(o: Old, spec: Spec, extra: Record<string, Draw> = {}) {
     const wh = f.wh ?? h; if (f.walls) walls(k, wh, f.walls, { wreck: o.wreck, dw: o.doorW }); const up = (o.floors[n + 1]?.y ?? f.y + h) - f.y; for (const [x, z, r, H, w, l] of f.stairs ?? []) { k.at('room'); flight(k, x, z, r, H ?? up, w, l); }
     for (const [j, [, kind, x0, z0, x1, z1, q]] of (f.cells ?? []).entries()) {
       const R: [number, number, number, number] = [x0 + .12, z0 + .12, x1 - .12, z1 - .12], F = q?.from ?? -1e9, T = q?.to ?? 1e9, L = q?.live === false ? undefined : o.live, all = q?.from === undefined && q?.to === undefined;
-      const put = (live: boolean, a?: number, b?: number) => { if (a !== undefined && a > b!) return; const go = () => { room(k, kind, R, { wreck: q?.wreck ?? (live ? Math.min(.12, o.wreck) : o.wreck), live, seed: seed + j * 5 }, { green: q?.green }); if (!q?.dark) live ? bright(k, R, wh) : dead(k, R, wh); }; a === undefined ? go() : k.during([a, b!], go); };
+      const put = (live: boolean, a?: number, b?: number) => { if (a !== undefined && a > b!) return; const go = () => { room(k, kind, R, { wreck: q?.wreck ?? (live ? Math.min(.12, o.wreck) : o.wreck), live, seed: seed + j * 5 }, { green: q?.green, mess: o.mess }); if (!q?.dark) live ? bright(k, R, wh) : dead(k, R, wh); }; a === undefined ? go() : k.during([a, b!], go); };
       if (!L) put(false, all ? undefined : F, T); else { put(false, F, Math.min(T, L[0] - 1)); put(true, Math.max(F, L[0]), Math.min(T, L[1])); put(false, Math.max(F, L[1] + 1), T); }
     }
     extra[f.tag]?.(k, l, i, full); if (spec.tower && f.y < -1) basin(k, f.y, h, spec.tower.a + spec.tower.side, spec.tower.b + spec.tower.side, seed);
