@@ -50,7 +50,7 @@ export class Fireworks {
   private mount?: Mount; private g = new THREE.InstancedBufferGeometry(); private m: THREE.ShaderMaterial; shown = 0; readonly bytes = 200;
   constructor(private w: World) {
     const g = this.g; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = SHELLS * RAYS; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1000, 0), 4200);
-    const m = this.m = new THREE.ShaderMaterial({ name: '全息烟花', uniforms: { ...LU, uGain: { value: .02 } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    const m = this.m = new THREE.ShaderMaterial({ name: '全息烟花', uniforms: { ...LU, uGain: { value: .035 } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
     const o = new THREE.Mesh(g, m); o.renderOrder = 9; o.castShadow = o.receiveShadow = false; o.userData.noShadow = true; this.mount = w.mount(o, KEY, 0, DECK, 0, { radius: 4200, castShadow: false, minPx: 2 });
   }
   update(near: number) { const on = festive(this.w.chapter) && near < 45000; if (this.mount) this.mount.visible = on; this.shown = on ? SHELLS * RAYS : 0; }
