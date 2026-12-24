@@ -17,8 +17,10 @@ import { pad } from '../rim.ts';
 import { BLACK, GREY, SILVER, WHITE } from '../towers.ts';
 export { MC, Pen, Site, face, jig, lattice, mix, mx, rng, walk, type Era, type Mesh, type P, type Place, type RGB };
 
+const CURB = .13;
+/** 夜里远看只剩构件本身的颜色，不另加白色的灯头亮点：霓虹、行情屏、红十字 */ export const tinted = (S: Site) => { S.e.items[S.e.items.length - 1].lamps = []; };
 /** 一处地标：原点在地块中心，s 沿 a 边 */
-export const mark = (id: string, make: (S: Site, e: Era) => void): Place => place('lx:' + id, LOT[id], [], (_ch, e) => { const p = LOT[id]; make(new Site(e, [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])), e); });
+export const mark = (id: string, make: (S: Site, e: Era) => void): Place => place('lx:' + id, LOT[id], [], (_ch, e) => { const p = LOT[id]; make(new Site(e, [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2], Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])), e); /* 整处抬高到和人行道齐平：地形在一百多米外会有几厘米的误差，贴地的石板和标线会被它戳穿 */ for (const o of e.items) { const b = o.build.bind(o); o.build = (m, y, lod, gy, lf) => b(m, y + CURB, lod, (x, z) => gy(x, z) + CURB, lf); } });
 
 // ───────── 颜色 ─────────
 export const HUE = {

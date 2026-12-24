@@ -2,7 +2,7 @@
 // 推测：临街三层的老房子，门头上挂一张大唱片，门口排着长队；底层临街整面敞开，看得见舞池。旁边是一排两三层的小店和露天座。正面朝 +t。
 import { folk } from '../../../folk.ts';
 import { Marks } from '../../xizhou/lib.ts';
-import { mark, HUE, PAVE, pave, SEAM, WARM, rect, oval, use, metal, flat, lit, soffit, top, units, text, shine, post, planter, bench, people, pod, MC, face, jig, mix, mx, rng, type Mesh, type Pen, type RGB } from './lib.ts';
+import { mark, HUE, PAVE, pave, tinted, SEAM, WARM, rect, oval, use, metal, flat, lit, soffit, top, units, text, shine, post, planter, bench, people, pod, MC, face, jig, mix, mx, rng, type Mesh, type Pen, type RGB } from './lib.ts';
 
 /** 霓虹的红、黄、蓝（500） */
 const N3: RGB[] = [[1, .06, .08], [1, .62, .05], [.08, .34, 1]], DARK = mx(MC.graphite, MC.vaultBlue, .18, .7), BRICK = mx(MC.rust, MC.graphite, .4, .85), BRASSY = mx(MC.hazard, MC.sand, .9, .74), A = 34, B = 23, H = 15.4;
@@ -37,7 +37,7 @@ function inside(p: Pen) {
 function mask(m: Mesh, s: number, y: number, t: number, a: number, c: RGB, h: number, k: number, near: boolean) { const ux = Math.cos(a), uz = Math.sin(a), at = (d: number, v: number, o: number) => [s + ux * (.15 + o) - uz * d, y + (1.6 + v) * h, t + uz * (.15 + o) + ux * d]; flat(m, HUE.black, 0); const q = (d0: number, v0: number, d1: number, v1: number, o: number) => m.quad([at(d0, v0, o), at(d1, v0, o), at(d1, v1, o), at(d0, v1, o)], [ux, 0, uz], [[0, 0], [1, 0], [1, 1], [0, 1]]); q(-.12, -.13, .12, .15, 0); neon(m, c, .6); if (!near) { q(-.09, -.06, .09, .09, .01); return; } for (const e of [-1, 1]) if (k % 3 === 0) q(e * .055 - .025, .02, e * .055 + .025, .08, .01); else if (k % 3 === 1) q(e * .055 - .035, .045, e * .055 + .035, .065, .01); else { q(e * .055 - .03, .02, e * .055 + .03, .035, .01); q(e * .055 - .03, .07, e * .055 + .03, .085, .01); } const w = k % 4; if (w === 0) q(-.06, -.08, .06, -.06, .01); else if (w === 1) { q(-.05, -.09, .05, -.07, .01); for (const e of [-1, 1]) q(e * .06 - .012, -.075, e * .06 + .012, -.045, .01); } else if (w === 2) { q(-.05, -.06, .05, -.04, .01); for (const e of [-1, 1]) q(e * .06 - .012, -.095, e * .06 + .012, -.055, .01); } else q(-.03, -.1, .03, -.045, .01); }
 
 export const nightcity = mark('nightcity', S => {
-  const X = -34, Z = 6; S.put(X, Z, 0, 45, 0, house); S.put(X, Z, 0, 36, 2, inside); const L = S.e.items[S.e.items.length - 1], [lx, lz] = S.w(X - 9, Z + 4), [bx, bz] = S.w(X + 20, Z); L.lamps = [lx, lz, 5, 10, 16, bx, bz, 4, 5, 12]; for (const [d, i] of [[-24, 0], [0, 1], [24, 2]]) { S.put(X + d, Z + B + 4, 0, 1, 3, () => {}); shine(S, 5, 4 + i, 10); }
+  const X = -34, Z = 6; S.put(X, Z, 0, 45, 0, house); tinted(S); S.put(X, Z, 0, 36, 2, inside); const L = S.e.items[S.e.items.length - 1], [lx, lz] = S.w(X - 9, Z + 4), [bx, bz] = S.w(X + 20, Z); L.lamps = [lx, lz, 5, 10, 16, bx, bz, 4, 5, 12]; for (const [d, i] of [[-24, 0], [0, 1], [24, 2]]) { S.put(X + d, Z + B + 4, 0, 1, 3, () => {}); shine(S, 5, 4 + i, 10); }
   // 屋顶：风机、水箱、招牌背后的支架；后院的后门、垃圾箱
   S.put(X, Z, 0, 40, 1, p => { units(p.at(14, -8, 0, true, H - 1.2), 14, 9, 5); units(p.at(-18, -8, 0, true, H - 1.2), 11, 8, 6); const m = p.f(); metal(m, HUE.lead); for (const e of [-1, 1]) { m.bar([e * 5, H - 1, B + .4], [e * 5, H + 5, B + .4], .3); m.bar([e * 5, H + 4, B + .3], [e * 5, H - 1, B - 6], .22); } m.tube(26, H - 1.2, 10, 2, H + 2.4, 2, p.lod > 2 ? 16 : 8); if (p.lod > 1) { metal(m, HUE.steel); m.box(12, 0, -B - .1, 1.1, 2.4, .08); flat(m, HUE.slate, .2); for (const s of [16, 19, 22]) m.box(s, 0, -B - 1.2, 1.1, 1.3, .7); } });
   // 门口的长队：从大门沿着临街一侧排到拐角，绒绳立柱，两个看门的

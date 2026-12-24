@@ -1,18 +1,18 @@
 // 康茂集团大厦：做仿生学和医药的大企业，办公室简约轻奢（408、616）。
-// 推测：高约 900 米，白色椭圆高楼，外面两条互相缠绕的骨架肋（取双螺旋的样子），楼身上切出四道绿化中庭；大厅里挂着一具仿生骨架。正门朝 +t。
+// 推测：高约 1240 米，白色椭圆高楼，外面两条互相缠绕的骨架肋（取双螺旋的样子），伸出楼顶成一对弯角，楼身上切出五道绿化中庭；大厅里挂着一具仿生骨架。正门朝 +t。
 import { Marks } from '../../xizhou/lib.ts';
 import { tree } from '../../../roads.ts';
 import { folk } from '../../../folk.ts';
 import { pad } from '../rim.ts';
 import { mark, HUE, PAVE, pave, SEAM, COOL, WARM, cham, oval, off, use, metal, plate, flat, lit, soffit, belt, frame, top, beacon, units, gondola, port, mast, canopy, doors, text, shine, post, planter, pool, bench, bollards, people, pod, MC, face, jig, mix, mx, rng, type P, type Pen, type Site } from './lib.ts';
 
-const GREEN = mx(MC.olive, MC.straw, .12, .95), H = 868;
+const GREEN = mx(MC.olive, MC.straw, .12, .95), H = 1240;
 /** 椭圆平面随高度的胖瘦：下面收一点，三分之一处最鼓，往上越来越细 */
 const swell = (y: number) => { const k = y / H; return k < .3 ? mix(.9, 1, Math.sin(k / .3 * 1.5708)) : mix(1, .56, ((k - .3) / .7) ** 1.7); };
 const plan = (y: number, n: number, d = 0): P[] => { const w = swell(y); return oval(0, -8, 74 * w + d, 54 * w + d, n); };
-/** 螺旋肋在高度 y 的位置：两条，相差半圈，从下到上转一圈又四分之一 */
-const helix = (y: number, k: number, d: number): P => { const w = swell(y), a = y / H * 7.85 + k * Math.PI + .6; return [Math.cos(a) * (74 * w + d), -8 + Math.sin(a) * (54 * w + d)]; };
-/** 绿化中庭：楼身上切出来的开敞层，[底, 顶] */ const ATR: [number, number][] = [[176, 204], [352, 380], [528, 556], [700, 726]];
+/** 螺旋肋在高度 y 的位置：两条，相差半圈，从下到上转一圈又四分之三 */
+const helix = (y: number, k: number, d: number): P => { const w = swell(y), a = y / H * 11 + k * Math.PI + .6; return [Math.cos(a) * (74 * w + d), -8 + Math.sin(a) * (54 * w + d)]; };
+/** 绿化中庭：楼身上切出来的开敞层，[底, 顶] */ const ATR: [number, number][] = [[176, 204], [400, 428], [620, 648], [836, 864], [1040, 1066]];
 
 function tower(p: Pen) {
   const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 36 : near ? 28 : lod ? 18 : 10; m.aoLo = .7;
@@ -22,7 +22,7 @@ function tower(p: Pen) {
   // 楼名后面一圈深色的设备层，字才看得清
   { const a = plan(306, n, .8), b = plan(342, n, .8); m.mat('plant', 'concrete_panel', HUE.slate, { seed: 38, wear: .05 }); m.loft(a, b, 306, 342, { v0: 0, ao0: 1 }); if (near) { plate(m, HUE.white, 38); for (const y of [304, 341]) belt(m, plan(y, n), y, 2.6, 2, true); } }
   // 双螺旋肋和横在两肋之间的梯级
-  const N = lod > 2 ? 72 : near ? 44 : lod ? 26 : 14, R = near ? 3.1 : 3.6; plate(m, HUE.white, 34); for (const k of [0, 1]) { const pts: number[][] = [], rad: number[] = []; for (let i = 0; i <= N; i++) { const y = i / N * (H + 26), q = helix(Math.min(y, H), k, near ? 5.2 : 4.5); pts.push([q[0], y, q[1]]); rad.push(R * (y < 30 ? 1.7 - y / 43 : 1)); } m.limb(pts, rad, lod > 2 ? 8 : near ? 6 : 4, true); if (near) { metal(m, HUE.silver, 35); for (let i = 1; i < N; i++) { const y = i / N * (H + 26); if (y > H - 10 || y < 30) continue; const a = helix(y, k, 4), b = helix(y, k, -.5); m.bar([a[0], y, a[1]], [b[0], y, b[1]], 1.1); } plate(m, HUE.white, 34); } }
+  const N = lod > 2 ? 96 : near ? 56 : lod ? 34 : 20, R = near ? 3.1 : 3.6; plate(m, HUE.white, 34); for (const k of [0, 1]) { const pts: number[][] = [], rad: number[] = []; for (let i = 0; i <= N; i++) { const y = i / N * (H + 84), q = helix(y, k, near ? 5.2 : 4.5); pts.push([q[0], y, q[1]]); rad.push(R * (y < 30 ? 1.7 - y / 43 : y > H ? 1 - .8 * (y - H) / 84 : 1)); } m.limb(pts, rad, lod > 2 ? 8 : near ? 6 : 4, true); if (near) { metal(m, HUE.silver, 35); for (let i = 1; i < N; i++) { const y = i / N * (H + 84); if (y > H - 10 || y < 30) continue; const a = helix(y, k, 4), b = helix(y, k, -.5); m.bar([a[0], y, a[1]], [b[0], y, b[1]], 1.1); } plate(m, HUE.white, 34); } }
   // 楼顶：斜切的冠，里面是玻璃顶的空中花园
   const c0 = plan(H - 24, n), hi = c0.map(q => [q[0], H - 24 + 26 + 22 * (q[0] / 44), q[1]]); use(m, { sty: 'curtain', tint: HUE.silver, lit: 1, seed: 36 }); for (let i = 0; i < n; i++) { const j = (i + 1) % n, d = [c0[j][1] - c0[i][1], 0, c0[i][0] - c0[j][0]], l = Math.hypot(d[0], d[2]); m.quad([[c0[i][0], H - 24, c0[i][1]], [c0[j][0], H - 24, c0[j][1]], hi[j], hi[i]], [d[0] / l, 0, d[2] / l], [[0, 0], [l, 0], [l, hi[j][1] - H + 24], [0, hi[i][1] - H + 24]]); } if (lod) { metal(m, HUE.white, 37); for (let i = 0; i < n; i++) { const j = (i + 1) % n; m.bar(hi[i], hi[j], 1.3); m.bar([c0[i][0], H - 24, c0[i][1]], hi[i], near ? .5 : .9); if (near && i % 3 === 0) m.bar(hi[i], hi[(n - i + Math.floor(n / 2)) % n], .4); } flat(m, HUE.stone); m.cap(c0, H - 14); } else { metal(m, HUE.white); face(m, hi, [-.4, .9, 0]); }
   if (lod < 1) return; belt(m, c0, H - 25, 2.4, 2, near); if (near) { units(p.at(0, -8, 0, true, H - 14), 22, 12, 8); }

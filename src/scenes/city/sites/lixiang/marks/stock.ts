@@ -2,7 +2,7 @@
 // 推测：高约 260 米的圆楼，外面套着三道环形行情屏，最低的一道悬在广场上方；底层是一圈石柱，里面是圆形的交易大厅。正门朝 +t。
 import { folk } from '../../../folk.ts';
 import { Marks } from '../../xizhou/lib.ts';
-import { mark, HUE, PAVE, pave, SEAM, COOL, WARM, oval, use, metal, plate, flat, lit, rim, belt, hoop, frame, top, beacon, units, gondola, port, doors, text, shine, post, planter, bench, bollards, people, pod, jig, rng, type Mesh, type P, type RGB } from './lib.ts';
+import { mark, HUE, PAVE, pave, tinted, SEAM, COOL, WARM, oval, use, metal, plate, flat, lit, rim, belt, hoop, frame, top, beacon, units, gondola, port, doors, text, shine, post, planter, bench, bollards, people, pod, jig, rng, type Mesh, type P, type RGB } from './lib.ts';
 
 const UP: RGB = [1, .1, .08], DOWN: RGB = [.1, .8, .36], R0 = 40, H = 246;
 /** 行情屏：一圈深色屏面，上面红绿两色的蜡烛图、一条均线，下沿一行滚动的数字块。R 半径，y0–y1 高度 */
@@ -19,7 +19,7 @@ export const stock = mark('stock', S => {
     use(m, { sty: 'curtain', tint: HUE.steel, lit: 1, seed: 226 }); m.loft(c(20), c(20), H, H + 12, { v0: 0 }); plate(m, HUE.white, 7); m.loft(c(23), c(1.4), H + 12, H + 21, { v0: 0, flat: true, ao0: 1 }); metal(m, HUE.silver); m.bar([0, H + 20, 0], [0, H + 44, 0], .8); if (near) { units(p.at(-28, 0, 0, true, H), 5, 16, 8); units(p.at(28, 0, 0, true, H), 5, 16, 9); }
   });
   // 三道行情屏：最大的一道离楼身很远，用辐条挂着
-  for (const [i, R, y0, y1] of [[0, 74, 46, 62], [1, 47, 128, 146], [2, 45, 206, 222]] as const) S.put(0, 0, 0, R, 0, p => { const m = p.f(); ticker(m, R, y0, y1, p.lod, i + 1); if (!p.lod) return; metal(m, HUE.white, 8); const n = i ? 10 : p.lod > 1 ? 20 : 10, r = i ? 38 : 40; for (let k = 0; k < n; k++) { const a = k / n * 6.28318, c = Math.cos(a), d = Math.sin(a); m.bar([c * r, y1 - 2, d * r], [c * (R - 2), y1 - 2, d * (R - 2)], i ? .5 : .9); if (!i || p.lod > 1) m.bar([c * r, y1 + (i ? 7 : 22), d * r], [c * (R - 2), y1 - .5, d * (R - 2)], i ? .3 : .5); } if (!i) for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * 6.28318; plate(m, HUE.white); m.tube(Math.cos(a) * 73, 0, Math.sin(a) * 73, 1.5, y0, 1.1, p.lod > 2 ? 14 : 7, false); } if (p.lod > 1) { metal(m, HUE.lead); hoop(m, 0, 0, R - 4.4, y0 + 1, .3, 32); } });
+  for (const [i, R, y0, y1] of [[0, 74, 46, 62], [1, 47, 128, 146], [2, 45, 206, 222]] as const) S.put(0, 0, 0, R, 0, p => { const m = p.f(); ticker(m, R, y0, y1, p.lod, i + 1); if (!p.lod) return; metal(m, HUE.white, 8); const n = i ? 10 : p.lod > 1 ? 20 : 10, r = i ? 38 : 40; for (let k = 0; k < n; k++) { const a = k / n * 6.28318, c = Math.cos(a), d = Math.sin(a); m.bar([c * r, y1 - 2, d * r], [c * (R - 2), y1 - 2, d * (R - 2)], i ? .5 : .9); if (!i || p.lod > 1) m.bar([c * r, y1 + (i ? 7 : 22), d * r], [c * (R - 2), y1 - .5, d * (R - 2)], i ? .3 : .5); } if (!i) for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * 6.28318; plate(m, HUE.white); m.tube(Math.cos(a) * 73, 0, Math.sin(a) * 73, 1.5, y0, 1.1, p.lod > 2 ? 14 : 7, false); } if (p.lod > 1) { metal(m, HUE.lead); hoop(m, 0, 0, R - 4.4, y0 + 1, .3, 32); } }), tinted(S);
   // 底层：石柱廊、台阶、交易大厅
   S.put(0, 0, 0, 64, 0, p => {
     const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 40 : near ? 28 : 14, c = (R: number, k = n) => oval(0, 0, R, R, k), y = 2.2; flat(m, HUE.stone, .1); for (let i = 0; i < (near ? 6 : 2); i++) { const q = near ? 6 : 2; m.loft(c(64 - i * 7 / q), c(64 - i * 7 / q), y * i / q - (i ? 0 : 1), y * (i + 1) / q, { v0: 0, flat: true }); m.cap(c(64 - i * 7 / q), y * (i + 1) / q); }
