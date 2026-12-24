@@ -9,7 +9,7 @@ const q = LOT.nightcity, turn = Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0])
 /** 剖切面：舞池前沿 */ export const CUT = 12;
 
 export const NIGHT = tower({
-  id: 'nightcity', anchor: 'yezhicheng_bar', at, turn, title: '夜之城酒吧', sub: '云间大学附近，三层的老房子', a: 38, b: 28, top: 24, A, B, cut: CUT, front: 30, look: { y: 8, d: 86, tilt: 62 },
+  id: 'nightcity', anchor: 'yezhicheng_bar', at, turn, title: '夜之城酒吧', sub: '云间大学附近，三层的老房子', a: 38, b: 28, top: 24, A, B, cut: CUT, front: 30, pale: 0, look: { y: 8, d: 86, tilt: 62 },
   note: '离云间大学不远的酒吧：门口挂着电子风铃，里面放复古音乐，有舞池和红黄蓝的霓虹，客人戴着会变表情的发光面具（第 500 章）。二层、三层和后场是推测。',
   floors: [
     { tag: '舞池', name: '舞池和吧台', y: .05, h: 7.15, sun: .12, amb: .05, d: 74, rooms: [['电子风铃', 15, 24], ['舞池', -9, 3], ['唱台', -9, -17], ['吧台', 27, -4], ['卡座', 13, 6], ['酒库', 13, -16], ['街机', -9, 19], ['存衣', -29, 9], ['卫生间', -29, -17]], about: '门口挂着一排电子风铃。舞池的地砖会亮，唱台放的是复古音乐，客人脸上的发光面具会变表情（第 500 章）。街机、存衣处和后场是推测。' },
