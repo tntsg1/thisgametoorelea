@@ -1,5 +1,6 @@
 // 把城市外观的网格原样搬进剖面模型：外形只在 scenes/city 里写一遍，城里那座和剖开的这座从源头就一致。
 // 用法：new Skin(外观, 章节, 中心, 朝向) 取出一处地标的全部构件，carry() 按需要裁一段搬进来。玻璃不搬（城里的玻璃后面是画出来的假房间），改由 band() 按同一条轮廓做真玻璃。
+import { build as mass } from '../../scenes/city/mass.ts';
 import { Mesh, unpack } from '../../scenes/city/mesh.ts';
 import type { Item, Place } from '../../scenes/city/kit.ts';
 import { LAYERS, STY } from '../../scenes/city/styles.ts';
@@ -14,7 +15,7 @@ export interface Look { /** 只要这些面 */ only?: (t: Tri) => boolean; cut?:
 
 export class Skin {
   private items: Item[]; private c: number; private d: number;
-  constructor(place: Place, ch: number, readonly at: P, readonly turn: number) { this.items = place.era(ch).items; this.c = Math.cos(turn); this.d = Math.sin(turn); }
+  /** blds：连整栋的大楼也算进来，塔身上的棱线、楼顶就能照搬 */ constructor(place: Place, ch: number, readonly at: P, readonly turn: number, blds = false) { const e = place.era(ch); this.items = blds ? [...e.items, ...e.blds.map((b): Item => ({ x: b.x, z: b.z, r: Math.hypot(b.a, b.b), min: 0, build: (m, _y, lod) => mass(m, b, b.y ?? 0, lod) }))] : e.items; this.c = Math.cos(turn); this.d = Math.sin(turn); }
   /** 构件的中心在局部坐标的哪里、半径多大 */
   spots(): { i: number; x: number; z: number; r: number }[] { return this.items.map((o, i) => { const X = o.x - this.at[0], Z = o.z - this.at[1]; return { i, x: X * this.c + Z * this.d, z: -X * this.d + Z * this.c, r: o.r }; }); }
   /** 离 (x, z) 最近、半径差不多的那一件 */
@@ -26,6 +27,12 @@ export class Skin {
     const v = (k: number) => { const x = pos[k * 3], z = pos[k * 3 + 2], a = g.nor[k * 4] / 127, b = g.nor[k * 4 + 2] / 127; return [x * this.c + z * this.d, pos[k * 3 + 1], -x * this.d + z * this.c, a * this.c + b * this.d, g.nor[k * 4 + 1] / 127, -a * this.d + b * this.c, uv[k * 2], uv[k * 2 + 1]]; };
     for (let t = 0; t < g.idx.length; t += 3) { const k = g.idx[t], layer = LAYERS[g.a0[k * 4]]; if (DROP.has(layer)) continue; out.push({ p: [v(k), v(g.idx[t + 1]), v(g.idx[t + 2])], s: NAMES[g.a0[k * 4 + 1]], layer, c: [g.a1[k * 4] / 255, g.a1[k * 4 + 1] / 255, g.a1[k * 4 + 2] / 255], lit: g.a2[k * 4 + 2] / 255, night: g.a2[k * 4 + 1] > 127 }); }
     this.memo.set(key, out); return out;
+  }
+  /** 花草不搬网格：草坪给出三角形，树给出位置和高矮，由剖面自己的草和树来画 */
+  plants(i: number, lod = 3): { lawn: number[][][]; trees: { x: number; y: number; z: number; h: number }[] } {
+    const m = new Mesh(this.at[0], this.at[1]), lf = new Mesh(this.at[0], this.at[1]); this.items[i].build(m, 0, lod, () => 0, lf); lf.free(); const g = m.done(), { pos } = unpack(g), lawn: number[][][] = [], T: { x: number; y: number; z: number; h: number; n: number }[] = []; m.free(); const v = (k: number) => { const x = pos[k * 3], z = pos[k * 3 + 2]; return [x * this.c + z * this.d, pos[k * 3 + 1], -x * this.d + z * this.c]; };
+    for (let t = 0; t < g.idx.length; t += 3) { const layer = LAYERS[g.a0[g.idx[t] * 4]], p = [v(g.idx[t]), v(g.idx[t + 1]), v(g.idx[t + 2])]; if (layer === 'grass') lawn.push(p); if (layer !== 'bark') continue; const x = (p[0][0] + p[1][0] + p[2][0]) / 3, z = (p[0][2] + p[1][2] + p[2][2]) / 3, lo = Math.min(...p.map(q => q[1])), hi = Math.max(...p.map(q => q[1])); let c = T.find(q => Math.hypot(q.x - x, q.z - z) < 1.6); if (!c) T.push(c = { x, y: lo, z, h: 0, n: 1 }); c.y = Math.min(c.y, lo); c.h = Math.max(c.h, hi - c.y); }
+    /* 树冠和草坪是同一种材质：树干附近、离地高的面是树冠 */ return { lawn: lawn.filter(p => { const x = (p[0][0] + p[1][0] + p[2][0]) / 3, y = Math.min(p[0][1], p[1][1], p[2][1]), z = (p[0][2] + p[1][2] + p[2][2]) / 3; return !T.some(q => Math.hypot(q.x - x, q.z - z) < 7 && y > q.y + .9); }), trees: T.map(({ n: _, ...q }) => q) };
   }
   /** 搬进来。画在当前的分区和坐标系里 */
   carry(k: Kit, i: number, o: Look & { lod?: number } = {}): number {

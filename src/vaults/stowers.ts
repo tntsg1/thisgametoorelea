@@ -23,4 +23,5 @@ import { CHANGGE } from './lx/changge.spec.ts';
 import { AIRFIELD } from './lx/airport.spec.ts';
 import { MANSIONS } from './lx/mansions.spec.ts';
 import { INDUSTRY } from './lx/industry.spec.ts';
-export const TOWERS: Spec[] = [ KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU, HOSPITAL, POWERSTATION, WATERWORKS, COUNCIL, UNIV, RY, SKULL, STOCK, BANQUET, NIGHT, DUANDIAN, YINYI, IDEAL, CHANGGE, AIRFIELD, MANSIONS, CELLS, INDUSTRY ];
+import { CLIFF } from './lx/cliff.spec.ts';
+export const TOWERS: Spec[] = [ KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU, HOSPITAL, POWERSTATION, WATERWORKS, COUNCIL, UNIV, RY, SKULL, STOCK, BANQUET, NIGHT, DUANDIAN, YINYI, IDEAL, CHANGGE, AIRFIELD, MANSIONS, CELLS, INDUSTRY, CLIFF];
