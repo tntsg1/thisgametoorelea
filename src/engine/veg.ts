@@ -23,7 +23,7 @@ const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THRE
 export const VU: Record<string, THREE.IUniform> = {
   tVH: tx(), tVT: tx(), tVG: tx(), tNH: tx(), tNT: tx(), tNG: tx(), tWH: tx(), tWT: tx(), tWG: tx(), tSc: tx(), tAt: tx(), tIC: tx(), tIN: tx(),
   /** 局部坐标系：东、北、上；镜头在其中的位置 */ uE: v3(), uN: v3(), uA: v3(), uCL: v3(), /** 远近两张图的中心 xy，边长 z，像素 w */ uFM: v4(), uNM: v4(), uWM: v4(), uSp: { value: Array.from({ length: NS }, () => new THREE.Vector4()) }, uTi: { value: Array.from({ length: NS }, () => new THREE.Vector3(1, 1, 1)) },
-  /** 树的最远距离、模型换图片的距离、草的最远距离 */ uRg: v3(), uLgt: v3(), /** 镜头升高后整体淡出 */ uVk: { value: 1 }, /** 树丛：最远距离、淡出程度 */ uCr: { value: new THREE.Vector2() }, uCSp: { value: Array.from({ length: NC }, () => new THREE.Vector4()) }, tCC: tx(), tCN: tx(),
+  /** 树的最远距离、模型换图片的距离、草的最远距离 */ uRg: v3(), uLgt: v3(), /** 镜头升高后整体淡出 */ uVk: { value: 1 }, /** 树丛：最远距离、淡出程度 */ uCr: { value: new THREE.Vector2() }, /** 镜头在海涯的“天国”里：树是裹着菌丝的枯树，叶子只剩几团 */ uDead: { value: 0 }, uCSp: { value: Array.from({ length: NC }, () => new THREE.Vector4()) }, tCC: tx(), tCN: tx(),
 };
 const HEAD = COMMON + /* glsl */`
 uniform highp sampler2D tVH,tVT,tVG,tNH,tNT,tNG;uniform sampler2D tSc;uniform vec3 uE,uN,uA,uCL,uRg,uLgt;uniform float uVk;uniform vec4 uFM,uNM,uSp[${NS}];
@@ -54,6 +54,10 @@ float cut(float a,vec2 px,float lod){a*=1.+max(0.,lod)*.22;a=(a-.42)/max(fwidth(
 /** 叶簇：近处按叶缘切齐；远处一个像素里有许多叶子和空隙，按覆盖率随机留，靠多帧累积成半透的枝叶，不会糊成一整片 */
 bool leafOff(float a,float lod){float k=smoothstep(.6,2.6,lod);return a*(1.+.10*max(0.,lod))<mix(.42,.10+.62*fract(jitN()*5.13+.29),k);}
 `;
+/** 枯树：叶片按一团一团的噪声去掉大半 */
+const BARE = /* glsl */`uniform float uDead;float bh(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
+bool bare(vec2 u){if(uDead<.02)return false;vec2 i=floor(u),f=u-i;f=f*f*(3.-2.*f);float v=mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+1.),f.x),f.y);return v<uDead*.70;}
+`;
 /** 近处的树：每棵一个实例 */
 const MESH_VS = HEAD + /* glsl */`in vec4 uvw;in vec3 iC;uniform vec2 uBand;out vec4 vU;out vec3 vR,vN,vC;out float vF,vY;
 void main(){vec3 P,c;float s,yaw,rk;int k;if(!tree(ivec2(iC.xy),iC.z,P,s,k,yaw,c,rk)){gl_Position=GONE;return;}float d=length(P);if(d<uBand.x-8.||d>uBand.y+8.){gl_Position=GONE;return;}
@@ -61,8 +65,10 @@ void main(){vec3 P,c;float s,yaw,rk;int k;if(!tree(ivec2(iC.xy),iC.z,P,s,k,yaw,c
 const MESH_FS = COMMON + /* glsl */`in vec4 vU;in vec3 vR,vN,vC;in float vF,vY;out vec4 oC;uniform sampler2D tAt;uniform vec3 uTint;uniform float uTr;
 #include <lighting>
 ${LEAF}
-void main(){if(cutAway(vR))discard;float j=jitN();if(vF<=j||length(vR)<1.+1.8*j)discard;vec4 t=texture(tAt,vU.xy);vec2 px=fwidth(vU.xy)*vec2(${COLS * 512}.,${ROWS * 512}.);
+${BARE}void main(){if(cutAway(vR))discard;float j=jitN();if(vF<=j||length(vR)<1.+1.8*j)discard;vec4 t=texture(tAt,vU.xy);vec2 px=fwidth(vU.xy)*vec2(${COLS * 512}.,${ROWS * 512}.);
+ if(vU.z>.5&&bare(vU.xy*vec2(${COLS * 13}.,${ROWS * 13}.)))discard;
  if(vU.z>.5&&(abs(dot(geoN(vR),vR))<(.10+.26*fract(j*7.31+.17))*length(vR)/* 侧对镜头的叶片只会拉成一条糊线，不画 */||leafOff(t.a,log2(max(1e-3,max(min(px.x,px.y),max(px.x,px.y)*.25)))-1.)))discard;vec3 N=normalize(vN);if(vU.z<.5&&!gl_FrontFacing)N=-N;vec3 a=vU.z>.5?vC*uTint*mix(vec3(lum(t.rgb)),t.rgb,.5)*vec3(4.5,4.6,4.9):mix(vec3(lum(t.rgb)),t.rgb,.45)*vec3(.22,.205,.182);
+ if(vU.z<.5)a=mix(a,a*vec3(.34,.42,.30)+vec3(0.,.010,.004)*step(.5,fract(vU.y*41.+t.g*3.)),uDead);
  float low=mix(.72,1.,smoothstep(.12,.55,vY));oC=vec4(air(leaf(a,N,vR,vU.w*mix(.78,1.,vY),low,vU.z*uTr),vR),1.);}`;
 /** 近处的石头、倒木、蕨、落枝、高草。每件一个实例，去留和大小由顶点着色器按植被图决定 */
 const PROP_VS = HEAD + /* glsl */`in vec4 uvw;in vec3 iC;uniform vec4 uPr,uOn;uniform float uTilt;out vec4 vU;out vec3 vR,vN,vC,vQ,vM;out float vF;
@@ -149,11 +155,11 @@ uniform sampler2D tIC,tIN;uniform vec3 uTi[${NS}],uE,uN,uA;
 #define ROWS_ ${NS}.
 #define PX_ ${FP}.
 #endif
-#include <lighting>
+${BARE}#include <lighting>
 ${LEAF}
 vec2 at(vec2 u,int f){vec2 c=vec2(f%${FR},f/${FR}+int(vI.x)*${FR});return (c+clamp(u,.01,.99))/vec2(${FR}.,${FR}.*ROWS_);}
 void main(){if(cutAway(vR))discard;float j=jitN(),j2=fract(j*7.77+.31);vec2 u=j2<vW.x?vA:j2<vW.x+vW.y?vB:vCc;int f=j2<vW.x?vFr.x:j2<vW.x+vW.y?vFr.y:vFr.z;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)discard;
- vec2 dx=dFdx(vA)*PX_,dy=dFdy(vA)*PX_;float lod=clamp(.5*log2(max(1e-6,max(dot(dx,dx),dot(dy,dy)))),0.,4.);vec2 p=at(u,f);vec4 t=textureLod(tIC,p,lod);
+ vec2 dx=dFdx(vA)*PX_,dy=dFdy(vA)*PX_;float lod=clamp(.5*log2(max(1e-6,max(dot(dx,dx),dot(dy,dy)))),0.,4.);vec2 p=at(u,f);vec4 t=textureLod(tIC,p,lod);if(bare(u*11.+float(f))&&(abs(u.x-.5)>.045||vY>.62))discard;
 #ifdef SHADOW
  if(t.a<.30)discard;
 #else
