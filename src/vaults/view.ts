@@ -262,7 +262,7 @@ export class Shelter {
   private over = { q: '', y: 40 };
   private cut(dt: number, L?: Level) {
     const H = this.spec.hole(L?.k ?? 0), floor = H[4], E = Math.min(this.spec.reach ?? 165, -floor * 1.25), d = this.dir, o = this.open, W = this.wide; [-d.x, -d.y, d.x, d.y].forEach((v, i) => { W[i] = v > (W[i] ? .26 : .36) ? 1 : 0; });
-    const T = [H[0] - E * W[0], floor, H[1] - E * W[1], H[2] + E * W[2], 40, H[3] + E * W[3]], B = this.box, first = B[1] === 0; { const q = `${T}|${this.pit!.rev}`; if (q !== this.over.q) this.over = { q, y: Math.max(40, this.pit!.peak(T[0], T[2], T[3], T[5]) + 25) }; T[4] = this.over.y; } /* 在山坡上时，坑口里高出来的那块山也要挖掉 */
+    const T = [H[0] - E * W[0], floor, H[1] - E * W[1], H[2] + E * W[2], 40, H[3] + E * W[3]], B = this.box, first = B[1] === 0; { const q = `${T}|${this.pit!.rev}`; if (q !== this.over.q) this.over = { q, y: Math.max(40, this.pit!.peak(T[0], T[2], T[3], T[5]) + 25) }; T[4] = Math.max(this.over.y, this.spec.over ?? 0); } /* 在山坡上时，坑口里高出来的那块山也要挖掉 */
     for (let i = 0; i < 6; i++) B[i] = first ? (i === 1 ? -1 : T[i]) : Math.abs(T[i] - B[i]) < .6 ? T[i] : ease(B[i], T[i], dt, 7); if (o < 1 && this.mode === 'off') B[1] = floor * o; const own = this.pit!.ready; if (own === this.own && B.every((v, i) => Math.abs(v - this.sent[i]) < .25)) { this.pit!.still(this.eye); return; } this.sent = [...B]; this.own = own;
     this.w.setCut({ siteKey: this.site.key, box: [B[0] + this.cx, B[1] + this.base, B[2] + this.cz, B[3] + this.cx, B[4] + this.base, B[5] + this.cz], walls: !own }); this.pit!.set(B, this.eye, !L && this.mode !== 'off');
   }
