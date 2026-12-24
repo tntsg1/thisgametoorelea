@@ -13,5 +13,7 @@ export function meter(s: number, space: number, lit: number, enclosed: boolean, 
   const S = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }, day = .62 * Math.min(1, Math.max(0, (s - .02) / .2)), k = lit * (1 - S((s - .3) / .4)), room = ROOM_REF * Math.pow(1 - .8 * S((.05 - s) / .14), 1.25);
   if (enclosed && pale) return { cap: Math.max(out, ROOM_CAP), ref: PALE[0], weight: PALE[1] * pale };
   /* 白色的楼夜里从外面看：墙面比一般房间亮一倍多，参考亮度跟着提高 */ const white = 1 + 1.6 * pale * S((.05 - s) / .14);
-  return { cap: Math.max(out, out * Math.pow(ROOM_CAP / out, lit)) * Math.pow(1e7, space), ref: ref * Math.pow(room * white / ref, k), weight: enclosed ? 0 : day + (.9 - day) * k };
+  // 两个参考亮度按各自的比重取平均。傍晚和夜里地面亮度接近零、比重也接近零：直接按 k 插值的话，lit 不满的高楼剖面会被它拖得过曝
+  const sun = day * (1 - k), inner = .9 * k, w = sun + inner;
+  return { cap: Math.max(out, out * Math.pow(ROOM_CAP / out, lit)) * Math.pow(1e7, space), ref: w > 0 ? ref * Math.pow(room * white / ref, inner / w) : ref, weight: enclosed ? 0 : w };
 }

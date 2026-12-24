@@ -23,7 +23,7 @@ const HQ = [KANGMAO, LIXIANG, YINYI, DUANDIAN, CHANGGE];
 export const rise = (x: number, z: number) => { const e = Math.max(0, -edge(x, z)), d = Math.max(0, Math.hypot(x, z) - 1060); return e / (e + d + 1); };
 /** 楼高（米）。五百米以上的楼比现实里全世界的还多几倍（420）；中央的楼顶进到云里 */
 export function heightAt(x: number, z: number, r: () => number): number {
-  const u = rise(x, z); let h = 175 + 830 * u ** 1.25; h *= 1 + .34 * wn(x, z, 2100, 5) + .16 * wn(x, z, 640, 6); for (const q of HQ) h += 190 * Math.exp(-((x - q[0]) ** 2 + (z - q[1]) ** 2) / 5e5);
+  const u = rise(x, z); let h = 125 + 1260 * u ** 2; h *= 1 + .24 * wn(x, z, 2100, 5) + .16 * wn(x, z, 640, 6); for (const q of HQ) h += 120 * Math.exp(-((x - q[0]) ** 2 + (z - q[1]) ** 2) / 5e5);
   const t = r(); return clamp(h * (t < .16 ? .5 + r() * .2 : .74 + r() * .5), 120, 1330);
 }
 
@@ -38,6 +38,4 @@ export function block(c: Ctx): void {
   // 三角形、细长的边角地放不下大楼：切成小块，盖矮一些的楼，不留空地
   if (!c.out.length && A > 900) for (const T of [A / 3, A / 7, A / 14]) { for (const q of lots(bl.lot, Math.max(500, T), 6, r)) { const f = fit(q, 46, 34, .95); if (!f || f.b < 7) continue; if (f.a > f.b * 3) f.a = f.b * 3; const t = r(); add(c, f, ph * (.6 + t * .6), M.Podium, 'shellH', { ...CLEAN, tag: 'neat', mat: 'concrete', tint: jit(r, wall, .05), lit, seed: Math.floor(r() * 65535) }); if (f.b > 13 && t < .6) add(c, { ...f, a: Math.min(f.a, f.b * 1.3) * .8, b: f.b * .8 }, Math.min(f.b * 16, heightAt(f.x, f.z, r) * .6, cap(f.x, f.z)), M.Mega, 'pane', { ...CLEAN, ...skin(r), tag: 'spire', pre: false, lit }); } if (c.out.length) break; }
 }
-/** 工业区（1061）：和城市连成一片，没有分界；厂房也是新的。一半街坊是大厂房，一半是研发楼、仓储楼一类矮一些的整齐楼房 */
-export function works(c: Ctx): boolean { const { r, bl } = c, lab = r() < .5; if (lab) { const wall = pick(r, r() < .7 ? WHITE : SILVER), h0 = 14 + r() * 16; for (const q of lots(bl.lot, 7000 + r() * 6000, 12, r)) { const f = fit(q, 62, 30, .9); if (!f || f.b < 8) continue; if (f.a > f.b * 3.2) f.a = f.b * 3.2; add(c, f, h0 * (.7 + r() * .7), M.Podium, 'shellH', { ...CLEAN, tag: 'neat', mat: 'concrete', tint: jit(r, wall, .05), lit: .6 + r() * .3, seed: Math.floor(r() * 65535) }); } if (c.out.length) return true; } for (const q of lots(bl.lot, 21000, 14, r)) { const f = fit(q, 98, 52, .93); if (!f || f.b < 12) continue; const t = r(); add(c, f, t < .55 ? 24 + r() * 20 : 46 + r() * 50, t < .55 ? M.Shed : M.Box, t < .55 ? 'shed' : 'plant', { ...CLEAN, tag: 'crest', mat: 'concrete_panel', tint: jit(r, pick(r, r() < .6 ? WHITE : SILVER), .05), rtint: pick(r, SILVER), lit: .7 }); if (r() < .3) add(c, { ...f, a: 9, b: 9 }, 90 + r() * 90, M.Tower, 'shellV', { ...CLEAN, tint: pick(r, WHITE), mat: 'concrete', tag: 'spire', lit: .6 }); } return true; }
 export const builds = (z: Z) => z === Z.Core || z === Z.Mega || z === Z.Mega4;

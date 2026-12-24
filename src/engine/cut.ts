@@ -46,7 +46,7 @@ export class CutAway {
   /** 城市的切面跟着镜头转。返回 true：和上次重画阴影时相比已经动了不少 */
   sweep(p: V3): boolean {
     const s = this.cut?.see; if (!s) { const was = this.seen.length > 0; this.seen = []; return was; } const f = this.f!, b = f.basis(s.at[0], s.at[2]), w = f.toWorld(...s.at), t = [w[0] - p[0], w[1] - p[1], w[2] - p[2]], n = [0, 1, 2].map(i => b[i] * s.n[0] + b[6 + i] * s.n[1]), dot = (a: number[], c: number[]) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
-    EU.uSee.value.set(n[0], n[1], n[2], dot(n, t)); const u = [b[3], b[4], b[5]]; EU.uSeeU.value.set(u[0], u[1], u[2], dot(u, t)); const k = [s.n[0] * 900, s.n[1] * 900, s.at[0], s.at[2], s.at[1] * 3]; if (this.seen.length && k.every((v, i) => Math.abs(v - this.seen[i]) < 30)) return false; this.seen = k; return true;
+    EU.uSee.value.set(n[0], n[1], n[2], dot(n, t)); const u = [b[3], b[4], b[5]]; EU.uSeeU.value.set(u[0], u[1], u[2], dot(u, t)); EU.uSeeT.value = dot([u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]], t); const k = [s.n[0] * 900, s.n[1] * 900, s.at[0], s.at[2], s.at[1] * 3]; if (this.seen.length && k.every((v, i) => Math.abs(v - this.seen[i]) < 30)) return false; this.seen = k; return true;
   }
   private q: V3 = [0, 0, 0];
   /** 盒内的地面就是坑底；盒外返回 undefined */
