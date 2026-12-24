@@ -54,16 +54,18 @@ const DS = 8, STEP = 4, LV = 5, UP = 7;
 export type P3 = [number, number, number];
 export interface Way { stuck: number; p(): P3[] }
 /** 沿着大致路线走，在两侧和上下找空档：楼从旁边绕，连廊从上面或下面钻。left、right 是最多能往左、往右让多少米，上下各 14 米。返回硬穿的处数，要用时再 p() 抹圆取点（x、海拔、z） */
-export function thread(B: Blocks, q: P[], y: number, left: number, right: number, clear = CLEAR): Way {
+export function thread(B: Blocks, q: P[], y: number, left: number, right: number, clear = CLEAR, way = ''): Way {
   const s = every(q, DS), n = s.length, m = Math.round((left + right) / STEP) + 1, zero = Math.round(left / STEP), mv = m * LV, nx = new Float32Array(n), nz = new Float32Array(n), bad = new Uint8Array(n * mv), lev = (v: number) => (v - (LV - 1) / 2) * UP;
   for (let i = 0; i < n; i++) { const a = s[(i + n - 2) % n], b = s[(i + 2) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; nx[i] = -(b[1] - a[1]) / l; nz[i] = (b[0] - a[0]) / l; }
+  // 去和回错开 10 米高：窄的地方两股会挤到同一个空档里。变高度的地方铺开一百多米
+  let Y = new Float64Array(n).fill(y); if (way) { const g = lanes(way, new Float32Array(s.flatMap(p => [p[0], 0, p[1]])), n); Y = Y.map((v, i) => v + (g[i] ? 5 : -5)); for (let t = 0; t < 2; t++) Y = Y.map((_, i) => { let e = 0; for (let k = -7; k <= 7; k++) e += Y[(i + k + n) % n]; return e / 15; }); }
   const mid = (right - left) / 2, R = (left + right) / 2 + clear, tall = 5; for (let i = 0; i < n; i++) {
     const X = s[i][0], Z = s[i][1], p1 = (i + 1) % n, p0 = (i + n - 1) % n, bend = Math.max(...[[p0, i], [i, p1]].map(([a, b]) => Math.abs(Math.atan2(nx[a] * nz[b] - nz[a] * nx[b], nx[a] * nx[b] + nz[a] * nz[b])))) * Math.sign(nx[p0] * nz[p1] - nz[p0] * nx[p1]);
     for (let j = 0; j < m; j++) if (/* 弯道上让得太远，内侧会倒着走，外侧两站之间隔得太开 */ Math.abs(1 - (j - zero) * STEP * bend / DS - 1.2) > 1.2 || edge(X + nx[i] * (j - zero) * STEP, Z + nz[i] * (j - zero) * STEP) > -118) bad.fill(1, i * mv + j * LV, i * mv + j * LV + LV);
-    B.near(X + nx[i] * mid, Z + nz[i] * mid, R, y, lev(LV - 1) + tall, (f, o) => { // 横线和放大一圈的矩形的交集
+    B.near(X + nx[i] * mid, Z + nz[i] * mid, R, Y[i], lev(LV - 1) + tall, (f, o) => { // 横线和放大一圈的矩形的交集
       const dx = X - f[o], dz = Z - f[o + 1], px = dx * f[o + 2] + dz * f[o + 3], pz = -dx * f[o + 3] + dz * f[o + 2], ux = nx[i] * f[o + 2] + nz[i] * f[o + 3], uz = -nx[i] * f[o + 3] + nz[i] * f[o + 2], a = f[o + 4] + clear, b = f[o + 5] + clear; let lo = -zero * STEP, hi = (m - 1 - zero) * STEP;
       if (Math.abs(ux) < 1e-6) { if (Math.abs(px) > a) return; } else { const t = (-a - px) / ux, v = (a - px) / ux; lo = Math.max(lo, Math.min(t, v)); hi = Math.min(hi, Math.max(t, v)); } if (Math.abs(uz) < 1e-6) { if (Math.abs(pz) > b) return; } else { const t = (-b - pz) / uz, v = (b - pz) / uz; lo = Math.max(lo, Math.min(t, v)); hi = Math.min(hi, Math.max(t, v)); }
-      const j0 = Math.max(0, Math.ceil(lo / STEP) + zero), j1 = Math.min(m - 1, Math.floor(hi / STEP) + zero); if (j0 <= j1) for (let v = 0; v < LV; v++) { const h = y + lev(v); if (f[o + 6] < h + tall && f[o + 7] > h - tall) for (let j = j0; j <= j1; j++) bad[i * mv + j * LV + v] = 1; }
+      const j0 = Math.max(0, Math.ceil(lo / STEP) + zero), j1 = Math.min(m - 1, Math.floor(hi / STEP) + zero); if (j0 <= j1) for (let v = 0; v < LV; v++) { const h = Y[i] + lev(v); if (f[o + 6] < h + tall && f[o + 7] > h - tall) for (let j = j0; j <= j1; j++) bad[i * mv + j * LV + v] = 1; }
     });
   }
   // 逐站往前推：让得越远越费，拐得越急越费，硬穿最费。首尾都从中线出发，接成一圈
@@ -79,7 +81,7 @@ export function thread(B: Blocks, q: P[], y: number, left: number, right: number
     // 抹圆：往两边的平均值靠，靠过去会碰到东西就不动
     const free = (i: number, o: number, h: number) => { const t = o / STEP + zero, a = Math.floor(t), b = Math.min(m - 1, Math.ceil(t)), g = h / UP + (LV - 1) / 2, c = Math.floor(g), e = Math.min(LV - 1, Math.ceil(g)), r = i * mv; return !(bad[r + a * LV + c] || bad[r + b * LV + c] || bad[r + a * LV + e] || bad[r + b * LV + e]); };
     for (let k = 0; k < 90; k++) for (let c = 0; c < n; c++) { const i = k % 2 ? n - 1 - c : c, r = k < 30 ? 6 : k < 60 ? 3 : 1, a = (i + n - r) % n, b = (i + r) % n, u = (off[a] + off[b]) / 2, h = (alt[a] + alt[b]) / 2; if (free(i, u, h)) { off[i] = u; alt[i] = h; } else if (free(i, u, alt[i])) off[i] = u; else if (free(i, off[i], h)) alt[i] = h; else { const w = (off[i] + u) / 2; if (free(i, w, alt[i])) off[i] = w; } }
-    return s.map((q, i): P3 => [q[0] + nx[i] * off[i], y + alt[i], q[1] + nz[i] * off[i]]);
+    return s.map((q, i): P3 => [q[0] + nx[i] * off[i], Y[i] + alt[i], q[1] + nz[i] * off[i]]);
   } };
 }
 /** 闭合折线 → 每半秒一个点。直道速度 v（米/秒），弯道横向加速度不超过 7，加减速不超过 5 */
@@ -105,20 +107,21 @@ export interface Layer { way: string; h: number; v: number; gap: number; kind: K
 export const LAYERS: Layer[] = [
   ...([[84, 40, 62, Kind.Car], [106, 46, 80, Kind.Car], [148, 52, 90, Kind.Car], [170, 34, 230, Kind.Bus], [214, 56, 130, Kind.Car], [270, 60, 180, Kind.Car], [345, 62, 120, Kind.Car], [430, 66, 150, Kind.Car]] as [number, number, number, Kind][]).map(([h, v, gap, kind]): Layer => ({ way: 'axis', h, v, gap, kind })),
   ...['ringB', 'ringC', 'ringD'].flatMap(r => ([['+', 118, 42, 74, Kind.Car], ['-', 129, 42, 74, Kind.Car], ['+', 183, 50, 130, Kind.Car], ['-', 194, 50, 130, Kind.Car], ['+', 234, 34, 340, Kind.Bus], ['-', 246, 34, 340, Kind.Bus], ['+', 306, 54, 120, Kind.Car], ['-', 320, 54, 120, Kind.Car]] as [string, number, number, number, Kind][]).map(([d, h, v, gap, kind]): Layer => ({ way: r + d, h, v, gap, kind }))),
-  ...LINES.filter(l => /^b\d/.test(l.id)).flatMap((l, i): Layer[] => [{ way: l.id, h: 58 + i % 3 * 5, v: 19, gap: 50, kind: Kind.Drone }, { way: l.id, h: 140 - i % 2 * 2, v: 24, gap: 76, kind: Kind.Drone }]),
+  ...LINES.filter(l => /^b\d/.test(l.id)).flatMap((l, i): Layer[] => [{ way: l.id, h: 66 + i % 3 * 7, v: 19, gap: 50, kind: Kind.Drone }, { way: l.id, h: 140 - i % 2 * 2, v: 24, gap: 76, kind: Kind.Drone }]),
 ];
 /** 去掉折线开头的 m 米 */
 const skip = (p: P[], m: number): P[] => { for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > m) return [[mix(a[0], b[0], m / l), mix(a[1], b[1], m / l)], ...p.slice(i)]; m -= l; } return p; };
-/** 先在近处找空档，找不到再放宽范围；几种走法里挑硬穿最少的 */
-function seek(B: Blocks, ways: (() => P[])[], y: number, room: [number, number][], clear = CLEAR): Way { let best: Way | undefined; for (const [l, r] of room) for (const w of ways) { const t = thread(B, w(), y, l, r, clear); if (!best || t.stuck < best.stuck) best = t; if (!t.stuck) return t; } return best!; }
+const fits = (B: Blocks, p: P3[]): boolean => p.every((a, i) => { const b = p[(i + 1) % p.length]; return !B.hit(a[0], a[2], a[1], 6.5, 4) && !B.hit((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, (a[1] + b[1]) / 2, 6.5, 4); });
+/** 先在近处找空档，找不到再放宽范围；几种走法里挑硬穿最少的。way 写了就让去、回错开高度，不行整条升降几米再试，最后才不错开 */
+function seek(B: Blocks, ways: (() => P[])[], y: number, room: [number, number][], way = '', clear = CLEAR): Way { let best: Way | undefined; for (const [g, dy] of (way ? [[way, 0], [way, 7], [way, -6], [way, 14], ['', 5]] : [['', 0]]) as [string, number][]) for (const [l, r] of room) for (const w of ways) { const t = thread(B, w(), y + dy, l, r, clear, g); if (!best || t.stuck < best.stuck) best = t; if (!t.stuck || t.stuck < 3 && /* 只是余量不到 10 米，没有真碰上 */ fits(B, t.p())) return t; } return best!; }
 /** 分几份算：全部算完要四十多秒，拆给几个 Worker */ export const PARTS = 6;
 /** part 是第几份，不写就算全部 */
 export function routes(B: Blocks, part = -1): Route[] {
   return LAYERS.filter((_, k) => part < 0 || k % PARTS === part).map((l): Route => {
-    const y = DECK + l.h, out = (t: Way): Route => ({ id: l.way, h: l.h, stuck: t.stuck, ...timed(t.p(), l.v) }); if (l.way === 'axis') return out(seek(B, [215, 260, 310, 370, 440, 520].map(m => () => round(trunk(15, m), 60)), y, [[40, 160], [120, 320], [240, 480]]));
+    const y = DECK + l.h, out = (t: Way): Route => ({ id: l.way, h: l.h, stuck: t.stuck, ...timed(t.p(), l.v) }); if (l.way === 'axis') return out(seek(B, [215, 260, 310, 370, 440, 520].map(m => () => round(trunk(15, m), 60)), y, [[40, 160], [120, 320], [240, 480]], l.way));
     if (l.way.startsWith('ring')) { const p = line(l.way.slice(0, 5)); return out(seek(B, [12, 50, 90, -40, -80].map(w => () => round(shift(l.way.endsWith('+') ? p : [...p].reverse(), w, true), 110)), y, [[100, 100], [220, 220], [400, 400]])); }
     // 干道两头断在街区里，掉头的地方换几处试试
-    const p = trim([...line(l.way)].reverse(), 185), cut = (a: number, b: number) => () => round(there(skip(skip(p, a).reverse(), b).reverse(), 11), 11); return out(seek(B, ([[0, 0], [70, 80], [150, 150], [260, 80], [80, 260], [380, 200], [200, 420], [420, 420], [600, 300]] as const).map(([a, b]) => cut(a, b)), y, [[32, 120], [110, 260], [240, 440]]));
+    const p = trim([...line(l.way)].reverse(), 185), cut = (a: number, b: number) => () => round(there(skip(skip(p, a).reverse(), b).reverse(), 11), 11); return out(seek(B, ([[0, 0], [70, 80], [150, 150], [260, 80], [80, 260], [380, 200], [200, 420], [420, 420], [600, 300]] as const).map(([a, b]) => cut(a, b)), y, [[32, 120], [110, 260], [240, 440]], l.way));
   });
 }
 
@@ -129,7 +132,7 @@ export function routes(B: Blocks, part = -1): Route[] {
 export interface Rail { p: Float32Array; n: number; clock: Float32Array; feet: Uint8Array; stuck: number }
 /** 横贯楼间的轨道交通（420）。推测：沿六条主轴架空，走在高架路两侧，连成一整圈；离地约 40 米，在高架的路灯上面、车流下面 */
 export function rail(B: Blocks): Rail {
-  const H = 40, t = seek(B, [215, 260, 310, 370, 440, 520].map(m => () => round(trunk(22, m), 60)), DECK + H, [[18, 40], [18, 120], [60, 240], [160, 420]], 6), q = t.p(), d: number[] = [], m = q.length;
+  const H = 40, t = seek(B, [215, 260, 310, 370, 440, 520].map(m => () => round(trunk(22, m), 60)), DECK + H, [[18, 40], [18, 120], [60, 240], [160, 420]], '', 6), q = t.p(), d: number[] = [], m = q.length;
   // 列车拐不了小弯：再把弯捋顺一遍，压的是曲率的变化，所以掉头的圆弧不会越缩越小。每挪一点都查一次碰撞
   for (let k = 0; k < BENDS; k++) { const r = [4, 3, 2, 1][Math.min(3, Math.floor(k / BENDS * 4))]; for (let c = 0; c < m; c++) { const i = k % 2 ? m - 1 - c : c, e = q[i], g = (j: number, d: number) => q[(i + j * r + m) % m][d], h = [0, 1, 2].map(d => mix(e[d], (4 * (g(-1, d) + g(1, d)) - g(-2, d) - g(2, d)) / 6, .6)) as P3; const mid = (j: number) => { const v = q[(i + j + m) % m]; return B.hit((h[0] + v[0]) / 2, (h[2] + v[2]) / 2, (h[1] + v[1]) / 2 + 1, 4, 4); }; if (!B.hit(h[0], h[2], h[1] + 1, 6, 4) && !mid(-1) && !mid(1)) q[i] = h; } }
   let L = 0; for (let i = 0; i < m; i++) { const a = q[i], b = q[(i + 1) % m]; L += Math.hypot(b[0] - a[0], b[2] - a[2]); }

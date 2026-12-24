@@ -5,7 +5,7 @@
 export interface Skin { c: [number, number, number]; r: number; m: number; e?: number; own?: boolean; /** 跟着发动机短舱倾转：1 前面一对，2 后面一对。只有虎鲸用 */ tip?: number }
 export const S = {
   paint: { c: [1, 1, 1], r: .30, m: .08, own: true } as Skin, belly: { c: [.030, .033, .038], r: .46, m: .25 } as Skin, glass: { c: [.012, .016, .022], r: .05, m: 0 } as Skin, seam: { c: [.02, .022, .025], r: .5, m: .2 } as Skin,
-  front: { c: [1, 1, 1], r: .3, m: 0, e: 1, own: true } as Skin, line: { c: [1, 1, 1], r: .3, m: 0, e: .55, own: true } as Skin, cabin: { c: [.86, .92, 1], r: .4, m: 0, e: .12 } as Skin, pad: { c: [.35, .70, 1], r: .4, m: 0, e: .16 } as Skin,
+  front: { c: [1, 1, 1], r: .3, m: 0, e: 1, own: true } as Skin, line: { c: [1, 1, 1], r: .3, m: 0, e: .55, own: true } as Skin, cabin: { c: [1, .95, .88], r: .4, m: 0, e: .36 } as Skin, pad: { c: [.35, .70, 1], r: .4, m: 0, e: .34 } as Skin,
 };
 /** 顶点数据：位置（米）、法线、颜色加粗糙度、发光、金属度、颜色是不是各架自己的 */
 export interface Craft { p: Float32Array; n: Int8Array; c: Uint8Array; k: Uint8Array; i: Uint16Array; /** 灯的位置：头灯、尾灯离原点的前后和高度，车长 */ lamp: [number, number, number, number, number] }

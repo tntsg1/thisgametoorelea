@@ -2,7 +2,7 @@
 // 位置都由路线和时刻算出来：远处的在着色器里算，近处的在主线程里算，两边是同一套算法，过渡时不会跳。
 import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
-import { LU } from '../../engine/lighting.ts';
+import { LU, cutKey } from '../../engine/lighting.ts';
 import { COMMON } from '../../engine/shared.ts';
 import { DECK } from '../city/sites/lixiang/plan.ts';
 import type { Craft } from './craft.ts';
@@ -34,7 +34,7 @@ void main(){
  vec3 c=(modelViewMatrix*vec4(P,1.)).xyz;float dist=max(length(c),1.),px=uPix*dist;vec3 V=-c/dist,dv=normalize((modelViewMatrix*vec4(D,0.)).xyz),uv_=(modelViewMatrix*vec4(up,0.)).xyz;float along=dot(V,dv);vC=vec4(0.);vB=vec4(0.);vQ=position.xy;vec3 L=uLen[k],q;
  if(id<1.5){ // 车头、车尾的灯：对着镜头的一小团光，越正对越亮
   if(ng<.02&&dist>2500.||rail&&iB.w!=(id<.5?0.:5.)){/* 列车只有第一节亮车头灯、最后一节亮车尾灯 */gl_Position=vec4(2.);return;}bool hd=id<.5;float r=hd?.36:.28,w=max(r*2.6,px*1.1),e=hd?.12+2.2*pow(max(along,0.),3.):.16+.7*max(-along,0.);vec3 col=hd?mix(lc,vec3(1.),.25):lc;
-  if(k==2)e*=.45;vC=vec4(col*e*mix(uGlow.x*.35,uGlow.y,ng)*min(1.,r*r*6.8/(w*w)),1.);q=c+dv*(hd?-uLamp[k].x:-uLamp[k].y)+uv_*uLamp[k].z+vec3(position.xy*w,0.);
+  if(k==2)e*=.45;e*=mix(.30,1.,smoothstep(25.,140.,dist));/* 近处模型自己有灯 */vC=vec4(col*e*mix(uGlow.x*.35,uGlow.y,ng)*min(1.,r*r*6.8/(w*w)),1.);q=c+dv*(hd?-uLamp[k].x:-uLamp[k].y)+uv_*uLamp[k].z+vec3(position.xy*w,0.);
  }else{ // 车身：白天是一小条漆面；夜里是一道细光，离得远时往后拖长，前后接成线。离得近时交给模型
   float fade=smoothstep(uNear*.95,uNear,dist);vec3 s=cross(dv,V);float sl=length(s);s=s/max(sl,.05);float tail=rail?0.:ng*min(px*34.,62.)*(k==2?.45:1.),hl=L.x*.5+tail*.5,hw=mix(L.y*.5,rail?.30:.11,ng),wx=max(hl,px*.7),wy=max(hw,px*.60),en=(hw/wy)*(hl/wx);
   if(fade<=0.&&ng<=0.){gl_Position=vec4(2.);return;}
@@ -50,16 +50,16 @@ void main(){vec3 e;float a=0.;if(vC.a<1.5){float r=dot(vQ,vQ);if(r>1.)discard;e=
  vec3 T,L=airTo(eRel,gl_FragCoord.xy*uVp,jitN(),T);gl_FragColor=vec4(e*T+L*a,a);}`;
 
 /** 近处模型用的材质：顶点里带颜色、粗糙度、金属度、发光 */
-export function craftMaterial(gain: { value: THREE.Vector2 }, /** 顶点里额外的几步：法线、位置 */ more: [string, string, string] = ['', '', '']): THREE.MeshStandardMaterial {
+export function craftMaterial(gain: { value: THREE.Vector2 }, /** 顶点里额外的几步：法线、位置 */ more: [string, string, string] = ['', '', ''], uniforms: Record<string, THREE.IUniform> = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }); m.name = '飞行器'; m.onBeforeCompile = s => {
-    s.uniforms.uCg = gain;
+    Object.assign(s.uniforms, { uCg: gain }, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aC,aK,iQ;varying vec4 vCc;varying vec3 vCk;flat varying vec3 vCt;flat varying vec3 vCn;\n${LANE}\n${more[0]}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vCc=aC;vCk=aK.xyz;vCt=iQ.rgb;vCn=lane(iQ.w);' + more[1]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + more[2]);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCc;varying vec3 vCk;flat varying vec3 vCt;flat varying vec3 vCn;uniform vec2 uCg;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n vec3 cC=vCc.rgb*vCc.rgb;diffuseColor.rgb=vCk.x>.01?vec3(.03):cC*mix(vec3(1.),vCt,vCk.z);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vCc.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vCk.y;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if(vCk.x>.01)totalEmissiveRadiance=cC*mix(vec3(1.),vCn,vCk.z)*vCk.x*mix(uCg.x,uCg.y,e_nightF(normalize(eRel+uCam)));\n else{/* 夜里四周都是发光的楼 */vec3 uW=normalize(eRel+uCam);totalEmissiveRadiance=diffuseColor.rgb*vec3(.80,.92,1.)*uCg.y*e_nightF(uW)*(.026-.012*dot(inverseTransformDirection(normal,viewMatrix),uW));}');
-  }; m.customProgramCacheKey = () => '飞行器' + more.join('').length; return m;
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if(vCk.x>.01)totalEmissiveRadiance=cC*mix(vec3(1.),vCn,vCk.z)*vCk.x*mix(uCg.x*vCk.x,uCg.y,e_nightF(normalize(eRel+uCam)));\n else{/* 夜里四周都是发光的楼 */vec3 uW=normalize(eRel+uCam);totalEmissiveRadiance=diffuseColor.rgb*vec3(.80,.92,1.)*uCg.y*e_nightF(uW)*(.026-.012*dot(inverseTransformDirection(normal,viewMatrix),uW));}');
+  }; m.customProgramCacheKey = () => '飞行器' + more.join('').length + cutKey(m); return m;
 }
 export function craftGeometry(c: Craft): THREE.InstancedBufferGeometry { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.n, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(c.c, 4, true)); g.setAttribute('aK', new THREE.BufferAttribute(c.k, 4, true)); g.setIndex(new THREE.BufferAttribute(c.i, 1)); return g; }
 
