@@ -1,0 +1,104 @@
+// 理想城天上来往的飞行器。近处是有造型的模型（三种，各一次绘制），吃引擎的阳光、阴影和天光；远处白天是一小条车身，夜里只剩头灯、尾灯和车身两侧的灯带，连成一条条光（421）。
+// 位置都由路线和时刻算出来：远处的在着色器里算，近处的在主线程里算，两边是同一套算法，过渡时不会跳。
+import * as THREE from 'three';
+import type { Mount, World } from '../../../contracts/world.ts';
+import { LU } from '../../engine/lighting.ts';
+import { COMMON } from '../../engine/shared.ts';
+import { DECK } from '../city/sites/lixiang/plan.ts';
+import type { Craft } from './craft.ts';
+import { ROTOR } from './craft.ts';
+import { KEY } from './holo.ts';
+import { SEATS, type Fleet } from './routes.ts';
+import { TONE } from './screens.ts';
+
+export const PW = 512, EARTH = 6371000;
+/** 城市坐标 → 相对城心。和 holo.ts 的 spot 只差几厘米，每帧要算几百次，所以用近似式 */
+export function bend(x: number, y: number, z: number, o: Float32Array | number[], i = 0) { const k = 1 + y / EARTH; o[i] = x * k; o[i + 1] = y - DECK - (x * x + z * z) / (2 * EARTH) * k; o[i + 2] = z * k; }
+/** 漆色：多数是银、白、灰、黑（420 写到居民穿戴以这几种颜色为主），少数是出租的彩色车 */
+const TINT: [number, number, number][] = [[.62, .65, .68], [.62, .65, .68], [.34, .36, .39], [.34, .36, .39], [.075, .082, .09], [.075, .082, .09], [.018, .020, .024], [.80, .82, .84], [.75, .40, .02], [.02, .34, .42], [.52, .05, .03], [.70, .16, .02]];
+/** 三种飞行器：长、高、头灯和尾灯的前后位置与高度 */
+const POSE = /* glsl */`
+uniform highp sampler2D tPath;uniform float uAt[ROUTES];
+vec3 pt(float i){int k=int(iA.x+mod(i,iA.y)+.5);return texelFetch(tPath,ivec2(k%${PW},k/${PW}),0).xyz;}
+void pose(out vec3 P,out vec3 D,out vec3 R){float s=mod(iA.z+uAt[int(iA.w+.5)],iA.y),j=floor(s),f=s-j,g=f*f,h=g*f;vec3 a=pt(j-1.),b=pt(j),c=pt(j+1.),d=pt(j+2.);
+ P=(-.5*h+g-.5*f)*a+(1.5*h-2.5*g+1.)*b+(-1.5*h+2.*g+.5*f)*c+(.5*h-.5*g)*d;D=normalize((-1.5*g+2.*f-.5)*a+(4.5*g-5.*f)*b+(-4.5*g+4.*f+.5)*c+(1.5*g-f)*d);vec2 e=normalize(c.xz-b.xz);R=vec3(-e.y,0.,e.x);P+=R*iB.y;P.y+=iB.x;
+ float k=1.+P.y/${EARTH}.;P=vec3(P.x*k,P.y-${DECK.toFixed(1)}-dot(P.xz,P.xz)/${EARTH * 2}.*k,P.z*k);}`;
+
+const VS = /* glsl */`
+#include <common>
+attribute vec4 iA,iB;varying highp vec3 eRel;varying vec2 vQ;flat varying vec4 vC;flat varying vec4 vB;uniform float uPix,uNear;uniform vec3 uLen[3],uLamp[3];uniform vec2 uGlow;uniform vec3 uSun;uniform vec3 uTint[${TINT.length}];
+${POSE}
+${TONE}
+void main(){
+ vec3 P,D,R;pose(P,D,R);int k=int(iB.z+.5);float id=position.z,sd=iB.w;vec3 up=normalize(P+vec3(0.,${EARTH}.,0.));float ng=1.-smoothstep(-.09,.05,dot(normalize((viewMatrix*vec4(uSun,0.)).xyz),normalize((modelViewMatrix*vec4(up,0.)).xyz)));
+ vec3 c=(modelViewMatrix*vec4(P,1.)).xyz;float dist=max(length(c),1.),px=uPix*dist;vec3 V=-c/dist,dv=normalize((modelViewMatrix*vec4(D,0.)).xyz),uv_=(modelViewMatrix*vec4(up,0.)).xyz;float along=dot(V,dv);vC=vec4(0.);vB=vec4(0.);vQ=position.xy;vec3 L=uLen[k],q;
+ if(id<1.5){ // 头灯、尾灯：对着镜头的一团光，越正对越亮
+  if(ng<.02&&dist>2500.){gl_Position=vec4(2.);return;}bool hd=id<.5;float r=hd?.42:.34,w=max(r*2.6,px*1.15),e=hd?.10+2.6*pow(max(along,0.),3.):.22+.9*max(-along,0.);vec3 col=hd?vec3(.78,.90,1.):vec3(1.,.035,.015);
+  if(k==2)e*=.45;vC=vec4(col*e*mix(uGlow.x*.35,uGlow.y,ng)*min(1.,r*r*6.8/(w*w)),1.);q=c+dv*(hd?-uLamp[k].x:-uLamp[k].y)+uv_*uLamp[k].z+vec3(position.xy*w,0.);
+ }else{ // 车身：白天是一小条漆面，夜里是两侧的灯带。离得近时交给模型
+  float fade=smoothstep(uNear*.95,uNear,dist);vec3 s=cross(dv,V);float sl=length(s);s=s/max(sl,.05);float hl=L.x*.5+ng*min(px*5.,L.x*1.6),hw=mix(L.y*.5,.16,ng),wx=max(hl,px*.7),wy=max(hw,px*.62),en=(hw/wy)*(hl/wx);
+  if(fade<=0.&&ng<=0.){gl_Position=vec4(2.);return;}
+  vC=vec4(tone(fract(sd*.61803))*uGlow.y*1.5*ng*en*(ng>0.&&fade<=0.?0.:1.)*(L.x*.5/hl),2.);vB=vec4(uTint[int(mod(sd,${TINT.length}.))],(1.-ng)*en*fade);q=c+uv_*L.y*.5+dv*position.x*wx+s*position.y*wy;
+ }
+ eRel=(q-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*vec4(q,1.);}`;
+const FS = /* glsl */`
+varying highp vec3 eRel;varying vec2 vQ;flat varying vec4 vC;flat varying vec4 vB;
+${COMMON}
+#include <lighting>
+void main(){vec3 e;float a=0.;if(vC.a<1.5){float r=dot(vQ,vQ);if(r>1.)discard;e=vC.rgb*(exp(-r*7.)-.0009);}
+ else{float b=1.-smoothstep(.55,1.,abs(vQ.x));e=vC.rgb*b*(1.-smoothstep(.4,1.,abs(vQ.y)));if(vB.a>0.){vec3 up=normalize(eRel+uCam);Sky s=skyAt(eRel,up);a=vB.a;e+=a*vB.rgb*.3183*(s.sun*max(0.,s.mu*.6+.12)+s.sky*(.8+.3*vQ.y));}}
+ vec3 T,L=airTo(eRel,gl_FragCoord.xy*uVp,jitN(),T);gl_FragColor=vec4(e*T+L*a,a);}`;
+
+/** 近处模型用的材质：顶点里带颜色、粗糙度、金属度、发光 */
+export function craftMaterial(gain: { value: THREE.Vector2 }, time: { value: number }): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }); m.name = '飞行器'; m.onBeforeCompile = s => {
+    s.uniforms.uCg = gain; s.uniforms.uCt = time;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aC,aK,iQ;varying vec4 vCc;varying vec3 vCk;flat varying vec3 vCt;flat varying vec3 vCn;uniform float uCt;\n${TONE}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n vCc=aC;vCk=aK.xyz;vCt=iQ.rgb;vCn=tone(fract(iQ.w*.61803));vec2 spC=sign(position.xz)*${ROTOR.toFixed(3)};float spA=uCt*31.*sign(position.x*position.z)+iQ.w;mat2 spM=aK.w>.5?mat2(cos(spA),sin(spA),-sin(spA),cos(spA)):mat2(1.);objectNormal.xz=spM*objectNormal.xz;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n if(aK.w>.5)transformed.xz=spM*(position.xz-spC)+spC;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCc;varying vec3 vCk;flat varying vec3 vCt;flat varying vec3 vCn;uniform vec2 uCg;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n vec3 cC=vCc.rgb*vCc.rgb;diffuseColor.rgb=vCk.x>.01?vec3(.03):cC*mix(vec3(1.),vCt,vCk.z);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vCc.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vCk.y;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if(vCk.x>.01)totalEmissiveRadiance=cC*mix(vec3(1.),vCn,vCk.z)*vCk.x*mix(uCg.x,uCg.y,e_nightF(normalize(eRel+uCam)));');
+  }; return m;
+}
+export function craftGeometry(c: Craft): THREE.InstancedBufferGeometry { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.n, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(c.c, 4, true)); g.setAttribute('aK', new THREE.BufferAttribute(c.k, 4, true)); g.setIndex(new THREE.BufferAttribute(c.i, 1)); return g; }
+
+const RN = 760, CAP = [170, 24, 130];
+export class Traffic {
+  private far: THREE.Mesh; private g: THREE.InstancedBufferGeometry; private tex: THREE.DataTexture; private near: { m: THREE.InstancedMesh; q: THREE.InstancedBufferAttribute; n: number }[]; private mounts: Mount[] = []; private mat: THREE.MeshStandardMaterial; private fm: THREE.ShaderMaterial;
+  private at: Float32Array; private routes: number[] = []; private rid: Uint8Array; private cand: number[] = []; private isIn: Uint8Array; private cur = 0; private R = RN; private glow = { value: new THREE.Vector2(.9, .05) }; private t = { value: 0 }; bytes = 0; shown = 0; total = 0; private o = new Float32Array(12);
+  constructor(private w: World, private F: Fleet & { tex: Float32Array }, craft: Craft[]) {
+    const n = this.total = F.n, q = F.seats, A = new Float32Array(n * 4), B = new Float32Array(n * 4), key = new Map<number, number>(); this.rid = new Uint8Array(n); this.isIn = new Uint8Array(n); for (let i = 0; i < n; i++) { const k = i * SEATS; let r = key.get(q[k]); if (r === undefined) { key.set(q[k], r = this.routes.length); this.routes.push(q[k + 1]); } this.rid[i] = r; A.set([q[k], q[k + 1], q[k + 2], r], i * 4); B.set([q[k + 4], q[k + 5], q[k + 6], q[k + 7]], i * 4); }
+    const R = this.routes.length; this.at = new Float32Array(R); const t = this.tex = new THREE.DataTexture(F.tex as Float32Array<ArrayBuffer>, PW, F.tex.length / 4 / PW, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
+    const g = this.g = new THREE.InstancedBufferGeometry(), v: number[] = [], ix: number[] = []; for (let k = 0; k < 3; k++) { v.push(-1, -1, k, 1, -1, k, 1, 1, k, -1, 1, k); ix.push(...[0, 1, 2, 0, 2, 3].map(i => i + k * 4)); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.setIndex(ix); g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 21000);
+    this.fm = new THREE.ShaderMaterial({ name: '飞行器灯光', uniforms: { ...LU, tPath: { value: t }, uAt: { value: this.at }, uNear: { value: RN }, uGlow: this.glow, uTint: { value: TINT.map(c => new THREE.Vector3(...c)) }, uLen: { value: craft.map((c, k) => new THREE.Vector3(c.lamp[4], [1.3, 2.9, 1.7][k], 0)) }, uLamp: { value: craft.map(c => new THREE.Vector3(c.lamp[0], c.lamp[2], c.lamp[1])) } }, vertexShader: VS.replace('ROUTES', String(R)), fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    const f = this.far = new THREE.Mesh(g, this.fm); f.renderOrder = 9; f.userData.noShadow = true; this.mounts.push(w.mount(f, KEY, 0, DECK, 0, { radius: 21000, castShadow: false, minPx: 2 }));
+    this.mat = craftMaterial(this.glow, this.t); this.near = craft.map((c, k) => { const G = craftGeometry(c), a = new THREE.InstancedBufferAttribute(new Float32Array(CAP[k] * 4), 4); a.setUsage(THREE.DynamicDrawUsage); G.setAttribute('iQ', a); const m = new THREE.InstancedMesh(G, this.mat, CAP[k]); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 21000); m.receiveShadow = true; m.castShadow = false; m.userData.noShadow = true; this.mounts.push(w.mount(m, KEY, 0, DECK, 0, { radius: 21000, castShadow: false })); this.bytes += c.p.byteLength + c.n.byteLength + c.c.byteLength + c.k.byteLength + c.i.byteLength + CAP[k] * 80; return { m, q: a, n: 0 }; }); this.bytes += F.tex.byteLength + n * 32;
+  }
+  /** p 是镜头的城市坐标；dist 是离最近的楼多远 */
+  update(p: number[], dist: number) {
+    const { F, at, routes, rid, o } = this, t = this.w.time, q = F.seats, P = F.path; for (let r = 0; r < at.length; r++) at[r] = t * 2 % routes[r]; this.t.value = t % 1000; (this.fm.uniforms.uNear as { value: number }).value = this.R; for (const s of this.near) s.n = 0; let over = false, near = 0;
+    if (dist < 2500) {
+      // 每帧查一小批，把两公里内的收进候选
+      const lim = (RN + 150) ** 2, step = Math.ceil(F.n / 36); for (let c = 0; c < step; c++) { const i = this.cur = (this.cur + 1) % F.n; if (this.isIn[i]) continue; const k = i * SEATS, n = q[k + 1], j = (q[k] + Math.floor(q[k + 2] + at[rid[i]]) % n) * 3, dx = P[j] - p[0], dy = P[j + 1] - p[1], dz = P[j + 2] - p[2]; if (dx * dx + dy * dy + dz * dz < lim) { this.isIn[i] = 1; this.cand.push(i); } }
+      const f = this.w.site(KEY), fw = this.dir(f), R2 = this.R ** 2; for (let c = this.cand.length - 1; c >= 0; c--) {
+        const i = this.cand[c], k = i * SEATS, a = q[k], n = q[k + 1], s = (q[k + 2] + at[rid[i]]) % n, j = Math.floor(s), u = s - j, i1 = (a + j) * 3, dx = P[i1] - p[0], dy = P[i1 + 1] - p[1], dz = P[i1 + 2] - p[2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > (RN + 260) ** 2) { this.isIn[i] = 0; this.cand[c] = this.cand[this.cand.length - 1]; this.cand.pop(); continue; }
+        const d = Math.sqrt(d2), side = dx * fw[0] + dy * fw[1] + dz * fw[2]; if (d2 > R2 * 1.1 || side < -40 || side < d * .25 && d > 90) continue; const S = this.near[q[k + 6]], N = S.n; if (N >= S.m.count && N >= S.m.instanceMatrix.count) { over = true; continue; }
+        const i0 = (a + (j + n - 1) % n) * 3, i2 = (a + (j + 1) % n) * 3, i3 = (a + (j + 2) % n) * 3, g = u * u, h = g * u, w0 = -.5 * h + g - .5 * u, w1 = 1.5 * h - 2.5 * g + 1, w2 = -1.5 * h + 2 * g + .5 * u, w3 = .5 * h - .5 * g, v0 = -1.5 * g + 2 * u - .5, v1 = 4.5 * g - 5 * u, v2 = -4.5 * g + 4 * u + .5, v3 = 1.5 * g - u;
+        let Dx = v0 * P[i0] + v1 * P[i1] + v2 * P[i2] + v3 * P[i3], Dy = v0 * P[i0 + 1] + v1 * P[i1 + 1] + v2 * P[i2 + 1] + v3 * P[i3 + 1], Dz = v0 * P[i0 + 2] + v1 * P[i1 + 2] + v2 * P[i2 + 2] + v3 * P[i3 + 2]; const L = Math.hypot(Dx, Dy, Dz) || 1; Dx /= L; Dy /= L; Dz /= L; const H = Math.hypot(Dx, Dz) || 1, ex = P[i2] - P[i1], ez = P[i2 + 2] - P[i1 + 2], el = Math.hypot(ex, ez) || 1;
+        const x = w0 * P[i0] + w1 * P[i1] + w2 * P[i2] + w3 * P[i3] - ez / el * q[k + 5], y = w0 * P[i0 + 1] + w1 * P[i1 + 1] + w2 * P[i2 + 1] + w3 * P[i3 + 1] + q[k + 4], z = w0 * P[i0 + 2] + w1 * P[i1 + 2] + w2 * P[i2 + 2] + w3 * P[i3 + 2] + ex / el * q[k + 5]; bend(x, y, z, o);
+        // 转弯时往里侧倾：四个点的二阶差就是横向加速度
+        const ax = (P[i0] - P[i1] - P[i2] + P[i3]) * 2, az = (P[i0 + 2] - P[i1 + 2] - P[i2 + 2] + P[i3 + 2]) * 2, rx = -Dz / H, rz = Dx / H, roll = Math.max(-.5, Math.min(.5, (ax * rx + az * rz) / 9.8 * .75)), cr = Math.cos(roll), sr = Math.sin(roll), M = S.m.instanceMatrix.array, e = N * 16, ux = -Dx * Dy / H, uy = H, uz = -Dz * Dy / H;
+        // 列：右、上、后（机头朝 -z）
+        M[e] = rx * cr - ux * sr; M[e + 1] = -uy * sr; M[e + 2] = rz * cr - uz * sr; M[e + 3] = 0; M[e + 4] = ux * cr + rx * sr; M[e + 5] = uy * cr; M[e + 6] = uz * cr + rz * sr; M[e + 7] = 0; M[e + 8] = -Dx; M[e + 9] = -Dy; M[e + 10] = -Dz; M[e + 11] = 0; M[e + 12] = o[0]; M[e + 13] = o[1]; M[e + 14] = o[2]; M[e + 15] = 1;
+        const T = TINT[q[k + 7] % TINT.length], Q = S.q.array; Q[N * 4] = T[0]; Q[N * 4 + 1] = T[1]; Q[N * 4 + 2] = T[2]; Q[N * 4 + 3] = q[k + 7]; S.n++; near++;
+      }
+    }
+    this.R = over ? Math.max(120, this.R * .97) : Math.min(RN, this.R * 1.01); this.shown = near; for (const s of this.near) { s.m.count = s.n; s.m.visible = s.n > 0; if (s.n) { s.m.instanceMatrix.clearUpdateRanges(); s.m.instanceMatrix.addUpdateRange(0, s.n * 16); s.m.instanceMatrix.needsUpdate = true; s.q.clearUpdateRanges(); s.q.addUpdateRange(0, s.n * 4); s.q.needsUpdate = true; } }
+  }
+  /** 镜头方向在城市坐标里的分量 */
+  private dir(f: ReturnType<World['site']>): number[] { const b = f.basis(0, 0), v = this.w.camera.forward; return [v[0] * b[0] + v[1] * b[1] + v[2] * b[2], v[0] * b[3] + v[1] * b[4] + v[2] * b[5], v[0] * b[6] + v[1] * b[7] + v[2] * b[8]]; }
+  set visible(v: boolean) { for (const m of this.mounts) m.visible = v; }
+  dispose() { for (const m of this.mounts) m.dispose(); this.g.dispose(); this.fm.dispose(); this.tex.dispose(); this.mat.dispose(); for (const s of this.near) { s.m.geometry.dispose(); s.m.dispose(); } this.mounts = []; }
+}

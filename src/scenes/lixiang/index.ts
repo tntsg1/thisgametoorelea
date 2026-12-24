@@ -1,25 +1,31 @@
-// 理想城的空中部分：楼面上的全息屏、按固定轨道巡航的飞行器、货运无人机、楼间列车（420、421）。楼房、道路和致远号由城市引擎画，见 src/scenes/city/sites/lixiang/。
-// 镜头进到九十公里内才加载，离开二十秒后全部释放。
+// 理想城的空中部分：楼面全息屏、飞行器和无人机。楼本身在 src/scenes/city/sites/lixiang/。
+// 整个时间轴都在。离城 90 公里以外不加载，走远 20 秒后全部释放。
 import type { World, WorldModule } from '../../../contracts/world.ts';
 import { DECK, edge } from '../city/sites/lixiang/plan.ts';
+import type { Craft } from './craft.ts';
+import { Traffic } from './fleet.ts';
 import { KEY, type Holo } from './holo.ts';
+import type { Fleet } from './routes.ts';
 import { Screens } from './screens.ts';
 
 const SEE = 90000, REST = 20;
-let w: World, idle = 0, busy = false, live = false, gen = 0, screens: Screens | undefined;
-function shut() { gen++; live = busy = false; screens?.dispose(); screens = undefined; }
-async function open() {
-  const g = ++gen; busy = true; try {
-    const [h, t, a] = await Promise.all([w.jobs.run<Holo>('scenes:lixiangholo', 0, { priority: 6 }), w.jobs.run<Uint8Array>('scenes:lixiangtype', 0, { priority: 6 }), w.assets.image('assets/tex/lixiang_ads.webp')]); if (g !== gen) return; w.jobs.upload(() => { if (g !== gen) return; screens = new Screens(w, h, t, a); live = true; busy = false; }, 6);
-  } catch (e) { if (g === gen) { live = true; busy = false; } console.error('理想城全息屏', e); }
+interface Part { visible: boolean; readonly bytes: number; dispose(): void }
+let w: World, idle = 0, asked = false, gen = 0, screens: Screens | undefined, traffic: Traffic | undefined;
+const parts = (): Part[] => [screens, traffic].filter(q => !!q);
+function shut() { gen++; asked = false; for (const p of parts()) p.dispose(); screens = traffic = undefined; }
+/** 各部分分头加载，先好的先出现 */
+function open() {
+  asked = true; const g = gen, load = async (name: string, f: () => Promise<() => void>) => { try { const done = await f(); if (g === gen) w.jobs.upload(() => { if (g === gen) done(); }, 6); } catch (e) { console.error('理想城：' + name, e); } };
+  void load('全息屏', async () => { const [h, t, a] = await Promise.all([w.jobs.run<Holo>('scenes:lixiangholo', 0, { priority: 6 }), w.jobs.run<Uint8Array>('scenes:lixiangtype', 0, { priority: 6 }), w.assets.image('assets/tex/lixiang_ads.webp')]); return () => { screens = new Screens(w, h, t, a); }; });
+  void load('飞行器', async () => { const q = await w.jobs.run<{ F: Fleet & { tex: Float32Array }; crafts: Craft[] }>('scenes:lixiangfleet', 0, { priority: 5 }); return () => { traffic = new Traffic(w, q.F, q.crafts); }; });
 }
 const mod: WorldModule = {
   id: 'lixiang', init(q) { w = q; },
   update(_w, dt) {
-    const p = w.site(KEY).toLocal(w.camera.pos), far = Number.isNaN(p[0]) ? Infinity : Math.hypot(p[0], p[1], p[2]); if (far > SEE) { if (!live && !busy) return; idle += dt; if (screens) screens.visible = false; if (idle > REST) shut(); return; } idle = 0; if (!live && !busy) void open(); if (!screens) return;
-    screens.visible = true; screens.update(Math.hypot(Math.max(0, edge(p[0], p[2])), Math.max(0, p[1] - DECK - 1250)));
+    const p = w.site(KEY).toLocal(w.camera.pos), far = Number.isNaN(p[0]) ? Infinity : Math.hypot(p[0], p[1], p[2]); if (far > SEE) { if (!asked) return; idle += dt; for (const q of parts()) q.visible = false; if (idle > REST) shut(); return; }
+    idle = 0; if (!asked) open(); const near = Math.hypot(Math.max(0, edge(p[0], p[2])), Math.max(0, p[1] - DECK - 1250)); for (const q of parts()) q.visible = true; screens?.update(near); traffic?.update(p, near);
   },
   trim(l) { if (l > 1) shut(); },
-  stats: (): Record<string, number> => screens ? { 理想城屏: screens.total, 理想城屏画: screens.shown, 理想城屏MB: Math.round(screens.bytes / 1e5) / 10 } : {}, dispose: shut,
+  stats: (): Record<string, number> => ({ ...screens && { 理想城屏: screens.total, 理想城屏画: screens.shown }, ...traffic && { 理想城飞行器: traffic.total, 理想城近处: traffic.shown }, ...asked && { 理想城空中MB: Math.round(parts().reduce((s, q) => s + q.bytes, 0) / 1e5) / 10 } }), dispose: shut,
 };
 export default mod;
