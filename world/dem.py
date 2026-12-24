@@ -7,7 +7,9 @@ import sys, os, json, struct
 import numpy as np
 from PIL import Image
 # 每个省：西、东、南、北、输出文件。比省界宽出半度以上，边上的侵蚀和坡度才不受影响
-AREAS = {'hegu': (102.5, 115.5, 28.5, 46.5, 'dem15.bin'), 'yunjian': (116, 124.5, 28, 38.5, 'dem15_yunjian.bin')}
+AREAS = {'hegu': (102.5, 115.5, 28.5, 46.5, 'dem15.bin'), 'yunjian': (116, 124.5, 28, 38.5, 'dem15_yunjian.bin'), 'haiya': (104, 118.2, 19.2, 26.1, 'dem15_haiya.bin')}
+# 海岸在 1 角分底图上推过的省：推的时候用的窗口（西、东、南、北）和要读的分块
+PUSH = {'yunjian': ((109, 127, 18, 38.5), (('N45E105', 45, 105), ('N45E120', 45, 120), ('N30E105', 30, 105), ('N30E120', 30, 120))), 'haiya': ((103, 120, 17, 28), (('N30E090', 30, 90), ('N30E105', 30, 105)))}
 SRC = sys.argv[1]; ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); K = 240; LON0, LON1, LAT0, LAT1, OUT = AREAS[sys.argv[2] if len(sys.argv) > 2 else 'hegu']
 out = np.zeros((round((LAT1 - LAT0) * K), round((LON1 - LON0) * K)), np.float32); got = np.zeros(out.shape, bool)
 for top in range(45, -46, -15):
@@ -17,11 +19,11 @@ for top in range(45, -46, -15):
     if not os.path.exists(f): print('缺', name); continue
     a = np.asarray(Image.open(f), np.float32); r, c = round((LAT1 - top) * K), round((left - LON0) * K)
     y0, x0 = max(0, r), max(0, c); y1, x1 = min(out.shape[0], r + a.shape[0]), min(out.shape[1], c + a.shape[1]); out[y0:y1, x0:x1] = a[y0 - r:y1 - r, x0 - c:x1 - c]; got[y0:y1, x0:x1] = True
-# 云间一带的海岸在 1 角分底图上被整体往东推过（edit.py 的 coast）。这里在 15 角秒上用同一套偏移再推一遍，港湾、沙洲、岛屿都保住真实的细节
-if len(sys.argv) > 2 and sys.argv[2] == 'yunjian':
+# 云间一带的海岸在 1 角分底图上被整体往东推过，海涯往南推过（edit.py 的 coast）。这里在 15 角秒上用同一套偏移再推一遍，港湾、沙洲、岛屿都保住真实的细节
+if len(sys.argv) > 2 and sys.argv[2] in PUSH:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import edit as E
-    B, hw = E.Win(109, 127, 18, 38.5, K), E.EAST; big = np.zeros((B.h, B.w), np.float32)
-    for name, top, left in (('N45E105', 45, 105), ('N45E120', 45, 120), ('N30E105', 30, 105), ('N30E120', 30, 120)):
+    B = E.Win(*PUSH[sys.argv[2]][0], K); big = np.zeros((B.h, B.w), np.float32)
+    for name, top, left in PUSH[sys.argv[2]][1]:
         a = np.asarray(Image.open(os.path.join(SRC, f'etopo15_{name}.tif')), np.float32); r, c = round((B.lat1 - top) * K), round((left - B.lon0) * K); y0, x0 = max(0, r), max(0, c); y1, x1 = min(B.h, r + a.shape[0]), min(B.w, c + a.shape[1]); big[y0:y1, x0:x1] = a[y0 - r:y1 - r, x0 - c:x1 - c]
     q = K // 60; sx, sy, z = E.shift(B); lake = E.small(big <= 0, 4000 * q * q); src = np.where(lake, np.minimum(big, .9), big); c = E.pick(src, B, sx, sy); L0 = (big > 0) | lake; near = np.clip(E.gblur(L0.astype(np.float32), 5 * q) * 2, 0, 1); near = near * near * (3 - 2 * near)
     on = (z > .5) & ~L0; land = on & (c > 0); new = big.copy(); new[land] = (c * (1 - near) + np.minimum(c, 6 + c * .06) * near)[land]; sea = ~L0 & ~land; new[sea] = np.minimum(-1, (big * (1 - z) + np.minimum(c, -2) * z))[sea]; new[lake] = big[lake]

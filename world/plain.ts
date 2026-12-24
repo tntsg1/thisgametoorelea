@@ -59,6 +59,7 @@ export function masks(g: Grid, z: Float32Array, mains: Main[], cfg: Plain, noise
   const src = Float32Array.from(z); for (let c = 0; c < n; c++) if (src[c] < 0) src[c] = 0; const m1 = blur(src, w, h, 3), sq = new Float32Array(n); for (let c = 0; c < n; c++) sq[c] = (src[c] - m1[c]) ** 2; const v = blur(sq, w, h, 3), m2 = blur(src, w, h, 6), ok = new Float32Array(n);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const c = y * w + x, s = Math.hypot((m2[c + 1] - m2[c - 1]) / 2 / g.dx[y], (m2[c + w] - m2[c - w]) / 2 / cell); ok[c] = sea[c] || lake[c] || Math.sqrt(v[c]) < 2.6 && s < .0028 && m2[c] < 75 ? 1 : 0; }
   const sm = blur(ok, w, h, 4), plain = new Uint8Array(n); blobs(w, h, c => sm[c] > .55 || !!sea[c] || big[c] > 0 && big[c] < 4 || !!lake[c] && sm[c] > .3, q => { if (q.length * cell * cell * .84e-6 < 260) return; let wet = false; for (const c of q) if (sea[c] || big[c]) { wet = true; break; } if (wet) for (const c of q) plain[c] = 1; });
+  if (cfg.isle) { const M = cfg.isle; blobs(w, h, c => !sea[c], q => { if (q.length < M) for (const c of q) plain[c] = 0; }); }
   for (let c = 0; c < n; c++) if (lake[c] && plain[c]) lakes[lake[c] - 1].plain = true; for (let c = 0; c < n; c++) if (lake[c] && lakes[lake[c] - 1].plain) plain[c] = 1;
   const far = away(w, h, c => sea[c] === 1); for (let c = 0; c < n; c++) far[c] *= cell / 1000; void smooth;
   return { sea, lake, lakes, plain, far };

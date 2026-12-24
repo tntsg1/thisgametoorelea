@@ -11,7 +11,7 @@ const noise = (x: number, y: number, k: number) => { gnoise3(x, y, k); return G.
 const FLAT_HI = 1.15, FLAT_LO = .62;
 
 /** 改 z，往 lines 里添潮沟、河口延长段和海堤，返回湖面（湖和外圈一格是湖面海拔，别处 0） */
-export function finish(g: Grid, z: Float32Array, raw: Float32Array, k: Masks, lines: Chan[], mains: Main[], mouths: Mouth[], city: (lon: number, lat: number) => number, log: (...a: unknown[]) => void): Float32Array {
+export function finish(g: Grid, z: Float32Array, raw: Float32Array, k: Masks, lines: Chan[], mains: Main[], mouths: Mouth[], city: (lon: number, lat: number) => number, log: (...a: unknown[]) => void, wide = 1): Float32Array {
   const { w, h, n } = g, land = (c: number) => !k.sea[c] && !k.lake[c], px = (c: number) => g.lon(c % w), py = (c: number) => g.lat(c / w | 0), at = (lon: number, lat: number) => { const x = Math.floor((lon - g.box.lon0) * g.k), y = Math.floor((g.box.lat1 - lat) * g.k); return x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x; };
   const KM = g.dy / 1000 * .92; // 一格约多少公里：东西和南北的平均
   // ── 平原地面 ──
@@ -25,7 +25,7 @@ export function finish(g: Grid, z: Float32Array, raw: Float32Array, k: Masks, li
   // ── 海 ──
   const sea1 = (c: number) => k.sea[c] === 1, off = away(w, h, c => !k.sea[c], 400), soft = new Float32Array(n), all = new Float32Array(n); for (let c = 0; c < n; c++) if (!k.sea[c]) { all[c] = 1; if (k.plain[c]) soft[c] = 1; } const sa = blur(soft, w, h, 14), sb = blur(all, w, h, 14), mud = new Float32Array(n), W = new Float32Array(n);
   const md = new Float32Array(n).fill(1e9); for (const m of mains) along(g, m, 9000, (c, d) => { if (d < md[c]) md[c] = d; });
-  for (let c = 0; c < n; c++) { mud[c] = sb[c] > .01 ? smooth(.62, .9, sa[c] / sb[c]) * smooth(.02, .06, sb[c]) : 0; if (!k.sea[c]) continue; const lo = px(c), la = py(c), X = lo * .85 * MY, Y = la * MY, D = off[c] * KM; W[c] = mud[c] * (1.5 + 2.2 * clamp(.5 + noise(X / 21000, Y / 21000, 3.1) * 1.1 + noise(X / 6000, Y / 6000, 8.3) * .3)) * (k.sea[c] === 2 ? .3 : 1) * (1 - .75 * Math.min(1, city(lo, la) * 5));
+  for (let c = 0; c < n; c++) { mud[c] = sb[c] > .01 ? smooth(.62, .9, sa[c] / sb[c]) * smooth(.02, .06, sb[c]) : 0; if (!k.sea[c]) continue; const lo = px(c), la = py(c), X = lo * .85 * MY, Y = la * MY, D = off[c] * KM; W[c] = wide * mud[c] * (1.5 + 2.2 * clamp(.5 + noise(X / 21000, Y / 21000, 3.1) * 1.1 + noise(X / 6000, Y / 6000, 8.3) * .3)) * (k.sea[c] === 2 ? .3 : 1) * (1 - .75 * Math.min(1, city(lo, la) * 5));
     let v = raw[c] > 0 ? .95 : Math.min(raw[c], -.4), t = W[c]; if (mud[c] > 0) { const p = D < t ? FLAT_HI - (FLAT_HI - FLAT_LO) * Math.max(0, D - .4) / Math.max(.3, t - .4) : FLAT_LO - .25 - (D - t) * .55, q = D < t ? p : Math.max(v, p); v = D < t + 9 ? v + (q - v) * mud[c] * (1 - smooth(t + 4, t + 9, D)) : v; if (D < t && mud[c] > .5) v = p; }
     // 近海的沙脊：从岸边一点往外呈放射状，潮低时露出一条条沙洲
     if (la > 31.75 && la < 34.2 && lo > 121 && D > 2 && D < 46) { const ax = (lo - 121.55) * .84, ay = la - 32.95, r = Math.hypot(ax, ay), th = Math.atan2(ay, ax), q = Math.sin(th * 15 + noise(ax * 5, ay * 5, 1.7) * 2.6 + noise(ax * 16, ay * 16, 5.1) * .7), s = smooth(.42, 1, q) * smooth(2, 6, D) * (1 - smooth(26, 46, D)) * smooth(.2, .6, r) * smooth(-.25, .25, noise(ax * 7 + 9, ay * 7, 6.6) + .06); v = Math.max(v, -5 + 6.1 * s); }
