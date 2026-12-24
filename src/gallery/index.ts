@@ -43,6 +43,7 @@ export async function show(id: string, read: (ch: number) => void, close: () => 
   const W = Math.max(0, ...lines.map(q => q.w)); studio.margin = lines.length ? studio.wide ? { x: 40, y: 150 } : { x: W + 56, y: 44 } : { x: 48, y: 44 };
 }
 /** 没画出来时在画面里说明，不留空白 */
+/** 画布左边缘在窗口里的位置：端点云打开时画布只占右边 */ const left = () => document.getElementById('view')?.getBoundingClientRect().left ?? 0;
 const say = () => { if (stage && !note) stage.append(note = h('p', { class: 'note' }, '这件模型在这台电脑上没有画出来。回到地图再打开一次试试。')); };
 export function hide() { if (!stage) return; turn++; cur = undefined; stage.remove(); sheet?.remove(); studio!.white = false; stage = sheet = cap = note = wait = cutBtn = fold = undefined; lines = []; root.classList.remove('has-stage', 'has-show', 'slim'); void studio!.show(undefined); world.setStage(undefined); }
 
@@ -57,7 +58,7 @@ export const closeUp = (at?: readonly number[], r?: number, yaw?: number) => { i
 
 /** 引线和标签。长条形的展品：标签像小旗一样排在上下两侧，引线竖直；其余排成左右两列。标签之间、标签和模型之间都不重叠。走近看时只留左下角的名字 */
 const lay = () => {
-  if (!stage || !studio?.obj || !cap) return; const s = studio, box = stage.getBoundingClientRect(), o = root.getBoundingClientRect(), ox = box.left - o.left, E = s.ext, l = E.l - ox, r = E.r - ox, near = s.close, W = box.width, H = box.height, A: { q: Line; x: number; y: number }[] = [];
+  if (!stage || !studio?.obj || !cap) return; const s = studio, box = stage.getBoundingClientRect(), ox = box.left - left(), E = s.ext, l = E.l - ox, r = E.r - ox, near = s.close, W = box.width, H = box.height, A: { q: Line; x: number; y: number }[] = [];
   cap.style.visibility = near ? 'visible' : 'hidden'; if (!near) at = ''; cap.firstElementChild!.textContent = at;
   for (const q of lines) { const v = s.project(q.p.at, q.p.dir); if (!Number.isFinite(v.x + v.y)) return; const on = !near && (s.cutOn ? !!q.p.inner : !q.p.inner && v.front > (q.p.dir ? .08 : -.15)); q.e.style.visibility = q.l.style.visibility = on ? 'visible' : 'hidden'; if (on) A.push({ q, x: v.x - ox, y: v.y }); q.on = on; }
   /** 把标签放到目标位置，引线从 (ax, ay) 连到模型上的点 */ const put = (q: Line, x: number, y: number, ax: number, ay: number, px: number, py: number) => { const k = q.on && Number.isFinite(q.x) && Math.hypot(x - q.x, y - q.y) < 60 ? .35 : 1; q.x = Number.isFinite(q.x) ? q.x + (x - q.x) * k : x; q.y += (y - q.y) * k; const dx = q.x - x, dy = q.y - y; q.e.style.transform = `translate(${q.x.toFixed(1)}px,${(q.y - 10).toFixed(1)}px)`; for (const [k, v] of Object.entries({ x1: px, y1: py, x2: ax + dx, y2: ay + dy })) q.l.setAttribute(k, v.toFixed(1)); };
@@ -80,6 +81,6 @@ const bind = (el: HTMLElement) => {
 
 const mod: WorldModule = {
   id: 'gallery', init(w) { world = w; root = document.getElementById('ui')!; document.head.append(h('style', null, CSS)); },
-  update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.place(v - b.width, (b.left + b.right) / 2 - v / 2); if (studio.fault) say(); lay(); },
+  update() { if (!stage || !studio) return; const b = stage.getBoundingClientRect(), v = world.camera.viewW; studio.place(v - b.width, (b.left + b.right) / 2 - left() - v / 2); if (studio.fault) say(); lay(); },
 };
 export default mod;
