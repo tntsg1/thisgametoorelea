@@ -85,16 +85,17 @@ vec4 quotes(vec2 p,vec2 S,float s,float T){
 vec4 clock(vec2 p,vec2 S,float s,vec3 A){float e=min(S.x*.30,S.y*.55),h=floor(uHour),m=floor(fract(uHour)*60.);vec2 q=p-vec2(S.x*.5-e*.62*2.5,S.y*.52-e*.40);float i=floor(q.x/(e*.62)),D=i<0.||i>4.?-1.:i<1.?floor(h/10.):i<2.?mod(h,10.):i<3.?11.:i<4.?floor(m/10.):mod(m,10.);vec3 c=A*.008;if(D>=0.&&q.y>0.&&q.y<e)c=mix(c,mix(A,vec3(1.),.4),ink(gly(vec2((fract(q.x/(e*.62))-.5)*.62+.5,q.y/e),D,e),e));c=mix(c,A,bx(p,vec2(S.x*.08,S.y*.10),vec2(S.x*(.08+.84*fract(uHour)),S.y*.10+S.x*.008)));return vec4(c,.96);}
 
 /* 理事会大厦的银幕按章节放的画面（shows.ts）。uShow：贴图里并排几幅、标题从字库第几格起、店名从第几格起（没有就是负数）。画面竖着放，宽和银幕一样、高是宽的两倍，慢慢推近 */
+float gN=1.;/* 白天的程度：夜里曝光把千分之几的亮度就放到中灰，照片要按屏幕的白场整体缩小，不然稍亮的地方全白 */
 vec4 show(vec2 p,vec2 S,float f,float k){
  bool ad=uShow.z>0.;float m=S.x,h=m*2.,y0=ad?(S.y-h)*.46:S.y-h,n=uShow.x,M=m*.075,g=wq/m;vec2 q=(vec2(p.x/m,(p.y-y0)/h)-vec2(.5,.45))/(1.02+.06*f)+vec2(.5,.45);vec3 c=vec3(.0012,.0025,.005),T=vec3(.86,.92,1.);
- if(ad||p.y>y0){vec2 u=vec2((mod(k,n)+clamp(q.x,.003,.997))/n,1.-clamp(q.y,.002,.998));c=textureGrad(tG,u,vec2(g/n,0.),vec2(0.,g*.5)).rgb;}
+ if(ad||p.y>y0){vec2 u=vec2((mod(k,n)+clamp(q.x,.003,.997))/n,1.-clamp(q.y,.002,.998));c=textureGrad(tG,u,vec2(g/n,0.),vec2(0.,g*.5)).rgb*mix(.022,1.,gN*gN*gN);}
  if(ad){T=vec3(1.);float e=(m-2.*M)/4.;c=mix(c,T,row(p-vec2(M,S.y-M*1.6-e),e,4.,uShow.y));c=mix(c,T,.8*fine(p,vec2(M,S.y-M*1.6-e*1.75),vec2(m-M,S.y-M*1.6-e*1.12),e*.26,3.));e=(m-2.*M)/3.;c=mix(c,T,row(p-vec2(M,M*1.3),e,3.,uShow.z));}
  else{float e=(m-2.*M)*.5,t=y0-M*.8;c=mix(c,T,row(p-vec2(M,t-e),e,2.,uShow.y));c=mix(c,T,row(p-vec2(M,t-e*1.98),e,2.,uShow.y+2.));c=mix(c,T,.7*fine(p,vec2(M,M*.8),vec2(m-M,t-e*2.12),max(m*.026,.4),7.+k));c=mix(c,vec3(1.,.04,.46),bx(p,vec2(M,S.y-M*1.35),vec2(M*2.1,S.y-M)));}
  return vec4(c,.98);}
 
 void main(){
  float W=mix(vS.x,vS.y,clamp(vM.y/vS.z,0.,1.)),H=vS.z,fm=vT.x,s0=vT.y*.37;wq=max(length(dFdx(vM)),length(dFdy(vM)));wq=max(wq,1e-4);
- float day=1.-nightF(normalize(eRel+uCam)),per=(fm>3.5?18.:14.)+floor(hs(s0)*14.),tt=uTime/per+hs(s0+.5)*7.,sl=floor(tt),f=fract(tt);vec2 p=vec2(vM.x+W,vM.y),S=vec2(2.*W,H);if(vT.w>0.){p.x+=vT.z;S.x=vT.w;}
+ float day=1.-nightF(normalize(eRel+uCam)),per=(fm>3.5?18.:14.)+floor(hs(s0)*14.),tt=uTime/per+hs(s0+.5)*7.,sl=floor(tt),f=fract(tt);gN=day;vec2 p=vec2(vM.x+W,vM.y),S=vec2(2.*W,H);if(vT.w>0.){p.x+=vT.z;S.x=vT.w;}
  // 换画面：一条竖线从左往右扫过去，左边是新的，右边还是旧的
  float t=clamp(f/.045,0.,1.);t=t*t*(3.-2.*t);float seam=S.x*t-p.x;if(f<.045&&seam<0.){sl-=1.;f=1.;}
  float s=s0+sl*17.31,a=hs(s+8.1);vec3 A=tone(a),B=tone(a+.2+.5*hs(s+9.7));float T=uTime,k=hs(s+4.4),n=floor(hs(s+1.3)*12.);vec4 c;

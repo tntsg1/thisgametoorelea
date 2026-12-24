@@ -91,6 +91,10 @@ export const LOTS: Lot[] = [
   lot('market', '老城水街', 640, 4850, 350, 135, 0),
 ];
 export const lotOf = (id: string) => LOTS.find(q => q.id === id)!;
+/** 水街的房子：场地坐标、朝向、半宽、半深、几层、编号、正面朝哪边、离河第几排。外观和内部剖面用同一张表 */
+export interface Home { s: number; t: number; a: number; w: number; d: number; fl: number; k: number; f: 1 | -1; row: number }
+export const waterD = (s: number, t: number): number => { const q = lotOf('market'), c = Math.cos(q.r), n = Math.sin(q.r); return canalD(q.x + s * c - t * n, q.z + s * n + t * c); };
+export const waterHomes = (): Home[] => { const D = waterD, o: Home[] = [], used: [number, number, number][] = []; let k = 0; for (const [row, [d0, d]] of ([[12, 4.6], [30, 5], [49, 5.2], [68, 5], [88, 5.2], [108, 5]] as const).entries()) for (let s = -336; s < 336; s += 2.4) for (const e1 of [-1, 1]) { let t = e1 * 134, ok = false; for (let j = 0; j < 262; j++) { if (Math.abs(D(s, t) - d0) < 1.2) { ok = true; break; } t -= e1 * 1; } if (!ok || Math.abs(t) > 124 || Math.abs(s + 172) < 5 || Math.abs(s - 60) < 5 || Math.abs(s - 236) < 5) continue; const a = Math.atan2(D(s, t + 2) - D(s, t - 2), D(s + 2, t) - D(s - 2, t)) - Math.PI / 2, w = 4 + (k * 13 % 7) * .55, R = Math.hypot(w, d); if (!used.some(u => Math.hypot(u[0] - s, u[1] - t) < u[2] + R * .74)) { used.push([s, t, R * .74]); o.push({ s, t, a, w, d, fl: 2 + (k * 7 % 5 === 0 ? 1 : 0) - (k % 6 === 2 ? 1 : 0), k, f: row % 2 ? 1 : -1, row }); } k++; } return o; };
 const inLot = LOTS.map(q => ({ q, c: Math.cos(q.r), s: Math.sin(q.r) }));
 /** 离场地边多远，负数在里面 */
 export const lotD = (id: string, x: number, z: number) => { const { q, c, s } = inLot.find(e => e.q.id === id)!, u = Math.abs((x - q.x) * c + (z - q.z) * s) - q.a, v = Math.abs((z - q.z) * c - (x - q.x) * s) - q.b; return Math.max(u, v); };
