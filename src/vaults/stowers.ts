@@ -5,4 +5,7 @@ import { ZHIYUAN } from './lx/zhiyuan.spec.ts';
 import { HANGTIAN } from './lx/hangtian.spec.ts';
 import { JIQI } from './lx/jiqi.spec.ts';
 import { SHUNIU } from './lx/shuniu.spec.ts';
-export const TOWERS: Spec[] = [KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU];
+import { HOSPITAL } from './lx/hospital.spec.ts';
+import { POWERSTATION } from './lx/fusion.spec.ts';
+import { WATERWORKS } from './lx/intake.spec.ts';
+export const TOWERS: Spec[] = [ KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU, HOSPITAL, POWERSTATION, WATERWORKS ];
