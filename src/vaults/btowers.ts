@@ -2,4 +2,6 @@
 import { raise } from './raise.ts';
 import { KANGMAO } from './lx/kangmao.spec.ts';
 import { kangmao } from './lx/kangmao.ts';
-export const TBUILD: Record<string, ReturnType<typeof raise>> = { kangmao: raise(KANGMAO, kangmao, 3) };
+import { HOSPITAL } from './lx/hospital.spec.ts';
+import { hospital } from './lx/hospital.ts';
+export const TBUILD: Record<string, ReturnType<typeof raise>> = { kangmao: raise(KANGMAO, kangmao, 3), hospital: raise(HOSPITAL, hospital, 5) };
