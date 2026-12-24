@@ -4,5 +4,6 @@ import { camp } from './camp.ts';
 import { cbd, drumT, walkSt } from './core.ts';
 import { hive } from './hive.ts';
 import { metro } from './metro.ts';
+import { busTerm, estate, hospital, park, school, station } from './town.ts';
 
-export const places: Place[] = [hive, camp, cbd, walkSt, drumT, ...metro];
+export const places: Place[] = [hive, camp, cbd, walkSt, drumT, station, busTerm, hospital, park, school, estate, ...metro];
