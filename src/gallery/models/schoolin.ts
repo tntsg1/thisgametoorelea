@@ -6,8 +6,8 @@ import { head, type Head, type Pose } from './body.ts';
 import { Field } from './sdf.ts';
 import { board, bones, brain, cooler, cranium, frameOf, gyro, pack, pump, push, radio, wire } from './droidin.ts';
 
-/** 眼睛、头部坐标：和外面那层脸用同一套参数 */
-export const skull = (J: Pose): Head => head(new Field(), J.hd, J.face, J.s, { ear: 1, brow: .8, lid: .4 });
+/** 头部坐标：和外面那层头壳用同一套参数 */
+export const skull = (J: Pose): Head => head(new Field(), J.hd, J.face, J.s, { blank: true });
 const S2 = [1, -1] as const;
 /** 公用部分：骨架、头、颈根配电板、骨盆里的陀螺 */
 const base = (b: B, J: Pose, o: { ring: string; rams?: boolean; n: number; k?: number }) => { const s = J.s, C = frameOf(J); bones(b, J, { ring: o.ring, rams: o.rams, k: o.k }); cranium(b, skull(J), J, { n: o.n, ring: o.ring }); board(b, C(0, 1.432, .000), .140 * s, .042 * s); gyro(b, C(0, .985, .022), .036 * s); return C; };
