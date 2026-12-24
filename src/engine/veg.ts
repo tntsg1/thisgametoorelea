@@ -20,7 +20,7 @@ const CW = 6, BK = 16, GW = .42, GF = .95, GFAR = 4.8, GMAX = 160, SN = 256;    
 const PW = 2.2, PB = 15;                          // 小东西的格子边长、巨石的格子边长
 const FR = 8, FP = 96, NS = KINDS;                     // 图片每边视角数、每个视角的像素、树的种类数
 const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THREE.Vector4() }), tx = () => ({ value: null as THREE.Texture | null });
-const VU: Record<string, THREE.IUniform> = {
+export const VU: Record<string, THREE.IUniform> = {
   tVH: tx(), tVT: tx(), tVG: tx(), tNH: tx(), tNT: tx(), tNG: tx(), tWH: tx(), tWT: tx(), tWG: tx(), tSc: tx(), tAt: tx(), tIC: tx(), tIN: tx(),
   /** 局部坐标系：东、北、上；镜头在其中的位置 */ uE: v3(), uN: v3(), uA: v3(), uCL: v3(), /** 远近两张图的中心 xy，边长 z，像素 w */ uFM: v4(), uNM: v4(), uWM: v4(), uSp: { value: Array.from({ length: NS }, () => new THREE.Vector4()) }, uTi: { value: Array.from({ length: NS }, () => new THREE.Vector3(1, 1, 1)) },
   /** 树的最远距离、模型换图片的距离、草的最远距离 */ uRg: v3(), uLgt: v3(), /** 镜头升高后整体淡出 */ uVk: { value: 1 }, /** 树丛：最远距离、淡出程度 */ uCr: { value: new THREE.Vector2() }, uCSp: { value: Array.from({ length: NC }, () => new THREE.Vector4()) }, tCC: tx(), tCN: tx(),

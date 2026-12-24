@@ -12,12 +12,13 @@ import audio from '../audio/index.ts';
 import vaults from '../vaults/index.ts';
 import gallery from '../gallery/index.ts';
 import space from '../space/index.ts';
+import net from '../net/index.ts';
 import { offer, play, prepare } from './intro.ts';
 
 const boot = document.getElementById('boot')!; boot.insertAdjacentHTML('afterbegin', `<svg viewBox="-30 -30 60 60"><circle r="15" stroke-width="1.4"/>${Array.from({ length: 12 }, (_, i) => `<path d="M0 -17.5V-21.5" transform="rotate(${i * 30})" style="animation-delay:${(i * .1).toFixed(1)}s"/>`).join('')}</svg>`);
 // 排查性能时可以关掉部分模块：地址末尾加 #off=scenes,atlas
 const off = new URLSearchParams(location.hash.slice(1)).get('off')?.split(',') ?? [];
-const modules: WorldModule[] = [scenes, rift, bugela, lixiang, yongdong, atlas, vaults, gallery, space, ui, audio].filter(m => !off.includes(m.id));
+const modules: WorldModule[] = [scenes, rift, bugela, lixiang, yongdong, atlas, vaults, gallery, space, ui, net, audio].filter(m => !off.includes(m.id));
 (async () => { try {
   const world = await createWorld(document.getElementById('view') as HTMLCanvasElement, modules);
   (window as any).world = world; (window as any).modules = Object.fromEntries(modules.map(m => [m.id, m]));
