@@ -5,6 +5,7 @@ import { M, type Kit, type RGB } from '../kit.ts';
 import type { Draw } from '../raise.ts';
 import type { Level } from '../spec.ts';
 import { WA, WB } from './hospital.spec.ts';
+import { salon } from './changge.ts';
 import { chassis, limb, robot, stand } from './kangmao.ts';
 import { C, L, android, bench, board, bot, cabinet, column, core, curtain, deck, desk, desks, fill, garden, halo, holo, lounge, pane, person, racks, reception, rect, relic, rrect, seat, skirt, slab, table, tree, tube, wall, type P } from './style.ts';
 const PI = Math.PI, TAU = PI * 2, RED: RGB = [.86, .16, .14], WATER: RGB = [.16, .42, .52];
@@ -93,6 +94,7 @@ export const hospital: Record<string, Draw> = {
     helix(k, 46, 4, 3, 10, 2.4); stand(k, 46, 4, 6, .3, () => { k.m(M.Plain, L.line, .5); k.pipe(ring(4.6, .06, 40), .06, 4); }); k.shine(46, 9, 9, L.day, 120, 24); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; lounge(k, 46 + Math.cos(a) * 11, 4 + Math.sin(a) * 9, -a + PI / 2 + PI, { w: 3 }); if (i % 2) person(k, 46 + Math.cos(a) * 11, 4 + Math.sin(a) * 9, -a + PI / 2 + PI, 'sit', i % 5); }
     for (const [x, z, w, d] of [[84, 24, 5, 14], [84, -12, 5, 14], [20, 48, 8, 3], [72, 46, 8, 3], [-14, 44, 3, 12]] as const) garden(k, x, z, w, d, { tree: 8 });
     /* 留观区：后面一整片床位 */ fill(k, BASE, 5, 5.4, (n, _x, _z, x, z) => { if (z > -46 || Math.abs(x - 3) < 10) return; pane(k, -2.4, -2.4, -2.4, 2.4, 2.4, { frost: true }); cot(k, 0, 0, 0, n % 3 ? n % 5 : undefined); holo(k, 1.2, 1.7, -1.5, 1.1, .7, 0, { i: 1 }); if (n % 5 === 0) person(k, 1.3, .6, -PI / 2, 'work', 3); }, { holes: [[WA.x, WA.z - 35, 11, 8], [WB.x, WB.z - 41, 11, 8]], rim: 2 });
+    /* 家属等候：床位和抢救室之间的一长条 */ for (const [x, a] of [[-54, 38], [30, 20]] as const) fill(k, rrect(x, -29, a, 9, 4, 5), 9, 8, n => n % 4 === 2 ? garden(k, 0, 0, 5, 2.4, { tree: 6 }) : salon(k, n));
     /* 输液区 */ for (let i = 0; i < 18; i++) k.put(58 + (i % 6) * 5, 0, -40 + (i / 6 | 0) * 6, 0, () => { seat(k, 0, 0, PI, C.blue); k.m(M.Metal, C.silver); k.pipe([[.6, 0, 0], [.6, 1.9, 0]], .02, 5); holo(k, .6, 2.1, 0, .6, .4, 0, { i: .6 }); if (i % 3) person(k, 0, 0, 0, 'sit', i % 5); }); for (const [x, z, r] of [[46, 4, 10], [-60, 34, 8], [70, -30, 7], [0, 20, 7]] as const) halo(k, x, h - 2.4, z, r, { i: 150 }); for (let i = 0; i < 30; i++) person(k, 10 + k.rnd() * 76, 12 + k.rnd() * 42, k.rnd() * TAU, k.rnd() < .6 ? 'walk' : 'stand', i % 5); for (let i = 0; i < 6; i++) bot(k, -10 + i * 14, 24 - i * 7, i);
   },
   影像: (k, l) => {
