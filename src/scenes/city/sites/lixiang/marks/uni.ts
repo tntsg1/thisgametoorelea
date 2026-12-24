@@ -75,12 +75,12 @@ function crest(p: Pen, R: number, night: number) { const m = p.f(), n = p.lod > 
 export const uni = mark('uni', S => {
   S.put(0, 0, 0, 200, 0, tower); S.put(80, -30, 0, 60, 0, p => lifts(p.at(-80, 30, 0, true))); S.put(-100, -20, 0, 90, 0, p => field(p.at(100, 20, 0, true)));
   // 裙楼：图书馆、实验室、夜校，屋顶是花园和球场
-  S.put(0, -36, 0, 160, 0, p => { podium(p, 126, 84, 46, 7, { seed: 91, lh: 7.4, amp: 9 }); if (p.lod > 1) for (const e of [-1, 1]) doors(p.at(e * 121.4, 0, -e * Math.PI / 2, true), 3); }); grove(S, 0, -36, 0, rr(120, 78, 40, 5), roofOf(7, 7.4), 11, 500, { people: 9 }); connect(S, 'uni', [[0, -36, 126, 84, 46]]);
+  S.put(0, -36, 0, 160, 0, p => { podium(p, 126, 84, 46, 7, { seed: 91, lh: 7.4, amp: 9 }); if (p.lod > 1) for (const e of [-1, 1]) doors(p.at(e * 121.4, 0, -e * Math.PI / 2, true), 3); }); grove(S, 0, -36, 0, rr(120, 78, 40, 5), roofOf(7, 7.4), 11, 500, { people: 6 }); connect(S, 'uni', [[0, -36, 126, 84, 46]]);
   S.put(0, 66, 0, 80, 0, p => atrium(p.at(0, -66, 0, true)));
   // 校徽和竖排的校名：正面（+t）贴在最上面和第三本书上
   S.put(0, 0, 0, 80, 1, p => { const b5 = BOOKS[5], b3 = BOOKS[2]; crest(p.at(14, b5[2] + b5[3] + 2.6, 0, true, 1112), 27, 1); const m = p.f(); metal(m, HUE.slate, 39); m.box(-28, b3[5] - 158, b3[2] + b3[3] + 1.2, 19, b3[5] - 6, .7, { bottom: true }); m.mat('seam', 'concrete', COOL, { lit: .3 }); text(m, '云间大学', -28, b3[5] - 42, b3[2] + b3[3] + 2.2, 26, { down: true, step: 36, w: 2.8 }); crest(p.at(14, b5[2] - b5[3] - 2.6, Math.PI, true, 1112), 27, 1); });
   // 空中校园：树、绿篱、长椅、栏杆和学生
-  BOOKS.slice(0, 5).forEach((q, i) => { const c = (q[0] + q[1]) / 2; grove(S, c, q[2], 0, shift(page(q, 8, 3), -c, -q[2]), q[5] + 2.05, 11, 900 + i, { h: Math.min(10, BOOKS[i + 1][4] - q[5] - 7), full: .8, people: 9 }); S.put(c, q[2], 0, 90, 2, p => rail(p.f(), shift(page(q, 8, 3.4), -c, -q[2]), q[5] + 2.05, p.lod > 2)); });
+  BOOKS.slice(0, 5).forEach((q, i) => { const c = (q[0] + q[1]) / 2; grove(S, c, q[2], 0, shift(page(q, 8, 3), -c, -q[2]), q[5] + 2.05, 11, 900 + i, { h: Math.min(10, BOOKS[i + 1][4] - q[5] - 7), full: .8, people: 5 }); S.put(c, q[2], 0, 90, 2, p => rail(p.f(), shift(page(q, 8, 3.4), -c, -q[2]), q[5] + 2.05, p.lod > 2)); });
   for (const [y, t, e] of [[176, -32, -1], [540, -40, -1], [736, -22, -1]] as const) S.put(0, 0, 0, 100, 1, p => { const q = BOOKS.find(b => b[4] < y && b[5] > y)!; port(p.at(q[0] - 3, t, -e * Math.PI / 2, true, y), 5, 6.5); });
   S.put(62, -52, 0, 6, 0, p => mast(p.at(0, 0, 0, true, 1182), 58, 3, 5)); S.put(60, 0, 0, 8, 1, p => beacon(p.f(), 0, 1185, 4, .9, 7));
   // 正门前的广场：校名石墙、树阵、灯、长椅
