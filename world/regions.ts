@@ -8,6 +8,7 @@ export interface Region {
   /** 有大片平原的省：平原上的水网不靠侵蚀，见 plain.ts */ plain?: Plain;
   /** 先修底图：书里的地方要平地、海湾、盆地的 */ shape?(m: Dem, log: (...a: unknown[]) => void): void;
   /** 从省外流进山里的大河：在四周多算的那圈里、这一点附近最低的谷底加上游面积（平方公里） */ feed?: [lon: number, lat: number, km2: number][];
+  /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean;
   /** 自查用的晕渲图：名字、西、东、南、北 */ views?: [string, number, number, number, number][];
 }
 export interface Zone { /** 河道间距（米） */ s: number; /** 人工开的河网：方格的转角（度）、长宽比、抖动 */ grid?: [number, number, number]; /** 除了汇水的主干，再连通多少条边 */ loop: number; /** 河湾有多弯：0 是运河，1 是自由摆动的平原河 */ bend: number }
@@ -41,7 +42,7 @@ export const REGIONS: Record<string, Region> = {
       return { s: 5000, loop: .2, bend: 1 };
     },
   }, views: [['lixiahe', 119, 121, 32.4, 34.2], ['jiangnan', 119.6, 121.8, 30.3, 32.1], ['huaibei', 116.8, 119, 32.6, 34.6], ['zhe', 119, 121.5, 28.9, 30.6]] },
-  haiya: { id: 'haiya', box: [104.8, 117.4, 20, 25.3], k: 240, dem: 'dem15_haiya.bin', height: 'haiya', streams: 'haiya_rivers', pad: .4, shape: shapeHaiya,
+  haiya: { id: 'haiya', box: [104.8, 117.4, 20, 25.3], k: 240, dem: 'dem15_haiya.bin', height: 'haiya', streams: 'haiya_rivers', pad: .4, shape: shapeHaiya, wind: true,
     // 红河、沱江、泸江、南盘江、北盘江、柳江、武水、汀江
     feed: [[104.62, 21.95, 41000], [104.62, 21.05, 45000], [104.62, 23.1, 6000], [104.62, 24.7, 44000], [105.45, 25.5, 20000], [109.5, 25.5, 17000], [113.05, 25.5, 3500], [116.4, 25.5, 5000]],
     plain: { inflow: [], canals: [], mud: .55, isle: 450,
