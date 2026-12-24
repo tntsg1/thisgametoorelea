@@ -5,7 +5,7 @@ import { C as MC, mx } from '../../pal.ts';
 import { areaOf, inset } from '../../poly.ts';
 import { Z, wn } from '../../site.ts';
 import type { Layer, StyName } from '../../styles.ts';
-import { CHANGGE, DUANDIAN, KANGMAO, LIXIANG, YINYI, edge } from './plan.ts';
+import { CHANGGE, DUANDIAN, KANGMAO, LIXIANG, YINYI, edge, cap, sight } from './plan.ts';
 
 /** 银、白、灰、黑 */
 export const WHITE: RGB[] = [mx(MC.ceramic, MC.alloy, .08, 1.08), mx(MC.ceramic, MC.alloy, .3), mx(MC.ceramic, MC.concrete, .12, 1.04)], SILVER: RGB[] = [mx(MC.alloy, MC.ceramic, .35), mx(MC.alloy, MC.ceramic, .12), mx(MC.alloy, MC.vaultBlue, .08)], GREY: RGB[] = [mx(MC.alloy, MC.graphite, .3), mx(MC.alloy, MC.graphite, .48)], BLACK: RGB[] = [mx(MC.graphite, MC.alloy, .1), mx(MC.graphite, MC.alloy, .24)];
@@ -27,7 +27,7 @@ export function block(c: Ctx): void {
   const { r, bl } = c, u = rise(bl.c[0], bl.c[1]), lit = .62 + r() * .3, ph = 5.6 * (3 + Math.floor(r() * 4 + u * 4)), wall = pick(r, r() < .7 ? WHITE : GREY);
   for (const q of lots(bl.lot, 15000, 7, r)) { const f = fit(q, 92, 74, .97); if (f && f.b > 11) add(c, f, ph * (.7 + r() * .5), M.Podium, 'shellH', { ...CLEAN, tag: 'neat', mat: 'concrete', tint: jit(r, wall, .05), lit, seed: Math.floor(r() * 65535) }); }
   const A = areaOf(bl.lot), big = r() < .17, T = (7600 + 5200 * u + r() * 2600) * (big ? 2.7 : 1); for (const q of lots(inset({ p: bl.lot, e: bl.lot.map(() => 7) })?.p ?? bl.lot, Math.min(T, A * .85), 13 + r() * 8, r)) {
-    const f = fit(q, big ? 78 : 46, big ? 66 : 38, .84); if (!f || f.b < 13) continue; if (f.a > f.b * 1.6) f.a = f.b * (1.05 + r() * .5); let h = heightAt(f.x, f.z, r) * (big ? 1.22 : .94); h = Math.min(h, f.b * 34);
+    const f = fit(q, big ? 78 : 46, big ? 66 : 38, .84); if (!f || f.b < 13) continue; if (f.a > f.b * 1.6) f.a = f.b * (1.05 + r() * .5); let h = heightAt(f.x, f.z, r) * (big ? 1.22 : .94); h = Math.min(h, f.b * 34); if (sight(f.x, f.z)) h = Math.min(h, 300 + r() * 160); h = Math.min(h, cap(f.x, f.z) * (.85 + r() * .15));
     add(c, f, h, M.Mega, 'pane', { ...CLEAN, ...skin(r), tag: 'spire', pre: false, lit: r() < .06 ? .25 : lit * (.8 + r() * .3) });
   }
 }
