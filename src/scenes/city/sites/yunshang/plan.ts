@@ -162,8 +162,8 @@ export const LINES: Line[] = [
   // 沿江高架的中段从楼的门洞里过去，断得少；东段接着往外走
   road('jiangm', [[2250, -300], [2345, -315], [3200, -450], [4135, -147.5], [4220, -120]], 40, RoadCls.Exp, { ruin: .16, hang: true, through: true }), road('jiange', [[4220, -120], [4305, -92.5], [4900, 100], [6900, 900], [9300, 900], [11900, 500], [14700, 1000], [18700, 900]], 40, RoadCls.Exp, { ruin: .3, hang: true, through: true }),
 ];
-/** 自动切出来的路有四处顺着水道压在水面上，圈里不画 [x, z, 半径] */
-export const NOROAD: [number, number, number][] = [[-3927, 1252, 135], [-2582, 2735, 80], [15473, 1394, 120], [-10700, 1805, 130], [-10940, 1825, 130], [-11180, 1860, 130], [-11420, 1900, 130]];
+/** 自动切出来的路有几处顺着水道压在水面上，圈里不画 [x, z, 半径] */
+export const NOROAD: [number, number, number][] = [[-2540, 2197, 105], [-2555, 2316, 105], [-2616, 2793, 105], [-2626, 2877, 105], [-7395, 1916, 105], [-7532, 1898, 105], [-9817, 1601, 105], [-9257, 869, 105], [-6117, 1520, 105], [-9965, 5572, 105], [-9936, 5720, 105], [-9908, 5861, 105]];
 /** 切街区用的线：沿江高架画成三段，切的时候还按一整条，不然断在街坊里切不开 */
 export const CUTS: Line[] = LINES.flatMap(l => l.id === 'jiang' ? [{ ...l, pts: ['jiang', 'jiangm', 'jiange'].flatMap((id, i) => LINES.find(q => q.id === id)!.pts.slice(i ? 1 : 0)) }] : l.id === 'jiangm' || l.id === 'jiange' ? [] : [l]);
 /** 铁路：从西边进站前副中心，绕城北到东岸，一条支线下到港口。高架轨道已经没有车在跑 */
@@ -171,8 +171,10 @@ export const RAIL: Line[] = [road('tie', [[-19300, -5600], [-15600, -4600], [-12
 const track = new Path(RAIL.map(l => l.pts), 330);
 export const railD = (x: number, z: number) => track.near(x, z)?.d ?? 1e4;
 
-/** 切街区的次序：先干道，再沿支流、护城河和运河切，两岸各留一条走道，房子顺着水排 */
-export const slices = (): Line[] => [...CUTS, { id: 'moat', pts: moat, hw: 22, cls: RoadCls.Lane, closed: true }, ...tribs.map((t): Line => ({ id: t.id, pts: t.p, hw: t.hw + 26, cls: RoadCls.St })), ...canals.slice(1).map((t, i): Line => ({ id: 'c' + i, pts: t.p, hw: t.hw + 8, cls: RoadCls.St }))];
+/** 江岸往里 d 米的线：街坊切到这儿为止，铺装的尖角不伸进江里 */
+const shoreLine = (side: 1 | -1, d: number): P[] => { const k = widths.slice(IN, OUT_ + 1); return MAIN.map((p, i) => offsetLine(MAIN.slice(Math.max(0, i - 1), i + 2), side * (k[i] + d))[i ? 1 : 0]); };
+/** 切街区的次序：先干道，再沿江岸，然后沿支流、护城河和运河切，两岸各留一条走道，房子顺着水排 */
+export const slices = (): Line[] => [...CUTS, ...([1, -1] as const).map((k): Line => ({ id: 'bank' + k, pts: shoreLine(k, 9), hw: 2, cls: RoadCls.St })), { id: 'moat', pts: moat, hw: 22, cls: RoadCls.Lane, closed: true }, ...tribs.map((t): Line => ({ id: t.id, pts: t.p, hw: t.hw + 26, cls: RoadCls.St })), ...canals.slice(1).map((t, i): Line => ({ id: 'c' + i, pts: t.p, hw: t.hw + 8, cls: RoadCls.St }))];
 
 // ───────── 手工地点 ─────────
 export interface Spot { id: string; name: string; x: number; z: number; /** 半长、半宽、朝向 */ a: number; b: number; r: number; note: string; p: P[] }

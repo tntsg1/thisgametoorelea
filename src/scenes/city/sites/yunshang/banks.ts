@@ -13,7 +13,7 @@ interface Seg { a: P; b: P; /** 0 江 1 支流 2 运河 */ k: 0 | 1 | 2; i: numb
 type F = (x: number, z: number) => number;
 /** 从中线往两边量，找到水边线，切成 step 米一段，只交出中点落在 b 里的；a→b 的左手边总是岸上。序号按步数数，和范围无关，同一段不论从哪一块看都是同一个样子。返回下一条线的起始序号 */
 function edges(line: P[], half: number, k: 0 | 1 | 2, f: F, ok: (x: number, z: number) => boolean, step: number, i: number, b: Box, out: (s: Seg) => void): number {
-  const M = half + 260, X0 = b.x0 - M, X1 = b.x1 + M, Z0 = b.z0 - M, Z1 = b.z1 + M;
+  /* 中线离岸最远多少米：主江最宽处半宽六百七 */ const M = (half || 700) + 80, X0 = b.x0 - M, X1 = b.x1 + M, Z0 = b.z0 - M, Z1 = b.z1 + M;
   for (let side = 1; side > -2; side -= 2) { let had = false, lx = 0, lz = 0, left = step / 2; for (let j = 0; j < line.length - 1; j++) { const ax = line[j][0], az = line[j][1], dx = line[j + 1][0] - ax, dz = line[j + 1][1] - az, L = Math.hypot(dx, dz), nx = -dz / L * side, nz = dx / L * side;
     if (Math.max(ax, ax + dx) < X0 || Math.min(ax, ax + dx) > X1 || Math.max(az, az + dz) < Z0 || Math.min(az, az + dz) > Z1) { const n = Math.max(0, Math.ceil((L - left) / step)); i += n; left += n * step - L; had = false; continue; }
     for (; left < L; left += step) { i++; const px = ax + dx * left / L, pz = az + dz * left / L; if (px < X0 || px > X1 || pz < Z0 || pz > Z1) { had = false; continue; } let h = half; if (!h) { h = 200; for (let n = 0; n < 9; n++) h -= f(px + nx * h, pz + nz * h) * .8; } let x = px + nx * h, z = pz + nz * h;
