@@ -61,4 +61,5 @@ test('理想集团总部：柱网、十格模块、错开的距离和外观一�
 
 test('理想集团总部：几层挑出来生成一遍，没有坏点，三角数在预算里', () => {
   for (const t of ['吊装层', '连廊站', '结构大厅', '公寓层']) { const { chunks, baked } = TBUILD.ideal(IDEAL.levels.find(l => l.tag === t)!.k); let n = 0; for (const c of chunks) { n += c.base / 3 * (c.inst ? c.inst.length / 16 : 1); assert.ok(c.pos.every(Number.isFinite), `${t} 有坏点`); } assert.ok(baked.length && n > 1e4 && n < 34e5, `${t} ${n | 0} 三角`); }
+  assert.deepEqual([...MISSING], []);
 });
