@@ -5,6 +5,20 @@ const AT = new WeakMap<Kit, number[]>();
 export const note = (k: Kit, x: number, z: number, r: number, y = 0): undefined => { if (k['rec']) return; const [X, Y, Z] = k.w(x, y, z); let q = AT.get(k); if (!q) AT.set(k, q = []); q.push(X, Z, r, Y); };
 /** 楼面标高 Y 上记过的地方：[x, z, r, y, …] */ export const noted = (k: Kit) => AT.get(k) ?? [];
 
+// ───────── 楼板、水面和玻璃隔断 ─────────
+/** 一块地面：世界坐标的多边形和标高。bad 是水面、草地、电梯筒，不能摆家具 */
+export interface Ground { p: [number, number][]; y: number; bad: boolean; box: [number, number, number, number] }
+const LAID = new WeakMap<Kit, Ground[]>(), FENCED = new WeakMap<Kit, number[]>();
+/** 登记一块地面。重复件里、外壳、顶棚的不算；太小的楼板也不算 */
+export const lay = (k: Kit, p: [number, number][], y: number, up: boolean, bad = false): undefined => {
+  if (!up || k['rec'] || k['outer'] || /^(ceil|cap)/.test(k.zone)) return; const Y = k.w(0, y, 0)[1], q = p.map(([a, b]): [number, number] => { const w = k.w(a, y, b); return [w[0], w[2]]; }), area = Math.abs(q.reduce((s, a, i) => { const b = q[(i + 1) % q.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2, t = k.tint, wet = bad || k['anim'] === 8 || t[1] > t[0] * 1.14 && t[1] > t[2] * 1.14 && t[1] < .7;
+  if (area < (wet ? 3 : 90)) return; const X = q.map(e => e[0]), Z = q.map(e => e[1]); let l = LAID.get(k); if (!l) LAID.set(k, l = []); l.push({ p: q, y: Y, bad: wet, box: [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)] });
+};
+/** 标高 Y 上下 20 厘米的地面 */ export const grounds = (k: Kit, Y: number) => (LAID.get(k) ?? []).filter(g => Math.abs(g.y - Y) < (g.bad ? 1.6 : .2));
+/** 登记一道玻璃、栏杆或台阶沿：每半米一点 */
+export const fence = (k: Kit, x0: number, y: number, z0: number, x1: number, z1: number): undefined => { if (k['rec'] || k['outer']) return; const a = k.w(x0, y, z0), b = k.w(x1, y, z1), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / .5)); let l = FENCED.get(k); if (!l) FENCED.set(k, l = []); for (let i = 0; i <= n; i++) l.push(a[0] + (b[0] - a[0]) * i / n, a[2] + (b[2] - a[2]) * i / n, a[1]); };
+/** 标高 Y 上的隔断：[x, z, y, …] */ export const fenced = (k: Kit) => FENCED.get(k) ?? [];
+
 // ───────── 坐着的人对准椅子 ─────────
 /** 椅子和沙发登记在这里，按两米见方分格。重复件里的坐标是部件自己的，所以跟着部件的灯光数组分开存 */
 type Sit = { X: number; Z: number; Y: number; /** 坐着朝哪边 */ f: [number, number]; /** 能坐的半宽，单人椅是 0 */ w: number; used: number[] };

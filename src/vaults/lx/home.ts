@@ -1,5 +1,6 @@
 // 住宅里的家具和房间，豪宅和小公寓共用。家具以自己的中心为原点，正面朝 +z、背靠 −z；房间以楼面中心为原点，窗在 +z 一侧，w 沿窗、d 是进深。
 import { M, type Kit, type RGB } from '../kit.ts';
+import { note } from './mark.ts';
 import { COAL, FELT, ringOf, rug } from './parts.ts';
 import { C, L, android, garden as bedOf, holo, oval, person, rrect, skirt, slab, table, tree, wall, type P } from './style.ts';
 const PI = Math.PI, TAU = PI * 2;
@@ -25,7 +26,7 @@ export const armchair = (k: Kit, x: number, z: number, r = 0, c: RGB = DUSK) => 
 /** 餐椅 */
 export const chair = (k: Kit, x: number, z: number, r = 0, c: RGB = CREAM) => I(k, `餐椅${c}`, x, z, r, () => { k.m(M.Wood, WALNUT); for (const s of [-1, 1]) for (const t of [-1, 1]) k.pipe([[s * .22, 0, t * .2], [s * .18, .42, t * .17]], .018, F ? 6 : 3); k.m(M.Fabric, c); B(k, 0, .42, 0, .48, .08, .46, .03); k.pose([0, .5, -.21], [-.14, 0, 0], () => k.box(0, 0, 0, .46, .44, .06, { bottom: true, b: F ? .026 : 0 })); });
 /** 吧凳 */
-export const stool = (k: Kit, x: number, z: number, r = 0, c: RGB = CREAM) => I(k, `高凳${c}`, x, z, r, () => { k.m(M.Metal, BRASS); k.lathe([[.22, 0], [.2, .02], [.025, .04], [.025, .62]], N(16), { foot: false }); k.m(M.Fabric, c); k.put(0, .62, 0, 0, () => k.lathe([[.001, 0], [.2, .01], [.22, .06], [.18, .1], [.001, .11]], N(18), { foot: false })); B(k, 0, .7, -.18, .34, .2, .05, .02); });
+export const stool = (k: Kit, x: number, z: number, r = 0, c: RGB = CREAM) => note(k, x, z, .31) ?? I(k, `高凳${c}`, x, z, r, () => { k.m(M.Metal, BRASS); k.lathe([[.22, 0], [.2, .02], [.025, .04], [.025, .62]], N(16), { foot: false }); k.m(M.Fabric, c); k.put(0, .62, 0, 0, () => k.lathe([[.001, 0], [.2, .01], [.22, .06], [.18, .1], [.001, .11]], N(18), { foot: false })); B(k, 0, .7, -.18, .34, .2, .05, .02); });
 /** 大床：床头是一整面软包，床下一圈暖光，两边床头柜 */
 export const kingBed = (k: Kit, x: number, z: number, r = 0, c: RGB = DUSK, w = 2) => I(k, `大床${c},${w}`, x, z, r, () => {
   k.m(M.Fabric, SAND); const n = F ? 8 : 2, W = w + 2.2; for (let i = 0; i < n; i++) B(k, (i - (n - 1) / 2) * W / n, .1, -1.32, W / n - .02, 1.35, .12, .035); k.m(M.Wood, OAK); B(k, 0, .12, 0, w + .5, .16, 2.5, .03); k.m(M.Plain, L.warm, .7); B(k, 0, .06, 0, w + .2, .05, 2.2, 0); k.m(M.Fabric, C.white); B(k, 0, .28, 0, w, .24, 2.15, .08); k.m(M.Fabric, c); B(k, 0, .47, .3, w + .12, .12, 1.6, .055); k.m(M.Fabric, C.white); B(k, 0, .49, -.42, w + .1, .13, .3, .06);
