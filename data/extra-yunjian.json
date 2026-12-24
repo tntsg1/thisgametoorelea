@@ -1,0 +1,1474 @@
+[
+{
+"id": "lx_kangmao",
+"name": "康茂集团大厦",
+"aliases": [
+"康茂大厦"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 391,
+"last_ch": 616,
+"in": [
+391,
+408,
+412,
+616
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 0.376,
+"n": 2.265
+},
+"layout": {
+"size_m": 900
+},
+"facts": [
+{
+"type": "interior",
+"text": "康乐的办公室在里面，装修是简约的轻奢风格，秘书是一名仿生人。",
+"ch": 408,
+"basis": "原文"
+},
+{
+"type": "function",
+"text": "五大集团之一，设计和生产仿生人、仿生义体。",
+"ch": 412,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "日蚀从奇点城回来，在这里向康乐汇报寒霜当上代理城主的经过。",
+"ch": 616,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "两股竖肋绕着楼身拧上去、四道绿化中庭、约 900 米的高度，都是推测。",
+"ch": 408,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_hospital",
+"name": "康茂集团医院",
+"aliases": [
+"康茂医院"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 617,
+"last_ch": 617,
+"in": [
+617
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 0.639,
+"n": 1.783
+},
+"layout": {
+"size_m": 460
+},
+"facts": [
+{
+"type": "function",
+"text": "茵茵在这里做了移植手术，存着意识的仿生芯片换进一具定做的新身体。",
+"ch": 617,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "一高一矮两片板楼、急救裙楼和楼顶的救护停机坪是推测；紧挨集团大厦也是推测。",
+"ch": 617,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_ideal",
+"name": "理想集团总部",
+"aliases": [],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 412,
+"last_ch": 1024,
+"in": [
+412,
+424,
+810,
+1024
+],
+"coord": {
+"from": "lixiangcheng",
+"e": -0.394,
+"n": -1.893
+},
+"layout": {
+"size_m": 1000
+},
+"facts": [
+{
+"type": "history",
+"text": "整座城由理想集团建造，大约一个半世纪以前竣工。",
+"ch": 1024,
+"basis": "原文"
+},
+{
+"type": "function",
+"text": "五大集团之一，是城里最大的承包商和物业；如月集团是它控股的子公司。",
+"ch": 412,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "书里没有写总部大楼。骨架外露、外挂吊装平台的样子和位置都是推测。",
+"ch": 810,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_yinyi",
+"name": "银翼集团总部",
+"aliases": [],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 412,
+"last_ch": 448,
+"in": [
+412,
+415,
+421,
+448
+],
+"coord": {
+"from": "lixiangcheng",
+"e": -2.047,
+"n": 0.424
+},
+"layout": {
+"size_m": 970
+},
+"facts": [
+{
+"type": "function",
+"text": "五大集团之一，主要做探索装备和重型工程设备；开拓者号八成以上的部件由它独立完成。",
+"ch": 415,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "0 号避难所最先由它发现。",
+"ch": 421,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "书里没有写总部大楼。两片错开的机翼、中间的飞行甲板和机库都是推测。",
+"ch": 421,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_duandian",
+"name": "端点集团总部",
+"aliases": [],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 408,
+"last_ch": 778,
+"in": [
+408,
+412,
+778
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 1.92,
+"n": -0.269
+},
+"layout": {
+"size_m": 850
+},
+"facts": [
+{
+"type": "function",
+"text": "五大集团之一，做智能服务和云技术，端点云由它经营。",
+"ch": 412,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "书里没有写总部大楼。黑色散热片一样的楼身和冷却塔都是推测。",
+"ch": 778,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_changge",
+"name": "长戈集团总部",
+"aliases": [],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 391,
+"last_ch": 421,
+"in": [
+391,
+408,
+412,
+421
+],
+"coord": {
+"from": "lixiangcheng",
+"e": -1.137,
+"n": 1.589
+},
+"layout": {
+"size_m": 870
+},
+"facts": [
+{
+"type": "function",
+"text": "五大集团之一，理想城最大的军火商。",
+"ch": 391,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "书里没有写总部大楼。逐级收进的装甲楼、楼顶横着的长戈都是推测。",
+"ch": 421,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_ruyue",
+"name": "如月集团办公大厦",
+"aliases": [
+"如月集团"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 424,
+"last_ch": 424,
+"in": [
+424
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 3.989,
+"n": -0.752
+},
+"layout": {
+"size_m": 720
+},
+"facts": [
+{
+"type": "interior",
+"text": "顶楼是首席执行官的办公室，早上能从落地窗看见楼群从云里露出来；桌面能投出淡蓝色的全息画面。",
+"ch": 424,
+"basis": "原文"
+},
+{
+"type": "function",
+"text": "理想集团控股，主要做食品；和联盟的牛马集团合开了连锁餐饮。",
+"ch": 424,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "细长的玻璃楼、楼头挖出一弯新月，以及它在城里的位置，都是推测。",
+"ch": 424,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_banquet",
+"name": "理想城核心区宴会厅",
+"aliases": [
+"核心区宴会厅"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 421,
+"last_ch": 424,
+"in": [
+421,
+424
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 1.959,
+"n": 0.794
+},
+"layout": {
+"size_m": 330
+},
+"facts": [
+{
+"type": "location",
+"text": "在核心地段一角的一栋楼的顶层。",
+"ch": 421,
+"basis": "原文"
+},
+{
+"type": "interior",
+"text": "有舞池和看台，隔壁是休息室；方长在这里和李淑月谈成第一笔生意。",
+"ch": 424,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "椭圆玻璃穹顶和楼的高度是推测。",
+"ch": 421,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_skull",
+"name": "骷髅工作室",
+"aliases": [
+"骷髅工作室写字楼"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 434,
+"last_ch": 435,
+"in": [
+434,
+435
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 1.783,
+"n": 6.606
+},
+"layout": {
+"size_m": 420
+},
+"facts": [
+{
+"type": "location",
+"text": "在城市边缘的一栋写字楼里。",
+"ch": 434,
+"basis": "原文"
+},
+{
+"type": "interior",
+"text": "一间又小又不透光的房间，几张便宜的沙发、桌椅，白炽灯照明；第一款游戏在这里做出来。",
+"ch": 434,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "员工在楼顶的停机坪上送老板登机回曙光城。",
+"ch": 435,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "整栋楼的样子和在哪一侧边缘是推测。",
+"ch": 434,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_stock",
+"name": "理想城证券交易所",
+"aliases": [
+"曙光城证券交易所理想城分机构"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 947,
+"last_ch": 954,
+"in": [
+947,
+954
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 1.852,
+"n": -1.136
+},
+"layout": {
+"size_m": 290
+},
+"facts": [
+{
+"type": "function",
+"text": "全城居民都盯着这里的行情，各大集团的股价直接影响他们过得好不好。",
+"ch": 954,
+"basis": "原文"
+},
+{
+"type": "function",
+"text": "曙光城那家交易所在理想城也有分机构，能在这边举牌竞拍拉文卡的工厂。",
+"ch": 947,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "圆楼外套三道环形行情屏、位置靠近端点集团，以及分机构设在同一栋楼里，都是推测。",
+"ch": 954,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_airport",
+"name": "理想城边缘的机场",
+"aliases": [
+"理想城机场"
+],
+"kind": "facility",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 518,
+"last_ch": 518,
+"in": [
+518
+],
+"coord": {
+"from": "lixiangcheng",
+"e": -7.436,
+"n": -3.637
+},
+"layout": {
+"size_m": 2900
+},
+"facts": [
+{
+"type": "location",
+"text": "在城市边缘。",
+"ch": 518,
+"basis": "原文"
+},
+{
+"type": "connection",
+"text": "民用型的“蓝鲸”从这里起飞，去河谷行省的曙光城。",
+"ch": 518,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "垂直起降的圆形机位、航站楼和机库的排法是推测；放在朝陆地的一侧也是推测。",
+"ch": 518,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_fusion",
+"name": "理想城聚变电站",
+"aliases": [
+"氦三聚变堆"
+],
+"kind": "facility",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 415,
+"last_ch": 415,
+"in": [
+415
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 1.944,
+"n": 13.002
+},
+"layout": {
+"size_m": 850
+},
+"facts": [
+{
+"type": "function",
+"text": "城里用的是纯氦三反应堆，和西洲市那座是同一种技术原理，电价很低。",
+"ch": 415,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "电站在哪里、长什么样，书里没有写；放在海边取冷却水、三座环形反应堆厂房，是推测。",
+"ch": 415,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_intake",
+"name": "理想城取水管道",
+"aliases": [
+"天水取水口"
+],
+"kind": "facility",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 420,
+"last_ch": 420,
+"in": [
+420
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 9.799,
+"n": 11.126
+},
+"layout": {
+"size_m": 1200
+},
+"facts": [
+{
+"type": "function",
+"text": "管道嵌在入海口的河床里，给全城抽淡水。",
+"ch": 420,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "六根管子和岸边泵房的样子是推测。",
+"ch": 420,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_industry",
+"name": "理想城工业区",
+"aliases": [],
+"kind": "district",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 1061,
+"last_ch": 1061,
+"in": [
+1061
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 3.6,
+"n": 12.6
+},
+"layout": {
+"size_m": 3000
+},
+"facts": [
+{
+"type": "function",
+"text": "第一批送往拉格朗日点的五十万吨货物里，有一部分是这里生产的航天材料和零部件。",
+"ch": 1061,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "和居住的城区连成一片，厂房和大楼一样新；具体在哪一片是推测。",
+"ch": 1061,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_mansions",
+"name": "云海豪宅",
+"aliases": [
+"理想城顶层豪宅"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 652,
+"last_ch": 652,
+"in": [
+652
+],
+"coord": {
+"from": "lixiangcheng",
+"e": -0.82,
+"n": 0.9
+},
+"layout": {
+"size_m": 1100
+},
+"facts": [
+{
+"type": "appearance",
+"text": "从屋里能眺望云海；不少聚居地的大人物，连巨石城的，都在这里置业。",
+"ch": 652,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "只写了在理想城，放在中央高楼的顶层是推测。",
+"ch": 652,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_cells",
+"name": "没有窗户的小公寓",
+"aliases": [
+"二十平米公寓"
+],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 903,
+"last_ch": 903,
+"in": [
+903
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 5.2,
+"n": -3.3
+},
+"layout": {
+"size_m": 600
+},
+"facts": [
+{
+"type": "interior",
+"text": "二十平方米一间，没有窗，只有一个吹冷气热气的通风口；住户觉得干一辈子也换不来一扇晒得到太阳的窗。",
+"ch": 903,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "具体在哪些楼里没有写，标在普通居住区是推测。",
+"ch": 903,
+"basis": "推测"
+}
+]
+},
+{
+"id": "lx_cafe",
+"name": "赛博朋克咖啡厅",
+"aliases": [],
+"kind": "building",
+"parent": "lixiangcheng",
+"region": "r04",
+"first_ch": 408,
+"last_ch": 408,
+"in": [
+408
+],
+"coord": {
+"from": "lixiangcheng",
+"e": 2.62,
+"n": 1.7
+},
+"layout": {
+"size_m": 200
+},
+"facts": [
+{
+"type": "interior",
+"text": "赛博朋克风格的装修，屋子中间摆着淡蓝色的立方体投影。",
+"ch": 408,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "只写了在理想城，位置是推测。",
+"ch": 408,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_silver_field",
+"name": "王大山的麦田（银球坑）",
+"aliases": [
+"西北边陲农庄",
+"银球坑"
+],
+"kind": "facility",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 391,
+"last_ch": 391,
+"in": [
+391
+],
+"coord": {
+"at": [
+117.62,
+36.55
+]
+},
+"layout": {
+"size_m": 900
+},
+"facts": [
+{
+"type": "location",
+"text": "在云间行省西北角的边陲，是个商人都不愿意来的穷地方。",
+"ch": 391,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "一颗银色圆球从天上落进田里，砸出十多米宽的坑；企业的运输机赶来取走，给了农夫一百块。",
+"ch": 391,
+"basis": "原文"
+},
+{
+"type": "other",
+"text": "庄子外面有守卫和车，农户开拖拉机种麦子；上个月附近出现过几个被打散的变种人。",
+"ch": 391,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "只写了在西北角，具体坐标是推测。",
+"ch": 391,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_morph_lab",
+"name": "完型生命体实验设施遗址",
+"aliases": [
+"奇点技术研究所",
+"完型生命体研究所"
+],
+"kind": "facility",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 448,
+"last_ch": 448,
+"in": [
+448
+],
+"coord": {
+"at": [
+121.93,
+30.02
+]
+},
+"layout": {
+"size_m": 700
+},
+"facts": [
+{
+"type": "history",
+"text": "企业接管东海岸各研究所的那天夜里，这里在交火中烧毁，技术原件全部损失，一部分不稳定的实验体逃进废土。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "other",
+"text": "逃出去的实验体一部分沿海岸线活动，一部分往大荒漠去了，后来成了变种人的一个来源。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "只写了在东海岸，坐标是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_food_plant",
+"name": "赫丁投资的食品加工厂",
+"aliases": [
+"自热食品厂"
+],
+"kind": "facility",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 366,
+"last_ch": 366,
+"in": [
+366
+],
+"coord": {
+"from": "lixiangcheng",
+"e": -46,
+"n": -6
+},
+"layout": {
+"size_m": 300
+},
+"facts": [
+{
+"type": "function",
+"text": "给行省居民和佣兵做方便携带的自热食物和罐头。",
+"ch": 366,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "只写了在云间行省；放在理想城往西的商路边是推测。",
+"ch": 366,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_zone_shanhai",
+"name": "山海战略协防区",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+119.3,
+34.75
+]
+},
+"layout": {
+"size_m": 160000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的四个协防区之一。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "范围没有写，按名字放在北面靠山临海的一段，是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_zone_qundao",
+"name": "群岛战略协防区",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+122.3,
+29.95
+]
+},
+"layout": {
+"size_m": 120000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的四个协防区之一。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "范围没有写，按名字放在东南海上的岛群，是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_zone_neihu",
+"name": "内湖战略协防区",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+120.15,
+31.2
+]
+},
+"layout": {
+"size_m": 120000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的四个协防区之一。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "范围没有写，按名字放在天水以南的大湖一带，是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_zone_hekou",
+"name": "河口战略协防区",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+122.6,
+31.75
+]
+},
+"layout": {
+"size_m": 120000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的四个协防区之一。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "范围没有写，按名字放在天水入海口，是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_metro_bei",
+"name": "北云都市圈",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+119.9,
+33.7
+]
+},
+"layout": {
+"size_m": 120000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的三个都市圈之一。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "范围没有写，放在云上市以北是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_metro_shang",
+"name": "上云都市圈",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+121.35,
+32.6
+]
+},
+"layout": {
+"size_m": 120000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的三个都市圈之一。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "范围没有写，以云上市为中心是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_metro_xia",
+"name": "下云都市圈",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+120.55,
+30.3
+]
+},
+"layout": {
+"size_m": 120000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的三个都市圈之一。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "范围没有写，以云下市为中心是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_ind1",
+"name": "一号工业区",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+122.55,
+31.2
+]
+},
+"layout": {
+"size_m": 60000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的两个工业区之一；战前全省有两个工业中心。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "理想城建在两座旧城中间的工业区遗址上。",
+"ch": 145,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "把一号工业区当成理想城西边的老工业区，是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_ind2",
+"name": "二号工业区",
+"aliases": [],
+"kind": "region",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 145,
+"last_ch": 448,
+"in": [
+145,
+448
+],
+"coord": {
+"at": [
+118.9,
+32.05
+]
+},
+"layout": {
+"size_m": 60000
+},
+"facts": [
+{
+"type": "other",
+"text": "复兴法案划出的两个工业区之一；战前全省有两个工业中心。",
+"ch": 448,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "位置没有写，放在天水沿岸是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_up_towns",
+"name": "云上市周边的聚居地",
+"aliases": [],
+"kind": "town",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 363,
+"last_ch": 363,
+"in": [
+363
+],
+"coord": {
+"at": [
+121.62,
+32.52
+]
+},
+"layout": {
+"size_m": 4000
+},
+"facts": [
+{
+"type": "other",
+"text": "靠战前留下的东西和四通八达的商路，过得很富裕，常年和企业做买卖。",
+"ch": 363,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "具体有哪些、在哪里没有写；位置是推测。",
+"ch": 363,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_down_towns",
+"name": "云下市周边的聚居地",
+"aliases": [],
+"kind": "town",
+"parent": "yunjian_province",
+"region": "r04",
+"first_ch": 363,
+"last_ch": 363,
+"in": [
+363
+],
+"coord": {
+"at": [
+121.2,
+30.28
+]
+},
+"layout": {
+"size_m": 4000
+},
+"facts": [
+{
+"type": "other",
+"text": "靠战前留下的东西和四通八达的商路，过得很富裕，常年和企业做买卖。",
+"ch": 363,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "具体有哪些、在哪里没有写；位置是推测。",
+"ch": 363,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_hive",
+"name": "云下市母巢",
+"aliases": [],
+"kind": "facility",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 267,
+"last_ch": 658,
+"in": [
+267,
+655,
+658
+],
+"coord": {
+"from": "yunxiashi",
+"e": 0.6,
+"n": -0.4
+},
+"layout": {
+"size_m": 900
+},
+"facts": [
+{
+"type": "history",
+"text": "企业一直没能除掉它，愿意拿合作来换联盟解决它。",
+"ch": 655,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "列入第一批变种黏菌无害化处理的地区。",
+"ch": 658,
+"basis": "原文"
+},
+{
+"type": "appearance",
+"text": "样子和确切位置没有写，按废城中心的母巢推测。",
+"ch": 655,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yxs_camp",
+"name": "云下市定居点（特区）",
+"aliases": [
+"云下市特区",
+"云下市存档点"
+],
+"kind": "town",
+"parent": "yunxiashi",
+"region": "r04",
+"first_ch": 709,
+"last_ch": 855,
+"in": [
+709,
+730,
+855
+],
+"coord": {
+"from": "yunxiashi",
+"e": 4.2,
+"n": 1.6
+},
+"layout": {
+"size_m": 1500
+},
+"facts": [
+{
+"type": "history",
+"text": "母巢处理以后，联盟在这里建了存档点。",
+"ch": 709,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "第 730 章的版本更新里开放了定居点；到第 855 章已经叫云下市特区。",
+"ch": 855,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "在城里哪个位置没有写，放在城东是推测。",
+"ch": 730,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yongdong_hive",
+"name": "永东市母巢",
+"aliases": [],
+"kind": "facility",
+"parent": "yongdong",
+"region": "r04",
+"first_ch": 260,
+"last_ch": 632,
+"in": [
+260,
+363,
+364,
+415,
+437,
+632
+],
+"coord": {
+"from": "yongdong",
+"e": -0.5,
+"n": 0.7
+},
+"layout": {
+"size_m": 900
+},
+"facts": [
+{
+"type": "other",
+"text": "这里的黏菌会装成幸存者设埋伏，攻击性很强，进化策略和别处不一样。",
+"ch": 363,
+"basis": "原文"
+},
+{
+"type": "history",
+"text": "企业的远行队在这里死了四个人，二十个人感染。",
+"ch": 363,
+"basis": "原文"
+},
+{
+"type": "other",
+"text": "感染者脾气暴躁、吃得多、贪睡，病因一时查不清；后来换成仿生义体，还有人一直躺在云间大学的研究所里。",
+"ch": 364,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "在城里哪个位置没有写，是推测。",
+"ch": 363,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yongdong_towns",
+"name": "永东市空掉的聚居地",
+"aliases": [],
+"kind": "town",
+"parent": "yongdong",
+"region": "r04",
+"first_ch": 260,
+"last_ch": 260,
+"in": [
+260
+],
+"coord": {
+"from": "yongdong",
+"e": 3.2,
+"n": -2.4
+},
+"layout": {
+"size_m": 900
+},
+"facts": [
+{
+"type": "history",
+"text": "地图上本来有幸存者聚居地，巴奇路过时一个人也没有。",
+"ch": 260,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "具体位置没有写，是推测。",
+"ch": 260,
+"basis": "推测"
+}
+]
+},
+{
+"add": "yongdong",
+"parent": "yunjian_province",
+"coord": {
+"at": [
+117.55,
+31.95
+]
+},
+"facts": [
+{
+"type": "history",
+"text": "企业派往曙光城的突击队路过这里，被装成幸存者的黏菌伏击，四人死亡、二十人感染。",
+"ch": 363,
+"basis": "原文"
+},
+{
+"type": "location",
+"text": "在云间行省西部、开拓者号留下的履带印旁边；坐标是推测。",
+"ch": 260,
+"basis": "推测"
+}
+]
+},
+{
+"add": "yunshangshi",
+"coord": {
+"at": [
+121.9,
+32.7
+]
+},
+"facts": [
+{
+"type": "other",
+"text": "周围的聚居地靠商路和战前遗产富了起来。",
+"ch": 363,
+"basis": "原文"
+}
+]
+},
+{
+"add": "yunxiashi",
+"coord": {
+"at": [
+120.9,
+30.1
+]
+},
+"facts": [
+{
+"type": "other",
+"text": "周围的聚居地靠商路和战前遗产富了起来。",
+"ch": 363,
+"basis": "原文"
+}
+]
+}
+]
