@@ -1,12 +1,12 @@
 // 银翼集团总部：做航空航天，0 号避难所最先是他们发现的（421）。
-// 推测：高约 980 米，两片立起来的机翼夹着一座中庭，矮的那片顶上是飞行甲板和机库；正门在前缘脚下（−s）。
+// 推测：高约 1290 米，两片立起来的机翼夹着一座中庭，矮的那片顶上是飞行甲板和机库；正门在前缘脚下（−s）。
 import { Marks } from '../../xizhou/lib.ts';
 import { folk } from '../../../folk.ts';
 import { mark, HUE, PAVE, pave, SEAM, COOL, cham, off, use, metal, plate, flat, lit, soffit, belt, ribs, top, beacon, units, port, mast, canopy, doors, text, sign, shine, post, planter, pool, bench, bollards, people, pod, MC, face, mix, mx, rng, type P, type Pen, type RGB } from './lib.ts';
 
 /** 机翼截面：s0 前缘、s1 后缘、t 中线、w 半厚 */
 const foil = (s0: number, s1: number, t: number, w: number, n: number): P[] => { const f = (u: number) => Math.max(.05, 2.598 * Math.sqrt(u) * (1 - u)), U = (i: number) => (1 - Math.cos(Math.PI * i / n)) / 2, o: P[] = []; for (let i = 0; i <= n; i++) o.push([mix(s0, s1, U(i)), t - w * f(U(i))]); for (let i = n - 1; i > 0; i--) o.push([mix(s0, s1, U(i)), t + w * f(U(i))]); return o; };
-const WING = { H: 976, a: { s: [-124, 34], e: [104, 122], t: -34, w: [31, 8] }, h: 664, b: { s: [-92, 6], e: [112, 124], t: 36, w: [29, 17] } };
+const WING = { H: 1290, a: { s: [-124, 34], e: [104, 122], t: -34, w: [31, 8] }, h: 880, b: { s: [-92, 6], e: [112, 124], t: 36, w: [29, 17] } };
 const wingAt = (q: typeof WING.a, k: number, n: number) => foil(mix(q.s[0], q.s[1], k ** 1.45), mix(q.e[0], q.e[1], k), q.t, mix(q.w[0], q.w[1], k), n);
 /** 飞翼：机身、三角翼、双垂尾、座舱、喷口。机头朝 +s，L 是全长 */
 function glider(p: Pen, L: number, c: RGB, y = 0, gear = true) {
@@ -14,7 +14,7 @@ function glider(p: Pen, L: number, c: RGB, y = 0, gear = true) {
   if (p.lod < 2) return; flat(m, HUE.glass, 0); m.limb([[2.6 * k, h * 1.35, 0], [4.6 * k, h * 1.32, 0], [6.8 * k, h * 1.02, 0]], [.5 * k, .72 * k, .25 * k], n, true); metal(m, HUE.coal); for (const e of [-1, 1]) m.limb([[-9.4 * k, h * .98, e * .55 * k], [-8 * k, h, e * .55 * k]], [.5 * k, .42 * k], n, true); if (!gear) return; for (const [s, t] of [[5.4, 0], [-4.4, 2.2], [-4.4, -2.2]]) { metal(m, HUE.silver); m.bar([s * k, .5 * k, t * k], [s * k, h * .8, t * k], .16 * k); flat(m, HUE.coal); m.limb([[s * k, .36 * k, t * k - .18 * k], [s * k, .36 * k, t * k + .18 * k]], [.36 * k, .36 * k], n, true); }
 }
 function wings(p: Pen) {
-  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 14 : near ? 10 : lod ? 7 : 4, K = lod > 2 ? 14 : near ? 10 : lod ? 7 : 4; m.aoLo = .66;
+  const m = p.f(), { lod } = p, near = lod > 1, n = lod > 2 ? 14 : near ? 10 : lod ? 7 : 4, K = lod > 2 ? 16 : near ? 10 : lod ? 7 : 4; m.aoLo = .66;
   for (const [q, H, sd] of [[WING.a, WING.H, 1], [WING.b, WING.h, 2]] as const) {
     const kk = (y: number) => y / H; for (let i = 0; i < K; i++) { const y0 = H * i / K, y1 = H * (i + 1) / K; use(m, { sty: 'pane', tint: sd > 1 ? HUE.steel : HUE.silver, lit: .9, seed: 80 + sd }); m.loft(wingAt(q, kk(y0), n), wingAt(q, kk(y1), n), y0 ? y0 : -2.5, y1, { v0: y0, ao0: .7 + .3 * kk(y0) }); }
     const cap = wingAt(q, 1, n); metal(m, HUE.white); m.cap(cap, H);
@@ -24,7 +24,7 @@ function wings(p: Pen) {
     for (let y = 44, i = 0; y < H - 30; y += lod > 2 ? 44 : near ? 66 : 132, i++) { const a = wingAt(q, kk(y), n); if (i % 5 === 3) { m.mat('plant', 'concrete_panel', HUE.lead, { seed: i, wear: .06 }); const o = off(a, .5); m.loft(o, o, y, y + 9, { v0: 0, flat: true }); } plate(m, HUE.white, i); belt(m, a, y, 1.3, 2.1, near); }
   }
   // 两翼之间：下半截是玻璃中庭，往上是几道连接桥
-  use(m, { sty: 'curtain', tint: HUE.steel, lit: 1, seed: 84 }); m.box(26, 0, 1, 62, 236, 12); if (lod) { plate(m, HUE.white, 6); for (const y of [30, 82, 134, 186, 236]) m.box(26, y, 1, 63, y + 2, 13.5, { bottom: true }); for (const y of [316, 404, 492, 580]) { use(m, { sty: 'curtain', tint: HUE.steel, lit: 1, seed: y }); m.box(52, y, 0, 16, y + 9, 14, { bottom: true }); plate(m, HUE.white, 7); m.box(52, y - 1.4, 0, 17, y, 14); m.box(52, y + 9, 0, 17, y + 10, 14); } }
+  use(m, { sty: 'curtain', tint: HUE.steel, lit: 1, seed: 84 }); m.box(26, 0, 1, 62, 236, 12); if (lod) { plate(m, HUE.white, 6); for (const y of [30, 82, 134, 186, 236]) m.box(26, y, 1, 63, y + 2, 13.5, { bottom: true }); for (const y of [316, 424, 532, 640, 748]) { use(m, { sty: 'curtain', tint: HUE.steel, lit: 1, seed: y }); m.box(52, y, 0, 16, y + 9, 14, { bottom: true }); plate(m, HUE.white, 7); m.box(52, y - 1.4, 0, 17, y, 14); m.box(52, y + 9, 0, 17, y + 10, 14); } }
 }
 /** 矮翼顶上的飞行甲板和机库 */
 function hangar(p: Pen) {
@@ -38,8 +38,8 @@ function hangar(p: Pen) {
 }
 export const yinyi = mark('yinyi', S => {
   S.put(0, 0, 0, 170, 0, wings); S.put(60, 40, 0, 90, 0, p => hangar(p.at(-60, -40, 0, true)));
-  S.put(-60, 78, 0, 60, 1, p => { sign(p.at(74, -14.4, 0, true, 292), '银翼集团', 17, 52); }); S.put(40, -60, 0, 60, 1, p => { sign(p.at(0, -8.8, Math.PI, true, 420), '银翼集团', 19, 58); });
-  S.put(WING.a.s[1] + 40, WING.a.t, 0, 8, 0, p => mast(p.at(0, 0, 0, true, WING.H), 46, 3, 8)); S.put(60, -20, 0, 60, 1, p => { const m = p.f(); beacon(m, -24, WING.H + 4, -14, 1, 3); beacon(m, 90, WING.h + 1.4, 40, .5, 5); port(p.at(-52, -44, Math.PI, true, 262), 5, 6); port(p.at(-30, 46, 0, true, 198), 5, 6); });
+  S.put(-60, 78, 0, 60, 1, p => { sign(p.at(74, -14.4, 0, true, 387), '银翼集团', 17, 52); }); S.put(40, -60, 0, 60, 1, p => { sign(p.at(0, -8.8, Math.PI, true, 555), '银翼集团', 19, 58); });
+  S.put(WING.a.s[1] + 40, WING.a.t, 0, 8, 0, p => mast(p.at(0, 0, 0, true, WING.H), 46, 3, 8)); S.put(60, -20, 0, 60, 1, p => { const m = p.f(); beacon(m, -24, WING.H + 4, -14, 1, 3); beacon(m, 90, WING.h + 1.4, 40, .5, 5); port(p.at(-52, -44, Math.PI, true, 346), 5, 6); port(p.at(-30, 46, 0, true, 262), 5, 6); });
   // 门厅和裙楼：前缘脚下的大厅，后面是展馆
   S.put(20, 0, 0, 130, 0, p => { const m = p.f(), q = cham(0, 0, 112, 84, 26), h = 24; use(m, { sty: 'podium', tint: HUE.silver, lit: 1, seed: 95 }); m.loft(q, q, -2.5, h + 1.2, { v0: -2.5 }); top(m, q, h, p.lod > 1 ? 1.2 : 0); if (!p.lod) return; plate(m, HUE.white, 96); belt(m, q, h - 2, 3.4, 5, p.lod > 1); if (p.lod > 1) { metal(m, HUE.white, 97); ribs(m, q, q, 0, h - 2, p.lod > 2 ? 9 : 18, .5, 2.6); units(p.at(-70, 62, 0, true, h), 20, 10, 5); units(p.at(66, -66, 0, true, h), 26, 9, 6); } });
   S.put(-92, 0, Math.PI / 2, 40, 1, p => { canopy(p, 24, 16, 8, { rods: true }); doors(p.at(0, .3, 0, true), 7, 4); }); shine(S, 8, 8, 24);
