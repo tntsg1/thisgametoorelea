@@ -19,6 +19,6 @@ function ground(x: number, z: number, g: Ground): void {
 const bores: TerrainPatch = { id: 'fushan:bores', siteKey: SITE, bounds: [60, 190, 100, 470], order: 40, changesAt: [T.dig], apply(x, z, ch, g) { const y = ch >= T.dig ? boreAt(x, z) : undefined; if (y !== undefined) { g.h = y; g.veg = 0; g.surf = Surf.Dirt; g.surfW = 1; } } };
 
 const open = (): Site => ({
-  center: [200, 280], weight, plain: base, ground, region: [[BOX[0], BOX[1]], [BOX[2], BOX[1]], [BOX[2], BOX[3]], [BOX[0], BOX[3]]], lines: LINES, zone: (x, z) => place(x, z) ? Z.Place : Z.Wild, dense: () => 0, wild: () => .7, ruin: () => 0, places: [fushanBase, fushanMill], place, lit: (_id, ch) => ch >= T.taken,
+  center: [200, 280], weight, plain: base, ground, region: [[BOX[0], BOX[1]], [BOX[2], BOX[1]], [BOX[2], BOX[3]], [BOX[0], BOX[3]]], lines: LINES, zone: (x, z) => place(x, z) ? Z.Place : Z.Wild, dense: () => 0, wild: () => .7, ruin: () => 0, places: [fushanBase, fushanMill], place, lit: (_id, ch) => ch >= T.taken, /* 在“天国”里：601–830 章草木枯死 */ gloom: [601, 830],
 });
 export const fushan: SiteDef = { id: 'fushan', siteKey: SITE, bounds: BOX, top: 40, changesAt: [T.taken, T.dig, T.done, T.rail, T.late, T.wind], patches: [bores], open };
