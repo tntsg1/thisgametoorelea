@@ -28,6 +28,7 @@ const buf = readFileSync('assets/earth/height_hi.bin'), hi: HeightGrid = await d
 
 // 真实高程，加上 edit.py 在 1 角分底图上做过的改动（大裂谷）。两份数据同源，相减正好是改动量
 const dem: HeightGrid | undefined = existsSync(`assets_src/${RG.dem}`) ? (() => { const b = readFileSync(`assets_src/${RG.dem}`), n = b.readUInt32LE(4), m = JSON.parse(b.subarray(8, 8 + n).toString()); return { ...m, data: new Int16Array(b.buffer.slice(b.byteOffset + 8 + n, b.byteOffset + b.length) as ArrayBuffer), ox: 0, oy: 0, cw: m.w, ch: m.h, scale: m.scale ?? .25 }; })() : undefined;
+if (dem) RG.shape?.(dem, log);
 const edit = dem && !PL ? (() => { const k = 4, w = dem.w / k, h = dem.h / k, d = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = 0; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) t += dem.data[(y * k + j) * dem.w + x * k + i]; const lon = dem.lon0 + (x + .5) / 60, lat = dem.lat1 - (y + .5) / 60, e = lat > 44.95 ? 0 : sampleGrid(hi, lon, lat) - t / (k * k) * .25; d[y * w + x] = Math.abs(e) < 3 ? 0 : Math.round(e); } return { ...dem, w, h, cw: w, ch: h, data: d, scale: 1 } as HeightGrid; })() : undefined;
 const real = (lon: number, lat: number): number => { if (!dem || lat > 44.98) return sampleGrid(hi, lon, lat); const v = sampleGrid(dem, lon, lat) + (edit ? sampleGrid(edit, lon, lat) : 0), k = smooth(44.6, 44.97, lat); return k > 0 ? v + (sampleGrid(hi, lon, lat) - v) * k : v; };
 
@@ -66,7 +67,7 @@ const MAIN = mains(); for (const m of MAIN) log(m.id, m.p.length, '点，水位'
 
 // ── 平原、湖、海的分区（只有沿海的省有）──
 const G0 = new Grid(K, BOX), RAW = PL ? Float32Array.from({ length: G0.n }, (_, c) => real(G0.lon(c % G0.w), G0.lat(c / G0.w | 0))) : undefined;
-const MK = PL ? masks(G0, RAW!, MAIN, PL, (lon, lat, wl, k) => gnoise3(lon * MY * .85 / wl, lat * MY / wl, k)) : undefined; if (MK) log('湖', MK.lakes.length, '其中平原上', MK.lakes.filter(q => q.plain).length); if (MK) { const q = sideArms(G0, MK, MAIN, inCities); MAIN.push(...q); log('大江的汊道', q.length); }
+const MK = PL ? masks(G0, RAW!, MAIN, PL, (lon, lat, wl, k) => gnoise3(lon * MY * .85 / wl, lat * MY / wl, k)) : undefined; if (MK) log('湖', MK.lakes.length, '其中平原上', MK.lakes.filter(q => q.plain).length); if (MK && PL!.isle) for (const m of MAIN) { let s = 0; for (let i = 1; i < m.p.length; i++) { const [x, y] = m.p[i], c = Math.min(G0.h - 1, Math.max(0, Math.floor((BOX.lat1 - y) * K))) * G0.w + Math.min(G0.w - 1, Math.max(0, Math.floor((x - BOX.lon0) * K))); s = MK.sea[c] === 1 ? s + Math.hypot((x - m.p[i - 1][0]) * Math.cos(y * D2R), y - m.p[i - 1][1]) * MY : 0; if (s > 9000) { for (const a of [m.p, m.lv, m.hw]) a.length = i + 1; break; } } } /* 出了海口几公里就不用再画 */ if (MK) { const q = sideArms(G0, MK, MAIN, inCities); MAIN.push(...q); log('大江的汊道', q.length); }
 
 // ── 网格 ──
 /** 黄土高原的范围 0..1：秦岭以北、长城沙地以南，厚黄土，沟壑特别密 */
@@ -85,6 +86,7 @@ function riverField(g: Grid, reach: number): { d: Float32Array; lv: Float32Array
 
 const DX = [-1, 0, 1, -1, 1, -1, 0, 1], DY = [-1, -1, -1, 0, 0, 1, 1, 1];
 interface State { g: Grid; z: Float32Array; base: Float32Array; ks: Float32Array; fix: Uint8Array; fz: Float32Array; A: Float32Array; rec: Int32Array; order: Int32Array }
+let FEED: [number, number][] | undefined;
 /** 从出口往上淹没（桶队列）：得到无洼地的流向和从低到高的顺序 */
 function route(s: State, wk: { rank: Int32Array; next: Int32Array; head: Int32Array; tail: Int32Array; seen: Uint8Array }): void {
   const { g, z, fix, rec, order } = s, { w, h, n } = g, { rank, next, head, tail, seen } = wk, Q = 5, NB = head.length; head.fill(-1); seen.fill(0); rank.fill(-1); let cnt = 0;
@@ -96,7 +98,9 @@ function route(s: State, wk: { rank: Int32Array; next: Int32Array; head: Int32Ar
     for (let i = 0; i < 8; i++) { const X = x + DX[i], Y = y + DY[i]; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const e = Y * w + X; if (seen[e]) continue; seen[e] = 1; rec[e] = c; push(e, Math.max(b, bk(z[e]))); }
   }
 }
-function drain(s: State): void { const { g, A, rec, order } = s; for (let c = 0; c < g.n; c++) A[c] = g.dx[c / g.w | 0] * g.dy; for (let i = g.n - 1; i >= 0; i--) { const c = order[i], r = rec[c]; if (r !== c) A[r] += A[c]; } }
+/** 省外流进来的大河：最低的谷底那一格，和要加上的上游面积（平方米） */
+function feeds(g: Grid, z: ArrayLike<number>): [number, number][] { return (RG.feed ?? []).map(([lon, lat, km2]) => { const X = Math.floor((lon - BOX.lon0) * g.k), Y = Math.floor((BOX.lat1 - lat) * g.k), ns = lat < b3 && lat > b2, R = Math.round(.18 * g.k); let b = -1; for (let i = -R; i <= R; i++) { const x = ns ? X : X + i, y = ns ? Y + i : Y; if (x < 2 || y < 2 || x > g.w - 3 || y > g.h - 3) continue; const c = y * g.w + x; if (b < 0 || z[c] < z[b]) b = c; } return [b, km2 * 1e6]; }); }
+function drain(s: State): void { const { g, A, rec, order } = s; for (let c = 0; c < g.n; c++) A[c] = g.dx[c / g.w | 0] * g.dy; for (const [c, a] of FEED ??= feeds(g, s.base)) A[c] += a; for (let i = g.n - 1; i >= 0; i--) { const c = order[i], r = rec[c]; if (r !== c) A[r] += A[c]; } }
 
 const CREEP = +arg('creep', dem ? '.15' : '.6'), LP = +arg('lp', dem ? '380' : '1800'), TAL = +arg('tal', dem ? '1.1' : '.45'), NOI = +arg('noi', '.5'), GAIN = +arg('gain', dem ? '.6' : '.2'), ADP = +arg('adp', '.01'), JIT = +arg('jit', '.9'), KS = +arg('ks', '1');
 function erode(s: State, iters: number, dt: number, lpR: number): void {
@@ -174,7 +178,7 @@ for (const L of lines.slice(0, hill)) for (let i = 0; i + 1 < L.lon.length; i++)
   const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - px - BOX.lon0) * g.k)), x1 = Math.min(w - 1, Math.ceil((Math.max(ax, bx) + px - BOX.lon0) * g.k)), y0 = Math.max(0, Math.floor((BOX.lat1 - Math.max(ay, by) - py) * g.k)), y1 = Math.min(h - 1, Math.ceil((BOX.lat1 - Math.min(ay, by) + py) * g.k));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const qx = (g.lon(x) - ax) * c * MY, qy = (g.lat(y) - ay) * MY, t = clamp((qx * ex + qy * ey) / l2), d = Math.hypot(qx - ex * t, qy - ey * t) - L.hw[i] - wf, lv = L.lv[i] + (L.lv[i + 1] - L.lv[i]) * t, top = lv + 2 + Math.max(0, d) * .22 + Math.max(0, d) ** 2 * 2.2e-4, k = y * w + x; if (z[k] > top && !MK?.plain[k]) z[k] = top; }
 }
-if (PL && MK) lakes = finish(g, z, RAW!, MK, lines, MAIN, mouths, inCities, log); for (const l of PL ? lines : []) snap(l, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }); if (PL) { const c = Math.cos((BOX.lat0 + BOX.lat1) / 2 * D2R); untangle(lines, c, log); settle(lines, c, log); }
+if (PL && MK) lakes = finish(g, z, RAW!, MK, lines, MAIN, mouths, inCities, log, PL.mud); for (const l of PL ? lines : []) snap(l, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }); if (PL) { const c = Math.cos((BOX.lat0 + BOX.lat1) / 2 * D2R); untangle(lines, c, log); settle(lines, c, log); }
 
 // ── 写出 ──
 if (PL) await write(g, z, lakes!, lines, RG, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }, OUT, log);
@@ -194,6 +198,6 @@ if (PNG) { // 晕渲图，自查用
   const PV = 1, save = (name: string, lon0: number, lon1: number, lat0: number, lat1: number, W: number) => { const x0 = Math.round((lon0 - BOX.lon0) * g.k), x1 = Math.round((lon1 - BOX.lon0) * g.k), y0 = Math.round((BOX.lat1 - lat1) * g.k), y1 = Math.round((BOX.lat1 - lat0) * g.k), st = Math.max(1, (x1 - x0) / W), HH = Math.floor((y1 - y0) / st * 1.2), WW = Math.floor((x1 - x0) / st), o = Buffer.alloc(HH * (WW * 3 + 1));
     for (let y = 0; y < HH; y++) for (let x = 0; x < WW; x++) { const X = Math.min(w - 2, Math.max(1, x0 + Math.floor(x * st))), Y = Math.min(h - 2, Math.max(1, y0 + Math.floor(y * st / 1.2))), c = Y * w + X, e = (z[c + 1] - z[c - 1]) / 2 / g.dx[Y], q = (z[c - w] - z[c + w]) / 2 / g.dy, l = clamp((.707 + (e * .5 - q * .5) * PV) / Math.sqrt(1 + (e * e + q * q) * PV * PV)) ** 1.3 * 1.25, t = clamp(z[c] / 3000), riv = s.fix[c] && z[c] < 1e9 ? 1 : s.A[c] > 3e8 ? .7 : 0, i = y * (WW * 3 + 1) + 1 + x * 3; o[i] = l * (110 + 120 * t) * (1 - riv * .7); o[i + 1] = l * (140 + 70 * t) * (1 - riv * .4); o[i + 2] = l * (100 + 100 * t) + riv * 90; }
     writeFileSync(`${PNG}/${name}.png`, png(WW, HH, o)); };
-  if (process.argv.some(a => a.startsWith('--box='))) { let sm = 0, big = 0, nn = 0; const q = blur(z, w, h, 3), q9 = blur(z, w, h, 14); for (let c = 0; c < n; c++) { sm += (z[c] - q[c]) ** 2; big += (q[c] - q9[c]) ** 2; nn++; } let sl = 0; for (let c = 1; c < n; c++) sl += Math.abs(z[c] - z[c - 1]) / g.dx[c / w | 0]; { const Q = blur(base2, w, h, 3), Q2 = blur(base2, w, h, 14); let a = 0, b = 0; for (let c = 0; c < n; c++) { a += (base2[c] - Q[c]) ** 2; b += (Q[c] - Q2[c]) ** 2; } log('底图 小尺度', Math.sqrt(a / nn).toFixed(0), '中尺度', Math.sqrt(b / nn).toFixed(0)); } log('起伏 小尺度', Math.sqrt(sm / nn).toFixed(0), '中尺度', Math.sqrt(big / nn).toFixed(0), '平均东西坡度', (sl / nn).toFixed(2)); save('pv_box', b0, b1, b2, b3, 1100); process.exit(0); } if (PL) { for (const [n, a, b, c, d, W] of [['all', b0, b1, b2, b3, 1000], ['lixiahe', 119, 121, 32.4, 34.2, 1100], ['jiangnan', 119.6, 121.8, 30.3, 32.1, 1100], ['huaibei', 116.8, 119, 32.6, 34.6, 1100], ['zhe', 119, 121.5, 28.9, 30.6, 1100]] as const) save(`${RG.id}_${n}`, a, b, c, d, W); log('完成'); process.exit(0); } save('pv_all', BOX.lon0, BOX.lon1, BOX.lat0, BOX.lat1, 1000); save('pv_xizhou', 108.7, 110.7, 33.1, 34.5, 1100); save('pv_loess', 109, 111.5, 36.2, 38.4, 1100); save('pv_ruigu', 107, 109.4, 32.2, 33.8, 1100);
+  if (process.argv.some(a => a.startsWith('--box='))) { let sm = 0, big = 0, nn = 0; const q = blur(z, w, h, 3), q9 = blur(z, w, h, 14); for (let c = 0; c < n; c++) { sm += (z[c] - q[c]) ** 2; big += (q[c] - q9[c]) ** 2; nn++; } let sl = 0; for (let c = 1; c < n; c++) sl += Math.abs(z[c] - z[c - 1]) / g.dx[c / w | 0]; { const Q = blur(base2, w, h, 3), Q2 = blur(base2, w, h, 14); let a = 0, b = 0; for (let c = 0; c < n; c++) { a += (base2[c] - Q[c]) ** 2; b += (Q[c] - Q2[c]) ** 2; } log('底图 小尺度', Math.sqrt(a / nn).toFixed(0), '中尺度', Math.sqrt(b / nn).toFixed(0)); } log('起伏 小尺度', Math.sqrt(sm / nn).toFixed(0), '中尺度', Math.sqrt(big / nn).toFixed(0), '平均东西坡度', (sl / nn).toFixed(2)); save('pv_box', b0, b1, b2, b3, 1100); process.exit(0); } if (PL) { save(`${RG.id}_all`, b0, b1, b2, b3, 1000); for (const [n, a, b, c, d] of RG.views ?? []) save(`${RG.id}_${n}`, a, b, c, d, 1100); log('完成'); process.exit(0); } save('pv_all', BOX.lon0, BOX.lon1, BOX.lat0, BOX.lat1, 1000); save('pv_xizhou', 108.7, 110.7, 33.1, 34.5, 1100); save('pv_loess', 109, 111.5, 36.2, 38.4, 1100); save('pv_ruigu', 107, 109.4, 32.2, 33.8, 1100);
 }
 log('完成');
