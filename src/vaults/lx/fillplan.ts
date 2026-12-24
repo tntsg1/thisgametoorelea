@@ -67,6 +67,7 @@ export const FILL: Record<string, Record<string, Fill>> = {
     风洞: { zones: [['watch', 2], ['scan', 4], ['tool', 6], ['cabinets', 4], ['desks', 2]], people: 12 },
     大厅: { zones: [['stand', 2], ['sofa', 6], ['ask', 4], ['bench', 6], ['pot', 12]], people: 24 },
   },
+  zhiyuan: { 瞭望: { zones: [['cafe', 2], ['seats', 1], ['scope', 6], ['sofa', 4], ['show', 1], ['talk', 6], ['bench', 4], ['pot', 10]], people: 24 } },
   industry: {
     总装: { zones: [['spare', 4], ['tool', 8], ['pallet', 8], ['scan', 4], ['watch', 2], ['cabinets', 6]], people: 24 },
     复材: { zones: [['spare', 2], ['tool', 6], ['pallet', 6], ['scan', 4], ['watch', 2], ['cabinets', 6]], people: 20 },
