@@ -39,5 +39,5 @@ export const S182 = deep({
   ],
   within(tag, x, _y, z) { const e = Math.abs(x) < A && Math.abs(z) < B && Math.abs(x) + Math.abs(z) < A + B - C; return e || tag === 'B1' && x > -77 && x <= -A && Math.abs(z) < 5.9; },
   solids: [{ lv: 1, y0: -24.5, y1: 0, b: [-77, -6.5, -64, 6.5] }, ...(['B1', 'B2', 'B3', 'B4', 'B5'] as const).map((t, i) => ({ lv: i + 1, y0: Y[t] - .5, y1: Y[t] + H[t] + 1, b: [-A, -B, A, B] as [number, number, number, number] }))],
-  note: '入口、大门、缓冲舱、广场、B4 的黑箱、B5 的大缸和培养槽按第 788–790 章；平面、深度、B2 和 B3 的用途、各道工序和设备的做法是推测。', done: 2,
+  note: '入口、大门、缓冲舱、广场、B4 的黑箱、B5 的大缸和培养槽按第 788–790 章；平面、深度、B2 和 B3 的用途、各道工序和设备的做法是推测。', done: 3,
 });
