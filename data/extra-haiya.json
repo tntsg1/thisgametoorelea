@@ -1,0 +1,1227 @@
+[
+ {
+  "add": "vault20",
+  "coord": {
+   "from": "haibei",
+   "e": 6.2,
+   "n": 4.8
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "入口在一栋战前制药公司的大楼里；外墙毁得认不出是哪家公司，主体结构还完好。",
+    "ch": 792,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "离海北市废城七八公里，在城的哪一边没有写，是推测。",
+    "ch": 797,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "住在里面的多是航天工程师；提出过不用轨道的太空电梯，还有把意识发射到旧航天器上的设想。",
+    "ch": 798,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "baolei",
+  "coord": {
+   "from": "ding1",
+   "e": -1.6,
+   "n": 6
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "离联盟登陆点大约六公里，藏在两座丘陵之间的树林里。",
+    "ch": 787,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "vault182",
+  "coord": {
+   "from": "ding1",
+   "e": -1.6,
+   "n": 6
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "入口在堡垒镇广场的公共厕所下面，位置随堡垒镇。",
+    "ch": 788,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "v20_settle",
+  "coord": {
+   "from": "haibei",
+   "e": 0.3,
+   "n": 0.5
+  },
+  "facts": [
+   {
+    "type": "interior",
+    "text": "隧道很长，尽头是广场，有长椅和刻着名字的石碑，地上是几千具骸骨。",
+    "ch": 800,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "haibei",
+  "facts": [
+   {
+    "type": "location",
+    "text": "废城四周是“天国”，城里的钢筋混凝土废墟却没有长菌，是少数例外。",
+    "ch": 792,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟、东方军团在城外扎营，城区的废墟一直没有重建。",
+    "ch": 820,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "ding1",
+  "facts": [
+   {
+    "type": "interior",
+    "text": "刚建成时，南边是一条条浮动码头，北边是排得整整齐齐的集装箱营房。",
+    "ch": 814,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "后来客运和货运码头分开，货运码头接上铁轨，客运码头旁边有航运大楼和中巴车站；原来的集装箱房换成了带绿化带的公路和木头海景别墅。",
+    "ch": 904,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "市政厅在离港口不远的城区，门前有一片空地。",
+    "ch": 906,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "ding10",
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "靠海那条街家家门口挂着晒鱼的架子，买卖集中在北边公路旁的集市。",
+    "ch": 918,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "海岸布满礁石，立着两条混凝土码头，旁边停着渔船和打捞船。",
+    "ch": 918,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "公路、电线杆和信号塔都已经通到这里。",
+    "ch": 918,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "yanshan",
+  "facts": [
+   {
+    "type": "location",
+    "text": "没有能开上去的公路，车只能停在半路，剩下的路步行。",
+    "ch": 917,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "核弹被运输机带到这里的上空，把盘踞在城里的掠夺者和军团据点一起炸掉。",
+    "ch": 921,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "laishan_city",
+  "facts": [
+   {
+    "type": "location",
+    "text": "从十峰山下来，公路经过一段高架桥进城。",
+    "ch": 755,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "laishan_spring",
+  "name": "莱山温泉",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "laishan_city",
+  "region": "r06",
+  "first_ch": 755,
+  "last_ch": 772,
+  "in": [
+   755
+  ],
+  "coord": {
+   "from": "laishan_city",
+   "e": -3.4,
+   "n": 1.6
+  },
+  "layout": {
+   "size_m": 400
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "战前很出名的温泉，在莱山市郊区；海报上还印着它。",
+    "ch": 755,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "在郊区哪个方向没有写，是推测。",
+    "ch": 755,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "laishan_park",
+  "name": "莱山轻工业园",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "laishan_city",
+  "region": "r06",
+  "first_ch": 758,
+  "last_ch": 772,
+  "in": [
+   758
+  ],
+  "coord": {
+   "from": "laishan_city",
+   "e": 3.1,
+   "n": 2.4
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "郊区一片荒废的轻工业园，西南侧打过一仗。",
+    "ch": 758,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "具体方位是推测。",
+    "ch": 758,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "laishan_jinghua",
+  "name": "风暴兵团净化基地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 757,
+  "last_ch": 801,
+  "in": [
+   757,
+   758
+  ],
+  "coord": {
+   "from": "laishan_city",
+   "e": 1.2,
+   "n": 12
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "清除“天国”菌毯的大型净化基地：立起信标，守住周围，菌丝慢慢退掉。五天里在北部放了五座大的和近三百座小的。",
+    "ch": 758,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一面旗子、一根信标、沙袋和机枪阵地；六百米外是抽象兵团的小净化站。",
+    "ch": 757,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "具体位置没有写，按战线推进的方向放在莱山市以北。",
+    "ch": 758,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "haibei_yandong",
+  "name": "炎洞氏族堡垒",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "haibei",
+  "region": "r06",
+  "first_ch": 792,
+  "last_ch": 820,
+  "in": [
+   792,
+   799
+  ],
+  "coord": {
+   "from": "haibei",
+   "e": 0.2,
+   "n": 0.3
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "用城市废墟里的混凝土垒起来的大堡垒，地上碉堡和炮楼交错，地下是深浅不一、互相连通的坑道。",
+    "ch": 792,
+    "basis": "原文"
+   },
+   {
+    "type": "population",
+    "text": "守着约五千名变种人，首领身高四米。",
+    "ch": 792,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟的空降兵一夜打穿；后来威兰特人在这底下挖出了更早的隧道。",
+    "ch": 799,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "haibei_base",
+  "name": "联盟海北前进基地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "haibei",
+  "region": "r06",
+  "first_ch": 798,
+  "last_ch": 1074,
+  "in": [
+   798
+  ],
+  "coord": {
+   "from": "haibei",
+   "e": 0.4,
+   "n": -4.2
+  },
+  "layout": {
+   "size_m": 2200
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "在废城南边的空地上推平地面，修了能起降大飞机的跑道，后来是半永久的军事基地。",
+    "ch": 798,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "跑道朝向和大小是推测。",
+    "ch": 798,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "haibei_camp",
+  "name": "海北难民营",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "haibei",
+  "region": "r06",
+  "first_ch": 800,
+  "last_ch": 814,
+  "in": [
+   800
+  ],
+  "coord": {
+   "from": "haibei",
+   "e": 2.8,
+   "n": -3.6
+  },
+  "layout": {
+   "size_m": 700
+  },
+  "facts": [
+   {
+    "type": "population",
+    "text": "从20号避难所一带救出来的上万名幸存者先住在这里，再用运输机分批送往海岸。",
+    "ch": 800,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "离废城几公里，具体方位是推测。",
+    "ch": 800,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "haibei_legion",
+  "name": "东方军团海北营地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "haibei",
+  "region": "r06",
+  "first_ch": 796,
+  "last_ch": 960,
+  "in": [
+   820
+  ],
+  "coord": {
+   "from": "haibei",
+   "e": -3.4,
+   "n": 1.2
+  },
+  "layout": {
+   "size_m": 1200
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "东方军团的万人队驻扎在废城边上；威兰特人大多住在这一带。",
+    "ch": 820,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "在城的西侧是推测。",
+    "ch": 820,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "haibei_post",
+  "name": "海北铁路哨卡",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "haibei",
+  "region": "r06",
+  "first_ch": 909,
+  "last_ch": 1074,
+  "in": [
+   909,
+   910
+  ],
+  "coord": {
+   "from": "haibei",
+   "e": 4.6,
+   "n": 0.8
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "承包铁路巡逻的威兰特人在这里设卡；铁路每隔几十公里有一座哨站。",
+    "ch": 909,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "从一号定居点沿铁路走来的一百二十名居民在前面十公里处拦车，出了事故。",
+    "ch": 910,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "pharma20",
+  "name": "战前制药公司大楼",
+  "aliases": [],
+  "kind": "building",
+  "parent": "vault20",
+  "region": "r06",
+  "first_ch": 791,
+  "last_ch": 814,
+  "in": [
+   792
+  ],
+  "coord": {
+   "from": "haibei",
+   "e": 6.2,
+   "n": 4.8
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "外墙炸烂，招牌认不出来，主体结构还站着；大厅里是20号避难所的入口。",
+    "ch": 792,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "裁判庭的二十七人小组守在楼里，外面有监控和巡逻的无人机。",
+    "ch": 792,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "park20",
+  "name": "20号工业园",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "vault20",
+  "region": "r06",
+  "first_ch": 791,
+  "last_ch": 814,
+  "in": [
+   791
+  ],
+  "coord": {
+   "from": "haibei",
+   "e": 6.3,
+   "n": 4.6
+  },
+  "layout": {
+   "size_m": 1100
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "废弃的战前工业园，20号避难所的入口在园区中间。",
+    "ch": 791,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "deathbeach",
+  "name": "死亡海岸滩头阵地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "deathcoast",
+  "region": "r06",
+  "first_ch": 786,
+  "last_ch": 814,
+  "in": [
+   787,
+   789
+  ],
+  "coord": {
+   "from": "ding1",
+   "e": 0,
+   "n": -0.2
+  },
+  "layout": {
+   "size_m": 5000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟八艘登陆舰在这里登陆；一万多只变种人守着纵深五公里的几道战壕。",
+    "ch": 787,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "打下来以后搭了钢板浮桥码头、帐篷、指挥帐和瞭望塔，从薯条港运来的东西在这里上岸。",
+    "ch": 789,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "haokuyan",
+  "name": "嚎哭岩",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "deathcoast",
+  "region": "r06",
+  "first_ch": 691,
+  "last_ch": 1074,
+  "in": [
+   691
+  ],
+  "coord": {
+   "at": [
+    111.05,
+    21.462
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "海边一片大礁岩，背风面又冷又潮。",
+    "ch": 691,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "长鱼鳞的水栖变种人占着这里，东海岸来的货船都不敢靠近。",
+    "ch": 691,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "只写了紧邻死亡海岸，坐标是推测。",
+    "ch": 691,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "faguanghai",
+  "name": "发光海",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "deathcoast",
+  "region": "r06",
+  "first_ch": 584,
+  "last_ch": 1074,
+  "in": [
+   919
+  ],
+  "coord": {
+   "at": [
+    111.96,
+    21.42
+   ]
+  },
+  "layout": {
+   "size_m": 2600
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "夜里整片海岸闪闪发光，发光的是喜欢放射性元素的变异贝类。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "两百年前轰炸黏菌母巢时，一件放射性武器留下的弹坑。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "从十号定居点往西南沿海走几十公里。",
+    "ch": 919,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ding1_port",
+  "name": "一号定居点港口",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "ding1",
+  "region": "r06",
+  "first_ch": 814,
+  "last_ch": 1074,
+  "in": [
+   819,
+   904
+  ],
+  "coord": {
+   "from": "ding1",
+   "e": 0,
+   "n": -0.5
+  },
+  "layout": {
+   "size_m": 1800
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "三分之一是钢板浮桥，三分之二是混凝土长码头，另有带门吊和固定吊机的集装箱码头在建；集装箱一直堆进居民区。",
+    "ch": 819,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "客运和货运码头后来分开，货场通了铁轨，有龙门吊。",
+    "ch": 904,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ding1_hall",
+  "name": "一号定居点市政厅",
+  "aliases": [],
+  "kind": "building",
+  "parent": "ding1",
+  "region": "r06",
+  "first_ch": 899,
+  "last_ch": 1074,
+  "in": [
+   906
+  ],
+  "coord": {
+   "from": "ding1",
+   "e": 0.35,
+   "n": 0.75
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "婆罗移民为了威兰特街的事在门口举牌抗议；地区代表站出来说话后，人群慢慢散了。",
+    "ch": 906,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "离港口坐车几分钟，具体位置是推测。",
+    "ch": 906,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding1_station",
+  "name": "一号定居点火车站",
+  "aliases": [],
+  "kind": "building",
+  "parent": "ding1",
+  "region": "r06",
+  "first_ch": 899,
+  "last_ch": 1074,
+  "in": [
+   910
+  ],
+  "coord": {
+   "from": "ding1",
+   "e": -0.6,
+   "n": 1.3
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "connection",
+    "text": "铁路从锦川穿过十峰山，经海北市通到这里。",
+    "ch": 910,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "具体位置是推测。",
+    "ch": 910,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding1_space",
+  "name": "航天产业园",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "ding1",
+  "region": "r06",
+  "first_ch": 1066,
+  "last_ch": 1074,
+  "in": [
+   1066
+  ],
+  "coord": {
+   "from": "ding1",
+   "e": 4.2,
+   "n": 2.2
+  },
+  "layout": {
+   "size_m": 2400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从别处整个搬来的船厂，和南部海域的工业连成一片，造采矿、运输用的中小型民用星舰。",
+    "ch": 1066,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "具体位置是推测。",
+    "ch": 1066,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding2",
+  "name": "二号定居点",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 903,
+  "last_ch": 1074,
+  "in": [
+   903
+  ],
+  "coord": {
+   "at": [
+    109.15,
+    21.42
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "海涯行省沿岸设了十个定居点，这是其中之一；书里没有单独写它。",
+    "ch": 903,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "按海岸线均匀排开，坐标是推测。",
+    "ch": 903,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding3",
+  "name": "三号定居点",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 903,
+  "last_ch": 1074,
+  "in": [
+   903
+  ],
+  "coord": {
+   "at": [
+    109.62,
+    21.58
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "海涯行省沿岸设了十个定居点，这是其中之一；书里没有单独写它。",
+    "ch": 903,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "按海岸线均匀排开，坐标是推测。",
+    "ch": 903,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding4",
+  "name": "四号定居点",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 903,
+  "last_ch": 1074,
+  "in": [
+   903
+  ],
+  "coord": {
+   "at": [
+    110.48,
+    20.995
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "海涯行省沿岸设了十个定居点，这是其中之一；书里没有单独写它。",
+    "ch": 903,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "按海岸线均匀排开，坐标是推测。",
+    "ch": 903,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding5",
+  "name": "五号定居点",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 903,
+  "last_ch": 1074,
+  "in": [
+   903
+  ],
+  "coord": {
+   "at": [
+    110.86,
+    21.392
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "海涯行省沿岸设了十个定居点，这是其中之一；书里没有单独写它。",
+    "ch": 903,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "按海岸线均匀排开，坐标是推测。",
+    "ch": 903,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding6",
+  "name": "六号定居点",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 903,
+  "last_ch": 1074,
+  "in": [
+   903
+  ],
+  "coord": {
+   "at": [
+    111.23,
+    21.485
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "海涯行省沿岸设了十个定居点，这是其中之一；书里没有单独写它。",
+    "ch": 903,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "按海岸线均匀排开，坐标是推测。",
+    "ch": 903,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding7",
+  "name": "七号定居点",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 903,
+  "last_ch": 1074,
+  "in": [
+   903
+  ],
+  "coord": {
+   "at": [
+    111.55,
+    21.452
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "海涯行省沿岸设了十个定居点，这是其中之一；书里没有单独写它。",
+    "ch": 903,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "按海岸线均匀排开，坐标是推测。",
+    "ch": 903,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding8",
+  "name": "八号定居点",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 903,
+  "last_ch": 1074,
+  "in": [
+   903
+  ],
+  "coord": {
+   "at": [
+    111.83,
+    21.548
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "海涯行省沿岸设了十个定居点，这是其中之一；书里没有单独写它。",
+    "ch": 903,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "按海岸线均匀排开，坐标是推测。",
+    "ch": 903,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding9",
+  "name": "九号定居点",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 903,
+  "last_ch": 1074,
+  "in": [
+   903,
+   919
+  ],
+  "coord": {
+   "at": [
+    112.11,
+    21.568
+   ]
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "海涯行省沿岸设了十个定居点，这是其中之一；书里没有单独写它。",
+    "ch": 903,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "十号定居点往西沿海岸可以到这里。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "按海岸线均匀排开，坐标是推测。",
+    "ch": 903,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "jinse",
+  "name": "金色海岸号残骸",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "ding10",
+  "region": "r06",
+  "first_ch": 916,
+  "last_ch": 1074,
+  "in": [
+   919
+  ],
+  "coord": {
+   "from": "ding10",
+   "e": -1.3,
+   "n": -0.35
+  },
+  "layout": {
+   "size_m": 180
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "战前考察船搁浅在沙滩上，船底破了大洞，长满海藻。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "离十号定居点多远没有写，是推测。",
+    "ch": 919,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ding10_market",
+  "name": "十号定居点集市",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "ding10",
+  "region": "r06",
+  "first_ch": 916,
+  "last_ch": 1074,
+  "in": [
+   918
+  ],
+  "coord": {
+   "from": "ding10",
+   "e": 0.05,
+   "n": 0.45
+  },
+  "layout": {
+   "size_m": 140
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "在北边公路旁，定期有卡车来收鱼。",
+    "ch": 918,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "fuji_town",
+  "name": "废弃小镇（伏击点）",
+  "aliases": [],
+  "kind": "town",
+  "parent": "haiya",
+  "region": "r06",
+  "first_ch": 919,
+  "last_ch": 921,
+  "in": [
+   919,
+   920,
+   921
+  ],
+  "coord": {
+   "from": "ding10",
+   "e": 2,
+   "n": 20
+  },
+  "layout": {
+   "size_m": 700
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "十号定居点以北约二十公里，在林区边上。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一层的平房、围墙和歪歪扭扭的街，镇子两侧都是小树林。",
+    "ch": 920,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "掠夺者在这里伏击车队，镇中心放着一枚定时一小时的核弹；后来核弹被空运到岩山市上空爆炸。",
+    "ch": 921,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "yanshan_base",
+  "name": "南方军团岩山据点",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yanshan",
+  "region": "r06",
+  "first_ch": 917,
+  "last_ch": 921,
+  "in": [
+   919,
+   921
+  ],
+  "coord": {
+   "from": "yanshan",
+   "e": 0.3,
+   "n": 0.4
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "interior",
+    "text": "南方军团的情报人员在一栋废楼里设了行动基地，摆着终端机和电台。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "和岩山市一起毁于核爆。",
+    "ch": 921,
+    "basis": "原文"
+   }
+  ]
+ }
+]
