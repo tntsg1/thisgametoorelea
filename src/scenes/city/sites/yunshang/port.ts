@@ -3,7 +3,7 @@
 import { M } from '../../city.ts';
 import { bushes, jersey, trees, truck } from '../../north/kit.ts';
 import { RoadCls } from '../../site.ts';
-import { H, MC, abs, brush, fungus, hash3, jig, make, mx, old, pose, rng, Pen, type Mesh, type P, type RGB } from './bits.ts';
+import { apron, H, MC, abs, brush, fungus, hash3, jig, make, mx, old, pose, rng, Pen, type Mesh, type P, type RGB } from './bits.ts';
 import { BOXC, boxes, house, hull, loose, section, type Hull } from './ship.ts';
 
 /** 岸壁前沿、码头面、水下的底 */
@@ -37,7 +37,7 @@ export const port = make('port', [], (S, _ch, e) => {
   const W = (s: number, t: number, y: number): number[] => { const q = S.w(s, t); return [q[0], y, q[1]]; }, put = (s: number, t: number, r: number, min: number, f: (m: Mesh, lod: number) => void, wet = false) => { const q = S.w(s, t); abs(e, q[0], q[1], r, min, f); e.items[e.items.length - 1].wet = wet; };
   const lost = (s: number) => s > 268 && s < 338 || s > -575 && s < -520, A = 875;
   // ── 地面 ──
-  S.area([[-890, -320], [890, -320], [890, Q - 60], [-890, Q - 60]], mx(H.conc, MC.asphalt, .42, .92)); for (const [s, t, a, b] of [[-430, -40, 330, 86], [390, -40, 400, 86], [-430, -215, 330, 60], [420, -215, 380, 60]] as number[][]) S.area([[s - a, t - b], [s + a, t - b], [s + a, t + b], [s - a, t + b]], mx(H.conc, MC.asphalt, .62, .85)); { const r = rng(5); for (let i = 0; i < 70; i++) S.spot((r() - .5) * 1700, -310 + r() * 370, 5 + r() * 22, r() < .6 ? mx(MC.olive, MC.straw, .4, .85) : mx(MC.soil, MC.asphalt, .5, .8), .55, .34, i); }
+  S.area([[-850, -290], [850, -290], [850, Q - 60], [-850, Q - 60]], mx(H.conc, MC.asphalt, .42, .92), .7); apron(S, [-900, -330, 900, Q - 40], mx(H.conc, MC.asphalt, .42, .92), 23, 24); for (const [s, t, a, b] of [[-430, -40, 330, 86], [390, -40, 400, 86], [-430, -215, 330, 60], [420, -215, 380, 60]] as number[][]) S.area([[s - a, t - b], [s + a, t - b], [s + a, t + b], [s - a, t + b]], mx(H.conc, MC.asphalt, .62, .85)); { const r = rng(5); for (let i = 0; i < 70; i++) S.spot((r() - .5) * 1700, -310 + r() * 370, 5 + r() * 22, r() < .6 ? mx(MC.olive, MC.straw, .4, .85) : mx(MC.soil, MC.asphalt, .5, .8), .55, .34, i); }
   S.street([[-890, 58], [890, 58]], 7, RoadCls.St, { ruin: .5 }); S.street([[-40, -330], [-30, 58]], 9, RoadCls.St, { ruin: .5 }); S.street([[-890, -140], [890, -140]], 6, RoadCls.St, { ruin: .5 }); S.street([[-890, -290], [890, -290]], 8, RoadCls.St, { ruin: .5 });
   // ── 岸壁：混凝土面板、挡墙、护舷、系缆桩、轨道。塌了两段 ──
   for (let k = 0; k < 35; k++) { const s = -A + 25 + k * 50; if (lost(s)) { put(s, Q - 14, 34, 0, (m, lod) => { const r = rng(k * 7 + 1); for (let i = 0; i < 6; i++) { pose(m, W(s - 22 + i * 9, Q - 20 + r() * 16, .6 + r() * 2.4 - i % 2), S.a + (r() - .5) * .8, (r() - .5) * .5, .25 + r() * .5); m.mat('panelwall', 'concrete_worn', jig(H.conc, .85 + r() * .15), old(k + i, .4)); m.box(0, -1.2, 0, 5 + r() * 3, 0, 7 + r() * 5, { bottom: true }); if (lod > 1) { m.mat('metal', 'rust', H.rust, old(i)); for (let j = 0; j < 12; j++) m.bar([(r() - .5) * 9, -.6, 9], [(r() - .5) * 11, -1 - r() * 2, 11 + r() * 3], .06); } } }, true); continue; }

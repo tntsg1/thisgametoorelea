@@ -15,5 +15,6 @@ import { ruigu } from './ruigu/index.ts';
 import { yunxia } from './yunxia/index.ts';
 import { xizhou } from './xizhou/index.ts';
 import { yunshang } from './yunshang/index.ts';
+import { RELICS } from './yjrelic/index.ts';
 
-export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang];
+export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, ...RELICS];
