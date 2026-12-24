@@ -5,6 +5,7 @@ import type { Light, Region } from './bake.ts';
 /** 贴图层，顺序与 view.ts 里载入的贴图一致 */
 export const enum M { Panel, Concrete, Worn, Tile, Plaster, Metal, Rust, Rock, Dirt, Asphalt, Wood, Plain, Leaf, Gravel, Sign, Floor, Fabric, /** 菌体：湿滑、有脉络，颜色由顶点色定，见 view.ts */ Flesh }
 export type RGB = [number, number, number];
+/** 人物的头、颈、手：时装店模特的浅灰白，全世界一致（用户要求：人和仿生人都不画五官） */ export const PALE: RGB = [.77, .765, .75];
 /** 细节级别：0 结构，1 家具设备，2 管线小件 */
 export type Lod = 0 | 1 | 2;
 export interface Chunk { key: string; lod: Lod; /** 只在这些章号之间存在 */ when?: [number, number]; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; /** 遮蔽、是否朝向岩体、动画种类、动画相位 */ ext: Uint8Array; idx: Uint32Array; /** 索引的前 base 个是主体，后面是只在近处画的倒角，再往后是很远时代替主体的几级简形，见 far */ base: number; /** 各级简形：[索引个数, 单件半径小于多少像素时用]，从最粗的开始 */ far: [number, number][]; centre: [number, number, number]; radius: number; /** 用哪一份光照 */ region: number; /** 透明的面：玻璃和全息影像 */ glass?: boolean; /** 重复摆放的设备：每件一个 4×4 矩阵（列主序）；几何以设备自己为原点 */ inst?: Float32Array; /** 单件的半径，远处按它决定画不画 */ size: number; /** 几何内容的指纹：指纹相同的实例，不管在哪一层都共用一份显存 */ same?: string }

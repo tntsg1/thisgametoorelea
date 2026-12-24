@@ -8,7 +8,7 @@ import { goods } from '../life.ts';
 import { hanzi } from '../hanzi.ts';
 import type { Mesh } from '../mesh.ts';
 import { Site, T, bagAt, crate, face, glow, jig, wheel, type Pen } from '../north/kit.ts';
-import { C as MC, mx as blend } from '../pal.ts';
+import { C as MC, mx as blend, PALE } from '../pal.ts';
 import type { Layer, StyName } from '../styles.ts';
 import { front, plate } from './jushi_kit.ts';
 
@@ -19,15 +19,15 @@ export interface Shop { a: number; /** 总进深 */ d: number; /** 层数 */ n: 
 /** 坡顶的楼，后半截的方楼矮一层，免得楼顶的设备从瓦里穿出来；这一层由店面这边补画 */ const cutTop = (o: { n: number; top: number }) => o.top === 1 ? o.n > 1 ? 3.1 : 2.4 : 0;
 export const tall = (o: { n: number }) => GF + .35 + (o.n - 1) * 3.1;
 
-const COAT: RGB[] = [blend(MC.canvas, MC.soil, .3), blend(MC.vaultBlue, MC.graphite, .3), blend(MC.olive, MC.graphite, .25), blend(MC.rust, MC.graphite, .3), blend(MC.concrete, MC.canvas, .4), blend(MC.graphite, MC.soil, .2), blend(MC.vaultBlue, MC.ceramic, .45), blend(MC.rust, MC.canvas, .5)], SKIN = blend(MC.sand, MC.rust, .25, 1.02), HAIR = blend(MC.graphite, MC.soil, .2, .6);
-/** 一个人。(s, t) 是脚下，a 是脸朝的方向（0 朝 +s，π/2 朝 +t）。fine 才用带五官的人形；街上成群的人只有腿、上衣、胳膊、头发；再远是衣服、裤子、头三截 */
+const COAT: RGB[] = [blend(MC.canvas, MC.soil, .3), blend(MC.vaultBlue, MC.graphite, .3), blend(MC.olive, MC.graphite, .25), blend(MC.rust, MC.graphite, .3), blend(MC.concrete, MC.canvas, .4), blend(MC.graphite, MC.soil, .2), blend(MC.vaultBlue, MC.ceramic, .45), blend(MC.rust, MC.canvas, .5)];
+/** 一个人。(s, t) 是脚下，a 是脸朝的方向（0 朝 +s，π/2 朝 +t）。fine 才用细做的人形；街上成群的人只有腿、上衣、胳膊、头；再远是衣服、裤子、头三截。头都是光滑的，不画五官和头发 */
 export function who(p: Pen, s: number, t: number, a: number, seed: number, o: Folk = {}, fine = false, y = p.h(s, t)) {
-  const m = p.f(), c = o.coat ?? jig(COAT[(seed * 7) % 8], .88 + seed % 5 * .06); if (p.lod > 2 && fine) return folk(m, s, y, t, a, seed, true, { ...o, coat: c }); const u = o.sit !== undefined ? o.sit - .82 : 0, leg = jig(COAT[(seed * 3 + 1) % 6], .62), hat = o.hat ?? seed % 6 === 0, top = hat ? jig(c, .8) : seed % 9 === 4 ? blend(MC.concrete, MC.alloy, .4) : HAIR;
-  if (p.lod < 3) { m.mat('plain', 'plaster', c, { wear: .3 }); m.limb([[s, y + (m.far ? 0 : .75) + u, t], [s, y + 1.2 + u, t], [s, y + 1.45 + u, t]], [.15, .21, .1], 3); if (!m.far) { m.mat('plain', 'plaster', leg); m.limb([[s, y, t], [s, y + .8 + u, t]], [.11, .16], 3); m.mat('plain', 'plaster', seed % 2 ? top : SKIN); m.limb([[s, y + 1.45 + u, t], [s, y + 1.74 + u, t]], [.09, .1], 3, true); } return; }
+  const m = p.f(), c = o.coat ?? jig(COAT[(seed * 7) % 8], .88 + seed % 5 * .06); if (p.lod > 2 && fine) return folk(m, s, y, t, a, seed, true, { ...o, coat: c }); const u = o.sit !== undefined ? o.sit - .82 : 0, leg = jig(COAT[(seed * 3 + 1) % 6], .62), hat = o.hat ?? seed % 6 === 0, top = jig(c, .8);
+  if (p.lod < 3) { m.mat('plain', 'plaster', c, { wear: .3 }); m.limb([[s, y + (m.far ? 0 : .75) + u, t], [s, y + 1.2 + u, t], [s, y + 1.45 + u, t]], [.15, .21, .1], 3); if (!m.far) { m.mat('plain', 'plaster', leg); m.limb([[s, y, t], [s, y + .8 + u, t]], [.11, .16], 3); m.mat('plain', 'plaster', hat ? top : PALE); m.limb([[s, y + 1.45 + u, t], [s, y + 1.74 + u, t]], [.09, .1], 3, true); } return; }
   const H = (.95 + seed % 13 * .008) * (o.h ?? 1.75) / 1.75, C = Math.cos(a), D = Math.sin(a), at = (f: number, q: number, d: number) => [s + (C * f - D * d) * H, y + q * H, t + (D * f + C * d) * H], st = o.step ?? .1, w = seed % 3 ? 1 : .9;
   m.mat('plain', 'plaster', leg, { wear: .3 }); for (const e of [-1, 1]) m.limb(o.sit !== undefined ? [at(.42, .02, e * .11), at(.42, u + .82, e * .11), at(0, u + .92, e * .1)] : [at(e * st, .02, e * .1), at(e * st * .45 + .03, .48, e * .1), at(0, .95, e * .08)], [.062 * H, .07 * H, .1 * H], 4);
   m.mat('plain', 'plaster', c, { wear: .3, seed }); m.limb([at(0, .84 + u, 0), at(.01, 1.2 + u, 0), at(0, 1.42 + u, 0), at(0, 1.5 + u, 0)], [.165 * w, .17 * w, .15 * w, .06], 6); for (const e of [-1, 1]) { const f = o.sit !== undefined ? .3 : -e * st * .9; m.limb([at(0, 1.4 + u, e * .18 * w), at(f * .4 - .01, 1.14 + u, e * .24 * w), at(f + .08, .88 + u + (o.sit !== undefined ? .1 : 0), e * .21)], [.06, .05, .036], 3); }
-  m.mat('plain', 'plaster', SKIN, { wear: .1 }); m.limb([at(.01, 1.48 + u, 0), at(.025, 1.56 + u, 0), at(.02, 1.66 + u, 0), at(.01, 1.72 + u, 0)], [.05, .082, .088, .06], 5); m.mat('plain', 'plaster', top, { wear: .2 }); m.limb([at(-.03, 1.6 + u, 0), at(-.012, 1.7 + u, 0), at(-.01, 1.785 + u, 0)], [seed % 5 < 2 ? .1 : .085, .108, .05], 5, true);
+  m.mat('plain', 'plaster', PALE, { wear: .1 }); m.limb([at(.01, 1.46 + u, 0), at(.025, 1.55 + u, 0), at(.012, 1.66 + u, 0), at(0, 1.74 + u, 0), at(-.005, 1.775 + u, 0)], [.05, .076, .093, .074, .03], 6, true); if (hat) m.mat('plain', 'plaster', top, { wear: .2 }); if (hat) m.limb([at(-.012, 1.69 + u, 0), at(-.012, 1.74 + u, 0), at(-.01, 1.8 + u, 0)], [.104, .1, .05], 6, true);
 }
 /** 骑车的人，朝 +s */
 export function rider(p: Pen, seed: number) {

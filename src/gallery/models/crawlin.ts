@@ -12,7 +12,7 @@ const X = Math.PI / 2, Z: V3 = [0, 0, 1], M = (p: readonly (readonly number[])[]
 /** 空心外壳：凸体各面做成厚板，法线朝 skip 的那几面不做；里面另贴一层内衬 */
 export const hollow = (b: B, C: Convex, m: string, t: number, skip: V3[], cuts: [V3, number][] = [], inn = 'iwhite', gap = .010, bevel = .008) => { const off = (n: V3) => skip.some(d => n[0] * d[0] + n[1] * d[1] + n[2] * d[2] > .97), P = C.planes().map(p => off(p[0])); C.plates(n => off(n) ? .0001 : t, gap).forEach((q, i) => { if (P[i] || q.empty) return; for (const r of q.split(cuts, gap)) b.m(m, .97 + b.rnd() * .06).conv(r, bevel); }); C.inner(t * .8).plates(n => off(n) ? .0001 : .012, 0).forEach((q, i) => { if (!P[i] && !q.empty) b.m(inn).conv(q, 0); }); };
 /** 车顶的武器站、弹箱剖开时整件留着：材质名前加 w_，对应一份不切的材质 */
-export const uncut = (b: B, fn: () => void) => { const m = b.m; b.m = function (this: B, n: string, ...a: unknown[]) { return (m as (...q: unknown[]) => B).call(this, 'w_' + n, ...a); } as typeof b.m; try { fn(); } finally { b.m = m; } };
+export const uncut = (b: B, fn: () => void) => { const m = b.m; b.m = function (this: B, n: string, ...a: unknown[]) { return (m as (...q: unknown[]) => B).call(this, n.startsWith('w_') ? n : 'w_' + n, ...a); } as typeof b.m; try { fn(); } finally { b.m = m; } };
 export const WHOLE = (M: Model['mats'], names: string[]): Model['mats'] => Object.fromEntries(names.map(n => ['w_' + n, [M[n]![0], { ...M[n]![1], whole: true }]])) as Model['mats'];
 
 /** 白色台柜，正面朝 +x */
