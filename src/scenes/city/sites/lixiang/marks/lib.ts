@@ -195,7 +195,7 @@ export function text(m: Mesh, txt: string, s: number, y: number, t: number, h: n
 /** 架在楼顶的停机坪，y 是屋面离地高 */
 export const padAt = (S: Site, s: number, t: number, y: number, R: number, seed: number) => { const [x, z] = S.w(s, t), c = Math.cos(S.a), d = Math.sin(S.a); S.e.items.push({ ...pad(x, 0, z, c, d, R, seed), min: 1, build: (m, g, lod, gy) => { const n = m.lamps.length; pad(x, g + y, z, c, d, R, seed).build(m, g, lod, gy); plate(m); /* 坪边的灯只发亮，不照明 */ m.lamps.length = n; } }); };
 /** 楼名牌：深色底板上的亮字，(原点) 是字的底边中点。朝 +t */
-export const sign = (p: Pen, txt: string, h: number, w: number, c: RGB = COOL) => { const m = p.f(); metal(m, HUE.slate, 3); m.box(0, -h * .35, 0, w, h * 1.35, .5, { bottom: true }); m.mat('seam', 'concrete', c, { lit: .34 }); text(m, txt, 0, 0, .8, h, { step: h * 1.4, w: h * .11 }); };
+export const sign = (p: Pen, txt: string, h: number, w: number, c: RGB = COOL) => { const m = p.f(); metal(m, HUE.slate, 3); m.box(0, -h * .35, 0, w, h * 1.35, .5, { bottom: true }); m.mat('seam', 'concrete', c, { lit: .34 }); text(m, txt, 0, 0, .8, h, { step: h * 1.4, w: h * .072 }); };
 
 // ───────── 广场 ─────────
 /** 照亮地面的灯：最近登记的那件构件上加一盏 */
