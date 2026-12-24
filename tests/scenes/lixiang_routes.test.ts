@@ -10,7 +10,7 @@ test('航线不穿楼：逐点和周围的楼、连廊、地标比，四周再�
   t.diagnostic(`${R.length} 条、${n} 个点`); assert.deepEqual(bad.slice(0, 9), []);
 });
 test('路线首尾相接、没有急转：相邻两点间的速度和加速度都有限', () => {
-  for (const r of R) for (let k = 0; k < r.n; k++) { const q = (j: number, c: number) => r.p[(k + j) % r.n * 3 + c], v = Math.hypot(q(1, 0) - q(0, 0), q(1, 2) - q(0, 2)) / DT, a = Math.hypot(q(0, 0) - 2 * q(1, 0) + q(2, 0), q(0, 2) - 2 * q(1, 2) + q(2, 2)) / DT ** 2; assert.ok(v < 64, `${r.id} 第 ${k} 点 ${v.toFixed(0)} 米/秒`); assert.ok(a < 26, `${r.id} 第 ${k} 点 加速度 ${a.toFixed(0)}`); }
+  for (const [i, r] of R.entries()) for (let k = 0; k < r.n; k++) { const q = (j: number, c: number) => r.p[(k + j) % r.n * 3 + c], v = Math.hypot(q(1, 0) - q(0, 0), q(1, 2) - q(0, 2)) / DT, a = Math.hypot(q(0, 0) - 2 * q(1, 0) + q(2, 0), q(0, 2) - 2 * q(1, 2) + q(2, 2)) / DT ** 2; assert.ok(v < LAYERS[pick[i]].v + 1, `${r.id} 第 ${k} 点 ${v.toFixed(0)} 米/秒`); assert.ok(a < 26, `${r.id} 第 ${k} 点 加速度 ${a.toFixed(0)}`); }
 });
 test('同一条路线上不会追尾；两个方向的车道都有；位置和路线点对得上', () => {
   // 没算的层用已经算好的顶替，只为把车排满

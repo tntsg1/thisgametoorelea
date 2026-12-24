@@ -57,32 +57,32 @@ vec4 poster(vec2 p,vec2 S,float s,float f,vec3 A,vec3 B,float k){
  bool tall=S.y>S.x*1.1;float v=hs(s+.7),lit=lum(A);vec2 a=tall?vec2(0.,S.y*.25):vec2(S.x*.42,0.),z=tall?vec2(S.x,S.y*.75):vec2(S.x*.58,S.y),e=(p-a-z*.5);float m=min(z.x*.86,z.y*.62)*(1.+.05*f);
  vec3 g=pic(e/m/vec2(1.,2.)+.5,k,m),c,T;float al=1.;
  if(v<.30){c=A*.50;c=mix(c,mix(A*.02,vec3(.85),g.y*g.y),g.z);T=lit>.4?vec3(.01):vec3(.9);}
- else if(v<.68){c=A*.006;c=mix(c,A*.05*(.4+g.y),g.z);c=mix(c,mix(A,vec3(1.),.35),g.x);T=vec3(.8,.88,1.);al=.86;}
- else{c=B*.010;c=mix(c,A*g.y*1.15+vec3(.5)*pow(g.y,6.),g.z);T=vec3(.8,.88,1.);al=.94;}
+ else if(v<.68){c=A*.006;c=mix(c,A*.05*(.4+g.y),g.z);c=mix(c,mix(A,vec3(1.),.35),g.x);T=vec3(.8,.88,1.);al=.96;}
+ else{c=B*.010;c=mix(c,A*g.y*1.15+vec3(.5)*pow(g.y,6.),g.z);T=vec3(.8,.88,1.);al=.97;}
  float w=word(hs(s+3.7)),M=min(S.x,S.y)*.07;if(tall){float e=min((S.x-2.*M)/4.,S.y*.13),y=M*2.4+e*.75;c=mix(c,T,row(p-vec2(M,y-rise(f,e))*vec2(1.,1.),e,4.,w)*step(y-e*.1,p.y));c=mix(c,T,.75*fine(p,vec2(M,M),vec2(S.x*.62,M+e*.55),max(e*.16,.4),s));c=mix(c,T,.9*bx(p,vec2(M,S.y-M*1.25),vec2(M+S.x*.16,S.y-M)));c=mix(c,T,.6*fine(p,vec2(S.x*.60,S.y-M*2.),vec2(S.x-M,S.y-M),max(e*.14,.4),s+5.));}
  else{float e=min((S.x*.42-M)/4.,S.y*.26),y=S.y*.5-e*.3;c=mix(c,T,row(p-vec2(M,y-rise(f,e)),e,4.,w)*step(y-e*.1,p.y));c=mix(c,T,.75*fine(p,vec2(M,S.y*.5-e*1.5),vec2(S.x*.40,S.y*.5-e*.65),max(e*.17,.4),s));c=mix(c,T,.9*bx(p,vec2(M,S.y*.5+e*1.05),vec2(M+S.x*.09,S.y*.5+e*1.05+M*.18)));}
  return vec4(c,al);}
 /* 人像：一粒粒大小不同的光点拼出来，点跟着明暗慢慢起伏 */
 vec4 face(vec2 p,vec2 S,float s,float T,float f,vec3 A,float k){
  float m=min(S.x*1.02,S.y*.60),g=m/54.;vec2 i=floor(p/g),q=fract(p/g)-.5,c=(i+.5)*g;vec3 t=pic((c-vec2(S.x*.5,S.y*.52))/m/vec2(1.,2.)+.5,k,m);float w=.5+.5*sin(i.x*.23+i.y*.17-T*.9),r=t.z*(.12+.40*t.y)*(.90+.10*w)+(1.-t.z)*.055*w,z=wq/g,d=clamp((r-length(q))/z+.5,0.,1.);
- d=mix(d,3.1416*r*r,smoothstep(.45,1.2,z));vec3 C=mix(A,vec3(1.),.15+.35*t.z*t.y);float e=min(S.x*.13,S.y*.08),M=S.x*.07;vec3 o=mix(A*.006,C,d);o=mix(o,vec3(.8,.88,1.),row(p-vec2(M,M),e,4.,word(hs(s+3.7))));return vec4(o,.86);}
+ d=mix(d,3.1416*r*r,smoothstep(.45,1.2,z));vec3 C=mix(A,vec3(1.),.15+.35*t.z*t.y);float e=min(S.x*.13,S.y*.08),M=S.x*.07;vec3 o=mix(A*.006,C,d);o=mix(o,vec3(.8,.88,1.),row(p-vec2(M,M),e,4.,word(hs(s+3.7))));return vec4(o,.96);}
 /* 大字：一个词占满，底下一行小字 */
 vec4 type(vec2 p,vec2 S,float s,float T,float f,vec3 A){
  float v=hs(s+.3),w=word(hs(s+5.1)),c=0.,M=min(S.x,S.y)*.08;vec3 bg=v<.5?A*.50:A*.008,fg=v<.5?(lum(A)>.4?vec3(.01):vec3(.92)):mix(A,vec3(1.),.35);
  if(S.y>S.x*2.1){float e=min(S.x-2.*M,(S.y-3.*M)/4.4);c=col_(p-vec2((S.x-e)*.5,S.y-M-e*4.+rise(f,e)*.0),e,4.,w,e*4.);c=max(c,.75*fine(p,vec2(M,M),vec2(S.x-M,max(M*1.5,S.y-M*2.-e*4.)),max(e*.09,.4),s));}
  else{float n=S.y>S.x*.8?2.:4.,e=min((S.x-2.*M)/n,(S.y-2.*M)/(n<3.?2.5:1.9));vec2 o=vec2(M,S.y-M-e);c=row(p-o,e,n,w);if(n<3.)c=max(c,row(p-o+vec2(0.,e*1.04),e,2.,w+2.));c=max(c,.75*fine(p,vec2(M,M),vec2(S.x*.7,M+e*.42),max(e*.10,.4),s));}
- return vec4(mix(bg,fg,c),v<.5?1.:.86);}
+ return vec4(mix(bg,fg,c),v<.5?1.:.96);}
 /* 行情：名称、价格、涨跌，下面一排蜡烛图。品红涨、青跌 */
 vec4 quotes(vec2 p,vec2 S,float s,float T){
- vec3 c=vec3(.0012,.0025,.005),up=vec3(1.,.05,.40),dn=vec3(.03,.62,1.);float M=S.x*.05;p-=M;S-=2.*M;if(p.x<0.||p.y<0.||p.x>S.x||p.y>S.y)return vec4(c,.88);float hc=S.y>S.x*.6?S.y*.36:0.,h=clamp((S.y-hc)/max(3.,floor((S.y-hc)/(S.x*.125))),1.,60.);
- if(p.y<hc){float b=S.x/28.,i=floor(p.x/b),x=fract(p.x/b),t=floor(T*.25),o=.5+.30*sin((i+t)*.31+s)+.13*sin((i+t)*.83+s*2.),q=.5+.30*sin((i+t+1.)*.31+s)+.13*sin((i+t+1.)*.83+s*2.),y=p.y/hc*1.08,lo=min(o,q)-.012,hi=max(o,q)+.012,z=wq/b,k=clamp((min(x-.18,.82-x))/z+.5,0.,1.)*step(lo,y)*step(y,hi),l=clamp((.07-abs(x-.5))/z+.5,0.,1.)*step(lo-.07*hs(i+t),y)*step(y,hi+.07*hs(i+t+.5));return vec4(mix(c,q>o?up:dn,max(k,l)),.88);}
+ vec3 c=vec3(.0012,.0025,.005),up=vec3(1.,.05,.40),dn=vec3(.03,.62,1.);float M=S.x*.05;p-=M;S-=2.*M;if(p.x<0.||p.y<0.||p.x>S.x||p.y>S.y)return vec4(c,.96);float hc=S.y>S.x*.6?S.y*.36:0.,h=clamp((S.y-hc)/max(3.,floor((S.y-hc)/(S.x*.125))),1.,60.);
+ if(p.y<hc){float b=S.x/28.,i=floor(p.x/b),x=fract(p.x/b),t=floor(T*.25),o=.5+.30*sin((i+t)*.31+s)+.13*sin((i+t)*.83+s*2.),q=.5+.30*sin((i+t+1.)*.31+s)+.13*sin((i+t+1.)*.83+s*2.),y=p.y/hc*1.08,lo=min(o,q)-.012,hi=max(o,q)+.012,z=wq/b,k=clamp((min(x-.18,.82-x))/z+.5,0.,1.)*step(lo,y)*step(y,hi),l=clamp((.07-abs(x-.5))/z+.5,0.,1.)*step(lo-.07*hs(i+t),y)*step(y,hi+.07*hs(i+t+.5));return vec4(mix(c,q>o?up:dn,max(k,l)),.96);}
  float y=p.y-hc,r=floor(y/h),t=floor(T*.4+hs(r+s)*9.),d=hs(r*3.1+s+t*.017)-.46,e=h*.60;vec3 cc=d>0.?up:dn;vec2 q=vec2(p.x,y-r*h-h*.20);c=mix(c,vec3(.10,.13,.18),ed(h*.012-abs(q.y+h*.19)));
  c=mix(c,vec3(.72,.84,1.),row(q,e,2.,word(hs(r+s*3.))+2.*step(.5,hs(r*5.+s))));float ed_=e*.6;vec2 g=q-vec2(S.x-ed_*6.,0.);
  float i=floor(g.x/ed_);if(i>=0.&&i<6.&&q.y<e){float a=abs(d)*18.,D=i<1.?(d>0.?13.:14.):i<2.?floor(a):i<3.?10.:i<4.?floor(fract(a)*10.):i<5.?floor(fract(a*10.)*10.):12.;c=mix(c,cc,ink(gly(vec2((fract(g.x/ed_)-.5)*.6+.5,q.y/e),D,e),e));}
  if(S.x>e*9.5){g=q-vec2(S.x*.60-ed_*5.,0.);i=floor(g.x/ed_);if(i>=0.&&i<5.&&q.y<e){float D=floor(hs(r*7.+i+s+(i>2.?t:0.))*10.);if(i==0.)D=max(D,1.);c=mix(c,vec3(.72,.84,1.),ink(gly(vec2((fract(g.x/ed_)-.5)*.6+.5,q.y/e),D,e),e));}}
- return vec4(c,.88);}
+ return vec4(c,.96);}
 /* 报时：四位数字，下面一条细线走一小时 */
-vec4 clock(vec2 p,vec2 S,float s,vec3 A){float e=min(S.x*.30,S.y*.55),h=floor(uHour),m=floor(fract(uHour)*60.);vec2 q=p-vec2(S.x*.5-e*.62*2.5,S.y*.52-e*.40);float i=floor(q.x/(e*.62)),D=i<0.||i>4.?-1.:i<1.?floor(h/10.):i<2.?mod(h,10.):i<3.?11.:i<4.?floor(m/10.):mod(m,10.);vec3 c=A*.008;if(D>=0.&&q.y>0.&&q.y<e)c=mix(c,mix(A,vec3(1.),.4),ink(gly(vec2((fract(q.x/(e*.62))-.5)*.62+.5,q.y/e),D,e),e));c=mix(c,A,bx(p,vec2(S.x*.08,S.y*.10),vec2(S.x*(.08+.84*fract(uHour)),S.y*.10+S.x*.008)));return vec4(c,.86);}
+vec4 clock(vec2 p,vec2 S,float s,vec3 A){float e=min(S.x*.30,S.y*.55),h=floor(uHour),m=floor(fract(uHour)*60.);vec2 q=p-vec2(S.x*.5-e*.62*2.5,S.y*.52-e*.40);float i=floor(q.x/(e*.62)),D=i<0.||i>4.?-1.:i<1.?floor(h/10.):i<2.?mod(h,10.):i<3.?11.:i<4.?floor(m/10.):mod(m,10.);vec3 c=A*.008;if(D>=0.&&q.y>0.&&q.y<e)c=mix(c,mix(A,vec3(1.),.4),ink(gly(vec2((fract(q.x/(e*.62))-.5)*.62+.5,q.y/e),D,e),e));c=mix(c,A,bx(p,vec2(S.x*.08,S.y*.10),vec2(S.x*(.08+.84*fract(uHour)),S.y*.10+S.x*.008)));return vec4(c,.96);}
 
 void main(){
  float W=mix(vS.x,vS.y,clamp(vM.y/vS.z,0.,1.)),H=vS.z,fm=vT.x,s0=vT.y*.37;wq=max(length(dFdx(vM)),length(dFdy(vM)));wq=max(wq,1e-4);
@@ -99,7 +99,7 @@ void main(){
  if(f<.045)c.rgb+=vec3(.5,.7,.9)*ed(S.x*.004-abs(seam));
  // 边上不到一米收干净。走近了看得见一粒粒灯珠，平均亮度不变
  float in_=clamp((W-abs(vM.x))/wq+.5,0.,1.)*clamp(min(vM.y,H-vM.y)/wq+.5,0.,1.);if(vS.w<=0.)in_=1.;float g=1.-smoothstep(.035,.10,wq);if(g>0.){vec2 q=fract(vM/.32)-.5;c.rgb*=mix(1.,1.75*(1.-smoothstep(.20,.46,length(q))),g*.75);}
- float al=c.a*in_*mix(uGain.z,.90,1.-day);vec3 em=c.rgb*in_*mix(uGain.y,uGain.x,day)*vK;al*=min(vK,1.);
+ float al=c.a*in_*mix(uGain.z,1.,1.-day);vec3 em=c.rgb*in_*mix(uGain.y,uGain.x,day)*vK;al*=min(vK,1.);
  vec3 Tr,L=airTo(eRel,gl_FragCoord.xy*uVp,jitN(),Tr);gl_FragColor=vec4(em*Tr+L*al,al);}`;
 
 export class Screens {
