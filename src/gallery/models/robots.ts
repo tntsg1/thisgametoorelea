@@ -1,12 +1,14 @@
 // 腿式机器人：小柒与铃铛（49、98、622、1073）、“地狱犬”四足无人车（428、429、434、696）。
 // 写到的：小柒是 404 号的管理员助手、四足机器人，铃铛是 100 号的；地狱犬由企业出品、联盟进口、满载弹药。外形和尺寸是推测。单位米，正面朝 +z。
+import { GLOWHD, LAMPSHD, ROOMSHD, houndIn } from './corpin.ts';
 import { along, off, on } from './craft.ts';
+import { WHOLE, hollow, uncut } from './crawlin.ts';
 import { TAU, Convex, body, path, rect, type B, type P2, type V3 } from './geo.ts';
-import { belt } from './mech.ts';
+import { MECH, belt } from './mech.ts';
 import { KIT } from './relics.ts';
 import type { Model } from './skin.ts';
 import { LOOK, SIGNAL } from '../../shared/style.ts';
-import { L3, X, Y, Z, cased, cover, hazard, jack, sign, text, vents } from './workkit.ts';
+import { L3, X, Y, Z, cover, hazard, jack, sign, text, vents } from './workkit.ts';
 
 /** 两头粗细不同的连杆轮廓，坐标是 [z, y] */
 export const link = (a: P2, c: P2, r0: number, r1: number, n = 12): P2[] => { const dx = c[0] - a[0], dy = c[1] - a[1], L = Math.hypot(dx, dy), t = Math.atan2(dy, dx), k = Math.acos((r0 - r1) / L), P: P2[] = []; for (let i = 0; i <= n; i++) { const q = t + k + (TAU - 2 * k) * i / n; P.push([a[0] + Math.cos(q) * r0, a[1] + Math.sin(q) * r0]); } for (let i = 0; i <= n; i++) { const q = t - k + 2 * k * i / n; P.push([c[0] + Math.cos(q) * r1, c[1] + Math.sin(q) * r1]); } return P; };
@@ -64,13 +66,14 @@ const pets: Model = {
 };
 
 // ── “地狱犬” ──
+const HOUND: Model['mats'] = { ...MECH, ...KIT, igold: ['gold', { color: '#c29a4a', rough: .24 }], corp: ['paint', { color: '#8f999f', rough: .40, chip: .22, wear: .25, dust: .22, size: .3 }], trim: ['paint', { color: LOOK.corp.trim, rough: .4, chip: .2, wear: .2, dust: .15, size: .3 }], blk3: ['paint', { color: '#33383c', rough: .5, chip: .2, wear: .2, dust: .22, size: .3 }], eye: ['lamp', { color: SIGNAL.alarm, glow: 1.5 }], oliv: ['paint', { color: '#3d4a3a', rough: .5, chip: .2, wear: .3, dust: .2, size: .2 }], tipr: ['paint', { color: '#8f2f24', rough: .45, chip: .1 }] };
 const hound: Model = {
-  tol: .0018, view: [34, 12, 1],
-  mats: { ...KIT, corp: ['paint', { color: '#8f999f', rough: .40, chip: .22, wear: .25, dust: .22, size: .3 }], trim: ['paint', { color: LOOK.corp.trim, rough: .4, chip: .2, wear: .2, dust: .15, size: .3 }], blk3: ['paint', { color: '#33383c', rough: .5, chip: .2, wear: .2, dust: .22, size: .3 }], eye: ['lamp', { color: SIGNAL.alarm, glow: 1.5 }], oliv: ['paint', { color: '#3d4a3a', rough: .5, chip: .2, wear: .3, dust: .2, size: .2 }], tipr: ['paint', { color: '#8f2f24', rough: .45, chip: .1 }] },
+  tol: .0018, view: [34, 12, 1], cut: [-1, 0, 0, 0], lights: LAMPSHD, glow: GLOWHD, inner: { tol: .0014, make: houndIn },
+  mats: { ...HOUND, ...WHOLE(HOUND, ['corp', 'blk3', 'blk2', 'dark', 'zinc', 'black', 'lens', 'eye', 'trim', 'tipr', 'irub', 'ibrass', 'isteel', 'iframe']) },
   marks: [sign('hex', [.322, 1.358, .30], [.85, .53, 0], .125, '#2f8fb8'), text('K9-06', [.322, 1.358, -.42], [.85, .53, 0], .075, '#23282b'), text('地狱犬', [-.322, 1.358, -.42], [-.85, .53, 0], .085, '#23282b'), sign('hex', [-.322, 1.358, .30], [-.85, .53, 0], .125, '#2f8fb8'), text('20MM', [.506, 1.190, -.24], X, .038, '#d6a21f'), text('20MM', [.506, 1.190, .18], X, .038, '#d6a21f'), text('20MM', [-.506, 1.190, -.24], [-1, 0, 0], .038, '#d6a21f')],
   make(b) {
     // 躯干：装甲盒，前倾的鼻甲，中间黑色承力梁
-    const C = Convex.hull([[.24, .86, -.98], [.36, .98, -.92], [.37, 1.30, -.90], [.26, 1.44, -.86], [.26, .84, .72], [.37, .96, .74], [.37, 1.28, .70], [.27, 1.44, .56], [.14, .92, 1.10], [.22, 1.00, 1.08], [.21, 1.16, 1.08], [.15, 1.24, 1.02]].flatMap(([x, y, z]) => [[x, y, z], [-x!, y, z]] as V3[])).tidy(6); cased(b, C, 'corp', .018, [[Z, .46], [Z, -.52]], .012, .012, .05); b.m('blk3').box([0, .86, -.06], [.40, .12, 1.52], .02);
+    const C = Convex.hull([[.24, .86, -.98], [.36, .98, -.92], [.37, 1.30, -.90], [.26, 1.44, -.86], [.26, .84, .72], [.37, .96, .74], [.37, 1.28, .70], [.27, 1.44, .56], [.14, .92, 1.10], [.22, 1.00, 1.08], [.21, 1.16, 1.08], [.15, 1.24, 1.02]].flatMap(([x, y, z]) => [[x, y, z], [-x!, y, z]] as V3[])).tidy(6); hollow(b, C, 'corp', .018, [], [[Z, .46], [Z, -.52]], 'iwall', .012, .012); b.m('blk3').prism(rect(.40, .12, .02, 0, .86), -.82, .70, { b: .006, holes: [rect(.364, .084, .012, 0, .86)] });
     b.both(() => { b.m('trim').box([.374, 1.272, .06], [.012, .018, .86], .003); cover(b, [.376, 1.13, -.72], X, .26, .24, 'corp'); vents(b, [.374, 1.12, .62], X, .16, .20, 5, 'blk3'); });
     // 头：三只镜头、测距、扫描头
     b.at([0, 1.10, 1.075], [.05, 0, 0], () => { b.m('blk3').prism(rect(.36, .20, .04), -.06, .05, { b: .010 }); for (const [x, r] of [[-.105, .040], [0, .054], [.105, .040]] as const) { b.m('blk2').cyl([x, .012, .04], [x, .012, .080], r, r * .94, .005, 32); b.m('lens').ball([x, .012, .076], [r * .80, r * .80, r * .32], 24); } b.m('eye').box([0, -.068, .052], [.20, .012, .006], .002); }); b.m('blk3').cyl([0, 1.32, .86], [0, 1.36, .86], .085, .078, .008, 40); b.m('glassd').cyl([0, 1.36, .86], [0, 1.42, .86], .070, .070, .002, 40); b.m('blk2').cyl([0, 1.36, .86], [0, 1.42, .86], .045, .045, .002, 28).cyl([0, 1.42, .86], [0, 1.445, .86], .078, .066, .008, 40);
@@ -83,7 +86,7 @@ const hound: Model = {
     vents(b, [0, 1.20, -.945], [0, .1, -1], .40, .24, 7, 'blk3'); b.m('zinc').both(() => { b.ring([.17, .93, -.985], X, .036, .011, 26, 8); }); b.m('eye').both(() => b.box([.24, 1.05, -.968], [.05, .022, .012], .003)); hazard(b, [0, .975, -.975], [0, 0, -1], .24, .05);
     // 炮塔
     b.m('blk3').cyl([0, 1.435, -.16], [0, 1.47, -.16], .30, .30, .008, 60); b.m('zinc').spin(0, 'y', () => { }); for (let i = 0; i < 16; i++) { const a = i * TAU / 16; b.m('zinc').bolt([Math.cos(a) * .275, 1.47, -.16 + Math.sin(a) * .275], Y, .010); }
-    b.part('turret', [0, 1.47, -.16], () => {
+    b.part('turret', [0, 1.47, -.16], () => uncut(b, () => {
       b.m('corp').lathe(L3([[0, 0], [.24, 0, .01], [.24, .05, .01], [.16, .09, .02], [0, .09]]), { seg: 60 }); b.both(() => b.m('corp').prism(path([[-.20, .06, .03], [.16, .06, .03], [.12, .40, .05], [-.12, .40, .05]]), .105, .150, { plane: 'x', b: .008 })); b.m('blk3').cyl([-.17, .32, 0], [.17, .32, 0], .055, .055, .006, 32);
       // 20 毫米机炮
       b.at([0, .32, 0], [-.05, 0, 0], () => { b.m('blk2').box([0, 0, -.12], [.15, .17, .72], .014).box([0, .095, -.16], [.11, .03, .50], .008); b.m('dark').lathe(L3([[.012, .24], [.060, .24, .006], [.060, .34, .008], [.036, .38, .008], [.034, .92, .003], [.026, .94, .003], [.024, 1.36], [.012, 1.36]]), { dir: Z, loop: true, seg: 44 }); b.m('zinc'); for (let i = 0; i < 7; i++) b.ring([0, 0, .44 + i * .066], Z, .0365, .004, 32, 6); b.m('blk2').lathe(L3([[.012, 1.34], [.040, 1.34, .004], [.040, 1.52, .004], [.012, 1.52]]), { dir: Z, loop: true, seg: 40 }); b.m('black'); for (const z of [1.38, 1.42, 1.46]) b.spin(4, 'z', () => b.box([.036, 0, z], [.012, .034, .016], .002)); });
@@ -93,10 +96,10 @@ const hound: Model = {
       // 两侧各四联火箭匣
       b.both(() => { b.at([.40, .33, -.10], [-.10, 0, 0], () => { b.m('corp').box([0, 0, 0], [.22, .24, .74], .014); b.m('trim').box([0, 0, -.22], [.224, .244, .03], .004); for (const x of [-.052, .052]) for (const y of [-.056, .056]) { b.m('blk2').pipe([x, y, .362], [x, y, .376], .047, .041, .002, 30); b.m('black').cyl([x, y, .36], [x, y, .366], .042, .042, 0, 26); b.m('tipr').lathe(L3([[.034, .366], [.034, .372], [.024, .392, .006], [0, .404]]), { at: [x, y, 0], dir: Z, seg: 24 }); b.m('black').cyl([x, y, -.368], [x, y, -.374], .042, .042, 0, 24); } b.m('zinc'); for (const y of [-.09, .09]) for (const z of [-.30, .30]) b.bolt([.11, y, z], X, .009); }); b.m('blk3').stick([.15, .30, -.10], [.30, .32, -.10], .032, 20); });
       b.m('irub').tube([[-.06, .42, -.40], [-.07, .80, -.44], [-.09, 1.02, -.52]], .006, { n: 20, seg: 7 }); b.m('blk2').cyl([-.06, .40, -.40], [-.06, .43, -.40], .018, .014, .003, 16);
-    });
+    }));
   },
-  rows: [['出品', '企业出品，联盟花大价钱进口'], ['类型', '四足行走的无人车，满载弹药'], ['战场', '跟着部队走，进得了轮子进不去的废墟', undefined, true], ['尺寸', '身长 2.2 米，炮塔顶高 2 米', undefined, true], ['火力', '一门 20 毫米机炮、两具四联火箭匣', undefined, true], ['弹药', '身侧四只弹药箱，弹链走导槽上炮塔', undefined, true]],
-  parts: [{ name: '挂在身侧的弹药箱', at: [.51, 1.12, .18], dir: [1, .1, .1] }, { name: '四条机械腿', at: [.60, .62, .52], dir: [1, 0, .3] }, { name: '20 毫米机炮', at: [0, 1.86, .85], dir: [.1, 1, .3], guess: true }, { name: '四联火箭匣', at: [.42, 1.95, .05], dir: [.3, 1, .2], guess: true }, { name: '弹链导槽', at: [-.45, 1.56, -.09], dir: [-1, .3, 0], guess: true }, { name: '镜头和测距', at: [0, 1.13, 1.17], dir: [0, 0, 1], guess: true }, { name: '激光扫描头', at: [0, 1.445, .86], dir: [0, 1, .3], guess: true }],
-  tick(t, n) { const k = n('turret'); if (k) k.rotation.y = Math.sin(t * .3) * .38; },
+  rows: [['出品', '企业出品，联盟花大价钱进口'], ['类型', '四足行走的无人车，满载弹药'], ['战场', '跟着部队走，进得了轮子进不去的废墟', undefined, true], ['尺寸', '身长 2.2 米，炮塔顶高 2 米', undefined, true], ['火力', '一门 20 毫米机炮、两具四联火箭匣', undefined, true], ['弹药', '身侧四只弹药箱，弹链走导槽上炮塔', undefined, true], ['动力', '腹部电池，车尾一台液压站推四条腿', undefined, true]],
+  parts: [{ name: '挂在身侧的弹药箱', at: [.51, 1.12, .18], dir: [1, .1, .1] }, { name: '四条机械腿', at: [.60, .62, .52], dir: [1, 0, .3] }, { name: '20 毫米机炮', at: [0, 1.86, .85], dir: [.1, 1, .3], guess: true }, { name: '四联火箭匣', at: [.42, 1.95, .05], dir: [.3, 1, .2], guess: true }, { name: '弹链导槽', at: [-.45, 1.56, -.09], dir: [-1, .3, 0], guess: true }, { name: '镜头和测距', at: [0, 1.13, 1.17], dir: [0, 0, 1], guess: true }, { name: '激光扫描头', at: [0, 1.445, .86], dir: [0, 1, .3], guess: true }, ...ROOMSHD],
+  tick(t, n, cut = 0) { const k = n('turret'); if (k) k.rotation.y = Math.sin(t * .3) * .38 * (1 - cut); },
 };
 export const robots: Record<string, Model> = { f_qiqi: pets, r_hellhound: hound };
