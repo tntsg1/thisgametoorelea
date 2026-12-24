@@ -146,6 +146,14 @@ const s = S!, base2 = s.base, g = s.g, { w, h, n } = g, z = s.z;
 // ── 河网：汇水面积够大的格子连成折线 ──
 type Line = Chan;
 const springs: Source[] = [];
+/** 山里的河弯：相邻两点间按样条补一个点，再用同一个位移场推开一两百米。支流和干流一起推，汇口不会错开；接大江干流、平原水网和入海的一头不动 */
+const WD = RG.wind ? 2 : 1;
+function wind(L: Line, still: boolean): void {
+  const n = L.lon.length, D: Line = { lon: [], lat: [], lv: [], hw: [] }, cr = (a: number[], i: number) => (9 * (a[i] + a[i + 1]) - (a[Math.max(0, i - 1)] + a[Math.min(n - 1, i + 2)])) / 16;
+  for (let i = 0; i < n; i++) { D.lon.push(L.lon[i]); D.lat.push(L.lat[i]); D.lv.push(L.lv[i]); D.hw.push(L.hw[i]); if (i < n - 1) { D.lon.push(cr(L.lon, i)); D.lat.push(cr(L.lat, i)); D.lv.push((L.lv[i] + L.lv[i + 1]) / 2); D.hw.push((L.hw[i] + L.hw[i + 1]) / 2); } }
+  const m = D.lon.length, a = 190 / MY; for (let i = 0; i < m; i++) { const f = still ? smooth(0, 14, m - 1 - i) : 1, X = D.lon[i] * 64, Y = D.lat[i] * 70; D.lon[i] += a * f * (gnoise3(X, Y, 5.5) + .5 * gnoise3(X * 2.3, Y * 2.3, 9.5)) * 1.9; D.lat[i] += a * f * (gnoise3(X, Y, 25.5) + .5 * gnoise3(X * 2.3, Y * 2.3, 29.5)) * 1.9; }
+  L.lon = D.lon; L.lat = D.lat; L.lv = D.lv; L.hw = D.hw;
+}
 const arid = (lon: number, lat: number) => smooth(37.8, 40, lat + (109 - lon) * .25), lines: Line[] = MAIN.map(m => ({ lon: m.p.map(p => p[0]), lat: m.p.map(p => p[1]), lv: m.lv, hw: m.hw, main: m.id }));
 {
   const thr = (c: number) => { const lo = g.lon(c % w), la = g.lat(c / w | 0), a = arid(lo, la); return la > 40.9 || la > 39.2 && lo < 107.3 ? 1e18 : (PL ? 45 : dry(lo, la) ? 900 : 110 + 700 * a) * 1e6; }, isC = new Uint8Array(n), best = new Int32Array(n).fill(-1), into = new Uint8Array(n);
@@ -158,16 +166,16 @@ const arid = (lon: number, lat: number) => smooth(37.8, 40, lat + (109 - lon) * 
     for (;;) { const r = s.rec[c]; if (r === c) break; cells.push(r); if (s.fix[r] || best[r] !== c) break; c = r; }
     if (cells.length < 6) continue; tot += cells.length;
     let X = cells.map(q => g.lon(q % w)), Y = cells.map(q => g.lat(q / w | 0)); const V = cells.map(q => MK?.lake[q] ? MK.lakes[MK.lake[q] - 1].lv + .8 : z[q]), A = cells.map((q, i) => s.fix[q] || i === cells.length - 1 ? s.A[cells[Math.max(0, i - 1)]] : s.A[q]);
-    for (let k = 0; k < 5; k++) { const sm = (a: number[]) => a.map((v, i) => i && i < a.length - 1 ? v * .5 + (a[i - 1] + a[i + 1]) * .25 : v); X = sm(X); Y = sm(Y); } for (let i = V.length - 2; i >= 0; i--) V[i] = Math.max(V[i], V[i + 1]);
+    for (let k = 0; k < (RG.wind ? 10 : 5); k++) { const sm = (a: number[]) => a.map((v, i) => i && i < a.length - 1 ? v * .5 + (a[i - 1] + a[i + 1]) * .25 : v); X = sm(X); Y = sm(Y); } for (let i = V.length - 2; i >= 0; i--) V[i] = Math.max(V[i], V[i + 1]);
     const step = 2, last = cells.length - 1; for (let i = 0; i <= last; i += step) { const j = i + step > last ? last : i; const a = A[j] / 1e6, lon = X[j], lat = Y[j], hw = clamp(Math.pow(a, .5) * (1 - .55 * arid(lon, lat)), 6, 260) * (.35 + .65 * smooth(0, 12, j)); L.lon.push(lon); L.lat.push(lat); L.lv.push(V[j] - .8); L.hw.push(hw); if (j === last) break; }
     // 汇入干流时一直接到河心
     const e = cells[last]; if (MK && MK.plain[e] && !MK.sea[e]) springs.push({ lon: g.lon(e % w), lat: g.lat(e / w | 0), km2: s.A[cells[last - 1]] / 1e6, lv: V[last], line: L }); else if (MK?.sea[e]) { for (let i = 0; i < L.lv.length; i++) L.lv[i] = Math.max(.05, L.lv[i]); L.lv[L.lv.length - 1] = .05; } else if (s.fix[e]) { let bd = 1e9, bp: number[] | undefined; for (const m of MAIN) for (let i = 0; i < m.p.length; i++) { const d = Math.hypot((m.p[i][0] - X[last]) * Math.cos(Y[last] * D2R), m.p[i][1] - Y[last]); if (d < bd) { bd = d; bp = [m.p[i][0], m.p[i][1], m.lv[i]]; } } if (bp && bd < .1) { const u = Math.min(1, .013 / Math.max(.001, bd)); L.lon.push(bp[0]); L.lat.push(bp[1]); L.lv.push(bp[2]); L.hw.push(L.hw.at(-1)! * 1.25); for (let i = L.lv.length - 2; i >= 0 && L.lv[i] < bp[2]; i--) L.lv[i] = bp[2]; void u; } }
-    raw.push({ L, cells }); lines.push(L); }
+    if (RG.wind) wind(L, !!s.fix[e] || !!MK && (!!MK.plain[e] || !!MK.sea[e])); raw.push({ L, cells }); lines.push(L); }
   // 汇入别的支流时接到人家磨顺以后的河线上：磨顺会让河线偏开原来的格子一两百米，不接回去，支流就在河边断头
   { const own = new Int32Array(n).fill(-1), at = new Int32Array(n); raw.forEach(({ cells }, k) => { for (let i = 0; i + 1 < cells.length; i++) { own[cells[i]] = k; at[cells[i]] = i; } });
     const done = new Uint8Array(raw.length), snap = (j: number): void => { if (done[j]) return; done[j] = 1; const { L, cells } = raw[j], e = cells[cells.length - 1], k = own[e]; if (s.fix[e] || k < 0 || k === j) return; snap(k); /* 先接好下游那条 */
-      const T = raw[k].L, q = at[e] / 2, m = L.lon.length - 1, c = Math.cos(L.lat[m] * D2R); let b = 1e9, X = 0, Y = 0, V = 0; for (let i = Math.max(0, Math.floor(q) - 4); i <= Math.min(T.lon.length - 2, q + 4); i++) { const ex = (T.lon[i + 1] - T.lon[i]) * c, ey = T.lat[i + 1] - T.lat[i], px = (L.lon[m] - T.lon[i]) * c, py = L.lat[m] - T.lat[i], t = clamp((px * ex + py * ey) / (ex * ex + ey * ey || 1)), d = Math.hypot(px - ex * t, py - ey * t); if (d < b) { b = d; X = T.lon[i] + (T.lon[i + 1] - T.lon[i]) * t; Y = T.lat[i] + ey * t; V = T.lv[i] + (T.lv[i + 1] - T.lv[i]) * t; } }
-      if (b > .02) return; const dx = X - L.lon[m], dy = Y - L.lat[m], W = Math.min(6, m); for (let i = 0; i < W; i++) { const f = smooth(0, 1, 1 - i / W); L.lon[m - i] += dx * f; L.lat[m - i] += dy * f; } L.lv[m] = V; for (let i = m - 1; i >= 0 && L.lv[i] < L.lv[i + 1]; i--) L.lv[i] = L.lv[i + 1]; }; for (let j = 0; j < raw.length; j++) snap(j); }
+      const T = raw[k].L, q = at[e] / 2 * WD, m = L.lon.length - 1, c = Math.cos(L.lat[m] * D2R); let b = 1e9, X = 0, Y = 0, V = 0; for (let i = Math.max(0, Math.floor(q) - 4 * WD); i <= Math.min(T.lon.length - 2, q + 4 * WD); i++) { const ex = (T.lon[i + 1] - T.lon[i]) * c, ey = T.lat[i + 1] - T.lat[i], px = (L.lon[m] - T.lon[i]) * c, py = L.lat[m] - T.lat[i], t = clamp((px * ex + py * ey) / (ex * ex + ey * ey || 1)), d = Math.hypot(px - ex * t, py - ey * t); if (d < b) { b = d; X = T.lon[i] + (T.lon[i + 1] - T.lon[i]) * t; Y = T.lat[i] + ey * t; V = T.lv[i] + (T.lv[i + 1] - T.lv[i]) * t; } }
+      if (b > .02) return; const dx = X - L.lon[m], dy = Y - L.lat[m], W = Math.min(6 * WD, m); for (let i = 0; i < W; i++) { const f = smooth(0, 1, 1 - i / W); L.lon[m - i] += dx * f; L.lat[m - i] += dy * f; } L.lv[m] = V; for (let i = m - 1; i >= 0 && L.lv[i] < L.lv[i + 1]; i--) L.lv[i] = L.lv[i + 1]; }; for (let j = 0; j < raw.length; j++) snap(j); }
   log('河网', lines.length, '条，点', lines.reduce((a, l) => a + l.lon.length, 0), '约', Math.round(tot * .4), '公里');
 }
 const hill = lines.length; let lakes: Float32Array | undefined, mouths: Mouth[] = [];

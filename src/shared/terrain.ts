@@ -105,6 +105,26 @@ export const riverSpans = (list: readonly Box[] = PROVINCES): [number, number, n
 export interface Fine { pv: HeightGrid; tp?: HeightGrid; lk?: HeightGrid }
 /** 黄土高原的程度 0..1：沟壑更深更密，土质松软。范围与 world/province.ts 的 loess 一致，这里少一层扰动 */
 export const loess = (lon: number, lat: number): number => smooth(34.8, 35.3, lat) * (1 - smooth(38.3 + (lon - 109) * .35, 39.3 + (lon - 109) * .35, lat)) * smooth(103.3, 104.5, lon) * (1 - smooth(111.5, 112.7, lon));
+/** 石灰岩峰林的程度 0..1：海涯行省西北部，连到西边的省界；西南还有一小片。莱山市的城区和十峰山让出来 */
+export const karst = (lon: number, lat: number): number => {
+  if (lat < 21.9 || lat > 25.4 || lon < 104.6 || lon > 111.8) return 0; const x = (lon - 107.99) * 101.8, y = (lat - 23.565) * 111.2, a = smooth(23.3, 23.95, lat + .16 * Math.sin(lon * 5.1) + .07 * Math.sin(lon * 13.7 + 1)) * (1 - smooth(109.7, 110.7, lon - (lat - 23.6) * .75)), b = 1 - smooth(.45, 1, Math.hypot((lon - 107) / .8, (lat - 22.55) / .62));
+  return Math.max(a, b) * smooth(3.4, 7, Math.hypot(x, y)) * /* 十峰山是另一种石头的高山 */ smooth(5.5, 9, Math.hypot(x + .5, Math.max(0, 4 - y, y - 42)));
+};
+/** 峰林的一处：高出多少、东向和北向坡度、离峰心多近（1 峰顶） */ const KA = { h: 0, e: 0, n: 0, t: 0 };
+/** 两种峰：山里的锥峰一座挨一座，中间是洼地；平地上的石峰零散立着，壁更陡。L 间距，r0、r1 峰脚半径，k0、k1 高和半径的比，s 种子 */
+const PEAKS = [{ L: 640, r0: 215, r1: 175, k0: .46, k1: .46, s: 5 }, { L: 700, r0: 80, r1: 140, k0: .75, k1: .65, s: 71 }] as const;
+/** m 山里的程度，dn 平地上石峰的疏密 */
+function peaks(lon: number, lat: number, m: number, dn: number, detail: number): void {
+  KA.h = KA.e = KA.n = KA.t = 0; const X = lon * D2R * R * .9135, Y = lat * D2R * R; let edge = 9;
+  for (let c = 0; c < 2; c++) { const p = PEAKS[c], f = smooth(detail, detail * 2, p.L * .8) * (c ? 1 : m); if (f <= .01) continue; const i0 = Math.floor(X / p.L), j0 = Math.floor(Y / p.L);
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const q = ihash(i, j, p.s), q2 = ihash(i, j, p.s + 1), live = c ? smooth(-.10, .10, dn - (q & 1023) / 1023) : (q & 1023) < 70 ? 0 : 1; if (live <= 0) continue;
+      const cx = (i + .5 + ((q >>> 10 & 1023) / 1023 - .5) * .76) * p.L, cy = (j + .5 + ((q >>> 20 & 1023) / 1023 - .5) * .76) * p.L, r = p.r0 + p.r1 * (q2 & 1023) / 1023, dx = X - cx, dy = Y - cy; if (dx * dx + dy * dy > r * r * 3.4) continue;
+      const an = (q2 >>> 10 & 1023) / 163, ca = Math.cos(an), sa = Math.sin(an), st = 1 + .3 * (q2 >>> 20 & 1023) / 1023, u = (dx * ca + dy * sa) / (r * st), v = (-dx * sa + dy * ca) * st / r;
+      if (edge > 8) { /* 峰脚的轮廓不圆：两层噪声把边推进推出 */ gnoise3(X / 330, Y / 330, 3.7); edge = .36 * G.v; if (detail < 60) { gnoise3(X / 88, Y / 88, 8.2); edge += .15 * G.v * smooth(60, 25, detail); } }
+      const w = Math.sqrt(u * u + v * v + .012), o = w + edge * Math.min(1, w * 2), H = r * (p.k0 + p.k1 * ((q2 >>> 5 & 255) / 255)) * live * f, t = 1 - o; let h = 0, g = 0;
+      if (c ? t > 0 : t > -.25) { if (c) { /* 陡壁、圆顶 */ const k = 1 - o * o; h = H * (.06 + k * (1.6 - .66 * k)); g = -2 * o * H * (1.6 - 1.32 * k); } else { /* 坡面近乎直的，脚下略微收缓 */ const k = t + .25; h = H * k * (.50 + .36 * k); g = -H * (.50 + .72 * k); } } else if (c && o < 1.7) { const e = (1.7 - o) / .7; h = H * .06 * e * e; g = -H * .171 * e; } else continue;
+      const a = h - KA.h; if (a > -14) { const b = a > 14 ? 1 : .5 + a / 28; g /= r * w; const gu = g * u / st, gv = g * v * st, ge = gu * ca - gv * sa, gn = gu * sa + gv * ca; /* 两峰相接的鞍部是圆的 */ KA.h += (h - KA.h) * b + (a > 14 ? 0 : 14 * b * (1 - b) * Math.min(1, h / 14)); KA.e += (ge - KA.e) * b; KA.n += (gn - KA.n) * b; KA.t += (Math.max(0, t) * live - KA.t) * b; } } }
+}
 /** 比周围一公里半高多少，由省级高程算出，存成一半分辨率 */
 export function prominence(g: HeightGrid): HeightGrid {
   const s = halve(g), { w, h, data } = s, o = new Int16Array(w * h), r = Math.max(1, Math.round(1500 / ((g.lat1 - g.lat0) / h * D2R * R))), n = 2 * r + 1, T = new Float32Array(w * h);
@@ -154,7 +174,7 @@ export class Terrain {
     const wk = 1 - (1 - WARP_IN) * depthIn(Math.atan2(X, Z) / D2R, Math.asin(Y < -1 ? -1 : Y > 1 ? 1 : Y) / D2R);
     for (let i = 0, wl = 5200, a = 520 * wk; i < 3; i++, wl *= .29, a *= .3) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k + 31.7, py * k + 11.3, pz * k - 7.9); a *= f; wx += G.x * a; wy += G.y * a; wz += G.z * a; a /= f; } // 和 warpLL 是同一套
     const qx = X + wx / R, qy = Y + wy / R, qz = Z + wz / R, ql = Math.sqrt(qx * qx + qy * qy + qz * qz), sl = qy / ql;
-    const lon = Math.atan2(qx, qz) / D2R, lat = Math.asin(sl < -1 ? -1 : sl > 1 ? 1 : sl) / D2R; this.base(lon, lat); const pw = this.pw, bc = pw > 0 ? B.c : 0, soil = pw > 0 ? loess(lon, lat) * pw : 0;
+    const lon = Math.atan2(qx, qz) / D2R, lat = Math.asin(sl < -1 ? -1 : sl > 1 ? 1 : sl) / D2R; this.base(lon, lat); const pw = this.pw, bc = pw > 0 ? B.c : 0, soil = pw > 0 ? loess(lon, lat) * pw : 0, kst = pw > 0 ? karst(lon, lat) * pw : 0;
     // h0 是相对当地水面的高度。高程为 0 的平地是太湖一类的湖面，压低约两米当水底
     const lk = this.cur?.lk, SL = lk && pw > 0 ? bilinear(lk, lon, lat) * pw : seaLevel(lon, lat), h1 = B.h - SL, h0 = h1 - (h1 > -2 && h1 < .9 ? 2 * (1 - smooth(0, .9, h1)) * smooth(-2, 0, h1) : 0), rel = B.r, cl = Math.sqrt(X * X + Z * Z), ci = 1 / Math.max(1e-9, cl), Ex = cl < 1e-9 ? 1 : Z * ci, Ez = cl < 1e-9 ? 0 : -X * ci, Nx = -Y * X * ci, Nz = -Y * Z * ci, sea = h0 < 0;
     // 上坡方向的坡度向量（三维，切于地面）
@@ -164,8 +184,10 @@ export class Terrain {
     let a = amp, wl = 2700;
     for (let i = 0; i < 3; i++, wl *= .47, a *= .5) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k, py * k, pz * k); const m = a * f * (1 - pw * PWN[i] * (1 - soil * .75)); h += G.v * m; const d = (G.x * X + G.y * Y + G.z * Z), mk = m * k; sx += (G.x - d * X) * mk; sy += (G.y - d * Y) * mk; sz += (G.z - d * Z) * mk; }
     // 3 冲沟和支脊。细一级的走向主要跟着大坡面，只部分跟着上一级沟壁，否则会拧成漩涡。坡向翻转处方向平滑地过零，否则相位几米内转一圈，长出刀片一样的墙
-    if (!sea) { let q = 1, dx = sx, dy = sy, dz = sz; const dk = .55 - soil * .22; for (let i = 0, L = 1250; i < 5; i++, L *= .45) { const f = smooth(detail, detail * 2, L); if (f <= 0) break; const s = Math.sqrt(dx * dx + dy * dy + dz * dz), st = smooth(.01 - soil * .004, .34 - soil * .09, s) * (1 - .9 * smooth(.7, 2.1, Math.sqrt(sx * sx + sy * sy + sz * sz))); /* 已经够陡的地方不再加深 */ if (st < .003) break; const si = 1 / Math.sqrt(s * s + .09 + soil * .28), tx = (Y * dz - Z * dy) * si, ty = (Z * dx - X * dz) * si, tz = (X * dy - Y * dx) * si, k = 1 / (L * 1.15);
+    if (!sea) { let q = 1, dx = sx, dy = sy, dz = sz; const dk = .55 - soil * .22; for (let i = 0, L = 1250; i < 5; i++, L *= .45) { const f = smooth(detail, detail * 2, L); if (f <= 0) break; const s = Math.sqrt(dx * dx + dy * dy + dz * dz), st = smooth(.01 - soil * .004, .34 - soil * .09, s) * (1 - .9 * smooth(.7, 2.1, Math.sqrt(sx * sx + sy * sy + sz * sz))) * (1 - .75 * kst); /* 已经够陡的地方不再加深。石灰岩里水往地下走，沟少 */ if (st < .003) break; const si = 1 / Math.sqrt(s * s + .09 + soil * .28), tx = (Y * dz - Z * dy) * si, ty = (Z * dx - X * dz) * si, tz = (X * dy - Y * dx) * si, k = 1 / (L * 1.15);
         stripes(px * k + i * 17.3, py * k - i * 5.1, pz * k + i * 9.7, tx, ty, tz, 1.15); const m = L * (.092 - .008 * i) * st * f * (1 + soil * .36) * (i ? 1 + pw * soil * (i > 1 ? .12 : -.12) : 1 - pw), sk = 1 + soil * (.05 - .6 * E.c); /* 黄土：梁顶平缓，沟壁陡深。sk 是断面的斜率，必须连续，下一级的走向由它决定 */ h += (E.c * (1 + soil * (.05 - .3 * E.c)) - .3) * m; const gm = -E.s * sk * m * TAU / L; sx += tx * gm; sy += ty * gm; sz += tz * gm; dx += tx * gm * dk; dy += ty * gm * dk; dz += tz * gm * dk; ridge += E.c * st * f * q * (i ? 1 : 1 - pw); q *= .62; } }
+    // 峰林：山里密、平地疏。山里的格子高程是峰和洼地的平均，加了峰就要整体压低一些，洼地才落得下去
+    if (kst > .01 && !sea) { gnoise3(px / 9000, py / 9000, pz / 9000); const m = smooth(22, 70, rel + G.v * 30) * smooth(.1, .7, kst); peaks(lon, lat, m, (.12 + .30 * (1 - m) + G.v * .6) * smooth(.05, .5, kst), detail); if (KA.h > 0) { const e = KA.e, n = KA.n; h += KA.h; sx += Ex * e + Nx * n; sy += cl * n; sz += Ez * e + Nz * n; ridge += KA.t * .8; } h -= 52 * m * smooth(detail, detail * 2, 490); }
     // 4 近处的坡面粗糙：山坡明显，平地只有几厘米到几十厘米
     const s2 = Math.min(1.2, Math.sqrt(sx * sx + sy * sy + sz * sz)), rough = (.10 + .9 * s2 * s2 + .25 * s2) * (1 + .35 * clamp(ridge, -1, 1)); a = 260 * .034;
     for (wl = 260; wl > 8; wl *= .48, a *= .5) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k + 3.7, py * k + 8.1, pz * k + 1.9); h += G.v * a * rough * f; }
