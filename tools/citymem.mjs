@@ -72,7 +72,7 @@ let INK = 0; const f64 = new Float64Array(1), i32 = new Int32Array(f64.buffer);
 function stubs(ink = false) {
   const nop = () => {}, num = v => { f64[0] = v; INK = Math.imul(INK ^ i32[0], 16777619); INK = Math.imul(INK ^ i32[1], 16777619); }, str = s => { for (let i = 0; i < s.length; i++) INK = Math.imul(INK ^ s.charCodeAt(i), 16777619); };
   const eat = (k, a) => { str(k); for (const v of a) if (typeof v === 'number') num(v); else if (typeof v === 'string') str(v); else if (Array.isArray(v)) v.forEach(num); else if (v instanceof Path2D) num(v.h); }, grad = { addColorStop: ink ? (...a) => eat('stop', a) : nop };
-  globalThis.Path2D ??= ink ? class { h = 7; at(x, y) { const k = INK; INK = this.h; num(x); num(y); this.h = INK; INK = k; } moveTo(x, y) { this.at(x, y); } lineTo(x, y) { this.at(x, y); } closePath() {} } : class { moveTo() {} lineTo() {} closePath() {} };
+  globalThis.Path2D ??= ink ? class { h = 7; at(x, y) { const k = INK; INK = this.h; num(x); num(y); this.h = INK; INK = k; } moveTo(x, y) { this.at(x, y); } lineTo(x, y) { this.at(x, y); } quadraticCurveTo(a, b, x, y) { this.at(a, b); this.at(x, y); } closePath() {} } : class { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} };
   globalThis.OffscreenCanvas ??= class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return this.g ??= new Proxy({}, { get: (_, k) => k === 'createRadialGradient' ? () => grad : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }) : ink ? (...a) => eat(k, a) : nop, set: (_, k, v) => { if (ink) eat(k, [v]); return true; } }); } };
 }
 async function work() {

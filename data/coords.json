@@ -416,6 +416,7 @@
 "shike":{"from":"ruigu","e":-3.12,"n":3.8},
 "bugela_park":{"from":"bugela","e":-2.65,"n":-2.45},
 "zhonghang_inst":{"at":[112.24,32.63]},
+"tv_ammo":{"from":"xizhou_city","e":-0.07,"n":-2.974},
 "jushi_labor":{"from":"jushi","e":0.942,"n":0.966},
 "shuguang_hospital":{"from":"v404","e":0.64,"n":9.684},
 "alliance_bank":{"from":"v404","e":0.11,"n":10.195},

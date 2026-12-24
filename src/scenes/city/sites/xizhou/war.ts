@@ -12,6 +12,7 @@ import { barge, pier, quayCrane } from './port.ts';
 import { groundY } from './terrain.ts';
 import { boxYard, tankVeh } from './industry.ts';
 import { people } from './folk.ts';
+import { rats } from './vermin.ts';
 import { COOL, HUE, K, MC, Site, WARM, floodMast, jig, lampBox, mesh, mx, stacks, trees, truck, walk, type P, type Pen, type RGB, shine } from './lib.ts';
 
 /** 散料堆：碎石、黄沙，坡脚摊开，顶上被铲斗挖缺一角 */
@@ -101,6 +102,7 @@ export const metro: Place = place('xz:metro', at('metro'), [333, 345], (ch, e) =
   S.bld(-30, -34, 46, 24, 21, M.Box, 'shop', 'concrete_worn', OLDC, { keep: .42, wear: 1, green: .4, soot: .3, seed: 320 }); rubble(S, 8, -8, 22, 10, 6, 3, .2); rubble(S, -48, -4, 18, 8, 4.4, 4); rubble(S, 34, -44, 12, 16, 5, 5); S.bld(68, -40, 16, 22, 29, M.Box, 'office', 'concrete_worn', mx(MC.concrete, MC.sand, .4, .85), { keep: .7, wear: 1, green: .4, seed: 321 }); ruin(S, -60, 60, 26, 8, 4, 'shop', 322); ruin(S, 58, 62, 24, 7, 5, 'flat', 323);
   S.put(14, 16, 0, 9, 0, p => subway(p, 3, out, !out)); S.put(-20, 54, Math.PI, 9, 0, p => subway(p, 4, false, true)); S.put(-14, 4, 0, 5, 1, p => { const m = p.f(); m.mat('metal', 'rust', mx(HUE.union, K.rust, .5), { wear: 1 }); m.box(0, -.4, 0, .14, 4.6, .14); m.mat('plain', 'concrete', HUE.union, { wear: .9 }); m.box(0, 3.6, 0, 1, 5.4, .14, { bottom: true }); });
   for (let i = 0; i < 22; i++) { const s = -88 + r() * 176, t = 27 + r() * 18; if (out && Math.abs(s - 14) < 16) continue; S.put(s, t, r() * 6, 7, 2, p => car(p.m, p.x, p.y, p.z, p.a, rng(i + 33), p.lod, 1)); } for (let i = 0; i < 9; i++) rubble(S, -84 + r() * 168, 22 + r() * 26, 2 + r() * 4, 1.6 + r() * 2.4, .8 + r() * 1.6, i + 40, r() * 3); for (let i = 0; i < 8; i++) S.put(-80 + r() * 160, 10 + r() * 10, r() * 6, 3, 3, p => junk(p, 1.6, i)); bushes(S, 0, 0, 90, 90, 3); trees(S, [[-84, 12, 8], [84, 14, 9], [-10, -66, 10], [40, 66, 7]], 3);
+  for (const [s, t, R, n] of [[-34, 14, 7, 12], [56, 18, 6, 9], [-64, 44, 6, 8], [22, -12, 5, 8]]) rats(S, s, t, R, out ? n >> 1 : n, 334 + s);
   if (out) { for (let i = 0; i < 5; i++) S.put(-6 + i * 10, 34, .05, 5, 2, p => truck(p, { seed: i, load: i % 2 ? 'canvas' : 'none', lights: true })); for (let i = 0; i < 6; i++) S.put(40 + (i % 3) * 11, 4 + Math.floor(i / 3) * 10, .1, 5, 2, p => tent(p, { w: 4, d: 2.6, c: i % 2 ? K.tarp : HUE.white, seed: i, lit: .5 })); floodMast(S, 30, 24, 10); floodMast(S, -6, 24, 10); S.put(26, 14, 0, 3, 1, p => flag(p, 8, HUE.union, HUE.white)); stacks(S, 34, 20, 7, 4, 333, 12); }
 });
 

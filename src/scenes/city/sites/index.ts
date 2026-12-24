@@ -2,6 +2,7 @@
 import type { SiteDef } from '../site.ts';
 import { bugela } from './bugela/index.ts';
 import { duandian } from './duandian/index.ts';
+import { sanfen } from './sanfen/index.ts';
 import { hangtian } from './hangtian/index.ts';
 import { honghe } from './honghe/index.ts';
 import { huishou } from './huishou/index.ts';
@@ -12,4 +13,4 @@ import { qingquan } from './qingquan/index.ts';
 import { ruigu } from './ruigu/index.ts';
 import { xizhou } from './xizhou/index.ts';
 
-export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian];
+export const SITES: SiteDef[] = [qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen];

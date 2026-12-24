@@ -61,7 +61,7 @@ function pond(S: Site, x: number, z: number, a: number, A: number, B: number, se
   const c = Math.cos(a), s = Math.sin(a), w = (u: number, v: number): P => [x + c * u - s * v, z + s * u + c * v], k = 2.2; fence(S, [w(-A - k, -B - k), w(A + k, -B - k), w(A + k, B + k), w(-A - k, B + k), w(-A - k, -B - k)], { h: 1.7, rails: 4, wire: true, seed, step: 4 });
 }
 /** 裂爪蟹：扁宽的壳、一大一小两只钳、八条折腿 */
-function crab(p: Pen, k: number, seed: number) {
+export function crab(p: Pen, k: number, seed: number) {
   const m = p.f(), n = p.lod > 2 ? 10 : 6, c = jig(blend(MC.rust, MC.soil, .45), .8 + (seed % 3) * .1), R = (a: number, b: number): P[] => Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.283) * a * k, Math.sin(i / n * 6.283) * b * k]); m.mat('plain', 'plaster', c, { seed, wear: .8, green: .15 }); m.loft(R(.55, .4), R(.95, .66), .28 * k, .5 * k); m.loft(R(.95, .66), R(.5, .34), .5 * k, .86 * k); m.cap(R(.5, .34), .86 * k);
   for (const e of [-1, 1]) { const g = (e > 0 ? 1.35 : .8) * k; m.limb([[.3 * k, .5 * k, .55 * e * k], [.9 * k, .55 * k, .95 * e * k], [1.35 * k, .5 * k, .6 * e * k]], [.12 * k, .13 * k, .1 * k], 5); m.limb([[1.3 * k, .5 * k, .62 * e * k], [1.3 * k + .42 * g, .56 * k, .5 * e * k], [1.3 * k + .85 * g, .46 * k, .3 * e * k]], [.12 * g, .22 * g, .03], 6); if (p.lod > 2) for (let i = 0; i < 4; i++) { const s = (.35 - i * .3) * k; m.limb([[s, .45 * k, .5 * e * k], [s - .06 * i * k, .82 * k, 1.05 * e * k], [s - .16 * i * k, -.05, 1.45 * e * k]], [.07 * k, .055 * k, .02], 4); } }
 }

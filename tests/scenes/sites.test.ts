@@ -1,3 +1,5 @@
+import { measure } from '../../src/scenes/city/reach.ts';
+import reach from '../../src/scenes/city/reach.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../contracts/world.ts';
@@ -26,6 +28,7 @@ for (const d of SITES) {
     const T = town(d.id), s = T.s, S = SIZE[5], seen = new Set<string>(); for (const r of T.mainRoads({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 })) for (let k = 0; k < r.p.length; k += 4) { const [x, z] = r.p[k]; if (s.weight(x, z) < 1) seen.add([Math.floor(x / S), Math.floor(z / S)].join()); }
     for (const k of [...seen].filter((_, i, a) => i % Math.ceil(a.length / 24) === 0)) { const [i, j] = k.split(',').map(Number), g = chunk({ site: d.id, lv: 5, i, j, ch: 630 }).geo; if (!g) continue; const { pos } = unpack(g); for (let v = 0; v < pos.length; v += 3) { const x = pos[v] + (i + .5) * S, z = pos[v + 2] + (j + .5) * S; assert.ok(s.weight(x, z) > .9, `${x.toFixed(0)},${z.toFixed(0)} 只有 ${s.weight(x, z).toFixed(2)}`); } }
   });
+  test(`${d.id}：越界清单没有过期`, () => { for (const p of S().places) { assert.deepEqual(measure(p), (reach as unknown as Record<string, Record<string, unknown>>)[d.id]?.[p.id] ?? [], `${p.id} 摆到边线外面的东西变了，跑一次 node tools/reach.mjs`); p.free?.(); } });
   test(`${d.id}：changesAt 列全了`, () => { const s = S(), all = new Set(d.changesAt); for (const c of [...s.places.flatMap(q => q.changesAt), ...[...s.lines, ...s.rail ?? []].flatMap(l => [l.from, l.to])]) if (c !== undefined && c > 1) assert.ok(all.has(c), `缺第 ${c} 章`); });
 }
 test('手工场地按章变化，城外的格子没有楼', () => {

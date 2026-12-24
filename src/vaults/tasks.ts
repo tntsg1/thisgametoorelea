@@ -13,9 +13,11 @@ import { build as bhive } from './vhive.ts';
 import { build as bws } from './wenshi.ts';
 import { build as bxw } from './xiwang.ts';
 import { build as metro } from './vmetro.ts';
+import { build as cellar } from './cellar.ts';
+import { CELLARS } from './scellar.ts';
 import type { Chunk } from './kit.ts';
 import type { Baked } from './bake.ts';
-export const BUILD: Record<string, (level: number) => { chunks: Chunk[]; baked: Baked[] }> = { 404: b404, 101: b101, 100: b100, 117: b117, 79: b79, 401: b401, hive: bhive, xiwang: bxw, wenshi: bws, m1: metro('m1'), m2: metro('m2'), m3: metro('m3'), m4: metro('m4') };
+export const BUILD: Record<string, (level: number) => { chunks: Chunk[]; baked: Baked[] }> = { 404: b404, 101: b101, 100: b100, 117: b117, 79: b79, 401: b401, hive: bhive, xiwang: bxw, wenshi: bws, m1: metro('m1'), m2: metro('m2'), m3: metro('m3'), m4: metro('m4'), ...Object.fromEntries(CELLARS.map(s => [s.id, cellar(s.id)])) };
 export const tasks: Tasks = {
   ...atlas,
   'vault:build': ({ id, level }: { id: string; level: number }) => { const r = BUILD[id](level); return [r, [...buffers(r.chunks), ...r.baked.flatMap(m => [m.map.buffer, m.v0.buffer, m.v1.buffer])]]; },

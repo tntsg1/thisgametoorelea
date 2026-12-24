@@ -17,11 +17,12 @@ import { S401 } from './s401.ts';
 import { S79 } from './s79.ts';
 import { SHIVE } from './shive.ts';
 import { M1, M2, M3, M4 } from './smetro.ts';
+import { CELLARS } from './scellar.ts';
 import { SWS } from './swenshi.ts';
 import { SXW } from './sxiwang.ts';
 import { lin, MAT } from '../shared/style.ts';
 import { SMALL } from './kit.ts';
-export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, SHIVE, SXW, SWS, M1, M2, M3, M4];
+export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS];
 
 /** off 地面；all 阶梯剖面；数字是单层俯视 */
 export type Mode = 'off' | 'all' | number;
@@ -196,7 +197,7 @@ export class Shelter {
   /** flyTo 的 y 相对目标点的地面，这里把相对入口地面的高度换算过去 */
   lift(y: number, x: number, z: number) { return y + this.base - this.w.groundAt(this.site.key, x, z); }
   /** 当前模式的取景：供界面飞过去。side 见 spec.ts 的 aimed */
-  frame(side = 0): { siteKey: string; x: number; z: number; y: number; distance: number; tilt: number; heading: number } { const f = around(this.spec, typeof this.mode === 'number' ? this.mode : 0, side, this.w.camera.fovY, (x, z) => this.w.groundAt(this.site.key, this.cx + x, this.cz + z) - this.base), x = this.cx + f.x, z = this.cz + f.z; return { siteKey: this.site.key, x, z, y: this.lift(f.y, x, z), distance: f.d, tilt: f.tilt, heading: f.heading }; }
+  frame(side = 0): { siteKey: string; x: number; z: number; y: number; distance: number; tilt: number; heading: number } { const f = around(this.spec, typeof this.mode === 'number' ? this.mode : 0, side, this.w.camera.fovY, (x, z) => this.w.groundAt(this.site.key, this.cx + x, this.cz + z) - this.base), x = this.cx + f.x, z = this.cz + f.z; return { siteKey: this.site.key, x, z, y: this.lift(f.y, x, z), distance: f.d, tilt: f.tilt, /* 取景按局部坐标算，镜头的朝向按正北算 */ heading: f.heading + (this.spec.turn ?? 0) * 180 / Math.PI }; }
   /** 只更新镜头位置，返回到避难所的距离 */
   look() { if (!this.site || this.w.chapter < (this.spec.since ?? -1e9)) return 1e9; const { eye, w } = this, p = this.site.toLocal(w.camera.pos as any); eye.set(p[0] - this.cx, p[1] - this.base, p[2] - this.cz); if (Number.isNaN(eye.x)) eye.set(1e9, 1e9, 1e9); return Math.hypot(eye.x, eye.y, eye.z); }
   update(dt: number) {

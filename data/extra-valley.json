@@ -67,5 +67,6 @@
 {"add": "jushi_pirate", "aliases": ["海盗船酒馆"], "facts": []},
 {"add": "jushi_weijia", "aliases": ["新维佳商行"], "facts": []},
 {"add": "jushi", "aliases": ["大厦镇"], "facts": []},
-{"add": "lutoushan", "aliases": ["鹿角山"], "facts": []}
+{"add": "lutoushan", "aliases": ["鹿角山"], "facts": []},
+{"id": "tv_ammo", "name": "电视台弹药库（西楼地下室）", "aliases": [], "kind": "building", "parent": "tv_station", "region": "r01", "first_ch": 318, "last_ch": 318, "in": [318], "coord": {"from": "xizhou_city", "e": -0.07, "n": -2.974}, "facts": [{"type": "interior", "text": "铁门上锁，靠墙立着上千把步枪，还有许多一百毫米口径的炮弹。", "ch": 318, "basis": "原文"}, {"type": "history", "text": "两名玩家把炸药塞在弹药箱下面，爆炸掀翻了整栋西楼。", "ch": 318, "basis": "原文"}]}
 ]

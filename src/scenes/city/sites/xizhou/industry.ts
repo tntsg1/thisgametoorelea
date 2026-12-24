@@ -11,6 +11,7 @@ import { INDUSTRY, INDUSTRY2, POWER, RAILS, T as CH } from './plan.ts';
 import { switchyard } from './dam.ts';
 import { SIX, join, reach, train } from './dawn.ts';
 import { person } from './folk.ts';
+import { octo } from './vermin.ts';
 import { tidy, AMBER, COOL, HUE, K, MC, Site, WARM, container, convoy, crane, floodMast, jig, lampBox, lattice, mesh, mx, powerLine, rail, stacks, truck, type Era, type Mesh, type P, type Pen, type RGB, Marks } from './lib.ts';
 
 const CONC: RGB = mx(MC.concrete, MC.alloy, .2, .98), TARM: RGB = mx(MC.asphalt, MC.concrete, .25), DUST: RGB = mx(MC.sand, MC.asphalt, .35, .72), COAL: RGB = mx(MC.graphite, MC.soil, .15, .62);
@@ -56,6 +57,11 @@ function yard(e: Era, q: Parcel, S: Site) { e.areas.push({ p: q.p, c: mx(CONC, M
   trees(S, Array.from({ length: 6 }, (_, i): [number, number, number] => [a * .76 + i * a * .036, -b + 5 + (i % 2) * 12, 4 + i % 3]), q.seed); const  g = q.p.concat([q.p[0]]), gate = S.w(-a * .5, -b - 2); mesh(e, g, 2.6, { razor: true, gate: (x, z) => Math.hypot(x - gate[0], z - gate[1]) < 9 }); S.put(-a * .5 + 9, -b + 4, 0, 3, 2, p => booth(p, { lit: true, seed: q.seed })); S.put(-a * .5 - 5, -b + 1, 0, 6, 2, p => boom(p, 6, true)); S.put(-a * .5 + 16, -b + 2, 0, 3, 2, p => board(p, { w: 2.6, h: 1.4, seed: q.seed, c: HUE.union })); for (const s of [-1, -.33, .33, 1]) floodMast(S, s * (a - 6), -b + 14, 18); for (const s of [-.7, .7]) floodMast(S, s * a, b - 6, 18); }
 const officeAt = (S: Site, s: number, t: number, fl: number, c: RGB) => S.bld(s, t, 26, 7.5, fl * 3.8, M.Box, 'ribbon', 'plaster', c, { lit: .85, wear: .15, green: .01, soot: .02, rtint: mx(MC.concrete, MC.alloy, .3) } as Partial<Bld>);
 
+/** 627：背着八只机械臂的工程装甲在焊钢梁，仿生人和施工队的人在旁边看 */
+function crew(S: Site, s: number, t: number) {
+  S.spot(s, t, 9, TARM, .9, .3, 627); for (const [i, x] of [-5, 0, 5].entries()) { S.put(s + x, t, 0, 3, 2, p => { const m = p.f(); m.mat('metal', 'rust', mx(HUE.steel, K.rust, .3), { seed: i, wear: .5 }); for (const y of [.36, .72]) m.box(0, y, -.9, 2, y + .035, .16, { bottom: true }); m.box(0, .39, -.9, 2, .73, .02); m.mat('plain', 'bark', mx(MC.soil, MC.canvas, .4), { wear: .7 }); for (const e of [-1.5, 1.5]) m.box(e, 0, -.9, .14, .36, .3); }); S.put(s + x + (i - 1) * .3, t + .1, 0, 2, 2, p => octo(p, 627 + i)); }
+  S.put(s + 1.6, t + 3.6, .5, 1, 2, p => person(p, { seed: 6271, kit: 'droid', pose: 'talk' })); S.put(s + .9, t + 2.5, .5 + Math.PI, 1, 2, p => person(p, { seed: 6272, kit: 'worker', pose: 'talk' })); S.put(s - 3, t + 3.4, .3, 1, 2, p => person(p, { seed: 6273, kit: 'worker' })); stacks(S, s + 11, t + 3, 6, 4, 627, 5);
+}
 function plant(e: Era, q: Parcel, kind: number, S: Site) {
   const { a, b } = q, r = rng(q.seed * 5), c = SKIN[Math.floor(r() * SKIN.length)], roof = ROOFS[Math.floor(r() * ROOFS.length)]; yard(e, q, S);
   if (kind === 3) { // 物流中心：箱区、龙门吊、分拣库
@@ -109,10 +115,10 @@ const SPUR = RAILS.find(r => r.id === 'spur')!.pts, L_POWER: P[] = [[3420, 9700]
 /** 六车道公路穿过整个厂区，到东边围墙为止。要完整穿过去，切地块时才切得开 */
 const SIXE: P[] = [...SIX, [5000, 7430], [5420, 7390]];
 const segD = (a: P, b: P, x: number, z: number) => { const s = b[0] - a[0], t = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * s + (z - a[1]) * t) / (s * s + t * t || 1))); return Math.hypot(x - a[0] - s * k, z - a[1] - t * k); };
-export const industry: Place = place('xz:industry', INDUSTRY, [CH.airbase, 417, CH.boom, 540, CH.big, 800, 973], (ch, e) => {
+export const industry: Place = place('xz:industry', INDUSTRY, [CH.airbase, 417, CH.boom, 540, CH.big, 627, 800, 973], (ch, e) => {
   if (ch < CH.airbase) return; power(e, ch); const G = parcels(e, INDUSTRY, [[SIXE, 20], [SPUR, 11], [L_POWER, 10], [[[3399, 7600], [3400, 7690], [3408, 8318]], 9]], 98000, 456, [2300, 7700]), /** 规划边线里还空着的地，边上多，外沿就不是一条直线（推测） */ spare = (x: number, z: number) => sdPoly(INDUSTRY, x, z) > -90 - 330 * Math.max(0, noise2(x / 430, z / 430, 457)) && noise2(x / 300, z / 300, 458) > -.22 && ![SIXE, SPUR].some(l => l.some((b, i) => i && segD(l[i - 1], b, x, z) < 230)); const L = G.lots.filter(q => !spare(q.S.o[0], q.S.o[1]) && !inside([[3430, 8340], [5600, 8370], [5600, 9800], [3430, 9800]], q.S.o[0], q.S.o[1])), n = ch < CH.boom ? 3 : ch < 540 ? 6 : ch < CH.big ? 9 : L.length;
   for (const c of join(reach(G.cuts, L.slice(0, n).map(q => ({ p: q.p, c: q.S.o, A: areaOf(q.p) }))), [...(ch >= CH.big ? [[SIXE.filter(p => p[0] > 2200), 13.5] as [P[], number]] : []), [[[3400, 7690], [3408, 8318], [3950, 8325], [4900, 8330]], 6]])) { e.streets.push({ p: c.p, hw: 6.5, h0: c.h0, h1: c.h1, cls: RoadCls.New, seed: 7, ruin: 0 }); lampRow(e.items, c.p, 40); }
-  L.slice(0, n).forEach((q, i) => { const S = q.S, spur = SPUR.some(p => Math.hypot(p[0] - S.o[0], p[1] - S.o[1]) < 190); if (i === n - 1 || i === n - 3 && ch < 800) return building(e, q, S); plant(e, q, i === 1 ? 1 : spur && i % 2 ? 3 : i % 5 === 2 ? 2 : i % 5 === 4 ? 4 : 0, S); });
+  L.slice(0, n).forEach((q, i) => { const S = q.S, spur = SPUR.some(p => Math.hypot(p[0] - S.o[0], p[1] - S.o[1]) < 190); if (i === n - 1 || i === n - 3 && ch < 800) return building(e, q, S); plant(e, q, i === 1 ? 1 : spur && i % 2 ? 3 : i % 5 === 2 ? 2 : i % 5 === 4 ? 4 : 0, S); if (i === 1 && ch >= 627) crew(S, -q.a * .36 - 7, -q.b + 15); });
   if (ch >= CH.boom) train(e, SPUR, 900, 14, 3, { lights: true }); lampRow(e.items, L_POWER.slice(1).map(p => [p[0], p[1] - 9] as P), 40); convoy(e, [[2300, 7690], [2900, 7770], [3700, 7630], [4500, 7490]], 70, 6.6, 99, { lights: true }); if (ch >= CH.big) e.streets.push({ p: SIXE.filter(p => p[0] > 2200), hw: 13.5, cls: RoadCls.Art, seed: 3, ruin: 0 });
   e.streets.push({ p: [[3399, 7673], [3408, 8318], [3950, 8325], [4900, 8330]], hw: 6, cls: RoadCls.New, seed: 9, ruin: 0 });
   powerLine(e, [[4270, 8700], [5450, 8000], [5700, 5900], [7600, 4600], [9900, 2800], [10250, -900], [9500, -3900], [7000, -6500], [4950, -7750]], 36, 380); powerLine(e, [[3800, 8960], [3150, 9350], [1900, 8950], [1150, 8450]], 30, 300);

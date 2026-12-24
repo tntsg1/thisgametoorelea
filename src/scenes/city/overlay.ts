@@ -1,5 +1,6 @@
 // 地面图层：把街坊、道路、屋顶、农田画进地块贴图。颜色是 sRGB 反照率，与建筑网格的底色、屋顶色同源。
 // 远处按颜色分批填充，同色街坊合成一条路径，一个地块几十次填充就够。
+import { EDGE, reaches } from './reach.ts';
 import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
 import { M, Use, tarred, type Bld, type Block, type RGB, type Street, clip } from './city.ts';
@@ -143,12 +144,12 @@ function scene(g: Ctx, B: Batch, p: Place, v: View) {
 export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingquan' ? 'scenes:city' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 20, changesAt: d.changesAt,
   draw(g: Ctx, v: View) {
     sweep(); const T = town(d.id), s = T.s, px = v.pxPerM, vb: Box = { x0: v.minX, z0: v.minZ, x1: v.maxX, z1: v.maxZ }, B = new Batch(), cs = T.cellsIn(vb); s.under?.(g, v);
-    if (px < .0075) { for (const c of cs) { if (isBuilt(c.z) || c.z === Z.Wild && c.poly.p.some(q => isBuilt(s.zone(q[0], q[1])))) { const e = rim(T, c.c); if (e > .05 || c.poly.p.some(q => rim(T, q) > .3)) { fringe(T, B, { p: c.poly.p, seed: c.i * 131 + 7 }, (x, z) => zoneTone(c.z, clamp(.35 + noise2(x / 3100, z / 3100, 71) * .3 + .5 * rim(T, [x, z]))), px); continue; } B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - e ** 1.3); } else if (c.z === Z.Field) { const k = s.farm(c.c[0], c.c[1], v.chapter); if (k === 'crop') B.poly(c.poly.p, CROP[c.i % 4], .8); else if (k === 'idle') B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } } B.flush(g); s.water?.(g, v); roads(g, T.mainRoads(vb), v); for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v); return; }
+    if (px < .0075) { for (const c of cs) { if (isBuilt(c.z) || c.z === Z.Wild && c.poly.p.some(q => isBuilt(s.zone(q[0], q[1])))) { const e = rim(T, c.c); if (e > .05 || c.poly.p.some(q => rim(T, q) > .3)) { fringe(T, B, { p: c.poly.p, seed: c.i * 131 + 7 }, (x, z) => zoneTone(c.z, clamp(.35 + noise2(x / 3100, z / 3100, 71) * .3 + .5 * rim(T, [x, z]))), px); continue; } B.poly(c.poly.p, zoneTone(c.z, clamp(.35 + noise2(c.c[0] / 3100, c.c[1] / 3100, 71) * .3 + .6 * e)), 1 - e ** 1.3); } else if (c.z === Z.Field) { const k = s.farm(c.c[0], c.c[1], v.chapter); if (k === 'crop') B.poly(c.poly.p, CROP[c.i % 4], .8); else if (k === 'idle') B.poly(c.poly.p, blend(MC.olive, MC.sand, .15, .85), .5); } } B.flush(g); s.water?.(g, v); roads(g, T.mainRoads(vb), v); for (const p of s.places) if (hitBox(p.b, vb, EDGE) || reaches(d.id, p.id, vb, 40)) scene(g, B, p, v); return; }
     const st: Street[] = [];
     // 街坊之间露出来的就是街道，先铺一层路面色；野地留空，交给引擎的地表
     if (px >= .02) { for (const c of cs) if (isBuilt(c.z) && rim(T, c.c) < .05 && !c.poly.p.some(q => rim(T, q) > .25)) B.poly(c.poly.p, s.turf ? mix3(ROAD[RoadCls.St], mix3(GREEN, DRY, .35), .8) : mix3(ROAD[RoadCls.St], GREEN, .2), .9); /* 城缘的格子不垫底，不然露出一整块直边；荒城垫草色，铁路和河边断掉的街才不会留下一条路面色 */ B.flush(g); }
     const woods: typeof cs = []; for (const c of cs) { const q = T.net(c); let wood = false; for (const b of q.blocks(vb)) { ground(T, g, B, b, px, v.chapter); wood ||= b.use === Use.Wood; } if (wood && px > .07) woods.push(c); if (px > .02) for (const e of q.streets(vb, 3 + 1 / px)) st.push(e); } B.flush(g); for (const c of woods) litter(B, c.poly.p, c.i, v); B.flush(g); s.water?.(g, v); const main = T.mainRoads(vb), dk = s.deck; /* 桥下的沟里不画路面 */ roads(g, [...st, ...dk && px > .02 ? main.flatMap(l => clip(l.p, (x, z) => !!dk(x, z), 6).map(p => ({ ...l, p }))) : main], v, s.turf ? .34 * clamp(1.25 - px) : 0, s.marks) /* 荒城的路面远看带一层路缝里长出来的草色，近处由路面材质自己画 */;
     if (px > .07) { for (const c of cs) for (const b of T.blocks(c, vb)) if (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park) patches2(T, B, b, v); B.flush(g); } if (s.turf && px > .055 && px < .7) { for (const c of cs) for (const b of T.blocks(c, vb)) crowns(T, B, b, v); B.flush(g); } s.over?.(g, v);
     if (px >= .03) roofs(g, B, cs.map(c => T.records(c)), v);
-    for (const p of s.places) if (hitBox(p.b, vb)) scene(g, B, p, v);
+    for (const p of s.places) if (hitBox(p.b, vb, EDGE) || reaches(d.id, p.id, vb, 40)) scene(g, B, p, v);
   } }));

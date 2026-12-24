@@ -1,4 +1,5 @@
 // 分块生成（Worker）。八级边长，每级分成 2×2；细节分五档：-1 只用实例方块、0 远景（巨楼用网格，矮楼用方块）、1 中景、2 近景、3 街道。每级都从同一份建筑记录出发。
+import { reaches } from './reach.ts';
 import type { LampSet, Tasks } from '../../../contracts/world.ts';
 import { M, type Bld } from './city.ts';
 import { BoxSet, boxy, type Boxes } from './boxes.ts';
@@ -31,7 +32,7 @@ class Grid implements Occ { private m = new Map<number, Bld[]>(); constructor(bs
 
 export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): ChunkRes {
   sweep(); const t0 = performance.now(), T = town(site), { places, weight: regionW, rail = [] } = T.s, groundY = T.y, footY = foot(groundY), S = SIZE[level], lv = LOD[level], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = T.cellsIn(b), at = new Set<number>(), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
-  const live = (q: Bld) => { if (q.from) at.add(q.from); if (q.to) at.add(q.to); return (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); }, P = places.filter(p => hitBox(p.b, b, 60)); for (const p of P) for (const c of p.changesAt) at.add(c);
+  const live = (q: Bld) => { if (q.from) at.add(q.from); if (q.to) at.add(q.to); return (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); }, P = places.filter(p => hitBox(p.b, b, 60) || reaches(site, p.id, b)); for (const p of P) for (const c of p.changesAt) at.add(c);
   const eras = P.map(p => p.era(ch)), its = (e: Built) => e.within?.(b, lv) ?? e.items; let count = 0, hive = false;
   const turn = T.s.turn && hitBox(T.s.turn.b, b) ? T.s.turn : undefined; if (turn) at.add(turn.from);
   /** 逐栋取这一块里的楼。第 0 级一次要扫过几百格，每格的楼算出来、用完就丢，不留在内存里 */
