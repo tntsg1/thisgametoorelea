@@ -3,5 +3,6 @@ import type { Spec } from './spec.ts';
 import { DUANDIAN } from './lx/duandian.spec.ts';
 import { IDEAL } from './lx/ideal.spec.ts';
 import { KANGMAO } from './lx/kangmao.spec.ts';
+import { MANSIONS } from './lx/mansions.spec.ts';
 import { YINYI } from './lx/yinyi.spec.ts';
-export const TOWERS: Spec[] = [KANGMAO, DUANDIAN, YINYI, IDEAL];
+export const TOWERS: Spec[] = [KANGMAO, DUANDIAN, YINYI, IDEAL, MANSIONS];
