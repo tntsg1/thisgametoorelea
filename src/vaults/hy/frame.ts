@@ -11,6 +11,8 @@ export const shade = (c: RGB, q: number) => c.map(v => v * q) as RGB, mix = (a: 
 export const rng = (s: number) => { let a = s * 2654435761 >>> 0; return () => { a = a + 0x6d2b79f5 >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 /** 只画不挡光：灯架、栏杆、空心的东西 */
 export const quiet = (k: Kit, fn: () => void) => { const n = k.occ.length; fn(); k.occ.length = n; };
+/** 一个球，k 的坐标系里 */
+export const ball = (k: Kit, x: number, y: number, z: number, r: number, n = 14) => k.pose([x, y, z], [0, 0, 0], () => k.lathe(Array.from({ length: Math.max(5, n >> 1) + 1 }, (_, i) => { const a = -PI / 2 + i / Math.max(5, n >> 1) * PI; return [Math.max(.0005, cos(a) * r), sin(a) * r]; }), n, { foot: false }));
 /** 矩形挖掉几个洞 */
 export function pieces(A: R4, holes: R4[] = []): R4[] { let L: R4[] = [A]; for (const [a, b, c, d] of holes) L = L.flatMap(([x0, z0, x1, z1]): R4[] => { const p = max(a, x0), q = max(b, z0), r = min(c, x1), s = min(d, z1); if (p >= r || q >= s) return [[x0, z0, x1, z1]]; const o: R4[] = []; if (p > x0) o.push([x0, z0, p, z1]); if (r < x1) o.push([r, z0, x1, z1]); if (q > z0) o.push([p, z0, r, q]); if (s < z1) o.push([p, s, r, z1]); return o; }); return L; }
 export const slab = (k: Kit, [a, b, c, d]: R4, m: M, t: RGB | number, y = 0, step = 3) => { k.m(m, t); k.floor((a + c) / 2, (b + d) / 2, c - a, d - b, y, true, step); };
