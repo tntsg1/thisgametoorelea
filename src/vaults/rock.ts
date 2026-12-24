@@ -4,7 +4,7 @@ import { clamp, noise2 as raw, rng, smooth } from '../shared/noise.ts';
 /** 共享噪声的范围是 -1 到 1，这里换成 0 到 1，中值 0.5 */
 const noise2 = (x: number, y: number, seed: number) => clamp(raw(x, y, seed) * .8 + .5);
 /** 坑壁一侧能覆盖的范围：避难所两侧的余量加上朝镜头放宽的最大值 */
-export interface Dig { /** 西、北、南三侧离中心多远 */ h: number; /** 南侧另算时的距离 */ south?: number; east: number; extra: number; deep: number; /** 全貌坑底的高度 */ bed: number }
+export interface Dig { /** 西、北、南三侧离中心多远 */ h: number; /** 南侧另算时的距离 */ south?: number; east: number; extra: number; deep: number; /** 全貌坑底的高度 */ bed: number; /** 坑壁和坑底的格距，坑很大时放宽，默认按深度定 */ du?: number; s?: number }
 export const REACH: Dig = { h: 94, east: 184, extra: 165, deep: 132, bed: -114.5 };
 /** 分段：贴图名、上下界（米） */
 export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean; /** 很高的岩台单独成一块，镜头转到这个 x 以东时不画，免得挡住后面的竖井 */ ledge?: number; /** 三角形按方块分组，画不到的组不提交。每组十个数：起点、个数、球心三个、半径、x 和 z 的范围 */ tiles: Float32Array }
@@ -14,7 +14,7 @@ type C3 = [number, number, number]; const lerp = (a: C3, b: C3, t: number): C3 =
 const BEDS = (() => { const r = rng(77), o: { d: number; hard: number; c: C3 }[] = [], P: C3[] = [[.33, .285, .225], [.2, .185, .165], [.42, .36, .275], [.125, .12, .115], [.27, .205, .15], [.38, .35, .305]]; let d = 14, last = 0; while (d < 640) { let c = r() * P.length | 0; if (c === last) c = (c + 1) % P.length; last = c; const hard = r(); o.push({ d, hard, c: P[c] }); d += hard > .45 ? 3 + r() * 6 : 1.3 + r() * 2.2; } return o; })();
 const bed = (s: number) => { let a = 0, b = BEDS.length - 1; while (a < b) { const m = a + b + 1 >> 1; BEDS[m].d <= s ? a = m : b = m - 1; } return a; };
 /** 每个深度的行：土层密，深处疏，层界和台阶处加密 */
-const rowsOf = (deep: number, BENCH: number[]) => { const o = [0, .22, .5, .62, 1.1, 1.8, 2.6, 3.4, 4]; for (let d = 5; d < SOIL; d++) o.push(d); for (let d = SOIL; d < deep; d += d < 130 ? 1.6 : 2.7) o.push(d); for (const b of BENCH) o.push(b + .02, b + .75); return o.sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > .12); };
+const rowsOf = (deep: number, BENCH: number[], du = 0) => { const o = [0, .22, .5, .62, 1.1, 1.8, 2.6, 3.4, 4]; for (let d = 5; d < SOIL; d++) o.push(d); for (let d = SOIL; d < deep; d += Math.max(d < 130 ? 1.6 : 2.7, du * (d < 60 ? .5 : 1))) o.push(d); for (const b of BENCH) o.push(b + .02, b + .75); return o.sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > .12); };
 const parts = () => ({ pos: [] as number[], nor: [] as number[], uv: [] as number[], col: [] as number[], idx: [] as number[] }); type Raw = ReturnType<typeof parts>;
 const pack = (tex: Part['tex'], r: Raw, rim = false): Part => { const pos = new Float32Array(r.pos), idx = new Uint32Array(r.idx), tiles = tile(pos, idx); return { tex, rim, tiles, pos, nor: new Int8Array(r.nor.map(v => Math.round(clamp(v, -1, 1) * 127))), uv: new Float32Array(r.uv), col: new Uint8Array(r.col.map(v => clamp(v * 2) * 255)), idx }; };
 /** 把三角形按所在的方块重新排序，同一块的连在一起。整面岩壁长几百米到一公里，镜头里往往只有一小段 */
@@ -29,7 +29,7 @@ export function tile(pos: Float32Array, idx: Uint32Array): Float32Array {
 
 /** side：0 西（朝东）、1 北（朝南）、2 东、3 南。几何以坑沿平面为 0，朝坑内为正；沿墙坐标 u 是固定的世界位置，坑壁平移时地层不会跟着滑动 */
 export function rockWall(side: number, dig = REACH): Part[] {
-  const REACH = dig, DU = dig.deep > 200 ? 2.7 : 1.8, BENCH = BENCHES.filter(b => b < dig.deep - 30 || b < 91), ROWS = rowsOf(dig.deep, BENCH);
+  const REACH = dig, DU = dig.du ?? (dig.deep > 200 ? 2.7 : 1.8), BENCH = BENCHES.filter(b => b < dig.deep - 30 || b < 91), ROWS = rowsOf(dig.deep, BENCH, dig.du);
   const alongZ = side % 2 === 0, sgn = side < 2 ? 1 : -1, u0 = -REACH.h - REACH.extra - 6, u1 = (alongZ ? Math.max(REACH.h, REACH.south ?? 0) : REACH.east) + REACH.extra + 6, nu = Math.round((u1 - u0) / DU), sd = side * 41.7 + 3;
   const fault = [-61, -40, 33, 72][side], thr = [3.4, -2.6, 4.2, -3.1][side]; // 每面一条小断层，两侧地层错开几米
   const strat = (u: number, d: number) => d + u * .035 + (noise2(u / 70, d / 90, sd) - .5) * 9 + (noise2(u / 13, d / 21, sd + 1) - .5) * 1.4 + (u > fault + d * .3 ? thr : 0);
@@ -71,7 +71,7 @@ function ledge([a, , , , H]: Bench, dig: Dig): Part {
 export function rockFloor(all: boolean, benches: Bench[] = [], clear = 0, dig = REACH): Part[] {
   const bench = benches.filter(b => b[4] <= 200);
   const REACH = dig, BED = dig.bed;
-  const S = dig.extra > 200 ? 3.8 : 2.8, X = REACH.extra + 4, x0 = -REACH.h - X, x1 = REACH.east + X, z1 = REACH.h + X, nx = Math.round((x1 - x0) / S), nz = Math.round((z1 + Math.max(REACH.h, REACH.south ?? 0) + X) / S), W = nx + 1, r = parts(), r2 = rng(5), step = 7;
+  const S = dig.s ?? (dig.extra > 200 ? 3.8 : 2.8), X = REACH.extra + 4, x0 = -REACH.h - X, x1 = REACH.east + X, z1 = REACH.h + X, nx = Math.round((x1 - x0) / S), nz = Math.round((z1 + Math.max(REACH.h, REACH.south ?? 0) + X) / S), W = nx + 1, r = parts(), r2 = rng(5), step = 7;
   const hgt = (x: number, z: number) => {
     const q = noise2(x / 21, z / 21, 61), b = noise2(Math.floor(x / 5 + q * 2) * 3.1, Math.floor(z / 6 + q) * 4.3, 62), rough = (q - .5) * .5 + (b - .5) * .95 + (noise2(Math.floor(x / 2.7 + b * 3) * 2.3, Math.floor(z / 3.3 + q * 4) * 3.9, 63) - .5) * .5, out = Math.max(-REACH.h + 2 - x, x - REACH.east + 2, -z - REACH.h + 2, z - (REACH.south ?? REACH.h) + 2) + (noise2(x / 34, z / 34, 66) - .5) * 9; let y = 0;
     if (out > 0) { const t = out * .62 / step, f = Math.floor(t); y = Math.min(BED * -1 - 12, (f + smooth(.62, .96, t - f)) * step); }
