@@ -8,7 +8,7 @@ import { M, type RGB } from '../city.ts';
 import { TILE, type Era } from '../kit.ts';
 import { bench, goods } from '../life.ts';
 import { Site, T, boom, booth, bushes, container, crane, crate, digger, face, fence, flag, glow, jig, lampPost, lattice, oil, razor, sandbags, tent, trees, truck, wheel, type Pen } from '../north/kit.ts';
-import { C as MC, mx as blend } from '../pal.ts';
+import { C as MC, mx as blend, PALE } from '../pal.ts';
 import { ring } from '../north/kit.ts';
 import { curve, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
@@ -27,7 +27,7 @@ const box = ([a, b, c, d]: R4): P[] => [[a, b], [c, b], [c, d], [a, d]];
 /** 围墙：砖垛加压顶，每 24 米一段 */
 function wallRun(S: Site, pts: P[], h: number, c: RGB, o: { wire?: boolean; th?: number } = {}) { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 24)), w = L / n / 2, th = o.th ?? .24, g = Math.atan2(b[1] - a[1], b[0] - a[0]); for (let k = 0; k < n; k++) { const u = (k + .5) / n; S.put(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, g, 13, 0, p => { const m = p.f(); m.mat('plain', 'brick', c, { seed: k, ...NEW }); m.box(0, -.8, 0, w, h, th); if (p.lod < 1) return; m.mat('plain', 'concrete', stone, NEW); m.box(0, h, 0, w, h + .18, th + .12, { bottom: true }); m.mat('plain', 'brick', jig(c, 1.06), NEW); for (let j = 0; j < 5; j++) m.box(-w + j * w / 2.5 + .3, -.8, 0, .3, h + .1, th + .12); if (o.wire && p.lod > 1) razor(p.at(0, 0, 0, true, h + .2), w * 2, k); }); } } }
 /** 列队的兵：nx 列 nz 行，朝 +t。每人三个块加一杆枪 */
-function ranks(p: Pen, nx: number, nz: number, seed: number, c: RGB, gap = 1.7) { const m = p.f(), L = p.lod; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const s = (i - (nx - 1) / 2) * gap, t = (j - (nz - 1) / 2) * gap * 1.15, k = .97 + ((i * 7 + j * 13 + seed) % 9) * .008; if (L > 1) { m.mat('plain', 'plaster', jig(c, .7), NEW); m.box(s, 0, t, .15, .84 * k, .11); } m.mat('plain', 'plaster', jig(c, .92 + (i * 3 + j) % 4 * .05), NEW); m.box(s, L > 1 ? .8 * k : 0, t, .23, 1.46 * k, .14); if (L < 1) continue; m.mat('plain', 'plaster', L > 1 ? jig(c, .8) : blend(MC.flesh, MC.canvas, .3), NEW); m.box(s, 1.5 * k, t, .1, 1.76 * k, .11); if (L > 1) { m.mat('metal', 'rust', T.iron, NEW); m.bar([s + .2, 1, t + .12], [s + .22, 1.95, t - .02], .045); } } }
+function ranks(p: Pen, nx: number, nz: number, seed: number, c: RGB, gap = 1.7) { const m = p.f(), L = p.lod; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const s = (i - (nx - 1) / 2) * gap, t = (j - (nz - 1) / 2) * gap * 1.15, k = .97 + ((i * 7 + j * 13 + seed) % 9) * .008; if (L > 1) { m.mat('plain', 'plaster', jig(c, .7), NEW); m.box(s, 0, t, .15, .84 * k, .11); } m.mat('plain', 'plaster', jig(c, .92 + (i * 3 + j) % 4 * .05), NEW); m.box(s, L > 1 ? .8 * k : 0, t, .23, 1.46 * k, .14); if (L < 1) continue; m.mat('plain', 'plaster', L > 1 ? jig(c, .8) : PALE, NEW); m.box(s, 1.5 * k, t, .1, 1.76 * k, .11); if (L > 1) { m.mat('metal', 'rust', T.iron, NEW); m.bar([s + .2, 1, t + .12], [s + .22, 1.95, t - .02], .045); } } }
 
 // ── 机场 ──
 /** 拱顶机库：门开着的能看见里面的飞机。da 朝向：+t 是门 */

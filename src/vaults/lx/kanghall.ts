@@ -1,7 +1,7 @@
 // 康茂集团大厦里整层打通的楼层：大厅、五座花园、义体工坊、设计部、展厅、手术中心、董事会、楼顶。椭圆楼面、沿墙的房间和草坡在 kangkit.ts，依据见 kangmao.spec.ts，布置都是推测。
 import { exo, surgery } from '../props.ts';
 import { boom, instTable, scanner } from '../detail.ts';
-import { M, type Kit, type RGB } from '../kit.ts';
+import { M, PALE, type Kit, type RGB } from '../kit.ts';
 import type { Draw } from '../raise.ts';
 import { ZONES } from './cliffkit.ts';
 import { barCounter, piano, statue } from './home.ts';
@@ -16,9 +16,9 @@ import { C, L, android, board, cabinet, column, desk, garden, halo, holo, lounge
 const { PI, abs, cos, sin } = Math, TAU = PI * 2, S2 = [-1, 1] as const;
 
 /** 五倍大的仿生骨架，吊在接待台上方 */
-const colossus = (k: Kit) => { k.m(M.Metal, C.silver); k.sweep([[0, 5, 0], [0, 6.2, -.2], [0, 7.4, 0], [0, 8.2, 0]], .16, 10); k.dome(0, 8.8, 0, .42, .54, .48, 18, 9); k.pose([0, 8.8, 0], [PI, 0, 0], () => k.dome(0, 0, 0, .4, .46, .44, 18, 7)); k.m(M.Plain, L.line, .9); k.box(0, 8.8, .46, .5, .08, .06, { bottom: true, b: 0 }); k.m(M.Metal, C.silver); for (const s of S2) { k.sweep([[s * .6, 4.9, 0], [s * .66, 2.6, .2], [s * .6, .4, 0]], t => .2 - t * .08, 10); k.sweep([[s * 1, 7.6, 0], [s * 1.5, 5.9, .1], [s * 1.2, 4.4, .7]], t => .15 - t * .05, 10); for (const [x, y] of [[.6, 4.9], [.66, 2.6], [1, 7.6], [1.5, 5.9]]) k.dome(s * x, y, .02, .24, .24, .24, 12, 6); k.pipe([[s * 1, 7.7, 0], [s * 3.4, 23, 0]], .02, 4); } for (let i = 0; i < 8; i++) k.pipe(Array.from({ length: 13 }, (_, j) => { const a = -2.4 + j / 12 * 4.8; return [sin(a) * (.82 - i * .03), 7.4 - i * .24, cos(a) * .55]; }), .045, 6); };
-/** 头模：表情各不相同 */
-const face = (k: Kit, i: number) => k.inst(`头模${i % 3}`, 0, 0, 0, 0, () => { k.m(M.Plain, i % 3 ? [.86, .7, .6] : C.skin); k.lathe([[.06, 0], [.055, .08], [.05, .12]], 14); k.dome(0, .3, 0, .09, .13, .11, 18, 9); k.pose([0, .3, 0], [PI, 0, 0], () => k.dome(0, 0, 0, .088, .17, .1, 18, 7)); k.m(M.Plain, C.graphite); for (const s of S2) k.dome(s * .035, .305, .094, .014, .008, .01, 8, 3); });
+const colossus = (k: Kit) => { k.m(M.Metal, C.silver); k.sweep([[0, 5, 0], [0, 6.2, -.2], [0, 7.4, 0], [0, 8.2, 0]], .16, 10); k.dome(0, 8.8, 0, .42, .54, .48, 18, 9); k.pose([0, 8.8, 0], [PI, 0, 0], () => k.dome(0, 0, 0, .4, .46, .44, 18, 7)); k.m(M.Metal, C.silver); for (const s of S2) { k.sweep([[s * .6, 4.9, 0], [s * .66, 2.6, .2], [s * .6, .4, 0]], t => .2 - t * .08, 10); k.sweep([[s * 1, 7.6, 0], [s * 1.5, 5.9, .1], [s * 1.2, 4.4, .7]], t => .15 - t * .05, 10); for (const [x, y] of [[.6, 4.9], [.66, 2.6], [1, 7.6], [1.5, 5.9]]) k.dome(s * x, y, .02, .24, .24, .24, 12, 6); k.pipe([[s * 1, 7.7, 0], [s * 3.4, 23, 0]], .02, 4); } for (let i = 0; i < 8; i++) k.pipe(Array.from({ length: 13 }, (_, j) => { const a = -2.4 + j / 12 * 4.8; return [sin(a) * (.82 - i * .03), 7.4 - i * .24, cos(a) * .55]; }), .045, 6); };
+/** 头模：光滑的蛋形，没有五官 */
+const face = (k: Kit, i: number) => k.inst(`头模${i % 3}`, 0, 0, 0, 0, () => { k.m(M.Plain, i % 3 ? PALE : C.skin); k.lathe([[.06, 0], [.055, .08], [.05, .12]], 14); k.dome(0, .3, 0, .09, .13, .11, 18, 9); k.pose([0, .3, 0], [PI, 0, 0], () => k.dome(0, 0, 0, .088, .17, .1, 18, 7)); });
 /** 神经接口的躺椅：头顶一圈读数环 */
 const nerve = (k: Kit) => { k.m(M.Plain, C.white); k.pose([0, .45, 0], [-.3, 0, 0], () => k.box(0, 0, 0, .8, .14, 2, { bottom: true, b: .05 })); k.box(0, 0, 0, .5, .45, .9, { b: .06 }); k.m(M.Plain, L.line, .9); k.pose([0, 1.35, .9], [1.2, 0, 0], () => k.pipe(Array.from({ length: 25 }, (_, j) => [cos(j / 24 * TAU) * .42, 0, sin(j / 24 * TAU) * .42]), .02, 5)); holo(k, 1.3, 1.6, .2, .9, .7, -.7, { i: .8 }); android(k, -1.1, .4, PI / 2, 'work'); };
 /** 手术室：玻璃围住，机械臂、吊塔、器械台 */

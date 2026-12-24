@@ -1,8 +1,9 @@
 // 理想城室内的第二批共用构件：观众、柜台、扶梯、书架、桁架、水罐、城市全息、飞行器、货车。颜色和尺度跟 style.ts 一致；都是推测。
 // 单位米，y 从本层楼面算起。朝向和 style.ts 一样：r 为 0 时人和屏幕朝 +z，桌椅的使用者朝 -z。
 import type { Draw } from '../raise.ts';
-import { M, type Kit, type RGB } from '../kit.ts';
+import { M, PALE, type Kit, type RGB } from '../kit.ts';
 import { C, L, android, holo, person, seat, skirt, slab, table, type P, desk, desks } from './style.ts';
+import { mannequin } from '../people.ts';
 const PI = Math.PI, TAU = PI * 2;
 
 // ───────── 楼板和栏杆 ─────────
@@ -19,7 +20,7 @@ export function truss(k: Kit, x0: number, z0: number, x1: number, z1: number, y0
 
 // ───────── 人 ─────────
 /** 坐着的观众，连同椅子：远看用，每人几十个三角。v 选衣服 */
-export const crowd = (k: Kit, x: number, z: number, r = 0, y = 0, v = 0) => k.inst(`crowd${v % 5}`, x, y, z, r, () => { const S = ([C.navy, C.cloth, C.white, C.blue, C.graphite] as RGB[])[v % 5], H = ([[.1, .08, .07], [.28, .2, .14], [.12, .11, .12], [.5, .46, .42], [.16, .1, .08]] as RGB[])[v % 5]; k.m(M.Plain, C.white); k.box(0, .36, -.02, .54, .07, .5, { bottom: true, b: 0 }); k.box(0, .4, -.27, .5, .55, .06, { b: 0 }); /* 椅子的立柱，近看不悬空 */ k.m(M.Fabric, C.navy); k.box(0, 0, -.1, .1, .36, .3, { b: 0 }); k.m(M.Fabric, S); k.lathe([[.17, .44], [.19, .7], [.21, .92], [.08, 1.02]], 7, { foot: false }); for (const s of [-1, 1]) { k.pipe([[s * .1, .5, .02], [s * .1, .5, .42], [s * .1, .04, .46]], .065, 4); k.pipe([[s * .22, .92, 0], [s * .24, .66, .1], [s * .12, .6, .32]], .045, 4); } k.m(M.Plain, [.78, .6, .5]); k.dome(0, 1.09, .01, .085, .13, .1, 7, 3); k.pose([0, 1.1, .01], [PI, 0, 0], () => k.dome(0, 0, 0, .08, .1, .09, 7, 2)); k.m(M.Plain, H); k.dome(0, 1.12, -.022, .096, .125, .105, 7, 3); });
+export const crowd = (k: Kit, x: number, z: number, r = 0, y = 0, v = 0) => k.inst(`crowd${v % 5}`, x, y, z, r, () => { const S = ([C.navy, C.cloth, C.white, C.blue, C.graphite] as RGB[])[v % 5]; k.m(M.Plain, C.white); k.box(0, .36, -.02, .54, .07, .5, { bottom: true, b: 0 }); k.box(0, .4, -.27, .5, .55, .06, { b: 0 }); /* 椅子的立柱，近看不悬空 */ k.m(M.Fabric, C.navy); k.box(0, 0, -.1, .1, .36, .3, { b: 0 }); k.m(M.Fabric, S); k.lathe([[.17, .44], [.19, .7], [.21, .92], [.08, 1.02]], 7, { foot: false }); for (const s of [-1, 1]) { k.pipe([[s * .1, .5, .02], [s * .1, .5, .42], [s * .1, .04, .46]], .065, 4); k.pipe([[s * .22, .92, 0], [s * .24, .66, .1], [s * .12, .6, .32]], .045, 4); } k.m(M.Plain, PALE); mannequin(k, 1.12, .01, 7, 2); });
 /** 空椅子：和观众一套 */
 export const stall = (k: Kit, x: number, z: number, r = 0, y = 0) => k.inst('stall', x, y, z, r, () => { k.m(M.Plain, C.white); k.box(0, .36, -.02, .54, .07, .5, { bottom: true, b: 0 }); k.box(0, .4, -.27, .5, .55, .06, { b: 0 }); k.m(M.Fabric, C.navy); k.box(0, .43, 0, .46, .04, .42, { b: 0 }); k.box(0, 0, -.1, .1, .36, .3, { b: 0 }); });
 /** 真人大小或放大的全息人像，朝 +z；s 是倍数 */

@@ -60,13 +60,15 @@ export const leg = (f: Field, l: Leg, q: number, s: number, o: Build) => {
   for (let i = 0; i < 5; i++) { const x = (-.030 + i * .0165) * q, L = [.052, .047, .040, .032, .024][i], r = [.0130, .0092, .0088, .0084, .0084][i], y0 = .134 - i * .008; f.t([h(x, .020, y0 - .02), h(x * 1.05, .024, y0 + L * .45), h(x * 1.08, r, y0 + L)], [z(r * 1.1), z(r * .92), z(r)], K * .5, { n: 9 }); toes.push({ p: h(x * 1.08, r, y0 + L), d: F.D(0, -.1, 1), r: z(r) }); } return { F, h, toes };
 };
 
-export interface Face { /** 下颌宽窄和厚薄，1 为普通成年男性 */ jaw?: number; brow?: number; nose?: number; /** 张嘴角度（弧度） */ open?: number; thin?: number; ear?: number; cheek?: number; /** 上眼皮厚薄 */ lid?: number; /** 眼缝开合 */ slit?: number; /** 颅顶高低 */ dome?: number; /** 下颌前伸（米） */ prog?: number; /** 嘴唇厚薄 */ lip?: number; /** 嘴唇颜色（乘数） */ lipc?: V3 }
+export interface Face { /** 时装店模特的头：光滑的蛋形，没有五官和耳朵。人和仿生人都用它；变种人和怪物才画脸 */ blank?: boolean; /** 下颌宽窄和厚薄，1 为普通成年男性 */ jaw?: number; brow?: number; nose?: number; /** 张嘴角度（弧度） */ open?: number; thin?: number; ear?: number; cheek?: number; /** 上眼皮厚薄 */ lid?: number; /** 眼缝开合 */ slit?: number; /** 颅顶高低 */ dome?: number; /** 下颌前伸（米） */ prog?: number; /** 嘴唇厚薄 */ lip?: number; /** 嘴唇颜色（乘数） */ lipc?: V3 }
 /** 头。按成年男性头部测量值：全高 233 毫米、宽 154、长 197，瞳距 63，眼睛在一半高处，鼻底在眼到颏的中间，嘴缝在鼻底到颏的上三分之一。坐标原点在两眼连线的高度、头的中轴上，y 向上、z 朝前；s 是相对标准头的倍数。
  *  返回局部坐标函数 P、随下颌转动的 j、眼球中心。张嘴时下颌绕颞下颌关节转，面颊由连着上下颌的条带拉伸，口腔用第二色 */
 export const head = (f: Field, at: V3, d: V3, s: number, o: Face = {}) => {
   const H = local(at, d), D = H.D, P = (x: number, y: number, z: number) => H.P(x * s, y * s, z * s), mm = s * .001, k = mm, r = (...q: number[]) => q.map(v => v * mm) as V3, jw = o.jaw ?? 1, J = jw - 1, br = o.brow ?? 1, th = o.thin ?? 0, op = o.open ?? 0, no = o.nose ?? 1, ck = o.cheek ?? 1, dm = o.dome ?? 1, sl = o.slit ?? 1, lp = Math.max(.7, (o.lip ?? 1) * (1 - th * .15)), pg = o.prog ?? 0;
   const co = Math.cos(op), si = Math.sin(op), jy = -.046, jz = -.008, fw = pg + si * .020, j = (x: number, y: number, z: number) => P(x, jy + (y - jy) * co - (z - jz) * si, jz + fw + (z - jz) * co + (y - jy) * si), M = (x: number, y: number, z: number) => P(x * .001, y * .001, z * .001), N = (x: number, y: number, z: number) => j(x * .001, y * .001, z * .001), col = f.col, lc = o.lipc ?? [1.10, .74, .70];
   const W = 1 + J * .26, G = 48.5 * W, gy = -73 - J * 5, cy = -J * 5;
+  const out = () => ({ H, P, j, D, eyes: [P(.0315, -.0005, .062), P(-.0315, -.0005, .062)] as [V3, V3], s, dm, op, no, /** 口角（局部坐标，标准头） */ mc: [.0255, -.0762, .074] as V3, lo: P(0, 0, 0).map(v => v - .150 * s) as V3, hi: P(0, 0, 0).map(v => v + .150 * s) as V3 });
+  if (o.blank) { f.e(M(0, 32, -13), r(75.5, 86, 94), k * 26, H.w, H.v).e(M(0, 6, 14), r(68, 90, 74), k * 26, H.w, H.v).e(M(0, -46, 30), r(49 + J * 12, 71, 56), k * 30, H.w, H.v); return out(); }
   // 颅：后脑、额、面中部、牙槽的隆起
   f.e(M(0, 38 - (1 - dm) * 30, -20), r(76.5, 78 * dm, 95.5), k * 20, H.w, H.v).e(M(0, 47 - (1 - dm) * 18, 21), r(60, 53 * (.6 + dm * .4), 59), k * 18, H.w, H.v).e(M(0, -26, 28), r(52 - th * 4, 52, 47), k * 14, H.w, H.v).e(M(0, -64, 60), r(33, 23, 25.8 - th), k * 12, H.w, H.v);
   // 下颌底和颏
@@ -111,7 +113,7 @@ export const head = (f: Field, at: V3, d: V3, s: number, o: Face = {}) => {
     // 耳：上缘齐眉，下缘齐鼻底，略向后倒
     const e = o.ear ?? 1; if (e > 0) { const A = (x: number, y: number, z: number) => X(74 + (x - 74) * (.6 + e * .4), -16 + (y + 16) * e, -10 + (z + 10) * e), c = k * (.6 + e * .4); f.e(A(76, -17, -14), r(4.5, 28 * e, 14 * e), c * 3, D(-.36 * q, 0, 1), D(0, 1, -.2)).e(A(85.5, -19, -7), r(9.5, 14 * e, 9 * e), c * 2.5, D(-.36 * q, 0, 1), D(0, 1, -.2), true).t([A(75, -20, -1), A(78.5, 0, 2), A(82, 14, -7), A(86, 13, -21), A(86.5, -4, -31), A(83, -26, -27), A(78, -42, -12), A(75, -44, -3)], r(2.2, 2.8, 3, 3.1, 3, 3, 4.4, 3.4), c * 1.6, { n: 18 }).t([A(80, 5, -10), A(83, -4, -21), A(80.5, -26, -18), A(77, -33, -8)], r(1.8, 2.5, 2.4, 2.2), c * 1.6, { n: 9 }).e(A(76.5, -18, 3), r(3.4, 6.5, 3.4), c * 2, H.w, H.v); }
   }
-  return { H, P, j, D, eyes: [P(.0315, -.0005, .062), P(-.0315, -.0005, .062)] as [V3, V3], s, dm, op, no, /** 口角（局部坐标，标准头） */ mc: [wide * .001, yc * .001, cz * .001] as V3, lo: P(0, 0, 0).map(v => v - .150 * s) as V3, hi: P(0, 0, 0).map(v => v + .150 * s) as V3 };
+  return { ...out(), mc: [wide * .001, yc * .001, cz * .001] as V3 };
 };
 export type Head = ReturnType<typeof head>;
 export const eyes = (b: B, h: Head, iris: V3, white: V3 = [.52, .48, .42], look: V3 = [0, 0, 1], o: { slit?: boolean; size?: number } = {}) => { b.m('eye'); h.eyes.forEach((p, i) => eye(b, p, h.D(look[0] + (i ? -.05 : .05), look[1], look[2]), .012 * h.s, { iris, white, size: .5, ...o }));  for (const q of [1, -1]) b.m('eye', [.50, .20, .17]).ball(h.P(.0184 * q, -.0022, .0692), [.0024 * h.s, .0020 * h.s, .0024 * h.s], 10); };

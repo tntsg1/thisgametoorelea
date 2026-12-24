@@ -132,7 +132,7 @@ const tdroid: Model = {
   marks: [sign('orbit', [.044, 1.515, .16], [.12, .45, 1], .034, deep), text('T-07', [-.044, 1.515, .16], [-.12, .45, 1], .020, '#30383a')],
   make(b) {
     const s = 1.04, J = stance({ s, lift: .006, leg: .15, step: .07, sh: .195, out: .30 }); J.arms = [{ h: [.200, 1.500, -.01], e: [.330, 1.245, .03], w: [.265, 1.330, .305], d: [-.12, .25, 1], up: [.75, .6, 0], c: .28 }, { h: [-.200, 1.500, -.01], e: [-.335, 1.235, -.03], w: [-.250, 1.185, .235], d: [.10, -.15, 1], up: [-.8, .5, 0], c: .42 }];
-    const D = droid(b, J, { skin: 'greys', face: 'face', m: .84, k: .028, h: .0092, foot: false, calm: 1, look: { brow: 0, cheek: .7, jaw: .94, ear: 1, slit: .80, lid: 1.2, nose: .82 }, iris: [.34, .42, .44] }), H = D.h!, all = ['torso', 'mus'];
+    const D = droid(b, J, { skin: 'greys', face: 'face', m: .84, k: .028, h: .0092, foot: false, look: { jaw: .94 } }), H = D.h!, all = ['torso', 'mus'];
     // 后脑到耳后的头罩、耳侧传感盘
     const C = D.on(['head'], H.P(0, -.035, -.03), H.P(0, .125, -.03), H.D(0, 0, -1), .006); for (const [a, c] of [[-.30, -.155], [-.15, -.004], [.004, .15], [.155, .30]]) plate(b, C, 'paint', .10, .90, a, c, .005); b.both(() => { }); for (const q of S2) disc(b, H.P(.084 * q, .000, -.014), H.D(q, 0, -.1), .021, 'dark', 'trim');
     collar(b, D);
