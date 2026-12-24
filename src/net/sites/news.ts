@@ -2,6 +2,7 @@
 import { h } from '../../ui/dom.ts';
 import { ago, btn, dayOf, ep, link, me, page, pic, rnd, save, seen, type Ctx, type Site } from '../core.ts';
 import { NEWS, type News } from '../text/news.ts';
+import { River } from '../fx/river.ts';
 
 const SECS = ['头版', '前线', '城内', '企业', '云间', '文化', '观点'] as const, issue = (ch: number) => 73180 + Math.floor(dayOf(ch));
 const row = (c: Ctx, n: News, p = false) => link(c, '致远报/' + n.id, h('div', { class: 'li' }, p && n.pic ? h('div', { style: 'float:right;width:150px;margin:2px 0 0 18px' }, pic(n.pic, '', '16/10')) : '', h('b', null, n.title), h('p', null, n.sum), h('div', { class: 'meta', style: 'clear:both' }, n.sec, n.by, ago(n.ch, c.ch, n.id))));
@@ -18,6 +19,7 @@ export const news: Site = { id: 'zhiyuan', name: '致远报', alias: ['新闻', 
   }
   if (p[0] && (SECS as readonly string[]).includes(p[0])) { const M = L.filter(n => n.sec === p[0]); return page('致远报 ' + p[0], 'paper', mast(c, p[0]), ...(M.length ? M.map(n => row(c, n, true)) : [h('p', { class: 'g' }, '这个版面今天没有稿件。')])); }
   const top = L.find(n => n.pic && n.sec === '前线') ?? L[0], rest = L.filter(n => n !== top), op = L.filter(n => n.sec === '观点').slice(0, 2);
-  return page('致远报', 'paper', mast(c, '头版'), top ? h('div', { class: 'two' }, h('div', null, link(c, '致远报/' + top.id, top.pic ? pic(top.pic, '', '16/9') : '', h('span', { class: 'hd1' }, top.title), h('p', { style: 'font-size:16px;line-height:1.85' }, top.sum), h('div', { class: 'meta' }, top.by, ago(top.ch, c.ch, top.id)))), h('div', null, ...rest.slice(0, 4).map(n => row(c, n)))) : h('p', null, '今天没有报纸。'),
-    ep('更多'), h('div', { class: 'three' }, ...rest.slice(4, 13).map(n => link(c, '致远报/' + n.id, n.pic ? pic(n.pic, '', '16/10') : '', h('div', { style: 'margin-top:8px' }, h('b', { style: 'font-weight:600;line-height:1.55;display:block' }, n.title), h('div', { class: 'meta' }, n.sec, ago(n.ch, c.ch, n.id)))))), op.length ? ep('观点') : '', ...op.map(n => row(c, n)));
+  const river = L.length > 2 ? new River(L, c.ch, u => c.go(u)) : undefined;
+  return { ...page('致远报', 'paper', mast(c, '头版'), river?.el, top ? h('div', { class: 'two' }, h('div', null, link(c, '致远报/' + top.id, top.pic ? pic(top.pic, '', '16/9') : '', h('span', { class: 'hd1' }, top.title), h('p', { style: 'font-size:16px;line-height:1.85' }, top.sum), h('div', { class: 'meta' }, top.by, ago(top.ch, c.ch, top.id)))), h('div', null, ...rest.slice(0, 4).map(n => row(c, n)))) : h('p', null, '今天没有报纸。'),
+    ep('更多'), h('div', { class: 'three' }, ...rest.slice(4, 13).map(n => link(c, '致远报/' + n.id, n.pic ? pic(n.pic, '', '16/10') : '', h('div', { style: 'margin-top:8px' }, h('b', { style: 'font-weight:600;line-height:1.55;display:block' }, n.title), h('div', { class: 'meta' }, n.sec, ago(n.ch, c.ch, n.id)))))), op.length ? ep('观点') : '', ...op.map(n => row(c, n))), frame: river && (dt => river.frame(dt)) };
 } };

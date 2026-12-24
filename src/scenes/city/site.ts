@@ -55,6 +55,7 @@ export interface Site {
   /** 环带：0 最靠市中心，6 城外。巨楼区按它分高低；小于 6 的荒地长成树林。默认 6 */ belt?(x: number, z: number): number;
   /** 楼高（米）。Urban 和三种巨楼区用，其余用地自己有合适的层数。默认 15–60 米 */ height?(x: number, z: number, belt: number, r: () => number): number;
   /** 损毁程度 0–1，约 .3 是两百年没人管的样子。有人住、常年维修的区域写 0 */ ruin?(x: number, z: number, wild: number): number;
+  /** 工业区里的住宅街坊：地面用浅色铺地，不用堆场的中灰 */ homes?(x: number, z: number): boolean;
   /** 院子、空地长草的程度 0–1，只改地面颜色，不多种树；不写按 wild。荒了很久、又不想把树加得太密时用 */ turf?(x: number, z: number): number;
   /** 路面标线还剩多少 0–1，不写是 1，也就是只按路面磨损淡化。两百年没人管的城写 .2–.4。有人维护的路（损毁低于 .15，或联盟新修的）不受影响 */ marks?(x: number, z: number): number;
   /** 自动切出来的街道的损毁程度 0–1，默认 .5。低于 .15 的街有人维护：有路灯、没有弃车 */ worn?(x: number, z: number): number;
@@ -71,6 +72,7 @@ export interface Site {
 
   // ── 手工场地 ──
   places: Place[];
+  /** 街坊伸进场地里的那一块台地沿这些边切掉（楼不动），免得盖住场地自己的铺地和路 */ carve?: { p: P[]; b: Box }[];
   /** 落在哪个手工场地里（m 为外扩米数）。通用生成器全部让开 */ place?(x: number, z: number, m: number): string | undefined;
   /** 街坊台地上要留的洞，例如下地库的坡道口：台地是平的，不留洞会把挖下去的地形盖住 */ pits?: P[][];
 

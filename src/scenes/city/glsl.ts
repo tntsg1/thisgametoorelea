@@ -52,6 +52,8 @@ float pul(float x,float a,float b,float w){float d=b-a;vec2 X=vec2(x-w*.5,x+w*.5
 float ln(float x,float c,float hw,float w){return clamp((hw+w*.5-abs(x-c))/w,0.,1.)*min(1.,2.*hw/w);}
 // 天空与对面楼群的反射，单位与场景辐亮度一致
 vec3 sky(vec3 R){float k=dot(R,vUp);vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*uDay*uDay*uDay);/* 夜里和引擎的星光、月光天空同一量级，否则没人住的楼窗户比墙亮，像开着灯 */vec3 a=normalize(R-vUp*k+1e-5);float az=a.x*3.+a.z*2.;float h=.05+.34*h2(vec2(floor(az*9.),3.))*step(.25,h2(vec2(floor(az*9.),8.)));return mix(vec3(.10,.105,.11)*(.004+uDay*uDay*uDay),s,smoothstep(h-.01,h+.015,k));}
+/** 朝上的石板、钢板用的反射：楼群只取平均的明暗。板面是哑光的，映出一栋栋边缘清楚的楼就成了地上一排跟着视角滑动的方块影子 */
+vec3 skyB(vec3 R){float k=dot(R,vUp),d=uDay*uDay*uDay;vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*d);return mix(s,vec3(.10,.105,.11)*(.004+d),.75*clamp((.39-k)/.34,0.,1.));}
 vec4 T0,T1,T2,T3,T4;
 /** 中等尺度的明暗。取一次贴图，只在用到的地方调用；写成 if，免得显卡把两边都算一遍 */
 float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));return .5;}
@@ -203,7 +205,7 @@ export const FRAG = /* glsl */`
  else if(T4.w>1.5){ // 合金件与装甲板：错缝板块、检修口、边缘磨亮
   bool ar=T4.w>2.5;vec2 q=vM/vec2(T0.z,T0.y);q.x+=.5*mod(floor(q.y),2.);float w=max(px/T0.y,.002);vec2 id=floor(q);float hh=h1(vec3(id,seed));float j=max(pul(q.x,.0,.016,w),pul(q.y,.0,.02,w));col*=.84+.3*hh;if(ar&&hh>.45){float k=pul(q.x,.5,.514,w)*step(.72,hh)+pul(q.y,.34,.354,w)*step(hh,.72);j=max(j,k);}col*=1.-.62*clamp(j,0.,1.);
   float ed=pul(q.x,.018,.034,w)+pul(q.y,.022,.04,w);col*=1.+.5*clamp(ed,0.,1.)*(1.-smoothstep(.05,.3,px));if(ar){vec2 c=abs(fract(q)-vec2(.76,.62));float v=step(max(c.x*T0.z,c.y*T0.y*1.6),1.5)*step(.6,hh)*step(hh,.8);col=mix(col,GRAPH*(.5+.8*pul(vM.y*2.2,.0,.5,px*2.2)),v*.85*(1.-smoothstep(.3,1.2,px)));}
-  cRough=.52;vec3 R2=reflect(-V,N);cEm+=sky(R2)*(.03+.35*pow(1.-clamp(dot(N,V),0.,1.),4.))*(1.-.6*wear);}
+  cRough=.52;vec3 R2=reflect(-V,N);cEm+=(dot(N,vUp)>.8?skyB(R2):sky(R2))*(.03+.35*pow(1.-clamp(dot(N,V),0.,1.),4.))*(1.-.6*wear);}
  else if(T4.w>.5){vec2 q=vM/vec2(T0.z,T0.y);float w=max(px/T0.y,.002);float j=max(pul(q.x,.0,.012,w),pul(q.y,.0,.016,w));col*=1.-.4*j;vec2 hq=abs(fract(q*vec2(2.,1.)+.25)-.5);float ho=1.-smoothstep(.012,.02+w,length(hq*vec2(T0.z*.5,T0.y)*.35));col*=1.-.6*ho*(1.-smoothstep(.03,.12,px));col*=.86+.28*h1(vec3(floor(q),seed));}}
  // ── 共用的老化：雨痕、泛碱、墙脚潮气、苔藓藤蔓、熏黑
  if(K!=7&&K!=12&&K!=8&&K!=5&&K!=13&&K!=10&&K!=14){

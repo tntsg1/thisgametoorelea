@@ -1,0 +1,16 @@
+// 游戏大厅：封面在空间里排成一列，拖动或者点两边的封面来换，正中间那张点进去。
+import { h } from '../../ui/dom.ts';
+export interface Cover { name: string; line: string; pic: HTMLElement; open(): void }
+export class Wheel {
+  readonly el: HTMLElement; private at = 0; private to = 0; private v = 0; private down = false; private far = 0; private x = 0; private W = 0; private cards: HTMLElement[]; private name = h('b'); private line = h('span'); private last = -1; private px = 0; private py = 0; private tx = 0; private ty = 0;
+  constructor(private L: Cover[], private changed?: (i: number) => void) {
+    this.cards = L.map((q, i) => h('a', { class: 'cv lk', href: 'javascript:void 0', 'aria-label': q.name, onclick: (e: Event) => { e.preventDefault(); if (this.far > 6) return; const d = this.off(i); if (Math.abs(d) < .5) q.open(); else this.to = Math.round(this.at + d); } }, q.pic)); this.el = h('div', { class: 'pn wheel' }, h('div', { class: 'rail3' }, ...this.cards), h('div', { class: 'wcap' }, this.name, this.line));
+    this.el.addEventListener('pointerdown', e => { if (e.button) return; this.down = true; this.far = 0; this.x = e.clientX; this.v = 0; }); this.el.addEventListener('pointermove', e => { const b = this.el.getBoundingClientRect(); this.tx = (e.clientX - b.left) / b.width - .5; this.ty = (e.clientY - b.top) / b.height - .5; if (!this.down) return; const d = e.clientX - this.x; this.x = e.clientX; this.far += Math.abs(d); if (this.far > 6 && !this.el.hasPointerCapture(e.pointerId)) this.el.setPointerCapture(e.pointerId); this.at -= d / 330; this.v = -d / 330; }); const up = () => { if (!this.down) return; this.down = false; if (this.far > 6) this.to = Math.round(this.at + this.v * 9); }; this.el.addEventListener('pointerup', up); this.el.addEventListener('pointercancel', up); this.el.addEventListener('pointerleave', () => { this.tx = this.ty = 0; });
+  }
+  /** 首尾相接：第 i 张离正中间几张 */
+  private off(i: number) { const n = this.L.length, d = ((i - this.at) % n + n) % n; return d > n / 2 ? d - n : d; }
+  frame(dt: number) {
+    dt = Math.min(dt, .05); const w = this.el.clientWidth; if (!w) return; this.W = w; if (!this.down) this.at += (this.to - this.at) * (1 - Math.exp(-dt * 7)); this.px += (this.tx - this.px) * Math.min(1, dt * 6); this.py += (this.ty - this.py) * Math.min(1, dt * 6); const cw = Math.min(620, w * .66); this.cards.forEach((c, i) => { const d = this.off(i), a = Math.min(1, Math.abs(d)), s = Math.sign(d), x = s * (a * cw * .62 + Math.max(0, Math.abs(d) - 1) * cw * .26), z = -a * 300 - Math.max(0, Math.abs(d) - 1) * 130; c.style.width = cw + 'px'; c.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${(-s * a * 46 + (1 - a) * this.px * 13).toFixed(2)}deg) rotateX(${(-(1 - a) * this.py * 9).toFixed(2)}deg)`; c.style.zIndex = String(50 - Math.round(Math.abs(d) * 4)); c.style.visibility = Math.abs(d) > Math.min(3.4, this.L.length / 2 - .55) ? 'hidden' : ''; c.classList.toggle('mid', a < .5); });
+    const n = this.L.length, k = (Math.round(this.at) % n + n) % n; if (k !== this.last) { this.last = k; const q = this.L[k]; this.name.textContent = q.name; this.line.textContent = q.line; for (const e of [this.name, this.line]) { e.classList.remove('swp'); void e.offsetWidth; e.classList.add('swp'); } this.changed?.(k); }
+  }
+}

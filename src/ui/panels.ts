@@ -6,6 +6,7 @@ import { unplaced } from '../atlas/places.ts';
 import { h, store } from './dom.ts';
 import { audio } from '../audio/index.ts';
 import * as gallery from '../gallery/index.ts';
+import { ROOMS } from '../gallery/hall.ts';
 
 /** 引擎接入昼夜、天气、观感后提供的可选接口，见共享笔记。没有时控件置灰。 */
 export interface Settings { hour?: number; weather: string; look: string; photo: boolean; quality: Quality }
@@ -34,9 +35,11 @@ export const PANELS: Record<string, { title: string; icon: string; build(c: Pane
     return { el: [h('p', null, '隐藏界面后移动镜头取景，再保存图片。'), h('div', { class: 'acts', style: 'padding:6px 0' }, h('button', { class: 'btn', onclick: () => c.bare(true) }, '隐藏界面（H）'), h('button', { class: 'btn pri', onclick: () => c.capture() }, '保存图片（P）')), toggle('照片画质', !!c.world.settings?.photo, v => c.world.set?.({ photo: v }), '画面更细，帧率会下降', !c.world.set), toggle('图片里保留地名', store.get('photoLabels', false), v => store.set('photoLabels', v)), soon(c.world)].filter(Boolean) as Node[] };
   } },
   gallery: { title: '图鉴', icon: 'box', build(c) {
-    const cats = [...new Set(GALLERY.map(g => g.cat))].map(k => [k, GALLERY.filter(g => g.cat === k)] as const).sort((a, b) => b[1].length - a[1].length), list = h('div', { class: 'gl' }); let cat = gallery.current() ? GALLERY.find(g => g.id === gallery.current())!.cat : '';
-    const tabs = h('div', { class: 'gt' }), paint = () => { tabs.replaceChildren(...[['', GALLERY] as const, ...cats].map(([k, v]) => h('button', { type: 'button', class: k === cat ? 'on' : '', 'aria-pressed': String(k === cat), onclick: () => { cat = k; paint(); } }, k || '全部', h('i', null, String(v.length))))); list.replaceChildren(...GALLERY.filter(g => !cat || g.cat === cat).map(g => h('button', { type: 'button', class: 'gi' + (g.id === gallery.current() ? ' on' : '') + (gallery.has(g.id) ? '' : ' none'), id: 'g-' + g.id, onclick: () => c.item(g.id) }, h('b', null, g.name), h('span', null, String(g.ch[0] ?? ''))))); }; paint();
-    return { el: [tabs, list], tick: () => { const on = list.querySelector('.on')?.id, want = gallery.current() && 'g-' + gallery.current(); if (on !== want) { list.querySelector('.on')?.classList.remove('on'); if (want) document.getElementById(want)?.classList.add('on'); } } };
+    const cats = [...new Set(GALLERY.map(g => g.cat))].map(k => [k, GALLERY.filter(g => g.cat === k)] as const).sort((a, b) => b[1].length - a[1].length), list = h('div', { class: 'gl' }), rooms = ROOMS.reduce((n, r) => n + r[1].length, 0); let inner = !!gallery.current()?.startsWith('in:'), cat = GALLERY.find(g => g.id === gallery.current())?.cat ?? '';
+    const tabs = h('div', { class: 'gt' }), top = h('div', { class: 'gw' }), paint = () => { top.replaceChildren(...([[false, '物件', GALLERY.length], [true, '建筑内部', rooms]] as const).map(([k, t, n]) => h('button', { type: 'button', class: k === inner ? 'on' : '', 'aria-pressed': String(k === inner), onclick: () => { inner = k; paint(); } }, t, h('i', null, String(n))))); tabs.hidden = inner;
+      if (inner) { list.replaceChildren(...ROOMS.flatMap(([t, L]) => [h('h3', null, t), ...L.map(s => h('button', { type: 'button', class: 'gi' + ('in:' + s.id === gallery.current() ? ' on' : ''), id: 'g-in:' + s.id, onclick: () => c.item('in:' + s.id + ':all') }, h('b', null, s.title), h('span', null, s.levels.length + ' 层')))])); return; }
+      tabs.replaceChildren(...[['', GALLERY] as const, ...cats].map(([k, v]) => h('button', { type: 'button', class: k === cat ? 'on' : '', 'aria-pressed': String(k === cat), onclick: () => { cat = k; paint(); } }, k || '全部', h('i', null, String(v.length))))); list.replaceChildren(...GALLERY.filter(g => !cat || g.cat === cat).map(g => h('button', { type: 'button', class: 'gi' + (g.id === gallery.current() ? ' on' : '') + (gallery.has(g.id) ? '' : ' none'), id: 'g-' + g.id, onclick: () => c.item(g.id) }, h('b', null, g.name), h('span', null, String(g.ch[0] ?? ''))))); }; paint();
+    return { el: [top, tabs, list], tick: () => { const on = list.querySelector('.on')?.id, want = gallery.current() && 'g-' + gallery.current(); if (on !== want) { list.querySelector('.on')?.classList.remove('on'); if (want) document.getElementById(want)?.classList.add('on'); } } };
   } },
   sound: { title: '声音', icon: 'sound', build() {
     const vol = h('input', { type: 'range', min: '0', max: '1', step: '0.01', value: String(audio.volume), 'aria-label': '音量', oninput: () => audio.setVolume(+vol.value) });

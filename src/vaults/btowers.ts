@@ -1,9 +1,12 @@
 // 地面上的楼：几何登记，由 tasks.ts 用。规格见 stowers.ts。
-import { raise } from './raise.ts';
+import { tidy } from './lx/mark.ts';
+import { raise as base } from './raise.ts';
 import { CELLS } from './lx/cells.spec.ts';
 import { cells } from './lx/cells.ts';
 import { CHICKEN } from './lx/chicken.spec.ts';
 import { chicken } from './lx/chicken.ts';
+import { CAFE } from './lx/cafe.spec.ts';
+import { cafe } from './lx/cafe.ts';
 import { DUANDIAN } from './lx/duandian.spec.ts';
 import { duandian } from './lx/duandian.ts';
 import { IDEAL } from './lx/ideal.spec.ts';
@@ -46,4 +49,9 @@ import { AIRFIELD } from './lx/airport.spec.ts';
 import { airfield } from './lx/airport.ts';
 import { MANSIONS } from './lx/mansions.spec.ts';
 import { mansions } from './lx/mansions.ts';
-export const TBUILD: Record<string, ReturnType<typeof raise>> = { kangmao: raise(KANGMAO, kangmao, 3), zhiyuan: raise(ZHIYUAN, zhiyuan, 5), hangtian: raise(HANGTIAN, hangtian, 7), jiqi: raise(JIQI, jiqi, 9), shuniu: raise(SHUNIU, shuniu, 11), hospital: raise(HOSPITAL, hospital, 5), fusion: raise(POWERSTATION, powerstation, 7), intake: raise(WATERWORKS, waterworks, 11), council: raise(COUNCIL, council, 5), uni: raise(UNIV, uni, 7), ruyue: raise(RY, ruyue, 11), skull: raise(SKULL, skull, 13), stock: raise(STOCK, stock, 17), banquet: raise(BANQUET, banquet, 19), nightcity: raise(NIGHT, nightcity, 23), duandian: raise(DUANDIAN, duandian, 5, { cast: [3, 1, 4, 3, 4] }), yinyi: raise(YINYI, yinyi, 7, { cast: [0, 1, 4, 3, 4] }), ideal: raise(IDEAL, ideal, 9, { cast: [0, 1, 4, 3, 4] }), changge: raise(CHANGGE, changge, 13), airport: raise(AIRFIELD, airfield, 17), mansions: raise(MANSIONS, mansions, 11, { cast: [4, 1, 2, 1, 4] }), cells: raise(CELLS, cells, 13, { cast: [0, 1, 4, 3, 4] }), chicken: raise(CHICKEN, chicken, 15, { cast: [0, 1, 4, 2, 4] }) };
+import { INDUSTRY } from './lx/industry.spec.ts';
+import { works } from './lx/industry.ts';
+import { CLIFF } from './lx/cliff.spec.ts';
+import { cliff } from './lx/cliff.ts';
+const raise = (...[s, parts, seed, o]: Parameters<typeof base>) => base(s, parts, seed, { tidy, ...o });
+export const TBUILD: Record<string, ReturnType<typeof raise>> = { kangmao: raise(KANGMAO, kangmao, 3), zhiyuan: raise(ZHIYUAN, zhiyuan, 5), hangtian: raise(HANGTIAN, hangtian, 7), jiqi: raise(JIQI, jiqi, 9), shuniu: raise(SHUNIU, shuniu, 11), hospital: raise(HOSPITAL, hospital, 5), fusion: raise(POWERSTATION, powerstation, 7), intake: raise(WATERWORKS, waterworks, 11), council: raise(COUNCIL, council, 5), uni: raise(UNIV, uni, 7), ruyue: raise(RY, ruyue, 11), skull: raise(SKULL, skull, 13), stock: raise(STOCK, stock, 17), banquet: raise(BANQUET, banquet, 19), nightcity: raise(NIGHT, nightcity, 23), duandian: raise(DUANDIAN, duandian, 5, { cast: [3, 1, 4, 3, 4] }), yinyi: raise(YINYI, yinyi, 7, { cast: [0, 1, 4, 3, 4] }), ideal: raise(IDEAL, ideal, 9, { cast: [0, 1, 4, 3, 4] }), changge: raise(CHANGGE, changge, 13), airport: raise(AIRFIELD, airfield, 17), mansions: raise(MANSIONS, mansions, 11, { cast: [4, 1, 2, 1, 4] }), cells: raise(CELLS, cells, 13, { cast: [0, 1, 4, 3, 4] }), chicken: raise(CHICKEN, chicken, 15, { cast: [0, 1, 4, 2, 4] }), cafe: raise(CAFE, cafe, 17, { cast: [0, 1, 4, 2, 4] }), industry: raise(INDUSTRY, works, 19), cliff: raise(CLIFF, cliff, 17) };

@@ -170,7 +170,8 @@ const WELLS = DIVES.map(d => { const q = lotOf(d.lot), c = Math.cos(q.r), s = Ma
 export function diveAt(x: number, z: number): number { for (const w of WELLS) { const dx = x - w.x, dz = z - w.z; if (Math.abs(dx) + Math.abs(dz) > 60) continue; const u = dx * w.c + dz * w.s, v = Math.abs(dz * w.c - dx * w.s), { hw, len, dep, in: n } = w.d; if (u < 0 || u > len + n + 3.6 || v > hw + 3.4) continue; return (dep * Math.min(1, u / len) + 1.1 * smooth(0, 2.4, u)) * (1 - smooth(hw + 1.6, hw + 3.4, v)) * (1 - smooth(len + n + 1.8, len + n + 3.6, u)); } return 0; }
 /** 母巢塌下去的两块：球场（碗形）和旁边的地铁站厅（直壁）。坐标在体育中心地块里，原点是地块中心 */
 export const BOWL = { s: -172, t: 102, a: 56, b: 37, dep: 19 }, HALL = { s: -44, t: 96, a: 50, b: 19, dep: 9.2 };
-const HIVE = lotOf('hive'), hvC = Math.cos(HIVE.r), hvS = Math.sin(HIVE.r);
+export const HIVE = lotOf('hive');
+const hvC = Math.cos(HIVE.r), hvS = Math.sin(HIVE.r);
 export const hiveLocal = (x: number, z: number): P => { const dx = x - HIVE.x, dz = z - HIVE.z; return [dx * hvC + dz * hvS, dz * hvC - dx * hvS]; };
 /** 体育中心地块里 (s,t) 处塌下去多少米 */
 export function sinkAt(s: number, t: number): number {

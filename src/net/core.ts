@@ -3,15 +3,16 @@
 import type { World } from '../../contracts/world.ts';
 import { h, store } from '../ui/dom.ts';
 
-export interface Page { title: string; el: HTMLElement; /** 每秒大约十次 */ tick?(t: number): void; /** 离开这一页时调用 */ leave?(): void; /** 每次换页都从头看；不写就是 true */ top?: boolean }
+export interface Page { title: string; el: HTMLElement; /** 这一页要放那座用线画的城：放在哪个框里、镜头对着哪里 */ scene?: [HTMLElement, import('./fx/city.ts').Look]; /** 那座城钉在页面顶上，不随滚动走 */ stick?: boolean; /** 每帧一次 */ frame?(dt: number): void; /** 每秒大约十次 */ tick?(t: number): void; /** 离开这一页时调用 */ leave?(): void; /** 每次换页都从头看；不写就是 true */ top?: boolean }
 export interface Ctx {
   world: World; ch: number; /** 地址 */ url: string;
   /** 打开一个地址：站名/路径 */ go(url: string, tab?: boolean): void;
+  /** 只改地址栏，不换页 */ at?(url: string): void;
   /** 原地重画这一页，保留滚动位置 */ redraw(): void;
   /** 在地图上看一个地方 */ place(id: string): void;
   /** 地图镜头飞到一个机位 */ cam(v: Shot): void;
   toast(s: string): void;
-  /** 收起浏览器窗口 */ hide(): void;
+  /** 收起浏览器窗口 */ hide(): void; /** 那座用线画的城 */ city(): import('./fx/city.ts').City | undefined;
   /** 打开一款游戏 */ play(id: string): void;
 }
 export interface Site { id: string; name: string; alias?: string[]; desc: string; /** 从第几章起才有 */ from?: number; group: '资讯' | '社区' | '生活' | '娱乐' | '公共' | '企业'; page(path: string[], c: Ctx): Page }
@@ -20,7 +21,7 @@ export interface Shot { ll?: [number, number]; site?: string; xz?: [number, numb
 
 // ── 个人资料：存在这台电脑上
 export interface Mail { id: string; from: string; title: string; body: string[]; ch: number; read?: boolean; go?: [string, string] }
-export interface Me { name: string; id: string; from: string; cr: number; mails: Mail[]; hold: Record<string, number>; cost: Record<string, number>; votes: Record<string, number>; gave: Record<string, number>; posts: { id: string; board: string; title: string; body: string; ch: number; at: number }[]; says: Record<string, { by: string; text: string; ch: number; at: number }[]>; likes: Record<string, 1>; orders: { id: string; what: string; at: number; eta: number; cr: number }[]; card?: 1; best: Record<string, number>; seen?: 1 }
+export interface Me { name: string; id: string; from: string; cr: number; mails: Mail[]; hold: Record<string, number>; cost: Record<string, number>; votes: Record<string, number>; gave: Record<string, number>; posts: { id: string; board: string; title: string; body: string; ch: number; at: number }[]; says: Record<string, { by: string; text: string; ch: number; at: number }[]>; likes: Record<string, 1>; orders: { id: string; what: string; at: number; eta: number; cr: number; /** 外卖：哪家店、送到哪里、买了什么（名字、份数、单价、图）、打了几星 */ shop?: string; home?: number; note?: string; items?: [string, number, number, string][]; star?: number }[]; /** 红包：减多少、满多少可用 */ bag?: { v: number; min: number }[]; /** 哪天领过红包 */ bagDay?: string; /** 饭卡 */ vip?: 1; card?: 1; best: Record<string, number>; seen?: 1 }
 const blank = (): Me => { const n = String(1000 + Math.floor(Math.random() * 9000)); return { name: '访客' + n, id: 'V-' + n + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), from: '城外', cr: 50000, mails: [], hold: {}, cost: {}, votes: {}, gave: {}, posts: [], says: {}, likes: {}, orders: [], best: {} }; };
 export const me: Me = { ...blank(), ...store.get<Partial<Me>>('net', {}) };
 const watch = new Set<() => void>(); export const onMe = (f: () => void) => { watch.add(f); return () => watch.delete(f); };
@@ -41,7 +42,9 @@ export const seen = <T extends { ch: number }>(l: T[], ch: number) => l.filter(x
 export type Kid = Node | string | undefined | false | null;
 /** 站内链接 */
 export const link = (c: Ctx, url: string, ...kids: (Kid | Kid[])[]) => h('a', { class: 'lk', href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); c.go(url, e.ctrlKey || e.metaKey); }, onauxclick: (e: MouseEvent) => { if (e.button === 1) { e.preventDefault(); c.go(url, true); } } }, ...kids);
-export const btn = (t: string, fn: () => void, cls = '') => h('button', { type: 'button', class: 'bt ' + cls, onclick: fn }, t);
+/** 鼠标进来、出去时各做一件事 */
+export const over = <T extends HTMLElement>(e: T, f: () => void, out?: () => void) => { e.addEventListener('pointerenter', f); /* 换页时旧页上的元素也会收到“鼠标离开”，那时不算 */ if (out) e.addEventListener('pointerleave', () => { if (e.isConnected && !e.closest('.old')) out(); }); return e; };
+export const btn = (t: string, fn: (e: MouseEvent) => void, cls = '') => h('button', { type: 'button', class: 'bt ' + cls, onclick: fn }, t);
 /** 栏目标题：一条线，末端一个点 */
 export const ep = (t: string, ...more: Kid[]) => h('div', { class: 'ep' }, h('i'), h('h2', null, t), ...more);
 export const page = (title: string, cls: string, ...kids: (Kid | Kid[])[]): Page => ({ title, el: h('div', { class: 'pg ' + cls }, ...kids) });

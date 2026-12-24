@@ -12,6 +12,7 @@ import { timeline } from './timeline.ts';
 import { UI } from '../shared/style.ts';
 import { audio } from '../audio/index.ts';
 import * as exhibit from '../gallery/index.ts';
+import { building, outside } from '../vaults/index.ts';
 
 /** 十二刻度细环：全套界面唯一的图形标记，来自避难所齿轮门。罗盘、选中点、载入页共用；橙色那一格指北 */
 const compass = () => { const b = h('div'); b.innerHTML = `<svg viewBox="-30 -30 60 60" aria-hidden="true" fill="none" stroke="${UI.text}"><circle r="15" stroke-width="1.4"/>${Array.from({ length: 12 }, (_, i) => `<path d="M0 ${i ? -17.5 : -17}V${i ? -21.5 : -26}" stroke-width="${i ? 3 : 4}"${i ? '' : ` stroke="${UI.amber}"`} transform="rotate(${i * 30})"/>`).join('')}<circle r="1.6" fill="${UI.text}" stroke="none"/></svg>`; return b.firstElementChild as SVGElement; };
@@ -30,10 +31,10 @@ const mod: WorldModule = {
     const showCard = (id: string | undefined, keep = false) => { const top = keep ? cardEl?.querySelector('.bd')?.scrollTop : 0; cardEl?.remove(); cardEl = undefined; cardId = id; root.classList.toggle('has-card', !!id); if (!id) return; cardEl = card(id, ctx); root.append(cardEl); if (top) cardEl.querySelector('.bd')!.scrollTop = top; };
     const closeRead = () => { readEl?.remove(); readEl = undefined; };
     const read = (ch: number, quote?: string) => { if (!priv || ch < 1) { tl.set(ch); toast('时间轴已移到' + chapterName(ch)); return; } closeRead(); readEl = reader(w, ch, quote, { close: closeRead, sync: c => { tl.set(c); toast('地图已切换到第 ' + c + ' 章'); } }); root.append(readEl); };
-    const item = (id: string) => { void exhibit.show(id, n => read(n), () => openPanel(undefined)); }, gallery = (id: string) => { item(id); openPanel('gallery', true); document.getElementById('g-' + id)?.scrollIntoView({ block: 'center' }); };
+    const item = (id: string) => { void exhibit.show(id, n => read(n), () => openPanel(undefined), s => { openPanel(undefined); if (building(s.id)) outside(w, s.id); else w.emit('open', { panel: 'vault', arg: s.id + ':off' }); }); }, gallery = (id: string) => { const k = id.startsWith('in:') ? id.split(':').slice(0, 2).join(':') : id; item(id); if (sideKey !== 'gallery' || !document.getElementById('g-' + k)) openPanel('gallery', true); document.getElementById('g-' + k)?.scrollIntoView({ block: 'center' }); };
     const ctx = { world: w, open, read, gallery, close: () => w.emit('select', undefined) };
     w.on('select', id => { const k = id && primary(id); if (k !== cardId) showCard(k); });
-    w.on('open', e => { if (e.panel === 'reader') { const [c, ...t] = (e.arg ?? '').split('|'); read(+c || w.chapter, t.join('|') || undefined); } else if (e.panel === 'gallery') e.arg ? gallery(e.arg) : openPanel('gallery', true); else if (e.panel === 'plans') { if (sideKey) openPanel(undefined); closeRead(); } else if (e.panel === 'net') { openPanel(undefined); closeRead(); } else if (e.panel === 'inside') { const v = e.arg && inside(e.arg); if (v) w.emit('open', { panel: 'vault', arg: v }); else toast('这栋楼的内部还没有开放'); } else if (e.panel === 'private') { bookBtn.hidden = false; tl.repaint(); if (cardId) showCard(cardId, true); } });
+    w.on('open', e => { if (e.panel === 'reader') { const [c, ...t] = (e.arg ?? '').split('|'); read(+c || w.chapter, t.join('|') || undefined); } else if (e.panel === 'gallery') e.arg ? gallery(e.arg) : openPanel('gallery', true); else if (e.panel === 'vault') { /* 楼的内部在图鉴里看，地下设施在地图上看 */ const [a, b] = (e.arg ?? '').split(':'); if (b !== undefined && building(a)) gallery(`in:${a}:${b || 'all'}`); else openPanel(undefined); } else if (e.panel === 'plans') { if (sideKey) openPanel(undefined); closeRead(); } else if (e.panel === 'net') { openPanel(undefined); closeRead(); } else if (e.panel === 'inside') { const v = e.arg && inside(e.arg); if (v) w.emit('open', { panel: 'vault', arg: v }); else toast('这栋楼的内部还没有开放'); } else if (e.panel === 'private') { bookBtn.hidden = false; tl.repaint(); if (cardId) showCard(cardId, true); } });
 
     // ── 左侧工具栏
     let side: HTMLElement | undefined, sideKey: string | undefined, sideTick: (() => void) | undefined; const btns = new Map<string, HTMLButtonElement>();
