@@ -27,7 +27,7 @@ const open = (): Def => ({
   zone: (x, z) => zoneAt(x, z, at(x, z)), dense: denseAt, wild: wildAt, turf: (x, z) => wildAt(x, z) * .5, marks: () => .12, ruin: (x, z) => Math.min(.98, .62 + .34 * razed(x, z)), worn: () => .85,
   height: (x, z, _b, r) => { const k = mid(x, z), u = r(), v = r(); return 14 + 24 * u + k * (22 + 118 * v * v); }, build, lit: (_id, ch) => ch >= T.taken,
   buried: (x, z) => pitAt(x, z).d < 34, keepOut: (x, z, m) => railAt(x, z) < 9 + Math.min(m, 12), trail: (x, z, id) => (id === 'dajie' || id === 'zhonglu') && outAt(x, z) > 260, farm: () => 'none',
-  sizes: { [Z.Urban]: [3.2e5, 1.6e4], [Z.OldRes]: [3e5, 1.3e4], [Z.Estate]: [4e5, 3.4e4], [Z.Unfinished]: [4e5, 3.4e4], [Z.Industry]: [5e5, 5.4e4], [Z.Village]: [6e5, 2.8e4], [Z.Wild]: [2.4e6, 6e5], [Z.Place]: [3.4e5, 1.7e4] },
+  sizes: { [Z.Urban]: [3.2e5, 1.6e4], [Z.OldRes]: [3e5, 1.3e4], [Z.Estate]: [4e5, 3.4e4], [Z.Unfinished]: [4e5, 3.4e4], [Z.Industry]: [5e5, 5.4e4], [Z.Village]: [6e5, 2.8e4], [Z.Wild]: [7e5, 2.4e5], [Z.Place]: [3.4e5, 1.7e4] },
   places, place: at,
 });
 export const haibei: SiteDef = { id: 'haibei', siteKey: SITE, bounds: BOX, top: 150, changesAt: [...new Set([...places.flatMap(p => p.changesAt), ...LINES.flatMap(l => l.from ? [l.from] : [])])].sort((a, b) => a - b), patches: [digPatch], open,
