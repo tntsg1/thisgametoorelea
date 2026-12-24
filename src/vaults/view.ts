@@ -41,7 +41,7 @@ p=instanceMatrix*p;n=mat3(instanceMatrix)*n;float id=fract(sin(dot(instanceMatri
 #endif
 /* 菌体：触须从根到梢越摆越大，菌壁一起一伏；枯死以后不动 */if(uBio.x>.5&&vF.y>13.5){float live=1.-uBio.y;if(vF.y<14.5){float l=uv.y,q=vF.z*.0246+vF.w*6.28,A=live*min(l*l*.011,l*.085);p.xyz+=A*vec3(sin(uT*.62+q+l*.32),.6*sin(uT*.81+q*1.7+l*.27),cos(uT*.53+q*2.3+l*.36));}else p.xz+=n.xz*live*.17*sin(uT*.7+p.y*.34+.8*sin(p.x*.1+p.z*.13));}
 vP=vK=p.xyz;vN=n;vM=nor.w;vA=ext.x/255.;vU=uv;vR=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`;
-const FRAG = `precision highp sampler2DArray;precision highp sampler3D;uniform sampler2DArray uCol,uDet;uniform sampler2D uSign,uMap;uniform sampler3D uV0,uV1;uniform float uMet[${LAYERS}];uniform vec3 uEye,uSun,uFill;uniform float uGain,uT,uRuin;uniform vec4 uBio;
+const FRAG = `precision highp sampler2DArray;precision highp sampler3D;uniform sampler2DArray uCol,uDet;uniform sampler2D uSign,uMap;uniform sampler3D uV0,uV1,uNz;uniform float uMet[${LAYERS}];uniform vec3 uEye,uSun,uFill;uniform float uGain,uT,uRuin;uniform vec4 uBio;
 uniform vec4 uRect,uBox,uDado,uWin;uniform float uY,uH,uD,uDup,uOn,uTop,uMode,uKind,uLine;uniform float uLit;uniform vec4 uSky,uSkyC,uCity,uCityB;uniform vec3 uSkyL;uniform vec2 uDir,uCell;
 #ifdef DOOR
 uniform vec4 uDoor;uniform float uDoorY;
@@ -102,8 +102,8 @@ vec3 screen(vec2 u,float s,vec3 c,float t){vec2 w=fwidth(u);float far=smoothstep
  return c*mix(.13+v*1.15,.42,far);}
 /* 母巢剖面（uBio.x 为 1）：断面上的岩层和菌肉、湿滑的菌体、枯死和变成淡红色。uBio.y 枯死的程度，uBio.z 消化室里淡红色组织占了几成 */
 const vec3 SANDC=vec3(${GL('sand')}),SOILC=vec3(${GL('soil')}),CONCC=vec3(${GL('concrete')}),SCARC=vec3(${GL('scarlet')}),DARKC=vec3(${GL('fleshDark')}),PALEC=vec3(${GL('fleshPale')});
-float hh(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1.,0.,0.)),f.x),mix(hh(i+vec3(0.,1.,0.)),hh(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(hh(i+vec3(0.,0.,1.)),hh(i+vec3(1.,0.,1.)),f.x),mix(hh(i+vec3(0.,1.,1.)),hh(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+/* 每个格点的随机数查表：四个角放在一个像素的四个通道里，取两次就够。原来在这里现算八个哈希，全部展开后光编译就要五秒 */
+float vn3(vec3 x){vec3 i=floor(x),f=x-i;f=f*f*(3.-2.*f);ivec3 q=ivec3(i)&63;vec4 k=mix(texelFetch(uNz,q,0),texelFetch(uNz,ivec3(q.xy,(q.z+1)&63),0),f.z);vec2 h=mix(k.xz,k.yw,f.x);return mix(h.x,h.y,f.y);}
 vec3 strata(vec3 c,float far,float deep,float lev){float d=-c.y+(vn3(c*vec3(.05,.03,.05))-.5)*7.+c.x*.035,g=vn3(c*.8),s=mix(vn3(c*3.7),.5,far),peb=smoothstep(.7,.74,vn3(c*1.7+3.));vec3 DUST=mix(SOILC,vec3(dot(SOILC,vec3(.33))),.3),e=mix(SANDC*.55,DUST*.85,smoothstep(.5,2.6,d));e=mix(e,CONCC*.5,peb*.6*smoothstep(3.,14.,d));
  float b=d*.19+.35*vn3(vec3(c.x*.09,d*.05,c.z*.09)),id=floor(b),f=fract(b),j=vn3(vec3(c.x*.5+id*7.,id,c.z*.5));vec3 r=mix(DUST,CONCC*.7,h1(id*3.1+.7))*(.42+.62*h1(id*7.3));r*=1.-.5*(1.-smoothstep(0.,.07,min(f,1.-f)));r*=1.-.25*pow(1.-abs(2.*j-1.),9.);if(lev>.5){float u=vn3(c*.11),q=vn3(c*vec3(.33,.1,.33)+u*2.);r=mix(DUST*.5,mix(DUST*.45,CONCC*.34,.6),smoothstep(.1,.9,u*.6+q*.4))*(1.-.14*pow(1.-abs(2.*q-1.),6.));}return mix(e,r*vec3(1.,.94,.84),smoothstep(9.,26.,d)*deep)*(.72+.4*g)*(.82+.36*s);}
 vec3 bio(vec3 c,vec3 p){float l=dot(c,vec3(.5,.3,.2));if(uBio.z>0.&&p.y<-92.){float t=smoothstep(-.1,.1,uBio.z*1.36-.18-((p.x*.8+p.z*.6)/92.+.5)+(vn3(p*.13)-.5)*.4+(vn3(p*.7)-.5)*.1);c=mix(c,PALEC*clamp(.14+l*5.,0.,.95),t);}return mix(c,mix(SOILC*.22,CONCC*.62,clamp(l*4.2,0.,1.)),uBio.y*.93);}
@@ -189,15 +189,24 @@ void main(){
   #endif
   c+=g*e;gl_FragColor=vec4(c*uGain,1.);}`;
 
+/** 噪声表：64³ 个格点的随机数，每个像素存 (x, y)、(x+1, y)、(x, y+1)、(x+1, y+1) 四个 */
+const grain = () => { const N = 64, v = new Uint8Array(N ** 3), d = new Uint8Array(N ** 3 * 4); let h = 20240607; for (let i = 0; i < v.length; i++) { h = Math.imul(h ^ h >>> 15, 2246822519) + 1640531527 | 0; v[i] = (h ^ h >>> 13) >>> 24; } for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = (z * N + y) * N, u = (z * N + (y + 1) % N) * N, x1 = (x + 1) % N; d.set([v[o + x], v[o + x1], v[u + x], v[u + x1]], (o + x) * 4); } const t = new THREE.Data3DTexture(d, N, N, N); t.format = THREE.RGBAFormat; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 /** 贴图数组和印刷字，各避难所共用 */
 let shared: { u: Record<string, { value: any }>; load(w: World): void } | undefined;
 const tex = () => shared ??= (() => {
-  const blank = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(4 * LAYERS).fill(srgb ? 200 : 128), 1, 1, LAYERS); t.needsUpdate = true; return t; }, u: Record<string, { value: any }> = { uCol: { value: blank(true) }, uDet: { value: blank(false) }, uMet: { value: SRC.map(s => s.metres) }, uSign: { value: new THREE.Texture() } }; let on = false;
+  const blank = (srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(4 * LAYERS).fill(srgb ? 200 : 128), 1, 1, LAYERS); t.needsUpdate = true; return t; }, u: Record<string, { value: any }> = { uCol: { value: blank(true) }, uDet: { value: blank(false) }, uMet: { value: SRC.map(s => s.metres) }, uSign: { value: new THREE.Texture() }, uNz: { value: grain() } }; let on = false;
   return { u, load(w) { if (on) return; on = true; void (async () => { const files: Record<string, ArrayBuffer> = {}; await Promise.all(FILES.map(async f => { files[f] = (await w.assets.bytes(`assets/tex/${f}.webp`)).slice(0); })); const r = await w.jobs.run<{ colour: Uint8Array; detail: Uint8Array; sign: Uint8Array; size: number }>('vault:tex', { files }, { priority: 30, transfer: Object.values(files) });
     for (const [k, d, srgb] of [['uCol', r.colour, true], ['uDet', r.detail, false]] as const) w.jobs.upload(() => { const t = new THREE.DataArrayTexture(d as any, r.size, r.size, LAYERS); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; t.onUpdate = () => { (t.image as any).data = null; t.onUpdate = null; }; w.renderer.initTexture(t); u[k].value.dispose(); u[k].value = t; }); w.jobs.upload(() => { const t = new THREE.DataTexture(r.sign as any, SIGN, SIGN_H, THREE.RedFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; u.uSign.value = t; }); })().catch(e => { on = false; console.error('避难所贴图加载失败', e); }); } };
 })();
 
 interface Item { key: string; zone: string; lod: number; when?: [number, number]; base: number; n: number; far: [number, number][]; /** 这一帧画索引的哪一段 */ from: number; len: number; size: number; count: number; centre: THREE.Vector3; radius: number; mesh: THREE.Mesh; level: number; /** 楼梯口附近的：平时的材质和透过洞口画的材质 */ door?: [THREE.ShaderMaterial, THREE.ShaderMaterial] }
+/** 剖面要用的几种着色器先在后台编译好，第一次打开就不用等。材质留着不放，放掉的话编译结果也跟着没了 */
+let primed: THREE.Group | undefined;
+export function prime(w: World) {
+  if (primed) return; primed = new THREE.Group(); const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['nor', 4], ['uv', 2], ['col', 4], ['ext', 4]] as const) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(k * 3), k));
+  for (const tower of [true, false]) for (const [inst, glass] of [[0, 0], [1, 0], [0, 1]]) { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: { ...(glass && { GLASS: 1 }), ...(tower && { TOWER: 1 }) }, ...(glass && { transparent: true, depthWrite: false }), side: THREE.DoubleSide }); primed.add(inst ? new THREE.InstancedMesh(g, m, 1) : new THREE.Mesh(g, m)); }
+  return w.warm(primed);
+}
 export class Shelter {
   mode: Mode = 'off'; ready = 0; /** 预览工具用：只生成这几层 */ only?: number[]; site!: SiteFrame; cx = 0; cz = 0; base = 0; /** 只留说明，几何数据已经在显存里 */ readonly chunks: Item[] = []; info = { 三角: 0, 画出三角: 0, 绘制: 0, 生成毫秒: 0, 显存兆: 0 };
   /** 相对避难所中心的镜头位置 */ readonly eye = new THREE.Vector3(1e9, 1e9, 1e9); inside = 0;

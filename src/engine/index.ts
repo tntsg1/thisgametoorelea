@@ -115,6 +115,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
     tex(name) { let t = texCache.get(name); if (t) return t; const L = (s: string, srgb: boolean) => { const x = new THREE.Texture(); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; assets.image(`assets/tex/${name}_${s}.webp`).then(b => pool.upload(() => { x.image = b; x.needsUpdate = true; }), e => console.error(e)); return x; };
       t = { map: L('c', true), normalMap: L('n', false), ormMap: L('o', false), metres: texInfo[name]?.metres ?? 2 }; texCache.set(name, t); return t; },
     prime(...gs) { for (const g of gs) if (g) { uploader.fresh += bytesOf(g); prime(g); } }, send: (list, signal) => sender.send(list, signal),
+    drawable: m => gate.ready(m),
     warm(o) { const rt = renderer.getRenderTarget(); renderer.setRenderTarget(post.rt); renderer.compile(o, cam, scene); renderer.setRenderTarget(rt); const ms = new Set<THREE.Material>(); o.traverse(q => { const m = (q as THREE.Mesh).material; if (m) for (const x of [m].flat()) ms.add(x); }); return new Promise(ok => { const t = () => { for (const m of ms) { const p = gate.program(m); if (!p || gate.done(p)) ms.delete(m); } ms.size ? setTimeout(t, 30) : ok(); }; t(); }); },
     lights: (q, key, x, y, z) => lampMap.add(q, key, x, y, z),
     baked: (files, o) => baked(renderer, assets, pool, files, o),

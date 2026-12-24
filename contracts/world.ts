@@ -133,6 +133,7 @@ export interface World {
   prime(...g: (THREE.BufferGeometry | undefined)[]): void;
   /** 提前在后台编译一组物体的着色器，编译好才完成。要和别的东西同时切换时，等它完成再切换，免得中间空一下 */
   warm(o: THREE.Object3D): Promise<void>;
+  /** 这个材质的着色器已经编译好、现在就能画出来。没画过的一律算没好 */ drawable?(m: THREE.Material): boolean;
   /** 同上，但分几帧传，移动镜头时不掉帧；超过 1 MB 的都该用它。全部传完得到 true，这时再 mount；signal 取消时得到 false，已传的由引擎收回 */
   send(list: (THREE.BufferGeometry | THREE.Texture | undefined)[], signal?: AbortSignal): Promise<boolean>;
   baked(files: string[], o: { size: number; kind: 'color' | 'data'; aniso?: number }): Promise<{ tex: THREE.Texture; bytes: number } | undefined>;
