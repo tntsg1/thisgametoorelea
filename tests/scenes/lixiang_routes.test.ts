@@ -14,7 +14,7 @@ test('路线首尾相接、没有急转：相邻两点间的速度和加速度�
 });
 test('同一条路线上不会追尾；两个方向的车道都有；位置和路线点对得上', () => {
   // 没算的层用已经算好的顶替，只为把车排满
-  const F = fleet(LAYERS.map((_, k) => R[pick.indexOf(k)] ?? R[k % R.length]), K), T0 = clocks(F, 0), by = new Map<string, number[]>(), way = [0, 0]; assert.ok(F.n > 5000 && F.n < 40000, `共 ${F.n} 辆`);
+  const F = fleet(LAYERS.map((_, k) => R[pick.indexOf(k)] ?? R[k % R.length]), K), T0 = clocks(F, 0), by = new Map<string, number[]>(), way = [0, 0]; let low = 0; for (let i = 0; i < F.n; i++) if (F.seats[i * SEATS + 6] === Kind.Glide) low++; assert.ok(F.n - low > 5000 && F.n - low < 40000, `天上 ${F.n - low} 辆`); assert.ok(low > 5000 && low < 15000, `地面 ${low} 辆`);
   for (let i = 0; i < F.n; i++) { const q = F.seats.subarray(i * SEATS, (i + 1) * SEATS); if (q[6] === Kind.Train) continue; const id = [q[0], q[1], q[6]].join(), L = by.get(id); if (L) L.push(q[2]); else by.set(id, [q[2]]); way[F.path[(q[0] + Math.floor(q[2])) * 4 + 3]]++; const p = where(F, i, T0), o = (q[0] + Math.floor(q[2])) * 4; assert.ok(Math.hypot(p[0] - F.path[o], p[2] - F.path[o + 2]) < 40, '离路线点太远'); }
   for (const [id, L] of by) { L.sort((a, b) => a - b); for (let i = 1; i < L.length; i++) assert.ok(L[i] - L[i - 1] > .1, `${id} 只隔 ${L[i] - L[i - 1]}`); } assert.ok(way[0] > F.n * .3 && way[1] > F.n * .3, way.join());
 });

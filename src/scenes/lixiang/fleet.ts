@@ -1,4 +1,4 @@
-// 理想城天上来往的飞行器。近处是有造型的模型（三种飞行器和列车车厢，各一次绘制），吃引擎的阳光、阴影和天光；远处白天是一小条车身，夜里每辆是一道细光，去的一边冷白、回的一边品红，前后连成两股线（421）。
+// 理想城天上来往的飞行器和路面上的磁悬浮汽车。近处是有造型的模型（三种飞行器、列车车厢、磁悬浮汽车，各一次绘制），吃引擎的阳光、阴影和天光；远处白天是一小条车身，夜里每辆是一道细光，去的一边冷白、回的一边品红，前后连成两股线（421）。
 // 位置都由路线和时刻算出来：远处的在着色器里算，近处的在主线程里算，两边是同一套算法，过渡时不会跳。
 import * as THREE from 'three';
 import type { Mount, World } from '../../../contracts/world.ts';
@@ -26,11 +26,11 @@ void pose(out vec3 P,out vec3 D,out vec3 R,out float way){float s=mod(iA.z+uAt[i
 
 const VS = /* glsl */`
 #include <common>
-attribute vec4 iA,iB;varying highp vec3 eRel;varying vec2 vQ;flat varying vec4 vC;flat varying vec4 vB;uniform float uPix,uNear;uniform vec3 uLen[4],uLamp[4];uniform vec2 uGlow;uniform vec3 uSun;uniform vec3 uTint[${TINT.length}];
+attribute vec4 iA,iB;varying highp vec3 eRel;varying vec2 vQ;flat varying vec4 vC;flat varying vec4 vB;uniform float uPix,uNear;uniform vec3 uLen[5],uLamp[5];uniform vec2 uGlow;uniform vec3 uSun;uniform vec3 uTint[${TINT.length}];
 ${POSE}
 ${LANE}
 void main(){
- vec3 P,D,R;float way;pose(P,D,R,way);bool rail=iB.z>2.5;vec3 lc=rail?vec3(.86,.93,1.):lane(way);int k=int(iB.z+.5);float id=position.z,sd=iB.w;vec3 up=normalize(P+vec3(0.,${EARTH}.,0.));float ng=1.-smoothstep(-.09,.05,dot(normalize((viewMatrix*vec4(uSun,0.)).xyz),normalize((modelViewMatrix*vec4(up,0.)).xyz)));
+ vec3 P,D,R;float way;pose(P,D,R,way);bool rail=iB.z>2.5&&iB.z<3.5;vec3 lc=rail?vec3(.86,.93,1.):lane(way);int k=int(iB.z+.5);float id=position.z,sd=iB.w;vec3 up=normalize(P+vec3(0.,${EARTH}.,0.));float ng=1.-smoothstep(-.09,.05,dot(normalize((viewMatrix*vec4(uSun,0.)).xyz),normalize((modelViewMatrix*vec4(up,0.)).xyz)));
  vec3 c=(modelViewMatrix*vec4(P,1.)).xyz;float dist=max(length(c),1.),px=uPix*dist;vec3 V=-c/dist,dv=normalize((modelViewMatrix*vec4(D,0.)).xyz),uv_=(modelViewMatrix*vec4(up,0.)).xyz;float along=dot(V,dv);vC=vec4(0.);vB=vec4(0.);vQ=position.xy;vec3 L=uLen[k],q;
  if(id<1.5){ // 车头、车尾的灯：对着镜头的一小团光，越正对越亮
   if(ng<.02&&dist>2500.||rail&&iB.w!=(id<.5?0.:5.)){/* 列车只有第一节亮车头灯、最后一节亮车尾灯 */gl_Position=vec4(2.);return;}bool hd=id<.5;float r=hd?.36:.28,w=max(r*2.6,px*1.1),e=hd?.12+2.2*pow(max(along,0.),3.):.16+.7*max(-along,0.);vec3 col=hd?mix(lc,vec3(1.),.25):lc;
@@ -63,7 +63,7 @@ export function craftMaterial(gain: { value: THREE.Vector2 }, /** 顶点里额�
 }
 export function craftGeometry(c: Craft): THREE.InstancedBufferGeometry { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.n, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(c.c, 4, true)); g.setAttribute('aK', new THREE.BufferAttribute(c.k, 4, true)); g.setIndex(new THREE.BufferAttribute(c.i, 1)); return g; }
 
-const RN = 760, CAP = [170, 24, 130, 48];
+const RN = 760, CAP = [170, 24, 130, 48, 260];
 /** 灯的亮度：白天、夜里 */ export const LIGHT = { value: new THREE.Vector2(.9, .05) };
 export class Traffic {
   private far: THREE.Mesh; private g: THREE.InstancedBufferGeometry; private tex: THREE.DataTexture; private near: { m: THREE.InstancedMesh; q: THREE.InstancedBufferAttribute; n: number }[]; private mounts: Mount[] = []; private mat: THREE.MeshStandardMaterial; private fm: THREE.ShaderMaterial;
@@ -72,7 +72,7 @@ export class Traffic {
     const n = this.total = F.n, q = F.seats, A = new Float32Array(n * 4), B = new Float32Array(n * 4); this.isIn = new Uint8Array(n); for (let i = 0; i < n; i++) { const k = i * SEATS; A.set(q.subarray(k, k + 4), i * 4); B.set([q[k + 4], q[k + 5], q[k + 6], q[k + 7]], i * 4); }
     const R = F.laps.length + F.rail.late.length; this.at = new Float32Array(R); const t = this.tex = new THREE.DataTexture(F.path as Float32Array<ArrayBuffer>, PW, F.path.length / 4 / PW, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
     const g = this.g = new THREE.InstancedBufferGeometry(), v: number[] = [], ix: number[] = []; for (let k = 0; k < 3; k++) { v.push(-1, -1, k, 1, -1, k, 1, 1, k, -1, 1, k); ix.push(...[0, 1, 2, 0, 2, 3].map(i => i + k * 4)); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.setIndex(ix); g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 21000);
-    this.fm = new THREE.ShaderMaterial({ name: '飞行器灯光', uniforms: { ...LU, tPath: { value: t }, uAt: { value: this.at }, uNear: { value: RN }, uGlow: this.glow, uTint: { value: TINT.map(c => new THREE.Vector3(...c)) }, uLen: { value: craft.map((c, k) => new THREE.Vector3(c.lamp[4], [1.25, 2.9, 1.4, 3.2][k], 0)) }, uLamp: { value: craft.map(c => new THREE.Vector3(c.lamp[0], c.lamp[2], c.lamp[1])) } }, vertexShader: VS.replace('ROUTES', String(R)), fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    this.fm = new THREE.ShaderMaterial({ name: '飞行器灯光', uniforms: { ...LU, tPath: { value: t }, uAt: { value: this.at }, uNear: { value: RN }, uGlow: this.glow, uTint: { value: TINT.map(c => new THREE.Vector3(...c)) }, uLen: { value: craft.map((c, k) => new THREE.Vector3(c.lamp[4], [1.25, 2.9, 1.4, 3.2, 1.2][k], 0)) }, uLamp: { value: craft.map(c => new THREE.Vector3(c.lamp[0], c.lamp[2], c.lamp[1])) } }, vertexShader: VS.replace('ROUTES', String(R)), fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
     const f = this.far = new THREE.Mesh(g, this.fm); f.renderOrder = 9; f.userData.noShadow = true; this.mounts.push(w.mount(f, KEY, 0, DECK, 0, { radius: 21000, castShadow: false, minPx: 2 }));
     this.mat = craftMaterial(this.glow); this.near = craft.map((c, k) => { const G = craftGeometry(c), a = new THREE.InstancedBufferAttribute(new Float32Array(CAP[k] * 4), 4); a.setUsage(THREE.DynamicDrawUsage); G.setAttribute('iQ', a); const m = new THREE.InstancedMesh(G, this.mat, CAP[k]); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 21000); m.receiveShadow = true; m.castShadow = false; m.userData.noShadow = true; this.mounts.push(w.mount(m, KEY, 0, DECK, 0, { radius: 21000, castShadow: false })); this.bytes += c.p.byteLength + c.n.byteLength + c.c.byteLength + c.k.byteLength + c.i.byteLength + CAP[k] * 80; return { m, q: a, n: 0 }; }); this.bytes += F.path.byteLength + n * 32;
   }

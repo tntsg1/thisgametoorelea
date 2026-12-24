@@ -61,5 +61,11 @@ function wagon(): Craft {
   const strip = (k: number, h: number, i0: number, i1: number, s: Skin) => b.both(d => { const y = (r: Ring) => r[2] + (r[3] - r[2]) * k, X = (r: Ring, v: number) => { const m = (r[2] + r[3]) / 2, H = (r[3] - r[2]) / 2, t = Math.min(.999, Math.abs(v - m) / H); return d * (r[1] * (1 - t ** r[4]) ** (1 / r[4]) + .012); }; for (let i = i0; i < i1; i++) { const A = q[i], B = q[i + 1], a = y(A), c = y(B), p: V[] = [[X(A, a - h), a - h, A[0]], [X(B, c - h), c - h, B[0]], [X(B, c + h), c + h, B[0]], [X(A, a + h), a + h, A[0]]]; if (d > 0) b.quad(p[3], p[2], p[1], p[0], s); else b.quad(p[0], p[1], p[2], p[3], s); } });
   strip(.64, .26, 6, last - 6, S.cabin); strip(.36, .022, 2, last - 2, S.line); b.box(0, 3.36, 0, .5, .03, 6.4, S.seam, .1); return b.done([-8.7, 1.6, 8.7, 1.6, 17.8]);
 }
+/** 磁悬浮汽车：长 4.7 米，离地一拃，整块曲面车身，玻璃从车头一直包到车尾；比天上的飞行车低矮、方正一些 */
+function glide(): Craft {
+  const b = new Build(), q = smooth([[-2.35, .62, .34, .66, 2.8], [-2.1, .90, .24, .84, 3.4], [-1.2, .97, .20, 1.06, 3.6], [-.5, .98, .20, 1.36, 3.2], [.9, .98, .20, 1.42, 3.2], [1.8, .95, .22, 1.20, 3.4], [2.25, .84, .28, .98, 3.2], [2.38, .66, .38, .82, 2.8]], 3);
+  b.loft(q, 28, (i, a) => { const s = Math.sin(a), z = (q[i][0] + q[i + 1][0]) / 2; return s < -.72 ? S.belly : s > .30 && z > -1.35 && z < 1.75 ? S.glass : S.paint; });
+  b.box(0, .60, -2.352, .56, .022, .012, S.front); b.box(0, .70, 2.385, .60, .024, .012, S.front); b.both(d => { b.box(d * .984, .50, 0, .008, .010, 1.7, S.line); for (const z of [-1.3, 1.3]) b.box(d * .5, .212, z, .26, .010, .5, S.pad); }); return b.done([-2.35, .6, 2.38, .7, 4.7]);
+}
 /** 顺序和 routes.ts 的 Kind 一致 */
-export const CRAFTS = (): Craft[] => [car(), bus(), drone(), wagon()];
+export const CRAFTS = (): Craft[] => [car(), bus(), drone(), wagon(), glide()];

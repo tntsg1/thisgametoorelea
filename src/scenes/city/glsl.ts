@@ -228,7 +228,8 @@ export const FRAG = /* glsl */`
 #endif
   cN=normalize(cN+(Tg*tn.x+Bg*tn.y)*(1.-gl)*1.0);cRough=mix(clamp(orm.g*1.05,.25,1.),cRough,gl>.5||K==5?1.:.35);cAO*=mix(1.,orm.r,.7*(1.-gl));}
  cAO=.34+.66*cAO;diffuseColor.rgb=clamp(col,0.,1.);
- // 楼谷里对面受光墙和路面反射来的光。引擎只算天光，缺了它阴影会偏黑偏蓝
- cEm+=diffuseColor.rgb*.3183*uSunE*vec3(1.,.93,.84)*.155*uDay*uDay*uDay*uDay*cAO*(1.-cMetal)*(wall>.3?.35+.65*exp(-max(vM.y,0.)/260.):.8);cEm=clamp(cEm,0.,16.);
+ // 楼谷里对面受光墙和路面反射来的光。引擎只算天光，缺了它阴影会偏黑偏蓝。理想城的街面两边都是几百米高的白楼：看得见的天少一截，收到的反光多一倍
+ float gorge=S==SI_PAVE||K==5&&T0.w==8.?uDay*uDay*uDay*uDay:0.;cAO*=1.-.34*gorge;
+ cEm+=diffuseColor.rgb*.3183*uSunE*vec3(1.,.93,.84)*.155*uDay*uDay*uDay*uDay*cAO*(1.-cMetal)*(wall>.3?.35+.65*exp(-max(vM.y,0.)/260.):mix(.8,2.3,gorge));cEm=clamp(cEm,0.,16.);
 }
 `;

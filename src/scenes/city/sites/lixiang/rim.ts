@@ -5,6 +5,7 @@ import { M, jit, pick } from '../../city.ts';
 import { bx, place, type Era, type Item, type Place } from '../../kit.ts';
 import { C as MC, mx } from '../../pal.ts';
 import { inset, type P } from '../../poly.ts';
+import { SHELL } from '../../roads.ts';
 import { crest } from './crest.ts';
 import { AIRPORT, DECK, GATES, OUT, RIM } from './plan.ts';
 import { BLACK, CLEAN, GREY, SILVER, WHITE, skin } from './towers.ts';
@@ -45,6 +46,11 @@ function band(x: number, z: number, ux: number, uz: number, nx: number, nz: numb
   } };
 }
 
+/** 外圈大厦背后到内环路的人行道，和街坊的铺面同一种材质、同一个高度 */
+function walk(q: [P, P, P, P], seed: number): Item {
+  const x = (q[0][0] + q[2][0]) / 2, z = (q[0][1] + q[2][1]) / 2; return { x, z, r: Math.hypot(q[0][0] - x, q[0][1] - z), min: 1, build(m, _y, _lod, gy) { m.frame(x, 0, z); m.mat('pave', 'concrete', SHELL, { seed, wear: .04 }); m.quad(q.map(p => [p[0] - x, gy(p[0], p[1]) + .16, p[1] - z]), [0, 1, 0], q.map(p => [p[0] % 512, p[1] % 512])); } };
+}
+
 /** 一条边：一段段外墙紧挨着，脸齐、顶不齐 */
 const side = (i: number): Place => place(EDGES[i][0], EDGES[i][1], [], (_ch, e: Era) => {
   const a = OUT[i], b = OUT[(i + 1) % OUT.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, q = IN[i], sg = (q[0] - a[0]) * -uz + (q[1] - a[1]) * ux > 0 ? 1 : -1, nx = -uz * sg, nz = ux * sg, r = rng(i * 911 + 5), ang = Math.atan2(uz, ux);
@@ -58,6 +64,7 @@ const side = (i: number): Place => place(EDGES[i][0], EDGES[i][1], [], (_ch, e: 
     e.items.push(crest(p[0], FOOT + h, p[1], ux, uz, w / 2 + .6, dep, -sg, hole, i * 101 + k));
     d += w; k++;
   }
+  for (let v = 0, n = Math.max(1, Math.round(L / 60)); v < n; v++) { const g = (d: number, w: number) => at(Math.min(L - 40, Math.max(40, d)), w), s = v / n * L, t = (v + 1) / n * L, c = [g(s, 86), g(t, 86), g(t, 114.4), g(s, 114.4)] as [P, P, P, P]; e.items.push(walk(sg > 0 ? [c[3], c[2], c[1], c[0]] : c, i * 53 + v)); }
   // 整圈连成一体：墙脚的斜基座、半腰一道外挑的检修轨道、通高的扶壁
   for (let v = 0, n = Math.max(1, Math.round(L / 220)); v < n; v++) { const c = at((v + .5) / n * L, 0); e.items.push(band(c[0], c[1], ux, uz, nx, nz, L / n / 2, i * 41 + v, GATES.some(g => g[0] === i) && v === Math.floor(n / 2))); }
   // 拐角：一根粗碑把两面墙咬在一起

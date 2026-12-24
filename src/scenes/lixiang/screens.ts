@@ -6,7 +6,8 @@ import { LU } from '../../engine/lighting.ts';
 import { COMMON } from '../../engine/shared.ts';
 import { DECK } from '../city/sites/lixiang/plan.ts';
 import { KEY, STRIDE, upTo, type Holo } from './holo.ts';
-import { CELL, COLS, ROWS, SPREAD, WORDS } from './type.ts';
+import { showAt } from './shows.ts';
+import { CELL, COLS, ROWS, SPREAD, WORDS, titleAt } from './type.ts';
 
 /** 只用五种颜色：冷白、青、蓝紫、品红、琥珀 */
 const TONE = /* glsl */`vec3 tone(float k){k=fract(k);return k<.30?vec3(.52,.70,.92):k<.56?vec3(.02,.60,1.):k<.72?vec3(.23,.13,1.):k<.88?vec3(1.,.04,.46):vec3(1.,.44,.045);}`;
@@ -27,7 +28,7 @@ void main(){
 
 export const FS = /* glsl */`
 precision highp sampler2D;
-varying highp vec3 eRel;varying highp vec2 vM;flat varying vec4 vS;flat varying vec4 vT;flat varying float vK;uniform sampler2D tW,tP;uniform vec3 uGain;uniform float uHour;
+varying highp vec3 eRel;varying highp vec2 vM;flat varying vec4 vS;flat varying vec4 vT;flat varying float vK;uniform sampler2D tW,tP,tG;uniform vec3 uGain;uniform vec4 uShow;uniform float uHour;
 ${COMMON}
 #include <lighting>
 float hs(float n){return fract(sin(n*12.9898+4.137)*43758.5453);}
@@ -83,13 +84,22 @@ vec4 quotes(vec2 p,vec2 S,float s,float T){
 /* 报时：四位数字，下面一条细线走一小时 */
 vec4 clock(vec2 p,vec2 S,float s,vec3 A){float e=min(S.x*.30,S.y*.55),h=floor(uHour),m=floor(fract(uHour)*60.);vec2 q=p-vec2(S.x*.5-e*.62*2.5,S.y*.52-e*.40);float i=floor(q.x/(e*.62)),D=i<0.||i>4.?-1.:i<1.?floor(h/10.):i<2.?mod(h,10.):i<3.?11.:i<4.?floor(m/10.):mod(m,10.);vec3 c=A*.008;if(D>=0.&&q.y>0.&&q.y<e)c=mix(c,mix(A,vec3(1.),.4),ink(gly(vec2((fract(q.x/(e*.62))-.5)*.62+.5,q.y/e),D,e),e));c=mix(c,A,bx(p,vec2(S.x*.08,S.y*.10),vec2(S.x*(.08+.84*fract(uHour)),S.y*.10+S.x*.008)));return vec4(c,.96);}
 
+/* 理事会大厦的银幕按章节放的画面（shows.ts）。uShow：贴图里并排几幅、标题从字库第几格起、店名从第几格起（没有就是负数）。画面竖着放，宽和银幕一样、高是宽的两倍，慢慢推近 */
+vec4 show(vec2 p,vec2 S,float f,float k){
+ bool ad=uShow.z>0.;float m=S.x,h=m*2.,y0=ad?(S.y-h)*.46:S.y-h,n=uShow.x,M=m*.075,g=wq/m;vec2 q=(vec2(p.x/m,(p.y-y0)/h)-vec2(.5,.45))/(1.02+.06*f)+vec2(.5,.45);vec3 c=vec3(.0012,.0025,.005),T=vec3(.86,.92,1.);
+ if(ad||p.y>y0){vec2 u=vec2((mod(k,n)+clamp(q.x,.003,.997))/n,1.-clamp(q.y,.002,.998));c=textureGrad(tG,u,vec2(g/n,0.),vec2(0.,g*.5)).rgb;}
+ if(ad){T=vec3(1.);float e=(m-2.*M)/4.;c=mix(c,T,row(p-vec2(M,S.y-M*1.6-e),e,4.,uShow.y));c=mix(c,T,.8*fine(p,vec2(M,S.y-M*1.6-e*1.75),vec2(m-M,S.y-M*1.6-e*1.12),e*.26,3.));e=(m-2.*M)/3.;c=mix(c,T,row(p-vec2(M,M*1.3),e,3.,uShow.z));}
+ else{float e=(m-2.*M)*.5,t=y0-M*.8;c=mix(c,T,row(p-vec2(M,t-e),e,2.,uShow.y));c=mix(c,T,row(p-vec2(M,t-e*1.98),e,2.,uShow.y+2.));c=mix(c,T,.7*fine(p,vec2(M,M*.8),vec2(m-M,t-e*2.12),max(m*.026,.4),7.+k));c=mix(c,vec3(1.,.04,.46),bx(p,vec2(M,S.y-M*1.35),vec2(M*2.1,S.y-M)));}
+ return vec4(c,.98);}
+
 void main(){
  float W=mix(vS.x,vS.y,clamp(vM.y/vS.z,0.,1.)),H=vS.z,fm=vT.x,s0=vT.y*.37;wq=max(length(dFdx(vM)),length(dFdy(vM)));wq=max(wq,1e-4);
  float day=1.-nightF(normalize(eRel+uCam)),per=(fm>3.5?18.:14.)+floor(hs(s0)*14.),tt=uTime/per+hs(s0+.5)*7.,sl=floor(tt),f=fract(tt);vec2 p=vec2(vM.x+W,vM.y),S=vec2(2.*W,H);if(vT.w>0.){p.x+=vT.z;S.x=vT.w;}
  // 换画面：一条竖线从左往右扫过去，左边是新的，右边还是旧的
  float t=clamp(f/.045,0.,1.);t=t*t*(3.-2.*t);float seam=S.x*t-p.x;if(f<.045&&seam<0.){sl-=1.;f=1.;}
  float s=s0+sl*17.31,a=hs(s+8.1);vec3 A=tone(a),B=tone(a+.2+.5*hs(s+9.7));float T=uTime,k=hs(s+4.4),n=floor(hs(s+1.3)*12.);vec4 c;
- if(fm>3.5){float j=mod(sl,5.);A=j<1.?vec3(.02,.60,1.):j<2.?vec3(1.,.44,.045):j<3.?vec3(1.,.04,.46):vec3(.52,.70,.92);B=vec3(.23,.13,1.);c=j<1.?face(p,S,s,T,f,A,6.):j<2.?poster(p,S,s,f,A,B,7.):j<3.?type(p,S,s,T,f,A):j<4.?face(p,S,s,T,f,A,3.):poster(p,S,s,f,A,B,0.);}
+ if(fm>3.5&&uShow.x>.5&&mod(sl,uShow.x+1.)<uShow.x)c=show(p,S,f,mod(sl,uShow.x+1.));
+ else if(fm>3.5){float j=mod(sl,5.);A=j<1.?vec3(.02,.60,1.):j<2.?vec3(1.,.44,.045):j<3.?vec3(1.,.04,.46):vec3(.52,.70,.92);B=vec3(.23,.13,1.);c=j<1.?face(p,S,s,T,f,A,6.):j<2.?poster(p,S,s,f,A,B,7.):j<3.?type(p,S,s,T,f,A):j<4.?face(p,S,s,T,f,A,3.):poster(p,S,s,f,A,B,0.);}
  else if(n==3.||n==6.)c=face(p,S,s,T,f,A,n);
  else if(k<.62)c=poster(p,S,s,f,A,B,n);
  else if(k<.80)c=type(p,S,s,T,f,A);
@@ -102,15 +112,20 @@ void main(){
  vec3 Tr,L=airTo(eRel,gl_FragCoord.xy*uVp,jitN(),Tr);gl_FragColor=vec4(em*Tr+L*al,al);}`;
 
 export class Screens {
-  private mount?: Mount; private g?: THREE.InstancedBufferGeometry; private m?: THREE.ShaderMaterial; private tw?: THREE.DataTexture; private tp?: THREE.Texture; private d?: Float32Array; private n = 0; total = 0; shown = 0; bytes = 0;
+  private mount?: Mount; private g?: THREE.InstancedBufferGeometry; private m?: THREE.ShaderMaterial; private tw?: THREE.DataTexture; private tp?: THREE.Texture; private tg = new THREE.Texture(); private on = ''; private d?: Float32Array; private n = 0; total = 0; shown = 0; bytes = 0;
   constructor(private w: World, h: Holo, type: Uint8Array, ads: ImageBitmap) {
     const g = this.g = new THREE.InstancedBufferGeometry(), b = new THREE.InstancedInterleavedBuffer(h.d, STRIDE); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); g.instanceCount = this.total = this.shown = h.n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 21000);
     this.d = h.d; const t = this.tw = new THREE.DataTexture(type as Uint8Array<ArrayBuffer>, COLS * CELL, ROWS * CELL, THREE.RedFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; const pt = this.tp = new THREE.Texture(ads, undefined, undefined, undefined, undefined, undefined, THREE.RedFormat); pt.flipY = false; pt.unpackAlignment = 1; pt.anisotropy = 4; pt.minFilter = THREE.LinearMipmapLinearFilter; pt.generateMipmaps = true; pt.needsUpdate = true; pt.onUpdate = () => { ads.close(); pt.onUpdate = null; }; this.bytes = h.d.byteLength + type.byteLength * 1.34 + ads.width * ads.height * 1.34;
-    const m = this.m = new THREE.ShaderMaterial({ name: '楼面全息屏', uniforms: { ...LU, tW: { value: t }, tP: { value: pt }, uHour: { value: 12 }, /** 白天亮度、夜里亮度、白天的不透明度 */ uGain: { value: new THREE.Vector3(.42, .0034, .6) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    const m = this.m = new THREE.ShaderMaterial({ name: '楼面全息屏', uniforms: { ...LU, tW: { value: t }, tP: { value: pt }, tG: { value: this.tg }, uShow: { value: new THREE.Vector4() }, uHour: { value: 12 }, /** 白天亮度、夜里亮度、白天的不透明度 */ uGain: { value: new THREE.Vector3(.42, .0034, .6) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
     const o = new THREE.Mesh(g, m); o.renderOrder = 8; o.castShadow = o.receiveShadow = false; o.userData.noShadow = true; this.mount = w.mount(o, KEY, 0, DECK, 0, { radius: 21000, castShadow: false, minPx: 2 });
   }
   /** dist：镜头离最近的楼多远（米）。太小的屏整段不画 */
-  update(dist: number) { const { m, g, w } = this; if (!m || !g || !this.d) return; m.uniforms.uHour.value = w.hour; const px = Math.tan(w.camera.fovY / 2) / (w.camera.viewH / 2) * Math.max(dist, 0); g.instanceCount = this.shown = upTo(this.d, px * .35); this.n = this.shown; }
+  update(dist: number) { const { m, g, w } = this; if (!m || !g || !this.d) return; m.uniforms.uHour.value = w.hour; this.show(w.chapter); const px = Math.tan(w.camera.fovY / 2) / (w.camera.viewH / 2) * Math.max(dist, 0); g.instanceCount = this.shown = upTo(this.d, px * .35); this.n = this.shown; }
+  /** 换章以后换银幕的画面：图到了才换，旧的那张放掉。同一时间只留一张 */
+  private show(ch: number) {
+    const s = showAt(ch), id = s?.img ?? ''; if (id === this.on) return; this.on = id; const u = this.m!.uniforms, put = (t: THREE.Texture, v: number[]) => { this.tg.dispose(); this.tg = u.tG.value = t; (u.uShow.value as THREE.Vector4).set(v[0], v[1], v[2], 0); }; if (!s) { put(new THREE.Texture(), [0, 0, 0]); return; }
+    this.w.assets.image(`assets/tex/lixiang_show_${id}.webp`).then(b => this.w.jobs.upload(() => { if (this.on !== id || !this.m) { b.close(); return; } const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null; }; put(t, [s.n, titleAt(s.title), s.shop ? titleAt(s.shop) : -1]); }, 4), e => console.error('银幕', e));
+  }
   set visible(v: boolean) { if (this.mount) this.mount.visible = v; }
-  dispose() { this.mount?.dispose(); this.g?.dispose(); this.m?.dispose(); this.tw?.dispose(); this.tp?.dispose(); this.mount = this.g = this.m = this.tw = this.tp = this.d = undefined; }
+  dispose() { this.mount?.dispose(); this.g?.dispose(); this.m?.dispose(); this.tw?.dispose(); this.tp?.dispose(); this.tg.dispose(); this.mount = this.g = this.m = this.tw = this.tp = this.d = undefined; }
 }

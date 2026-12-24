@@ -50,7 +50,7 @@ ${LAMP_W}
 /** 照明贴图里一点的照度。u 是所在列内的位置（±1），i 第几列，s2 画灯时用的软化半径的平方 */
 vec3 lampS(vec2 u,float i,float z,vec3 n,float s2){u=vec2((u.x*.5+.5+i)/3.,u.y*.25+.25);vec4 b=textureLod(tLmp,u+vec2(0.,.5),0.);if(b.w<1e-4)return vec3(0);vec4 a=textureLod(tLmp,u,0.);
  /* 同一处有几盏灯时，方位互相抵消的那部分当作散开的光 */ vec3 L=vec3(b.xy/b.w,a.w/b.w-z);float r2=b.z/b.w,d2=max(r2+L.z*L.z,1.2),k=clamp(dot(L,L)/d2,0.,1.),nl=max(0.,dot(n,L)/sqrt(dot(L,L)+.02));
- vec3 E=a.rgb*(r2+s2)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.16,1.,smoothstep(-5.,.4,L.z))+a.rgb*.05*(.7-.5*n.z);
+ vec3 E=a.rgb*(r2+s2)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.16,1.,smoothstep(-5.,.4,L.z))+a.rgb*.05*(.7-.5*n.z)*exp(-abs(L.z)/60.);/* 最后一项是附近墙面反弹的散光，离灯的高度越远越弱：不然几百米高的楼身整面都带着街上的灯色 */
  /* 几盏灯叠在一起时逐渐压平，不会顶成一片白 */return E/(1.+dot(E,vec3(.3,.6,.1))/.26);}
 /** 灯照到这里的照度。七公里外交给 nightlights.ts 的光点 */
 vec3 lampE(vec3 rel,vec3 N,vec3 up){if(uLmp<=0.&&uLw<=0.)return vec3(0);float D=length(rel);if(D>7000.)return vec3(0);vec3 E=vec3(0);
