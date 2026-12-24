@@ -3,7 +3,7 @@ import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/w
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { dem } from './dem.ts';
-import { GAUGE, LAKE_Y, LOTS, PADS, SHOE, SITE, creekAt, dockAt, hash, hiveAt, hiveLocal, lakeAt, outAt, pondAt, railAt, riverAt, sinkAt, trackAt, wildAt } from './plan.ts';
+import { GAUGE, LAKE_Y, LOTS, PADS, SHOE, SITE, creekAt, dockAt, diveAt, hash, hiveAt, hiveLocal, lakeAt, outAt, pondAt, railAt, riverAt, sinkAt, trackAt, wildAt } from './plan.ts';
 import { POOL } from './river.ts';
 
 /** 不含河湖的地面 */
@@ -45,6 +45,7 @@ export function ground(x: number, z: number, g: Ground): void {
   if (lk < 60) h = shore(h, lk, LAKE_Y, 9, Math.min(2.4, .4 - lk / 9), g, smooth(-.1, .1, wn(x, z, 300, 60)));
   if (o > 100) { const p = pondAt(x, z); if (p && p.d < 40) { h = shore(Math.min(h, p.y + 2.2), p.d, p.y, 8, Math.min(1.5, .3 - p.d / 9), g, 0); if (p.k > .5 && p.d < 12) reeds(x, z, g, .9 * (1 - smooth(2, 12, p.d))); } }
   if (Math.abs(x + 420) < 300 && Math.abs(z + 840) < 260) { const [u, v] = hiveLocal(x, z), q = sinkAt(u, v); if (q > 0) { h -= q; g.veg = 0; g.surf = Surf.Mud; g.surfW = Math.max(g.surfW, smooth(.4, 2, q)); } }
+  if (l > .9) { const q = diveAt(x, z); if (q > 0) { h -= q; g.veg = 0; g.surf = Surf.Concrete; g.surfW = 1; } }
   g.h = h;
 }
 /** 芦苇：水边一片一片的，枯黄夹着绿 */

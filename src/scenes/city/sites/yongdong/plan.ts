@@ -132,6 +132,8 @@ const trk = new Path([TRACK], 160); export const trackAt = (x: number, z: number
 export interface Lot { id: string; name: string; x: number; z: number; /** 半长、半宽、转角（弧度） */ a: number; b: number; r: number; p: P[] }
 const lot = (id: string, name: string, x: number, z: number, a: number, b: number, r = 0): Lot => { const c = Math.cos(r), s = Math.sin(r); return { id, name, x, z, a, b, r, p: ([[-a, -b], [a, -b], [a, b], [-a, b]] as P[]).map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]) }; };
 const inC = (u: number, v: number) => CORE([u, v])[0], inS = (u: number, v: number) => SUB([u, v])[0];
+/** 地铁口：两条线，站在大路边上（推测）。母巢沿隧道往外长，所以越靠近枢纽的口菌丝越多 */
+export const METRO: { id: string; name: string; x: number; z: number; r: number }[] = ([['m1', '站前', ...inC(26, -1560), 1.41], ['m2', '中山路', ...inC(24, -560), 1.41], ['m3', '大街', ...inC(60, 826), -.16], ['m4', '湖滨', -388, 1180, 1.45], ['m5', '南城', -300, 1840, .3], ['m6', '金桥', -3240, -40, .2], ['m7', '副中心', -4330, -280, .2], ['m8', '北街', -1076, -3829, 1.3], ['m9', '老城', 1420, -170, -.1], ['m10', '河东', 4350, 420, .4]] as [string, string, number, number, number][]).map(([id, name, x, z, r]) => ({ id, name, x, z, r }));
 export const LOTS: Lot[] = [
   lot('hive', '体育中心和地铁枢纽（母巢）', ...inC(530, -160), 390, 330, -.16),
   lot('camp', '空掉的聚居地', 3180, 2440, 128, 92, .12),
@@ -151,10 +153,21 @@ export const LOTS: Lot[] = [
   lot('tower', '广播电视塔', -2230, 3560, 90, 80, .1),
   lot('expo', '会展中心和副中心双塔', ...inS(-265, -210), 330, 220, -.27),
   lot('ruts', '压断的高速连接线', -2955, 5130, 130, 90, 0),
+  ...METRO.map(m => lot(m.id, m.name + '地铁口', m.x, m.z, 9, 13, m.r)),
 ];
 /** 场地里整平的地块（terrain.ts 用） */
 export const PADS: { x: number; z: number; r: number; b: [number, number, number, number]; run: number; y: number }[] = [];
 export const lotOf = (id: string) => LOTS.find(q => q.id === id)!;
+/** 往地下去的口子：汽车坡道和地铁楼梯。坐标在各自的场地里，沿 da 方向往下走；hw 半宽、len 坡长、dep 深、in 是坡底往里还有多长（上面盖着板） */
+const PI = Math.PI;
+export interface Dive { lot: string; s: number; t: number; da: number; hw: number; len: number; dep: number; in: number }
+const car = (lot: string, s: number, t: number, da: number): Dive => ({ lot, s, t, da, hw: 3.5, len: 17, dep: 3.7, in: 9 });
+export const DIVES: Dive[] = [car('hive', 92, -150, PI / 2), car('cbd', -40, 96, 0), car('cbd', 150, -120, PI), car('walk', 262, 60, 0), car('hospital', 96, 74, 0), car('expo', 60, 150, 0), car('station', -150, -96, 0), car('estate', 30, 150, -PI / 2),
+  ...METRO.map((m): Dive => ({ lot: m.id, s: 0, t: -6, da: PI / 2, hw: 2.6, len: 9.5, dep: 4.4, in: 6 })), ...([[24, 150, PI / 2], [24, 40, -PI / 2], [-60, -124, -PI / 2]] as [number, number, number][]).map(([s, t, da]): Dive => ({ lot: 'hive', s, t, da, hw: 2.6, len: 9.5, dep: 4.4, in: 6 }))];
+/** 换到世界坐标：起点、朝向 */
+const WELLS = DIVES.map(d => { const q = lotOf(d.lot), c = Math.cos(q.r), s = Math.sin(q.r); return { x: q.x + d.s * c - d.t * s, z: q.z + d.s * s + d.t * c, c: Math.cos(q.r + d.da), s: Math.sin(q.r + d.da), d }; });
+/** 坡道处地面往下挖多少。地面网格约两米一格，所以挖得比坡道本身宽、也更深，坡面和四周的铺装由 lib.ts 画 */
+export function diveAt(x: number, z: number): number { for (const w of WELLS) { const dx = x - w.x, dz = z - w.z; if (Math.abs(dx) + Math.abs(dz) > 60) continue; const u = dx * w.c + dz * w.s, v = Math.abs(dz * w.c - dx * w.s), { hw, len, dep, in: n } = w.d; if (u < 0 || u > len + n + 3.6 || v > hw + 3.4) continue; return (dep * Math.min(1, u / len) + 1.1 * smooth(0, 2.4, u)) * (1 - smooth(hw + 1.6, hw + 3.4, v)) * (1 - smooth(len + n + 1.8, len + n + 3.6, u)); } return 0; }
 /** 母巢塌下去的两块：球场（碗形）和旁边的地铁站厅（直壁）。坐标在体育中心地块里，原点是地块中心 */
 export const BOWL = { s: -172, t: 102, a: 56, b: 37, dep: 19 }, HALL = { s: -44, t: 96, a: 50, b: 19, dep: 9.2 };
 const HIVE = lotOf('hive'), hvC = Math.cos(HIVE.r), hvS = Math.sin(HIVE.r);
@@ -165,8 +178,6 @@ export function sinkAt(s: number, t: number): number {
   const q = Math.max(Math.abs(s - HALL.s) - HALL.a, Math.abs(t - HALL.t) - HALL.b); d = Math.max(d, HALL.dep * (1 - smooth(-.4, 1.6, q)));
   const g = Math.abs(t - 98 - 5 * n) - 13 - 4 * n2; if (s > -140 && s < -80) d = Math.max(d, (HALL.dep + 2.5 * smooth(-92, -130, s)) * (1 - smooth(-3, 5, g))); return d;
 }
-/** 地铁口：两条线，站在大路边上（推测）。母巢沿隧道往外长，所以越靠近枢纽的口菌丝越多 */
-export const METRO: { id: string; name: string; x: number; z: number; r: number }[] = ([['m1', '站前', ...inC(26, -1560), 1.41], ['m2', '中山路', ...inC(24, -560), 1.41], ['m3', '大街', ...inC(60, 826), -.16], ['m4', '湖滨', -388, 1180, 1.45], ['m5', '南城', -300, 1840, .3], ['m6', '金桥', -3240, -40, .2], ['m7', '副中心', -4330, -280, .2], ['m8', '北街', -1050, -3820, 1.3], ['m9', '老城', 1420, -170, -.1], ['m10', '河东', 4350, 420, .4]] as [string, string, number, number, number][]).map(([id, name, x, z, r]) => ({ id, name, x, z, r }));
 /** 地铁线，也是菌毯在地面上露头的走向 */
 export const TUBE: P[][] = [[[-3990, -3500], [-2250, -3780], [-1080, -3700], [-1090, -2760], ...CORE([0, -1250], [0, -640], [420, -100], [0, 800]), [-420, 1100], [-330, 1780], [-420, 2900]], [[-4950, -470], [-4330, -310], [-3240, -80], [-1540, 170], [-652, 90], [394, -80], [1390, -205], [2060, -190], [2790, -80], [3500, 90], [4400, 400]]];
 

@@ -2,5 +2,6 @@
 import type { Place } from '../../kit.ts';
 import { camp } from './camp.ts';
 import { hive } from './hive.ts';
+import { metro } from './metro.ts';
 
-export const places: Place[] = [hive, camp];
+export const places: Place[] = [hive, camp, ...metro];

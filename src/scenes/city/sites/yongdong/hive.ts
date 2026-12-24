@@ -2,7 +2,7 @@
 // 推测：位置、塌陷的形状、体育场和站厅的样子。书里只说有母巢、会伪装设埋伏。
 import { board, jersey, poles, rubble, booth } from '../../north/kit.ts';
 import { BOWL, HALL, sinkAt } from './plan.ts';
-import { COL, DUST, HV, M, MC, Pen, T, block, bushes, bus, canopy, cars, climb, crate, face, flesh, hanzi, ivy, jig, lerp, lumps, manhole, mimic, mx, mycel, noise2, oval, rect, ring, rng, rowTrees, sheet, sign, site, slab, truss, up, type P, type Site } from './lib.ts';
+import { COL, DUST, HV, M, MC, Pen, T, block, bushes, bus, canopy, cars, climb, crate, dives, face, flesh, hanzi, ivy, jig, lerp, lumps, manhole, mimic, mx, mycel, noise2, oval, rect, ring, rng, rowTrees, sheet, sign, site, slab, truss, up, type P, type Site } from './lib.ts';
 const { sin, cos, PI, hypot, max, min, abs, floor } = Math, TAU = PI * 2;
 
 // ───────── 体育场 ─────────
@@ -99,7 +99,7 @@ function around(S: Site, r: () => number) {
   b(-352, 40, 18, 34, 28, 'flat', COL.wash[0], M.Slab, .45); b(-352, 140, 18, 34, 28, 'flat', COL.wash[1], M.Slab, .45); b(-350, 220, 20, 18, 17, 'shop', COL.wash[2], M.Box, .4); b(-250, 304, 46, 10, 21, 'flat', COL.wash[3], M.Slab, .4); b(-130, 304, 46, 10, 21, 'flat', COL.wash[0], M.Slab, .45); b(-20, 304, 34, 10, 18, 'shop', COL.wash[1], M.Box, .4); b(344, 60, 22, 30, 32, 'office', COL.wash[2], M.Box, .3); b(344, 170, 18, 40, 24, 'flat', COL.wash[3], M.Slab, .3);
   // 商场门头、地铁口
   S.put(-40, -143.6, PI, 30, 2, p => { sign(p, '永东体育中心商场', 9, 2.4, { bg: jig(COL.red, .6), ink: COL.white, tilt: [0, 0, 0, .1, 0, 0, null, 0] }); climb(p, 50, 18, 26, 6, -.2); });
-  for (const [x, z, w, k] of [[24, 150, 0, 1], [24, 40, PI, 2], [-60, -122, PI, 3]]) { S.put(x, z, w, 9, 1, p => gate(p, k, .9)); }
+  dives(S, 'hive', ['体育中心', '体育中心', '体育中心'], .9);
   // 广场：旗杆、票亭、隔离墩、停车场、公交车、树
   S.put(110, 60, 0, 14, 2, p => { const m = p.f(); m.mat('metal', 'rust', COL.steel, { wear: .7 }); for (let i = 0; i < 9; i++) m.bar([-10 + i * 2.5, 0, 0], [-10 + i * 2.5, 11 + (i % 2) * .4, 0], .12); m.mat('plain', 'concrete_worn', COL.stone, { wear: 1 }); m.box(0, 0, 0, 12, .5, 1.2); }); for (let i = 0; i < 5; i++) S.put(62, 70 + i * 24, PI / 2, 3, 2, p => booth(p, { seed: i, c: COL.blue })); for (let i = 0; i < 6; i++) S.put(60 + (i % 2) * 4, -70 + i * 9, .5 * i, 6, 2, p => jersey(p, 3, i));
   for (let i = 0; i < 4; i++) cars(S, [290, 90 + i * 17 + 160 * (i > 1 ? 1 : 0) * 0], [380, 90 + i * 17], 3, PI / 2, i + 3, .45, .7); for (let i = 0; i < 4; i++) cars(S, [290, 210 + i * 16], [384, 210 + i * 16], 3, PI / 2, i + 13, .5, .7); cars(S, [-380, -90], [380, -90], 11, 0, 31, .55, .7); cars(S, [380, -102], [-380, -102], 12, 0, 37, .6, .7); cars(S, [48, -320], [48, 320], 13, 0, 41, .6, .7); S.put(-120, -84, .08, 7, 1, p => bus(p, 5, { name: '体育中心' })); S.put(88, -108, PI + .3, 7, 1, p => bus(p, 8, { c: COL.red, name: '火车站' }));
@@ -110,14 +110,5 @@ function around(S: Site, r: () => number) {
 }
 const ivyOn = (S: Site) => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .3, e = el(a, 1.06); if (lost(a) > 0) continue; S.put(e[0], e[1], a + PI / 2, 9, 2, p => ivy(p, 14, 15, 90, i + 4)); } };
 const manholeAt = (S: Site, s: number, t: number, i: number) => S.put(s, t, 0, 4, 2, p => manhole(p, i + 3, .35 + (i % 4) * .2));
-
-/** 地铁口：玻璃罩棚下的楼梯口，菌丝从里面漫出来。朝 −t 进。out 越大菌丝越多 */
-export function gate(p: Pen, seed: number, out = .6, name = '地铁') {
-  const m = p.f(), near = p.lod > 2; m.mat('plain', 'concrete_worn', COL.stone, { seed, wear: 1, green: .15, hive: out * .5 }); for (const e of [-1, 1]) m.box(e * 3, -1, 1, .22, 1.1, 5.2); m.box(0, -1, 6.1, 3.2, 1.1, .22); m.mat('plain', 'plaster', T.dark); m.flat(-2.8, -3.6, 2.8, 5.9, .05); // 井口按纯黑画，近处再叠台阶
-  if (near) { m.mat('plain', 'concrete_worn', jig(COL.stone, .55), { wear: 1, hive: out * .6 }); for (let i = 0; i < 5; i++) m.box(0, .02, -3.5 + i * .32, 2.8, .16 - i * .028, .17); }
-  m.mat('metal', 'rust', mx(COL.steel, MC.rust, .15), { wear: .8 }); const n = near ? 5 : 2; for (let i = 0; i <= n; i++) { const t = -4.4 + i * 10.6 / n; for (const e of [-1, 1]) m.bar([e * 3.1, 1, t], [e * 3.1, 3.2, t], .1); const K = near ? 6 : 2; for (let k = 0; k < K; k++) { const a = k / K * PI, b = (k + 1) / K * PI; m.bar([-cos(a) * 3.1, 3.2 + sin(a) * 1.1, t], [-cos(b) * 3.1, 3.2 + sin(b) * 1.1, t], .1); } } m.mat('plain', 'concrete', mx(T.glass, MC.alloy, .35), { seed, wear: .7, green: .2, hive: out * .3 }); const K = 6, r = rng(seed * 3 + 2); for (let i = 0; i < n; i++) for (let k = 0; k < K; k++) { if (r() < .28) continue; const t0 = -4.4 + i * 10.6 / n, t1 = t0 + 10.6 / n - .1, a = k / K * PI, b = (k + 1) / K * PI, q = [[-cos(a) * 3.15, 3.2 + sin(a) * 1.15, t0], [-cos(b) * 3.15, 3.2 + sin(b) * 1.15, t0], [-cos(b) * 3.15, 3.2 + sin(b) * 1.15, t1], [-cos(a) * 3.15, 3.2 + sin(a) * 1.15, t1]], nn = [-cos((a + b) / 2), sin((a + b) / 2), 0]; face(m, q, nn); face(m, q, nn.map(v => -v)); }
-  m.mat('plain', 'rust', jig(COL.blue, .85), { seed, wear: 1 }); m.box(4.2, 0, -4.4, .1, 4.6, .1); m.box(4.2, 3.4, -4.4, .75, 4.7, .14, { bottom: true }); m.box(0, 3.05, -4.5, 3, 3.7, .1, { bottom: true }); if (near) { m.mat('plain', 'plaster', COL.white, { wear: .8 }); const k = m.sub(0, 0, -4.62, -1, 0), w = [...name].length; hanzi(m, name, -w * .3, 3.12, 0, .5, { d: .03 }); hanzi(m, '地铁', -4.86, 3.7, 0, .55, { d: .03, step: .66 }); k(); }
-  const q = p.at(0, -3.2, -PI / 2, true); mycel(q, 3 + out * 7, 6 + Math.round(out * 12), seed * 7 + 2, { w: .06 + .1 * out, a0: -1.4, arc: 2.8 }); if (out > .45) { climb(p.at(-3.3, 1, PI / 2), 8, 3, 9, seed); climb(p.at(3.3, 1, -PI / 2), 8, 3, 9, seed + 3); lumps(p.at(0, -2.4), 1.8, 7, seed); }
-}
 
 export const hive = site('hive', [], S => { const r = rng(363); around(S, r); stadium(S); nest(S); hall(S); });
