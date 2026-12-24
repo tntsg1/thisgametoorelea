@@ -1,6 +1,6 @@
 // 6 号避难所最下面两层：十二座聚变堆，储能、氦三储罐和冷却水库。全部是推测，依据只有“用氦三聚变堆供电”（415）。
 import { M, type Kit, type RGB } from './kit.ts';
-import { AIR, BLACK, COPPER, CRYO, D, GRAPH, L, PEARL, PI, SAFE, SILVER, WATER, WHITE, Z, around, catwalk, columns, crane, crew, gallery, hall, hauler, hoop, lamps, loop, off, pol, pt, rack, riser, track, trunk } from './k6.ts';
+import { AIR, BLACK, COPPER, CRYO, D, GRAPH, L, PEARL, PI, SAFE, SILVER, WATER, WHITE, Z, around, catwalk, columns, crane, crew, gallery, hall, hauler, hoop, lamps, loop, off, pave, pol, pt, rack, riser, track, trunk } from './k6.ts';
 import { LEVELS, POWER, RC, SHIP, up } from './s6.ts';
 import * as T from './tech.ts';
 const PLASMA: RGB = [.78, .55, 1], TAU = PI * 2;
@@ -38,6 +38,7 @@ const gis = (k: Kit) => k.inst('gis6', 0, 0, 0, 0, () => { k.count('开关间隔
 
 export function fusion(k: Kit) {
   const l = LEVELS[9], R = l.r, H = l.h, A0 = SHIP + 180; hall(k, l, { floor: M.Floor, tint: [.42, .44, .46], wall: [.6, .63, .65], gaps: [[POWER, 26, 24]], glow: L.blue }); trunk(k, -TH_, up(10)); gallery(k, { tag: '聚变', glow: L.blue });
+  pave(k, [[164, 178, [.2, .22, .25]], [178, 179, [.72, .52, .12]], [236, 250, [.2, .22, .25]], [250, 251, [.3, .52, .78]], [332, 344, [.26, .3, .36]], [476, 496, [.2, .22, .25]], [496, 497, [.72, .52, .12]]], { n: 12, a0: A0 + 15, r0: 56, r1: 476, w: 9, c: L.blue }); crew(k, 171, 22, 5); crew(k, 243, 26, 6); crew(k, 486, 34, 7);
   const N = 12, RR = 395; around(k, RR, N, () => k.inst('reactor6', 0, 0, 0, 0, () => reactor(k)), { a0: A0 });
   // 每座堆朝圆心：转换器、母线桥，进汇流环，再进主干井
   around(k, 316, N, () => { converter(k); }, { a0: A0 }); around(k, 224, N, () => { k.m(M.Metal, COPPER); for (const x of [-3, 0, 3]) k.box(x, 11, 0, 1.6, 2.4, 136, { bottom: true, b: 0 }); k.m(M.Metal, [.48, .51, .54]); for (let z = -60; z <= 60; z += 20) { k.box(0, 9.8, z, 11, 1.2, 1.4, { bottom: true, b: 0 }); for (const s of [-1, 1]) k.box(s * 4.8, 0, z, 1.1, 9.8, 1.1, { b: 0, top: false }); } }, { a0: A0 });

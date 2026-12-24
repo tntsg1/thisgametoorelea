@@ -1,0 +1,22 @@
+// 地上能捡的东西：枪、子弹、护甲、药。《大逃杀》和《协防区》共用
+import * as THREE from 'three';
+import { Mold, hex, type Mt, type V3 } from './eng.ts';
+import { AMMO, GUNS, Shooter, type Gun } from './fight.ts';
+import { lowGun } from './men.ts';
+
+export type Item = { k: 'gun' | 'ammo' | 'armor' | 'helm' | 'med' | 'nade'; g?: Gun; n?: number; mag?: number; p: V3; gone?: boolean; i?: number };
+const LABEL: Record<string, string> = { armor: '护甲', helm: '头盔', med: '医疗包', nade: '手雷' };
+export abstract class Looter extends Shooter {
+  protected items: Item[] = []; private im = new Map<string, THREE.InstancedMesh>(); protected near?: Item;
+  protected items3d(mat: THREE.Material) {
+    const mk = (k: string, m: Mold) => { const o = new THREE.InstancedMesh(m.geo(), mat, 260); o.count = 0; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.scene.add(o); this.im.set(k, o); }; for (const g of new Set(Object.values(GUNS).map(g => g.low))) mk(g, lowGun(g)); const W: Mt = { c: hex('#e6ebef'), r: .45 }, D: Mt = { c: hex('#1a2028'), r: .5 }, Bl: Mt = { c: [.2, .5, 1], m: -3 };
+    { const m = new Mold(); m.box(0, 0, 0, .30, .12, .22, W); m.box(0, .02, 0, .306, .02, .226, D); m.box(0, .121, 0, .10, .004, .03, Bl); m.box(0, .121, 0, .03, .004, .10, Bl); mk('med', m); } { const m = new Mold(); m.box(0, 0, 0, .22, .14, .13, { c: hex('#59624c'), r: .6, m: .2 }); m.box(0, .14, 0, .23, .02, .14, D); m.box(0, .05, .066, .12, .04, .003, { c: hex('#d8b24a'), r: .5 }); mk('ammo', m); } { const m = new Mold(); m.loft([[0, .20, .07], [.06, .22, .085], [.16, .23, .09], [.2, .2, .07]].map(([y, a, b]) => ({ p: [0, .09, y - .1] as V3, a, b, k: .6 })), W, { n: 18, x: [1, 0, 0] }); m.box(0, .15, .0, .14, .02, .03, Bl); mk('armor', m); } { const m = new Mold(); m.loft([[0, .11, .13], [.1, .115, .138], [.17, .09, .11], [.21, .03, .04]].map(([y, a, b]) => ({ p: [0, y, 0] as V3, a, b, k: .88 })), W, { n: 20 }); m.box(0, .04, .11, .15, .08, .05, D); mk('helm', m); } { const m = new Mold(); m.loft([[0, .02, .02], [.02, .042, .042], [.08, .042, .042], [.1, .02, .02], [.13, .018, .018]].map(([y, a, b]) => ({ p: [0, y, 0] as V3, a, b })), { c: hex('#3b4238'), r: .5, m: .3 }, { n: 14 }); mk('nade', m); } this.place3d();
+  }
+  protected place3d() { const n = new Map<string, number>(), q = new THREE.Matrix4(), e = new THREE.Euler(), Q = new THREE.Quaternion(); for (const t of this.items) { if (t.gone) continue; const k = t.k === 'gun' ? t.g!.low : t.k, o = this.im.get(k)!, i = n.get(k) ?? 0; if (i >= 260) continue; n.set(k, i + 1); const a = (t.p[0] * 7.1 + t.p[2] * 3.3) % 6.28; t.k === 'gun' ? e.set(0, a, Math.PI / 2, 'YXZ') : e.set(0, a, 0); q.compose(new THREE.Vector3(t.p[0], t.p[1] + (t.k === 'gun' ? .03 : 0), t.p[2]), Q.setFromEuler(e), new THREE.Vector3(1, 1, 1)); o.setMatrixAt(i, q); } for (const [k, o] of this.im) { o.count = n.get(k) ?? 0; o.instanceMatrix.needsUpdate = true; } }
+  protected label(t: Item) { return t.k === 'gun' ? t.g!.name : t.k === 'ammo' ? `${AMMO[t.g!.ammo]} ×${t.n}` : LABEL[t.k] + (t.n && t.n > 1 ? ` ×${t.n}` : ''); }
+  protected take(t: Item) {
+    const m = this.me; if (t.k === 'armor') { if (m.armor >= 100) return this.say('护甲是满的', 1.2); m.armor = 100; } else if (t.k === 'helm') { if (m.helm >= 80) return this.say('头盔是好的', 1.2); m.helm = 80; } else if (t.k === 'med') this.meds += t.n ?? 1; else if (t.k === 'nade') this.nades += t.n ?? 1; else if (t.k === 'ammo') this.ammo[t.g!.ammo] += t.n!; else { const was = this.give(t.g!, undefined, t.mag); if (was) this.items.push({ k: 'gun', g: was.g, mag: was.mag, p: [m.p[0], m.p[1] + .02, m.p[2]] }); } t.gone = true; this.near = undefined; this.items = this.items.filter(q => !q.gone); this.place3d(); this.snd.click(.5); this.snd.tick(1300, .1);
+  }
+  /** 看着哪一件：近的、正对着的优先。同口径的子弹走过去自动捡 */
+  protected seek(): Item | undefined { const e = this.eyeP(), d = this.dir(); let b: Item | undefined, bs = 1e9; for (const t of this.items) { const x = t.p[0] - e[0], y = t.p[1] - e[1], z = t.p[2] - e[2], D = Math.hypot(x, y, z); if (D > 2.6) continue; const s = D * (1.6 - (x * d[0] + y * d[1] + z * d[2]) / D); if (s < bs) { bs = s; b = t; } } if (this.fr % 20 === 0 && b) { const t = this.items.find(t => t.k === 'ammo' && this.slots.some(s => s?.g.ammo === t.g!.ammo) && Math.hypot(t.p[0] - this.me.p[0], t.p[2] - this.me.p[2]) < 1 && Math.abs(t.p[1] - this.me.p[1]) < 1.4); if (t) { this.take(t); b = undefined; } } return b; }
+}

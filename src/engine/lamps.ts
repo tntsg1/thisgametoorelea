@@ -22,13 +22,13 @@ export function heads(s: Street): [number, number][] {
 }
 /** 一座城市在这一章亮着的灯，每个聚落一份；清泉市以外的城市再加上有人维护的干道，按三公里一格分开 */
 export function lampsAt(ch: number, city = 'qingquan'): Lamps[] {
-  if (ch < 1) return []; const T = town(city), home = city === 'qingquan', on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to);
+  if (ch < 1) return []; const T = town(city), /** 理想城的灯是冷白的，照到地上也是 */ R = T.s.webs ? -LAMP.R : LAMP.R, home = city === 'qingquan', on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to);
   // 地面要算上随章节出现的坑和坝，灯才不会悬空
   const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, ps = home ? [] : T.def.patches ?? [], gy = (x: number, z: number) => { const h = T.y(x, z); if (!ps.length) return h; T.s.ground(x, z, g); for (const p of ps) if (x > p.bounds[0] && x < p.bounds[2] && z > p.bounds[1] && z < p.bounds[3]) p.apply(x, z, ch, g); return g.h; };
   type Post = [x: number, z: number, /** 灯头海拔；没有就按地面加灯杆高 */ y?: number]; const pack = (id: string, x: number, z: number, posts: Post[], blds: Bld[], items: Item[]): Lamps => {
     const y = gy(x, z), a: number[] = []; let r = 0;
     const add = (px: number, py: number, pz: number, I: number, R: number) => { const dx = px - x, dz = pz - z; a.push(dx, py - y - (dx * dx + dz * dz) / 12742000 /* 地球曲率 */, dz, I, R); r = Math.max(r, Math.hypot(dx, dz)); };
-    for (const [px, pz, py] of posts) add(px, py ?? gy(px, pz) + LAMP.H, pz, -LAMP.I * (.7 + .6 * (Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1)) /* 灯有新有旧，亮度差三成 */, LAMP.R);
+    for (const [px, pz, py] of posts) add(px, py ?? gy(px, pz) + LAMP.H, pz, -LAMP.I * (.7 + .6 * (Math.abs(Math.sin(px * 12.9898 + pz * 78.233) * 43758.5453) % 1)) /* 灯有新有旧，亮度差三成 */, R);
     for (const b of blds) if (on(b) && !b.pre && !b.fallen && b.lit > .08) { const H = b.h * b.keep, I = Math.min(b.lit * (b.a + b.b) * H * .005, 5) * (.4 + 1.2 * ((b.seed >>> 3) % 97 / 97)); /* 太弱的看不见，不列 */ if (I > .08) add(b.x, (b.y ?? gy(b.x, b.z)) + Math.min(4, H * .5), b.z, I, Math.min(60, Math.hypot(b.a, b.b)) + 5); }
     for (const { lamps: q } of items) if (q) for (let i = 0; i < q.length; i += 5) add(q[i], gy(q[i], q[i + 1]) + q[i + 2], q[i + 1], -q[i + 3], q[i + 4]);
     // 没有另外写明的，把构件按中景画一遍，里面发光的东西折算成灯：近处照亮地面的也是它们，所以远近对得上

@@ -35,6 +35,7 @@ export const STY = {
   brace: s({ k: K.Curtain, fh: 4.8, bay: 4.8, gf: 14, ww: .985, wh: .93, wy: .5, rec: .3, frame: [.7, .73, .76], mull: 0, glass: [.02, .1, .16], refl: 1, brk: -2, lit: .5, cur: 0, band: 0 }),
   wave: s({ k: K.Mega, fh: 9.6, bay: 9.6, gf: 0, ww: 1, wh: .5, wy: .5, rec: .6, frame: [.7, .73, .76], mull: 1, glass: [.02, .085, .135], refl: 1, brk: -3, lit: .5, cur: 0, band: 0 }),
   clear: s({ k: K.Curtain, fh: 4.8, bay: 4.8, gf: 0, ww: .988, wh: .962, wy: .5, rec: .04, frame: [.75, .78, .8], mull: 0, glass: [.03, .115, .17], refl: 1, brk: -4, lit: .5, cur: 0, band: 0 }),
+  /** 楼顶的玻璃尖罩：和 clear 一样，层高差一点，着色器靠它认出来，夜里从底下往上透光 */ lantern: s({ k: K.Curtain, fh: 4.75, bay: 4.8, gf: 0, ww: .988, wh: .962, wy: .5, rec: .04, frame: [.75, .78, .8], mull: 0, glass: [.03, .115, .17], refl: 1, brk: -4, lit: .5, cur: 0, band: 0 }),
   shellH: s({ k: K.Mega, fh: 4.6, bay: 9.2, gf: 12, ww: .94, wh: .4, wy: .56, rec: .5, frame: [.24, .25, .27], mull: 2, glass: [.03, .04, .05], refl: 1, brk: 0, lit: .4, cur: .1, band: 22 }),
   shellV: s({ k: K.Mega, fh: 4.8, bay: 4.8, gf: 14, ww: .44, wh: .9, wy: .5, rec: .8, frame: [.3, .31, .33], mull: 0, glass: [.03, .04, .05], refl: 1, brk: 0, lit: .4, cur: .1, band: 26 }),
   podium: s({ k: K.Window, fh: 5.6, bay: 8.4, gf: 7.5, ww: .84, wh: .6, rec: .6, frame: [.2, .2, .2], mull: 3, brk: .5, cur: .05 }),

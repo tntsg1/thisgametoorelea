@@ -1113,7 +1113,7 @@
 ]
 },
 "layout": {
-"size_m": 15000
+"size_m": 13000
 },
 "facts": [
 {
@@ -1131,6 +1131,120 @@
 {
 "type": "location",
 "text": "把一号工业区当成理想城西边的老工业区，是推测。",
+"ch": 448,
+"basis": "推测"
+},
+{
+"type": "appearance",
+"text": "边长约六公里半的圆角六边形，中央是货运枢纽，周围分成航天、机器人、冶炼、化工、聚变部件和员工区；布局和样子是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_i1_space",
+"name": "航天总装厂",
+"aliases": [
+"一号工业区航天厂"
+],
+"kind": "building",
+"parent": "yj_ind1",
+"region": "r04",
+"first_ch": 448,
+"last_ch": 1061,
+"in": [
+448,
+1061
+],
+"coord": {
+"from": "yj_ind1",
+"e": 2.281,
+"n": -3.29
+},
+"layout": {
+"size_m": 1200
+},
+"facts": [
+{
+"type": "function",
+"text": "理想城的工业区为拉格朗日点的货运生产过航天材料和零部件；由哪座厂生产没有写，放在这里是推测。",
+"ch": 1061,
+"basis": "推测"
+},
+{
+"type": "appearance",
+"text": "二百多米高的总装大楼，火箭竖着装好，连发射台一起开出大门；样子是推测。",
+"ch": 1061,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_i1_robot",
+"name": "机器人总装厂",
+"aliases": [
+"一号工业区机器人厂"
+],
+"kind": "building",
+"parent": "yj_ind1",
+"region": "r04",
+"first_ch": 448,
+"last_ch": 1061,
+"in": [
+448,
+1061
+],
+"coord": {
+"from": "yj_ind1",
+"e": 1.99,
+"n": 3.447
+},
+"layout": {
+"size_m": 1200
+},
+"facts": [
+{
+"type": "function",
+"text": "复兴法案划出两个工业区；机器人在哪里生产没有写，放在这里是推测。",
+"ch": 448,
+"basis": "推测"
+},
+{
+"type": "appearance",
+"text": "六百多米长的拱顶车间，造施工机器、搬运机器和仿生人；样子是推测。",
+"ch": 448,
+"basis": "推测"
+}
+]
+},
+{
+"id": "yj_i1_hub",
+"name": "中央货运枢纽",
+"aliases": [
+"一号工业区调度塔"
+],
+"kind": "building",
+"parent": "yj_ind1",
+"region": "r04",
+"first_ch": 448,
+"last_ch": 1061,
+"in": [
+448,
+1061
+],
+"coord": {
+"from": "yj_ind1",
+"e": 0,
+"n": -0.03
+},
+"layout": {
+"size_m": 1500
+},
+"facts": [
+{
+"type": "function",
+"text": "六条高架磁轨在这里汇合，货箱全部由机器装卸，中间是三百多米高的调度塔；推测。",
 "ch": 448,
 "basis": "推测"
 }

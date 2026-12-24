@@ -33,7 +33,10 @@ function roofMat(m: Mesh, b: Bld) { m.mat(b.wear <= .05 && b.green === 0 ? 'plai
 /** far：九公里以外的最远一级，只画分段和一件楼顶 */
 /** 场地自带的构件画法，按 Bld.tag 登记：布格拉的霓虹招牌在近处要画出字来 */
 export const CUSTOM: Record<string, (m: Mesh, b: Bld, y0: number, lod: number, /** 没取整的细节级别：2.5 是 150 米外的 256 米块 */ fine?: number) => void> = {};
+/** 远近几级都由自己画的构件（fab.ts 的工业建筑） */
+export const ALL: Record<string, (m: Mesh, b: Bld, y0: number, lod: number, far: boolean) => void> = {};
 export function build(m: Mesh, b: Bld, y0: number, lod: number, far = false) {
+  const every = b.tag && ALL[b.tag]; if (every) return every(m, b, y0, Math.ceil(lod), far);
   const own = b.tag && lod > 1 && !far ? CUSTOM[b.tag] : undefined; if (own) return own(m, b, y0, Math.ceil(lod), lod);
   const r = rng(b.seed * 131 + 5); m.frame(b.x, y0, b.z, b.ux, b.uz, b.lean, b.dir); const AO = clamp(.84 - b.h / 1500, .46, .84); m.aoLo = AO; // 楼越高街谷越暗
   if (b.fallen) return fallen(m, b, y0, lod, r);

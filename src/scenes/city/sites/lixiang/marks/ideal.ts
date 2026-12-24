@@ -4,8 +4,8 @@ import { Marks } from '../../xizhou/lib.ts';
 import { folk } from '../../../folk.ts';
 import { spark, deck, porch, mark, HUE, PAVE, pave, WALK, rr, seam, shift, slab, rail, podium, roofOf, grove, connect, SEAM, COOL, off, use, metal, plate, flat, lit, soffit, frame, top, beacon, port, text, sign, shine, post, planter, pool, bench, bollards, people, pod, MC, mx, type Deck, type P, type RGB } from './lib.ts';
 
-const BAY = 104, ID = { a: 66, b: 48, n: 10, gap: 6 };
-/** 每一格往前（+）或往后（−）抽出多少米 */ const PUSH = [0, 19, -17, 27, 6, -25, 0, 25, -12, 14];
+export const BAY = 104, ID = { a: 66, b: 48, n: 10, gap: 6 };
+/** 每一格往前（+）或往后（−）抽出多少米 */ export const PUSH = [0, 19, -17, 27, 6, -25, 0, 25, -12, 14];
 const box = (i: number, n: number, d = 0): P[] => rr(ID.a - 11 + d, ID.b - 4 + d, 20 + d, n);
 export const ideal = mark('ideal', S => {
   const { a, b, n: NB, gap } = ID, H = NB * BAY, O = mx(MC.hazard, MC.ceramic, .35, .95);

@@ -14,7 +14,7 @@ void main(){
 /** 区块淡入淡出时按像素抖动镂空。各处着色器用的是同一个图案，f 为正是淡入，为负是与之互补的淡出 */
 const DITHER = 'uniform float uFadeP;void dither(){float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFadeP>0.?ig>=uFadeP:ig<1.+uFadeP)discard;}';
 const mk = (cut: boolean, fade = false) => {
-  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: `${cut ? `in highp vec3 vR;\n${CUT_GLSL}\n` : ''}${fade ? DITHER : ''}void main(){${fade ? 'dither();' : ''}${cut ? 'if(cutAway(vR))discard;' : ''}}`, colorWrite: false }); m.uniforms = fade ? { ...LU, uFadeP: { value: 1 } } : LU;
+  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: `${cut ? `in highp vec3 vR;\n${CUT_GLSL}\n` : ''}${fade ? DITHER : ''}void main(){${fade ? 'dither();' : ''}${cut ? 'if(cutAway(vR)||seeAway(vR))discard;' : ''}}`, colorWrite: false }); m.uniforms = fade ? { ...LU, uFadeP: { value: 1 } } : LU;
   if (fade) m.onBeforeRender = (_r, _s, _c, _g, o) => { m.uniforms.uFadeP.value = ((o as THREE.Mesh).material as THREE.Material).userData.fade; m.uniformsNeedUpdate = true; }; return m;
 };
 
