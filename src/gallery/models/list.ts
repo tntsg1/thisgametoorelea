@@ -84,6 +84,10 @@ import { crawlers } from './crawlers.ts';
 import { seagulls } from './seagull.ts';
 import { quadrotors } from './quads.ts';
 import { pods } from './pods.ts';
+import { clones } from './clones.ts';
+import { androids } from './kangmao.ts';
+import { dread } from './dread.ts';
+import { tokamaks } from './pangu.ts';
 import { works2 } from './works2.ts';
 import { academy2 } from './academy2.ts';
 import { tanks } from './tanks.ts';
@@ -181,4 +185,8 @@ export const MODELS: Record<string, Model> = {
   ...seagulls,
   ...quadrotors,
   ...pods,
+  ...clones,
+  ...androids,
+  ...dread,
+  ...tokamaks,
 };
