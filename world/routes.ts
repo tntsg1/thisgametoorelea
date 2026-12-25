@@ -10,6 +10,7 @@ import { LINES as GT, SITE as GTS } from '../src/scenes/city/sites/guangtian/pla
 import { LINES as HB, RAIL as HBR, SITE as HBS } from '../src/scenes/city/sites/haibei/plan.ts';
 import { LINES as LS, SITE as LSS } from '../src/scenes/city/sites/laishan/plan.ts';
 import { LINES as FS, RAIL as FSR, SITE as FSS, graded } from '../src/scenes/city/sites/fushan/plan.ts';
+import { LINES as WF, RAIL as WFR, SITE as WFS } from '../src/scenes/city/sites/weifu/plan.ts';
 import { patches as cityP } from '../src/scenes/city/town.ts';
 import { patches as riftP } from '../src/scenes/rift/terrain.ts';
 import { D2R, llToDir, R, site } from '../src/shared/geo.ts';
@@ -29,11 +30,11 @@ const KIND: Record<string, { hw: number; g: number; round: number; sm: number; b
 };
 const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, ST = 300, DEG = R * D2R;
 const at = (lon: number, lat: number, detail: number) => { const d = llToDir(lon, lat); t.sample(d, CH, t.near(d, 0), g, detail); if (Math.abs(lon - 108) < .012 && Math.abs(lat - 23.977) < .012) { /* 府山基地垫平过的谷地 */ const q = FU.fromLL(lon, lat); g.h = graded(q[0], q[1], g.h, -1.7); } return g; }, FU = site(FSS);
-/** 坐标系没有登记名字的城：线路文件里写前面的名字 */ const KEYS: Record<string, string> = { 'haibei:': HBS, 'laishan:': LSS, 'guangtian:': GTS, 'fushan:': FSS, 'haiya1:': 'll:108.4,21.65', 'haiya10:': 'll:112.30,21.52', 'haiya10t:': 'll:112.31935819,21.6998626' };
+/** 坐标系没有登记名字的城：线路文件里写前面的名字 */ const KEYS: Record<string, string> = { 'haibei:': HBS, 'laishan:': LSS, 'guangtian:': GTS, 'fushan:': FSS, 'weifu:': WFS, 'haiya1:': 'll:108.4,21.65', 'haiya10:': 'll:112.30,21.52', 'haiya10t:': 'll:112.31935819,21.6998626' };
 const ll = (q: (string | number)[]): P => { if (q[0] === 'll' || q[0] === 'tun') return [q[1] as number, q[2] as number]; const o = site(KEYS[q[0] as string] ?? q[0] as string).toLL(q[1] as number, q[2] as number); return [o.lon, o.lat]; };
-/** 城里画好的铁轨 */ const track = (id: string): P[] => (id === 'haibei:' ? HBR : FSR).map(e => ll([id, e[0], e[1]]));
+/** 城里画好的铁轨 */ const track = (id: string): P[] => (id === 'haibei:' ? HBR : id === 'weifu:' ? WFR : FSR).map(e => ll([id, e[0], e[1]]));
 /** 城和有名字的村镇：[经度, 纬度, 公里]，这个范围里不摆沿线的东西 */
-const TOWNS: Record<string, number[][]> = { haiya: [[108.1, 22.6, 8.5], [107.99, 23.555, 5], [108.4, 21.66, 8], [112.3, 21.53, 4], [107.585, 23.29, 8.5], [108.3845, 21.704, 2], [112.2, 22.45, 8], [112.32, 21.70, 1.6], [109.15, 21.42, 3], [109.62, 21.58, 3], [110.48, 20.995, 3], [110.86, 21.392, 3], [111.23, 21.485, 3], [111.55, 21.452, 3], [111.83, 21.548, 3], [112.11, 21.568, 3], [108.1604, 22.6432, 2], [115.7, 24.4, 3]] };
+const TOWNS: Record<string, number[][]> = { haiya: [[107.985, 24.035, 4.2], [108.1, 22.6, 8.5], [107.99, 23.555, 5], [108.4, 21.66, 8], [112.3, 21.53, 4], [107.585, 23.29, 8.5], [108.3845, 21.704, 2], [112.2, 22.45, 8], [112.32, 21.70, 1.6], [109.15, 21.42, 3], [109.62, 21.58, 3], [110.48, 20.995, 3], [110.86, 21.392, 3], [111.23, 21.485, 3], [111.55, 21.452, 3], [111.83, 21.548, 3], [112.11, 21.568, 3], [108.1604, 22.6432, 2], [115.7, 24.4, 3]] };
 /** 沿线自己要占地的地方：哨站（铁路）和种植园（公路）。逐处量过地面，挑两边都平、不沾水的；正数在线路前进方向右手边。只给单独的省做，河谷的村落在 plan.ts 里挑 */
 const stops: Record<string, [string, number][]> = {}, farms: P[] = [];
 function places(l: Link, p: P[], z: Float32Array, T: Uint8Array, G: Float32Array, mile: (i: number) => number): void {
@@ -43,7 +44,7 @@ function places(l: Link, p: P[], z: Float32Array, T: Uint8Array, G: Float32Array
     const a = v(i - 1, i + 1), ex = Math.cos(a), ey = Math.sin(a); let best = 99, side = 1; for (const f of [1, -1]) { const h: number[] = []; let bad = 0; for (let s = -A; s <= A; s += A / 4) for (let u = off; u <= off + B; u += B / 5) { const X = ex * s + ey * u * f, Y = ey * s - ex * u * f, o = at(p[i][0] + X / DEG / c, p[i][1] + Y / DEG, 8); if (o.water > -1e8 || o.h < (o.sea ?? 0) + 2.4 || (o.nd ?? 1e9) < 45) bad++; h.push(o.h - z[i]); } if (bad) continue; const m = h.reduce((x, y) => x + y, 0) / h.length, e = Math.max(...h.map(x => Math.abs(x - m))) + Math.abs(m) * .7; if (e < best) { best = e; side = f; } } return [best, side]; };
   const gap = Math.round((rail ? 38 : l.kind === 'exp' ? 29 : 24) * 40), pick = (c: number, w: number, kind: string, cap: number) => { let b = cap, k = -1, sd = 1; for (let e = 0; e < w; e += 8) for (const f of e ? [1, -1] : [1]) { const [v, q] = test(c + e * f); const t = v + e / w * cap * .5; if (v < cap && t < b) { b = t; k = c + e * f; sd = q; } } if (k < 0) return; if (kind === 'estate') { if (farms.some(q => dist(q, p[k]) < 7000)) return; farms.push(p[k]); } out.push([kind, Math.round(mile(k)) * sd]); };
   let c0 = Math.round(gap * .5), own = -1; if (rail) { const near = (x: number, y: number) => { let b = 1e9, k = 0; p.forEach((q, i) => { const d = dist(q, [x, y]); if (d < b) { b = d; k = i; } }); return k; }, q = near(108.1448, 22.6072); /* 书里的海北铁路哨卡（909）在海北市的场地里做好了，别的从它往两头数 */ own = q; c0 = q % gap; }
-  for (let c = c0; c < n; c += gap) if (Math.abs(c - own) > gap * .5) pick(c, rail ? 160 : 200, rail ? 'post' : 'estate', rail ? 2.6 : 5.5); log('  ', l.id, rail ? '哨站' : '种植园', out.length, '处');
+  for (let c = c0; c < n; c += gap) if (Math.abs(c - own) > gap * .5) pick(c, rail ? 360 : 200, rail ? 'post' : 'estate', rail ? 2.6 : 5.5); log('  ', l.id, rail ? '哨站' : '种植园', out.length, '处');
 }
 /** 城市里已经画好的线：取城外那一段原样沿用，接头不错开 */
 /** 已经选好的线，给支线接 */
@@ -55,7 +56,7 @@ function other(lon: number, lat: number, R: number): [number, number, number, nu
 /** 'link:编号@米' 从另一条线上分岔：取它在那里（往后找第一处贴地的地方）之前的几百米，方向和高程都接得上 */
 function fork(ref: string): { p: P[]; z: number } { const [id, m] = ref.slice(5).split('@'), q = laid.get(id); if (!q) throw Error('要先选好 ' + id); let i = m.startsWith('end') ? q.p.length - 1 + Math.round(+(m.slice(3) || 0) / 25) : Math.round(+m / 25); while (i + 1 < q.p.length && (q.T[i] || q.T[i - 6] || q.T[Math.min(q.p.length - 1, i + 6)])) i++; return { p: q.p.slice(Math.max(0, i - 32), i + 1).filter((_, k, a) => (a.length - 1 - k) % 4 === 0), z: q.z[i] }; }
 /** 城里那条线的半宽和损毁程度：接口处要从它过渡过来 */ let CITY: [number, number] = [0, 0];
-function city(ref: string): P[] { const [s, path] = ref.split(/(?<=:)/), [grp, id] = path.split('.'), all = s === 'haibei:' ? HB : s === 'laishan:' ? LS : s === 'guangtian:' ? GT : s === 'fushan:' ? FS : s === 'bugela:' ? bugela.open().lines : s === 'qingquan:' ? grp === 'RAIL' ? QR : QL : grp === 'RAILS' ? XR : XL, rev = !!id?.startsWith('-'), l = all.find(e => !id || e.id === (rev ? id.slice(1) : id))!, q = drawn(l); CITY = [l.hw, Math.round((l.ruin ?? 0) * 100) / 100]; /* 编号前加减号：城市画的方向是从外往里，倒过来用 */ return (rev ? q.slice().reverse() : q).map(p => ll([s, p[0], p[1]])); }
+function city(ref: string): P[] { const [s, path] = ref.split(/(?<=:)/), [grp, id] = path.split('.'), all = s === 'haibei:' ? HB : s === 'laishan:' ? LS : s === 'guangtian:' ? GT : s === 'fushan:' ? FS : s === 'weifu:' ? WF : s === 'bugela:' ? bugela.open().lines : s === 'qingquan:' ? grp === 'RAIL' ? QR : QL : grp === 'RAILS' ? XR : XL, rev = !!id?.startsWith('-'), l = all.find(e => !id || e.id === (rev ? id.slice(1) : id))!, q = drawn(l); CITY = [l.hw, Math.round((l.ruin ?? 0) * 100) / 100]; /* 编号前加减号：城市画的方向是从外往里，倒过来用 */ return (rev ? q.slice().reverse() : q).map(p => ll([s, p[0], p[1]])); }
 
 // ───────── 找路：先三百米一格粗找，再在粗路线两侧三公里内九十米一格细找，才会钻进一两百米宽的谷底、贴着山坡绕 ─────────
 const DIRS: P[] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2], [1, -2], [2, -1], [3, 1], [1, 3], [-1, 3], [-3, 1], [-3, -1], [-1, -3], [1, -3], [3, -1], [3, 2], [2, 3], [-2, 3], [-3, 2], [-3, -2], [-2, -3], [2, -3], [3, -2]];

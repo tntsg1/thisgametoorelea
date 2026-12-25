@@ -1,0 +1,35 @@
+# 每次推送在 GitHub 的机器上跑类型检查和全套测试，分几组同时跑，不占自己的电脑。
+name: 检查
+on:
+  push:
+    branches: [main, 'claude/**', 'check/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 类型, run: npx tsc --noEmit }
+          - { name: 公用, run: node tools/test.mjs shared }
+          - { name: 引擎, run: node tools/test.mjs engine }
+          - { name: 场景, run: node tools/test.mjs scenes }
+          - { name: 图鉴数据, run: node tools/test.mjs atlas/data && node tools/test.mjs atlas/search && node tools/test.mjs atlas/source && node tools/test.mjs atlas/lixiang && node tools/test.mjs audio }
+          - { name: 地下剖面, run: node tools/test.mjs atlas/vault }
+          - { name: 模型图鉴, run: node tools/test.mjs gallery }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.run }}
