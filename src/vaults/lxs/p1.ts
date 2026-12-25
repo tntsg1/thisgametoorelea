@@ -1,0 +1,78 @@
+// 失落谷：坑沿、漏斗坡、盘旋土路和井口平台。这一层的地面在坑口下面 DROP 米，几何里的 y 从那里量起。依据和推测见 s2.ts。
+import { noise2, smooth } from '../../shared/noise.ts';
+import { M, type Kit, type RGB } from '../kit.ts';
+import { DARK } from '../props.ts';
+import { crowd } from '../hy/folk.ts';
+import { crawler, digger, dozer } from '../r100.ts';
+import { atan2, BRASS, cos, flag, H2, hypot, IRON, max, min, PI, quiet, rng, sin, TAU, WARMW } from './kit.ts';
+import { apron, bowl, dim, lift, mast, laid, mixc, SANDY, SCREE, sheet, strata, ticks, TRACK, truck, type P3 } from './pitkit.ts';
+import { A0, ARMY, BASE, BEFORE, bore, CRAWL, DROP, HALF, HEAD, MOUTH, RIM, ROAD, SHRINE, slope, TOE, TURN, way, WIDE, WILD } from './s2.ts';
+/** 坑沿外面的平地 */ const flat = (x: number, z: number): number => { const r = hypot(x, z); return -(1.6 * noise2(x / 17, z / 17, 41) + .7 * noise2(x / 5.5, z / 5.5, 42)) * smooth(RIM + 30, RIM - 6, r) + 2.4 * noise2(x / 60, z / 60, 43) * smooth(RIM + 20, RIM + 90, r); };
+const sand = (x: number, z: number): RGB => dim(SANDY, .84 + .2 * noise2(x / 21, z / 21, 44) + .1 * noise2(x / 5, z / 5, 45));
+const face = (x: number, y: number, z: number): RGB => { const g = noise2(x / 13, z / 13, 46), s = strata(x, y, z); return mixc(s, dim(SCREE, .9 + .2 * noise2(x / 6, z / 6, 47)), smooth(-.25, .5, g) * .8); };
+/** 沿路放东西：t 是转过多少弧度，side 是离中线多远（正数靠坡里），face 1 往下、−1 往上 */
+const on = (k: Kit, t: number, off: number, dir: 1 | -1, fn: () => void): void => { const w = way(t), r = w.r + off; k.pose([cos(w.a) * r, DROP - w.d + .08, sin(w.a) * r], [0, dir > 0 ? -w.a : PI - w.a, 0], () => k.pose([0, 0, 0], [dir * .05, 0, 0], fn)); };
+
+export function p1(k: Kit): void {
+  k.cell = 128; k.heap = 1.5; const Y = DROP;
+  // 坡面：荒着的时候没有路
+  for (const [era, road] of [[WILD, false], [ARMY, true]] as const) { k.at('room', 0, era); k.m(M.Rock); const R = [MOUTH - .4, ...ticks(MOUTH + 1.5, TOE, 4), ...ticks(TOE + 1.2, RIM + 4, 1.45)]; bowl(k, R, 320, (x, z, r) => r > RIM + 14 ? flat(x, z) : slope(x, z, road)[0] + (r <= TOE ? .35 * noise2(x / 6, z / 6, 48) * smooth(MOUTH + 2, MOUTH + 6, r) - .5 * smooth(MOUTH + 1, MOUTH - .4, r) : 0), (x, y, z, r) => { const n = road ? slope(x, z, true)[1] : 99, c = r > RIM - 3 ? mixc(face(x, y, z), sand(x, z), smooth(RIM - 3, RIM + 5, r)) : face(x, y, z); return mixc(TRACK, c, smooth(ROAD - .2, ROAD + 2.4, n)); }, -Y); }
+  k.at('room', 0, BEFORE); k.m(M.Dirt); apron(k, RIM + 4, HALF, 320, (x, z) => { const q = hypot(x, z) < RIM + 4.1 ? slope(x, z, false)[0] : flat(x, z); return q; }, sand, -Y, 6);
+  k.at('skin', 0, BEFORE); { const U = ticks(-WIDE, WIDE, 12, [-HALF, HALF]), V = ticks(-WIDE, 24, 12, [-HALF]); k.m(M.Dirt); sheet(k, U, V, (x, z) => [x, flat(x, z) + Y, z], [[-HALF, -HALF, HALF, 24]], { flip: true, plan: true, dye: p => sand(p[0], p[2]) }); }
+  // 单看这一层时，四边露出来的岩层
+  k.at('apron', 0, BEFORE); k.shell(() => { k.m(M.Rock); const U = ticks(-HALF, HALF, 6), V = ticks(-BASE - 6, 0, 3); for (const [c, s] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) sheet(k, U, V, (u, y) => { const x = c * HALF + s * u, z = s * HALF - c * u; return [x, min(y, flat(x, z)) + Y, z]; }, [], { dye: p => lift(strata(p[0], p[1] - Y, p[2]), p[1] - Y) }); });
+
+  // 全貌的剖面：z = 0 处的岩层，洞的地方留出口子
+  k.at('skin', 0, BEFORE); section(k, Y);
+
+  // ── 土路 ──
+  k.at('room', 0, ARMY); { const n = 460, C = [-ROAD, -3.6, -2.7, -1.6, -.8, .8, 1.6, 2.7, 3.6, ROAD], at = (j: number, i: number): P3 => { const w = way(TURN * j / n), r = w.r + C[i], x = cos(w.a) * r, z = sin(w.a) * r; return [x, Y - w.d + .05 + .05 * noise2(x / 2.2, z / 2.2, 49) - ([2, 3, 6, 7].includes(i) ? .07 : 0), z]; }; k.m(M.Dirt); k.grid(Array.from({ length: n + 1 }, (_, j) => C.map((_, i) => at(j, i))), { crease: 70, flip: true, plan: true, dye: (j, i) => dim(TRACK, ([2, 3, 6, 7].includes(i) ? .72 : 1.05) * (.9 + .25 * noise2(j * .7, i, 50))) });
+    /* 靠坑一侧的土埂 */ const B: [number, number][] = [[-ROAD - 1.7, -.7], [-ROAD - .9, .62], [-ROAD - .3, .78], [-ROAD + .5, .06]]; k.m(M.Dirt); k.grid(Array.from({ length: n + 1 }, (_, j) => B.map(([o, h], i) => { const w = way(TURN * j / n), q = (i === 1 || i === 2 ? .8 + .5 * noise2(j * .53, i, 54) : 1), r = w.r + o; return [cos(w.a) * r, Y - w.d + h * q, sin(w.a) * r]; })), { crease: 70, flip: true, dye: (j, i) => dim(SCREE, .9 + .2 * noise2(j * .9, i, 55)) }); }
+  /* 路边的标杆和灯 */ k.at('room', 1, ARMY); quiet(k, () => { for (let i = 0; i < 54; i++) { const t = .12 + i * (TURN - .3) / 53; on(k, t, -ROAD - .5, 1, () => k.inst('标杆', 0, 0, 0, 0, () => { k.m(M.Metal, [.5, .48, .44]); k.cyl(0, .4, 0, .035, 1.3, { n: 6 }); k.m(M.Plain, [.62, .12, .08]); k.cyl(0, 1.35, 0, .045, .22, { n: 6 }); })); } });
+  for (let i = 0; i < 15; i++) { const t = .35 + i * (TURN - .7) / 14, w = way(t), r = w.r + ROAD + .7; mast(k, ARMY, cos(w.a) * r, Y - w.d + .1, sin(w.a) * r, -w.a - H2, 1300, 62, 6); }
+
+  // ── 路上的车：满载的渣土车往上，空车和带篷的往下 ──
+  k.at('room', 0, ARMY); const go = (t: number, dir: 1 | -1, v: 'tarp' | 'soil' | 'bare'): void => on(k, t, dir > 0 ? 2.2 : -2.2, dir, () => truck(k, v)); for (const [t, d, v] of [[.5, 1, 'tarp'], [.57, 1, 'tarp'], [1.7, 1, 'bare'], [2.9, 1, 'tarp'], [4.3, 1, 'bare'], [4.42, 1, 'bare'], [5.9, 1, 'tarp'], [6.75, 1, 'bare'], [8.5, 1, 'tarp'], [10.4, 1, 'bare'], [12.1, 1, 'bare'], [1.1, -1, 'soil'], [2.2, -1, 'soil'], [3.6, -1, 'soil'], [5.15, -1, 'soil'], [6.1, -1, 'soil'], [7.4, -1, 'soil'], [9.3, -1, 'soil'], [11.2, -1, 'soil'], [12.8, -1, 'soil']] as [number, 1 | -1, 'tarp' | 'soil' | 'bare'][]) go(t, d, v);
+
+  // ── 坑沿营地（北边） ──
+  const g = rng(446), gy = (x: number, z: number) => Y + flat(x, z); k.at('room', 0, ARMY); for (let i = 0; i < 9; i++) { const x = -92 + i * 11.4 + (i > 3 ? 78 : 0), z = -196; if (Math.abs(x) > 196) continue; k.put(x, gy(x, z), z, 0, () => tent(k)); }
+  for (let i = 0; i < 7; i++) { const x = 34 + i * 5.2, z = -186; k.put(x, gy(x, z), z, PI + (g() - .5) * .06, () => truck(k, i % 3 ? 'tarp' : 'bare')); } for (let i = 0; i < 4; i++) { const x = -34 - i * 5.4, z = -187; k.put(x, gy(x, z), z, PI, () => truck(k, 'soil')); }
+  k.put(-64, gy(-64, -178), -178, -.7, () => dozer(k)); { const [x, z] = [-118, -152]; k.put(x, gy(x, z), z, 2.4, () => digger(k)); }
+  /* 卸在坑沿的渣土堆 */ for (const [x, z, s] of [[-128, -168, 13], [-146, -152, 11], [-162, -166, 14], [-150, -186, 12], [-122, -190, 9], [-178, -140, 12]]) heap(k, x, gy(x, z), z, s);
+  for (const [x, z, r] of [[-8, -178, .1], [86, -168, -.5], [152, -106, -.95], [-150, -112, .95], [172, 60, -1.95], [-168, 72, 1.95], [60, 176, 2.8], [-70, 172, 3.5]]) { mast(k, ARMY, x, gy(x, z), z, r, 2600, 110, 11); }
+  for (const [x, z, r] of [[16, -190, 0], [26, -186, .4], [-16, -190, -.3]]) { k.at('room', 1, ARMY); k.put(x, gy(x, z), z, r, () => pill(k)); } k.at('room', 1, ARMY); k.put(0, gy(0, -198), -198, 0, () => flag(k, 0, 0, 0, 7)); 
+  crowd(k, ARMY, ([[10, -186, .3, 'stand', 40], [19, -187, 2.8, 'stand', 41], [-12, -186, .2, 'walk', 40], [40, -180, 1.2, 'walk', 1], [44, -180.6, -1.3, 'stand', 2], [60, -190, .2, 'work', 3], [-40, -181, 2, 'stand', 40], [-58, -176, 1, 'work', 1], [-88, -190, .4, 'walk', 40]] as [number, number, number, 'stand' | 'walk' | 'work', number][]).map(([x, z, r, p, v]) => [x, z, r, p, v, gy(x, z)]));
+  /* 滚到坡上的石头 */ k.at('room', 0, BEFORE); for (let i = 0; i < 230; i++) { const a = g() * TAU, r = TOE + 2 + g() ** .7 * (RIM - TOE - 6), x = cos(a) * r, z = sin(a) * r, q = slope(x, z, true); if (q[1] < ROAD + 3) continue; const s = .4 + g() ** 3 * 2.6; laid(k, x, Y + q[0], z, s, i, g() * 6, a, .52); }
+
+  // ── 井口平台 ──
+  k.at('room', 0, ARMY); headgear(k, 9, -MOUTH); k.put(-20, .1, -49, 1.9, () => crawler(k)); k.put(26, .1, -46.5, 1.4, () => dozer(k)); k.put(-44, .1, -27, 2.5, () => digger(k)); k.put(48, .1, 14, 0, () => truck(k, 'soil')); k.put(-50, .1, 6, PI, () => truck(k, 'bare'));
+  /* 井口护栏 */ k.at('room', 1, ARMY); quiet(k, () => { const n = 96, P = Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU; return [cos(a) * (MOUTH + 1.6), 0, sin(a) * (MOUTH + 1.6)]; }); k.m(M.Metal, [.5, .4, .16]); for (const h of [.55, 1.05]) for (let i = 0; i < n; i++) { const a = -H2 - (i + .5) / n * TAU; void a; const m = P[i], q = P[i + 1]; if (m[2] < -40 && m[0] > 2 && m[0] < 16) continue; k.pipe([[m[0], h, m[2]], [q[0], h, q[2]]], .025, 4); } for (let i = 0; i < n; i += 2) k.cyl(P[i][0], 0, P[i][2], .03, 1.08, { n: 5 }); });
+  for (const a of [.4, 1.5, 2.6, 3.7, 5.4]) mast(k, ARMY, cos(a) * 54, .1, sin(a) * 54, -a - H2, 1300, 60, 7);
+  // 出渣皮带：从井口沿坡往西北爬到坑沿
+  belt(k, [-34, 1.4, -33], [-118, Y + 3.4, -138]);
+  crowd(k, ARMY, [[14, -52, 2.8, 'stand', 40], [4, -50.5, .3, 'work', 1], [19, -47, -1.2, 'stand', 2], [-14, -52, 1.2, 'walk', 3], [-46, -20, .6, 'stand', 41], [50, 19, .4, 'walk', 1], [30, -42, 2.2, 'work', 4], [-36, -38, 1, 'work', 2]]);
+}
+
+/** 盗洞中线离 (x, y) 多远 */ const near = (x: number, y: number): number => { let d = 99; for (let i = 0; i + 1 < CRAWL.length; i++) { const [a, b] = CRAWL[i], [c, e] = CRAWL[i + 1], t = max(0, min(1, ((x - a) * (c - a) + (y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2))); d = min(d, hypot(x - a - (c - a) * t, y - b - (e - b) * t)); } return d; };
+/** z = 0 的岩层断面。y0 是这一层地面的世界高度取负；X 画到多宽，lo、hi 是上下界 */
+export function section(k: Kit, y0: number, X = WIDE, lo = -BASE - 14, hi = 4): void {
+  const top = (x: number): number => hi < 0 ? hi : Math.abs(x) > RIM + 14 ? flat(x, 0) : slope(x, 0, true)[0], dye = (p: P3): RGB => { const c = strata(p[0], p[1] - y0), q = p[2] < -.1 ? max(.25, 1 + p[2] * .5) : 1; return lift(c, p[1] - y0, q); }, S = SHRINE, H = HEAD, all = hi > 0;
+  k.shell(() => { k.m(M.Rock); for (const e of [-1, 1]) { const holes: [number, number, number, number][] = (e > 0 ? [[MOUTH - 6, S.y, S.x0, S.y + S.mh], [S.x0, S.y, S.x1, S.y + S.h], [MOUTH - 6, -BASE - .5, H.x0, -BASE + 3.4]] : [[MOUTH - 6, -BASE - .5, -H.x1, -BASE + 3.4], [-H.x1, -BASE - .5, 130, -BASE + 6]]) as [number, number, number, number][], use = holes.filter(h => h[3] > lo && h[0] < X), ex = [...new Set(use.flatMap(h => [h[0], h[2]]))].filter(v => v < X), ey = [...new Set(use.flatMap(h => [h[1], h[3]]))].filter(v => v > lo && v < hi), U = [...ticks(MOUTH - 6, 95, e < 0 ? .7 : 2.4, ex), ...ticks(95, X, all ? 5 : 2, ex).slice(1)], V = e < 0 ? [...ticks(lo, -118, 2.4, ey), ...ticks(-118, -103, .4).slice(1), ...ticks(-103, hi, 2.4).slice(1)] : ticks(lo, hi, 2.4, ey);
+      sheet(k, U.sort((a, b) => a - b), V, (u, v) => { const x = v < -DROP ? max(u, bore(e > 0 ? 0 : PI, v)) : max(u, MOUTH - .4), y = min(v, top(e * x)), d = e < 0 ? near(-x, y) : 9; return [e * x, y + y0, d < 1.6 ? -.03 - Math.sqrt(1.6 ** 2 - d * d) * 1.75 : -.03]; }, use, { flip: e < 0, side: true, crease: 80, dye }); }
+    if (all) sheet(k, ticks(-MOUTH, MOUTH, 6), ticks(lo, -BASE - .5, 3), (x, y) => [x, y + y0, -.03], [], { side: true, dye }); });
+}
+
+/** 帆布帐篷，门朝 +z */
+const tent = (k: Kit): void => k.inst('军团帐篷', 0, 0, 0, 0, () => { const c: RGB = [.33, .33, .25]; k.m(M.Fabric, c); const P = [[-3, 0], [-3, 1.5], [0, 3.1], [3, 1.5], [3, 0]]; k.grid(Array.from({ length: 5 }, (_, j) => P.map(([x, y], i) => [x, y - (i === 2 ? .08 : .03) * (j % 2), 4.5 - j * 2.25])), { crease: 20 }); for (const s of [1, -1]) { k.m(M.Fabric, dim(c, .85)); k.quad([-3 * s, 0, 4.5 * s], [6 * s, 0, 0], [0, 1.5, 0]); s > 0 ? k.tri([-3, 1.5, 4.5], [3, 1.5, 4.5], [0, 3.1, 4.5]) : k.tri([3, 1.5, -4.5], [-3, 1.5, -4.5], [0, 3.1, -4.5]); } k.m(M.Plain, [.05, .05, .045]); k.quad([-.8, 0, 4.52], [1.6, 0, 0], [0, 2, 0]); k.near(() => { k.m(M.Fabric, [.2, .2, .17]); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.pipe([[s * 3, 1.5, -4 + i * 2.7], [s * 4.6, 0, -4 + i * 2.7]], .015, 4); }); });
+/** 沙袋围成的机枪位 */
+const pill = (k: Kit): void => k.inst('坑沿机枪位', 0, 0, 0, 0, () => { k.m(M.Fabric, [.42, .37, .28]); quiet(k, () => { for (let y = 0; y < 4; y++) for (let i = 0; i < 11; i++) { const a = PI + (i + (y % 2) * .5) / 11 * PI * 1.1 - .15; k.box(cos(a) * 1.7, y * .23, -sin(a) * 1.7, .58, .22, .32, { b: .05, rot: H2 - a }); } }); k.m(M.Metal, DARK); k.pipe([[0, 1.2, .4], [0, 1.24, 2.3]], .05, 7); k.box(0, 1.08, .1, .18, .24, .7, { b: .02 }); for (let q = 0; q < 3; q++) k.pipe([[0, 1.1, .3], [cos(q * 2.09 + 1.57) * .7, 0, .3 + sin(q * 2.09 + 1.57) * .7]], .03, 4); });
+const heap = (k: Kit, x: number, y: number, z: number, s: number): void => k.inst('渣土堆', x, y, z, x, () => { k.m(M.Dirt, SCREE); const n = 22; k.grid(Array.from({ length: 8 }, (_, j) => Array.from({ length: n }, (_, i) => { const q = j / 7, a = i / n * TAU, w = 1 + .16 * noise2(cos(a) * 2, sin(a) * 2, 91); return [cos(a) * q * w, .5 * (1 - q) ** .85 - .04 * q + .03 * noise2(cos(a) * q * 5, sin(a) * q * 5, 92), sin(a) * q * w]; })), { close: true, crease: 60, plan: true }); }, s);
+/** 井架：立在井口北边，天轮伸到井里 */
+function headgear(k: Kit, x: number, z: number): void { k.put(x, 0, z, 0, () => { k.count('井架'); k.m(M.Metal, IRON); const h = 21; for (const s of [-1, 1]) { k.pipe([[s * 3.4, 0, -4], [s * 1.3, h, 4.4]], .22, 8); k.pipe([[s * 3.4, 0, -12], [s * 1.3, h, 3.6]], .2, 8); for (let i = 0; i < 6; i++) { const p = (t: number, b: boolean): P3 => [s * (3.4 - 2.1 * t), h * t, b ? -12 + 15.6 * t : -4 + 8.4 * t]; k.pipe([p(i / 6, false), p((i + 1) / 6, true)], .07, 5); k.pipe([p((i + 1) / 6, false), p((i + 1) / 6, true)], .07, 5); } } for (let i = 1; i < 7; i++) { const t = i / 6; for (const b of [-4 + 8.4 * t, -12 + 15.6 * t]) k.box(0, h * t - .1, b, (3.4 - 2.1 * t) * 2, .2, .16, { bottom: true, b: 0 }); } k.box(0, h, 4, 4.4, .3, 3, { bottom: true, b: .02 });
+    k.m(M.Metal, BRASS); for (const s of [-.8, .8]) k.pose([s, h + 1.5, 4.6], [0, 0, H2], () => { k.lathe([[1.1, -.09], [1.3, -.12], [1.22, 0], [1.3, .12], [1.1, .09], [1.1, -.09]], 26, { foot: false }); k.m(M.Metal, IRON); for (let q = 0; q < 6; q++) k.pose([0, 0, 0], [0, q * PI / 3, 0], () => k.box(0, -.03, 0, 2.2, .06, .1, { bottom: true, b: 0 })); k.m(M.Metal, BRASS); });
+    k.m(M.Metal, [.2, .2, .2]); for (const s of [-.8, .8]) { k.pipe([[s, h + 2.7, 4.4], [s * 1.6, 2.2, -19]], .035, 5); k.pipe([[s, h + 1.5, 5.8], [s, -9, 5.8]], .035, 5); }
+    /* 绞车房 */ k.m(M.Panel, [.32, .33, .29]); k.box(0, 0, -21, 9, 3.4, 5, { b: .04 }); k.m(M.Metal, IRON); k.box(0, 3.4, -21, 9.6, .16, 5.6, { bottom: true, b: 0 }); k.m(M.Plain, [.05, .055, .06]); k.quad([-2.6, .9, -18.48], [5.2, 0, 0], [0, 1.7, 0]); k.near(() => k.text('机房', 0, 2.95, -18.46, .4, [.6, .56, .44])); }); k.shine(x, 18, z + 3, WARMW, 260, 40); }
+/** 皮带机：钢桁架托着，从 a 爬到 b */
+function belt(k: Kit, a: P3, b: P3): void { const L = hypot(b[0] - a[0], b[2] - a[2]), n = 26, at = (i: number): P3 => { const t = i / n, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t; return [x, max(y, DROP + slope(x, z, true)[0] + 2.4), z]; }, r = atan2(b[0] - a[0], b[2] - a[2]), P = Array.from({ length: n + 1 }, (_, i) => at(i)); void L; k.at('room', 0, ARMY); k.count('出渣皮带'); const c = cos(r), s = sin(r), off = (p: P3, u: number, y: number): P3 => [p[0] + c * u, p[1] + y, p[2] - s * u];
+  k.m(M.Fabric, [.09, .088, .085]); k.grid(P.map(p => [-.55, -.3, .3, .55].map((u, i) => off(p, u, i % 3 ? 0 : .16))), { crease: 60, flip: false }); k.m(M.Dirt, SCREE); k.grid(P.map((p, j) => [-.34, 0, .34].map((u, i) => off(p, u, i === 1 ? .2 + .08 * noise2(j, 1, 5) : .05))), { crease: 70, flip: false });
+  k.m(M.Metal, IRON); for (const u of [-.75, .75]) { k.pipe(P.map(p => off(p, u, .1)), .06, 5); k.pipe(P.map(p => off(p, u, -.9)), .06, 5); for (let i = 0; i < n; i++) k.pipe([off(P[i], u, .1), off(P[i + 1], u, -.9)], .035, 4); } for (let i = 0; i <= n; i += 2) { const p = P[i], g = DROP + slope(p[0], p[2], true)[0]; for (const u of [-.75, .75]) k.pipe([off(p, u, -.9), [p[0] + c * u * 1.6, g - .3, p[2] - s * u * 1.6]], .07, 5); } }
