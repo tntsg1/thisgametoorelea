@@ -1,4 +1,5 @@
 // 十号定居点（916–935）和金色海岸号残骸。规划见 plan.ts，进度见 docs/cloud/进度-海涯-海岸.md。
+import { smooth } from '../../../../shared/noise.ts';
 import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/world.ts';
 import { Z, wn, type Site, type SiteDef } from '../../site.ts';
 import { places } from './places.ts';
@@ -8,7 +9,7 @@ function ground(x: number, z: number, g: Ground): void {
   const h = g.h = shape(x, z), d = sdPoly(WALL, x, z); g.water = -Infinity; if (h < -.5) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; return; }
   const n = wn(x, z, 60, 104); if (h < 2.1 + n * .9) { g.veg = 0; g.surf = x > -640 ? n > -.2 ? Surf.Rock : Surf.Gravel : Surf.Sand; g.surfW = .95; return; }
   if (d < 2) { g.veg = streetD(x, z) < 26 ? .02 : .12; g.surf = Surf.Dirt; g.surfW = .85; return; }
-  if (d < 22 + 16 * n || Math.max(MARKET.x0 - x, x - MARKET.x1, MARKET.z0 - z, z - MARKET.z1) < 6 + 8 * n) { g.veg = .15; g.surf = n > .1 ? Surf.DryGrass : Surf.Dirt; g.surfW = .7; return; }
+  if (d < 22 + 16 * n || Math.max(MARKET.x0 - x, x - MARKET.x1, MARKET.z0 - z, z - MARKET.z1) < 6 + 8 * n) { g.veg = .3; g.surf = Surf.Dirt; g.surfW = .75 * smooth(.35, -.15, n); return; }
   if (h < 4.4 + n * 2.2) { g.veg = .35; g.surf = x > -640 ? Surf.Gravel : Surf.Sand; g.surfW = .55; return; } g.veg = 1; g.surf = Surf.Auto; g.surfW = 0;
 }
 /** 899 章以前这里还没有人：村子那块平地照样长着草木 */
