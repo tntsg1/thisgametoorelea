@@ -22,7 +22,7 @@ import { putBack } from './keep.ts';
 import { snap, write } from './write.ts';
 
 const arg = (k: string, d: string) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-const RG = REGIONS[arg('p', 'hegu')], PL = RG.plain, K = +arg('k', String(RG.k)), OUT = arg('out', 'assets/earth'), PNG = arg('png', ''), [b0, b1, b2, b3] = arg('box', RG.box.join(',')).split(',').map(Number), BOX = { lon0: b0 - RG.pad, lon1: b1 + RG.pad, lat0: b2 - RG.pad, lat1: b3 + RG.pad }; // --box 只用来小范围试参数
+const RG = REGIONS[arg('p', 'hegu')], PL = RG.plain, K = +arg('k', String(RG.k)), OUT = arg('out', 'assets/earth'), PNG = arg('png', ''), [b0, b1, b2, b3] = arg('box', RG.box.join(',')).split(',').map(Number), [c0, c1, c2, c3] = arg('box', '') ? [b0, b1, b2, b3] : RG.calc ?? RG.box, BOX = { lon0: c0 - RG.pad, lon1: c1 + RG.pad, lat0: c2 - RG.pad, lat1: c3 + RG.pad }; // --box 只用来小范围试参数
 const t0 = Date.now(), log = (...a: unknown[]) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4) + 's', ...a);
 const gnoise3 = (x: number, y: number, z: number) => { gn(x, y, z); return G.v; };
 const buf = readFileSync('assets/earth/height_hi.bin'), hi: HeightGrid = await decodeHeights(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) as ArrayBuffer);
@@ -87,7 +87,7 @@ function riverField(g: Grid, reach: number): { d: Float32Array; lv: Float32Array
 
 const DX = [-1, 0, 1, -1, 1, -1, 0, 1], DY = [-1, -1, -1, 0, 0, 1, 1, 1];
 interface State { g: Grid; z: Float32Array; base: Float32Array; ks: Float32Array; fix: Uint8Array; fz: Float32Array; A: Float32Array; rec: Int32Array; order: Int32Array }
-let FEED: [number, number][] | undefined;
+let FEED: [number, number][] | undefined; /** 计算范围比写出的往北多出几行：随机数还按原来的行号取，已经盖好场地的地方才不会变 */ const ROW = Math.round((BOX.lat1 - b3 - RG.pad) * K);
 /** 从出口往上淹没（桶队列）：得到无洼地的流向和从低到高的顺序 */
 function route(s: State, wk: { rank: Int32Array; next: Int32Array; head: Int32Array; tail: Int32Array; seen: Uint8Array }): void {
   const { g, z, fix, rec, order } = s, { w, h, n } = g, { rank, next, head, tail, seen } = wk, Q = 5, NB = head.length; head.fill(-1); seen.fill(0); rank.fill(-1); let cnt = 0;
@@ -95,12 +95,12 @@ function route(s: State, wk: { rank: Int32Array; next: Int32Array; head: Int32Ar
   for (let c = 0; c < n; c++) { const x = c % w, y = c / w | 0; if (fix[c] || !x || !y || x === w - 1 || y === h - 1) { seen[c] = 1; rec[c] = c; push(c, bk(z[c])); } }
   for (let b = 0; b < NB; b++) while (head[b] >= 0) {
     const c = head[b]; head[b] = next[c]; rank[c] = cnt; order[cnt++] = c; const x = c % w, y = c / w | 0;
-    if (rec[c] !== c) { const dx = g.dx[y], dy = g.dy, dg = Math.hypot(dx, dy); let bs = 0, br = rec[c]; const hs = ihash(x, y, 7); for (let i = 0; i < 8; i++) { const e = c + DY[i] * w + DX[i]; if (rank[e] < 0) continue; const sl = (z[c] - z[e]) / (DX[i] ? DY[i] ? dg : dx : dy) * (1 - JIT * .5 + JIT * ((hs >>> i * 3 & 7) / 7)); if (sl > bs) { bs = sl; br = e; } } rec[c] = br; }
+    if (rec[c] !== c) { const dx = g.dx[y], dy = g.dy, dg = Math.hypot(dx, dy); let bs = 0, br = rec[c]; const hs = ihash(x, y - ROW, 7); for (let i = 0; i < 8; i++) { const e = c + DY[i] * w + DX[i]; if (rank[e] < 0) continue; const sl = (z[c] - z[e]) / (DX[i] ? DY[i] ? dg : dx : dy) * (1 - JIT * .5 + JIT * ((hs >>> i * 3 & 7) / 7)); if (sl > bs) { bs = sl; br = e; } } rec[c] = br; }
     for (let i = 0; i < 8; i++) { const X = x + DX[i], Y = y + DY[i]; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const e = Y * w + X; if (seen[e]) continue; seen[e] = 1; rec[e] = c; push(e, Math.max(b, bk(z[e]))); }
   }
 }
 /** 省外流进来的大河：最低的谷底那一格，和要加上的上游面积（平方米） */
-function feeds(g: Grid, z: ArrayLike<number>): [number, number][] { return (RG.feed ?? []).map(([lon, lat, km2]) => { const X = Math.floor((lon - BOX.lon0) * g.k), Y = Math.floor((BOX.lat1 - lat) * g.k), ns = lat < b3 && lat > b2, R = Math.round(.18 * g.k); let b = -1; for (let i = -R; i <= R; i++) { const x = ns ? X : X + i, y = ns ? Y + i : Y; if (x < 2 || y < 2 || x > g.w - 3 || y > g.h - 3) continue; const c = y * g.w + x; if (b < 0 || z[c] < z[b]) b = c; } return [b, km2 * 1e6]; }); }
+function feeds(g: Grid, z: ArrayLike<number>): [number, number][] { return (RG.feed ?? []).map(([lon, lat, km2]) => { const X = Math.floor((lon - BOX.lon0) * g.k), Y = Math.floor((BOX.lat1 - lat) * g.k), ns = lat < c3 && lat > c2, R = Math.round(.18 * g.k); let b = -1; for (let i = -R; i <= R; i++) { const x = ns ? X : X + i, y = ns ? Y + i : Y; if (x < 2 || y < 2 || x > g.w - 3 || y > g.h - 3) continue; const c = y * g.w + x; if (b < 0 || z[c] < z[b]) b = c; } return [b, km2 * 1e6]; }); }
 function drain(s: State): void { const { g, A, rec, order } = s; for (let c = 0; c < g.n; c++) A[c] = g.dx[c / g.w | 0] * g.dy; for (const [c, a] of FEED ??= feeds(g, s.base)) A[c] += a; for (let i = g.n - 1; i >= 0; i--) { const c = order[i], r = rec[c]; if (r !== c) A[r] += A[c]; } }
 
 const CREEP = +arg('creep', dem ? '.15' : '.6'), LP = +arg('lp', dem ? '380' : '1800'), TAL = +arg('tal', dem ? '1.1' : '.45'), NOI = +arg('noi', '.5'), GAIN = +arg('gain', dem ? '.6' : '.2'), ADP = +arg('adp', '.01'), JIT = +arg('jit', '.9'), KS = +arg('ks', '1');
@@ -159,7 +159,7 @@ function wind(L: Line, still: boolean): void {
 }
 const arid = (lon: number, lat: number) => smooth(37.8, 40, lat + (109 - lon) * .25), lines: Line[] = MAIN.map(m => ({ lon: m.p.map(p => p[0]), lat: m.p.map(p => p[1]), lv: m.lv, hw: m.hw, main: m.id }));
 {
-  const thr = (c: number) => { const lo = g.lon(c % w), la = g.lat(c / w | 0), a = arid(lo, la); return la > 40.9 || la > 39.2 && lo < 107.3 ? 1e18 : (PL ? 45 : dry(lo, la) ? 900 : 110 + 700 * a) * 1e6; }, isC = new Uint8Array(n), best = new Int32Array(n).fill(-1), into = new Uint8Array(n);
+  const thr = (c: number) => { const lo = g.lon(c % w), la = g.lat(c / w | 0), a = arid(lo, la); return la > 40.9 || la > 39.2 && lo < 107.3 ? 1e18 : (PL ? RG.basin?.least?.(lo, la) ?? 45 : dry(lo, la) ? 900 : 110 + 700 * a) * 1e6; }, isC = new Uint8Array(n), best = new Int32Array(n).fill(-1), into = new Uint8Array(n);
   for (let c = 0; c < n; c++) if (s.A[c] > thr(c) && !s.fix[c]) isC[c] = 1;
   // 汇水面积从上游往下只增不减，但干旱区门槛会升高：一旦成河就一直往下画
   for (let i = n - 1; i >= 0; i--) { const c = s.order[i]; if (isC[c]) { const r = s.rec[c]; if (r !== c && !s.fix[r]) isC[r] = 1; } }
@@ -210,7 +210,7 @@ function toSea(L: Line[], at: (lon: number, lat: number) => number): void {
 }
 
 // ── 写出 ──
-if (PL) await write(g, z, lakes!, lines, RG, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }, OUT, log);
+if (PL) for (const r of [{ ...RG, box: [b0, b1, b2, b3] as const }, ...RG.also ?? []]) await write(g, z, lakes!, lines, r, { lon0: r.box[0], lon1: r.box[1], lat0: r.box[2], lat1: r.box[3] }, OUT, log);
 const SC = 4, H = new Int16Array(n), rough = blur(Float32Array.from(z, (v, c) => c % w ? Math.abs(v - z[c - 1]) : 0), w, h, 6, 1); // 平地 0.25 米一级，山地 1–2 米一级，山里省一半体积
 for (let c = 0; c < n; c++) { const q = rough[c] > 24 ? 8 : rough[c] > 7 ? 4 : rough[c] > 2 ? 2 : 1; H[c] = Math.round(z[c] * SC / q) * q; }
 if (!PL) {

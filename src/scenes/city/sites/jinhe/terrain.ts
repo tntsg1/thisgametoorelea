@@ -1,5 +1,4 @@
-// 锦河市的地面：平原按 plan.ts 的 flat() 走。盆地（src/shared/basin.ts）推上来以前，真实地形还是七八百米到一千米的山，
-// basin 这一层先自己压平；盆地到位以后它发现底下已经是平的，自动不起作用，可以整层删掉。
+// 锦河市的地面：平原按 plan.ts 的 flat() 走，城外接着锦川盆地（src/shared/basin.ts）。
 import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
@@ -27,11 +26,6 @@ export function ground(x: number, z: number, g: Ground): void {
   let l = 0; for (const q of LOTS) { const d = lotD(q, x, z); if (d < 25) l = Math.max(l, 1 - smooth(-3, 25, d)); } if (l > 0) g.veg = mix(g.veg, .1, l); const ra = railAt(x, z); if (ra < 24) g.veg *= smooth(8, 24, ra);
   const r = riverAt(x, z); if (r && r.d < 130) h = shore(h, r.d, r.lv, 6 + 16 * (1 - wall(x, z)), Math.min(1 + r.hw * .07, .5 - r.d / 6), g, wall(x, z)); const k = lakeAt(x, z); if (k < 60) h = shore(h, k, LAKE_Y, 9, Math.min(2.2, .4 - k / 9), g, smooth(-.1, .1, wn(x, z, 300, 60))); g.h = l > 0 ? h - diveAt(x, z) : h;
 }
-/** 盆地推上来以前的压平：城和南郊四周十二公里是平原，再往外八公里慢慢爬上真实的山 */
-const basin: TerrainPatch = { id: 'scenes:jinhe-basin', siteKey: SITE, bounds: [-20500, -20500, 21000, 23500], order: -1, changesAt: [], apply(x, z, _ch, g) {
-  const h = flat(x, z), far = smooth(30, 90, Math.abs(g.h - h)); if (far <= 0) return; const n = wn(x, z, 3400, 61), d = Math.hypot((x - 200) * 1.02, (z - 1500) * .94) + 1500 * n + 500 * wn(x, z, 1200, 62), k = (1 - smooth(11500, 19500, d)) * smooth(0, 900, Math.min(x + 20500, 21000 - x, z + 20500, 23500 - z)) * far; if (k <= 0) return;
-  const t = trunk(x, z), roll = smooth(9000, 14000, d) * (16 * n + 7 * wn(x, z, 900, 63)); g.h = mix(g.h, h + roll, k); if (k > .3) g.water = -Infinity; g.veg = mix(g.veg, clamp(.6 + .5 * wn(x, z, 1500, 46)), smooth(.3, .8, k)); if (k > .6) { g.surf = Surf.Grass; g.surfW = .25 * smooth(.6, 1, k) * smooth(0, 300, t.d); }
-} };
 /** 小河在场地以外的两头：上游到山脚，下游汇进干流 */
 const stream: TerrainPatch = { id: 'scenes:jinhe-river', siteKey: SITE, bounds: RBOX, order: 31, changesAt: [], apply(x, z, _ch, g) { const r = riverAt(x, z); if (!r || r.d > 90 || g.h < r.lv - 9 || g.h > r.lv + 60) return; const was = g.water; g.h = shore(g.h, r.d, r.lv, 20, Math.min(1 + r.hw * .07, .5 - r.d / 6), g, 0); if (r.d >= 0 && was > g.h) g.water = was; } };
-export const patches: TerrainPatch[] = [basin, stream];
+export const patches: TerrainPatch[] = [stream];

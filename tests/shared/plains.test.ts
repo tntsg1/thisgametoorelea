@@ -48,3 +48,13 @@ test('海涯：书里写到的地方，地势都备好了', async () => {
   assert.ok(!wet(at(112.3, 21.52)) && at(112.3, 21.52).h < 14); assert.ok(wet(at(112.3, 21.52, -.3, -1.1))); assert.ok(at(111.96, 21.42).h < -12); assert.ok(at(111.96, 21.42, 0, 1.9).h > 2);
   { const q = disc(112.2, 22.45, 3); assert.ok(q[72] - q[8] < 45, `岩山市 ${q[3]} ${q[76]}`); let up = 0; for (let i = 0; i < 24; i++) if (Math.max(...[5, 6, 7].map(r => at(112.2, 22.45, Math.cos(i / 24 * 6.283) * r, Math.sin(i / 24 * 6.283) * r).h)) > q[40] + 120) up++; assert.ok(up >= 19, `四周有山 ${up}/24`); }
 });
+test('锦川：和海涯叠着的地方两份一样，过省界不断；五处场地四周是平地，海拔照定好的数', async () => {
+  const t = new Terrain(await decodeHeights(raw('height_lo')), await decodeHeights(raw('height_hi')), []); t.rivers = new Rivers({ p: new Float32Array(0), off: new Int32Array([0]), fine: 0 });
+  for (const id of ['haiya', 'jinchuan']) { const P = PROVINCES.find(p => p.id === id)!, [pv, lk] = await decodePlanes(raw(P.height)); t.fine.push({ pv, tp: prominence(pv), lk }); t.rivers.set(id, fineRivers(await decodeStreams(raw(P.streams)))); }
+  const px = (g: { data: ArrayLike<number>; w: number; h: number; lon0: number; lon1: number; lat0: number; lat1: number; scale?: number }, lon: number, lat: number) => g.data[Math.floor((g.lat1 - lat) / (g.lat1 - g.lat0) * g.h) * g.w + Math.floor((lon - g.lon0) / (g.lon1 - g.lon0) * g.w)] * (g.scale ?? 1);
+  const [a, b] = t.fine, at = (lon: number, lat: number) => { const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }; return t.sample(llToDir(lon, lat), 560, [], g, 20); };
+  for (let i = 0; i < 300; i++) { const lon = 105.6 + (Math.floor(1050 * ((i * .7548776662) % 1)) + .5) / 240, lat = 24.85 + (Math.floor(107 * ((i * .569840291) % 1)) + .5) / 240; /* 取格子中心 */ assert.ok(Math.abs(px(a.pv, lon, lat) - px(b.pv, lon, lat)) < .06, `${lon},${lat}`); }
+  // 沿经线从荒原走到锦河市，五十米一步，地面没有坎
+  for (const lon of [107.8, 107.9, 108.05]) { let h = at(lon, 24.7).h; for (let la = 24.7; la < 25.6; la += .00045) { const v = at(lon, la).h; assert.ok(Math.abs(v - h) < 14, `${lon},${la} ${h} ${v}`); h = v; } }
+  for (const [n, lon, lat, r, h] of [['锦河市', 107.6, 26.35, 6.5, 471], ['奇点城', 107.85, 26.35, 3.5, 466], ['尘埃镇', 107.48, 26.8, 1, 530], ['希望镇', 107.78, 26.8, 1, 523], ['马夫镇', 108, 25, 1.5, 242]] as const) for (let i = 0; i < 40; i++) { const u = i * 2.4, q = r * Math.sqrt(i / 40) / 111.195, g = at(lon + Math.cos(u) * q / Math.cos(lat * D2R), lat + Math.sin(u) * q); assert.ok(Math.abs(g.h - h) < (r > 3 ? 16 : 8), `${n} ${g.h}`); }
+});

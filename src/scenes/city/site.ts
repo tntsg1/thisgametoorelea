@@ -31,6 +31,7 @@ export interface Site {
   weight(x: number, z: number): number;
   /** weight 大于 0 的地方的地面。五个字段都要写：海拔 h、水面 water（没有水写 -Infinity）、草木密度 veg、材质 surf 和它的权重 surfW */
   ground(x: number, z: number, g: Ground): void;
+  /** 天然的河和小溪留着：岸边一百来米以内改用底图的地面 */ wetland?: (x: number, z: number) => boolean;
   /** 不含河湖坑洼的地面海拔。桥面和高架按它走 */
   plain(x: number, z: number): number;
   /** 高架只架在这里等于 1 的地方，默认同 weight。路廊伸到城外时用它把高架留在城里 */ core?(x: number, z: number): number;

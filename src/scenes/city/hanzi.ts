@@ -9,6 +9,7 @@ import { JC_GLYPHS } from './sites/jcvillage/glyphs.ts';
 import { JH_GLYPHS } from './sites/jinhe/glyphs.ts';
 import { NH_GLYPHS } from './sites/nanhai/glyphs.ts';
 import type { Mesh } from './mesh.ts';
+import { QD_GLYPHS } from './sites/qidian/glyphs.ts';
 import { ST_GLYPHS } from './sites/shutiao/glyphs.ts';
 import { WF_GLYPHS } from './sites/weifu/glyphs.ts';
 import { XZ_GLYPHS } from './sites/xizhou/glyphs.ts';
@@ -16,7 +17,7 @@ import { YD_GLYPHS } from './sites/yongdong/glyphs.ts';
 import { YS_GLYPHS } from './sites/yunshang/glyphs.ts';
 
 const G: Record<string, number[][]> = {
-  ...JH_GLYPHS, ...NH_GLYPHS, ...MORE, ...OUT_GLYPHS, ...DAWN, ...HONGHE_GLYPHS, ...XZ_GLYPHS, ...YD_GLYPHS, ...YS_GLYPHS, ...HY_GLYPHS, ...DING_GLYPHS, ...WF_GLYPHS, ...ST_GLYPHS, ...JC_GLYPHS,
+  ...NH_GLYPHS, ...MORE, ...OUT_GLYPHS, ...DAWN, ...HONGHE_GLYPHS, ...XZ_GLYPHS, ...YD_GLYPHS, ...YS_GLYPHS, ...HY_GLYPHS, ...DING_GLYPHS, ...WF_GLYPHS, ...ST_GLYPHS, ...JC_GLYPHS, ...JH_GLYPHS, ...QD_GLYPHS,
   理: [[.3, 9.2, 3.8, 9.2], [.4, 5.8, 3.6, 5.8], [0, 1.2, 4, 2.4], [2, 9.2, 2, 1.8], [5, 9.5, 9.4, 9.5, 9.4, 4.8, 5, 4.8, 5, 9.5], [5, 7.2, 9.4, 7.2], [7.2, 9.5, 7.2, .3], [4.9, 2.6, 9.6, 2.6], [4.2, .3, 10, .3]],
   想: [[.3, 8.2, 4.8, 8.2], [2.6, 9.9, 2.6, 4], [2.5, 7.9, .3, 5.2], [2.8, 7.4, 4.6, 5.8], [5.6, 9.4, 9.4, 9.4, 9.4, 4.2, 5.6, 4.2, 5.6, 9.4], [5.6, 7.7, 9.4, 7.7], [5.6, 6, 9.4, 6], [1, 3, .3, 1], [2.6, 3.2, 2.8, .4, 6.8, .3, 7.4, 1.6], [4.8, 3.4, 5.6, 2], [8.4, 3.2, 9.7, 1.2]],
   曙: [[.3, 9.3, 3.4, 9.3, 3.4, 1.6, .3, 1.6, .3, 9.3], [.3, 5.5, 3.4, 5.5], [4.6, 9.8, 9.6, 9.8, 9.6, 7.6, 4.6, 7.6, 4.6, 9.8], [6.3, 9.8, 6.3, 7.6], [7.9, 9.8, 7.9, 7.6], [4.7, 6.2, 8.4, 6.2], [6.4, 7.2, 6.4, 4.6], [4, 4.6, 10, 4.6], [9.2, 7, 4, 2.4], [5.6, 3.2, 9, 3.2, 9, .1, 5.6, .1, 5.6, 3.2], [5.6, 1.7, 9, 1.7]],

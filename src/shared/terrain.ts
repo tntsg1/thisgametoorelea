@@ -93,19 +93,20 @@ function stripes(x: number, y: number, z: number, sx: number, sy: number, sz: nu
 /** 岛的网格几十米一格，已经有了大的沟，这里只补细的两级 */ const IG = [1, 1, .55, .1, 0];
 const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7, GROVE = 3, MUD = 6, ROCK = 9, SEABED = 18; // PWN：省级高程已经包含的山体噪声比例；后面几个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
 export interface Box { lon0: number; lon1: number; lat0: number; lat1: number }
-/** 有精细地形的省。范围、文件名和 world/province.ts 一致；彼此不重叠。keep：从启动起常驻内存，别的省镜头靠近了才加载（src/engine/provinces.ts） */
+/** 有精细地形的省。范围、文件名和 world/province.ts 一致；除了锦川和海涯，彼此不重叠。keep：从启动起常驻内存，别的省镜头靠近了才加载（src/engine/provinces.ts） */
 export interface Province extends Box { id: string; /** assets/earth 里的文件名，不带 .bin：高程、河网 */ height: string; streams: string; keep?: boolean }
 export const PROVINCES: readonly Province[] = [
   { id: 'hegu', lon0: 103.2, lon1: 114.7, lat0: 29.1, lat1: 45.7, height: 'province', streams: 'streams', keep: true },
   { id: 'yunjian', lon0: 116.8, lon1: 123.6, lat0: 28.9, lat1: 37.7, height: 'yunjian', streams: 'yunjian_rivers' },
   { id: 'haiya', lon0: 104.8, lon1: 117.4, lat0: 20, lat1: 25.3, height: 'haiya', streams: 'haiya_rivers' },
+  { id: 'jinchuan', lon0: 105.6, lon1: 110, lat0: 24.85, lat1: 28.3, height: 'jinchuan', streams: 'jinchuan_rivers' }, // 和海涯叠着 0.45 度，两份是同一次算出来的，叠着的地方一样
   { id: 'baiyue', lon0: 99, lon1: 107.6, lat0: -2.6, lat1: 6.6, height: 'baiyue', streams: 'baiyue_rivers' },
 ];
 /** 省内取样位置的扭曲是外面的 WARP_IN 倍，场景里复制了扭曲算法的地方（西洲的 river.ts）也用它。不管精细高程加载了没有，扭曲都按省的范围算 */
 export const PV: Box = PROVINCES[0], WARP_IN = .5;
 const inside = (p: Box, lon: number, lat: number): number => smooth(.03, .4, Math.min(lon - p.lon0, p.lon1 - lon, lat - p.lat0, p.lat1 - lat));
 /** 一处在哪个省里、多深：0 省外或省界上 – 1 省界以内约四十公里 */
-export const depthIn = (lon: number, lat: number): number => { for (const p of PROVINCES) if (lon > p.lon0 && lon < p.lon1 && lat > p.lat0 && lat < p.lat1) return inside(p, lon, lat); return 0; };
+export const depthIn = (lon: number, lat: number): number => { let k = 0; for (const p of PROVINCES) if (lon > p.lon0 && lon < p.lon1 && lat > p.lat0 && lat < p.lat1) k += inside(p, lon, lat); return k > 1 ? 1 : k; };
 /** 各省河网文件的范围，比省界宽 .1 度。粗河道在里面（再缩 .13 度）让给精细河网，见 buildRivers 的 skip */
 export const riverSpans = (list: readonly Box[] = PROVINCES): [number, number, number, number][] => list.map(p => [p.lon0 - .1, p.lon1 + .1, p.lat0 - .1, p.lat1 + .1]);
 /** 一个省的精细数据：高程、谷地程度、湖面（当地基准水面的海拔，低于它的地方是湖；没有湖的地方是 0） */
@@ -198,8 +199,9 @@ export class Terrain {
   }
   private land(lon: number, lat: number): void {
     this.pw = 0; this.cur = undefined; for (const f of this.fine) {
-      const p = f.pv, w = inside(p, lon, lat); if (w > 0) this.cur = f; if (w >= 1) { sampleFull(p, lon, lat); this.pw = 1; return; }
-      if (w > 0) { this.wide(lon, lat); const h = B.h, x = B.e, n = B.n, r = B.r; sampleFull(p, lon, lat); B.h = h + (B.h - h) * w; B.e = x + (B.e - x) * w; B.n = n + (B.n - n) * w; B.r = r + (B.r - r) * w; B.c *= w; this.pw = w; return; }
+      const p = f.pv, w0 = inside(p, lon, lat); if (w0 > 0) this.cur = f; if (w0 >= 1) { sampleFull(p, lon, lat); this.pw = 1; return; }
+      if (w0 > 0) { /* 两个省叠着的地方：两份一样，只把各自的比例加起来，省界上不会露出粗的底图 */ let w = w0, best = w0, g = p; for (const o of this.fine) if (o !== f) { const e = inside(o.pv, lon, lat); w += e; if (e > best) { best = e; g = o.pv; this.cur = o; } } if (w >= 1) { sampleFull(g, lon, lat); this.pw = 1; return; }
+        this.wide(lon, lat); const h = B.h, x = B.e, n = B.n, r = B.r; sampleFull(g, lon, lat); B.h = h + (B.h - h) * w; B.e = x + (B.e - x) * w; B.n = n + (B.n - n) * w; B.r = r + (B.r - r) * w; B.c *= w; this.pw = w; return; }
     }
     this.wide(lon, lat);
   }
