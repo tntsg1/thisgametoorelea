@@ -1,14 +1,16 @@
 // 珊瑚城的手工场地：穹顶和管道、停泊站和潜艇工厂、珊瑚和海藻、城外的研究站和变种人的窝棚。各章段的样子见 plan.ts 的 T。
 import { mix, noise2, rng, smooth } from '../../../../shared/noise.ts';
 import { place, type Place } from '../../kit.ts';
-import { At, lampBox, mx, MC, type Era, type P } from '../haiya1/lib.ts';
+import { At, lampBox, mx, MC, type Era, type P, type Pen } from '../haiya1/lib.ts';
 import { beacon, barrel, berth, berthInside, works } from './halls.ts';
 import { cage, reef } from './life.ts';
 import { ALL, DOCK, DOCK_ON, DOMES, LINKS, T, YARD, YARD_ON, EDGE, along, bed, broken, dome, fair, lane, lit, litId, near, reach, type Dome } from './plan.ts';
 import { C, HUES, duct, globe, pileUp, piles } from './shell.ts';
 
 const box = (a: number, b: number, c: number, d: number): P[] => [[a, b], [c, b], [c, d], [a, d]], W = box(-1780, -1780, 1780, 1780);
-/** 地面跟着海床走；东西都在水里 */ const at = (e: Era): At => new At(e, [0, 0], 0, bed);
+/** 地面跟着海床走；东西都在水里。窗户和灯带不折算成照地面的灯：几万扇窗会在海床上印出一片片绿斑，照亮四周的是每座穹顶一盏的水下灯（src/scenes/shanhu/） */
+class Sea extends At { override put(s: number, t: number, da: number, r: number, min: number, f: (p: Pen) => void, max?: number) { super.put(s, t, da, r, min, p => { p.m.close(); const n = p.m.lamps.length; f(p); p.m.close(); p.m.lamps.length = n; }, max); } }
+const at = (e: Era): At => new Sea(e, [0, 0], 0, bed);
 const here = (d: Dome, ch: number) => !d.from || ch >= d.from;
 export const domes: Place = place('sh:domes', W, ALL, (ch, e) => { const S = at(e); for (const d of DOMES) if (here(d, ch)) { const on = lit(d, ch), gone = broken(d, ch); S.put(d.x, d.z, 0, d.R * 1.2, 0, p => globe(p, d, ch, on)); for (const q of piles(d)) { const b = q[0], e = q[q.length - 1]; S.put(d.x + b.x, d.z + b.z, 0, Math.max(10, (e.y + e.h - 24) / 3), 1, p => pileUp(p.at(-b.x, -b.z, 0, true), q, d, on, gone)); } } });
 
@@ -31,7 +33,7 @@ export const ducts: Place = place('sh:ducts', W, ALL, (ch, e) => {
 export const docks: Place = place('sh:dock', W, ALL, (ch, e) => {
   const S = at(e), on = ch < T.off || ch >= DOCK_ON, yon = ch < T.off || ch >= YARD_ON, inside = ch < T.off || ch >= T.fix; const D = { a: DOCK.a, r: DOCK.r, y: DOCK.y, on, glass: .62, open: ch >= T.off && ch < T.fix, seed: 11 }, Y = { a: YARD.a, r: YARD.r, y: YARD.y, on: yon, glass: .5, seed: 23 };
   S.put(DOCK.x, DOCK.z, 0, 112, 0, p => { berthInside(p, D.a, D.r, D.y, on, inside, 11); barrel(p, D); }); S.put(YARD.x, YARD.z, 0, 128, 0, p => { works(p, Y.a, Y.r, Y.y, yon, yon && ch !== T.siege, 23); barrel(p, Y); });
-  S.put(DOCK.x + 24, -86, 0, 102, 0, p => berth(p, ch < T.off || ch >= T.half, on, 59)); S.put(DOCK.x + 34, 84, Math.PI, 102, 0, p => berth(p, ch < T.off || ch >= T.full, on, 57));
+  S.put(DOCK.x + 24, -86, 0, 102, 0, p => berth(p, on, 59)); S.put(DOCK.x + 34, 84, 0, 102, 0, p => berth(p, on, -57)); /* 泊位里的海豚号是会开走的，在 src/scenes/shanhu/ 里 */
   /* 进港航道的灯桩 */ for (let i = 0; i < 10; i++) { const x = 612 + i * 84, c = fair(x); for (const g of [-1, 1]) S.put(x, c + g * 40, 0, 3, 1, p => beacon(p, on && (i < 6 || ch >= T.half || ch < T.off), i)); }
   /* 养鱼的网箱，在养殖穹顶外面 */ for (let i = 0; i < 16; i++) S.put(-1010 + (i % 4) * 46 + (i * 7 % 5) * 3, -560 - Math.floor(i / 4) * 44, 0, 26, 1, p => cage(p, 13 + i % 3, ch < T.off || ch >= T.full || ch >= T.half && i < 4)); for (let i = 0; i < 12; i++) S.put(640 + (i % 6) * 46, 196 - (i % 2) * 40 + Math.floor(i / 6) * 90, 0, 26, 1, p => cage(p, 12 + i % 2 * 2, ch < T.off || ch >= T.half));
 });
