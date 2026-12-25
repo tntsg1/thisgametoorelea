@@ -4,6 +4,7 @@
 // 别馆的场地写法见 scenes/city/sites/qidian/manor.ts：中心在农庄坐标 (104, 78)，半长 23、半宽 21，天井半长 10、半宽 8，北楼的门开在天井北边。
 import { deep, type Storey } from '../hy/deep.ts';
 import type { R4 } from './kit.ts';
+/** 松果木农庄的场地：坐标表把农庄挂在锦河市名下，剖面要用农庄自己的坐标 */ const SITE = 'll:107.85,26.35';
 const ANG = .14, at = (s: number, t: number): [number, number] => [Math.cos(ANG) * s - Math.sin(ANG) * t, Math.sin(ANG) * s + Math.cos(ANG) * t], C0 = at(104, 78);
 /** 酒窖的内框；实验室的半长、半宽、切角 */ export const K1: R4 = [-21.4, -19.4, 21.4, 19.4], LA = 24, LB = 19, LC = 4;
 export const Y = { B1: -5.2, B2: -22.4 }, H = { B1: 4, B2: 11.4 };
@@ -21,7 +22,7 @@ const F: Storey[] = [
 ];
 export const S2 = deep({
   id: 'bieguan', anchor: 'songguo_manor', title: '赵府别馆地下', sub: '酒窖和火炬的实验室 · 别馆楼下两层', big: 1, entry: [0, -8],
-  at: { x: C0[0], z: C0[1], ground: C0 }, turn: ANG, floors: F, look: { x: 0, y: -14, z: 0, d: 88, tilt: 52, heading: 0 }, pit: [-LA - 9, -LB - 9, LA + 9, LB + 11], reach: 62, over: 34, auto: [12, 45],
+  at: { x: C0[0], z: C0[1], ground: C0, key: SITE }, turn: ANG, floors: F, look: { x: 0, y: -14, z: 0, d: 88, tilt: 52, heading: 0 }, pit: [-LA - 9, -LB - 9, LA + 9, LB + 11], reach: 62, over: 34, auto: [12, 45],
   within: (t, x, _y, z) => t === 'B1' ? x > K1[0] && x < K1[2] && z > K1[1] && z < K1[3] : Math.abs(x) < LA && Math.abs(z) < LB && Math.abs(x) + Math.abs(z) < LA + LB - LC,
   solids: F.map((f, i) => ({ lv: i + 1, y0: f.y - .5, y1: f.y + f.h + 1, b: [-f.A, -f.B, f.A, f.B] as [number, number, number, number] })), label: { B2: [0, -16] },
   note: '北楼楼梯通地下一层、再往下是火炬的实验室、里面有心灵干涉装置按第 578、582 章；深度、平面、暗门、房间和装置的大小是推测。',

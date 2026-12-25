@@ -4,6 +4,7 @@
 // 教堂的场地写法见 scenes/city/sites/qidian/old.ts：中心在农庄坐标 (402, −236)，长厅半长 17、半宽 7.6，方塔在西头。这里的原点往东挪了 48 米。
 import { deep, type Storey } from '../hy/deep.ts';
 import type { R4 } from './kit.ts';
+/** 松果木农庄的场地：坐标表把农庄挂在锦河市名下，剖面要用农庄自己的坐标 */ const SITE = 'll:107.85,26.35';
 const ANG = .14, at = (s: number, t: number): [number, number] => [Math.cos(ANG) * s - Math.sin(ANG) * t, Math.sin(ANG) * s + Math.cos(ANG) * t], C0 = at(450, -236);
 /** 地下室的内框 */ export const K3: R4 = [-64.4, -6.8, -32, 6.8];
 export const Y = { B1: -4.6, B2: -9.8 }, H = { B1: 3.5, B2: 2.3 };
@@ -22,7 +23,7 @@ const F: Storey[] = [
 ];
 export const S3 = deep({
   id: 'jiaotang', anchor: 'songguo_manor', title: '教堂地下室和隧道', sub: '松果木农庄 · 从教堂通到围墙外', big: .9, front: true, entry: [-72, 0],
-  at: { x: C0[0], z: C0[1], ground: C0 }, turn: ANG, floors: F, look: { x: -5, y: -6, z: 0, d: 100, tilt: 52, heading: 0 }, pit: [-78, -14, 71, 14], reach: 92, over: 40, auto: [10, 38],
+  at: { x: C0[0], z: C0[1], ground: C0, key: SITE }, turn: ANG, floors: F, look: { x: -5, y: -6, z: 0, d: 100, tilt: 52, heading: 0 }, pit: [-78, -14, 71, 14], reach: 92, over: 40, auto: [10, 38],
   within: (t, x, y, z) => t === 'B1' ? inR(K3, x, z) || x > -72.4 && x < -64 && Math.abs(z) < 1.4 : near(T1, x, z) < WT / 2 || near(T2, x, z) < WT / 2 || inR(DEN, x, z) || inR([-6.3, DEN[3] - .1, -4.9, 1.4], x, z) || inR(EXIT, x, z) || x > -32.4 && x < -23 && Math.abs(z - 3) < 1.1 && y < 8,
   solids: [{ lv: 1, y0: Y.B1 - .5, y1: Y.B1 + H.B1 + .8, b: [K3[0] - 1, K3[1] - 1, K3[2] + 1, K3[3] + 1] }, { lv: 2, y0: Y.B2 - .5, y1: Y.B2 + H.B2 + .6, b: [-31, -7, 19, 5] }, { lv: 2, y0: Y.B2 - .5, y1: Y.B2 + H.B2 + .6, b: [28, -5.4, 64.4, 3] }], label: { B2: [42, -2] },
   note: '教堂有地下室、连着通往外面的隧道按第 583 章；深度、布置、隧道的长度和方向、出口在哪里是推测。',
