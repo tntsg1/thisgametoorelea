@@ -84,9 +84,13 @@ export function oldNet(): { lots: Lot[]; cuts: Cut[] } {
 
 // ───────── 地 ─────────
 export const edge = (x: number, z: number): number => Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z);
-/** 四面留一公里多过渡，边是弯的 */
-export const weightAt = (x: number, z: number): number => { const s = edge(x, z), n = 260 * wn(x, z, 900, 15) + 90 * wn(x, z, 260, 16); return smooth(40, 1100, s + n * smooth(40, 700, s)); };
+/** 城外的田铺到多远（米，形状不规则），最多到四千三 */ export const far = (s: number, t: number): number => Math.hypot((s + 500) / (s < -500 ? 1.24 : .86), (t - 250) / .97) + 420 * wn(s, t, 1500, 71) + 170 * wn(s, t, 460, 72);
+/** 场地只管到田边，再往外就是盆地自己的田和草地。四面留六百米过渡，边是弯的。四周本来就是差不多高的平原 */
+export const weightAt = (x: number, z: number): number => { const s = edge(x, z), n = 260 * wn(x, z, 900, 15) + 90 * wn(x, z, 260, 16); return smooth(40, 620, s + n * smooth(40, 500, s) * .6) * (1 - smooth(4330, 4700, far(...un(x, z)))); };
 /** 盆地里的平原：往南每公里降一米半，田里几乎是平的 */
-export const plain = (x: number, z: number): number => { const [s, t] = un(x, z), k = smooth(-60, 260, Math.min(cityD(s, t), boxD(PLANTS, s, t), railD(x, z) - 30)); return 466 - .0015 * z - .0003 * x + (.9 * wn(x, z, 1100, 21) + .3 * wn(x, z, 230, 22) + .1 * wn(x, z, 60, 23)) * k + .5 * wn(x, z, 1500, 24); };
+export const plain = (x: number, z: number): number => { const [s, t] = un(x, z), k = smooth(-60, 260, Math.min(cityD(s, t), boxD(PLANTS, s, t), railD(x, z) - 30)); return 464 - .0015 * z - .0002 * x - 4.8e-8 * z * z + (.9 * wn(x, z, 1100, 21) + .3 * wn(x, z, 230, 22) + .1 * wn(x, z, 60, 23)) * k + .5 * wn(x, z, 1500, 24); };
+/** 天然的河和小溪（来自底图）。城里那一段填平了，城外的留着，田和路绕开 */ const RIV = new Path([[[-4011,-4293],[-4227,-4023],[-4366,-3864],[-4543,-3681],[-4643,-3537],[-4776,-3392],[-4916,-3273],[-5073,-3139],[-5408,-2887],[-5580,-2769]],[[-1476,-1194],[-1336,-820],[-1179,-532],[-1059,-360],[-778,-273],[-513,-159],[-344,132],[-253,522],[-233,702],[-133,885],[-33,1145],[126,1382],[228,1571],[295,1752],[370,2001],[462,2214],[575,2429],[609,2753],[754,3019],[811,3201],[891,3409],[1063,3536],[1286,3683],[1465,3858],[1680,4113],[1810,4248],[1959,4357],[2146,4466]],[[2605,1475],[2796,1746],[2897,1956],[2982,2130],[3134,2339],[3258,2499],[3336,2671],[3412,2931],[3508,3106],[3641,3241],[3820,3357],[4038,3474],[4205,3651],[4371,3781]]] as P[][], 300); export const rivD = (x: number, z: number): number => RIV.near(x, z)?.d ?? 1e4;
+export const wetland = (x: number, z: number): boolean => { const [s, t] = un(x, z); return cityD(s, t) > 60 && boxD(PLANTS, s, t) > 60 && boxD(STATION, s, t) > 60; };
+/** 溪边多少米以内不种东西 */ export const bank = (x: number, z: number): boolean => rivD(x, z) < 20 && wetland(x, z);
 /** 离赵府主楼多远 */ export const midD = (s: number, t: number): number => Math.hypot(s, t);
 export { noise2, sdPoly };

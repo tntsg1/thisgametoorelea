@@ -49,7 +49,7 @@ const FLOORS: Storey[] = [
 /** 坑底不留岩台：武库占了整个坑底 */ const BENCH: Bench[] = [];
 export const S70: Spec = deep({
   id: '70', anchor: 'v70', title: '70 号避难所', sub: '海床下面的耐压球 · 地下十一层', entry: [0, 0], turn: TURN, big: 2.1, floors: FLOORS, done: FLOORS.length, bench: BENCH,
-  look: { x: 70, y: -92, z: 8, d: 362, tilt: 50, heading: 0 } as Frame, pit: [-101, -64, 246, 104], reach: 140, auto: [40, 170], over: 170, tall: ['cap'], hidden: ['ceil'],
+  look: { x: 70, y: -92, z: 8, d: 362, tilt: 50, heading: 0 } as Frame, pit: [-101, -64, 246, 104], reach: 140, auto: [40, 170], over: 170, front: true, tall: ['cap'], hidden: ['ceil'],
   within(tag, x, y, z) {
     if (tag === 'B1') return (x / SHELL.a) ** 2 + (z / SHELL.b) ** 2 < .94 && y < 11; if (tag === '武库') return x > STORE[0] && x < STORE[2] && z > STORE[1] && z < STORE[3];
     if (tag === '仓库') return x > WARE[0] && x < WARE[2] && z > WARE[1] && z < WARE[3] || x > LIFT[0] && x <= WARE[0] && Math.abs(z) < 7.6 && y < 10;

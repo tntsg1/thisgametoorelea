@@ -4,6 +4,7 @@
     { "name": "main", "runtimeExecutable": "node", "runtimeArgs": ["build/build.mjs", "--serve", "--port=5180"], "port": 5180 },
     { "name": "engine", "runtimeExecutable": "node", "runtimeArgs": ["build/build.mjs", "--serve", "--port=5181"], "port": 5181 },
     { "name": "atlas", "runtimeExecutable": "node", "runtimeArgs": ["build/build.mjs", "--serve", "--port=5182"], "port": 5182 },
-    { "name": "scenes", "runtimeExecutable": "node", "runtimeArgs": ["build/build.mjs", "--serve", "--port=5183"], "port": 5183 }
+    { "name": "scenes", "runtimeExecutable": "node", "runtimeArgs": ["build/build.mjs", "--serve", "--port=5183"], "port": 5183 },
+    { "name": "cloud", "runtimeExecutable": "node", "runtimeArgs": ["build/build.mjs", "--serve", "--port=5186"], "port": 5186 }
   ]
 }

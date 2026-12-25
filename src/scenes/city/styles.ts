@@ -54,6 +54,11 @@ export const STY = {
   slumflat: s({ k: K.Window, fh: 2.6, bay: 2.7, ww: .42, wh: .44, rec: .12, frame: [.3, .25, .2], mull: 1, brk: .12, lit: .6, cur: .55 }),
   shack: s({ k: K.Window, fh: 2.6, bay: 3.1, ww: .3, wh: .34, wy: .56, rec: .08, frame: [.3, .24, .18], mull: 0, brk: .1, lit: .5, cur: .6 }), castle: s({ k: K.Window, fh: 3.4, bay: 4.4, ww: .26, wh: .5, wy: .55, rec: .35, frame: [.4, .36, .3], mull: 1, brk: .6, lit: .3, cur: .1 }),
   plant: s({ k: K.Window, fh: 5.5, bay: 6, ww: .7, wh: .34, wy: .7, rec: .15, frame: [.25, .26, .25], mull: 4, brk: .5, lit: .5, cur: 0 }),
+  // 废了两百年、窗户全空的楼（锦河市，561、587）：和前面同名的样式一样，只是没有玻璃、没有窗帘。住宅的名字照旧以 flat 开头，阳台和空调外机才画得出来
+  flatE: s({ k: K.Window, fh: 3, bay: 3.4, ww: .52, wh: .5, rec: .3, frame: [.2, .2, .19], mull: 0, brk: 1.35, cur: .03 }), flatOldE: s({ k: K.Window, fh: 3.1, bay: 3.3, ww: .42, wh: .46, rec: .22, frame: [.24, .23, .21], mull: 1, brk: 1.35, cur: .03 }),
+  officeE: s({ k: K.Window, fh: 3.9, bay: 3.6, gf: 5.2, ww: .72, wh: .56, rec: .5, frame: [.2, .2, .2], mull: 1, brk: 1.3, cur: 0 }), ribbonE: s({ k: K.Window, fh: 3.8, bay: 4.5, gf: 5.5, ww: 1, wh: .5, wy: .55, rec: .42, frame: [.22, .22, .22], mull: 2, brk: 1.3, cur: 0 }),
+  gridE: s({ k: K.Window, fh: 4.2, bay: 4.2, gf: 6, ww: .78, wh: .76, wy: .5, rec: .95, frame: [.17, .17, .17], mull: 0, brk: 1.3, cur: 0 }), shaftE: s({ k: K.Window, fh: 4, bay: 2.8, gf: 6, ww: .56, wh: .82, wy: .5, rec: .7, frame: [.2, .2, .2], mull: 0, brk: 1.3, cur: 0 }),
+  shopE: s({ k: K.Window, fh: 3.4, bay: 3.9, gf: 4, ww: .6, wh: .5, rec: .3, frame: [.28, .26, .24], mull: 1, brk: 1.35 }), podiumE: s({ k: K.Window, fh: 5.6, bay: 8.4, gf: 7.5, ww: .84, wh: .56, rec: .8, frame: [.2, .2, .2], mull: 2, brk: 1.3, cur: 0 }),
   // 结构
   frame: s({ k: K.Section, fh: 3.2, bay: 6.6, rec: 6 }), section: s({ k: K.Section, fh: 3.9, bay: 7.2, rec: 5 }), sectionBig: s({ k: K.Section, fh: 4.7, bay: 9.2, rec: 8 }),
   shed: s({ k: K.Shed, fh: 9, bay: 6 }), roof: s({ k: K.Roof, bay: 12, fh: 12 }), roofGarden: s({ k: K.Roof, bay: 10, fh: 10, band: 1 }),

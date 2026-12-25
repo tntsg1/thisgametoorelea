@@ -21,7 +21,7 @@ varying vec3 vP,vD;flat varying vec4 vF;flat varying vec3 vE;varying vec3 vN;var
 ${COMMON}
 #include <lighting>
 void main(){
- if(vP.y<${LOW.toFixed(4)}||uDive.x<.5)discard;
+ if(vP.y<${LOW.toFixed(4)}||uDive.x<.5||cutAway(eRel)||seeAway(eRel))discard;
  float D=length(eRel),far=1.-smoothstep(${(FAR - 250).toFixed(1)},${FAR.toFixed(1)},D);if(far<=0.)discard;vec3 V=-eRel/D,F=normalize(vF.xyz),dx=dFdx(eRel),dy=dFdy(eRel),up=normalize(eRel+uCam);bool back=dot(F,V)<0.;
  // 破口：一片连着缺，边上再零星掉几块
  float h1=h21(vec2(vF.w*91.7,uSeed)),gap=0.;if(uGone>0.){vec3 q=normalize(vec3(sin(uSeed),.35,cos(uSeed)));gap=step(.72+h1*.25,dot(normalize(vF.xyz),q)+.12)+step(h1,.12);}

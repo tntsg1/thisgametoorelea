@@ -15,7 +15,7 @@ export interface Storey {
 }
 export interface Deep {
   id: string; anchor: string; at?: Spec['at']; when?: number; title: string; sub: string; note: string; /** 入口相对避难所中心的位置 */ entry: [number, number]; turn?: number; since?: number;
-  floors: Storey[]; look: Frame; /** 全貌的开挖范围 [x0, z0, x1, z1] */ pit: [number, number, number, number]; reach: number; /** 坑口上方清空到多高，上面有高楼时写 */ over?: number; /** 已经画完几层：没画的先不登记 */ done?: number; bench?: Bench[]; dig?: Partial<Dig>; /** 自动打开剖面的距离 */ auto?: [number, number];
+  floors: Storey[]; look: Frame; /** 全貌的开挖范围 [x0, z0, x1, z1] */ pit: [number, number, number, number]; reach: number; /** 坑口上方清空到多高，上面有高楼时写 */ over?: number; /** 剖面前面的建筑整个让开，不挡镜头 */ front?: boolean; /** 已经画完几层：没画的先不登记 */ done?: number; bench?: Bench[]; dig?: Partial<Dig>; /** 自动打开剖面的距离 */ auto?: [number, number];
   within(tag: string, x: number, y: number, z: number): boolean; solids?: Solid[]; hidden?: string[]; tall?: string[]; core?: string[]; big?: number; ruin?: number; label?: Record<string, [number, number]>; see?: Record<string, string[]>; under?: Record<string, string[]>;
 }
 /** 火炬教会在用的年月；联盟打下来以后（20 号是第 793 章，182 号是第 789 章）灯半亮 */
@@ -27,7 +27,7 @@ export function deep(o: Deep): Spec {
   const regions: Region[] = fs.flatMap((f, i) => { const v = f.amb ?? .034, amb: [number, number, number] = [v * .97, v, v * 1.04]; return (f.zones ?? [{ x0: -f.A - 1, z0: -f.B - 1, w: f.A * 2 + 2, d: f.B * 2 + 2 }]).map(z => ({ level: i + 1, amb, x0: z.x0, z0: z.z0, w: z.w, d: z.d, h: z.h ?? f.h, ...z.y && { y: z.y }, n: z.n ?? f.n ?? Math.round(Math.max(z.w, z.d) * 8), ...(z.cv ?? f.cv) && { cv: z.cv ?? f.cv } })); });
   const [X0, Z0, X1, Z1] = o.pit, h = Math.max(-X0, -Z0) + 4;
   return {
-    id: o.id, anchor: o.anchor, ...o.at && { at: o.at }, ...o.when !== undefined && { when: o.when }, ...o.turn !== undefined && { turn: o.turn }, ...o.since !== undefined && { since: o.since }, title: o.title, sub: o.sub, entry: o.entry, axis: true, levels, regions, step: fs.map(f => f.step), up: Object.fromEntries(fs.flatMap((f, i) => f.up === undefined ? [] : [[i + 1, f.up]])), auto: o.auto ?? [30, 120], big: o.big ?? 1, ...o.ruin && { ruin: o.ruin }, dim: .8,
+    id: o.id, anchor: o.anchor, ...o.at && { at: o.at }, ...o.when !== undefined && { when: o.when }, ...o.turn !== undefined && { turn: o.turn }, ...o.since !== undefined && { since: o.since }, title: o.title, sub: o.sub, entry: o.entry, axis: true, levels, regions, step: fs.map(f => f.step), up: Object.fromEntries(fs.flatMap((f, i) => f.up === undefined ? [] : [[i + 1, f.up]])), auto: o.auto ?? [30, 120], big: o.big ?? 1, ...o.ruin && { ruin: o.ruin }, ...o.front && { front: true }, dim: .8,
     open: [], hidden: ['ceil', ...o.hidden ?? []], tall: ['skin', ...o.tall ?? []], apron: ['apron'], core: ['core', ...o.core ?? []],
     within(k, x, y, z) { return o.within(fs[k - 1].tag, x, y, z); },
     view(k) { const f = fs[k - 1]; if (!f) return { ...o.look }; return { x: 0, y: f.y + 1, z: 0, tilt: 46, heading: 0, ...f.look }; },

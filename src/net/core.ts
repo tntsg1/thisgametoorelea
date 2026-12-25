@@ -8,7 +8,7 @@ export interface Ctx {
   world: World; ch: number; /** 地址 */ url: string;
   /** 打开一个地址：站名/路径 */ go(url: string, tab?: boolean): void;
   /** 只改地址栏，不换页 */ at?(url: string): void;
-  /** 原地重画这一页，保留滚动位置 */ redraw(): void;
+  /** 原地重画这一页，保留滚动位置 */ redraw(): void; /** 还停在这个地址上才重画：正文读好以后用 */ fresh?(url: string): void;
   /** 在地图上看一个地方 */ place(id: string): void;
   /** 地图镜头飞到一个机位 */ cam(v: Shot): void;
   toast(s: string): void;

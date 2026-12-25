@@ -11,29 +11,30 @@ import { COMMON } from './shared.ts';
 /** 同时算的水下灯最多几盏 */ export const SEA_N = 12;
 const vec4s = () => Array.from({ length: SEA_N }, () => new THREE.Vector4());
 /** uDive.x：1 镜头在水下；y：镜头离海面多深（米）；z：深处白天也像夜里一样要开灯的程度；w：1 是海底火山带，−1 是镜头在海底岩洞的空气里（见 abyss.ts 的 POCKET），水不再吸光。uSeaP：灯的位置（相对镜头）和半径；uSeaI：光强和光束半角的余弦（负数为四面发光）；uSeaV：光束方向和边缘的软硬 */
-export const DU = { uDive: { value: new THREE.Vector4() }, uSeaN: { value: 0 }, uSeaP: { value: vec4s() }, uSeaI: { value: vec4s() }, uSeaV: { value: vec4s() } };
+export const DU = { uDive: { value: new THREE.Vector4() }, uSeaN: { value: 0 }, /** 剖面打开时海水变清的程度，见 Dive.clear */ uSeaC: { value: 0 }, uSeaP: { value: vec4s() }, uSeaI: { value: vec4s() }, uSeaV: { value: vec4s() } };
 /** 光在水里：SEA_C 每米被吸收和散开的比例（决定能看多远），SEA_K 日光每往下一米减弱的比例，SEA_A 从海面往深水里看的颜色（和 water.ts 里深海的 wc 是同一个数，穿过海面前后才接得上） */
 export const DIVE_GLSL = /* glsl */`
-uniform vec4 uDive;const vec3 SEA_C0=vec3(.0300,.0042,.0027),SEA_K=vec3(.100,.0195,.0145),SEA_A=vec3(.0016,.0058,.0135);
-#define SEA_C (SEA_C0*(1.-.985*max(0.,-uDive.w)))
+uniform vec4 uDive;uniform float uSeaC;const vec3 SEA_C0=vec3(.0300,.0042,.0027),SEA_K=vec3(.100,.0195,.0145),SEA_A=vec3(.0016,.0058,.0135);
+#define SEA_C (SEA_C0*(1.-.985*max(0.,-uDive.w))*(1.-.85*uSeaC))
 /** 离海面多深（米），水上为负 */
 float seaD(vec3 rel){float a=dot(rel,uCU);return uDive.y-a-(dot(rel,rel)-a*a)/(2.*RE);}
 /** 从深 y 米处沿 d 走 s 米，沿途水体散射进来的光。g 每走一米深多少，E 海面下的照度，Lw 水里太阳的方向 */
 vec3 seaL(vec3 d,float y,float s,float g,vec3 E,vec3 Lw){vec3 k=SEA_C+SEA_K*g,a=exp(-SEA_K*y),b=exp(-min(SEA_K*max(0.,y+g*s)+SEA_C*s,vec3(80.))),q=mix((a-b)/mix(vec3(1e-6),k,step(vec3(1e-6),abs(k))),a*s,step(abs(k*s),vec3(1e-3)));
- return SEA_A*(SEA_C+SEA_K)*E*q*(1.+2.4*pow(max(0.,dot(d,Lw)),7.)*exp(-y/45.));}
+ return SEA_A*(SEA_C+SEA_K)*(1.-.55*uSeaC)*E*q*(1.+2.4*pow(max(0.,dot(d,Lw)),7.)*exp(-y/45.));}
 uniform int uSeaN;uniform vec4 uSeaP[${SEA_N}],uSeaI[${SEA_N}],uSeaV[${SEA_N}];
 /** 第 i 盏灯照到 rel 处的光（垂直受光）。L 指向灯，r 离灯多远 */
-vec3 seaRay(int i,vec3 rel,out vec3 L,out float r){vec3 v=uSeaP[i].xyz-rel;r=max(.05,length(v));L=v/r;float a=uSeaP[i].w,k=1./(r*r+a*a*.5+.02);if(uSeaI[i].w>-1.)k*=smoothstep(0.,1.,(dot(-L,uSeaV[i].xyz)-uSeaI[i].w)*uSeaV[i].w);return uSeaI[i].rgb*exp(-SEA_C*.8*max(0.,r-a))*k;}
+vec3 seaRay(int i,vec3 rel,out vec3 L,out float r){vec3 v=uSeaP[i].xyz-rel;r=max(.05,length(v));L=v/r;float a=uSeaP[i].w,k=1./(r*r+a*a*.5+.02);if(uSeaI[i].w>-1.)k*=smoothstep(0.,1.,(dot(-L,uSeaV[i].xyz)-uSeaI[i].w)*uSeaV[i].w);/* 水变清时灯照到的范围不变，不然附近的大灯会把剖面照得发白 */return uSeaI[i].rgb*exp(-SEA_C/(1.-.85*uSeaC)*.8*max(0.,r-a))*k;}
 /** 水下的灯照亮的表面。大的发光体从侧面也照得到 */
 vec3 seaLit(vec3 rel,vec3 N){vec3 E=vec3(0),L;float r;for(int i=0;i<${SEA_N};i++){if(i>=uSeaN)break;vec3 k=seaRay(i,rel,L,r);float w=clamp(uSeaP[i].w/r,0.,1.)*.6;E+=k*max(0.,(dot(N,L)+w)/(1.+w));}return E;}
 /** 从水上看：水下的灯透到海面的光。rel 在海面上 */
 vec3 seaUp(vec3 rel,vec3 up){vec3 E=vec3(0);for(int i=0;i<${SEA_N};i++){if(i>=uSeaN)break;if(uSeaI[i].w>-1.)continue;vec3 v=uSeaP[i].xyz-rel;float r2=dot(v,v),r=sqrt(r2),a=uSeaP[i].w;E+=uSeaI[i].rgb*exp(-SEA_K*max(0.,r-a))*max(0.,-dot(v,up))/(r*(r2+a*a*.5));}return E*.07;}`;
 
 export class Dive {
-  /** 镜头在水下 */ on = false; /** 离海面多深（米） */ depth = 0; /** 火山带：不长海藻，沙子发黑 */ bare = false; /** 白天也要开灯的程度 0–1：二十五米以下渐渐暗下来，一百二十米以下和夜里一样 */ dark = 0;
+  /** 镜头在水下 */ on = false; /** 离海面多深（米） */ depth = 0; /** 火山带：不长海藻，沙子发黑 */ bare = false; /** 剖面打开时海水变清的程度 0–1：剖面里的东西离镜头三四百米，照真实的海水会蓝成一片 */ clear = 0; /** 白天也要开灯的程度 0–1：二十五米以下渐渐暗下来，一百二十米以下和夜里一样 */ dark = 0;
   /** 每帧在放好镜头以后调用。dry：镜头在挖开的剖面里，那里没有水 */
-  update(c: CameraState, dry: boolean): boolean {
-    const was = this.on; this.on = !dry && c.alt < 0 && c.alt > -4000 && dive(scale(c.pos, 1 / len(c.pos))) > 0; this.depth = this.on ? -c.alt : 0; const t = Math.min(1, Math.max(0, (this.depth - 25) / 95)); this.dark = t * t * (3 - 2 * t); this.bare = this.on && barren(scale(c.pos, 1 / len(c.pos))); DU.uDive.value.set(this.on ? 1 : 0, this.depth, this.dark, this.bare ? 1 : this.depth > 280 ? -pocket(site(POCKET.site).toLocal(c.pos)) : 0); return was !== this.on;
+  update(c: CameraState, dry: boolean, cut = false, dt = 0): boolean {
+    this.clear += ((cut ? 1 : 0) - this.clear) * Math.min(1, dt * 3); if (this.clear < .002) this.clear = 0;
+    const was = this.on; this.on = !dry && c.alt < 0 && c.alt > -4000 && dive(scale(c.pos, 1 / len(c.pos))) > 0; this.depth = this.on ? -c.alt : 0; const t = Math.min(1, Math.max(0, (this.depth - 25) / 95)); this.dark = t * t * (3 - 2 * t); this.bare = this.on && barren(scale(c.pos, 1 / len(c.pos))); DU.uDive.value.set(this.on ? 1 : 0, this.depth, this.dark, this.bare ? 1 : this.depth > 280 ? -pocket(site(POCKET.site).toLocal(c.pos)) : 0); DU.uSeaC.value = this.on ? this.clear : 0; return was !== this.on;
   }
 }
 
@@ -87,7 +88,7 @@ void main(){vec3 f=mat3(uCamM)*vec3((v*2.-1.)*uTan,-1.);float ln=length(f),z=tex
  if(Y<110.&&di>.02){float e=min(s,75.),k=0.;for(int i=0;i<9;i++){float t=e*(float(i)+J)/9.;vec3 q=d*t;float a=max(0.,seaD(q));k+=(shaft(plan(q)+sl*a)-1.)*exp(-a/26.)*exp(-.012*t)*smoothstep(0.,5.,t);}float cs=max(0.,dot(d,Lw));A+=SEA_A*(SEA_C+SEA_K)*E*di*k*e/9.*exp(-SEA_K*Y*.6)*(.9+3.*cs*cs*cs);}
  // 灯的光晕和光束：沿视线取几个点，按离灯的远近分配
  for(int i=0;i<${SEA_N};i++){if(i>=uSeaN)break;vec3 C=uSeaP[i].xyz;float R=uSeaP[i].w,tc=dot(C,d),h=sqrt(max(0.,dot(C,C)-tc*tc)+R*R*.35+.03),a=atan(-tc/h),b=atan((s-tc)/h);vec3 q=vec3(0),L;float r;
-  /* 四面发光的灯沿视线变化平缓，取固定的点；只有光束要抖动 */float j=uSeaI[i].w>-1.?J:.5;for(int k=0;k<5;k++){float t=tc+h*tan(mix(a,b,(float(k)+j)/5.));vec3 g=seaRay(i,d*t,L,r)*smoothstep(0.,R+.02,r);/* 穹顶里面没有水 */float cs=max(0.,dot(L,d));q+=g*((t-tc)*(t-tc)+h*h)*exp(-SEA_C*max(0.,t))*(1.+1.6*cs*cs*cs);}A+=q*(b-a)/(5.*h)*vec3(.00055,.00068,.00064)*(1.-.93*uDive.w);}
+  /* 四面发光的灯沿视线变化平缓，取固定的点；只有光束要抖动 */float j=uSeaI[i].w>-1.?J:.5;for(int k=0;k<5;k++){float t=tc+h*tan(mix(a,b,(float(k)+j)/5.));vec3 g=seaRay(i,d*t,L,r)*smoothstep(0.,R+.02,r);/* 穹顶里面没有水 */float cs=max(0.,dot(L,d));q+=g*((t-tc)*(t-tc)+h*h)*exp(-SEA_C*max(0.,t))*(1.+1.6*cs*cs*cs);}A+=q*(b-a)/(5.*h)*vec3(.00055,.00068,.00064)*(1.-.93*uDive.w)*(1.-.97*uSeaC);}
  oC=vec4(max(A,vec3(-.5)),M);}`;
 /** 悬浮在水里的碎屑：镜头四周一个会循环的方块，慢慢往下沉，跟着水轻轻晃 */
 const BOX = 14, MOTES = 2600;
