@@ -6,7 +6,7 @@ import * as T from '../tech.ts';
 import { cos, H2, max, min, mix, PI, quiet, rng, shade, sin, TAU } from './frame.ts';
 import { crowd } from './folk.ts';
 import { SY } from './sv20s.ts';
-import { HALL, OPEN, RAMP, ry, SHUT, WAY } from './v20s.plan.ts';
+import { CUTTING, cy, HALL, OPEN, RAMP, ry, SHUT, WAY } from './v20s.plan.ts';
 import { bones, deadLamp, DUST, end, LAMP, LINE, OCHRE, OLD, rock, search, SLAB, strand, TEAL, things, TIMBER, seep } from './v20kit.ts';
 const { x: CX, z0: Z0, z1: Z1, b: B, h: RH } = RAMP, N = 52, zs = Array.from({ length: N + 1 }, (_, i) => mix(Z1, Z0, i / N)), SL = Math.atan2(RAMP.y0 - RAMP.y1, Z0 - Z1), CUT = 3.1;
 /** 马蹄形断面：t 从 0（东墙脚）到 1（西墙脚），d 是往外让多少 */
@@ -19,6 +19,14 @@ export const chariot = (k: Kit, v = 0) => k.inst(`履带车${v}`, 0, 0, 0, 0, ()
   quiet(k, () => { for (const s of [-1, 1]) { k.m(M.Plain, LAMP, .9); k.pose([s * .82, 1.28, 2.98], [-.35, 0, 0], () => k.box(0, 0, 0, .24, .15, .04, { b: 0, bottom: true })); k.m(M.Metal, DARK); k.box(s * .9, .7, 3, .16, .2, .26, { b: .02, bottom: true }); } });
 });
 
+/** 第 799 章挖开的露天一段：衬墙、压顶、壁灯和拱口照地面那一条画（fort.ts），剖面把地面挖掉以后由它接到地面 */
+function cutting(k: Kit) {
+  const n = 18, Z = Array.from({ length: n + 1 }, (_, i) => mix(Z0, CUTTING.z, i / n)), W = CUTTING.w; rock(k, n, i => ({ a: [CX - W - .5, Z[i]], b: [CX - W - 7, Z[i]], y: -.5 }), true, OPEN); rock(k, n, i => ({ a: [CX + W + .5, Z[i]], b: [CX + W + 7, Z[i]], y: -.5 }), false, OPEN); end(k, [CX - W - 7, -.6, CUTTING.z], [CX + W + 7, -.6, CUTTING.z], OPEN);
+  k.at('room', 0, OPEN); k.shell(() => { k.m(M.Concrete, DUST); k.grid(Array.from({ length: 9 }, (_, j) => Z.map(z => [CX + (j / 4 - 1) * W, cy(z) + .05 * noise2(j, z / 3, 111), z])), { crease: 40, plan: true, dye: (j, i) => shade([.33, .3, .255], .8 + .25 * noise2(j * .9, Z[i] / 2, 112) - (j % 4 === 1 || j % 4 === 2 ? .08 : 0)) });
+    k.m(M.Concrete, LINE); for (const s of [-1, 1]) { k.grid([0, .35, .7, 1].map(t => Z.map(z => [CX + s * W, mix(cy(z) - .3, .5, t), z])), { flip: s < 0, crease: 80, dye: (j, i) => shade(LINE, .82 + .2 * noise2(i, j * 2, 113) - (i % 2 ? 0 : .08)) }); k.box(CX + s * (W + .37), -.3, (Z0 + CUTTING.z) / 2, .76, .87, CUTTING.z - Z0 + 1, { b: .04 }); }
+    k.m(M.Concrete, shade(LINE, .84)); k.box(CX, cy(Z0) + RH, Z0 + .3, W * 2 + 2.6, .92 - cy(Z0) - RH, 1.3, { b: .06, bottom: true }); for (const s of [-1, 1]) k.box(CX + s * (W - .1), cy(Z0) - .4, Z0 + .3, .5, RH + .5, 1.3, { b: .04 }); });
+  k.at('room', 1, OPEN); quiet(k, () => { for (const s of [-1, 1]) { for (let i = 1; i <= 9; i++) { const z = Z0 + i * 7.5; k.m(M.Rust, OLD); k.box(CX + s * (W - .08), cy(z) - .2, z, .16, 1.2 - cy(z), .16, { b: 0 }); } for (let i = 0; i < 6; i++) { const z = Z0 + 6 + i * 11; if (cy(z) > -2.8) continue; k.m(M.Plain, LAMP, .8); k.box(CX + s * (W - .06), cy(z) + 2.6, z, .1, .2, .6, { b: 0, bottom: true }); } } });
+}
 /** 斜道 */
 function ramp(k: Kit) {
   // 两边和上下端的岩体
@@ -73,4 +81,4 @@ function hall(k: Kit) {
 }
 /** 长椅：混凝土椅腿，木条的座和背 */
 export const bench = (k: Kit, x: number, y: number, z: number, r: number) => k.inst('旧长椅', x, y, z, r, () => { k.m(M.Concrete, shade(LINE, 1.05)); for (const s of [-1, 1]) k.pose([s * .95, 0, 0], [0, H2, 0], () => k.extrude([[-.24, 0], [.2, 0], [.16, .42], [.3, .92], [.2, .95], [.08, .46], [-.26, .42]], -.06, .06, { b: .01 })); quiet(k, () => { k.m(M.Wood, shade(TIMBER, .95)); for (let i = 0; i < 4; i++) k.box(0, .43, .2 - i * .13, 2.3, .035, .1, { b: 0, bottom: true }); for (let i = 0; i < 3; i++) k.pose([0, .58 + i * .13, -.17 - i * .035], [-.27, 0, 0], () => k.box(0, 0, 0, 2.3, .1, .03, { b: 0, bottom: true })); }); });
-export function b1(k: Kit) { k.put(0, -SY.B1, 0, 0, () => { ramp(k); hall(k); seep(k, [...Array.from({ length: 10 }, (_, i) => { const z = 18 + i * 15; return [RAMP.x, ry(z) + (z > 112 ? 11 : 5.4), z] as [number, number, number]; }), [77, RAMP.y1 + 6, -3], [90, RAMP.y1 + 6, -3]]); void TAU; }); }
+export function b1(k: Kit) { k.put(0, -SY.B1, 0, 0, () => { ramp(k); cutting(k); hall(k); seep(k, [...Array.from({ length: 10 }, (_, i) => { const z = 18 + i * 15; return [RAMP.x, ry(z) + (z > 112 ? 11 : 5.4), z] as [number, number, number]; }), [77, RAMP.y1 + 6, -3], [90, RAMP.y1 + 6, -3]]); void TAU; }); }

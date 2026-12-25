@@ -6,6 +6,8 @@ export const AT = { x: 267.28, z: -494.02, ground: [250, -330] as [number, numbe
 /** 斜道：中线 x，上端和下端的 z、地面高度，半宽，净高。坡度和地面上那一段一样 */
 export const RAMP = { x: 82, z0: 166, z1: 10, y0: -11, y1: -36.4, b: 5.8, h: 6.6 };
 export const ry = (z: number) => RAMP.y1 + (RAMP.y0 - RAMP.y1) * max(0, min(1, (z - RAMP.z1) / (RAMP.z0 - RAMP.z1)));
+/** 露天的一段，和 fort.ts 的 DIG 同一条：从斜道上端接到地面的 z，两面衬墙离中线多远 */
+export const CUTTING = { z: 234, w: 6.06 }, cy = (z: number) => RAMP.y0 * max(0, min(1, (CUTTING.z - z) / (CUTTING.z - RAMP.z0)));
 /** 转角的门厅 [x0, z0, x1, z1]，地面和斜道底平 */
 export const HALL = [70, -16, 96, 10] as const;
 /** 长隧道：从门厅往西到广场，中线 z = -2 */

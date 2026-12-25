@@ -6,14 +6,14 @@ import { BED, OPEN, SHUT } from './v20s.plan.ts';
 export const LINE: RGB = [.46, .45, .42], DUST: RGB = [.4, .365, .31], SLAB: RGB = [.36, .345, .315], OLD: RGB = [.3, .27, .24], TIMBER: RGB = [.36, .29, .21], ROCKC: RGB = [.17, .15, .13], BONEC: RGB = [.66, .61, .5], LAMP: RGB = [.86, .94, 1], TEAL: RGB = [.24, .32, .31], OCHRE: RGB = [.46, .35, .2], RAGS: RGB[] = [[.27, .25, .23], [.31, .24, .19], [.23, .235, .225], [.34, .31, .26], [.28, .18, .16]];
 type P3 = [number, number, number];
 /** 岩体：沿一条线走的截面。rows 是截面上的点（从洞这一侧到外侧），每个点给出沿线各处的位置；top 是哪一段朝上的切面 */
-export function rock(k: Kit, n: number, at: (i: number) => { /** 洞边 */ a: [number, number]; /** 外边 */ b: [number, number]; /** 切面高 */ y: number }, flip = false) {
+export function rock(k: Kit, n: number, at: (i: number) => { /** 洞边 */ a: [number, number]; /** 外边 */ b: [number, number]; /** 切面高 */ y: number }, flip = false, when?: [number, number]) {
   const Q = Array.from({ length: n + 1 }, (_, i) => at(i)), rough = (x: number, z: number) => .16 * noise2(x / 3, z / 3, 71) + .08 * noise2(x / 1.1, z / 1.1, 72), tone = (x: number, z: number, q = 1): RGB => { const v = q * (.82 + .3 * noise2(x / 4.2, z / 4.2, 73) + .18 * noise2(x / 1.2, z / 1.2, 74)); return [ROCKC[0] * v, ROCKC[1] * v, ROCKC[2] * v]; };
-  k.at('room'); k.shell(() => { k.m(M.Rock, ROCKC); const T = [0, .12, .4, .7, 1], G: P3[][] = T.map((t, j) => Q.map(q => { const x = mix(q.a[0], q.b[0], t), z = mix(q.a[1], q.b[1], t); return [x, q.y + (j ? rough(x, z) : 0), z]; })); k.grid(G, { crease: 60, flip, dye: (j, i) => tone(G[j][i][0], G[j][i][2]) });
+  k.at('room', 0, when); k.shell(() => { k.m(M.Rock, ROCKC); const T = [0, .12, .4, .7, 1], G: P3[][] = T.map((t, j) => Q.map(q => { const x = mix(q.a[0], q.b[0], t), z = mix(q.a[1], q.b[1], t); return [x, q.y + (j ? rough(x, z) : 0), z]; })); k.grid(G, { crease: 60, flip, dye: (j, i) => tone(G[j][i][0], G[j][i][2]) });
     const S: P3[][] = [0, .2, .5, 1].map((t, j) => Q.map((q, i) => { const e = G[4][i], y = mix(e[1], BED, t), o = j ? .5 * noise2(i * .7, y / 3, 75) : 0, l = hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) || 1; return [e[0] + (q.b[0] - q.a[0]) / l * o, y, e[2] + (q.b[1] - q.a[1]) / l * o]; })); k.grid(S, { crease: 70, flip, dye: (j, i) => tone(S[j][i][0] + S[j][i][1], S[j][i][2], 1.9) });
     k.m(M.Concrete, [.5, .475, .43]); const E: P3[][] = [0, 1].map(t => Q.map(q => { const l = hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) || 1; return [q.a[0] + (q.b[0] - q.a[0]) / l * .42 * t, q.y + .02, q.a[1] + (q.b[1] - q.a[1]) / l * .42 * t]; })); k.grid(E, { crease: 60, flip }); });
 }
 /** 岩体的端面：四边形，a、b 是两个顶角 */
-export const end = (k: Kit, a: P3, b: P3) => { k.at('room'); k.shell(() => { k.m(M.Rock, shade(ROCKC, 1.7)); k.grid([[a, b], [[a[0], BED, a[2]], [b[0], BED, b[2]]]], { flip: true }); }); };
+export const end = (k: Kit, a: P3, b: P3, when?: [number, number]) => { k.at('room', 0, when); k.shell(() => { k.m(M.Rock, shade(ROCKC, 1.7)); k.grid([[a, b], [[a[0], BED, a[2]], [b[0], BED, b[2]]]], { flip: true }); }); };
 
 /** 埋着的时期里面没有灯：剖面专用的弱补光，只为看清轮廓，画面里没有对应的灯具 */
 export const seep = (k: Kit, pts: P3[], i = 20, r = 26) => { k.at('room', 1, SHUT); for (const [x, y, z] of pts) k.shine(x, y, z, [.74, .84, 1], i, r); k.at('room', 1); };
