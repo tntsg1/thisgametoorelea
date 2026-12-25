@@ -13,7 +13,7 @@ export interface Frame { x: number; y: number; z: number; d: number; tilt: numbe
 export interface Solid { lv: number; y0: number; y1: number; c?: [number, number, number]; b?: [number, number, number, number] }
 export interface Spec {
   id: string; /** 坐标表里的编号 */ anchor: string; /** 坐标表里的锚点会随章节挪动时，固定按这一章取：避难所本身不动 */ when?: number; title: string; /** 副标题，如“地下七层” */ sub: string; /** 面板上怎么称呼一层，默认“楼层” */ noun?: string;
-  /** 不在锚点正下方时写明入口的城市坐标；ground 是量入口地面高度的点（入口本身是个坑、高度随章节变时用） */ at?: { x: number; z: number; ground: [number, number] }; /** 菌体的状态随章节变：[枯死的程度, 变成淡红色的比例]。给了它，断面就画成岩层和菌肉 */ bio?(ch: number): [number, number];
+  /** 不在锚点正下方时写明入口的城市坐标；ground 是量入口地面高度的点（入口本身是个坑、高度随章节变时用） */ at?: { x: number; z: number; ground: [number, number]; /** 坐标用哪块场地的；不写就用锚点所在的场地（锚点挂在别的城名下时要写） */ key?: string }; /** 菌体的状态随章节变：[枯死的程度, 变成淡红色的比例]。给了它，断面就画成岩层和菌肉 */ bio?(ch: number): [number, number];
   /** 局部坐标系相对城市转过多少弧度：x 轴沿隧道走 */ turn?: number; /** 从第几章起才有 */ since?: number; /** 荒废程度 0–1：地面积灰和泥、墙上往下淌的水渍、顶上的霉斑，由着色器按位置画，默认 0 */ ruin?: number; /** 头顶有大东西遮着天：断面和湿面的反光按这个比例减弱，默认 1 */ dim?: number; /** 剖切面和 x 轴平行，只分前后两面，不跟着镜头转：给长条形的隧道用 */ axis?: boolean;
   /** 入口相对避难所中心的位置，避难所中心 = 入口 − entry */ entry: [number, number];
   levels: Level[]; regions: Region[]; /** 全貌里各层保留到朝镜头方向多少米；不给就不剖 */ step: number[]; /** 楼板以上（吊顶和层间管廊）按多少米剖，默认跟上一层一样 */ up?: Record<number, number>;
