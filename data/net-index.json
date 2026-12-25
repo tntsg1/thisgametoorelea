@@ -82,7 +82,7 @@
 {"i":"e_haiya","k":"event","n":"进攻海涯行省","c":"战役","s":"海涯行省","b":728,"e":740,"d":"共同体派出多国联军，进攻火炬教会的老家。十峰山和断刃山先后被攻下。","p":"jghyxs","l":"shifeng","x":"nianti,union,academy,xilan,torch,p_chu,p_bianyuan","m":"zk8111111111111"},
 {"i":"e_xueshan","k":"event","n":"血山和“天国”","c":"战役","s":"海涯行省","b":743,"e":757,"d":"火炬教会用“天国”让成千上万的人听一个意识指挥。联军在血山苦战，再用小羽的力量对抗它。","p":"xshtg","l":"xueshan","x":"union,academy,torch,p_bianyuan","m":"zkn11111111111111"},
 {"i":"e_beidao","k":"event","n":"攻占北岛","c":"战役","s":"南部海域","b":773,"e":784,"d":"联盟和南海联盟的舰队炮击北岛，登陆以后结束了南海的内战。","p":"gzbd","l":"beidao","x":"union,southsea,northfed,p_liminghui","m":"zlh11111111111"},
-{"i":"e_v20","k":"event","n":"攻入 20 号避难所","c":"战役","s":"海涯行省","b":786,"e":795,"d":"联盟在死亡海岸登陆，打进火炬教会高层藏身的避难所，圣子死去。","p":"gr20hbns","l":"v20","x":"union,torch,p_shengzi,p_laobai","m":"zlu111111111"},
+{"i":"e_v20","k":"event","n":"攻入 20 号避难所","c":"战役","s":"海涯行省","b":786,"e":795,"d":"联盟在死亡海岸登陆，打进火炬教会高层藏身的避难所。圣子自爆，意识早已传走。","p":"gr20hbns","l":"v20","x":"union,torch,p_shengzi,p_laobai","m":"zlu111111111"},
 {"i":"e_torchend","k":"event","n":"火炬教会覆灭","c":"战役","s":"海涯行省","b":799,"e":803,"d":"联军清除海涯行省剩下的“天国”领域，持续两年的战役结束。","p":"hjjhfm","x":"nianti,union,torch","m":"zm71111"},
 {"i":"e_mammoth","k":"event","n":"猛犸城易手","c":"变革","s":"婆罗行省","b":767,"e":783,"d":"拉西带着解放的奴隶打进猛犸城，在北方建立猛犸国。","p":"mmcys","l":"mengma_city","x":"mammoth,xilan,p_laxi,p_shawa,p_axin","m":"zlb1111111111111111"},
 {"i":"e_elevator","k":"event","n":"太空电梯的计划","c":"会议","s":"南部海域","b":798,"e":805,"d":"联盟打算不靠轨道，修一座太空电梯，学院和各方都开始打听。","p":"tkdtdjh","l":"gravity_well","x":"union,academy,n_elevator,p_yangkai,p_liminghui","m":"zm61111111"},
