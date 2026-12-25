@@ -2,18 +2,21 @@
 // 依据：717（公路北面是围着栅栏的果园、农场、种植园），1026–1031（郊外种棉花和甘蔗，农田和森林之间有铁丝网和围墙）。地块大小、种什么果树、农舍的位置是推测。
 import { place, type Era, type Place } from '../../kit.ts';
 import { M } from '../../city.ts';
+import { hanzi } from '../../hanzi.ts';
+import { stall } from '../../life.ts';
 import { inset, obb, sdPoly, split, areaOf, centroid, type Cut, type P, type Poly } from '../../poly.ts';
 import { RoadCls } from '../../site.ts';
 import { cow } from '../../farm.ts';
-import { fence } from '../../north/kit.ts';
+import { fence, flag, sandbags, stump, tower } from '../../north/kit.ts';
 import { tree } from '../../roads.ts';
-import { person } from '../xizhou/folk.ts';
-import { mesh } from '../xizhou/lib.ts';
-import { HUE, MC, Pen, Site, T as TT, crate, face, jig, mix, mx, neat, rng, truck, type RGB } from '../haiya1/lib.ts';
+import { people, person } from '../xizhou/folk.ts';
+import { floodMast, mesh, stacks } from '../xizhou/lib.ts';
+import { HUE, MC, Pen, Site, T as TT, WARM, crate, face, jig, mix, mx, neat, rng, truck, type RGB } from '../haiya1/lib.ts';
 import { banana, garden, palm, type Plant } from './flora.ts';
-import { LAWN, MUD, body, dressAll, house } from './homes.ts';
+import { LAWN, MUD, PAVE, SIGN, body, dressAll, house } from './homes.ts';
 import { BEI, FARM, FARM2, T, beiD, yanD } from './plan.ts';
 import { huts2 } from './wood.ts';
+import { logs } from './works.ts';
 
 type Crop = 'mango' | 'coco' | 'banana' | 'cane' | 'cotton' | 'veg' | 'pasture'; interface Plot { p: P[]; c: P; ux: number; uz: number; a: number; b: number; k: Crop; seed: number }
 const SOIL: RGB = mx(MC.soil, MC.sand, .42, .98), GRASS: RGB = mx(MC.olive, MC.straw, .3, 1.16), LEAF: RGB = mx(MC.olive, MC.straw, .18, 1.1), CANE: RGB = mx(MC.olive, MC.straw, .42, 1.24);
@@ -44,11 +47,25 @@ function stead(e: Era, x: number, z: number, g: number, seed: number, city: bool
   S.bld(9, 2, 5, 7.4, 4.4, M.House, 'shed', 'bark', jig(mx(TT.plank, MC.rust, .3), .85), { roof: 'corrugated', rtint: jig(TT.tin, .9), lit: .4, wear: .3, seed: seed & 65535 }); S.put(0, -9, r(), 4, 1, p => truck(p, { kind: 'pickup', c: [HUE.union, HUE.rust, TT.olive][seed % 3], seed, load: 'none' })); S.put(1, 9, 0, 2, 2, p => { const m = p.f(); for (let i = 0; i < 4; i++) crate(m, i * .8 - 1.2, 0, .34, .4 + (i % 2) * .3, .3, TT.plank, 0, i); }); garden(e, [[...S.w(-14, 10), 1, seed & 511], [...S.w(-13, -11), 0, (seed + 3) & 511], [...S.w(14, 12), 2, (seed + 5) & 511], [...S.w(-1, 12), 3, (seed + 7) & 511]], 1);
 }
 const lanes = (e: Era, cuts: Cut[]): void => { for (const c of cuts) e.streets.push({ p: c.p, hw: Math.min(2.2, c.hw), cls: RoadCls.Dirt, seed: Math.abs(Math.round(c.p[0][0])) & 1023, ruin: 0, flat: true, h0: c.h0, h1: c.h1 }); };
+/** 农贸市场：两座长棚、露天的摊子、停着的卡车 */
+function market(e: Era, q: Plot): void {
+  const S = new Site(e, q.c, Math.atan2(q.uz, q.ux)), A = Math.min(q.a - 6, 78), B = Math.min(q.b - 6, 52), r = rng(q.seed); e.areas.push({ p: q.p, c: mx(PAVE, MUD, .4), a: .95 }); S.area([[-A, -B], [A, -B], [A, B], [-A, B]], PAVE, .9); for (const t of [-B * .5, B * .2]) { S.put(0, t, 0, A * .7 + 4, 0, p => { const m = p.f(), L = A * .7, n = p.lod > 1 ? Math.round(L / 3) : 3, hi = p.lod > 1; m.mat('metal', 'rust', HUE.steel, { wear: .4 }); for (let i = 0; i <= n; i++) for (const e2 of [-1, 1]) { const s = -L + 2 * L * i / n; m.box(s, -.2, e2 * 6.4, .12, 4.3, .12); if (hi) m.bar([s, 4.2, e2 * 6.4], [s, 6.3, 0], .1); } m.mat('plain', 'corrugated', jig(t < 0 ? mx(MC.rust, MC.ceramic, .25) : mx(MC.vaultBlue, MC.ceramic, .3), .95), { seed: 3, wear: .3 }); for (const g of [-1, 1]) for (const f of [1, -1]) face(m, [[-L - 1, 6.4, 0], [L + 1, 6.4, 0], [L + 1, 4.1, g * 8], [-L - 1, 4.1, g * 8]], [0, f, .3 * g * f]); if (hi) { m.mat('lamp', 'concrete', WARM, { lit: .6 }); for (let i = 0; i < n; i++) m.box(-L + 2 * L * (i + .5) / n, 4.6, 0, .6, 4.7, .1, { bottom: true }); } }); for (let i = 0; i < Math.floor(A * 1.4 / 4); i++) for (const g of [-1, 1]) if (r() < .86) S.put(-A * .7 + 2 + i * 4, t + g * 2.9, g > 0 ? Math.PI : 0, 2.2, 2, p => stall(p, { seed: i * 2 + (g > 0 ? 1 : 0) + (t > 0 ? 50 : 0), lit: .6 })); people(S, [[-A * .3, t, 18, 14, 'civ'], [A * .3, t, 18, 14, 'civ']], q.seed + Math.round(t)); }
+  S.put(0, B - 3, 0, 9, 1, p => { const m = p.f(); m.mat('metal', 'rust', HUE.steel, { wear: .4 }); for (const s of [-7.4, 7.4]) m.box(s, -.3, 0, .2, 6.4, .2); m.mat('plain', 'plaster', SIGN[0], { wear: .3 }); m.box(0, 4.6, 0, 7.4, 6.6, .12, { bottom: true }); m.mat('glow', 'concrete', HUE.white, { lit: .5 }); hanzi(m, '农贸市场', -5.1, 4.95, .17, 1.3, { step: 2.95, flat: p.lod < 3 }); }); for (let i = 0; i < 12; i++) S.put(-A + 7 + i * (2 * A - 14) / 11, B * .72, Math.PI / 2 + (r() - .5) * .1, 5, 1, p => truck(p, i % 3 ? { c: [TT.olive, HUE.union, HUE.white][i % 3], seed: i, load: (['crates', 'canvas', 'none'] as const)[i % 3] } : { kind: 'pickup', c: HUE.white, seed: i, load: 'none' })); for (let i = 0; i < 26; i++) S.put((r() * 2 - 1) * A * .95, -B + 2 + r() * 5, r() * 3, 1.4, 2, p => { const m = p.f(); for (let k = 0; k < 3; k++) crate(m, k * .8 - .8, (k % 2) * .3, .36, .5 + (i + k) % 3 * .3, .3, TT.plank, 0, i + k); }); garden(e, Array.from({ length: 10 }, (_, i): Plant => [...S.w(-A - 1 + i * (2 * A + 2) / 9, i % 2 ? -B - 1 : B + 1), i % 3 ? 2 : 0, q.seed + i & 1023]), 1);
+}
+/** 伐木场：敞棚里的锯床、码着的原木和木板、一片树桩 */
+function lumber(e: Era, q: Plot): void {
+  const S = new Site(e, q.c, Math.atan2(q.uz, q.ux)), A = q.a - 8, B = q.b - 8, r = rng(q.seed); e.areas.push({ p: q.p, c: mx(MUD, TT.cut, .2), a: .95 }); S.bld(0, -B * .4, 24, 9, 8, M.Shed, 'shed', 'corrugated', jig(TT.tin, .95), { roof: 'corrugated', rtint: jig(TT.tin, .85), lit: .6, wear: .3, seed: 1026 }); S.bld(-A * .7, -B * .6, 8, 4.4, 3.6, M.House, 'shack', 'bark', jig(TT.plank, .95), { roof: 'corrugated', rtint: jig(TT.tin, .9), lit: .7, wear: .2, seed: 1027 }); for (let i = 0; i < 8; i++) S.put(-A * .8 + (i % 4) * Math.min(24, A * .4), B * .15 + (i >> 2) * 11, (r() - .5) * .1, 11, 1, p => logs(p, 9, i + 3)); for (let i = 0; i < 4; i++) stacks(S, A * .35 + i * 9, B * .1, 3.4, 9, 1030 + i, 9); for (let i = 0; i < 4; i++) S.put(-A * .2 + i * 13, B * .72, .1, 6, 1, p => truck(p, { c: [HUE.warn, TT.olive][i % 2], seed: i, load: 'logs' })); for (let i = 0; i < 40; i++) { const a = r() * 6.28, R = 1.02 + r() * .3; S.put(Math.cos(a) * A * R, Math.sin(a) * B * R, 0, 1, 2, p => stump(p, .3 + (i % 3) * .14, i)); }
+  S.put(-A * .7, B * .8, 0, 5, 1, p => { const m = p.f(); m.mat('plain', 'bark', TT.log); for (const s of [-3.6, 3.6]) m.box(s, -.3, 0, .16, 4.6, .16); m.mat('plain', 'bark', jig(TT.plank, 1.1), { wear: .4 }); m.box(0, 3, 0, 3.8, 4.5, .08, { bottom: true }); m.mat('plain', 'concrete', TT.dark); hanzi(m, '伐木场', -2.7, 3.25, .12, 1, { step: 2.15, flat: p.lod < 3 }); }); people(S, [[0, 0, 12, A * .5, 'worker'], [-A * .4, B * .3, 10, 18, 'worker']], 1026); floodMast(S, A * .6, -B * .5, 12);
+}
+/** 军营：营房、操场、岗亭、铁丝网 */
+function barracks(e: Era, q: Plot): void {
+  const S = new Site(e, q.c, Math.atan2(q.uz, q.ux)), A = Math.min(q.a - 8, 96), B = Math.min(q.b - 8, 60); e.areas.push({ p: q.p, c: mx(LAWN, MUD, .25), a: .95 }); S.area([[-A * .5, -B * .3], [A * .5, -B * .3], [A * .5, B * .4], [-A * .5, B * .4]], PAVE, .9); mesh(e, [...q.p, q.p[0]], 3, { razor: true, gate: (x, z) => beiD(x, z) < 24 }); const w = Math.min(15, A / 3 - 4); for (let i = 0; i < 3; i++) for (const t of [-B * .82, -B * .5]) S.bld(-A * .66 + i * A * .66, t, w, 5, 6.4, M.House, 'house', 'plaster', mx(MC.concrete, MC.olive, .3, .95), { roof: 'roof_tile', rtint: mx(MC.rust, MC.sand, .3, .9), lit: .7, wear: .15, seed: 1040 + i + Math.round(t) }); S.put(0, B * .3, 0, 2, 1, p => flag(p, 11, HUE.union, HUE.white)); for (const s of [-1, 1]) S.put(s * (A - 3), B * .8, 0, 4, 1, p => tower(p, { h: 8.5, steel: true, lit: true, roof: true, seed: 7 + s })); for (let i = 0; i < 9; i++) S.put(-A * .6 + i * A * .15, B * .7, Math.PI / 2, 5, 1, p => truck(p, { c: TT.olive, seed: i, load: i % 2 ? 'canvas' : 'crates' })); S.put(A * .7, B * .1, 0, 7, 2, p => sandbags(p, [[-3, 2], [-3, -2], [3, -2], [3, 2]], 6, 4)); people(S, [[0, 0, 26, 18, 'worker'], [A * .4, B * .6, 6, 12, 'worker']], 1031);
+}
 export const farms: Place = place('st:farms', FARM, [T.town, T.city], (ch, e) => {
   if (ch < T.town) return; const cuts: Cut[] = [], W: Crop[] = ['mango', 'coco', 'banana', 'cane', 'veg', 'pasture', 'mango', 'cane'], L = plots(FARM, 7170, r => W[Math.floor(r * W.length)], cuts); lanes(e, cuts); L.forEach((q, i) => { crop(e, q); if (i % 7 === 3) stead(e, q.c[0], q.c[1], Math.atan2(q.uz, q.ux), 7100 + i, ch >= T.city); }); neat(e, .16); void yanD;
 });
 /** 1026：城北的棉花和甘蔗地，靠林子那边拉着铁丝网 */
 export const cotton: Place = place('st:cotton', FARM2, [T.city, T.farm], (ch, e) => {
-  if (ch < T.city) return; const late = ch >= T.farm, cuts: Cut[] = [], L = plots(FARM2, 1026, r => late ? r < .42 ? 'cotton' : r < .76 ? 'cane' : r < .86 ? 'veg' : 'mango' : r < .4 ? 'veg' : r < .7 ? 'cane' : 'pasture', cuts, BEI.filter(q => q[1] < -1500)); lanes(e, cuts); L.forEach((q, i) => { crop(e, q); if (i % 6 === 2) stead(e, q.c[0], q.c[1], Math.atan2(q.uz, q.ux), 1026 + i, true); }); if (late) mesh(e, [...FARM2, FARM2[0]].map((q): P => { const c = centroid(FARM2), d = Math.hypot(q[0] - c[0], q[1] - c[1]); return [mix(c[0], q[0], 1 + 12 / d), mix(c[1], q[1], 1 + 12 / d)]; }), 2.8, { razor: true, gate: (x, z) => beiD(x, z) < 8 }); neat(e, .14);
+  if (ch < T.city) return; const late = ch >= T.farm, cuts: Cut[] = [], L0 = plots(FARM2, 1026, r => late ? r < .42 ? 'cotton' : r < .76 ? 'cane' : r < .86 ? 'veg' : 'mango' : r < .4 ? 'veg' : r < .7 ? 'cane' : 'pasture', cuts, BEI.filter(q => q[1] < -1500)); lanes(e, cuts); /* 1026：靠城的一块改成农贸市场，北头路边一块是军营，挨着林子的一块是伐木场 */ const near = (x: number, z: number, no: Plot[]) => L0.filter(q => !no.includes(q) && q.b > 45).sort((a, b) => Math.hypot(a.c[0] - x, a.c[1] - z) - Math.hypot(b.c[0] - x, b.c[1] - z))[0], used: Plot[] = []; if (late) { const at: [number, number, typeof market][] = [[420, -2090, market], [600, -2640, barracks], [1330, -2520, lumber]]; for (const [x, z, f] of at) { const q = near(x, z, used); if (q) { used.push(q); f(e, q); } } } const L = L0.filter(q => !used.includes(q)); L.forEach((q, i) => { crop(e, q); if (i % 6 === 2) stead(e, q.c[0], q.c[1], Math.atan2(q.uz, q.ux), 1026 + i, true); }); if (late) mesh(e, [...FARM2, FARM2[0]].map((q): P => { const c = centroid(FARM2), d = Math.hypot(q[0] - c[0], q[1] - c[1]); return [mix(c[0], q[0], 1 + 12 / d), mix(c[1], q[1], 1 + 12 / d)]; }), 2.8, { razor: true, gate: (x, z) => beiD(x, z) < 8 }); neat(e, .14);
 });
 export const fields: Place[] = [farms, cotton];
