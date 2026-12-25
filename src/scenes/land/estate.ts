@@ -10,13 +10,14 @@ import { C as MC, mx } from '../city/pal.ts';
 import type { StyName } from '../city/styles.ts';
 import { vehicle } from './cars.ts';
 import { nz, type Link } from './links.ts';
+import { CAMP } from './oldbridge.ts';
 import type { Stop } from './plan.ts';
 
 /** 0 有人种 1 荒废 2 复耕 */ export type Phase = 0 | 1 | 2;
 const GONE = 598, BACK = [806, 830, 860, 900];
 /** 这一处从哪一章起重新有人种 */ export const back = (l: Link, t: Stop): number => BACK[Math.floor(hash3(t.k, l.seed, 31) * 3.999)];
 export const phase = (l: Link, t: Stop, ch: number): Phase => ch < GONE ? 0 : ch < back(l, t) ? 1 : 2;
-/** 种植园在哪几章变样子 */ export const turns = (l: Link, t: Stop): number[] => t.kind === 'estate' ? [GONE, back(l, t)] : t.kind === 'halt' ? [910, 912] : [];
+/** 种植园在哪几章变样子 */ export const turns = (l: Link, t: Stop): number[] => t.kind === 'estate' ? [GONE, back(l, t)] : t.kind === 'halt' ? [910, 912] : t.kind === 'head' || t.kind === 'nest' ? [...CAMP] : [];
 
 // ───────── 布局 ─────────
 // 局部坐标：原点在路边正对这一处中点，s 沿路，t 往外。院子 s ±56、t 28–102，两边和后面是地

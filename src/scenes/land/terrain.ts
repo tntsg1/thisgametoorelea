@@ -7,7 +7,7 @@ import { clamp, mix, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import { C as MC, mx } from '../city/pal.ts';
 import type { RGB } from '../city/city.ts';
-import { MED, buried, half, links, loose, lost, nz, since, type Link, type Local } from './links.ts';
+import { MED, buried, half, links, loose, lost, manned, nz, since, type Link, type Local } from './links.ts';
 import { heapPaint } from './jc.heap.ts';
 import { paint, till, turns } from './estate.ts';
 import { HALF, apron, gate, huts, part, parts, plot, roofAt, things } from './plan.ts';
@@ -51,7 +51,7 @@ function bed(b: Bed, x: number, z: number, g: GroundX, ch: number) {
   if (!q.over) { const c = hw + (l.ruin < .25 ? l.kind === 'rail' ? 11 : 8 : 3) + 3 * soilAt(x, z), r = Math.max(det * .5, 1.5), w = clamp((Math.min(q.u + r, c) - Math.max(q.u - r, -c)) / (2 * r)); g.veg *= 1 - w * (l.ruin < .25 ? .88 : .5 * (1 - k)); }
   if (k <= 0) return;
   // 横向按路堑或路堤放坡
-  const lat = Math.abs(q.u), ap = b.stops.length && !q.over && (l.kind !== 'rail' || ch >= l.from) ? apron(l, q.s, q.u) : 0, soil = soilAt(x, z); let e = Math.max(0, lat - hw - shoulder(l) - ap); if (q.over && !q.cap) { /* 桥头：正面一比一收下去，两侧接路堤边坡，转角略圆；荒废的桥头被水冲得参差 */ const f = q.over * 1.5; e = (e ** 4 + f ** 4) ** .25 * (1 + (.12 + .3 * l.ruin) * (nz(x / 15, z / 15, 66) - .5)); } if (e > REACH) return; const h = g.h, y = q.y;
+  const lat = Math.abs(q.u), ap = b.stops.length && !q.over && (l.kind !== 'rail' || ch >= manned(l, q.s)) ? apron(l, q.s, q.u, ch) : 0, soil = soilAt(x, z); let e = Math.max(0, lat - hw - shoulder(l) - ap); if (q.over && !q.cap) { /* 桥头：正面一比一收下去，两侧接路堤边坡，转角略圆；荒废的桥头被水冲得参差 */ const f = q.over * 1.5; e = (e ** 4 + f ** 4) ** .25 * (1 + (.12 + .3 * l.ruin) * (nz(x / 15, z / 15, 66) - .5)); } if (e > REACH) return; const h = g.h, y = q.y;
   // 深路堑每十米留一级两米宽的台阶
   const toe = .45 + 1.1 * nz(x / 14, z / 14, 72) /* 矮坡的坡脚有进有退，不是一条直线 */, st = e * (1 + .2 * soil), f = st / 12, bench = Math.floor(f) * 10 + Math.min(1, (f - Math.floor(f)) * 1.2) * 10, hi = y + (bench + e * e * .012) * mix(mix(.26, .14, q.dry) * toe, 1, smooth(mix(.8, 2, q.dry), mix(5, 11, q.dry), h - y)), /* 高差小的地方坡放缓，不然半米高的坎会在路边拉成一条细线 */ fs = .60 + .10 * soil, fw = 8 / fs + 2, fb = Math.floor(e / fw), lo = q.cap ? h : y - (fb * 8 + Math.min(8, (e - fb * fw) * fs)) * (q.over ? 1 : mix(mix(.45, .25, q.dry) * toe, 1, smooth(mix(.6, 1.2, q.dry), mix(3.5, 7, q.dry), y - h))) - Math.max(0, e - 32) ** 2 * .035; /* 路堤：直坡，每八米高留一级两米宽的护坡道；太远还没落地的（陡山坡上）再收紧 */ let t = h > hi ? hi : h < lo ? lo : h;
   if (q.cap) { // 洞门后面：盒子里压到轨面，盒子外面按端坡收上去
@@ -63,7 +63,7 @@ function bed(b: Bed, x: number, z: number, g: GroundX, ch: number) {
     const edge = smooth(hw - .4, hw + .6, lat), out = 1 - smooth(hw + shoulder(l) * .35, hw + shoulder(l) - .15, lat), bu = buried(l, q.s, q.u); g.ridge = 0; if (l.kind === 'rail') { g.surf = GRAVEL; g.surfW = k * (1 - edge * .55) * out; g.veg *= 1 - k * (.96 - edge * .4); return; }
     const w = Math.max(edge * .8, bu); if (w < .5) { g.surf = ASPHALT; g.surfW = k * (1 - bu * .9); } else { g.surf = bu > .5 ? DIRT : GRAVEL; g.surfW = k * (bu > .5 ? .5 - .34 * smooth(.5, .95, bu) /* 全盖住的地方只剩一点土色，远看路还连得起来 */ : .75 - bu * .5) * out; } g.veg *= 1 - k * (1 - Math.max(bu * .92, edge * .45)); return;
   }
-  if (ap && e <= 0 && l.kind === 'rail') { /* 哨站的院子：碎石和踩实的土 */ const c = nz(x / 9, z / 9, 64); g.ridge = 0; g.surf = c > .52 ? GRAVEL : DIRT; g.surfW = k * (.6 + .35 * Math.abs(c - .52) * 4); g.veg *= 1 - k * .97; return; }
+  if (ap && e <= 0 && (l.kind === 'rail' || l.id === 'jc_old')) { /* 哨站、桥头营地的院子：碎石和踩实的土 */ const c = nz(x / 9, z / 9, 64); g.ridge = 0; g.surf = c > .52 ? GRAVEL : DIRT; g.surfW = k * (.6 + .35 * Math.abs(c - .52) * 4); g.veg *= 1 - k * .97; return; }
   if (ap && e <= 0) { // 服务区的铺装：两百年下来大半被土和草盖住，只剩一片片露着
     const c = nz(x / 23, z / 23, 62) * .8 + .32 * nz(x / 6, z / 6, 63) + .22 * smooth(ap * .45, ap, lat - hw), w = 1 - smooth(.42, .72, c); g.ridge = 0; g.surf = w > .02 ? ASPHALT : DIRT; /* 混凝土的底色在太阳下发白，两百年的场地用旧沥青的灰 */ g.surfW = k * (w > .02 ? w * .55 : .12 * smooth(.72, .8, c)); g.veg *= 1 - k * (1 - smooth(.46, .74, c)) * .97; return; }
   if (moved > .15) { const c = clamp((moved - .15) / 2.85) * k * smooth(0, 2.4, e), c0 = smooth(.15, 1.5, moved) * k * smooth(0, 2.4, e), up = h > t, hd = up && q.loess < .5 ? Math.min((moved - 1.6) / 1.6, (soil - .36) * 9) : -1, hard = hd > 0; const old = smooth(.25, .5, l.ruin), W = c * (hard ? .85 * smooth(0, 1, hd) : (up ? .5 * smooth(0, .8, -hd) : .3) * (1 - old * .75)); /* 荒废两百年的边坡早就长满了，只有石壁还露着。原来是田地、沙地的，先退掉原来的再换，不然整条边坡换成一个颜色，外沿一条直边 */ if (c0 < .6) g.surfW *= 1 - smooth(0, .6, c0); else { g.surf = hard ? ROCK : up ? DIRT : DRY; g.surfW = W * smooth(.6, 1, c0); } if (!up && g.water > -1e8 && t < g.water + 2.2) { /* 填到水边的坡脚砌了石头护坡 */ const r = k * smooth(.4, 1.6, moved) * (1 - smooth(1.2 + 1.2 * soil, 2.2 + soil, t - g.water)); if (r > .3) { g.surf = RUBBLE; g.surfW = r * .85; g.ridge = .2; } g.veg *= 1 - r; } if (hard) g.ridge = .35 * c; g.veg *= 1 - c * (hard ? .8 : (up ? .55 : .3) * (1 - old)); }
@@ -71,7 +71,7 @@ function bed(b: Bed, x: number, z: number, g: GroundX, ch: number) {
   for (const s of b.stops) if (s.kind === 'village' && Math.abs(q.s - s.s) < 130) for (const o of huts(l, s)) { const a = Math.max(Math.abs(q.s - o.s) - Math.max(o.w, o.turn > 1 ? o.d : 0), Math.abs(q.u - o.u) - Math.max(o.d, o.turn > 1 ? o.w : 0)); if (a > 7) continue; const w = 1 - smooth(1, 7, a); g.veg *= a < 1.6 ? o.keep > .5 ? 0 : .45 : 1 - .4 * w; if (g.surfW < w * .4) { g.surf = DIRT; g.surfW = w * .4; } }
 }
 const beds = links().filter(l => !loose(l)).flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i)) })));
-const at = (l: Link, b?: Bed) => { const o = new Set<number>(b?.stops.flatMap(t => turns(l, t)).filter(c => c > l.from)); if (b) for (const c of b.from) o.add(c); else o.add(l.from); o.delete(0); return o.size ? [...o].sort((x, y) => x - y) : undefined; }, grow = (b: Local['box'], m: number): Local['box'] => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
+const at = (l: Link, b?: Bed) => { const o = new Set<number>(b?.stops.flatMap(t => turns(l, t)).filter(c => c > l.from)); if (b) { for (const c of b.from) o.add(c); for (const t of b.stops) if (t.kind === 'post') o.add(manned(l, t.s)); } else o.add(l.from); o.delete(0); return o.size ? [...o].sort((x, y) => x - y) : undefined; }, grow = (b: Local['box'], m: number): Local['box'] => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
 /** 输电线下面砍出来的走廊：通着电的线有人年年清，荒废的只比林子稀一点。只长草和零星灌木 */
 const cut = (b: Bed, x: number, z: number, g: GroundX) => { const l = b.q.l, det = g.detail ?? 4; if (det > 70 || g.water > g.h) return; const q = b.hit(x, z); if (!q || q.over) return; const c = 17 + 9 * nz(x / 70, z / 70, 67) + 5 * (nz(x / 17, z / 17, 68) - .5), r = Math.max(det * .5, 2), w = clamp((Math.min(q.u + r, c) - Math.max(q.u - r, -c)) / (2 * r)) * (l.ruin > .3 ? .55 : 1); if (w > .02) g.veg *= 1 - w * (.70 + .26 * smooth(.3, .6, nz(x / 38, z / 38, 69))); };
 const lines = links().filter(l => l.kind === 'power').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i)) })));
@@ -83,12 +83,12 @@ export const patches: TerrainPatch[] = [yardPatch, ring, ...plots.map(({ id, l, 
 
 // ───────── 贴图 ─────────
 type G = OffscreenCanvasRenderingContext2D; const css = (c: RGB, a = 1) => `rgba(${c.map(v => Math.round(clamp(v) * 255)).join()},${a})`;
-const TAR = mx(MC.asphalt, MC.concrete, .3), OLD = mx(mx(MC.asphalt, MC.concrete, .42), MC.soil, .08), BALLAST = mx(MC.asphalt, MC.sand, .42, 1.02), SHOULDER = mx(MC.soil, MC.sand, .45, .95), PAINT = mx(MC.ceramic, MC.concrete, .35), STEEL = mx(MC.rust, MC.concrete, .45);
+const TAR = mx(MC.asphalt, MC.concrete, .3), OLD = mx(mx(MC.asphalt, MC.concrete, .42), MC.soil, .08), /** 锦川湿润，荒了的路积着泥、长着草，比北边的暗 */ GREY = mx(mx(MC.asphalt, MC.concrete, .16), MC.soil, .3, .92), BALLAST = mx(MC.asphalt, MC.sand, .42, 1.02), SHOULDER = mx(MC.soil, MC.sand, .45, .95), PAINT = mx(MC.ceramic, MC.concrete, .35), STEEL = mx(MC.rust, MC.concrete, .45);
 function draw(q: Local, g: G, v: { minX: number; minZ: number; maxX: number; maxZ: number; pxPerM: number }, ch: number) {
   const { l, i0, x, z } = q, px = v.pxPerM, hw = l.hw, M = hw + 4 + 1 / px, far = px < .03, n = x.length, on = (i: number) => (ch > 9999 || since(l, l.s[i0 + i]) <= ch) && Math.max(x[i], x[i + 1]) > v.minX - M && Math.min(x[i], x[i + 1]) < v.maxX + M && Math.max(z[i], z[i + 1]) > v.minZ - M && Math.min(z[i], z[i + 1]) < v.maxZ + M, skip = (i: number) => { const a = l.t[i0 + i], b = l.t[i0 + i + 1]; return a === 2 || b === 2 || !far && (a || b); };
   g.lineJoin = 'round'; g.lineCap = far ? 'round' : 'butt';
   // 远处太细的线按覆盖率变淡，不加粗成一条绳子
-  const wide = Math.max(2 * hw, .9 / px), a0 = Math.min(1, .3 + 2 * hw / wide * .7) * (l.kind === 'road' && l.ruin > .6 && far ? .5 : 1) /* 荒废的小路大半被树冠遮着 */, base = l.kind === 'rail' ? BALLAST : l.ruin > .25 ? OLD : TAR;
+  const wide = Math.max(2 * hw, .9 / px), a0 = Math.min(1, .3 + 2 * hw / wide * .7) * (l.kind === 'road' && l.ruin > .6 && far ? .5 : 1) /* 荒废的小路大半被树冠遮着 */, base = l.kind === 'rail' ? BALLAST : l.ruin > .25 ? l.land === 'jinchuan' ? GREY : OLD : TAR;
   const run = (w: number, c: string, dash?: number[], off = 0) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash ?? []); let open = false; g.beginPath(); for (let i = 0; i + 1 < n; i++) { if (!on(i) || skip(i)) { open = false; continue; } const dx = x[i + 1] - x[i], dz = z[i + 1] - z[i], L = Math.hypot(dx, dz) || 1, ox = -dz / L * off, oz = dx / L * off; if (!open) { g.moveTo(x[i] + ox, z[i] + oz); if (dash) g.lineDashOffset = l.s[i0 + i]; open = true; } g.lineTo(x[i + 1] + ox, z[i + 1] + oz); } g.stroke(); g.setLineDash([]); };
   if (l.ruin < .25 || px < .05) { if (px > .05) run(2 * (hw + 1.4), css(SHOULDER, .55)); run(wide, css(base, a0 * (1 - l.ruin * .35))); if (px < .05) return; }
   else { // 破损的路：一小块一小块画，被土盖住的地方透出下面的地面
