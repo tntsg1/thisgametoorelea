@@ -29,7 +29,7 @@ const KIND: Record<string, { hw: number; g: number; round: number; sm: number; b
 };
 const g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, ST = 300, DEG = R * D2R;
 const at = (lon: number, lat: number, detail: number) => { const d = llToDir(lon, lat); t.sample(d, CH, t.near(d, 0), g, detail); if (Math.abs(lon - 108) < .012 && Math.abs(lat - 23.977) < .012) { /* 府山基地垫平过的谷地 */ const q = FU.fromLL(lon, lat); g.h = graded(q[0], q[1], g.h, -1.7); } return g; }, FU = site(FSS);
-/** 坐标系没有登记名字的城：线路文件里写前面的名字 */ const KEYS: Record<string, string> = { 'haibei:': HBS, 'laishan:': LSS, 'guangtian:': GTS, 'fushan:': FSS };
+/** 坐标系没有登记名字的城：线路文件里写前面的名字 */ const KEYS: Record<string, string> = { 'haibei:': HBS, 'laishan:': LSS, 'guangtian:': GTS, 'fushan:': FSS, 'haiya1:': 'll:108.4,21.65', 'haiya10:': 'll:112.30,21.52', 'haiya10t:': 'll:112.31935819,21.6998626' };
 const ll = (q: (string | number)[]): P => { if (q[0] === 'll' || q[0] === 'tun') return [q[1] as number, q[2] as number]; const o = site(KEYS[q[0] as string] ?? q[0] as string).toLL(q[1] as number, q[2] as number); return [o.lon, o.lat]; };
 /** 城里画好的铁轨 */ const track = (id: string): P[] => (id === 'haibei:' ? HBR : FSR).map(e => ll([id, e[0], e[1]]));
 /** 城和有名字的村镇：[经度, 纬度, 公里]，这个范围里不摆沿线的东西 */

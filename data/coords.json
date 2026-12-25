@@ -272,7 +272,7 @@
 "guangtian_gym":{"from":"guangtian","e":-0.08,"n":-2.06},
 "guangtian_hq":{"from":"guangtian","e":-7.05,"n":1.25},
 "deathbeach":{"from":"ding1","e":0,"n":-0.2},
-"haokuyan":{"at":[111.05,21.462]},
+"haokuyan":{"at":[111.0531,21.4562]},
 "faguanghai":{"at":[111.96,21.42]},
 "ding1_port":{"from":"ding1","e":0,"n":-0.5},
 "ding1_hall":{"from":"ding1","e":0.35,"n":0.75},
