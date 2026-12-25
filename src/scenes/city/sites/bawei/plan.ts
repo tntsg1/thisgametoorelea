@@ -43,6 +43,7 @@ export const LINES: Line[] = [road('bin', BIN, 5, RoadCls.St, { ruin: 0, through
 /** 几处单独的地方：船排、太阳能板、风车、灯塔、东湾村、北湾村、椰林 */
 export const YARD = { x: 596, z: 520, a: -1.12 } as const, SUN: P[] = plot(1330, -210, 120, 78, .12), MILLS: P[] = [[1700, -790], [2030, -690], [2320, -800], [2600, -740], [2880, -860], [3110, -800]], LIGHT: P = [1330, 1190];
 export const GROVES: { p: P[]; k: 'coco' | 'banana' | 'veg' }[] = [{ p: [[-1130, 640], [-1010, 880], [-1420, 1120], [-1900, 1060], [-1960, 760], [-1500, 620]], k: 'coco' }, { p: [[1700, 460], [2160, 700], [2680, 440], [2560, 160], [1980, 110], [1690, 220]], k: 'coco' }, { p: [[-1300, 80], [-1050, 420], [-1450, 520], [-1760, 300], [-1640, 20]], k: 'banana' }];
+export const woodD = (x: number, z: number): number => Math.min(...GROVES.filter(g => g.k !== 'veg').map(g => sdPoly(g.p, x, z)));
 export const groveD = (x: number, z: number): number => Math.min(...GROVES.map(g => sdPoly(g.p, x, z)));
 export const siteD = (x: number, z: number): number => Math.min(sdPoly(SUN, x, z), ...MILLS.map(q => Math.hypot(x - q[0], z - q[1]) - 18), Math.hypot(x - LIGHT[0], z - LIGHT[1]) - 34);
 void distLine; void smooth; void shore;

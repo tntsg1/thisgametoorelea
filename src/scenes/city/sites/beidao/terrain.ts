@@ -2,6 +2,7 @@
 import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
+import { craters } from '../nanhai/ground.ts';
 import { sdPoly } from '../../poly.ts';
 import { BOX, CAMP, FARMS, SIZE, HEAVY, HQ, L, LOT, NAVY, SITE, STRIP, T, U, YARD, binD, townD, cityD, dockD, hitD, navyD, roadD, yardD, DOME, inF, yardF, navyF } from './plan.ts';
 import { hills, isleH, landH, shore } from './isle.ts';
@@ -22,7 +23,7 @@ export function plain(x: number, z: number): number {
 }
 /** 舰炮砸出来的坑（774）：每 74 米一格，挑一部分 */
 export function pits(x: number, z: number): number {
-  const k = near0(hitD(x, z), -60, 60); if (k <= 0) return 0; let h = 0; const G = 74, i = Math.floor(x / G), j = Math.floor(z / G); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const u = i + a, v = j + b, r = Math.abs(Math.sin(u * 127.1 + v * 311.7) * 43758.5453) % 1; if (r < .5) continue; const w = Math.abs(Math.sin(u * 269.5 + v * 183.3) * 24634.6345) % 1, X = (u + .2 + .6 * w) * G, Z = (v + .2 + .6 * (r * 7 % 1)) * G, R = 5 + 11 * (r - .5) * 2 * w + 3 * w, d = Math.hypot(x - X, z - Z) / R; if (d < 1.8) h += d < 1 ? -R * .26 * (1 - d * d) + R * .07 * d * d : R * .07 * (1 - smooth(1, 1.8, d)); } return h * k;
+  const k = near0(hitD(x, z), -60, 60); return k <= 0 ? 0 : craters(x, z) * k;
 }
 /** 清出来的程度：城区、厂区、码头、军营、路边是 1，再往外是丛林 */
 export function cleared(x: number, z: number, ch: number): number {

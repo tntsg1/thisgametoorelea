@@ -10,14 +10,14 @@ export interface IsleSpec {
   /** 岸线抖动的幅度，小岛小一些 */ wob: number; /** 照画好的线走、不抖的几片：中心、半径 */ calm: [number, number, number][];
   /** 平的低地：中心、半径；山脚收在外面 */ flats: [number, number, number][]; /** 离岸越远越高，到多高 */ rise: number;
   /** 港湾：没有礁盘、直接是深水。中心、半径、多深 */ bays: [number, number, number, number][]; /** 礁盘大约多宽 */ reef(x: number, z: number): number;
-  /** 沙滩多宽；0 是石头岸 */ sand(x: number, z: number): number; /** 溪：从山上到海边的几个点 */ streams?: P[][]; /** 岸线场的格子 */ step: number;
+  /** 沙滩多宽；0 是石头岸 */ sand(x: number, z: number): number; /** 溪：从山上到海边的几个点 */ streams?: P[][]; /** 溪、河的半宽 */ wide?: number; /** 岸线场的格子 */ step: number;
 }
 export interface Isle {
-  COAST: P[]; box: [number, number, number, number]; /** 离岸线多少米，水里是负数 */ shore(x: number, z: number): number; hills(x: number, z: number): number; landH(x: number, z: number, d: number): number; bedH(x: number, z: number, d: number): number; h(x: number, z: number): number;
+  wide: number; COAST: P[]; box: [number, number, number, number]; /** 离岸线多少米，水里是负数 */ shore(x: number, z: number): number; hills(x: number, z: number): number; landH(x: number, z: number, d: number): number; bedH(x: number, z: number, d: number): number; h(x: number, z: number): number;
   /** 离溪水中线多远、水面多高 */ brook(x: number, z: number): { d: number; y: number } | undefined; /** 沙滩和石头岸：在岸边就写好 g 并返回 true */ beach(x: number, z: number, d: number, g: Ground): boolean; patch: TerrainPatch;
 }
 export function isleOf(o: IsleSpec): Isle {
-  const COAST = curve(o.rim, o.step, true), xs = COAST.map(p => p[0]), zs = COAST.map(p => p[1]), M = 6400, X0 = Math.min(...xs), X1 = Math.max(...xs), Z0 = Math.min(...zs), Z1 = Math.max(...zs), k0 = o.seed;
+  const COAST = curve(o.rim, o.step, true), xs = COAST.map(p => p[0]), zs = COAST.map(p => p[1]), M = 6400, X0 = Math.min(...xs), X1 = Math.max(...xs), Z0 = Math.min(...zs), Z1 = Math.max(...zs), k0 = o.seed, WD = o.wide ?? 5;
   const f = new Field(X0 - 2600, Z0 - 2600, X1 + 2600, Z1 + 2600, o.step * .8, (x, z) => -sdPoly(COAST, x, z)), fine = o.calm.map(([x, z, r]) => ({ x, z, r, f: new Field(x - r, z - r, x + r, z + r, 25, (x, z) => -sdPoly(COAST, x, z)) }));
   const still = (x: number, z: number): number => { let k = 0; for (const [cx, cz, r] of o.calm) k = Math.max(k, 1 - smooth(r * .72, r * 1.2, Math.hypot(x - cx, z - cz))); return k; };
   const shore = (x: number, z: number): number => { let d = 0; const c = fine.find(c => Math.abs(x - c.x) < c.r - 26 && Math.abs(z - c.z) < c.r - 26); if (c) d = c.f.at(x, z); else { /* 场以外按离场边的距离接着往外算，海底才能一直平缓地接回去 */ const X = clamp(x, X0 - 2500, X1 + 2500), Z = clamp(z, Z0 - 2500, Z1 + 2500); d = f.at(X, Z) - (X === x && Z === z ? 0 : Math.hypot(x - X, z - Z)); } const k = 1 - still(x, z), W = o.wob; return d + k * W * (wn(x, z, W * 6.4, 41 + k0) + .52 * wn(x, z, W * 2.4, 42 + k0)) + mix(3, W * .12, k) * wn(x, z, Math.max(90, W), 43 + k0); };
@@ -38,14 +38,14 @@ export function isleOf(o: IsleSpec): Isle {
   };
   /* 溪：沿线取地面高度，从上游往下只降不升 */ let BR: { path: Path }[] | undefined; const brooks = () => BR ??= (o.streams ?? []).map(l => { const p = curve(l, 40), v: number[] = []; let lo = 1e9; for (const q of p) { const d = shore(q[0], q[1]); lo = Math.min(lo, d > 0 ? landH(q[0], q[1], d) - 1.6 : 0); v.push(Math.max(-.6, lo)); } return { path: new Path([p], 220, v) }; });
   const brook = (x: number, z: number): { d: number; y: number } | undefined => { let best: { d: number; y: number } | undefined; if (o.streams) for (const b of brooks()) { const n = b.path.near(x, z); if (n && n.d < 220 && (!best || n.d < best.d)) best = { d: n.d, y: n.v }; } return best; };
-  const h = (x: number, z: number): number => { const d = shore(x, z); if (d < 0) return bedH(x, z, d); let y = landH(x, z, d); const b = brook(x, z); if (b && b.d < 90) y = Math.min(y, mix(b.y - .7, Math.max(b.y, y), smooth(3.5, 14 + Math.max(0, y - b.y) * 1.3, b.d))); return y; };
+  const h = (x: number, z: number): number => { const d = shore(x, z); if (d < 0) return bedH(x, z, d); let y = landH(x, z, d); const b = brook(x, z); if (b && b.d < 90) y = Math.min(y, mix(b.y - .7, Math.max(b.y, y), smooth(WD * .7, WD * 2 + 4 + Math.max(0, y - b.y) * 1.3, b.d))); return y; };
   const beach = (x: number, z: number, d: number, g: Ground): boolean => {
     const n = wn(x, z, 260, 25 + k0), m = wn(x, z, 60, 27 + k0), W = o.sand(x, z); if (W < 8) { if (d < 22 + 10 * n + 6 * m) { g.veg = 0; g.surf = Surf.Rock; g.surfW = .95; return true; } return false; }
     const w = W * (1 + .3 * n) + 5 * m; if (d < w) { g.veg = 0; g.surf = Surf.Sand; g.surfW = .98; return true; } if (d < w + 34) { g.veg = .6 * smooth(w, w + 30, d); g.surf = Surf.Sand; g.surfW = .1 + .7 * (1 - smooth(w, w + 34, d)); return true; } return false;
   };
   const box: [number, number, number, number] = [X0 - M, Z0 - M, X1 + M, Z1 + M], patch: TerrainPatch = { id: 'scenes:' + o.id + '-isle', siteKey: o.site, bounds: box, order: -1, apply(x, z, _ch, g) {
     const d = shore(x, z), k = 1 - smooth(1500, 6000, -d + 500 * wn(x, z, 2400, 23 + k0)); if (k <= 0) return; g.h = mix(g.h, h(x, z), k); g.water = -Infinity; if (d < 0) { g.veg = 0; if (d > -1400) { g.surf = Surf.Seabed; g.surfW = k; } return; }
-    const b = brook(x, z); if (b && b.d < 5 && b.y > .3) { g.water = b.y; g.veg = 0; g.surf = Surf.Gravel; g.surfW = .9; return; } if (beach(x, z, d, g)) return; g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; if (b && b.d < 14) { g.surf = Surf.Rock; g.surfW = .5 * (1 - smooth(5, 14, b.d)); }
+    const b = brook(x, z); if (b && b.d < WD && b.y > .3) { g.water = b.y; g.veg = 0; g.surf = Surf.Gravel; g.surfW = .9; return; } if (beach(x, z, d, g)) return; g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; if (b && b.d < WD + 9) { g.surf = Surf.Rock; g.surfW = .5 * (1 - smooth(WD, WD + 9, b.d)); }
   } };
-  return { COAST, box, shore, hills, landH, bedH, h, brook, beach, patch };
+  return { wide: WD, COAST, box, shore, hills, landH, bedH, h, brook, beach, patch };
 }

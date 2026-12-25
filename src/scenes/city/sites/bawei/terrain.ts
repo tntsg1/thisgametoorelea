@@ -4,7 +4,7 @@ import { clamp, mix, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { sdPoly } from '../../poly.ts';
 import { isle, patch } from './isle.ts';
-import { BOX, FARMS, LIGHT, LOT, MILLS, QUAY_Y, SEG, SITE, T, cityD, groveD, roadD, siteD, townD, wallD } from './plan.ts';
+import { BOX, FARMS, LIGHT, LOT, MILLS, QUAY_Y, SEG, SITE, T, cityD, groveD, woodD, roadD, siteD, townD, wallD } from './plan.ts';
 
 const near0 = (d: number, u: number, v: number) => 1 - smooth(u, v, d), { shore, landH, bedH, beach, brook } = isle;
 export const weightAt = (x: number, z: number): number => { const m = Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z); return smooth(20, 260, m + 50 * wn(x, z, 400, 21) * clamp(m / 200)); };
@@ -19,7 +19,7 @@ function paint(x: number, z: number, ch: number, g: Ground): void {
   const d = shore(x, z), k = d < 60 && d > -200 ? wallK(x, z) : 0; g.water = -Infinity; let h = d < 0 ? bedH(x, z, d) : plain(x, z); if (k > 0) { if (d >= 0 && d < 7) h = mix(h, mix(-1.8, h, smooth(1, 6, d)), k); else if (d < 0) h = mix(h, Math.min(h, -1.8 - 1.6 * smooth(0, 60, -d)), k * near0(-d, 90, 200)); }
   g.h = h; if (h < -.4) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; return; } const b = brook(x, z); if (b && b.d < 5 && b.y > .3) { g.water = b.y; g.veg = 0; g.surf = Surf.Gravel; g.surfW = .9; return; }
   if (k < .5 && beach(x, z, d, g)) return; const n = wn(x, z, 160, 25), m = wn(x, z, 46, 27), town = near0(townD(x, z, ch), 0, 110), c = cleared(x, z, ch); if (c < .02) { g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; return; }
-  g.veg = mix(1, .05, smooth(0, .6, c)); g.surf = Surf.Dirt; g.surfW = clamp(c * (mix(.1, .3, town) + .08 * n + .05 * m));
+  g.veg = mix(1, .05, smooth(0, .6, c)); g.surf = Surf.Dirt; g.surfW = clamp(c * (mix(.1, .3, town) + .08 * n + .05 * m)); if (Math.abs(x) > 900) { const W0 = woodD(x, z); if (W0 < 10) { const q = near0(W0, -10, 10); g.veg = Math.max(g.veg, .5 * q); g.surfW *= 1 - .8 * q; } }
 }
 export const ground = (x: number, z: number, g: Ground): void => paint(x, z, 1, g);
 const TMP: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
