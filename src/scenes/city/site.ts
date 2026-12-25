@@ -59,6 +59,7 @@ export interface Site {
   /** 院子、空地长草的程度 0–1，只改地面颜色，不多种树；不写按 wild。荒了很久、又不想把树加得太密时用 */ turf?(x: number, z: number): number;
   /** 路面标线还剩多少 0–1，不写是 1，也就是只按路面磨损淡化。两百年没人管的城写 .2–.4。有人维护的路（损毁低于 .15，或联盟新修的）不受影响 */ marks?(x: number, z: number): number;
   /** 自动切出来的街道的损毁程度 0–1，默认 .5。低于 .15 的街有人维护：有路灯、没有弃车 */ worn?(x: number, z: number): number;
+  /** 路上弃车的多少，默认 1。锦河市满街废车（599、602） */ cars?: number;
   /** 某一章起有一片街区的旧楼变样（清泉市东区第 646 章）：在 b 范围里、到了 from 章，逐栋楼改一遍 */ turn?: { b: Box; from: number; run(q: Bld): void };
   /** 菌毯覆盖程度 0–1 */ hive?(x: number, z: number): number;
   /** 菌毯 [枯死, 清干净] 的章号，默认是清泉市的 [640, 660] */ hiveEnd?: [number, number];
