@@ -3,7 +3,7 @@ import { rng } from '../shared/noise.ts';
 import type { Light, Region } from './bake.ts';
 
 /** 贴图层，顺序与 view.ts 里载入的贴图一致 */
-export const enum M { Panel, Concrete, Worn, Tile, Plaster, Metal, Rust, Rock, Dirt, Asphalt, Wood, Plain, Leaf, Gravel, Sign, Floor, Fabric, /** 菌体：湿滑、有脉络，颜色由顶点色定，见 view.ts */ Flesh }
+export const enum M { Panel, Concrete, Worn, Tile, Plaster, Metal, Rust, Rock, Dirt, Asphalt, Wood, Plain, Leaf, Gravel, Sign, Floor, Fabric, /** 菌体：湿滑、有脉络，颜色由顶点色定，见 view.ts */ Flesh, /** 实拍的砖墙，一皮砖 7.5 厘米 */ Brick }
 export type RGB = [number, number, number];
 /** 人物的头、颈、手：时装店模特的浅灰白，全世界一致（用户要求：人和仿生人都不画五官） */ export const PALE: RGB = [.77, .765, .75];
 /** 细节级别：0 结构，1 家具设备，2 管线小件 */
