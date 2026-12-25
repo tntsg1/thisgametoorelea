@@ -215,8 +215,8 @@
   ],
   "coord": {
    "from": "laishan_city",
-   "e": 3.1,
-   "n": 2.4
+   "e": 3.32,
+   "n": 3.5
   },
   "layout": {
    "size_m": 900
@@ -251,8 +251,8 @@
   ],
   "coord": {
    "from": "laishan_city",
-   "e": 0.88,
-   "n": 3.56
+   "e": 1.98,
+   "n": 3.3
   },
   "layout": {
    "size_m": 260
@@ -526,6 +526,152 @@
   ]
  },
  {
+  "add": "guangtian",
+  "coord": {
+   "at": [
+    107.585,
+    23.295
+   ]
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "战前常住人口八百多万的大城，两百年后只剩锈迹斑斑的路牌还写着名字；四周是“天国”，城里没有长菌。",
+    "ch": 796,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "军团第 37 万人队先用一百多辆坦克切断所有出城的路，再从十几个方向往里打，先炮击再推进，打了三天。",
+    "ch": 796,
+    "basis": "原文"
+   },
+   {
+    "type": "population",
+    "text": "火炬教会的“烈焰”骑士团和擅长设陷阱、惯在山林里打猎的“瘸腿”氏族占着这里。",
+    "ch": 796,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "只知道离海北市约一百公里、在它的西北边；放在江边盆地里、江把城分成两半，是推测。",
+    "ch": 796,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "guangtian_mall",
+  "name": "广田百货大楼",
+  "aliases": [],
+  "kind": "building",
+  "parent": "guangtian",
+  "region": "r06",
+  "first_ch": 796,
+  "last_ch": 801,
+  "in": [
+   796
+  ],
+  "coord": {
+   "from": "guangtian",
+   "e": 0.78,
+   "n": -2.3
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "最后两百来个信徒和不到一千个变种人被困在这栋废弃的百货大楼里，军团的坦克开到了门口。",
+    "ch": 796,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "地下设施的入口多半也在这里。",
+    "ch": 796,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "在市中心相对开阔的地方；具体位置是推测。",
+    "ch": 796,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "guangtian_gym",
+  "name": "广田体育馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "guangtian",
+  "region": "r06",
+  "first_ch": 796,
+  "last_ch": 801,
+  "in": [
+   796
+  ],
+  "coord": {
+   "from": "guangtian",
+   "e": -0.08,
+   "n": -2.06
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "变种人拿它当“畜棚”，关着俘虏；城打下来以后军团把人放出来，等黏共体的救助机构来接。",
+    "ch": 796,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "离百货大楼不远；具体位置是推测。",
+    "ch": 796,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "guangtian_hq",
+  "name": "第 37 万人队营地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "guangtian",
+  "region": "r06",
+  "first_ch": 794,
+  "last_ch": 803,
+  "in": [
+   796
+  ],
+  "coord": {
+   "from": "guangtian",
+   "e": -7.05,
+   "n": 1.25
+  },
+  "layout": {
+   "size_m": 500
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "指挥帐篷搭在城外，旁边是克隆人士兵横平竖直的帐篷；炮兵阵地一字排开，朝着城里。",
+    "ch": 796,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "在城的西侧是推测。",
+    "ch": 796,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
   "id": "deathbeach",
   "name": "死亡海岸滩头阵地",
   "aliases": [],
@@ -575,8 +721,8 @@
   ],
   "coord": {
    "at": [
-    111.05,
-    21.462
+    111.0531,
+    21.4562
    ]
   },
   "layout": {
