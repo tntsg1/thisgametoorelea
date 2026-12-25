@@ -6,7 +6,7 @@ const SLIT: [number, number][] = [[-1e9, 630], [799, 800]], SAY = '约废土纪�
 export const SY = { B1: -37, B2: -38.4, B3: -42.4 }, SH = { B1: 34, B2: 9.6, B3: 19 };
 export const V20S = deep({
   id: 'v20s', anchor: 'v20_settle', at: AT, turn: TURN, title: '20 号避难所聚居地遗址', sub: '海北市废城下面', entry: [0, 0], over: 150, ruin: .55,
-  look: { x: -72, y: -36, z: 22, d: 330, tilt: 44, heading: 0 }, pit: [-280, -52, 104, 176], reach: 60, auto: [12, 45], big: 1.6,
+  look: { x: -78, y: -36, z: 46, d: 405, tilt: 43, heading: 0 }, pit: [-280, -52, 104, 176], reach: 60, auto: [12, 45], big: 1.6,
   note: '斜道、长隧道、广场、长椅、石碑和骸骨按第 799、800 章；深度、长度、隧道两边住人的窑洞和广场的样子是推测。石碑上的字只画成刻痕，不编内容。第 799 章以前斜道埋着，里面没有灯，剖面只给一点底光看清轮廓。',
   floors: [
     { tag: 'B1', name: '斜道', y: SY.B1, h: SH.B1, A: 60, B: 90, step: 1e4, up: 1e4, say: SAY, lit: SLIT, look: { x: 82, y: -26, z: 80, d: 186, tilt: 57, heading: 0 }, pit: [48, -30, 118, 176], amb: .11,
