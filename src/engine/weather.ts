@@ -1,4 +1,4 @@
-// 天气：设置里选“自动”时按日期和时段推算，同一时刻每次打开都一样；切换时各项参数平滑过渡。这里只算数字，画面在 clouds.ts 和 atmosphere.ts。
+// 天气：设置里选“自动”时每个地方各有各的天气，看那里头顶的云有多厚（全球的云图在 clouds.ts，慢慢往东飘，一天走十四度）；手动选了就到哪里都是那一种。切换时各项参数平滑过渡。这里只算数字，画面在 clouds.ts 和 atmosphere.ts。
 import type { Settings, WeatherNow } from '../../contracts/world.ts';
 import { bank, bankAt, type Bank } from '../shared/fog.ts';
 /** 一刻的天空参数 */
@@ -6,7 +6,7 @@ export interface Sky {
   /** 当地云量，0.3 晴、1 以上铺满 */ cover: number; /** 0 淡积云 … 1 积雨云 */ type: number; /** 云的浓度倍数 */ dens: number; /** 城市低云量 */ low: number; /** 城市薄雾，每米消光 */ mist: number; /** 天光变灰的程度 */ overcast: number;
   rain: number; snow: number; /** 全局雾、沙尘：每公里消光 */ haze: number; /** 雾的颜色 */ tint: [number, number, number];
   /** 清晨（六点半前后）、冬天：0–1，低云按地方加量时用 */ dawn: number; winter: number;
-  /** “天国”贴地的灰绿雾：浓淡 0–1、地面海拔 */ veil?: number; base?: number; /** 附近固定在地上的一片雾 */ bank?: Bank;
+  /** “天国”贴地的灰绿雾：浓淡 0–1、地面海拔 */ veil?: number; base?: number; /** 附近固定在地上的一片雾 */ bank?: Bank; /** 自动天气：各地的云直接照云图画，这是云量的上限 */ cap?: number;
 }
 type Kind = Exclude<Settings['weather'], 'auto'>;
 const S = (cover: number, type: number, dens: number, low: number, mist: number, overcast: number, rain = 0, snow = 0, haze = 0, tint: Sky['tint'] = [1, 1, 1]): Sky => ({ cover, type, dens, low, mist, overcast, rain, snow, haze, tint, dawn: 0, winter: 0 });
@@ -16,10 +16,19 @@ export const KINDS: Record<Kind, Sky> = {
 };
 const NOW: Record<Kind, WeatherNow> = { clear: 'clear', cloudy: 'cloudy', overcast: 'cloudy', rain: 'rain', storm: 'rain', fog: 'fog', snow: 'snow', dust: 'fog' };
 const hash = (n: number) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return ((x ^ x >>> 16) >>> 0) / 4294967296; };
-/** 自动天气。day 为日序号，lat 纬度，month 0–11。七成晴、两成多云、一成雨，清晨可能有雾：用户主要是来看地面的 */
-export function autoKind(day: number, hour: number, lat: number, month: number): Kind {
-  const slot = Math.floor(hour / 6), r = hash(day * 4 + slot), cold = Math.abs(lat) > 42 && (lat > 0 ? month < 3 || month > 10 : month > 4 && month < 9);
-  if (slot === 1 && r < .10) return 'fog'; if (r > .90) return cold ? 'snow' : 'rain'; return r < .70 ? 'clear' : 'cloudy';
+/** 云图上的云量分几档：晴、多云、阴，再往上是雨。按面积算大约是七成半、一成半、半成、半成 */
+export const STEPS = [.50, .60, .66] as const;
+/** 自动天气。c 是这个地方在云图上的云量 0–1，day 日序号，lon、lat 经纬度，month 0–11。清晨有些地方起雾，两度见方一块 */
+export function autoKind(c: number, day: number, hour: number, lon: number, lat: number, month: number): Kind {
+  const cold = Math.abs(lat) > 42 && (lat > 0 ? month < 3 || month > 10 : month > 4 && month < 9); if (c > STEPS[2]) return cold ? 'snow' : 'rain'; if (c > STEPS[1]) return 'overcast';
+  if (hour >= 5 && hour < 9 && hash(day * 7919 + Math.floor(lon / 2) * 181 + Math.floor(lat / 2)) < .08) return 'fog'; return c > STEPS[0] ? 'cloudy' : 'clear';
+}
+/** 云图一天往东移十四度，返回移了几圈（0–1） */
+export const drift = (ms: number) => ms / 864e5 * 14 / 360 % 1;
+/** 自动天气从高处往下看：升到云上以后不再发灰、下雨，云也留出缝隙，看得见地面；从太空看云图又是原来的样子 */
+export function aloft(s: Sky, alt: number /* 离地高度，米 */): Sky {
+  const f = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (alt - a) / (b - a))); return t * t * (3 - 2 * t); }, k = 1 - f(2500, 8000);
+  return { ...s, overcast: s.overcast * k, haze: s.haze * k, rain: s.rain * k, snow: s.snow * k, mist: s.mist * (.35 + .65 * k), cap: 1.3 - .87 * f(2200, 6500) + .87 * f(25e4, 7e5) };
 }
 /** 镜头进了海涯的“天国”：雾贴着地，抬头看不见太阳；升高以后雾留在脚下，能看清省的轮廓。k 菌毯程度，agl 离地高度 */
 export function veiled(s: Sky, k: number, agl: number, base: number): Sky {
@@ -33,9 +42,9 @@ export function banked(s: Sky, lon: number, lat: number, ch: number, agl: number
 }
 export class WeatherState {
   readonly sky: Sky = { ...KINDS.clear, tint: [1, 1, 1] }; now: WeatherNow = 'clear'; kind: Kind = 'clear'; private first = true;
-  /** alt 海拔米，hour 当地时间，lat 镜头下方纬度 */
-  update(dt: number, want: Settings['weather'], hour: number, lat: number, date = new Date()) {
-    const k = want === 'auto' ? autoKind(Math.floor(date.getTime() / 864e5), hour, lat, date.getMonth()) : want, t = KINDS[k], s = this.sky, a = this.first ? 1 : 1 - Math.exp(-dt / 2.2); this.first = false; this.kind = k; this.now = NOW[k];
+  /** hour 当地时间，lat、lon 镜头下方的经纬度，cloud 那里在云图上的云量（自动天气用） */
+  update(dt: number, want: Settings['weather'], hour: number, lat: number, date = new Date(), lon = 0, cloud = .3) {
+    const k = want === 'auto' ? autoKind(cloud, Math.floor(date.getTime() / 864e5), hour, lon, lat, date.getMonth()) : want, t = KINDS[k], s = this.sky, a = this.first ? 1 : 1 - Math.exp(-dt / 2.2); this.first = false; this.kind = k; this.now = NOW[k];
     // 清晨和傍晚城市低云、薄雾更多
     const g = (c: number, w: number) => Math.exp(-(((hour - c) / w) ** 2)), d = Math.min(1, g(6.6, 1.9) + g(17.8, 1.4) * .75 + (hour > 21 || hour < 4 ? .35 : 0));
     for (const f of ['cover', 'type', 'dens', 'overcast', 'rain', 'snow', 'haze'] as const) s[f] += (t[f] - s[f]) * a;
