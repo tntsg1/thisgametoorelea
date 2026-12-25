@@ -43,7 +43,7 @@ export type Kid = Node | string | undefined | false | null;
 /** 站内链接 */
 export const link = (c: Ctx, url: string, ...kids: (Kid | Kid[])[]) => h('a', { class: 'lk', href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); c.go(url, e.ctrlKey || e.metaKey); }, onauxclick: (e: MouseEvent) => { if (e.button === 1) { e.preventDefault(); c.go(url, true); } } }, ...kids);
 /** 鼠标进来、出去时各做一件事 */
-export const over = <T extends HTMLElement>(e: T, f: () => void, out?: () => void) => { e.addEventListener('pointerenter', f); /* 换页时旧页上的元素也会收到“鼠标离开”，那时不算 */ if (out) e.addEventListener('pointerleave', () => { if (e.isConnected && !e.closest('.old')) out(); }); return e; };
+export const over = <T extends HTMLElement>(e: T, f: () => void, out?: () => void) => { e.addEventListener('pointerenter', f); /* 换页时旧页上的元素也会收到“鼠标离开”，那时不算 */ if (out) e.addEventListener('pointerleave', () => { if (e.isConnected && !e.closest('.view.old')) out(); }); return e; };
 export const btn = (t: string, fn: (e: MouseEvent) => void, cls = '') => h('button', { type: 'button', class: 'bt ' + cls, onclick: fn }, t);
 /** 栏目标题：一条线，末端一个点 */
 export const ep = (t: string, ...more: Kid[]) => h('div', { class: 'ep' }, h('i'), h('h2', null, t), ...more);

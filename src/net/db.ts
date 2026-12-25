@@ -19,8 +19,9 @@ export const nameAt = (e: Entry, ch: number) => e.nm?.filter(x => x[0] <= ch).at
 export const aliasAt = (e: Entry, ch: number) => { const now = nameAt(e, ch); return [...new Set([...(e.a ?? []).flatMap(a => typeof a === 'string' ? [a] : a[1] <= ch ? [a[0]] : []), ...(now !== e.n ? [e.n] : [])])].filter(a => a !== now); };
 export const kindOf = (k: Kind | Kind[], ch = 1e4) => ALL.filter(e => (Array.isArray(k) ? k.includes(e.k) : e.k === k) && known(e, ch));
 export const urlOf = (e: Entry) => SITE[e.k] + '/' + (ALL.some(o => o !== e && SITE[o.k] === SITE[e.k] && o.n === e.n) || /[/%]/.test(e.n) ? e.i : e.n);
+/** 比名字时不管空格、引号和大小写：“20号避难所”也能找到“20 号避难所” */ const flat = (s: string) => s.replace(/[\s“”"'‘’]/g, '').toLowerCase();
 /** 地址里写编号、名称、别名都行 */
-export const seek = (site: string, s: string, ch: number) => { const L = ALL.filter(e => SITE[e.k] === site && known(e, ch)); return L.find(e => e.i === s) ?? L.find(e => e.n === s || nameAt(e, ch) === s) ?? L.find(e => aliasAt(e, ch).includes(s)); };
+export const seek = (site: string, s: string, ch: number) => { const L = ALL.filter(e => SITE[e.k] === site && known(e, ch)); return L.find(e => e.i === s) ?? L.find(e => e.n === s || nameAt(e, ch) === s) ?? L.find(e => aliasAt(e, ch).includes(s)) ?? (flat(s) ? L.find(e => flat(e.n) === flat(s) || flat(nameAt(e, ch)) === flat(s) || aliasAt(e, ch).some(a => flat(a) === flat(s))) : undefined); };
 const seenM = new Map<string, number[]>();
 /** 在哪些章里出现 */
 export const marks = (e: Entry) => { let l = seenM.get(e.i); if (!l) { l = []; let c = 0; const s = e.m ?? ''; for (let i = 0; i < s.length;) { if (s[i] === 'z') { c += parseInt(s.slice(i + 1, i + 3), 36); i += 3; } else c += parseInt(s[i++], 36); l.push(c); } seenM.set(e.i, l); } return l; };
@@ -67,7 +68,7 @@ const zh = new Intl.Collator('zh-CN-u-co-pinyin'), HEAD = [...'阿八嚓哒妸�
 export const initials = (s: string) => [...s.toLowerCase()].map(c => { if (/[a-z0-9]/.test(c)) return c; if (!/[\u4e00-\u9fff]/.test(c)) return ''; if (PY[c]) return PY[c]; let i = HEAD.length - 1; while (i > 0 && zh.compare(c, HEAD[i]) < 0) i--; return LET[i]; }).join('');
 
 // ── 查找：名称、别名、拼音首字母、一句话介绍
-export const match = (e: Entry, q: string, ch: number): number => { const s = q.toLowerCase(), n = nameAt(e, ch).toLowerCase(), A = aliasAt(e, ch).map(a => a.toLowerCase()); const hot = Math.min(4, Math.log2(1 + (e.m?.length ?? 0)) * .5); return n === s ? 30 + hot : A.includes(s) ? 26 + hot : n.startsWith(s) ? 20 + hot : A.some(a => a.startsWith(s)) ? 17 + hot : n.includes(s) ? 14 + hot : A.some(a => a.includes(s)) ? 12 + hot : /^[a-z0-9]{2,}$/.test(s) && e.p.startsWith(s) ? 11 + hot : /^[a-z0-9]{2,}$/.test(s) && e.p.includes(s) ? 8 + hot : e.d.includes(q) ? 3 + hot : 0; };
+export const match = (e: Entry, q: string, ch: number): number => { const s = flat(q), n = flat(nameAt(e, ch)), A = aliasAt(e, ch).map(flat); if (!s) return 0; const hot = Math.min(4, Math.log2(1 + (e.m?.length ?? 0)) * .5); return n === s ? 30 + hot : A.includes(s) ? 26 + hot : n.startsWith(s) ? 20 + hot : A.some(a => a.startsWith(s)) ? 17 + hot : n.includes(s) ? 14 + hot : A.some(a => a.includes(s)) ? 12 + hot : /^[a-z0-9]{2,}$/.test(s) && e.p.startsWith(s) ? 11 + hot : /^[a-z0-9]{2,}$/.test(s) && e.p.includes(s) ? 8 + hot : e.d.includes(q) ? 3 + hot : 0; };
 export const lookup = (q: string, ch: number, n = 40) => ALL.filter(e => known(e, ch)).map(e => ({ e, k: match(e, q, ch) })).filter(x => x.k > 0).sort((a, b) => b.k - a.k).slice(0, n);
 /** 势力在地图资料里用的编号；两边一样的直接用 */
 export const factionOf = (own?: string) => own && META.factions[own] ? get(own) : undefined;
