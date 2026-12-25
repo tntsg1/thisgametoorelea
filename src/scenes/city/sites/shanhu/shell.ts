@@ -26,7 +26,7 @@ function collar(p: Pen, d: Dome, B: Bulb, on: boolean): void {
 }
 /** 顶上的帽子和航标灯。骨架和玻璃是动态的，在 src/scenes/shanhu/glass.ts 里画：杆件太密，按这里的分级画，近处一屏要多出两百万三角 */
 function cap(p: Pen, d: Dome, B: Bulb, on: boolean): void {
-  const m = p.f(), L = p.lod, y = B.top, r = Math.max(2.2, d.R * .07); m.mat('metal', 'concrete', C.frame, { wear: .3 }); m.tube(0, y - r * .22, 0, r * 1.25, y + .5, r, L > 2 ? 18 : 8); if (L < 2) return; m.tube(0, y + .5, 0, r * .5, y + 1.8, r * .4, L > 2 ? 12 : 6); if (L > 2) { m.limb([[0, y + 1.8, 0], [0, y + 7, 0]], [.16, .05], 5); for (let i = 0; i < 4; i++) { const a = i * 1.571; m.box(Math.cos(a) * r * .8, y + .5, Math.sin(a) * r * .8, .35, y + 1.15, .35); if (on) lampBox(m, Math.cos(a) * r * .8, y + 1.3, Math.sin(a) * r * .8, .2, .16, .9); } } if (on) lampBox(m, 0, y + 7.1, 0, .22, .3, 1);
+  const m = p.f(), L = p.lod, y = B.top, r = Math.max(2.2, d.R * .07); m.mat('metal', 'concrete', C.frame, { wear: .3 }); m.tube(0, y - r * .22, 0, r * 1.25, y + .5, r, L > 2 ? 18 : 8); if (L < 2) return; m.tube(0, y + .5, 0, r * .5, y + 1.8, r * .4, L > 2 ? 12 : 6); if (L > 2) { m.limb([[0, y + 1.8, 0], [0, y + 7, 0]], [.16, .05], 5); for (let i = 0; i < 4; i++) { const a = i * 1.571; m.mat('metal', 'concrete', C.frame, { wear: .3 }); m.box(Math.cos(a) * r * .8, y + .5, Math.sin(a) * r * .8, .35, y + 1.15, .35); if (on) lampBox(m, Math.cos(a) * r * .8, y + 1.3, Math.sin(a) * r * .8, .2, .16, .9); } } if (on) lampBox(m, 0, y + 7.1, 0, .22, .3, 1);
 }
 /** 一间模块：圆角的舱体、两头的端框、一排舷窗、门、顶上的管子。远处只剩舱体和一条窗 */
 function cabin(p: Pen, q: Box, d: Dome, on: boolean, top: boolean): void {

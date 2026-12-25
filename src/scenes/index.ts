@@ -20,4 +20,6 @@ const mod: WorldModule = {
   },
   update(_w, dt) { city?.update(dt); land?.update(dt); shanhu?.update(dt); fx?.update(dt); }, setChapter(ch) { city?.setChapter(ch); land?.setChapter(ch); shanhu?.setChapter(ch); fx?.burn(SITES, ch, [smoke, soot]); }, trim(l) { city?.trim(l); land?.trim(l); }, stats: () => ({ ...city?.stats(), ...land?.stats(), ...shanhu?.stats() }), dispose() { shanhu?.dispose(); city?.dispose(); land?.dispose(); fx?.dispose(); city = land = fx = shanhu = undefined; },
 };
+/** 城市那一套材质：天上的升降舱和空间站也用它，贴图不再占一份 */
+export const cityMat = () => city?.mat;
 export default mod;
