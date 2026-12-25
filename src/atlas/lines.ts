@@ -8,7 +8,16 @@ export interface Route { site: string; p: [number, number][]; /** 点的序号�
 /** 清泉市地铁网。写到的：12 号线南北贯穿全城，花园街是其中一站（192）；7 号线在北郊有新世界百货站（37）；线路盘根错节（184）；404 号 B3 的隧道往南接上地铁网（204、215）；前线后方十几公里都连得通（606）。
  *  各条线怎么走、其余线路有几条是推测：顺着现有的干道和三环，互相换乘。 */
 const NET12: [number, number][] = [[2000, 3150], [1720, 4600], [1590, 6000], [1500, 8500], [1220, 11000], [760, 13200], [320, 15600], [60, 18000], [230, 20200], [600, 23200], [300, 27700], [1200, 30700], [800, 34700]], R3: [number, number][] = [[0, 9700], [3800, 9500], [7600, 10700], [9700, 13700], [10000, 18700], [9300, 23900], [6100, 27000], [300, 27700], [-6000, 26600], [-9200, 22800], [-9300, 17800], [-8200, 13300], [-7680, 11200], [-7690, 10000], [-7150, 8180], [-5600, 8500], [-3000, 9300]];
+/** 海上的长线：经纬度换成以 site 为原点的米 */
+const by = (key: string, p: [number, number][]): [number, number][] => { const s = site(key); return p.map(([lon, lat]) => s.fromLL(lon, lat).map(Math.round) as [number, number]); };
+/** 淡水管道（689 开工，718 通水）：薯条港东边入海，经环形岛西北的海底火山带（719），从西侧上环形岛。两头和火山带那一段以外的走向是推测 */
+const PIPELINE: [number, number][] = [[103.918, 1.3084], [103.9256, 1.3062], [103.94, 1.302], [104.12, 1.284], [104.42, 1.3], [104.66, 1.46], [104.92, 1.92], [105.16, 2.44], [105.4, 2.86], [105.5493, 3.0668], [105.5995, 3.1156], [105.6399, 3.15], [105.6696, 3.1817], [105.6903, 3.2052], [105.7083, 3.2197], [105.7272, 3.2237], [105.7488, 3.2179], [105.7803, 3.2025], [105.8208, 3.1844], [105.8604, 3.1627], [105.909, 3.139], [106.2, 2.99], [106.56, 2.8], [106.86, 2.668]];
 export const ROUTES: Record<string, Route> = {
+  guandao: { site: 'll:103.895,1.2935', p: by('ll:103.895,1.2935', PIPELINE), stops: [[1, '薯条港，管道入海处'], [15, '海底火山带（管道近三百米深）'], [23, '环形岛西侧']] },
+  /** 写到的航线：银月湾—环形岛（661），银月湾沿百越西海岸到海峡里的联盟港口（669），安乐岛—珊瑚城（723），薯条港—金加仑港的海底电缆（901）。中间怎么绕是推测 */
+  hangxian: { site: 'shutiao:', p: by('shutiao:', [[92.3, 21.1], [92.6, 19.2], [94.4, 15.4], [95.6, 12.6], [97.2, 9], [98, 6.8], [99.4, 4.7], [100.9, 3.1], [101.9, 2.1], [103.1, 1.27], [103.6, 1.15], [103.86, 1.2], [104.3, 1.29], [104.8, 1.5], [106, 2.3], [106.86, 2.62]]), stops: [[0, '银月湾'], [5, '沿百越西海岸南下'], [11, '薯条港'], [15, '环形岛']], also: [
+    { main: true, p: by('shutiao:', [[113.75, 5.98], [113, 6.3], [112.06, 6.58]]), stops: [[0, '安乐岛'], [2, '珊瑚城']] },
+    { p: by('shutiao:', [[103.88, 1.27], [103.5, 1.12], [102.4, 1.75], [100.6, 3.3], [98.4, 5.4], [95.9, 6.3], [92, 8.6], [86.5, 13.4], [82.5, 16.7]]), stops: [[4, '海底电缆，901 章'], [8, '金加仑港']] }] },
   qingquan_metro_north: { site: 'qingquan:', p: NLINE, stops: [[0, '巨石城外站'], [9, '花园街站'], [15, '菱湖湿地公园'], [NLINE.length - 2, '曙光城坡道']], later: [16, 550] },
   qq_metro: { site: 'qingquan:', p: NET12, stops: [[0, '花园街站'], [2, '12 号线（走向推测）'], [7, '市中心，母巢下面'], [12, '12 号线南段（推测）']], also: [
     { main: true, p: [[14200, 4700], [9400, 5400], [6200, 3300], [4500, 2250], [2910, 2030], [1300, 2350], [300, 3900], [-1500, 5900], [-2950, 8200], [-3000, 11400], [-4600, 15300], [-9200, 17400], [-15800, 18000]], stops: [[4, '新世界百货站'], [8, '7 号线（走向推测）']] },
@@ -33,7 +42,7 @@ export class Lines {
     const key = id && ROUTES[id] ? id : undefined, ch = key ? w.chapter : NaN; let dirty = false;
     if (key !== this.id || key && ch !== this.ch) {
       this.id = key; this.ch = ch; this.n = []; this.cur = 0; this.rects.length = 0; dirty = true; if (!key) return true;
-      const r = ROUTES[key], end = r.later && ch < r.later[1] ? r.later[0] : r.p.length, s = this.site = site(r.site), step = r.also ? STEP * 4 : STEP;
+      const r = ROUTES[key], end = r.later && ch < r.later[1] ? r.later[0] : r.p.length, s = this.site = site(r.site), far = r.p.reduce((a, q, i) => i ? a + Math.hypot(q[0] - r.p[i - 1][0], q[1] - r.p[i - 1][1]) : 0, 0), step = Math.max(r.also ? STEP * 4 : STEP, /* 几百公里的海上线路，点放稀一些 */ far / 600);
       for (const l of [{ p: r.p.slice(0, end), stops: r.stops, main: true }, ...r.also ?? []]) { const add = (x: number, z: number, cut: boolean, name?: string) => { const d = s.dir(x, z); this.n.push({ x, z, h: NaN, w: [d[0] * R, d[1] * R, d[2] * R], name, cut, thin: !l.main }); }; for (let i = 0; i < l.p.length; i++) { const [x, z] = l.p[i], q = l.p[i + 1]; add(x, z, !i, l.stops.find(v => v[0] === i)?.[1]); if (!q) break; const L = Math.hypot(q[0] - x, q[1] - z), k = Math.floor(L / step); for (let j = 1; j < k; j++) add(x + (q[0] - x) * j / k, z + (q[1] - z) * j / k, false); } }
     }
     for (let k = 0; k < 12 && this.cur < this.n.length; k++) { const a = this.n[this.cur++]; a.h = Math.max(0, w.groundAt(this.site!.key, a.x, a.z)) + 1.5; this.site!.toWorld(a.x, a.h, a.z, a.w); dirty = true; }

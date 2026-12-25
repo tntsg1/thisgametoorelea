@@ -7,9 +7,15 @@ import { clamp, G, gnoise3, smooth } from './noise.ts';
 export const DIVE = { lon: 112, lat: 6.7, /** 公里，这么远以内可以一直降到海床 */ r: 50, /** 到这么远收完，再往外镜头停在海面 */ r1: 60 };
 const KY = 6371 * D2R, KX = KY * Math.cos(DIVE.lat * D2R), C = llToDir(DIVE.lon, DIVE.lat);
 export const seaKm = (lon: number, lat: number): [number, number] => [(lon - DIVE.lon) * KX, (lat - DIVE.lat) * KY];
+/** 第二处能下潜的地方：环形岛西北的海底火山带和雷区，薯条港到环形岛的淡水管道从中间穿过去（719）。坐标用公里：原点在这里，x 向东，y 向北 */
+export const RIFT = { lon: 105.72, lat: 3.226, r: 12, r1: 16 };
+const RX = KY * Math.cos(RIFT.lat * D2R), RC = llToDir(RIFT.lon, RIFT.lat);
+/** 是不是在火山带那一片：海床是黑的火山渣，三百米深没有光，不长海藻林 */
+export const barren = (d: ArrayLike<number>): boolean => Math.hypot(d[0] - RC[0], d[1] - RC[1], d[2] - RC[2]) * 6371 < 40;
 /** 这个方向上镜头能往下走多少：1 直到海床，0 停在海面。交界的十公里里像一段看不见的坡，镜头贴着底开出去会被慢慢托回海面 */
 export function dive(d: ArrayLike<number>): number {
-  const x = d[0] - C[0], y = d[1] - C[1], z = d[2] - C[2], q = Math.sqrt(x * x + y * y + z * z) * 6371; return q >= DIVE.r1 ? 0 : 1 - smooth(DIVE.r, DIVE.r1, q);
+  const x = d[0] - C[0], y = d[1] - C[1], z = d[2] - C[2], q = Math.sqrt(x * x + y * y + z * z) * 6371; if (q < DIVE.r1) return 1 - smooth(DIVE.r, DIVE.r1, q); if (q > 1e3) return 0;
+  const p = Math.hypot(d[0] - RC[0], d[1] - RC[1], d[2] - RC[2]) * 6371; return p >= RIFT.r1 ? 0 : 1 - smooth(RIFT.r, RIFT.r1, p);
 }
 
 /** 给别的场景留的平地：x、y 中心，r0 以内是平的，r1 处接回四周，h 海拔（米） */
@@ -48,7 +54,7 @@ const smax = (a: number, b: number, k: number): number => { const h = clamp(.5 +
 export const AB = { w: 0, h: 0, rock: 0, flat: 0 };
 /** 算这一处的海床，写进 AB。raw 真实海拔，detail 能表现的最小波长（米） */
 export function abyss(lon: number, lat: number, raw: number, detail: number): boolean {
-  if (lon < 111.4 || lon > 112.6 || lat < 6.1 || lat > 7.3 || raw > -30) return false; const x = (lon - DIVE.lon) * KX, y = (lat - DIVE.lat) * KY, w = 1 - smooth(48, 58, Math.sqrt(x * x + y * y)); if (w <= 0) return false;
+  if (lon < 111.4 || lon > 112.6 || lat < 6.1 || lat > 7.3 || raw > -30) return lon > 105.4 && lon < 106.04 && lat > 2.92 && lat < 3.53 && raw < -30 && trough((lon - RIFT.lon) * RX, (lat - RIFT.lat) * KY, raw, detail); const x = (lon - DIVE.lon) * KX, y = (lat - DIVE.lat) * KY, w = 1 - smooth(48, 58, Math.sqrt(x * x + y * y)); if (w <= 0) return false;
   const f = (wl: number) => smooth(detail, detail * 2, wl), n0 = n3(x / 9, y / 9, 3.3), n1 = n3(x / 3.1, y / 3.1, 8.7), n2 = n3(x / 19, y / 19, 6.1), e = rim(x + n1 * 1.1, y + n0 * 1.4) + 5.5 * n2 + 3.4 * n0 + 1.3 * n1; let r = 0;
   // 台顶：南深北浅。边上先缓后陡，陡坡上有往下冲的沟
   let h = -243 + 2.75 * clamp(y + 11, -8, 52) + 26 * n0 + 11 * n1; if (e > -1.5) { const o = e + 1.5, gul = .5 + .5 * n3(x / 1.4 + n1, y / 1.4, 5.5); h -= 34 * o * (1 + .3 * n1) + Math.min(1, o / 3) * (70 * o + 60 * gul * Math.min(o, 6)); r = smooth(.4, 3, o) * (.35 + .5 * gul); }
@@ -67,4 +73,25 @@ export function abyss(lon: number, lat: number, raw: number, detail: number): bo
   }
   if (base > -14) base = -smax(-base, 5, 4); // 礁石再高也不露出水面
   AB.w = w; AB.h = base; AB.rock = clamp(r); AB.flat = flat; return true;
+}
+
+/** 海底火山：x、y 公里，r 山脚半径，h 山顶海拔，c 火山口半径（公里），s 编号。书里只写“海底火山带”，几座、多高是推测 */
+export const CONES: readonly { x: number; y: number; r: number; h: number; c: number; s: number }[] = [
+  { x: -3.1, y: 2.5, r: 2.5, h: -118, c: .24, s: 1 }, { x: -.9, y: 5.2, r: 3.1, h: -72, c: .33, s: 2 }, { x: 2.6, y: 6.5, r: 2, h: -168, c: .16, s: 3 }, { x: -6.4, y: .2, r: 2.1, h: -156, c: .17, s: 4 }, { x: -9.6, y: -3.3, r: 2.7, h: -104, c: .27, s: 5 }, { x: 5.9, y: 9.1, r: 2.6, h: -96, c: .22, s: 6 }, { x: -.6, y: 1.55, r: .72, h: -232, c: .07, s: 7 }, { x: -4.6, y: -1.5, r: .8, h: -226, c: .08, s: 8 },
+];
+/** 淡水管道在这一段的走向（公里）：西南来，绕过火山脚，往东南去环形岛 */
+export const PIPE: readonly (readonly [number, number])[] = [[-19, -17.6], [-13.4, -12.2], [-8.9, -8.4], [-5.6, -4.9], [-3.3, -2.3], [-1.3, -.7], [.8, -.25], [3.2, -.9], [6.7, -2.6], [11.2, -4.6], [15.6, -7], [21, -9.6]];
+/** 离管道多少公里 */
+export function pipeKm(x: number, y: number): number { let b = 1e9; for (let i = 0; i + 1 < PIPE.length; i++) { const p = PIPE[i], q = PIPE[i + 1], ex = q[0] - p[0], ey = q[1] - p[1], t = clamp(((x - p[0]) * ex + (y - p[1]) * ey) / (ex * ex + ey * ey)); b = Math.min(b, (x - p[0] - ex * t) ** 2 + (y - p[1] - ey * t) ** 2); } return Math.sqrt(b); }
+/** 火山带这一片的海床，写进 AB：真实水深只有六七十米，书里管道在近三百米深（719），所以压低成一条不规则的海槽，往北东方向排着几座火山锥 */
+export function trough(x: number, y: number, raw: number, detail: number): boolean {
+  const n0 = n3(x / 8, y / 8, 31.3), n1 = n3(x / 2.7, y / 2.7, 38.7), n9 = n3(x / 17, y / 17, 29.1), u = (x + y) * .7071, v = (y - x) * .7071, /* 顺着火山带拉长 */ e0 = Math.hypot(u * .74, v * 1.08) + 4.4 * n9 + 2.2 * n0 + .9 * n1, w = 1 - smooth(18.4, 26, e0); if (w <= 0) return false; const f = (wl: number) => smooth(detail, detail * 2, wl);
+  // 槽底：缓坡，西北高一点，边上抬起来
+  const edge = smooth(9.5, 20, e0); let h = -292 + 14 * n0 + 7 * n1 + 3.4 * clamp(y / 6, -2, 2.4) + 120 * edge * edge, r = 0, flat = 1 - smooth(.012, .16, pipeKm(x, y) + .012 * n1);
+  // 火山锥：上陡下缓，沟从山顶散下来；熔岩舌头伸到平地上
+  for (const c of CONES) { const dx = x - c.x, dy = y - c.y, q0 = Math.hypot(dx, dy); if (q0 > c.r * 1.5) continue; const a = Math.atan2(dy + .22 * n3(x / .9, y / .9, 41.3), dx + .22 * n3(x / .9, y / .9, 42.7)), wob = 1 + .16 * Math.sin(a * 2 + c.s * 1.7) + .09 * Math.sin(a * 3 + c.s * 2.9) + .1 * n3(Math.cos(a) * 1.7 + c.s, Math.sin(a) * 1.7, 44.1) + .14 * n3(x / 1.1, y / 1.1, 43.3), q = q0 / (c.r * wob); if (q >= 1.35) continue; const H = c.h - (h - 8), e = Math.max(0, 1 - q), gul = Math.abs(.62 * n3(Math.cos(a) * 3.1 + c.s * 3, Math.sin(a) * 3.1 + q * 1.3, 47.3) + .5 * n3(x / .46 + n1, y / .46, 48.9)), k = c.c / c.r; let up = H * (e ** 1.75 * .92 + .08 * e); up *= 1 - .17 * (1 - Math.min(1, gul * 3)) * smooth(.02, .3, e) * smooth(0, .25, q);
+    if (q < k * 1.7) { const t = q / k; up = Math.min(up, H * ((1 - k) ** 1.75 * .92 + .08 * (1 - k)) * (1 + .05 * n3(a * 1.3, c.s, 45.2))) - Math.min(70, c.c * 1000 * .3) * (1 - smooth(.15, 1.02, t)); } h += Math.max(0, up); const lava = smooth(.06, .4, n3(Math.cos(a) * 2.3 + c.s * 5, Math.sin(a) * 2.3 - q * .5, 49.7) + .55 * e) * smooth(1.32, .85, q); r = Math.max(r, lava * .9, .8 * smooth(.45, .75, e)); h += 5 * lava * smooth(1.32, .8, q) * (1 - e); }
+  // 石脊和乱石
+  const k0 = 1 - flat * .97; if (detail < 400) { const a = n3(x / .55, y / .55, 51.4), b = n3(x / .2 + a * .5, y / .2, 54.8), v = a * .7 + b * .55 + .3 * n1 - .3 + .5 * r, u = smooth(0, .4, v); h += k0 * f(200) * (u * 7 * (1 + .6 * b) + 1.6 * b); r = Math.max(r, smooth(0, .16, v) * .8 * f(200) * k0); if (detail < 60) { const c = n3(x / .044, y / .044, 57.1), d = n3(x / .016, y / .016, 59.6); h += (.12 + .88 * k0) * (c * (.4 + 2.8 * r) * f(44) + d * (.12 + 1.1 * r) * f(16)); } }
+  AB.w = w; AB.h = Math.min(h, -14); AB.rock = clamp(r * k0); AB.flat = flat; return true;
 }
