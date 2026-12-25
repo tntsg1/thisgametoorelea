@@ -344,7 +344,7 @@
 "xs_granary":{"from":"xiongshi","e":0.93,"n":-1.55},
 "xs_trade":{"from":"xiongshi","e":0.319,"n":2.139},
 "xs_temple":{"from":"xiongshi","e":0.93,"n":0.94},
-"xs_shelter":{"from":"xiongshi","e":0.15,"n":-0.06},
+"xs_shelter":{"from":"xiongshi","e":0.152,"n":-0.098},
 "luoye_ridge":{"from":"luoye","e":-0.05,"n":0.62},
 "luoye_stele":{"from":"luoye","e":-0.04,"n":0.66},
 "luoye_pow":{"from":"luoye","e":-1.48,"n":-3.49},
