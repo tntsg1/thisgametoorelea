@@ -4,8 +4,10 @@ import type { SeaGroup, SeaLamp, World } from '../../../contracts/world.ts';
 import type { CityMaterial } from '../city/material.ts';
 import { bulb } from '../city/sites/shanhu/form.ts';
 import { DOCK, DOCK_ON, DOMES, HUES, SITE, T, YARD, YARD_ON, bed, broken, lit } from '../city/sites/shanhu/plan.ts';
+import { Flow } from './flow.ts';
 import { Glass } from './glass.ts';
 import { SeaLife } from './life.ts';
+import { Posts } from './posts.ts';
 import { Subs } from './subs.ts';
 
 /** 多近才有灯、多近才建模型（米） */ const LAMPS = 32000, BODY = 9000;
@@ -19,16 +21,16 @@ function lamps(w: World): Lit[] {
   /* 中央广场四面荧光屏的光从穹顶尖上直冲海面（723） */ add([{ x: 0, y: bulb(140).c, z: 0, r: 125, I: 24000, c: [.55, .95, 1], dir: [0, 1, 0], half: 21 }], 0, 0, ch => ch < T.off || ch >= T.full ? 1 : ch >= T.half ? .5 : ch >= T.fifth ? .2 : 0); return out;
 }
 export class Shanhu {
-  private lights: Lit[] = []; private glass?: Glass; private life?: SeaLife; private subs?: Subs;
-  constructor(private w: World, private mat: CityMaterial) {}
+  private lights: Lit[] = []; private glass?: Glass; private life?: SeaLife; private subs?: Subs; private flow: Flow; private posts: Posts;
+  constructor(private w: World, private mat: CityMaterial) { this.flow = new Flow(w, mat); this.posts = new Posts(w, mat); }
   update(dt: number) {
-    const w = this.w, c = w.camera, p = w.site(SITE).toLocal(c.pos), D = Math.hypot(p[0], p[1], p[2]), under = c.alt < 0;
+    const w = this.w, c = w.camera, p = w.site(SITE).toLocal(c.pos), D = Math.hypot(p[0], p[1], p[2]), under = c.alt < 0; this.flow.update(dt); this.posts.update();
     if (D < LAMPS !== this.lights.length > 0) { if (D < LAMPS) { this.lights = lamps(w); this.power(w.chapter); } else { for (const l of this.lights) l.g.dispose(); this.lights = []; } }
     if (D < BODY && !this.glass) { this.glass = new Glass(w); this.life = new SeaLife(w); this.subs = new Subs(w, this.mat); } else if (D > BODY * 1.4 && this.glass) this.drop(); if (!this.glass) return; this.glass.update(p, under); this.life!.update(p, under); this.subs!.update(p, under, dt);
   }
   private power(ch: number) { for (const l of this.lights) { const v = l.on(ch); l.g.on = v > 0; l.g.gain = v; } }
   setChapter(ch: number) { this.power(ch); this.glass?.chapter(ch); this.life?.chapter(ch); }
   private drop() { this.glass?.dispose(); this.life?.dispose(); this.subs?.dispose(); this.glass = this.life = this.subs = undefined; }
-  stats() { return { 玻璃: this.glass?.tris ?? 0, 鱼: this.life?.shown ?? 0, 海豚号: this.subs?.shown ?? 0, shanhuBytes: (this.glass?.bytes ?? 0) + (this.life?.bytes ?? 0) + (this.subs?.bytes ?? 0) }; }
-  dispose() { this.drop(); for (const l of this.lights) l.g.dispose(); this.lights = []; }
+  stats() { return { 玻璃: this.glass?.tris ?? 0, 鱼: this.life?.shown ?? 0, 海豚号: this.subs?.shown ?? 0, 洋流发电站: this.flow.shown, 科考船: this.posts.shown, shanhuBytes: this.flow.bytes + this.posts.bytes + (this.glass?.bytes ?? 0) + (this.life?.bytes ?? 0) + (this.subs?.bytes ?? 0) }; }
+  dispose() { this.drop(); this.flow.dispose(); this.posts.dispose(); for (const l of this.lights) l.g.dispose(); this.lights = []; }
 }
