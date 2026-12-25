@@ -102,12 +102,12 @@ export class Reef {
     const P = pal([[.105, .088, .026], [.130, .092, .030], [.080, .082, .028], [.140, .112, .038]]); ([[0, K0], [K0, K1], [K1, K2]] as const).forEach(([a, z], l) => this.kelps.push(mk(kelp(l as 0 | 1 | 2), [500, 3200, 1500][l], { uPr: { value: new THREE.Vector4() }, uOn: { value: new THREE.Vector4(0, 1, 0, 0) }, uBand: { value: new THREE.Vector2(a, z) }, uTilt: { value: 0 }, uSway: { value: 0 }, uPal: P }, { KELP: 1, FARMAP: 1 }, [57, 143], l === 2 ? 4 : 1)));
   }
   /** 每帧在植被之后调用。on：镜头在水下 */
-  update(on: boolean, agl: number) {
+  update(on: boolean, agl: number, /** 太深或者是火山带，没有海藻林 */ bare = false) {
     const v = this.veg, st = this.stat; if (!on || !v.maps || agl > 900) { this.group.visible = false; st.corals = st.kelp = 0; return; } this.build(); this.group.visible = true; const c = v.c, sc = v.sc, all = [...this.sets, ...this.kelps]; for (const s of all) s.list.length = 0;
     /** 列出半径 r 内、视野里的格子。top 这一类东西最高多少米 */
     const grid = (w: number, r0: number, r: number, top: number, f: (i: number, j: number, d: number) => Set1 | undefined) => { const e = w * .71; if (agl > r) return; for (let j = Math.floor((c[2] - r) / w); j <= (c[2] + r) / w; j++) for (let i = Math.floor((c[0] - r) / w); i <= (c[0] + r) / w; i++) { const x = (i + .5) * w, z = (j + .5) * w, d = Math.hypot(x - c[0], z - c[2]); if (d > r + e || Math.hypot(d + e, agl + top + d * .8) < r0 || !v.seen(x, z, -agl - 8 - d * .8, -agl + top + d * .8, e + 2)) continue; const s = f(i, j, d); if (s && s.list.length < s.b.count * 3) s.list.push(i, j, w); } };
     const near = v.nearMap; if (near) { grid(CW, 0, 30, 3, (i, j) => this.sets[coralOf(sc[((j + 17 & 255) * 256 + (i + 91 & 255)) * 4 + 1] ^ sc[((j + 17 & 255) * 256 + (i + 91 & 255)) * 4 + 3])]); grid(FW, 20, 105, 3, () => this.sets[8]); grid(SW, 0, 95, 2, () => this.sets[9]); }
-    grid(BW, 0, 620, 6, () => this.sets[10]); grid(KW, 0, K0 * 1.1, 30, () => this.kelps[0]); grid(KW, K0 * .85, K1 * 1.1, 30, () => this.kelps[1]); grid(KW * 4, K1 * .85, K2, 30, (i, j) => this.kelps[2]);
+    grid(BW, 0, 620, 6, () => this.sets[10]); if (!bare) { grid(KW, 0, K0 * 1.1, 30, () => this.kelps[0]); grid(KW, K0 * .85, K1 * 1.1, 30, () => this.kelps[1]); grid(KW * 4, K1 * .85, K2, 30, (i, j) => this.kelps[2]); }
     for (const s of this.kelps[2].list.length ? [this.kelps[2]] : []) for (let k = 2; k < s.list.length; k += 3) s.list[k] = KW; // 远处一次画十六格，格子边长还是六米
     let n = 0; for (const s of all) { const m = s.list.length; (s.b.array as Float32Array).set(s.list); s.b.clearUpdateRanges(); s.b.addUpdateRange(0, m); s.b.needsUpdate = m > 0; (s.m.geometry as THREE.InstancedBufferGeometry).instanceCount = m / 3; s.m.visible = m > 0; n += m / 3; } st.kelp = this.kelps.reduce((a, s) => a + s.list.length / 3, 0); st.corals = n - st.kelp;
   }

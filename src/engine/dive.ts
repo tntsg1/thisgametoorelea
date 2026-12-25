@@ -2,7 +2,7 @@
 // 水下的灯（SeaLamps）和画完场景以后叠上去的一层（SeaFx：光柱、亮纹、灯的光晕、悬浮的颗粒）也在这里。能下潜的范围和海床的高度在 src/shared/abyss.ts。
 import * as THREE from 'three';
 import type { CameraState, SeaGroup, SeaLamp } from '../../contracts/world.ts';
-import { DIVE, dive } from '../shared/abyss.ts';
+import { barren, DIVE, dive } from '../shared/abyss.ts';
 import { D2R, llToDir, site, type V3 } from '../shared/geo.ts';
 import { cross, dot, len, norm, scale } from '../shared/vec.ts';
 import { Paint, Pass } from './gl.ts';
@@ -10,7 +10,7 @@ import { COMMON } from './shared.ts';
 
 /** 同时算的水下灯最多几盏 */ export const SEA_N = 12;
 const vec4s = () => Array.from({ length: SEA_N }, () => new THREE.Vector4());
-/** uDive.x：1 镜头在水下；y：镜头离海面多深（米）；z：深处白天也像夜里一样要开灯的程度。uSeaP：灯的位置（相对镜头）和半径；uSeaI：光强和光束半角的余弦（负数为四面发光）；uSeaV：光束方向和边缘的软硬 */
+/** uDive.x：1 镜头在水下；y：镜头离海面多深（米）；z：深处白天也像夜里一样要开灯的程度；w：1 是海底火山带。uSeaP：灯的位置（相对镜头）和半径；uSeaI：光强和光束半角的余弦（负数为四面发光）；uSeaV：光束方向和边缘的软硬 */
 export const DU = { uDive: { value: new THREE.Vector4() }, uSeaN: { value: 0 }, uSeaP: { value: vec4s() }, uSeaI: { value: vec4s() }, uSeaV: { value: vec4s() } };
 /** 光在水里：SEA_C 每米被吸收和散开的比例（决定能看多远），SEA_K 日光每往下一米减弱的比例，SEA_A 从海面往深水里看的颜色（和 water.ts 里深海的 wc 是同一个数，穿过海面前后才接得上） */
 export const DIVE_GLSL = /* glsl */`
@@ -29,10 +29,10 @@ vec3 seaLit(vec3 rel,vec3 N){vec3 E=vec3(0),L;float r;for(int i=0;i<${SEA_N};i++
 vec3 seaUp(vec3 rel,vec3 up){vec3 E=vec3(0);for(int i=0;i<${SEA_N};i++){if(i>=uSeaN)break;if(uSeaI[i].w>-1.)continue;vec3 v=uSeaP[i].xyz-rel;float r2=dot(v,v),r=sqrt(r2),a=uSeaP[i].w;E+=uSeaI[i].rgb*exp(-SEA_K*max(0.,r-a))*max(0.,-dot(v,up))/(r*(r2+a*a*.5));}return E*.07;}`;
 
 export class Dive {
-  /** 镜头在水下 */ on = false; /** 离海面多深（米） */ depth = 0; /** 白天也要开灯的程度 0–1：二十五米以下渐渐暗下来，一百二十米以下和夜里一样 */ dark = 0;
+  /** 镜头在水下 */ on = false; /** 离海面多深（米） */ depth = 0; /** 火山带：不长海藻，沙子发黑 */ bare = false; /** 白天也要开灯的程度 0–1：二十五米以下渐渐暗下来，一百二十米以下和夜里一样 */ dark = 0;
   /** 每帧在放好镜头以后调用。dry：镜头在挖开的剖面里，那里没有水 */
   update(c: CameraState, dry: boolean): boolean {
-    const was = this.on; this.on = !dry && c.alt < 0 && c.alt > -4000 && dive(scale(c.pos, 1 / len(c.pos))) > 0; this.depth = this.on ? -c.alt : 0; const t = Math.min(1, Math.max(0, (this.depth - 25) / 95)); this.dark = t * t * (3 - 2 * t); DU.uDive.value.set(this.on ? 1 : 0, this.depth, this.dark, 0); return was !== this.on;
+    const was = this.on; this.on = !dry && c.alt < 0 && c.alt > -4000 && dive(scale(c.pos, 1 / len(c.pos))) > 0; this.depth = this.on ? -c.alt : 0; const t = Math.min(1, Math.max(0, (this.depth - 25) / 95)); this.dark = t * t * (3 - 2 * t); this.bare = this.on && barren(scale(c.pos, 1 / len(c.pos))); DU.uDive.value.set(this.on ? 1 : 0, this.depth, this.dark, this.bare ? 1 : 0); return was !== this.on;
   }
 }
 

@@ -8,6 +8,8 @@ import { clamp, smooth } from '../src/shared/noise.ts';
 import { D2R } from '../src/shared/geo.ts';
 import { decodeHeights, sampleGrid } from '../src/shared/terrain.ts';
 import { blur, MY } from './kit.ts';
+import { isleH } from '../src/scenes/city/sites/beidao/isle.ts';
+import { BOX as BD } from '../src/scenes/city/sites/beidao/plan.ts';
 import { SPECS, type IsleSpec } from './isles.data.ts';
 import { lerp, near, noise, sd, type P } from './shape.ts';
 
@@ -44,11 +46,14 @@ class Flow {
 interface Line { x: number[]; y: number[]; lv: number[]; hw: number[] }
 export interface Isle { s: IsleSpec; w: number; h: number; z: Float32Array; shore: Float32Array; op: Float32Array; rock: Float32Array; rel: Float32Array; /** 岸有多陡：背后三百米内平均多高，0 平地 – 1 山直接落进海里 */ hard: Float32Array; lines: Line[] }
 
+/** 已经有城的岛：场地里的地面归场地，这里照它的高程铺，出了场地两公里内换成自己的。x 向东、z 向南，米 */
+const HOST: Record<string, { box: readonly [number, number, number, number]; h: (x: number, z: number) => number }> = { beidao: { box: BD, h: isleH } };
+
 function make(s: IsleSpec): Isle {
   const cell = s.cell, w = Math.round(s.box[0] * 2000 / cell / 2) * 2, h = Math.round(s.box[1] * 2000 / cell / 2) * 2, N = w * h, X = (c: number) => ((c % w) + .5 - w / 2) * cell / 1000, Y = (c: number) => (h / 2 - (c / w | 0) - .5) * cell / 1000, S = s.seed * 7.13, ro = s.rough ?? .3, cos = Math.cos(s.lat * D2R);
   const n = (x: number, y: number, wl: number, k: number) => noise(x / wl, y / wl, S + k), wob = (x: number, y: number, a: number): P => [x + a * (n(x, y, ro * 9, 1) * 1.15 + n(x, y, ro * 3.6, 2) * .55 + n(x, y, ro * 1.4, 3) * .25 + n(x, y, ro * .55, 4) * .11), y + a * (n(x, y, ro * 9, 5) * 1.15 + n(x, y, ro * 3.6, 6) * .55 + n(x, y, ro * 1.4, 7) * .25 + n(x, y, ro * .55, 8) * .11)];
   // ── 山体 ──
-  const inl = new Float32Array(N).fill(-99); for (const poly of s.land.map(p => p.map(q => [q[0] * (s.size ?? 1), q[1] * (s.size ?? 1)] as P))) for (let c = 0; c < N; c++) { const [x, y] = wob(X(c), Y(c), ro * 2.5); inl[c] = Math.max(inl[c], -sd(poly, x, y)); }
+  const inl = new Float32Array(N).fill(-99); for (const poly of s.land.map(p => p.map(q => [q[0] * (s.size ?? 1), q[1] * (s.size ?? 1)] as P))) for (let c = 0; c < N; c++) { const [x, y] = wob(X(c), Y(c), ro * 2.5); inl[c] = Math.max(inl[c], (s.grow ?? 0) - sd(poly, x, y)); }
   const z = new Float32Array(N), sea = (c: number) => inl[c] <= 0;
   if (s.age > 0) {
     const U = new Float32Array(N), K = new Float32Array(N), F = new Flow(w, h, cell), base = s.swell ?? .1; for (let c = 0; c < N; c++) { if (sea(c)) continue; const x = X(c), y = Y(c), [a, b] = wob(x, y, ro * 2.4); let u = 0; for (const r of s.ridges ?? []) { const [d, t] = near(r.p, a, b); u = Math.max(u, lerp(r.h, t) * Math.exp(-((d / r.w) ** 2) * .9)); } U[c] = (base * (.7 + .5 * n(x, y, 3.1, 9)) + (1 - base * .5) * u * (1 + .55 * n(x, y, 2.3, 43) + .3 * n(x, y, 1.0, 44))) * smooth(0, .55, inl[c]) + .02; K[c] = 1 + .75 * n(x, y, 1.9, 10) + .5 * n(x, y, .7, 11); z[c] = U[c] * s.top * .25 + 6 * n(x, y, .5, 12) + 3 * n(x, y, .21, 13); }
@@ -67,6 +72,7 @@ function make(s: IsleSpec): Isle {
   if (R.edge && R.motu) for (let c = 0; c < N; c++) { const x = X(c), y = Y(c), t = -e[c], v = n(x, y, 2.3, 21) * .75 + n(x, y, .9, 22) * .35 + (R.motu - .5) * .9, wd = 60 + 420 * clamp(v), q = Math.abs(t - 330 - 90 * n(x, y, 1.4, 23)); if (v > 0 && q < wd * .5) z[c] = Math.max(z[c], .7 + 2.6 * smooth(wd * .5, wd * .18, q)); }
   // ── 挖港湾和水道 ──
   for (const g of s.digs ?? []) for (let c = 0; c < N; c++) { const x0 = X(c), y0 = Y(c), [x, y] = wob(x0, y0, .38), [d, u] = near(g.p, x, y), hw = typeof g.w === 'number' ? g.w : lerp(g.w, u); if (d > hw + 1.5) continue; const t = -g.d + (d < hw ? 3 * smooth(hw * .5, hw, d) : 0) + Math.max(0, d - hw) * 1000 * .10 + Math.max(0, d - hw - .15) * 1000 * .22; if (t < z[c]) z[c] = t; }
+  const host = HOST[s.id], hk = new Float32Array(N), hh = new Float32Array(N), adopt = () => { for (let c = 0; c < N; c++) if (hk[c] > 0) z[c] += (hh[c] - z[c]) * hk[c]; }; if (host) { const [x0, z0, x1, z1] = host.box; for (let c = 0; c < N; c++) { const x = X(c) * 1000, y = -Y(c) * 1000, d = Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, z0 - y, y - z1)); hk[c] = 1 - smooth(350, 2300, d + 260 * n(X(c), Y(c), 1.6, 51)); if (hk[c] > 0) hh[c] = host.h(x, y); } adopt(); }
   const land = new Uint8Array(N), op = new Float32Array(N), mark = () => { for (let c = 0; c < N; c++) land[c] = z[c] > 0 ? 1 : 0; };
   mark(); tidy(w, h, land, z, cell);
   // 窄的水道让溪流带下来的泥沙填平：只有放得下一个半径 fill 米的圆的水面才留着，成为海湾；填出来的是谷底平原，往里缓缓抬高
@@ -78,6 +84,7 @@ function make(s: IsleSpec): Isle {
     for (let a = 0; a < q.length; a++) { const c = q[a], x = c % w, y = c / w | 0, o = src[c], ox = o % w, oy = o / w | 0; for (let i = 0; i < 8; i++) { const Xx = x + DX[i], Yy = y + DY[i]; if (Xx < 0 || Yy < 0 || Xx >= w || Yy >= h) continue; const b = Yy * w + Xx, d = Math.hypot(Xx - ox, Yy - oy) * cell; if (d < dist[b] - 1 && d < 900) { dist[b] = d; src[b] = o; q.push(b); } } }
     for (let c = 0; c < N; c++) { const o = src[c]; if (o < 0 || !land[c]) continue; const a = F.A[o] / KM2, v = lv[o], W = (28 + 42 * Math.sqrt(a)) * (1 + 2.6 * Math.exp(-Math.max(0, v) / 14)), d = dist[c], f = v + .8 + d * .006, k = 1 - smooth(W * .55, W * 1.7, d); if (old[c] > f) z[c] = old[c] + (Math.min(old[c], f + Math.max(0, d - W) * .12) - old[c]) * k; } }
   for (const f of s.flats ?? []) { const a = (f.a ?? 0) * D2R, ca = Math.cos(a), sa = Math.sin(a), fd = f.fade ?? 1; for (let c = 0; c < N; c++) { if (!land[c]) continue; const x = X(c) - f.at[0], y = Y(c) - f.at[1], u = (x * ca + y * sa) / f.r[0], v = (y * ca - x * sa) / f.r[1], r = Math.hypot(u, v) * (1 + .16 * n(X(c), Y(c), 2.1, 25)), o = (r - 1) * Math.min(f.r[0], f.r[1]); if (o > fd) continue; const p = f.h + x * 1000 * (f.sx ?? 0) + y * 1000 * (f.sy ?? 0) + 1.2 * n(X(c), Y(c), 1.1, 26), k = 1 - smooth(0, fd, o); z[c] += (p + (z[c] - p) * .05 - z[c]) * k; } }
+  if (host) { adopt(); mark(); tidy(w, h, land, z, cell); }
   for (let c = 0; c < N; c++) if (land[c] && z[c] < .7) z[c] = .7;
   // ── 开阔程度、起伏 ──
   let shore = shoreOf(w, h, land); { const M = 32, step = 3; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const c = y * w + x; if (Math.abs(shore[c]) * cell > 1400) { op[c] = -1; continue; } let sx = x, sy = y; if (land[c]) { let b = 1e9; const r = Math.ceil(shore[c]) + 2; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= w || yy >= h || land[yy * w + xx]) continue; const d = i * i + j * j; if (d < b) { b = d; sx = xx; sy = yy; } } }
@@ -100,11 +107,11 @@ function make(s: IsleSpec): Isle {
     if (fr > 0 && z[c] > -29) t = Math.min(t, Math.max(z[c], -14)); /* 淹在水里的谷：湾里是泥底，往外渐深 */ if (fr > 0) { t = Math.min(t, t + (-(2.2 + D * .011) - t) * fr * (E > 0 ? 0 : 1)); k *= 1 - fr; } const bay = 1 - smooth(.25, .5, o); if (bay > 0) { t = t + (Math.min(t, Math.max(-22, -(.5 + D * .02))) - t) * bay; k *= 1 - bay * .8; }
     // 挖出来的港湾照原样留着
     for (const g of s.digs ?? []) { const [d, u] = near(g.p, x, y), hw = typeof g.w === 'number' ? g.w : lerp(g.w, u); if (d < hw + .7) { const f = 1 - smooth(hw * .7, hw + .7, d), out = Math.max(0, u / (g.p.length - 1) - (g.mouth ?? .4)) * lenOf(g.p) * 1000; t = Math.min(t, -g.d + Math.max(0, d - hw * .8) * 1000 * .05); /* 口门以里照设计水深，出了口门慢慢接到外坡 */ t += (Math.max(t, -g.d - 2 * p - out * (.02 + out * .00005)) - t) * f; k *= smooth(hw, hw + .4, d); } }
-    { const i = c % w, j = c / w | 0, m = Math.min(i, j, w - 1 - i, h - 1 - j) * cell; if (E > 0) t += (raw - t) * (1 - smooth(1200, 5200, m)) * smooth(300, 2200, E); /* 快到网格边了，先落到真实水深，边上接缝才缓 */ } z[c] = Math.max(t, raw); if (z[c] > -.3) z[c] = -.3; rock[c] = clamp(k); }
+    { const i = c % w, j = c / w | 0, m = Math.min(i, j, w - 1 - i, h - 1 - j) * cell; if (E > 0) t += (raw - t) * (1 - smooth(1200, 5200, m)) * smooth(300, 2200, E); /* 快到网格边了，先落到真实水深，边上接缝才缓 */ } z[c] = Math.max(t, raw); if (hk[c] > 0) { z[c] += (hh[c] - z[c]) * hk[c]; k *= 1 - .5 * hk[c]; } if (z[c] > -.3) z[c] = -.3; rock[c] = clamp(k); }
   // 离边两公里起接回真实水深
   for (let c = 0; c < N; c++) { const x = c % w, y = c / w | 0, m = Math.min(x, y, w - 1 - x, h - 1 - y) * cell; if (m < 2000 && z[c] > -40 && land[c]) log('!!', s.id, '陆地贴到了网格边上'); }
   // ── 小溪 ──
-  const lines: Line[] = []; if (s.age > 0) { const Ac = (s.top > 200 ? .7 : s.top > 80 ? .45 : 2.2) * KM2, used = new Uint8Array(N), heads: number[] = [], up = new Uint8Array(N); for (let c = 0; c < N; c++) if (land[c] && F.A[c] >= Ac) up[F.rec[c]] = 1; for (let c = 0; c < N; c++) if (land[c] && F.A[c] >= Ac && !up[c]) heads.push(c); const len = (c: number) => { let k = 0; while (land[c] && F.rec[c] !== c && k < 4000) { c = F.rec[c]; k++; } return k; }; heads.sort((a, b) => len(b) - len(a));
+  const lines: Line[] = []; if (s.age > 0) { const Ac = (s.top > 200 ? .7 : s.top > 80 ? .45 : 2.2) * KM2, used = new Uint8Array(N), /* 流进场地的溪不画：那里的地面归场地 */ bad = new Uint8Array(N), heads: number[] = [], up = new Uint8Array(N); if (host) for (let i = 0; i < F.n; i++) { const c = F.order[i]; bad[c] = land[c] && (hk[c] > .97 || F.rec[c] !== c && bad[F.rec[c]]) ? 1 : 0; } for (let c = 0; c < N; c++) if (land[c] && F.A[c] >= Ac && !bad[c]) up[F.rec[c]] = 1; for (let c = 0; c < N; c++) if (land[c] && F.A[c] >= Ac && !up[c] && !bad[c]) heads.push(c); const len = (c: number) => { let k = 0; while (land[c] && F.rec[c] !== c && k < 4000) { c = F.rec[c]; k++; } return k; }; heads.sort((a, b) => len(b) - len(a));
     for (const c0 of heads) { const p: number[] = []; let c = c0; for (;;) { p.push(c); if (used[c] || !land[c]) break; used[c] = 1; const r = F.rec[c]; if (r === c) break; c = r; } if (p.length < 7) continue; const end = p.at(-1)!, toSea = !land[end]; if (toSea) { let e2 = end; for (let k = 0; k < 2; k++) { let b = -1, bd = 0; for (let i = 0; i < 8; i++) { const q = e2 + DY[i] * w + DX[i]; if (q >= 0 && q < N && !land[q] && -shore[q] > bd) { bd = -shore[q]; b = q; } } if (b < 0) break; p.push(b); e2 = b; } }
       let x = p.map(X), y = p.map(Y); let lv = p.map(q => land[q] ? z[q] - .5 : 0); for (let i = 1; i < lv.length; i++) lv[i] = Math.min(lv[i], lv[i - 1]); for (let i = lv.length - 2; i >= 0; i--) lv[i] = Math.max(lv[i], lv[i + 1]); lv = lv.map(v => Math.max(0, v)); let hw = p.map((q, i) => { const a = F.A[land[q] ? q : p[Math.max(0, p.findIndex(k => !land[k]) - 1)]] / KM2, v = .9 + 1.35 * Math.pow(a, .5); return Math.min(v * (1 + 1.4 * Math.exp(-lv[i] / 1.4)), 60); });
       for (let k = 0; k < 4; k++) { const f = (a: number[]) => a.map((v, i) => i && i < a.length - 1 ? v * .5 + (a[i - 1] + a[i + 1]) * .25 : v); x = f(x); y = f(y); hw = f(hw); }

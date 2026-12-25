@@ -1,4 +1,4 @@
-// 北岛的地面。整座岛先由 isle.ts 给出外形（裂谷会话的正式地形到位以后撤掉 isle 那一层），这里再压平城区、码头、机场，挖出船坞，画出弹坑。
+// 北岛的地面。整座岛的外形在 world/isles.ts，城外归它；这里压平城区、码头、机场，挖出船坞，画出弹坑。
 import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
@@ -42,12 +42,8 @@ function paint(x: number, z: number, ch: number, g: Ground): void {
 }
 export const ground = (x: number, z: number, g: Ground): void => paint(x, z, 1, g);
 const TMP: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
-/** 整座岛：离岸一公里半以内按 isle.ts，再往外四五公里慢慢接回真实的海底 */
-const isle: TerrainPatch = { id: 'scenes:beidao-isle', siteKey: SITE, bounds: [-27000, -20000, 23000, 20000], order: -1, apply(x, z, _ch, g) {
-  const d = shore(x, z), k = 1 - smooth(1500, 6200, -d + 500 * wn(x, z, 2400, 23)); if (k <= 0) return; g.h = mix(g.h, isleH(x, z), k); g.water = -Infinity; if (d < 0) { g.veg = 0; if (d > -1400) { g.surf = Surf.Seabed; g.surfW = k; } return; }
-  const n = wn(x, z, 260, 25); if (d < 44 + 16 * n) { g.veg = 0; g.surf = Surf.Sand; g.surfW = .98; return; } if (d < 78 + 20 * n) { g.veg = .6; g.surf = Surf.Sand; g.surfW = .1 + .6 * smooth(88 + 20 * n, 54, d); return; } g.veg = 1; g.surf = Surf.Auto; g.surfW = 0;
-} };
+// 整座岛的地形已经由引擎给出（world/isles.ts，场地范围以内照 isle.ts 的高程），原来那层临时的岛撤掉了。改了 isle.ts 的岸线要重新生成 assets/earth/isles.bin
 /** 城一圈圈长出去，树林退开；登陆战的弹坑和焦土（774–803） */
 const eras: TerrainPatch = { id: 'scenes:beidao-eras', siteKey: SITE, bounds: [-3500, -3100, 4900, 5700], order: 1, changesAt: [T.war, T.build, T.done, T.big, T.heavy], apply(x, z, ch, g) { if (ch < T.war) return; const hit = ch < T.done && hitD(x, z) < 130, wide = ch >= T.build && townD(x, z, ch) < FARMS * 1.2 + 160 && townD(x, z, 1) > FARMS * 1.2 - 80; const up = ch >= T.big && x > 2200 && z < 200 && heavyD(x, z) < 170; if (!hit && !wide && !up) return; paint(x, z, ch, TMP); Object.assign(g, TMP); } };
-export const patches: TerrainPatch[] = [isle, eras];
+export const patches: TerrainPatch[] = [eras];
 void hills; void HQ; void L; void U; void DOME; void SIZE;
