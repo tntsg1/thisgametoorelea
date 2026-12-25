@@ -8,7 +8,7 @@ import type { P } from '../../poly.ts';
 export const SITE = 'shanhu:shanhu';
 /** 666 断电；723 荧火在城外；742 开始修；764 两成；778 五成、研究站；907 全亮 */ export const T = { off: 666, siege: 723, fix: 742, fifth: 764, half: 778, full: 907 } as const;
 export const ALL = [T.off, T.siege, T.fix, T.fifth, T.half, T.full];
-/** 城这一片的海床，海拔 */ export const DEEP = -285;
+/** 城这一片的海床，海拔 */ export const DEEP = -252;
 /** 每座穹顶的灯色：海水青、暖黄、碧绿、草绿、橙、蓝、紫、玫红。亮起来整片海床五颜六色（778） */
 export const HUES: [number, number, number][] = [[.42, .92, 1], [1, .74, .42], [.3, 1, .74], [.62, 1, .42], [1, .5, .24], [.36, .6, 1], [.7, .5, 1], [1, .42, .7]];
 export type Kind = 'core' | 'home' | 'farm' | 'lab' | 'pile' | 'power' | 'care' | 'market' | 'school';
@@ -66,10 +66,11 @@ export const near = (x: number, z: number): number => { let d = 1e9; for (const 
 const rx = (x: number, z: number, s: number, k: number) => noise2((x * .82 + z * .57) / s + .4 * noise2(z / s, x / s, k + 7), (z * .82 - x * .57) / s, k);
 /** 航道的中线：出了闸门先直着走，过了城边慢慢往南拐 */ export const fair = (x: number): number => 90 * smooth(1300, 2300, x) * Math.sin((x - 1300) / 520);
 /** 停泊站东头的航道：潜艇进出的一道浅槽，底是平的 */ export const lane = (x: number, z: number): number => { if (x < DOCK.x + DOCK.a - 10) return 0; return smooth(74, 30, Math.abs(z - fair(x))); };
-/** 城外的海床：北面和西面是礁脊，往东南慢慢低下去 */
-const wild = (x: number, z: number): number => { const ridge = Math.max(0, rx(x, z, 520, 311) + .12) ** 1.4 * 74 * smooth(900, 1900, Math.hypot(x, z * 1.1)), s = -(x * .011 + z * .014); return DEEP + s + 13 * rx(x, z, 260, 312) + 5 * rx(x, z, 74, 313) + 1.6 * rx(x, z, 23, 314) + ridge; };
+/** 城边的海床：和引擎给的平地接着，只留一点起伏；礁脊、浅滩和峡谷在平地外面，由 src/shared/abyss.ts 管 */
+const wild = (x: number, z: number): number => DEEP + 3.4 * rx(x, z, 260, 312) + 2 * rx(x, z, 74, 313) + .8 * rx(x, z, 23, 314);
 /** 海床的海拔。城底下整平过，留一点起伏 */
 export function bed(x: number, z: number): number { const d = near(x, z), k = smooth(26, 170, d), q = lane(x, z), a = DEEP + .5 * rx(x, z, 38, 315) * smooth(4, 40, d); const h = mix(a, wild(x, z), k); return q > 0 ? mix(h, Math.min(h, DEEP - 2.5), q) : h; }
-/** 场地的范围和这里归不归自己管 */ export const BOX = [-3400, -3100, 3500, 3200] as const;
-export const reach = (x: number, z: number): number => { const n = noise2(x / 700, z / 700, 317) * .16 + noise2(x / 210, z / 210, 318) * .05; return 1 - smooth(.55, .86, Math.hypot(x / 3350, z / 3050) + n * .6); };
+/** 场地的范围 */ export const BOX = [-1880, -1880, 1880, 1880] as const; /** 城里的东西都摆在这个半径以内 */ export const EDGE = 1400;
+/** 这里归不归自己管：离中央穹顶 1400 米以内全归自己，再往外三四百米交还给引擎的海床 */
+export const reach = (x: number, z: number): number => 1 - smooth(1480, 1760, Math.hypot(x, z) + noise2(x / 420, z / 420, 317) * 58 + noise2(x / 130, z / 130, 318) * 20);
 /** 把一条折线按 step 米切成点 */ export const along = (p: P[], step: number): [number, number, number][] => { const o: [number, number, number][] = []; let c = 0; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], L = Math.hypot(bx - ax, bz - az); while (c < L) { o.push([ax + (bx - ax) * c / L, az + (bz - az) * c / L, Math.atan2(bz - az, bx - ax)]); c += step; } c -= L; } return o; };
