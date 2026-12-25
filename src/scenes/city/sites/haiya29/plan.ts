@@ -15,7 +15,7 @@ export const cell = (q: Pans, x: number, z: number): { e: number; i: number; j: 
 /** 一格是干什么的：0 蓄水，1 晒到一半，2 结了盐。卤水从离场院最远的一头进来，一格一格往场院这边放，越晒越浓，最后几列结晶 */
 export const panKind = (i: number, j: number): number => { const k = i + ((i * 5 + j * 11) % 7) / 7 * 1.6 + (j % 9 < 4 ? .6 : 0); return k < 4.4 ? 2 : k < 9 ? 1 : 0; };
 export function plan(s: Spec, dem: (x: number, z: number) => number = DEM[s.n]) {
-  const T = s.T ?? COAST, town = new Field(BOX[0], BOX[1], BOX[2], BOX[3], 24, (x, z) => sdPoly(s.town, x, z)), R = Math.max(...s.town.map(q => Math.hypot(q[0] - s.heart[0], q[1] - s.heart[1])));
+  const B0 = s.box ?? BOX, T = s.T ?? COAST, town = new Field(B0[0], B0[1], B0[2], B0[3], 24, (x, z) => sdPoly(s.town, x, z)), R = Math.max(...s.town.map(q => Math.hypot(q[0] - s.heart[0], q[1] - s.heart[1])));
   const ways = s.roads.map(r => curve(r.p, 60)), wp = new Path(ways, 200), wayD = (x: number, z: number): number => wp.near(x, z)?.d ?? 1e4;
   const pierP = s.piers.map(q => { const a = q.a ?? 0; return [q.x, q.z, q.x - Math.sin(a) * q.len, q.z + Math.cos(a) * q.len]; });
   /** 潮沟：从海里往岸上越来越窄 */ const creek = s.creeks ? new Path(s.creeks.map(q => curve(q, 40)), 200) : undefined;
@@ -27,16 +27,16 @@ export function plan(s: Spec, dem: (x: number, z: number) => number = DEM[s.n]) 
   const shape = (x: number, z: number): number => {
     let h = dem(x, z); const d = town.at(x, z); if (!s.bare && d < 90 && (h > -.6 || d < -24)) h = mix(Math.max(h, 2.7), h, smooth(4, 90, d)); h = quarry(x, z, h);
     s.zones.forEach((q, i) => { const y = zoneY[i]; if (y === undefined) return; const dz = sdPoly(q.p, x, z); if (dz > 60) return; h = q.quay && dem(x, z) < 1.3 ? dz < 0 ? y : mix(y - 2, dem(x, z), smooth(0, 7, dz)) : mix(y, h, smooth(-2, 46, dz)); });
-    if (s.pans && panD(x, z) < 26) { const c = cell(s.pans, x, z), base = bed(c?.i ?? 0, c?.j ?? 0); if (c) h = mix(base + .55, base - (s.pans.kind === 'shrimp' ? 1.3 : panKind(c.i, c.j) === 2 ? .06 : .3), smooth(s.pans.d, s.pans.d + 1.7, c.e)); else h = mix(Math.max(h, 2.4), h, smooth(0, 26, panD(x, z))); }
+    if (s.pans && panD(x, z) < 26) { const c = cell(s.pans, x, z), base = bed(c?.i ?? 0, c?.j ?? 0); if (c) h = mix(base + .55, base - (s.pans.kind === 'shrimp' ? 1.3 : [.42, .16, .06][panKind(c.i, c.j)]), smooth(s.pans.d, s.pans.d + 1.7, c.e)); else h = mix(Math.max(h, 2.4), h, smooth(0, 26, panD(x, z))); }
     if (s.creeks) { const q = creek!.near(x, z); if (q) { const w = 5 + 13 * smooth(0, 1, 1 - q.i / Math.max(1, creek!.a.length - 1)); if (q.d < w * 2.4) h = Math.min(h, mix(-1.1, h, smooth(w * .5, w * 2.4, q.d))); } }
     return h - .16 * noise2(x / 23, z / 23, 102);
   };
   /** 每一格塘埂的高度：盐田一样高，虾塘一块一块随地势 */
   const bed = (i: number, j: number): number => { const q = s.pans!; return q.y ?? Math.max(2.4, dem(q.x0 + (i + .5) * q.a, q.z0 + (j + .5) * q.b)) - .3; };
-  const water = (x: number, z: number): number => { if (!s.pans) return -Infinity; const c = cell(s.pans, x, z); if (!c) return -Infinity; return bed(c.i, c.j) - (s.pans.kind === 'shrimp' ? .25 : panKind(c.i, c.j) === 2 ? .5 : .08); };
+  const water = (x: number, z: number): number => { if (!s.pans) return -Infinity; const c = cell(s.pans, x, z); if (!c) return -Infinity; return bed(c.i, c.j) - (s.pans.kind === 'shrimp' ? .25 : panKind(c.i, c.j) > 0 ? .6 : .02); };
   /** 离用过的地多远：城区、各处用地、塘、出城的路、码头根部 */
-  const own = new Field(BOX[0], BOX[1], BOX[2], BOX[3], 24, (x, z) => { let d = Math.min(sdPoly(s.town, x, z), panD(x, z), wayD(x, z) - 6); for (const q of s.zones) d = Math.min(d, sdPoly(q.p, x, z) - 14); for (const q of pierP) d = Math.min(d, Math.hypot(x - q[0], z - q[1]) - 50); if (s.field) d = Math.min(d, Math.max(s.field[0] - x, x - s.field[2], s.field[1] - z, z - s.field[3])); if (pit) d = Math.min(d, Math.hypot(x - pit.x, z - pit.z) - pit.R * 1.16); return d; });
-  const edge = (x: number, z: number): number => Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z);
+  const own = new Field(B0[0], B0[1], B0[2], B0[3], 24, (x, z) => { let d = Math.min(sdPoly(s.town, x, z), panD(x, z), wayD(x, z) - 6); for (const q of s.zones) d = Math.min(d, sdPoly(q.p, x, z) - 14); for (const q of pierP) d = Math.min(d, Math.hypot(x - q[0], z - q[1]) - 50); if (s.field) d = Math.min(d, Math.max(s.field[0] - x, x - s.field[2], s.field[1] - z, z - s.field[3])); if (pit) d = Math.min(d, Math.hypot(x - pit.x, z - pit.z) - pit.R * 1.16); return d; });
+  const edge = (x: number, z: number): number => Math.min(x - B0[0], B0[2] - x, z - B0[1], B0[3] - z);
   const weight = (x: number, z: number): number => (1 - smooth(46, 170, own.at(x, z) + 24 * wn(x, z, 150, 103))) * smooth(4, 130, edge(x, z));
   /** 一百五十米内有海水：才算滩，内陆的低地不算 */
   const low = (x: number, z: number): boolean => dem(x + 150, z + 150) < -.6 || dem(x - 150, z + 150) < -.6 || dem(x + 150, z - 150) < -.6 || dem(x - 150, z - 150) < -.6;
@@ -51,7 +51,7 @@ export function plan(s: Spec, dem: (x: number, z: number) => number = DEM[s.n]) 
     if (!s.bare && d < 26 + 18 * n) { g.veg = .34; g.surf = Surf.Dirt; g.surfW = .7 * smooth(.35, -.15, n); return; } g.veg = 1; g.surf = Surf.Auto; g.surfW = 0;
   }
   /** 899 章以前这里还没有人：地形和草木照原样 */
-  const patches: TerrainPatch[] = T.found < 2 ? [] : [{ id: `scenes:ding${s.n}-wild`, siteKey: s.site, bounds: [...BOX], order: 1, changesAt: [T.found], apply(x, z, ch, g) { if (ch >= T.found || weight(x, z) <= 0) return; g.h = dem(x, z); g.water = -Infinity; if (g.h > 1.6) { g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; } else if (g.h < -.5) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; } else { g.veg = .05; g.surf = Surf.Sand; g.surfW = .9; } } }];
+  const patches: TerrainPatch[] = T.found < 2 ? [] : [{ id: `scenes:ding${s.n}-wild`, siteKey: s.site, bounds: [...B0], order: 1, changesAt: [T.found], apply(x, z, ch, g) { if (ch >= T.found || weight(x, z) <= 0) return; g.h = dem(x, z); g.water = -Infinity; if (g.h > 1.6) { g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; } else if (g.h < -.5) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; } else { g.veg = .05; g.surf = Surf.Sand; g.surfW = .9; } } }];
   const lines: Line[] = s.roads.map((r, i) => road(`d${s.n}-${i}`, r.p, r.hw, r.dirt ? RoadCls.Dirt : RoadCls.New, { from: T.found, ruin: r.ruin ?? (r.dirt ? .1 : 0), through: true, lamps: false }));
   let NET: { lots: Lot[]; cuts: Cut[] } | undefined;
   /** 街坊各章共用一套：同一块地能看着它从集装箱房变成楼 */
@@ -62,5 +62,5 @@ export function plan(s: Spec, dem: (x: number, z: number) => number = DEM[s.n]) 
       let v = (seed * 7919 % 1009) / 1009 * tot, kind: Kind = 'home'; for (const [k, w] of s.mix) { if (v < w) { kind = k; break; } v -= w; } if (s.core !== false && ord < .3 && (kind === 'ware' || kind === 'yard' || kind === 'mill' || kind === 'hut' || kind === 'box')) kind = 'home'; if ((kind === 'ware' || kind === 'yard' || kind === 'mill' || kind === 'cabin') && areaOf(p) < 2400) kind = 'home';
       return { p, c, s: c[0], t: c[1], A: areaOf(p), seed, ux: h[0] * f, uz: h[1] * f, ord, kind }; }).filter((a): a is Lot => !!a).sort((a, b) => a.ord - b.ord); /* 离中心最近的几块里定一块办公的 */ if (!lots.slice(0, 8).some(l => l.kind === 'civic')) { const l = lots.slice(0, 8).reduce((a, b) => b.A > a.A ? b : a); l.kind = 'civic'; } return NET = { lots, cuts };
   }
-  return { s, T, dem, shape, grown: (ch: number): number => ch < T.found ? 0 : ch < T.wave ? .46 : ch < T.full ? .8 : 9, ground, weight, patches, lines, net, R, town, water, bed, wayD, own, pit, free() { NET = undefined; } };
+  return { s, B: B0, T, dem, shape, grown: (ch: number): number => ch < T.found ? 0 : ch < T.wave ? .46 : ch < T.full ? .8 : 9, ground, weight, patches, lines, net, R, town, water, bed, wayD, own, pit, free() { NET = undefined; } };
 }

@@ -12,7 +12,7 @@ export interface Spec {
   n: number; site: string; name: string; town: P[]; heart: P; spines: [P[], number][]; /** 街坊多大 */ lot: number; mix: [Kind, number][]; /** 楼高：盖满以后最低、最高几层 */ fl: [number, number];
   zones: Zone[]; pans?: Pans; /** 路口的地名牌：位置和朝向（牌子正面朝 +t） */ gate: [number, number, number]; /** 不写就是 899、907、960 */ T?: { found: number; wave: number; full: number }; /** 从岸边伸出去的码头：起点、长、半宽、朝向（0 朝南，π/2 朝西，−π/2 朝东） */ piers: { x: number; z: number; len: number; w: number; a?: number; wood?: boolean; from?: number }[];
   /** 出城的路 */ roads: { p: P[]; hw: number; dirt?: boolean; ruin?: number }[]; rock?: number;
-  /** 没有街坊的单个地点 */ bare?: boolean; /** 市中心也可以有厂房仓库 */ core?: false; /** 潮滩 */ tide?: boolean; creeks?: P[][]; /** 种着庄稼的一片：[x0, z0, x1, z1] */ field?: [number, number, number, number]; /** 夜里没有灯 */ dark?: boolean; /** 场地上早就长回了草木 */ grown?: boolean;
+  /** 没有街坊的单个地点 */ bare?: boolean; /** 市中心也可以有厂房仓库 */ core?: false; /** 潮滩 */ tide?: boolean; creeks?: P[][]; /** 种着庄稼的一片：[x0, z0, x1, z1] */ field?: [number, number, number, number]; /** 夜里没有灯 */ dark?: boolean; /** 场地上早就长回了草木 */ grown?: boolean; /** 场地范围，不写就是 plan.ts 的 BOX */ box?: [number, number, number, number];
 }
 export const SPECS: Spec[] = [
   { n: 2, gate: [840, -470, 0], site: 'll:109.1519,21.3979', name: '二号定居点', heart: [130, -330], lot: 8800, fl: [2, 4], mix: [['home', 52], ['cabin', 12], ['box', 12], ['ware', 8], ['yard', 5], ['civic', 3], ['park', 8]],
