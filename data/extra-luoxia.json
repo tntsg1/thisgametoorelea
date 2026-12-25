@@ -722,5 +722,330 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "ly_castle",
+  "name": "猎鹰城堡",
+  "aliases": [
+   "猎鹰王宫",
+   "王宫"
+  ],
+  "kind": "building",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 489,
+  "last_ch": 501,
+  "in": [
+   489,
+   490,
+   491,
+   492,
+   493,
+   495,
+   497,
+   501
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0,
+   "n": 0.01
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "城堡在城的正中央，离河堤的任何一段都是十公里。",
+    "ch": 491,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "有正门和门楼、前庭、主楼、塔楼和后院，后院底下有通道。",
+    "ch": 492,
+    "basis": "原文"
+   },
+   {
+    "type": "defense",
+    "text": "守军把八门四联装防空炮架到了塔楼上，夜袭一开始就被打掉。",
+    "ch": 491,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "燃烧兵团夜里攻进城堡，国王随后宣布投降；联盟在塔楼顶上装了信号中继器。",
+    "ch": 493,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "里面有宫廷、宴会厅、议事厅和许多客房。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石头台基、干护城沟、石桥、东西两翼和礼拜堂都是推测。",
+    "ch": 492,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_square",
+  "name": "猎鹰城广场",
+  "aliases": [
+   "城堡前的广场"
+  ],
+  "kind": "landmark",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 494,
+  "last_ch": 496,
+  "in": [
+   494,
+   495,
+   496
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0,
+   "n": -0.294
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在城堡大门外，王国大道从这里通到河堤。",
+    "ch": 495,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "投降以后，市民自治委员会在这里公开处决了趁乱行凶的人。",
+    "ch": 494,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟的飞艇停在上空，升降梯落到广场上。",
+    "ch": 495,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ly_clock",
+  "name": "猎鹰城钟楼",
+  "aliases": [
+   "钟楼"
+  ],
+  "kind": "building",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 492,
+  "last_ch": 492,
+  "in": [
+   492
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": -0.15,
+   "n": -0.33
+  },
+  "layout": {
+   "size_m": 20
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "夜袭时，一名狙击手趴在钟楼顶上，封住了城堡大门。",
+    "ch": 492,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "钟楼看得见城堡大门，离得多远没有写，放在广场西南角是推测。",
+    "ch": 492,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_road",
+  "name": "王国大道",
+  "aliases": [
+   "城堡到河堤的大道"
+  ],
+  "kind": "landmark",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 495,
+  "last_ch": 495,
+  "in": [
+   495
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0,
+   "n": -1.0
+  },
+  "layout": {
+   "size_m": 1200
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "从城堡前的广场一直通到河堤。",
+    "ch": 495,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两边的石砌大楼和街树是推测。",
+    "ch": 495,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_southgate",
+  "name": "猎鹰城南门",
+  "aliases": [
+   "河堤南门"
+  ],
+  "kind": "landmark",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 493,
+  "last_ch": 493,
+  "in": [
+   493
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0,
+   "n": -10.0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "国王投降以后，联盟派人带着传令官到这里，让守军打开城门。",
+    "ch": 493,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ly_barracks",
+  "name": "猎鹰城军营",
+  "aliases": [
+   "城防军军营"
+  ],
+  "kind": "building",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 489,
+  "last_ch": 491,
+  "in": [
+   489,
+   490
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": -0.62,
+   "n": 0.505
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城防军和近卫军加起来有五六千人。",
+    "ch": 489,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "有主干道通到军营，在城里哪一边没有写，位置是推测。",
+    "ch": 489,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_tax",
+  "name": "猎鹰城税务局",
+  "aliases": [
+   "自治委员会办公楼"
+  ],
+  "kind": "building",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 501,
+  "last_ch": 501,
+  "in": [
+   501
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0.15,
+   "n": -0.3
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "账本被联盟搬走以后，这栋大房子空了出来，给市民自治委员会用。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在广场东边是推测。",
+    "ch": 501,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_wall",
+  "name": "猎鹰城老城墙",
+  "aliases": [
+   "老城墙"
+  ],
+  "kind": "landmark",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 489,
+  "last_ch": 501,
+  "in": [
+   489
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": -0.64,
+   "n": -0.64
+  },
+  "layout": {
+   "size_m": 1800
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "砖石砌的老城墙和四座城门没有写到，整圈都是推测。",
+    "ch": 489,
+    "basis": "推测"
+   }
+  ]
  }
 ]
