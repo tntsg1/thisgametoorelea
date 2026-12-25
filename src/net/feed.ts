@@ -5,10 +5,10 @@ import { past, rnd, yearOf, type Ctx } from './core.ts';
 export type Say = [by: string, text: string, up: number, sub: 0 | 1, at: number | string];
 export interface Topic { i: string; /** 年份 */ y?: number; /** 章号 */ c?: number; /** 圈子 */ q: string; n: string; u: string; k: number; x: string[]; f: Say[]; /** 图和说明 */ p?: [string, string]; /** 投票：题目和各选项 */ v?: [string, ...[string, number][]]; /** 依据哪几章 */ b?: number[]; /** 从哪一章起能看到 */ a?: number; /** 接着哪一条说 */ r?: string; /** 有关的条目 */ e?: string[] }
 export type User = [name: string, span: number[], sign: string, tag: string, kin: string];
-export interface Feed { t: Topic[]; u: Map<string, User>; q: Map<string, [string, string, string]>; id: Map<string, Topic> }
+export interface Feed { t: Topic[]; u: Map<string, User>; q: Map<string, [string, string, string]>; id: Map<string, Topic>; /** 新闻（n-）和旧帖（s-）下面的评论 */ s: Record<string, Say[]> }
 
 let D: Feed | undefined, wait: Promise<Feed | undefined> | undefined;
-export const load = (c: Ctx) => wait ??= c.world.assets.json<{ t: Topic[]; u: User[]; q: [string, string, string][] }>('assets/net/db/feed.json').then(j => D = j && { t: j.t, u: new Map(j.u.map(x => [x[0], x])), q: new Map(j.q.map(x => [x[0], x])), id: new Map(j.t.map(x => [x.i, x])) });
+export const load = (c: Ctx) => wait ??= c.world.assets.json<{ t: Topic[]; u: User[]; q: [string, string, string][]; s: Record<string, Say[]> }>('assets/net/db/feed.json').then(j => D = j && { t: j.t, s: j.s, u: new Map(j.u.map(x => [x[0], x])), q: new Map(j.q.map(x => [x[0], x])), id: new Map(j.t.map(x => [x.i, x])) });
 /** 还没读好时返回空，读好以后重画这一页 */
 export const feed = (c: Ctx): Feed | undefined => { if (D) return D; const u = c.url; void load(c).then(F => F && c.fresh?.(u)); return undefined; };
 export const at = (t: Topic) => t.c ? yearOf(t.c) : t.y!;
