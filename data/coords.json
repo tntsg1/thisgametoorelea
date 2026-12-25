@@ -344,7 +344,7 @@
 "xs_granary":{"from":"xiongshi","e":0.93,"n":-1.55},
 "xs_trade":{"from":"xiongshi","e":0.319,"n":2.139},
 "xs_temple":{"from":"xiongshi","e":0.93,"n":0.94},
-"xs_shelter":{"from":"xiongshi","e":0.15,"n":-0.06},
+"xs_shelter":{"from":"xiongshi","e":0.152,"n":-0.098},
 "fr_granary":{"from":"fengrao","e":0,"n":0},
 "fr_guns":{"from":"fengrao","e":-10,"n":0.4},
 "fr_westgate":{"from":"fengrao","e":-10,"n":0},
