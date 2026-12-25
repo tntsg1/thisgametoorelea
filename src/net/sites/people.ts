@@ -1,0 +1,32 @@
+// 人物：谁和谁认识，每个人经历了什么。画面里没有人像，只有章节和关系。
+import { h } from '../../ui/dom.ts';
+import { ep, link, over, page, type Ctx, type Page, type Site } from '../core.ts';
+import { aliasAt, both, count, get, kindOf, known, match, nameAt, need, rich, seek, sides, urlOf, type Entry, type Full } from '../db.ts';
+import { byName, crumb, opts, reading, relations, sections, table, values, VList } from '../parts.ts';
+import { face, Orbit, Web, type Tie } from '../fx/people.ts';
+import { history } from './annals.ts';
+import { talk } from './feed.ts';
+
+const SORT = [['n', '按出场章数'], ['ch', '按登场'], ['py', '按名称']] as [string, string][];
+/** 离开再回来，筛选还在 */ const S = { sort: 'n', q: '', own: '' };
+
+const list = (c: Ctx, cat: string): Page => {
+  const all = kindOf('person', c.ch), B = need('person', c), cats = [...new Set(all.map(e => e.c))].map(k => [k, all.filter(e => e.c === k).length] as const).sort((a, b) => b[1] - a[1]), pool = cat ? all.filter(e => e.c === cat) : all, own = new Map<Entry, number>(); for (const e of pool) for (const f of sides(e, c.ch)) own.set(f, (own.get(f) ?? 0) + 1); if (S.own && ![...own.keys()].some(f => f.i === S.own)) S.own = '';
+  /* 一条线两头的说法不同：甲写乙是“上司”，乙写甲是“部下” */ const M = new Map<string, [string, string, string, string]>(); for (const e of all) for (const r of B?.[e.i]?.l ?? []) { const q = get(r[3]); if (r[1] > c.ch || q?.k !== 'person' || !known(q, c.ch)) continue; const back = M.get(q.i + ' ' + e.i); if (back) back[3] ||= r[0]; else if (!M.has(e.i + ' ' + q.i)) M.set(e.i + ' ' + q.i, [e.i, q.i, r[0], '']); } const links = [...M.values()];
+  const n = h('span'), light = (id: string) => V.el.querySelectorAll<HTMLElement>('.vcell').forEach(x => x.classList.toggle('lit', x.dataset.id === id)), V = new VList<Entry>(96, 300, e => over(h('div', { 'data-id': e.i, class: 'who' }, link(c, urlOf(e), face(e, c.ch), h('div', null, h('b', null, nameAt(e, c.ch)), h('p', null, e.d))), h('small', null, `${count(e, c.ch)} 章`)), () => { if (web) web.lit = e.i; }, () => { if (web) web.lit = ''; }));
+  const web = B ? new Web(all, links, c.ch, { open: e => c.go(urlOf(e)), hover: light }) : undefined;
+  const fill = () => { let L = pool.filter(e => !S.own || sides(e, c.ch).some(f => f.i === S.own)); if (S.q) { const k = new Map(L.map(e => [e, match(e, S.q, c.ch)])); L = L.filter(e => k.get(e)! > 0).sort((a, b) => k.get(b)! - k.get(a)!); } else L.sort(S.sort === 'n' ? (a, b) => count(b, c.ch) - count(a, c.ch) || a.b - b.b : S.sort === 'py' ? byName : (a, b) => a.b - b.b || byName(a, b)); V.set(L); n.textContent = `${L.length} 人`; web?.keep(new Set(L.map(e => e.i))); };
+  const inp = h('input', { type: 'text', value: S.q, placeholder: '名字、外号或拼音首字母', 'aria-label': '查找', spellcheck: false }); inp.addEventListener('input', () => { S.q = inp.value.trim(); fill(); }); fill();
+  const pick = h('select', { class: 'f', 'aria-label': '所属势力', onchange: () => { S.own = pick.value; fill(); } }, h('option', { value: '' }, '所有势力'), ...[...own].sort((a, b) => b[1] - a[1]).map(([f, k]) => h('option', { value: f.i, selected: f.i === S.own }, `${nameAt(f, c.ch)}（${k}）`)));
+  return { ...page(cat || '人物', 'people', ...(cat ? [crumb(c, ['人物', '人物'])] : []), h('div', { class: 'top2' }, h('h1', null, cat || '人物'), h('p', { class: 'g' }, '一个点是一个人，点越大出场越多；一条线是一层关系。可以拖着人走，点一下看档案。')), h('div', { class: 'nav2' }, link(c, '人物', h('span', { class: cat ? '' : 'on' }, `全部 ${all.length}`)), ...cats.map(([k, q]) => link(c, '人物/类/' + k, h('span', { class: k === cat ? 'on' : '' }, `${k} ${q}`)))), web?.el ?? reading(), h('div', { class: 'tools' }, h('form', { class: 'find', onsubmit: (e: Event) => e.preventDefault() }, inp), pick, opts(SORT, S.sort, v => { S.sort = v; fill(); }), h('span', { class: 'g s' }, n)), V.el), frame: dt => { web?.frame(dt); V.frame(); } };
+};
+
+const one = (c: Ctx, e: Entry): Page => {
+  const B = need('person', c), f: Full = B?.[e.i] ?? {}, alias = aliasAt(e, c.ch), name = nameAt(e, c.ch), own = sides(e, c.ch), R = (f.l ?? []).filter(r => r[1] <= c.ch && get(r[3]) && known(get(r[3])!, c.ch)), ties: Tie[] = R.map(r => { const q = get(r[3])!; return { e: q, t: r[0], ch: r[1], note: r[4], same: both(e, q, c.ch) }; }).sort((a, b) => +(b.e.k === 'person') - +(a.e.k === 'person') || b.same.length - a.same.length);
+  const acts = (f.h ?? []).flatMap(s => s[1]).filter(l => l[0].length && Math.max(...l[0]) <= c.ch).map(l => [l[0][0], l[2]] as [number, string]), rel = new Set(ties.map(t => t.e.i)), often = kindOf('person', c.ch).filter(q => q !== e && !rel.has(q.i)).map(q => ({ q, n: both(e, q, c.ch).length })).filter(x => x.n > 4).sort((a, b) => b.n - a.n).slice(0, 9);
+  const body = h('div', null, ...(B ? sections(c, f, e.i) : [reading()])), rows = [...body.querySelectorAll<HTMLElement>('.fact')], num = (r: HTMLElement) => parseInt(r.querySelector('.n')?.textContent ?? '') || 0, ring = B ? new Orbit(e, c.ch, ties, acts, { open: q => c.go(urlOf(q)), hover: ch => rows.forEach(r => r.classList.toggle('lit', !!ch && num(r) === ch)) }) : undefined; for (const r of rows) over(r, () => { if (ring) ring.lit = num(r); }, () => { if (ring) ring.lit = 0; });
+  const V = values(c, f, e.i); if (own.length) V.unshift(['所属', own.flatMap((q, i) => [i ? '、' : '', link(c, urlOf(q), h('span', { class: 'wd' }, nameAt(q, c.ch)))])]); V.push(['出场', [`第 ${e.b} 章登场，${count(e, c.ch)} 章提到`]]);
+  return { ...page(name, 'people', crumb(c, ['人物', '人物'], [e.c, '人物/类/' + e.c]), h('div', { class: 'duo' }, h('div', null, h('h1', null, name), alias.length ? h('p', { class: 'g', style: 'margin-top:4px' }, '也叫：' + alias.join('、')) : '', h('p', { class: 'lead2' }, ...rich(c, e.d, e.i)), table(V)), ring ? h('div', { class: 'hexbox' }, ring.el, h('p', { class: 'g s' }, '圈上一格是一章，短线是提到这个人的章，蓝点是下面写到的经历。指着一个名字，看他们同时出现在哪些章。')) : h('div')),
+    body, ...(L => L.length ? [ep('关系'), ...L] : [])(relations(c, f, [], {}, q => { const n = both(e, q, c.ch).length; return n > 1 ? `同在 ${n} 章` : ''; })), ...history(c, e), talk(c, e.i), often.length ? ep('常常同时出现', h('span', null, '按共同出现的章数排')) : '', h('div', { class: 'dirs mini' }, ...often.map(({ q, n }) => link(c, urlOf(q), face(q, c.ch, 44), h('div', null, h('b', null, nameAt(q, c.ch)), h('span', null, `同在 ${n} 章`)))))), frame: dt => ring?.frame(dt) };
+};
+export const people: Site = { id: 'people', name: '人物', alias: ['人物志', '档案', '人物档案', '名人录'], desc: '书里人物的档案、经历和关系', group: '资讯', page: (p, c) => { if (p[0] === '类') return list(c, p[1] ?? ''); if (!p[0]) return list(c, ''); const e = seek('人物', p[0], c.ch); if (!e) throw Error('没有这个人'); return one(c, e); } };
