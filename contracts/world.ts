@@ -54,6 +54,14 @@ export interface MountOptions { /** 包围球半径（米），用于裁剪 */ r
 export interface LampSet { /** 昼夜都亮：隧道、谷底、厂房里的灯。不写就只在夜里亮 */ always?: boolean; /** 每盏四个数：x、y、z、光强 */ p: Float32Array; /** 每盏四个字节：颜色 */ c: Uint8Array; /** 每盏八个整数：32 个方向（从东往南转）上到最近墙面的距离，每个方向一字节，单位 0.25 米 */ o: Uint32Array }
 export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boolean; /** 挪到新位置（车灯用）。yaw：绕竖直轴转多少弧度，和 three 的 rotation.y 同向；灯的位置和 32 个方向跟着转 */ move(x: number, y: number, z: number, yaw?: number): void; dispose(): void }
 
+/** 水下的一盏灯，或者连成一片的灯（一座亮着的穹顶写成一盏）。坐标和 lights() 一样：东、上、南 */
+export interface SeaLamp {
+  x: number; y: number; z: number; /** 发光体的半径（米）：穹顶写穹顶的半径，灯头写 0.2 */ r: number;
+  /** 光强，单位和 LampSet 一样（路灯约 30）。一座亮着的大穹顶几万，潜艇的探照灯几千 */ I: number; /** 线性颜色，最大的分量约为 1 */ c: [number, number, number];
+  /** 探照灯才写：照向哪里（东、上、南）和光束的半角（度） */ dir?: [number, number, number]; half?: number;
+}
+export interface SeaGroup { /** 默认亮着。开关有半秒的过渡 */ on: boolean; /** 整组的明暗，0–1，随时可以改 */ gain: number; /** 挪到新位置，yaw 同 LightGroup.move */ move(x: number, y: number, z: number, yaw?: number): void; dispose(): void }
+
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
   run<T = unknown>(task: string, payload: unknown, o?: { /** 越大越先做。给函数时，每次挑任务都重新问一遍：用户点开了才急的任务用它。低于 0 是预备用的，等别的都做完再做 */ priority?: number | (() => number); signal?: AbortSignal; transfer?: Transferable[]; /** 只交给第几个 Worker */ /** 只交给前几个线程；不写时按任务种类定 */ few?: boolean; only?: number }): Promise<T>;
@@ -127,6 +135,7 @@ export interface World {
    */
   mount(o: THREE.Object3D, siteKey: string, x: number, y: number, z: number, opt: MountOptions): Mount;
   /** 登记一组会照亮周围的灯。只在夜里、离镜头约一公里以内起作用；灯头本身仍由场景自己画 */ lights(q: LampSet, siteKey: string, x: number, y: number, z: number): LightGroup;
+  /** 登记水下的灯：照出水里的光晕和光束，照亮附近的海床和房子，亮的在夜里能从海面上看见。引擎每帧只挑最要紧的十二盏，所以一片灯合成一盏来写；灯头、窗户本身仍由场景自己画。只在能下潜的海里起作用 */ seaLights(q: SeaLamp[], siteKey: string, x: number, y: number, z: number): SeaGroup;
   readonly jobs: Jobs; readonly assets: Assets;
   /** 登记天上的大物体；返回的函数用来注销 */ body(b: Body): () => void; /** 这一章有的天上物体；没有就是 undefined */ skyBody(id: string): Body | undefined; /** 飞到它跟前。没有这个物体时返回 undefined */ visit(id: string, seconds?: number): Promise<void> | undefined;
   /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影、天光、空气透视和剖面挖空，不要再加自己的灯。 */

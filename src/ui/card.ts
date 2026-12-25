@@ -6,6 +6,7 @@ import { HOW, distances, spot, spotLL, viewDistance } from '../atlas/places.ts';
 import { building, outside } from '../vaults/index.ts';
 import { DRAWN } from '../plans/sheets.ts';
 import { h, icon } from './dom.ts';
+import { dive } from '../shared/abyss.ts';
 
 export interface CardCtx { world: World; open(id: string, fly?: boolean): void; read(ch: number, quote?: string): void; gallery(id: string): void; close(): void }
 type Row = { f: Fact; quote?: string };
@@ -66,5 +67,5 @@ function flyRoute(w: World, id: string) { const r = ROUTES[id], x = r.p.map(q =>
 /** 飞到地点。大范围俯视，小地方斜着看。 */
 export function flyToPlace(w: World, id: string) {
   /* 楼飞到外面看外观，内部在图鉴里看；地下设施直接打开剖面 */ const lv = under(id); if (lv) { if (!above(id)) { w.emit('open', { panel: 'vault', arg: lv }); return true; } if (outside(w, lv.split(':')[0])) return true; } if (id === 'dlg_energy_store' || id === 'dlg_shengdun') { w.emit('open', { panel: 'rift', arg: id === 'dlg_shengdun' ? 'shield' : 'store' }); return true; }
-  if (w.visit(primary(id))) return true; const s = spot(id, w.chapter); if (!s) return false; const d = viewDistance(primary(id)); w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, distance: d, tilt: d > 3e5 ? 8 : d > 4e4 ? 35 : 55, heading: 0 }); return true;
+  if (w.visit(primary(id))) return true; const s = spot(id, w.chapter); if (!s) return false; const d = viewDistance(primary(id)); /* 水下的地方：直接潜到海床上看 */ if (dive(s.site.dir(s.x, s.z)) > .5) { w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, y: 25, distance: Math.min(d, 620), tilt: 74, heading: 20 }); return true; } w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, distance: d, tilt: d > 3e5 ? 8 : d > 4e4 ? 35 : 55, heading: 0 }); return true;
 }

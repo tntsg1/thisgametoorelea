@@ -2,7 +2,7 @@
 // 真实地形这里是一千六百到两千米深的海盆，所以抬起一块沉在水下的台地，四周落回真实的深海。范围、坡度和峡谷的位置是推测。
 // 纯函数，主线程和 Worker 算出来一样。坐标用公里：原点 112.0, 6.7，x 向东，y 向北。
 import { D2R, llToDir } from './geo.ts';
-import { clamp, G, gnoise3, ihash, smooth } from './noise.ts';
+import { clamp, G, gnoise3, smooth } from './noise.ts';
 
 export const DIVE = { lon: 112, lat: 6.7, /** 公里，这么远以内可以一直降到海床 */ r: 50, /** 到这么远收完，再往外镜头停在海面 */ r1: 60 };
 const KY = 6371 * D2R, KX = KY * Math.cos(DIVE.lat * D2R), C = llToDir(DIVE.lon, DIVE.lat);
@@ -65,13 +65,6 @@ export function abyss(lon: number, lat: number, raw: number, detail: number): bo
     const a = n3(x / .62, y / .62, 11.4), b = n3(x / .24 + a * .5, y / .24, 14.8), c = n3(x / .095 + b, y / .095, 21.4) * f(95), v = a * .75 + b * .55 + c * .22 + .35 * n1 - .20, u = smooth(0, .34, v); base += k0 * f(240) * (u * (7 + 9 * clamp(.5 + a)) + u * c * 5 + 2.2 * b); r = Math.max(r, smooth(-.03, .10, v) * .9 * f(240) * k0);
     if (detail < 60) { const c = n3(x / .046, y / .046, 17.1), d = n3(x / .017, y / .017, 19.6); base += (.25 + .75 * k0) * (c * (.5 + 2.6 * r) * f(46) + d * (.14 + .9 * r) * f(17)); }
   }
-  if (detail < 22) { const b = boulder(x * 1000, y * 1000, .10 + .45 * r) * (1 - flat * .9) * f(22); if (b > 0) { base += b; r = Math.max(r, .9 * smooth(0, .4, b)); } }
   if (base > -14) base = -smax(-base, 5, 4); // 礁石再高也不露出水面
   AB.w = w; AB.h = base; AB.rock = clamp(r); AB.flat = flat; return true;
-}
-/** 散落的石块：隆起多少米。den 疏密 */
-function boulder(X: number, Y: number, den: number): number {
-  let h = 0; const L = 19, i0 = Math.floor(X / L), j0 = Math.floor(Y / L); for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
-    const q = ihash(i, j, 77), q2 = ihash(i, j, 78); if ((q & 1023) / 1023 > den) continue; const r = 1.1 + 4.6 * ((q2 & 1023) / 1023) ** 3, dx = X - (i + .5 + ((q >>> 10 & 1023) / 1023 - .5) * .7) * L, dy = Y - (j + .5 + ((q >>> 20 & 1023) / 1023 - .5) * .7) * L, an = (q2 >>> 10 & 1023) / 163, ca = Math.cos(an), sa = Math.sin(an), t = 1 - ((dx * ca + dy * sa) / (r * 1.3)) ** 2 - ((dy * ca - dx * sa) / r) ** 2; if (t > 0) h = Math.max(h, r * .72 * Math.sqrt(t));
-  } return h;
 }
