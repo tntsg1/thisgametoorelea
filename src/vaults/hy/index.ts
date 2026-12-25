@@ -4,4 +4,5 @@ import { PHARMA_SPEC } from './pharma.plan.ts';
 import { S20 } from './s20.ts';
 import { S182 } from './s182.ts';
 import { SYAN } from './syan.ts';
-export const HAIYA: Spec[] = [S20, PHARMA_SPEC, S182, SYAN];
+import { V20S } from './sv20s.ts';
+export const HAIYA: Spec[] = [S20, PHARMA_SPEC, S182, SYAN, V20S];
