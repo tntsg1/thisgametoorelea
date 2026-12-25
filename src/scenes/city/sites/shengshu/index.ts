@@ -64,7 +64,7 @@ const grove: Place = place('ss:tree', LOT, [BORN, BARE, 1030, FEAST, 1032, GREEN
 const inside = within([['ss:tree', LOT]]);
 export const shengshu: SiteDef = { id: 'shengshu', siteKey: SITE, bounds: [-S0, -S0, S0, S0], top: HIGH, changesAt: [BORN, BARE, 1030, FEAST, 1032, GREEN], patches: [clear], open: (): Site => {
   const out = (x: number, z: number) => Math.hypot(x, z) / S0 + .1 * wn(x, z, 160, 3); return {
-    center: [0, 0], weight: (x, z) => 1 - smooth(.76, .99, out(x, z)), plain: lay, ground(x, z, g) { g.h = lay(x, z) + wn(x, z, 26, 8) * .2; g.water = -Infinity; g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; },
+    center: [0, 0], weight: (x, z) => 1 - smooth(.68, .89, out(x, z)), plain: lay, ground(x, z, g) { g.h = lay(x, z) + wn(x, z, 26, 8) * .2; g.water = -Infinity; g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; },
     region: [[-S0, -S0], [S0, -S0], [S0, S0], [-S0, S0]], lines: [], zone: (x, z) => inside(x, z) ? Z.Place : Z.Wild, dense: () => 0, wild: () => 1, ruin: () => .9, places: [grove], place: inside, lit: () => false,
   };
 } };
