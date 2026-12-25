@@ -16,10 +16,13 @@ export class GL {
   }
   /** 跟着外框改大小。大小变了返回 true */
   fit(): boolean { const r = Math.min(2, devicePixelRatio || 1), w = this.el.clientWidth, h = this.el.clientHeight, W = Math.max(1, Math.round(w * r)), H = Math.max(1, Math.round(h * r)); this.w = w; this.h = h; this.r = r; if (this.el.width === W && this.el.height === H) return false; this.el.width = W; this.el.height = H; return true; }
+  private made = new Map<string, WebGLProgram>();
+  /** 先在后台把着色器编译好，等好了再画，页面不停顿 */
+  async warm(L: [name: string, vs: string, fs: string][]) { const g = this.g, x = g.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null, P = L.filter(l => !this.made.has(l[0])).map(([n, vs, fs]) => { const p = this.link(vs, fs); this.made.set(n, p); return p; }); for (let i = 0; i < 400 && x && P.some(p => !g.getProgramParameter(p, x.COMPLETION_STATUS_KHR)); i++) await new Promise(k => setTimeout(k, 12)); }
+  private link(vs: string, fs: string) { const g = this.g, p = g.createProgram()!, head = '#version 300 es\nprecision highp float;\n'; for (const [t, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]] as const) { const q = g.createShader(t)!; g.shaderSource(q, head + s); g.compileShader(q); g.attachShader(p, q); } g.linkProgram(p); return p; }
   prog(name: string, vs: string, fs: string) {
-    const old = this.progs.get(name); if (old) return old; const g = this.g, p = g.createProgram()!, head = '#version 300 es\nprecision highp float;\n';
-    for (const [t, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]] as const) { const q = g.createShader(t)!; g.shaderSource(q, head + s); g.compileShader(q); if (!g.getShaderParameter(q, g.COMPILE_STATUS)) console.error('端点云着色器', name, g.getShaderInfoLog(q)); g.attachShader(p, q); }
-    g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) console.error('端点云着色器', name, g.getProgramInfoLog(p)); const u: Record<string, WebGLUniformLocation | null> = {}, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS) as number; for (let i = 0; i < n; i++) { const a = g.getActiveUniform(p, i)!.name.replace(/\[0\]$/, ''); u[a] = g.getUniformLocation(p, a); }
+    const old = this.progs.get(name); if (old) return old; const g = this.g, p = this.made.get(name) ?? this.link(vs, fs);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) console.error('端点云着色器', name, g.getProgramInfoLog(p), ...(g.getAttachedShaders(p) ?? []).map(q => g.getShaderInfoLog(q))); const u: Record<string, WebGLUniformLocation | null> = {}, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS) as number; for (let i = 0; i < n; i++) { const a = g.getActiveUniform(p, i)!.name.replace(/\[0\]$/, ''); u[a] = g.getUniformLocation(p, a); }
     const q = { p, u }; this.progs.set(name, q); return q;
   }
   /** 一个顶点缓冲。at：[槽位, 几个数, 从第几个数开始]；each 为 1 时每个实例走一格 */
