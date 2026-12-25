@@ -24,7 +24,7 @@ export function plain(x: number, z: number): number { const h = base(x, z), c = 
 const S = lotOf('slide'), box: [number, number, number, number] = [BOX[0], BOX[1], BOX[2], BOX[3]];
 /** 921：草木烧光，近处的土翻出来，远处半死不活；山坡上林子朝外倒成一片 */
 export const patches: TerrainPatch[] = [{ id: 'scenes:yanshan-blast', siteKey: SITE, bounds: box, order: 1, changesAt: [T.blast], apply(x, z, ch, g) {
-  if (ch < T.blast) return; const e = Math.min(x - box[0], box[2] - x, z - box[1], box[3] - z), k = blastK(x, z) * smooth(0, 500, e); if (k <= .02) return; g.veg *= 1 - smooth(.04, .3, k); if (g.water > g.h) return; const n = wn(x, z, 70, 435); g.surf = n > .1 && k > .35 ? Surf.Rubble : Surf.Mud; g.surfW = clamp(smooth(.06, .34, k) * (.8 + .3 * n));
+  if (ch < T.blast) return; const e = Math.min(x - box[0], box[2] - x, z - box[1], box[3] - z), k = blastK(x, z) * smooth(0, 500, e); if (k <= .02) return; g.veg *= 1 - smooth(.04, .3, k); if (g.water > g.h) return; const n = wn(x, z, 70, 435); g.surf = n > .1 && k > .62 ? Surf.Rubble : Surf.Mud; g.surfW = clamp(smooth(.06, .34, k) * (.8 + .3 * n));
 } }];
 void S;
 /** 地面贴图上的焦痕：从爆心往外一层层变淡，边上碎成一块一块，再加一道道朝外的灰纹 */
