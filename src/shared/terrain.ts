@@ -4,6 +4,7 @@
 import type { Ground, TerrainPatch } from '../../contracts/world.ts';
 import { D2R, R, site, type SiteFrame, type V3 } from './geo.ts';
 import { clamp, G, gnoise3, ihash, smooth } from './noise.ts';
+import { SHORE } from './shore.data.ts';
 import { bankW, MAIN_WF, reach, RV, RV2, seaLevel, type Rivers } from './water.ts';
 
 /** 高程网格。w/h/lon/lat 描述整张图；data 可以只是其中一块裁剪（ox, oy 起，cw × ch 格）。 */
@@ -85,7 +86,7 @@ function stripes(x: number, y: number, z: number, sx: number, sy: number, sz: nu
   const l = Math.sqrt(C * C + S * S + .58) * .84; E.c = C / l; E.s = S / l; // 相邻走向互相抵消的地方要平缓地过去，除得太狠会在二三十米内翻面，长出上百米的陡壁
 }
 
-const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7; // PWN：省级高程已经包含的山体噪声比例；后两个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
+const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7, GROVE = 3, MUD = 6, ROCK = 9; // PWN：省级高程已经包含的山体噪声比例；后面几个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
 export interface Box { lon0: number; lon1: number; lat0: number; lat1: number }
 /** 有精细地形的省。范围、文件名和 world/province.ts 一致；彼此不重叠。keep：从启动起常驻内存，别的省镜头靠近了才加载（src/engine/provinces.ts） */
 export interface Province extends Box { id: string; /** assets/earth 里的文件名，不带 .bin：高程、河网 */ height: string; streams: string; keep?: boolean }
@@ -124,6 +125,35 @@ function peaks(lon: number, lat: number, m: number, dn: number, detail: number):
       const w = Math.sqrt(u * u + v * v + .012), o = w + edge * Math.min(1, w * 2), H = r * (p.k0 + p.k1 * ((q2 >>> 5 & 255) / 255)) * live * f, t = 1 - o; let h = 0, g = 0;
       if (c ? t > 0 : t > -.25) { if (c) { /* 陡壁、圆顶 */ const k = 1 - o * o; h = H * (.06 + k * (1.6 - .66 * k)); g = -2 * o * H * (1.6 - 1.32 * k); } else { /* 坡面近乎直的，脚下略微收缓 */ const k = t + .25; h = H * k * (.50 + .36 * k); g = -H * (.50 + .72 * k); } } else if (c && o < 1.7) { const e = (1.7 - o) / .7; h = H * .06 * e * e; g = -H * .171 * e; } else continue;
       const a = h - KA.h; if (a > -14) { const b = a > 14 ? 1 : .5 + a / 28; g /= r * w; const gu = g * u / st, gv = g * v * st, ge = gu * ca - gv * sa, gn = gu * sa + gv * ca; /* 两峰相接的鞍部是圆的 */ KA.h += (h - KA.h) * b + (a > 14 ? 0 : 14 * b * (1 - b) * Math.min(1, h / 14)); KA.e += (ge - KA.e) * b; KA.n += (gn - KA.n) * b; KA.t += (Math.max(0, t) * live - KA.t) * b; } } }
+}
+/** 海涯海岸的开阔程度：0 溺谷内湾 – 1 对着外海的岬角和长滩；-1 不是海岸（world/shore.ts 从高程算出） */
+let SV: Int8Array | undefined; const shoreV = (): Int8Array => { if (SV) return SV; const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-', o = new Int8Array(SHORE.w * SHORE.h).fill(-1); let n = 0; for (let i = 0; i < SHORE.s.length; i += 2) { const v = A.indexOf(SHORE.s[i]) - 1, k = A.indexOf(SHORE.s[i + 1]) + 1; if (v >= 0) o.fill(v, n, n + k); n += k; } return SV = o; };
+export function openness(lon: number, lat: number): number {
+  const x = (lon - SHORE.lon0) * SHORE.k, y = (lat - SHORE.lat0) * SHORE.k; if (x < 0 || y < 0 || x >= SHORE.w - 1 || y >= SHORE.h - 1) return -1; const d = shoreV(), i = x | 0, j = y | 0, u = x - i, v = y - j, a = j * SHORE.w + i; let s = 0, w = 0;
+  for (let k = 0; k < 4; k++) { const q = d[a + (k & 1) + (k >> 1) * SHORE.w], e = (k & 1 ? u : 1 - u) * (k >> 1 ? v : 1 - v); if (q >= 0) { s += q * e; w += e; } } return w > .02 ? s / w / 15 : -1;
+}
+/** 海边的一处：高度、材质、材质的比例、植被 */ const SH = { h: 0, surf: 0, w: 0, veg: 1 };
+/**
+ * 热带海岸的断面。d 离岸线多远（岸上为正），h 原来的高度（离海面），op 开阔程度，rel 局部起伏，x、y 当地的米。返回 false 表示不用改。
+ * 开阔的低岸是沙滩：浅水沙底、滩肩、草一舌一舌伸进来的矮沙丘；开阔的高岸是礁石岬角：海蚀崖、岸外的礁盘和孤石；内湾是红树林滩：淤泥、潮沟、成片的矮林。
+ */
+function strand(d: number, h: number, op: number, rel: number, x: number, y: number, detail: number): boolean {
+  if (d > 420 || d < -520) return false; const fine = 1 - smooth(30, 120, detail); if (fine <= 0) return false;
+  gnoise3(x / 2300, y / 2300, 41.3); const n0 = G.v; gnoise3(x / 610, y / 610, 23.9); const n1 = G.v, o = op + n0 * .25, hard = smooth(26, 60, rel + n0 * 46 + n1 * 22 + (o - .5) * 24) * smooth(.22, .42, o), mud = (1 - smooth(.22, .36, o + n1 * .05)) * (1 - hard), sand = (1 - mud) * (1 - hard);
+  let T = 0, W = 0, su = 0, sw = 0, vg = 1; SH.surf = 0; SH.w = 0; SH.veg = 1;
+  if (sand > .02) { // 滩宽三十到九十米；水边有一个个浅弯
+    const wb = 34 + 60 * clamp(.5 + n1 * .9) , c = d + Math.sin((x * .8 + y * .6) / 31 + n1 * 9) * 1.6; gnoise3(x / 46, y / 46, 7.7); const n2 = G.v, dune = wb + 8 + n2 * 12, z = c < 0 ? Math.max(-9, c * .034 - .02) + .35 * smooth(-95, -60, c) * (1 - smooth(-60, -25, c)) : Math.min(2.1, c * .052) + smooth(wb * .5, wb, c) * .5 + (1.2 + n2 * 1.6) * smooth(dune - 12, dune + 6, c) * (1 - smooth(dune + 10, dune + 60, c));
+    const k = sand * (1 - smooth(wb + 40, wb + 190, d)) * (1 - smooth(110, 330, -d)); T += z * k; W += k; const q = sand * (1 - smooth(-6, 7, c - dune + n2 * 8)) * smooth(-200, -110, d); if (q > sw) { su = SAND; sw = q; } vg = Math.min(vg, 1 - sand * (1 - smooth(wb * .75, wb * 1.25, c + n2 * 16)));
+  }
+  if (hard > .02) { // 海蚀崖四到十六米，崖脚乱石；岸外几十米内有礁盘和孤石
+    gnoise3(x / 74, y / 74, 13.1); const n2 = G.v; gnoise3(x / 21, y / 21, 17.3); const n3 = G.v, e = d + n2 * 26 + n3 * 8, top = 4 + 12 * clamp(.5 + n1); let z = e < 0 ? Math.max(-14, e * .13) : Math.min(h * .4 + top, top * smooth(1, 13 + top * .5, e) + e * .10); if (e < 0) { const r = smooth(.10, .34, n3 + n2 * .5 - .1 * smooth(30, 110, -d)) * (1 - smooth(70, 150, -d)); z += r * (-z + .3 + 2.6 * Math.max(0, n3 + .1)); }
+    const k = hard * (1 - smooth(16, 110, d)) * (1 - smooth(120, 300, -d)); T += Math.max(z, d > 0 ? Math.min(z + 6, h * smooth(0, 60, d)) : -99) * k; W += k; const q = hard * (1 - smooth(8, 20, e + n3 * 14)) * smooth(-170, -90, d); if (q > sw) { su = ROCK; sw = q; } vg = Math.min(vg, 1 - hard * (1 - smooth(10, 26, e + n3 * 14)));
+  }
+  if (mud > .02) { // 滩面只比海面高几十厘米，向海的一半是光滩；潮沟弯弯曲曲，越往里越细
+    gnoise3(x / 170 + n1 * 1.4, y / 170, 31.9); const n2 = G.v; gnoise3(x / 58, y / 58, 37.1); const n3 = G.v, out = 130 + 170 * clamp(.5 + n1), in_ = 120 + 90 * clamp(.5 - n1), a = smooth(-out - 90, -out, d), cr = Math.abs(n2 + n3 * .22), cw = .045 + .05 * smooth(60, -out, d), ck = 1 - smooth(cw * .5, cw * 1.3, cr), z0 = .16 + .5 * smooth(-out, 10, d) + n3 * .22, z = -2.4 * (1 - a) + z0 * a - ck * (1.5 + .3 * smooth(0, -out, d)) * a * (1 - smooth(in_ * .4, in_ * .8, d));
+    const k = mud * (1 - smooth(in_, in_ + 110, d)) * smooth(-out - 160, -out - 60, d); T += z * k; W += k; const grove = smooth(-out * .62, -out * .42, d + n3 * 70) * (1 - ck) * (1 - smooth(in_ * .75, in_ * 1.05, d)); const q = mud * smooth(-out - 150, -out - 60, d) * (1 - smooth(in_ * .5, in_ * .95, d + n3 * 60)); if (q > sw) { su = grove > .5 ? GROVE : MUD; sw = q * (grove > .5 ? .55 + .45 * grove : 1); } vg = Math.min(vg, 1 - mud * (1 - grove) * (1 - smooth(in_ * .5, in_ * .9, d)));
+  }
+  if (W <= 0) return false; const k = W * fine; SH.h = h * (1 - k) + T * fine; SH.surf = su; SH.w = sw * fine; SH.veg = 1 - (1 - vg) * fine; return true;
 }
 /** 比周围一公里半高多少，由省级高程算出，存成一半分辨率 */
 export function prominence(g: HeightGrid): HeightGrid {
@@ -195,7 +225,9 @@ export class Terrain {
     h *= .12 + .88 * clamp(Math.abs(h0) / 20);
     if (!sea) { const t = h0 + h, e = Math.min(h0 * .5, 1.2), w = Math.min(1, h0 * .5), d = e + w - t; h = d <= 0 || w <= 0 ? t : e + w - d * w / (w + d); }
     else { const t = h0 + h, e = h0 * .5; h = t <= e ? t : e + (t - e) / (1 + (t - e) / Math.max(.2, -e * .8)); }
-    h += SL; g.h = h; g.sea = SL; g.rd = 1e9; g.rl = 0; g.nd = 1e9; g.nl = 0; g.water = -Infinity; g.veg = 1; g.surf = 0; g.surfW = 0; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
+    // 热带海岸的沙滩、礁石和红树林滩：离岸多远由高程和坡度估出来
+    SH.w = 0; SH.veg = 1; if (pw > 0 && SL === 0 && lat < 23.2 && h0 < 44 && h0 > -44 && lon > 104.8 && lon < 117.4) { const op = openness(lon, lat); if (op >= 0) { const m = Math.hypot(B.e, B.n), h00 = h, low = 1 - smooth(22, 44, Math.abs(h0)); if (strand((h1 - .585) / Math.max(.004, m), h, op, rel, lon * D2R * R * .925, lat * D2R * R, detail)) { h = h00 + (SH.h - h00) * pw * low; SH.w *= low; SH.veg = 1 - (1 - SH.veg) * low; } else { SH.w = 0; SH.veg = 1; } } }
+    h += SL; g.h = h; g.sea = SL; g.rd = 1e9; g.rl = 0; g.nd = 1e9; g.nl = 0; g.water = -Infinity; g.veg = SH.veg; g.surf = SH.w > 0 ? SH.surf : 0; g.surfW = SH.w; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const tp = this.cur?.tp, t = tp && pw > 0 ? bilinear(tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
     // 海堤：堤顶几米宽，两面缓坡，年久失修，有的地方塌成缺口。河道在它后面算，所以河口自然断开
     let dyke = 0; if (pw > 0 && detail < 150 && this.rivers?.diked && this.rivers.dike(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { gnoise3(RV.s / 700, 3.3, 7.1); const f = 1 - smooth(40, 150, detail), gap = smooth(.3, .42, G.v), e = Math.max(0, RV.d); gnoise3(RV.s / 60, RV.l / 60, 9.3); const top = RV.lv - gap * 3.4 + G.v * .5 - e * .3; if (top > h) { dyke = f * clamp((top - h) * 2); h += (top - h) * f; g.h = h; g.ridge = 0; } }

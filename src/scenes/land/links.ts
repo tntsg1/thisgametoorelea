@@ -1,20 +1,25 @@
-// 城际线路：铁路、公路、战前高速公路、输电线。数据由 world/routes.ts 按 world/links.json 选线生成。
+// 城际线路：铁路、公路、战前高速公路、输电线。数据由 world/routes.ts 按 world/links.json（河谷）和 world/links-编号.json（别的省）选线生成。
 // 主线程和 Worker 都用，纯函数。高程是设计高程（路面、轨底）；类型 0 贴地 1 桥 2 隧道。
 import { clamp, mix, noise2, smooth } from '../../shared/noise.ts';
 import { D2R, R, site, type SiteFrame } from '../../shared/geo.ts';
 import { B64, LINKS } from './data.ts';
+import * as HY from './data.haiya.ts';
 
 export type LinkKind = 'rail' | 'road' | 'exp' | 'power';
-export interface Link { id: string; kind: LinkKind; name: string; /** 半宽（米） */ hw: number; /** 出现的章号 */ from: number; /** 损毁程度 0–1 */ ruin: number; n: number; lon: Float64Array; lat: Float64Array; y: Float32Array; /** 地面比设计高程高多少 */ dg: Float32Array; t: Uint8Array; /** 两头接着的城市道路：起点的半宽、损毁程度，终点的半宽、损毁程度；半宽 0 是没有接城市 */ ends: readonly number[]; /** 从起点算的里程（米） */ s: Float64Array; len: number; seed: number }
-function decode(): Link[] {
-  const bin = atob(B64), out: Link[] = []; LINKS.forEach((l, q) => {
-    let i = l.at, a = 0, b = 0, c = 0; const vi = () => { let u = 0, m = 1, v = 0; do { v = bin.charCodeAt(i++); u += (v & 127) * m; m *= 128; } while (v & 128); return u % 2 ? -(u + 1) / 2 : u / 2; }, n = l.n, L: Link = { id: l.id, kind: l.kind as LinkKind, name: l.name, hw: l.hw, from: l.from, ruin: l.ruin, ends: l.ends, n, lon: new Float64Array(n), lat: new Float64Array(n), y: new Float32Array(n), dg: new Float32Array(n), t: new Uint8Array(n), s: new Float64Array(n), len: 0, seed: q * 101 + 7 };
+interface Raw { id: string; kind: string; name: string; hw: number; from: number; ruin: number; cave?: number; ends: readonly number[]; at: number; n: number }
+export interface Link { id: string; /** 属于哪个省，和 PROVINCES 的编号一致 */ land: string; /** 隧道已经塌了，洞口堵死 */ cave: boolean; kind: LinkKind; name: string; /** 半宽（米） */ hw: number; /** 出现的章号 */ from: number; /** 损毁程度 0–1 */ ruin: number; n: number; lon: Float64Array; lat: Float64Array; y: Float32Array; /** 地面比设计高程高多少 */ dg: Float32Array; t: Uint8Array; /** 两头接着的城市道路：起点的半宽、损毁程度，终点的半宽、损毁程度；半宽 0 是没有接城市 */ ends: readonly number[]; /** 从起点算的里程（米） */ s: Float64Array; len: number; seed: number }
+/** q0：各省的编号错开，加线路不会改动别的省的随机结果 */
+function decode(land: string, list: readonly Raw[], b64: string, q0: number): Link[] {
+  const bin = atob(b64), out: Link[] = []; list.forEach((l, q) => {
+    let i = l.at, a = 0, b = 0, c = 0; const vi = () => { let u = 0, m = 1, v = 0; do { v = bin.charCodeAt(i++); u += (v & 127) * m; m *= 128; } while (v & 128); return u % 2 ? -(u + 1) / 2 : u / 2; }, n = l.n, L: Link = { id: l.id, land, cave: !!l.cave, kind: l.kind as LinkKind, name: l.name, hw: l.hw, from: l.from, ruin: l.ruin, ends: l.ends, n, lon: new Float64Array(n), lat: new Float64Array(n), y: new Float32Array(n), dg: new Float32Array(n), t: new Uint8Array(n), s: new Float64Array(n), len: 0, seed: (q0 + q) * 101 + 7 };
     for (let k = 0; k < n; k++) { a += vi(); b += vi(); c += vi(); L.lon[k] = a / 1e6; L.lat[k] = b / 1e6; L.y[k] = c / 10; L.dg[k] = vi() / 5; L.t[k] = bin.charCodeAt(i++); if (k) L.s[k] = L.s[k - 1] + Math.hypot((L.lon[k] - L.lon[k - 1]) * Math.cos(L.lat[k] * D2R), L.lat[k] - L.lat[k - 1]) * D2R * R; }
     L.len = L.s[n - 1]; out.push(L);
   }); return out;
 }
-let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= decode();
+let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100)];
 export const link = (id: string): Link => links().find(l => l.id === id)!;
+
+/** 选线时量过地面、挑出来的沿线地点：种类、里程（负数在左手边） */ export const spotsOf = (l: Link): readonly (readonly [string, number])[] => l.land === 'haiya' ? HY.STOPS[l.id] ?? [] : [];
 
 /** 里程 s 处在第几段 */
 export function seg(l: Link, s: number): number { let a = 0, b = l.n - 2; while (a < b) { const m = a + b + 1 >> 1; if (l.s[m] <= s) a = m; else b = m - 1; } return a; }
