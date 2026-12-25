@@ -12,6 +12,7 @@ import { LENGTH, WAGONS, carLights, shuttle, type CarKind } from './cars.ts';
 import { links, manned, open, seg, since, type Link, type Local } from './links.ts';
 import { LANDS, type Land } from './lands.ts';
 import { phase } from './estate.ts';
+import { camped } from './oldbridge.ts';
 import { at, bits, part, parts, spots, things, type Bit, type Stop } from './plan.ts';
 
 /** 三级各看多远；开着的离地高度；离开多少秒后释放；同时在算几块 */
@@ -22,7 +23,7 @@ const lift = (d: number) => Math.min(.35, Math.max(0, d - 60) * .0015);
 /** 一队车：第几条线、起点错开多少、速度、一节一节的种类、车距、靠右多少 */
 interface Fleet { l: Link; phase: number; v: number; cars: CarKind[]; off: number[]; len: number; lane: number; bus: Moving[]; /** 列车：这条线上的第几列、一共几列 */ no?: [number, number]; /** 截图时停在这个里程 */ hold?: number }
 interface Moving { o: THREE.Group; mount?: Mount; part: number; /** 车灯，走近了才登记 */ light?: LightGroup }
-const looks = (t: { l: Link; stops: Stop[] }, ch: number): string => t.stops.map(s => s.kind === 'halt' ? +(ch >= 910 && ch < 912) : s.kind === 'post' ? +(ch >= manned(t.l, s.s)) : phase(t.l, s, ch)).join() + (t.l.turn ? '|' + t.l.turn.filter(c => ch >= c).length : '');
+const looks = (t: { l: Link; stops: Stop[] }, ch: number): string => t.stops.map(s => s.kind === 'halt' ? +(ch >= 910 && ch < 912) : s.kind === 'post' ? +(ch >= manned(t.l, s.s)) : s.kind === 'head' || s.kind === 'nest' ? camped(ch) : phase(t.l, s, ch)).join() + (t.l.turn ? '|' + t.l.turn.filter(c => ch >= c).length : '');
 export class LandStream {
   private mat?: CityMaterial; private pts?: THREE.ShaderMaterial; private all: Live[] = []; private fleets: Fleet[] = []; private cars = new Map<CarKind, THREE.Group | 'busy'>(); private carGeo: (THREE.BufferGeometry | undefined)[] = []; private flight = 0; private idle = 0; private tick = 0; private gen = 0; private t = 0; private land?: Land; calls = 0; tris = 0; moving = 0;
   constructor(private w: World, /** 和城市共用，不归这里释放 */ private shared: CityMaterial) {}
@@ -33,7 +34,7 @@ export class LandStream {
   /** 换到另一片：两片都有的小段原样留着 */
   private enter(land: Land) {
     const w = this.w, L = links(), old = new Map(this.all.map(t => [`${t.k}:${t.a}`, t])); this.land = land; for (const f of this.fleets) this.park(f); this.fleets = [];
-    this.all = bits(land.id).map(b => { const id = `${L.indexOf(b.l)}:${b.a}`, had = old.get(id); if (had) { old.delete(id); return had; } const q = part(b.l, b.c), p = at(q, (b.a + b.b) / 2); return { ...b, q, k: L.indexOf(b.l), w: q.f.toWorld(p.x, p.y, p.z) as [number, number, number], from: since(b.l, (b.a + b.b) / 2), lod: -1, want: -1, stops: things(b.l).stops.filter(s => (s.kind === 'estate' || s.kind === 'halt' || s.kind === 'post') && s.s >= b.a && s.s < b.b), look: '', d: 1e9, busy: false, geo: [], tris: 0, up: 0 }; }); for (const t of old.values()) { t.gone = true; this.drop(t); }
+    this.all = bits(land.id).map(b => { const id = `${L.indexOf(b.l)}:${b.a}`, had = old.get(id); if (had) { old.delete(id); return had; } const q = part(b.l, b.c), p = at(q, (b.a + b.b) / 2); return { ...b, q, k: L.indexOf(b.l), w: q.f.toWorld(p.x, p.y, p.z) as [number, number, number], from: since(b.l, (b.a + b.b) / 2), lod: -1, want: -1, stops: things(b.l).stops.filter(s => (s.kind === 'estate' || s.kind === 'halt' || s.kind === 'post' || s.kind === 'head' || s.kind === 'nest') && s.s >= b.a && s.s < b.b), look: '', d: 1e9, busy: false, geo: [], tris: 0, up: 0 }; }); for (const t of old.values()) { t.gone = true; this.drop(t); }
     const train = (id: string, n: number, v: number) => { const l = L.find(e => e.id === id); if (l) for (let i = 0; i < n; i++) { const cars: CarKind[] = ['loco']; if (i % 3 === 2) for (let k = 0; k < 7; k++) cars.push('coach'); else { const N = 11 + Math.floor(hash3(i, 3, l.seed) * 7); for (let k = 0; k < N; k++) cars.push(WAGONS[1 + Math.floor(hash3(k >> 1, i, l.seed) * 4)]); } const off: number[] = []; let d = 0; for (const c of cars) { off.push(d + LENGTH[c] / 2); d += LENGTH[c]; } this.fleets.push({ l, phase: .8 * l.len, v, cars, off, len: d, lane: 0, bus: [], no: [i, n] }); } };
     const convoy = (id: string, gap: number, max: number, v: number) => { const l = L.find(e => e.id === id); if (!l) return; const n = Math.round(2 * l.len / gap); for (let i = 0; i < n; i++) { const cars: CarKind[] = [], off: number[] = [], N = 1 + Math.floor(hash3(i, 5, l.seed) * max); let d = 0; for (let k = 0; k < N; k++) { cars.push(`truck${Math.floor(hash3(k, i, l.seed + 1) * 4)}`); off.push(d + 4); d += 26 + hash3(k, i, l.seed + 2) * 22; } this.fleets.push({ l, phase: (i + hash3(i, 7, l.seed) * .7) * gap, v, /* 同一条路上车速一样，否则后车会从前车身上穿过去 */ cars, off, len: d, lane: 2.3, bus: [] }); } };
     for (const e of land.trains) train(...e); for (const e of land.convoys) convoy(...e);

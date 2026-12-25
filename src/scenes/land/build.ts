@@ -11,6 +11,7 @@ import type { StyName } from '../city/styles.ts';
 import { manned, MED, buried, half, links, lost, nz, worn, type Link, type Local } from './links.ts';
 import { heap } from './jc.heap.ts';
 import { steel, tower as pylon } from './steel.ts';
+import { camp, slant } from './oldbridge.ts';
 import { drains, net, pipe } from './by.sea.ts';
 import { yard } from './yard.ts';
 import { estate, halt, post } from './estate.ts';
@@ -48,7 +49,7 @@ const seeded = (l: Link, k: number) => (l.seed * 31 + k * 17) & 255;
 /** 每一幅桥面：[左边, 右边] */
 const decks = (l: Link): [number, number][] => l.kind === 'exp' ? [[-l.hw - .2, -.7], [.7, l.hw + .2]] : l.kind === 'rail' ? [[-4.3, 4.3]] : [[-l.hw - .7, l.hw + .7]];
 function bridge(M: Maker, r: Run) {
-  if (r.steel) { steel(M, r, (ss, lod) => track(M, ss, lod)); return; }
+  if (r.steel) { steel(M, r, (ss, lod) => track(M, ss, lod)); return; } if (r.old) { slant(M, r); return; }
   const { m, l, j } = M, lod = j.lod, D = girder(l, r), wear = .35 + l.ruin * .6, live = l.ruin < .25;
   for (let i = 0; i < r.n; i++) {
     const s0 = r.a + (r.b - r.a) * i / r.n, s1 = r.a + (r.b - r.a) * (i + 1) / r.n, mid = (s0 + s1) / 2; if (mid < j.a || mid >= j.b) continue; const st = spanState(l, r, i), sd = seeded(l, i + r.k * 7);
@@ -179,6 +180,7 @@ const mesh2 = (h: number[], s: number, t: number): number => { const x = clamp(s
 function stop(M: Maker, q: Stop) {
   if (q.kind === 'estate') { const o = plot(M.q, q), c = Math.cos(o.a), e = Math.sin(o.a), h = M.hs.filter(e => e.kind === 'hut' && e.s === q.s).map(e => e.h); if (h.length < GRID.n * GRID.m) return; estate(new Pen(M.m, undefined, M.j.lod, (x, z) => mesh2(h, (x - o.x) * c + (z - o.z) * e, (z - o.z) * c - (x - o.x) * e), o.x, o.z, o.a), M.l, q, M.j.ch, hut); return; }
   if (q.kind === 'post') { if (M.j.ch < manned(M.l, q.s)) return; const o = plot(M.q, q); post(new Pen(M.m, undefined, M.j.lod, () => o.y, o.x, o.z, o.a, o.y), q.k); return; }
+  if (q.kind === 'head' || q.kind === 'nest') { const o = plot(M.q, q), c = things(M.l).runs.find(r => r.old)!, d = ((c.a + c.b) / 2 > q.s ? 1 : -1) * q.side; camp(new Pen(M.m, undefined, M.j.lod, () => o.y, o.x, o.z, o.a, o.y), q.k, d, q.kind === 'head', M.j.ch); return; }
   if (q.kind === 'halt') { if (M.j.ch >= 910 && M.j.ch < 912) { const p = at(M.q, q.s); halt(new Pen(M.m, undefined, M.j.lod, () => p.y, p.x, p.z, Math.atan2(p.tz, p.tx), p.y), M.j.lod); } return; }
   const { m, l, j } = M, r = rng(q.k * 991 + l.seed), F = q.side, lod = j.lod, gh = M.hs.filter(h => h.kind === 'hut'), at2 = (s: number, u: number, turn = 0) => M.pen(q.s + s, F * (l.hw + u), 0, turn + (F > 0 ? 0 : Math.PI));
   if (q.kind === 'service') { // 加油站雨棚、综合楼、停车场

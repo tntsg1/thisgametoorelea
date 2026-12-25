@@ -124,5 +124,6 @@ export class Rivers {
     const i = bi / ST, id = s.rid[i], a = i > 0 && s.rid[i - 1] === id ? o - ST : o, b = e + ST < p.length && s.rid[i + 2] === id ? e + ST : e; let X = 0, Y = 0, Z = 0;
     for (const [f, g, w] of [[a, e, 1 - t], [o, b, t]] as const) { const x0 = p[g] - p[f], y0 = p[g + 1] - p[f + 1], z0 = p[g + 2] - p[f + 2], k = w / (Math.hypot(x0, y0, z0) || 1); X += x0 * k; Y += y0 * k; Z += z0 * k; }
     const L = Math.hypot(X, Y, Z) || 1; V.tx = X / L; V.ty = Y / L; V.tz = Z / L; V.fall = Math.max(0, p[a + 3] - p[b + 3]) / Math.max(1, p[b + 5] - p[a + 5]);
+    /* 峡谷里的急滩只有几百米长，前后一平均就没了：取相邻两段里陡的那段 */ if (V.wf < 40 && V.hw > 26) { const f = (i: number, j: number) => j > i ? Math.max(0, p[i + 3] - p[j + 3]) / Math.max(1, p[j + 5] - p[i + 5]) : 0, c = f(o, e); V.fall = Math.max(V.fall, Math.max(c, f(a, o)) * (1 - t) + Math.max(c, f(e, b)) * t); }
   }
 }

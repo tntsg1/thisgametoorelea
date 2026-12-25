@@ -5,6 +5,6 @@ export interface Land { id: string; /** 西、东、南、北 */ box: readonly [
 export const LANDS: readonly Land[] = [
   { id: 'hegu', box: [102, 116, 29, 41], trains: [['rail_n', 4, 17], ['rail_w', 9, 17], SOUTH], convoys: [['hwy_w', 6500, 4, 14], ['hwy_l', 9000, 4, 14], ['road_g', 15000, 3, 11], ['road_lj', 12000, 2, 8]] },
   { id: 'haiya', box: [104.3, 118, 19.4, 25.9], trains: [SOUTH], convoys: [['hy_rd_ab', 7000, 3, 14], ['hy_rd_la', 14000, 3, 14], ['hy_rd_co', 17000, 2, 14], ['hy_rd_sf', 12000, 4, 9]] },
-  { id: 'jinchuan', box: [103.6, 112.4, 25.4, 29.6], trains: [SOUTH], convoys: [] },
+  { id: 'jinchuan', box: [103.6, 112.4, 25.4, 29.6], trains: [SOUTH], convoys: [['jc_rd_cx', 9000, 2, 9], ['jc_rd_cj', 16000, 2, 9], ['jc_rd_xq', 14000, 2, 9], ['jc_rd_qm', 11000, 4, 11], ['jc_rd_mw', 13000, 4, 11]] },
   { id: 'baiyue', box: [98, 108.2, -3.2, 7.2], trains: [], convoys: [] },
 ];

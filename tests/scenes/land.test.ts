@@ -12,8 +12,9 @@ import { RAIL as CHENAI, SITE as CHENAI_AT, plain as chenai } from '../../src/sc
 import { RAIL as QIDIAN, SITE as QIDIAN_AT, plain as qidian } from '../../src/scenes/city/sites/qidian/plan.ts';
 import { RAIL as MAFU, SITE as MAFU_AT, plain as mafu } from '../../src/scenes/city/sites/mafu/plan.ts';
 import { ARCH } from '../../src/scenes/land/steel.ts';
+import { SLANT } from '../../src/scenes/land/oldbridge.ts';
 import { YARD, yardPatch, yardTop } from '../../src/scenes/land/yard.ts';
-import { bits, huts, part, parts, spots, things } from '../../src/scenes/land/plan.ts';
+import { apron, bits, huts, part, parts, spots, things } from '../../src/scenes/land/plan.ts';
 import { overlays, patches } from '../../src/scenes/land/terrain.ts';
 
 const off = (id: string, end: 0 | 1, key: string, p: readonly [number, number]) => { const l = link(id), i = end ? l.n - 1 : 0, q = site(key).fromLL(l.lon[i], l.lat[i]); return Math.hypot(q[0] - p[0], q[1] - p[1]); };
@@ -31,7 +32,7 @@ test('线路的里程、坡度、类型说得通', () => {
   for (const l of links()) { let far = 0, up = 0; for (let i = 0; i + 1 < l.n; i++) { const d = l.s[i + 1] - l.s[i]; assert.ok(d >= 0, l.id); far = Math.max(far, d); if (d > 5) up = Math.max(up, Math.abs(l.y[i + 1] - l.y[i]) / d); assert.ok(l.t[i] <= 2); } assert.ok(far < 460, `${l.id} 点太稀 ${far}`); if (l.kind !== 'power') assert.ok(up < (l.kind === 'rail' ? .035 : .16), `${l.id} 坡度 ${up}`); }
 });
 test('洞门埋深、桥跨、村落的房子', () => {
-  let deep = 0, n = 0; for (const l of links()) { const t = things(l); for (const m of t.mouths) { n++; if (m.dep > 14 || m.dep < 5) deep++; } for (const r of t.runs) assert.ok(r.steel || r.n >= 1 && (r.b - r.a) / r.n < 190, `${l.id} 跨距 ${(r.b - r.a) / r.n}`); for (const s of t.stops) if (s.kind === 'village') assert.ok(huts(l, s).length > 8); } assert.ok(deep / n < .12, `洞门埋得不对的有 ${deep}/${n}`);
+  let deep = 0, n = 0; for (const l of links()) { const t = things(l); for (const m of t.mouths) { n++; if (m.dep > 14 || m.dep < 5) deep++; } for (const r of t.runs) assert.ok(r.steel || r.old !== undefined || r.n >= 1 && (r.b - r.a) / r.n < 190, `${l.id} 跨距 ${(r.b - r.a) / r.n}`); for (const s of t.stops) if (s.kind === 'village') assert.ok(huts(l, s).length > 8); } assert.ok(deep / n < .12, `洞门埋得不对的有 ${deep}/${n}`);
 });
 test('线路小段的面数和数值', () => {
   const L = links(), B = bits(); for (const [lod, cap, step] of [[0, 1500, 23], [1, 9000, 53], [3, 20000, 53]] as const) for (let i = 0; i < B.length; i += step) { const b = B[i]; if (!lod && !b.big) continue; const q = part(b.l, b.c), g = Float32Array.from(spots(q, b.a, b.b, lod), h => h.y - (h.kind === 'pier' ? 15 : 0)), { m } = build({ k: L.indexOf(b.l), c: b.c, a: b.a, b: b.b, lod, g, ch: 900 }); assert.ok(m.ni / 3 <= cap, `${b.l.id}@${b.a | 0} 级别 ${lod} 面数 ${m.ni / 3}`); if (m.ni) { const o = m.done(); assert.ok(Number.isFinite(o.sx) && Number.isFinite(o.sy)); } m.free(); }
@@ -57,4 +58,10 @@ test('南下铁路从清泉市经三座镇子到卫府是一条线，过镇子�
 test('省界上的钢铁桥：一拱跨过江面，两头是塔墩，江面在桥下六十多米', () => {
   const l = link('hy_rail'), T = things(l), r = T.runs.find(q => q.steel)!, a = T.runs.find(q => q.jb)!, b = T.runs.find(q => q.ja)!; assert.ok(Math.abs(r.b - r.a - 2 * ARCH.tower) < .1 && r.top > 60 && Math.abs(a.b - r.a) < .01 && Math.abs(b.a - r.b) < .01); const i = seg(l, r.a), j = seg(l, r.b), c = Math.cos(l.lat[i] / 57.2958), v = (k: number) => Math.atan2(l.lat[k + 1] - l.lat[k], (l.lon[k + 1] - l.lon[k]) * c); assert.ok(Math.abs(v(i) - v(j)) < .02, '桥要直');
   let n = 0; for (const q of bits('hegu')) if (q.l === l && q.b > r.a && q.a < r.b) for (const lod of [0, 1, 3] as const) { const p = part(l, q.c), m = build({ k: links().indexOf(l), c: q.c, a: q.a, b: q.b, lod, g: Float32Array.from(spots(p, q.a, q.b, lod), h => h.y - 45), ch: 728 }).m; assert.ok(m.ni / 3 < [3000, 12000, 0, 36000][lod], `级别 ${lod} 面数 ${m.ni / 3}`); m.free(); n++; } assert.ok(n >= 3);
+});
+test('省界上的旧公路桥：一跨过江，桥身是直的，两头有营地和哨位，568 章以前没有', () => {
+  const l = link('jc_old'), T = things(l), r = T.runs.find(q => q.old !== undefined)!; assert.ok(r && r.b - r.a > 2 * SLANT.foot + 8 && r.b - r.a < 200 && r.old! - r.a > SLANT.foot + 4 && r.b - r.old! > SLANT.foot + 4 && r.top > 100, '桥两头要搭在崖顶上');
+  const i = seg(l, r.old! - SLANT.foot), j = seg(l, r.old! + SLANT.foot), c = Math.cos(l.lat[i] / 57.2958), v = (k: number) => Math.atan2(l.lat[k + 1] - l.lat[k], (l.lon[k + 1] - l.lon[k]) * c); assert.ok(Math.abs(v(i) - v(j)) < .02, '桥要直');
+  const heads = T.stops.filter(s => s.kind === 'head'), nests = T.stops.filter(s => s.kind === 'nest'); assert.equal(heads.length, 1); assert.equal(nests.length, 4); assert.ok(heads[0].s < r.a && nests.filter(s => s.s > r.b).length === 2, '营地在北头，南头两侧各一处哨位');
+  const s = heads[0].s, u = heads[0].side * (l.hw + 20); assert.equal(apron(l, s, u, 560), 0); assert.ok(apron(l, s, u, 580) > .9, '568 章把空地拓宽');
 });
