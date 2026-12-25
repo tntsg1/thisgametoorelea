@@ -8,13 +8,14 @@ import type { Mesh } from '../../mesh.ts';
 import { C as MC, mx } from '../../pal.ts';
 import type { P } from '../../poly.ts';
 import { STY, type StyName } from '../../styles.ts';
+import { face } from '../../north/kit.ts';
 import { Site, T, fire, jig, sandbags, tent, up, type Era, type Pen } from '../../north/kit.ts';
 import { brute } from '../laji/lab.ts';
 import { rifle, slim } from '../luoye/lib.ts';
 import { person } from '../xizhou/folk.ts';
 import { shine } from '../xizhou/lib.ts';
-import { garage, gate } from '../yongdong/lib.ts';
-import { DIVES, lotOf, rect as corners } from './plan.ts';
+import { garage, gate, sign } from '../yongdong/lib.ts';
+import { DIVES, LINES, lotOf, rect as corners } from './plan.ts';
 
 export { M, MC, Site, T, fire, jig, mx, place, rng, sandbags, shine, slim, tent, up, type Era, type Mesh, type P, type Pen, type Place, type RGB };
 export const PI = Math.PI, TAU = PI * 2;
@@ -65,3 +66,30 @@ export const den = (S: Site, s: number, t: number, seed: number, lit = true, n =
 export const troops = (S: Site, at: [number, number, number][], seed: number): void => at.forEach(([s, t, a], i) => S.put(s, t, a, 1, 2, p => { person(p, { seed: seed * 19 + i, kit: 'worker', pose: i % 3 ? 'stand' : 'walk' }); if (p.lod > 2) rifle(p, [-.08, 1.12, -.3], [.24, .98, -.26]); }));
 /** 一排沙袋：从 a 到 b，k 层 */
 export const bags = (S: Site, a: P, b: P, k: number, seed: number): void => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); S.put((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0]), L / 2 + .5, 1, p => { if (p.lod > 1) return sandbags(p, [[-L / 2, 0], [L / 2, 0]], k, seed); const m = p.f(); m.mat('plain', 'plaster', T.bag, { seed, wear: .8 }); m.box(0, -.2, 0, L / 2, k * .22, .3); }); };
+
+// ───────── 沿街布置 ─────────
+/** 路上离 near 最近的一点：r 让局部 t 轴顺着路（−t 朝路的起点），s 轴横过路 */
+export function onLine(id: string, near: P): { x: number; z: number; r: number; hw: number } { const l = LINES.find(q => q.id === id)!; let d = 1e9, o = { x: near[0], z: near[1], r: 0, hw: l.hw }; for (let i = 0; i < l.pts.length - 1; i++) { const a = l.pts[i], b = l.pts[i + 1], X = b[0] - a[0], Z = b[1] - a[1], u = Math.max(0, Math.min(1, ((near[0] - a[0]) * X + (near[1] - a[1]) * Z) / (X * X + Z * Z))), x = a[0] + X * u, z = a[1] + Z * u, q = Math.hypot(x - near[0], z - near[1]); if (q < d) { d = q; o = { x, z, r: Math.atan2(Z, X) - PI / 2, hw: l.hw }; } } return o; }
+/** 盖在现有街道上的一段布置：不切掉街坊，只在路面和人行道上摆东西。half 是顺路方向的半长 */
+export const onStreet = (id: string, line: string, near: P, half: number, at: number[], make: (S: Site, ch: number, hw: number) => void): Place => { const q = onLine(line, near); return place('jh:' + id, corners({ id, x: q.x, z: q.z, r: q.r, a: q.hw + 5, b: half }), at, (ch, e) => make(new Site(e, [q.x, q.z], q.r), ch, q.hw)); };
+
+// ───────── 涂鸦墙 ─────────
+const PAINT: RGB[] = [mx(MC.scarlet, MC.concrete, .22, .95), mx(MC.vaultBlue, MC.concrete, .25, .95), mx(MC.hazard, MC.concrete, .2, .95), mx(T.grass, MC.vaultBlue, .3, 1.1), mx(MC.ceramic, MC.concrete, .2), mx(MC.scarlet, MC.hazard, .45, .9), mx(MC.flesh, MC.scarlet, .4, .95)];
+/** 混凝土墙，朝 −t 的一面画满褪色的彩色涂鸦（旧奇点城）。both 是两面都画，txt 是夹在图案里的字 */
+export function mural(p: Pen, L: number, H: number, seed: number, o: { both?: boolean; txt?: string; wire?: boolean } = {}): void {
+  const m = p.f(), r = rng(seed * 53 + 7), n = Math.max(1, Math.round(L / 3)); for (let i = 0; i < n; i++) { const s = -L / 2 + L * (i + .5) / n, h = H * (.94 + r() * .1), w = L / n / 2; m.mat('plain', 'concrete_worn', jig(COL.raw, .8 + r() * .16), { seed: seed + i, wear: 1, green: .3 }); m.box(s, -.8, 0, w - .03, h, .16); if (p.lod > 1) { m.box(s - w, -.8, 0, .12, h + .06, .24); } }
+  if (p.lod < 2) { m.mat('plain', 'plaster', PAINT[seed % 7], { wear: 1 }); for (let i = 0; i < n; i += 2) { m.mat('plain', 'plaster', jig(PAINT[(seed + i) % 7], .8), { wear: 1 }); m.box(-L / 2 + L * (i + .5) / n, H * .2, -.17, L / n * .8, H * .8, .02); } return; }
+  for (const e of o.both ? [-1, 1] : [-1]) { const z = e * .175, N: number[] = [0, 0, e], blob = (x: number, y: number, a: number, b: number, k: number, c: RGB, d: number, j = .16) => { const g = k * 6.28; m.mat('plain', 'plaster', c, { wear: 1, seed: seed + (d * 1e3 | 0) }); const v = Array.from({ length: k > 5 ? k : 9 }, (_, i, q = k > 5 ? k : 9) => { const u = i / q * TAU + g, R = 1 + (r() - .5) * j * 2; return [x + Math.cos(u) * a * R, Math.max(.12, Math.min(H - .08, y + Math.sin(u) * b * R)), z + e * d]; }); face(m, v, N); };
+    for (let i = 0; i < L / 4; i++) blob(-L / 2 + 1.5 + r() * (L - 3), H * (.3 + r() * .4), 1.2 + r() * 1.6, .7 + r() * .8, 11, jig(PAINT[(seed + i * 3) % 7], .74), .004, .24);
+    // 一排胖胖的字母：深色描边、亮色的芯
+    let x = -L / 2 + 1.3 + r() * 1.5; while (x < L / 2 - 1.4) { const c = PAINT[(r() * 7) | 0], run = 3 + (r() * 4 | 0), y = H * (.42 + r() * .14), k = H * (.24 + r() * .07); for (let j = 0; j < run && x < L / 2 - 1.2; j++) { const a = .5 + r() * .28, dy = (r() - .5) * .3; blob(x, y + dy, a + .13, k + .13, 12, T.dark, .01, .1); blob(x, y + dy, a, k, 12, c, .018, .1); blob(x + (r() - .5) * .2, y + dy + (r() - .5) * k, a * .3, k * .24, 9, T.dark, .026, .1); if (r() < .6) { m.mat('plain', 'plaster', jig(c, .7), { wear: 1 }); m.quad([[x - a * .2, .14, z + e * .02], [x - a * .2 + .09, .14, z + e * .02], [x - a * .2 + .09, y + dy, z + e * .02], [x - a * .2, y + dy, z + e * .02]], N, [[0, 0], [1, 0], [1, 1], [0, 1]]); } x += a * 1.75; } x += 1.4 + r() * 3; } }
+  if (o.wire) { m.mat('metal', 'rust', T.iron, { wear: 1 }); for (let i = 0; i <= n; i++) m.bar([-L / 2 + L * i / n, H, 0], [-L / 2 + L * i / n, H + .7, -.3], .05); for (const y of [.25, .5, .7]) m.bar([-L / 2, H + y, -y * .43], [L / 2, H + y, -y * .43], .02); if (p.lod > 2) for (let i = 0; i < L * 2; i++) { const s = -L / 2 + i / 2, a = i % 2 ? .2 : -.2; m.bar([s, H + .5 + a, -.2], [s + .5, H + .5 - a, -.2], .018); } }
+  if (o.txt) sign(p.at(0, 0, 0, true), o.txt, H * .3, H * .42, { ink: PAINT[(seed + 4) % 7], t: -.22 });
+}
+
+/** 街面上的炮弹坑：路面掀掉一块，露出深色的土，边上翘着碎路面，四周散着土块。路面网格压不下去，所以坑底画成一圈圈往里变深的面 */
+export const hit = (S: Site, s: number, t: number, R: number, seed: number, late = 0): void => S.put(s, t, seed * 1.7, R * 1.8, 1, p => {
+  const m = p.f(), r = rng(seed * 29 + 3), n = p.lod > 1 ? 14 : 8, k = Array.from({ length: n }, () => .82 + r() * .36), at = (i: number, f: number, y: number) => { const a = i / n * TAU, d = R * k[i % n] * f; return [Math.cos(a) * d, p.h(Math.cos(a) * d, Math.sin(a) * d) + y, Math.sin(a) * d]; }, band = (f0: number, y0: number, f1: number, y1: number, c: RGB, lay: 'mud' | 'rubble' | 'dirt') => { m.mat('plain', lay, c, { seed, wear: .9, green: late * .8 }); for (let i = 0; i < n; i++) m.quad([at(i, f0, y0), at(i + 1, f0, y0), at(i + 1, f1, y1), at(i, f1, y1)], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]); };
+  band(1.5, .035, 1.05, .16, jig(T.mud, .8), 'dirt'); band(1.05, .16, .78, .09, jig(T.mud, .62), 'mud'); band(.78, .09, .4, .06, jig(T.mud, .42), 'mud'); band(.4, .06, .01, .055, jig(T.mud, .28), 'mud'); if (p.lod < 2) return;
+  for (let i = 0; i < 9 + R * 3; i++) { const a = r() * TAU, d = R * (.9 + r() * r() * 1.5), w = r() * 3, q = .12 + r() * .3 * Math.min(1.6, R / 2); m.mat('plain', i % 3 ? 'concrete_worn' : 'asphalt', i % 3 ? COL.rub : COL.tar, { seed: i, wear: 1, green: late * .5 }); m.frameBox(Math.cos(a) * d, p.h(Math.cos(a) * d, Math.sin(a) * d) + q * .25, Math.sin(a) * d, Math.cos(w), Math.sin(w), q, q * .3 + .04, q * .7); }
+});
