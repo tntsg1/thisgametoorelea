@@ -14,7 +14,8 @@ SITES.push(demo); const blank = (h: number): Ground => ({ h, water: -Infinity, v
 test('场地编号不重复，范围不重叠', () => {
   assert.equal(new Set(SITES.map(s => s.id)).size, SITES.length); for (const s of SITES) { const [a, b, c, d] = s.bounds; assert.ok(c > a && d > b && /^[a-z0-9_]+$/.test(s.id), s.id); }
 });
-for (const d of SITES) {
+/** 场地很多，一个进程装不下，tools/test.mjs 分几份依次跑：SITES_PART=第几份/共几份 */ const [PART, PARTS] = (process.env.SITES_PART ?? '0/1').split('/').map(Number);
+for (const d of SITES.filter((_, i) => i % PARTS === PART)) {
   const [x0, z0, x1, z1] = d.bounds, p = region(d), S = () => town(d.id).s, pts = Array.from({ length: 400 }, (_, i) => [x0 + (x1 - x0) * rnd(i + 1), z0 + (z1 - z0) * rnd(i + 5001)]);
   test(`${d.id}：范围边上不改动真实地形`, () => { for (let k = 0; k <= 40; k++) for (const [x, z] of [[x0 + (x1 - x0) * k / 40, z0], [x0 + (x1 - x0) * k / 40, z1], [x0, z0 + (z1 - z0) * k / 40], [x1, z0 + (z1 - z0) * k / 40]]) { const g = blank(1234); p.apply(x, z, 630, g); assert.ok(Math.abs(g.h - 1234) < 3, `${Math.round(x)},${Math.round(z)} 变成 ${g.h}`); } });
   test(`${d.id}：地面五项都有值，楼脚用的高度就是画出来的高度`, () => { let n = 0; for (const [x, z] of pts) { const g: Ground = { h: NaN, water: NaN, veg: NaN, surf: 99 as never, surfW: NaN }; S().ground(x, z, g); assert.ok(Number.isFinite(g.h + g.veg + g.surfW) && !Number.isNaN(g.water) && g.surf <= Surf.Reef, `${x},${z} ${JSON.stringify(g)}`); assert.ok(Number.isFinite(S().plain(x, z))); if (S().weight(x, z) >= 1) { n++; const q = blank(0); p.apply(x, z, 630, q); assert.equal(q.h, town(d.id).y(x, z)); } } assert.ok(n > 20, `只有 ${n} 点完全归规划管`); });

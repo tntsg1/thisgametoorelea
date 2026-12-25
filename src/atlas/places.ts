@@ -51,8 +51,9 @@ export function distances(id: string, ch: number) {
   });
 }
 /** 取景距离（米）：有尺寸按尺寸，没有就按类别 */
+/** 岛很大、城只占一角的地方：前往时直接看城 */ const NEAR: Record<string, number> = { shazhou: 3800, anle: 3200, huanxing: 5200 };
 export function viewDistance(id: string): number {
-  const p = byId.get(id); if (p?.size) return Math.max(120, Math.min(4e6, p.size * 1.6));
+  if (NEAR[id]) return NEAR[id]; const p = byId.get(id); if (p?.size) return Math.max(120, Math.min(4e6, p.size * 1.6));
   return ({ city: 26000, district: 5000, water: 60000, facility: 1200, region: 900000, station: 500, rail: 9000, town: 2600, building: 420, vault: 700, road: 3000, mountain: 90000, ship: 900, other: 1500 } as Record<string, number>)[p?.kind ?? ''] ?? 2000;
 }
 export { llToWorld };
