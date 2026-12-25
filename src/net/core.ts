@@ -36,7 +36,7 @@ export const num = (n: number, d = 0) => n.toLocaleString('zh-CN', { minimumFrac
 export const big = (n: number) => n >= 1e8 ? (n / 1e8).toFixed(n >= 1e10 ? 0 : 1) + ' 亿' : n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + ' 万' : num(Math.round(n));
 /** 章号折成天数。全书约一千章走了三年多，这里按一章一天多一点估算 */
 export const dayOf = (ch: number) => ch * 1.25;
-/** 章号折成废土纪元的年份：第 224 章是 212 年元旦，第 557 章是 213 年，第 824 章是 214 年，第 953 章是 215 年，第 1061 章是 216 年，中间按比例 */
+/** 章号折成废土纪元的年份：第 224 章是 212 年元旦，第 557 章是 213 年，第 824 章是 214 年，第 953 章是 215 年，第 1061 章是 216 年（新纪元元年），第 1070 章是元年十二月，第 1074 章是新纪元 3 年五月，中间按比例 */
 export const yearOf = (ch: number) => { let i = 1; while (i < ANCHOR.length - 1 && ANCHOR[i][0] < ch) i++; const [a, x] = ANCHOR[i - 1], [b, y] = ANCHOR[i]; return x + (y - x) * (ch - a) / (b - a); };
 /** 相差多少天，说成“几天前” */
 export const past = (d: number, key = '') => d < 1 ? `${1 + Math.floor(rnd(key) * 21)} 小时前` : d < 2 ? '昨天' : d < 31 ? `${Math.floor(d)} 天前` : d < 365 ? `${Math.floor(d / 30.5)} 个月前` : `${Math.floor(d / 365)} 年前`;
