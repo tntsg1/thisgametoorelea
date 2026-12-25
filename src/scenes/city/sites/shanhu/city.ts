@@ -3,6 +3,7 @@ import { mix, noise2, rng, smooth } from '../../../../shared/noise.ts';
 import { place, type Place } from '../../kit.ts';
 import { At, lampBox, mx, MC, type Era, type P, type Pen } from '../haiya1/lib.ts';
 import { beacon, barrel, berth, berthInside, works } from './halls.ts';
+import { GATE, gate70, junk } from './gate70.ts';
 import { cage, reef } from './life.ts';
 import { ALL, DOCK, DOCK_ON, DOMES, LINKS, T, YARD, YARD_ON, EDGE, along, bed, broken, dome, fair, lane, lit, litId, near, reach, type Dome } from './plan.ts';
 import { C, HUES, duct, globe, pileUp, piles } from './shell.ts';
@@ -41,7 +42,7 @@ export const docks: Place = place('sh:dock', W, ALL, (ch, e) => {
 const RUNS = runs();
 /** 穹顶脚边、灯照得到的一圈珊瑚圃。再往外的珊瑚、海藻林和礁石由引擎按海床自己长（见 index.ts 的 wildness） */
 export const life: Place = place('sh:life', W, [T.off], (_ch, e) => {
-  const S = at(e), r = rng(9071), clear = (x: number, z: number, m: number) => near(x, z) > m && lane(x, z) < .02 && !RUNS.some(q => { const dx = q.b[0] - q.a[0], dz = q.b[1] - q.a[1], t = Math.max(0, Math.min(1, ((x - q.a[0]) * dx + (z - q.a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - q.a[0] - dx * t, z - q.a[1] - dz * t) < 8 + m * .3; }), grow = (x: number, z: number, R: number, s: number) => S.put(x, z, 0, R + 3, 2, p => reef(p, s, R, 1)); let n = 0;
+  const S = at(e), r = rng(9071), clear = (x: number, z: number, m: number) => near(x, z) > m && lane(x, z) < .02 && Math.hypot(x - GATE.x, z - GATE.z) > 74 + m && !RUNS.some(q => { const dx = q.b[0] - q.a[0], dz = q.b[1] - q.a[1], t = Math.max(0, Math.min(1, ((x - q.a[0]) * dx + (z - q.a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - q.a[0] - dx * t, z - q.a[1] - dz * t) < 8 + m * .3; }), grow = (x: number, z: number, R: number, s: number) => S.put(x, z, 0, R + 3, 2, p => reef(p, s, R, 1)); let n = 0;
   /* 穹顶脚边的珊瑚圃：灯圈照着的一圈 */ for (const d of DOMES) { const k = Math.round(d.R / 3.2); for (let i = 0; i < k; i++) { const a = r() * 6.283, q = d.R * .92 + 11 + r() * r() * 22, x = d.x + Math.cos(a) * q, z = d.z + Math.sin(a) * q; if (clear(x, z, 3.5)) grow(x, z, 3 + r() * 3.4, n++); } }
 });
 
@@ -51,4 +52,6 @@ export const camp: Place = place('sh:camp', W, [T.off, T.siege, T.fix, T.half], 
   if (ch < T.half) return; const O: P = [-560, -240]; for (let i = 0; i < 4; i++) { const a = i * 1.571 + .4, x = O[0] + Math.cos(a) * 22, z = O[1] + Math.sin(a) * 22; S.put(x, z, a, 14, 1, p => { const m = p.f(), n = p.lod > 1 ? 18 : 8; m.mat('metal', 'concrete', i % 2 ? C.white : C.plate, { wear: .3, seed: i }); m.limb([[-9, 6, 0], [-7.6, 6, 0], [7.6, 6, 0], [9, 6, 0]], [1.4, 3, 3, 1.4], n, true); m.mat('metal', 'concrete', C.warn, { wear: .4 }); for (const s of [-6, 0, 6]) m.limb([[s - .2, 6, 0], [s + .2, 6, 0]], [3.14, 3.14], n, true); m.mat('metal', 'concrete', C.base); for (const s of [-5.5, 5.5]) for (const t of [-2, 2]) m.limb([[s, 4, t], [s * 1.15, p.h(s, t) - .6, t * 1.7]], [.24, .3], 6); if (p.lod > 0) for (const s of [-4, -1.4, 1.4, 4]) for (const g of [-1, 1]) { m.mat('lamp', 'concrete', HUES[1], { lit: .5 }); m.limb([[s, 6.5, g * 2.86], [s, 6.6, g * 3.1]], [.55, .5], 10, true); } }); }
   S.put(O[0], O[1], 0, 16, 1, p => { const m = p.f(); m.mat('metal', 'concrete', C.white, { wear: .3 }); m.tube(0, 3, 0, 4.4, 8.6, 4.4, p.lod > 1 ? 20 : 8); m.tube(0, 8.6, 0, 4.4, 10.4, 1.2, p.lod > 1 ? 20 : 8); for (let i = 0; i < 4; i++) { const a = i * 1.571 + .4; m.limb([[Math.cos(a) * 4, 6, Math.sin(a) * 4], [Math.cos(a) * 13, 6, Math.sin(a) * 13]], [1.3, 1.3], 10); m.limb([[Math.cos(a) * 3.6, 3, Math.sin(a) * 3.6], [Math.cos(a) * 5.4, -1, Math.sin(a) * 5.4]], [.3, .36], 6); } m.mat('metal', 'concrete', C.base); m.limb([[0, 10.4, 0], [0, 34, 0]], [.3, .12], 6); lampBox(m, 0, 34, 0, .4, .5, 1); for (let i = 0; i < 6; i++) { const a = i * 1.047; m.bar([0, 24, 0], [Math.cos(a) * 3, 25.4, Math.sin(a) * 3], .1); } }); for (let i = 0; i < 8; i++) { const a = i * .785; S.put(O[0] + Math.cos(a) * 46, O[1] + Math.sin(a) * 46, 0, 3, 1, p => beacon(p, true, i)); }
 });
+/** 70 号避难所的主入口，和门外砸烂的设备 */
+export const gate: Place = place('sh:gate', W, [725], (ch, e) => { const S = at(e), { x, z, a } = GATE; S.put(x, z, a, 62, 0, p => gate70(p, ch >= 725)); const r = rng(657); for (let i = 0; i < 12; i++) { const f = a + (r() - .5) * 2.6, q = 44 + r() * 34, X = x + Math.cos(f) * q, Z = z + Math.sin(f) * q; if (near(X, Z) > 10 && duct2(X, Z) > 14 && Math.abs(Math.sin(f - a) * q) > 17) S.put(X, Z, r() * 6.283, 8, 1, p => junk(p, i)); } });
 export { MC, reach };

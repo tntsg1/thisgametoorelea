@@ -1,0 +1,46 @@
+// 洋流发电站的零件：导流环、机舱、叶轮、基座、电缆、碎片。局部坐标：圆环立着，轴沿 z，圆心在 (0, HUB, 0)。
+import { rng } from '../../../../shared/noise.ts';
+import { sheet } from '../../hive.ts';
+import { MC, jig, mx, type Mesh, type Pen, type RGB } from '../haiya1/lib.ts';
+import { rock } from '../shanhu/life.ts';
+import { FIELD, HUB, RING, type State, type Unit } from './plan.ts';
+
+export const C = { ring: mx(MC.alloy, MC.graphite, .3), fresh: mx(MC.alloy, MC.ceramic, .5), pod: mx(MC.hazard, MC.sand, .42, .85), blade: mx(MC.alloy, MC.graphite, .5), old: mx(MC.rust, MC.graphite, .35), weed: mx(MC.olive, MC.graphite, .4), cable: mx(MC.graphite, MC.asphalt, .5, .7), drum: mx(MC.hazard, MC.sand, .38, 1.1), conc: mx(MC.concrete, MC.graphite, .25, .8), white: mx(MC.ceramic, MC.alloy, .3) };
+type V = [number, number, number];
+/** 导流环的断面：进口圆钝，出口收薄。[轴向, 半径] */
+const PROF: [number, number][] = [[2.5, RING - .55], [1.2, RING - .12], [-.6, RING], [-2.4, RING - .28], [-2.9, RING - .8], [-2.4, RING - 1.3], [-.4, RING - 1.42], [1.4, RING - 1.05]];
+/** 一段环：角度从 a0 到 a1 */
+function hoop(m: Mesh, prof: [number, number][], a0: number, a1: number, n: number, cy: number): void { const full = a1 - a0 > 6.28; sheet(m, Array.from({ length: n + 1 }, (_, j) => { const a = a0 + (a1 - a0) * j / n, c = Math.cos(a), s = Math.sin(a); return prof.map(([z, r]): V => [c * r, cy + s * r, z]); }), true); if (!full) for (const [a, k] of [[a0, 1], [a1, -1]] as const) { const q = prof.map(([z, r]): V => [Math.cos(a) * r, cy + Math.sin(a) * r, z]); m.poly(k < 0 ? q : q.reverse()); } }
+/** 一片叶子：根部宽而陡，尖上窄而平 */
+export function blade(m: Mesh, a: number, lod: number, cy: number, cut = 1): void {
+  const K = lod > 2 ? 6 : 3, O: [number, number][] = [[-.2, -.06], [.2, -.05], [.5, 0], [.2, .07], [-.2, .09], [-.5, 0]], c = Math.cos(a), s = Math.sin(a); const G = Array.from({ length: K + 1 }, (_, j) => { const t = j / K * cut, r = 1.15 + (RING - 2.75) * t, w = 2.5 - 1.15 * t, tw = .95 - .66 * t, h = 1 - .55 * t; return O.map(([u, v]): V => { const x = u * w, y = v * w * h * 1.5, X = x * Math.cos(tw) - y * Math.sin(tw), Z = x * Math.sin(tw) + y * Math.cos(tw); return [c * r - s * X, cy + s * r + c * X, Z]; }); }); sheet(m, G, true); m.poly(G[K]);
+}
+/** 会转的部分：五片叶子和轮毂。cy 为圆心高度；场景模块画转着的，cy 用 0 */
+export function rotor(m: Mesh, lod: number, blades: number, cy: number, c: RGB, o: { wear: number; green: number; seed: number }): void { m.mat('metal', 'concrete', c, o); for (let i = 0; i < 5; i++) if (blades >> i & 1) blade(m, i * 1.2566, lod, cy, 1); else if (lod > 1) blade(m, i * 1.2566, lod, cy, .22 + (o.seed * (i + 3) % 7) * .05); const n = lod > 2 ? 16 : 8; m.mat('metal', 'concrete', C.pod, { ...o, green: o.green * .6 }); m.limb([[0, cy, 1.5], [0, cy, 1.1], [0, cy, .2], [0, cy, -1]], [.3, .85, 1.18, 1.25], n, true); }
+/** 一台机组。转着的叶轮不在这里画 */
+export function unit(p: Pen, u: Unit, st: State): void {
+  const L = p.lod, dead = st === 'dead', neu = st === 'new', lean = dead ? u.lean : 0, w = { seed: u.seed, wear: neu ? .2 : dead ? .9 : .5, green: neu ? 0 : dead ? .55 : .3 }, n = L > 2 ? 40 : L > 1 ? 24 : 12, lay = dead && (u.gap[1] || lean); const flat = lean > 1;
+  const m = p.f(); /* 基座：两道混凝土枕梁，螺栓压着圆环 */ m.mat('plain', 'concrete_worn', C.conc, w); for (const g of [-1, 1]) m.box(0, -2, g * 2.1, 7.6, .55 + (dead ? g * .2 : 0), .9); if (L > 1) { m.mat('metal', 'concrete', C.ring, w); for (const g of [-1, 1]) for (const k of [-1, 1]) m.limb([[g * 6.6, .4, k * 2.1], [g * 5.6, 1.9, k * 1.4]], [.34, .26], 6, true); }
+  m.frame(p.x, p.y - (flat ? HUB - 2.2 : 0), p.z, Math.cos(p.a), Math.sin(p.a), lean, u.dir); m.mat('metal', dead ? 'rust' : 'concrete', dead ? mx(C.ring, C.old, .55) : neu ? C.fresh : C.ring, w); const cy = HUB; if (lay && u.gap[1]) hoop(m, PROF, u.gap[0] + u.gap[1], u.gap[0] + 6.283, Math.round(n * (1 - u.gap[1] / 6.283)), cy); else hoop(m, PROF, 0, 6.2832, n, cy);
+  if (L > 2) { /* 环上的加强肋和检修把手 */ m.mat('metal', 'concrete', neu ? C.pod : mx(C.pod, C.old, dead ? .6 : .25), w); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, q = ((a - u.gap[0]) % 6.283 + 6.283) % 6.283; if (dead && q < u.gap[1] + .1) continue; const c = Math.cos(a), s = Math.sin(a); m.bar([c * (RING - .4), cy + s * (RING - .4), 2.2], [c * (RING + .16), cy + s * (RING + .16), -1.8], .2, .34); } }
+  /* 机舱和三根支臂。塌了的只剩机舱歪在里面 */ m.mat('metal', 'concrete', dead ? mx(C.pod, C.old, .5) : C.pod, w); const k = L > 2 ? 16 : 8; m.limb([[0, cy, -1.1], [0, cy, -1.6], [0, cy, -4.2], [0, cy, -5.6]], [1.25, 1.34, 1.3, .5], k, true); m.mat('metal', 'concrete', dead ? C.old : C.ring, w); for (let i = 0; i < 3; i++) { if (dead && i === u.seed % 3) continue; const a = 1.571 + i * 2.094, c = Math.cos(a), s = Math.sin(a); m.bar([c * 1.1, cy + s * 1.1, -2.2], [c * (RING - 1.2), cy + s * (RING - 1.2), -2.2], .34, 1.1); }
+  if (dead) rotor(m, L, u.blades, cy, mx(C.blade, C.old, .4), w);
+  /* 接线箱和往集电站去的电缆 */ if (L < 1) return; p.f(); m.mat('metal', 'concrete', dead ? C.old : C.white, w); m.box(-10, -.4, -3, 1.1, 1.7, .8); m.mat('plain', 'concrete', C.cable, w); const y = (s: number, t: number) => p.h(s, t) + .16; if (!dead) m.limb([[-10, 1, -3], [-11.6, y(-11.6, -3.4), -3.4], [-18, y(-18, -6), -6], [-30, y(-30, -5), -5]], [.18, .18, .18, .18], 5);
+}
+/** 断掉的电缆：在地上盘几圈，一头翘着 */
+export function cable(p: Pen, seed: number, R: number): void { const m = p.f(), r = rng(seed * 7 + 1), K = p.lod > 2 ? 30 : p.lod > 1 ? 14 : 6, w = .1 + r() * .16, a0 = r() * 6.283, turn = 3 + r() * 7, up = 1 + r() * 4, pts = Array.from({ length: K + 1 }, (_, i) => { const t = i / K, a = a0 + t * turn, q = R * (.35 + .65 * Math.abs(Math.sin(t * 2.6 + seed))), x = Math.cos(a) * q + (t - .5) * R, z = Math.sin(a) * q; return [x, p.h(x, z) + w * .7 + (t > .82 ? (t - .82) / .18 * up : t < .5 ? .3 * Math.abs(Math.sin(t * 19 + seed)) : 0), z]; }); m.mat('plain', 'concrete', jig(C.cable, .8 + r() * .4), { wear: .7, green: .3, seed: seed & 255 }); m.limb(pts, pts.map(() => w), p.lod > 2 ? 6 : 3, true); if (p.lod > 2) { const e = pts[K]; m.mat('metal', 'rust', C.old, { wear: 1 }); for (let i = 0; i < 4; i++) m.bar(e, [e[0] + (r() - .5) * .9, e[1] + .4 + r() * .5, e[2] + (r() - .5) * .9], .05); } }
+/** 炸散的东西：一截圆环、一片叶子、沉下来的滚筒、撕开的蒙皮、支架 */
+export const kind = (seed: number): number => Math.floor(rng(seed * 31 + 7)() * 6);
+export function scrap(p: Pen, seed: number): void {
+  const r = rng(seed * 13 + 5), L = p.lod, k = kind(seed), m = p.m, w = { seed: seed & 255, wear: .9, green: .5 }, set = (lean: number, dy: number) => m.frame(p.x, p.y + dy, p.z, Math.cos(p.a), Math.sin(p.a), lean, r() * 6.283); m.aoLo = .7;
+  if (k === 0) { set(1.2 + r() * .3, .5); m.mat('metal', 'rust', mx(C.ring, C.old, .6), w); const a = 1.2 + r(); hoop(m, PROF, -a / 2, a / 2, L > 1 ? 10 : 4, -RING * .4); }
+  else if (k === 1) { set(1.35, .5); m.mat('metal', 'rust', mx(C.blade, C.old, .4), w); blade(m, r() * 6.283, L, 0, .6 + r() * .4); }
+  else if (k === 2) { set((r() - .5) * .5, .7); drum(m, L, mx(C.drum, C.weed, .35), { ...w, wear: .8 }); }
+  else if (k === 3) { set((r() - .5) * .7, .1); m.mat('metal', 'rust', jig(mx(C.ring, C.old, .5), .7 + r() * .5), w); for (let i = 0; i < 3; i++) { const a = 1 + r() * 2.4, b = .7 + r() * 1.6, s = (r() - .5) * 5, t = (r() - .5) * 5, y = r() * .8, q = [[s - a, y, t - b], [s - a * .6, y + r() * .9, t + b], [s + a * .8, y + .3 + r(), t + b * .8], [s + a, y + r() * .6, t - b * .7]]; m.poly(q); m.poly([...q].reverse()); } }
+  else if (k === 4) { set((r() - .5) * .9, 0); m.mat('metal', 'rust', C.old, w); for (let i = 0; i < 6; i++) m.bar([(r() - .5) * 6, r() * .6 - .4, (r() - .5) * 5], [(r() - .5) * 6, .6 + r() * 3, (r() - .5) * 5], .16 + r() * .16); }
+  else { p.f(); rock(m, L, 0, p.h(0, 0), 0, 1 + r() * 2.6, seed); m.mat('metal', 'rust', C.old, w); if (L > 1) m.bar([-3, .3, 1], [2.6, 2.4 + r(), -.6], .2, .3); }
+}
+/** 海面上的浮动发电机：橙黄色滚筒，两头收圆，中间箍两道，一头接着连杆 */
+export function drum(m: Mesh, lod: number, c: RGB, w: { seed: number; wear: number; green: number }, x = 0): void { const { r, a } = FIELD, n = lod > 2 ? 18 : lod > 1 ? 10 : 6; m.mat('metal', 'concrete', c, w); m.limb([[x - a, 0, 0], [x - a + .5, 0, 0], [x + a - .5, 0, 0], [x + a, 0, 0]], [r * .55, r, r, r * .55], n, true); if (lod > 1) { m.mat('metal', 'concrete', C.ring, w); for (const g of [-.5, .5]) m.limb([[x + g * a - .22, 0, 0], [x + g * a + .22, 0, 0]], [r + .07, r + .07], n, true); m.limb([[x + a, 0, 0], [x + a + 1, 0, 0]], [.22, .22], 5); m.mat('metal', 'concrete', C.white, w); m.box(x, r - .1, 0, .7, r + .35, .5); } }
+/** 剩下的那个浮标：圆盘浮体、三脚架、顶标。原点在水线 */
+export function buoy(m: Mesh, lod: number): void { const n = lod > 1 ? 18 : 8, w = { wear: .8, green: .3, seed: 9 }; m.mat('metal', 'concrete', C.drum, w); m.tube(0, -.9, 0, 1.2, -.3, 1.7, n); m.tube(0, -.3, 0, 1.7, .55, 1.7, n); m.tube(0, .55, 0, 1.7, .8, 1.3, n); m.mat('metal', 'concrete', C.ring, w); for (let i = 0; i < 3; i++) { const a = i * 2.094; m.limb([[Math.cos(a) * 1.1, .7, Math.sin(a) * 1.1], [Math.cos(a) * .25, 3.6, Math.sin(a) * .25]], [.07, .05], 5); } for (const y of [1.8, 2.8]) m.tube(0, y, 0, .75 - y * .14, y + .06, .75 - y * .14, 8); m.mat('metal', 'concrete', C.drum, w); m.tube(0, 3.6, 0, .32, 4.3, .06, 8); m.mat('plain', 'concrete', C.cable, w); m.limb([[0, -.9, 0], [.6, -14, .4], [3, -40, 2]], [.06, .06, .06], 4); }
