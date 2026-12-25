@@ -95,3 +95,7 @@ export function trough(x: number, y: number, raw: number, detail: number): boole
   const k0 = 1 - flat * .97; if (detail < 400) { const a = n3(x / .55, y / .55, 51.4), b = n3(x / .2 + a * .5, y / .2, 54.8), v = a * .7 + b * .55 + .3 * n1 - .3 + .5 * r, u = smooth(0, .4, v); h += k0 * f(200) * (u * 7 * (1 + .6 * b) + 1.6 * b); r = Math.max(r, smooth(0, .16, v) * .8 * f(200) * k0); if (detail < 60) { const c = n3(x / .044, y / .044, 57.1), d = n3(x / .016, y / .016, 59.6); h += (.12 + .88 * k0) * (c * (.4 + 2.8 * r) * f(44) + d * (.12 + 1.1 * r) * f(16)); } }
   AB.w = w; AB.h = Math.min(h, -14); AB.rock = clamp(r * k0); AB.flat = flat; return true;
 }
+/** 海底岩洞里排干了水、有空气的地方（70 号避难所备用入口的码头和空地，725）：场地坐标系里的范围（米）和水面、洞顶的海拔。镜头进到里面，画面按空气算 */
+export const POCKET = { site: 'll:111.9662,6.5733', x: [1296, 1872], z: 104, y: [-382, -280] } as const;
+/** 镜头在空气里的程度 0–1。p 是场地坐标系里的位置 */
+export function pocket(p: ArrayLike<number>): number { const q = POCKET; return p[0] < q.x[0] || p[0] > q.x[1] || Math.abs(p[2]) > q.z || p[1] > q.y[1] ? 0 : Math.max(0, Math.min(1, (p[1] - q.y[0]) / .3)); }

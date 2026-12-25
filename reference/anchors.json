@@ -1996,8 +1996,8 @@
       [
         -2,
         "shanhu:shanhu",
-        722,
-        586
+        462,
+        0
       ]
     ],
     "shanhu": [
@@ -2020,32 +2020,32 @@
       [
         -2,
         "shanhu:shanhu",
-        1090,
-        956
+        1010,
+        890
       ]
     ],
     "v70": [
       [
         -2,
         "shanhu:shanhu",
-        -860,
-        224
+        -745,
+        200
       ]
     ],
     "v70_beiyong": [
       [
         -2,
-        "shanhu:shanhu",
-        -1900,
-        2900
+        "ll:111.9662,6.5733",
+        -60,
+        10
       ]
     ],
     "tianting_wreck": [
       [
         -2,
-        "shanhu:shanhu",
-        3550,
-        -3530
+        "ll:112.043,6.585",
+        0,
+        0
       ]
     ],
     "xin_taikongdianti": [
@@ -2139,7 +2139,7 @@
     "yangliu_old": [
       [
         -2,
-        "shanhu:yangliu",
+        "ll:112.02,6.96",
         0,
         0
       ]

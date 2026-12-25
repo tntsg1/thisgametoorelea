@@ -4,7 +4,7 @@ import { place, type Place } from '../../kit.ts';
 import { At, lampBox, mx, MC, type Era, type P, type Pen } from '../haiya1/lib.ts';
 import { beacon, barrel, berth, berthInside, works } from './halls.ts';
 import { GATE, gate70, junk } from './gate70.ts';
-import { cage, reef } from './life.ts';
+import { cage, reef, weed } from './life.ts';
 import { ALL, DOCK, DOCK_ON, DOMES, LINKS, T, YARD, YARD_ON, EDGE, along, bed, broken, dome, fair, lane, lit, litId, near, reach, type Dome } from './plan.ts';
 import { C, HUES, duct, globe, pileUp, piles } from './shell.ts';
 
@@ -44,6 +44,12 @@ const RUNS = runs();
 export const life: Place = place('sh:life', W, [T.off], (_ch, e) => {
   const S = at(e), r = rng(9071), clear = (x: number, z: number, m: number) => near(x, z) > m && lane(x, z) < .02 && Math.hypot(x - GATE.x, z - GATE.z) > 74 + m && !RUNS.some(q => { const dx = q.b[0] - q.a[0], dz = q.b[1] - q.a[1], t = Math.max(0, Math.min(1, ((x - q.a[0]) * dx + (z - q.a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - q.a[0] - dx * t, z - q.a[1] - dz * t) < 8 + m * .3; }), grow = (x: number, z: number, R: number, s: number) => S.put(x, z, 0, R + 3, 2, p => reef(p, s, R, 1)); let n = 0;
   /* 穹顶脚边的珊瑚圃：灯圈照着的一圈 */ for (const d of DOMES) { const k = Math.round(d.R / 3.2); for (let i = 0; i < k; i++) { const a = r() * 6.283, q = d.R * .92 + 11 + r() * r() * 22, x = d.x + Math.cos(a) * q, z = d.z + Math.sin(a) * q; if (clear(x, z, 3.5)) grow(x, z, 3 + r() * 3.4, n++); } }
+});
+
+/** 城东南边上的海藻林和珊瑚群（723、778）：弯弯的一片，中间是巨藻，外缘是珊瑚。周围的由引擎按海床长 */
+export const GROVE = { x: 1010, z: 890 } as const;
+export const grove: Place = place('sh:grove', W, [], (_ch, e) => {
+  const S = at(e), r = rng(7231), { x: gx, z: gz } = GROVE; for (let i = 0; i < 210; i++) { const u = r() * 2 - 1, k = (r() + r() - 1), c = Math.abs(k), x = gx + u * 112 + 14 * Math.sin(u * 5), z = gz - u * 44 + 38 * Math.cos(u * 2.6) - 20 + k * (34 + 16 * Math.sin(u * 7 + 1)); if (near(x, z) < 12 || duct2(x, z) < 12) continue; const s = 4000 + i; if (c < .5 && r() < .72) { const h = 9 + 13 * r() * (1.2 - c); S.put(x, z, 0, h * .6, 1, p => weed(p, s, h)); } else { const R = 2.6 + r() * 4; S.put(x, z, 0, R + 3, 1, p => reef(p, s, R, 1)); } }
 });
 
 /** 城外：723 章前后水生变种人用残骸搭的窝棚；778 章起科考团的研究站（778） */
