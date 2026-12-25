@@ -5,10 +5,12 @@ import { h } from '../ui/dom.ts';
 import { link, type Ctx, type Kid } from './core.ts';
 
 export type Kind = 'faction' | 'item' | 'being' | 'person' | 'event';
-export interface Entry { i: string; k: Kind; /** 名称 */ n: string; /** 分类、小类 */ c: string; s?: string; /** 别名；带章号的从那一章起才认 */ a?: (string | [string, number])[]; /** 改过的名字 */ nm?: [number, string][]; /** 从哪一章起能看到，到哪一章为止 */ b: number; e?: number; /** 一句话 */ d: string; /** 拼音首字母 */ p: string; /** 图鉴里的模型 */ g?: string; /** 地图上的地点 */ l?: string; /** 附加说明：人物所属的势力，等等 */ x?: string; /** 出场的章，压缩过 */ m?: string; /** 评分：维度、章、分数、是不是推测 */ r?: number[][] }
+export interface Entry { i: string; k: Kind; /** 名称 */ n: string; /** 分类、小类 */ c: string; s?: string; /** 别名；带章号的从那一章起才认 */ a?: (string | [string, number])[]; /** 改过的名字 */ nm?: [number, string][]; /** 从哪一章起能看到，到哪一章为止 */ b: number; e?: number; /** 一句话 */ d: string; /** 拼音首字母 */ p: string; /** 图鉴里的模型 */ g?: string; /** 地图上的地点 */ l?: string; /** 附加说明：人物所属的势力，等等 */ x?: string; /** 出场的章，压缩过 */ m?: string; /** 评分：维度、章、分数、是不是推测 */ r?: number[][]; /** 上级：编号、起、止 */ u?: [string, number, number?][]; /** 前身：编号、章 */ o?: [string, number][] }
 /** 正文一行：章号、依据（0 原文 1 传闻 2 推测）、文字 */
 export type Line = [ch: number[], basis: number, text: string];
-export interface Full { h?: [string, Line[]][]; v?: [string, number, number, string][]; l?: [string, number, number, string, string][]; r?: [number, number, number, number, string][]; /** 双方人数：哪一方、名称、人数、是不是约数、损失 */ f?: Force[] }
+export interface Full { h?: [string, Line[]][]; v?: [string, number, number, string][]; l?: [string, number, number, string, string][]; r?: [number, number, number, number, string][]; /** 双方人数：哪一方、名称、人数、是不是约数、损失 */ f?: Force[]; /** 各方面的记录：方面、章、依据、档、文字、量 */ a?: Aspect[] }
+export type Aspect = [asp: number, ch: number[], basis: number, grade: number, text: string, metric?: [string, number, string]];
+export const ASPECTS = ['扩张', '军事', '创新', '生产', '贸易', '能源', '交通', '民生', '人口', '教育', '医疗', '治理', '外交', '情报', '文化', '团结'];
 export type Force = [side: number, name: string, n: number, about: number, loss: [string, number][]];
 export const ALL = raw as unknown as Entry[], LAST = 1074, DIMS = ['军事', '科技', '经济', '人口', '疆域', '影响力'], SITE: Record<Kind, string> = { faction: '势力', item: '图鉴', being: '图鉴', person: '人物', event: '编年' };
 const ID = new Map(ALL.map(e => [e.i, e])); export const get = (id: string) => ID.get(id);
@@ -39,8 +41,10 @@ export const deeds = (id: string, ch: number) => kindOf('event', ch).filter(e =>
 export const rated = (e: Entry) => !!e.r?.length; const RATED = ALL.filter(e => e.k === 'faction' && rated(e));
 export const score = (e: Entry, ch: number): number[] => DIMS.map((_, d) => { let v = 0, first = true; for (const r of e.r ?? []) if (r[0] === d && (first || r[1] <= ch)) { v = r[2]; first = false; } return v; });
 export const total = (s: number[]) => s.reduce((a, b) => a + b, 0) / s.length;
-/** 这一章里还在的势力，按总分（或某一项）排 */
-export const ranking = (ch: number, dim = -1, pick: (e: Entry) => boolean = () => true) => RATED.filter(e => known(e, ch) && !gone(e, ch) && pick(e)).map(e => { const s = score(e, ch); return { e, s, v: dim < 0 ? total(s) : s[dim] }; }).sort((a, b) => b.v - a.v || total(b.s) - total(a.s));
+/** 这一章里归谁管；上级要是没有评分、已经不在了，就不算 */
+export const boss = (e: Entry, ch: number) => { for (const [id, a, b] of e.u ?? []) if (a <= ch && (!b || b >= ch)) { const f = get(id); if (f && rated(f) && known(f, ch) && !gone(f, ch)) return f; } return undefined; };
+/** 这一章里还在的势力，按总分（或某一项）排。归别人管的只算在上级里，除非上级不在要排的范围内 */
+export const ranking = (ch: number, dim = -1, pick: (e: Entry) => boolean = () => true) => RATED.filter(e => { if (!known(e, ch) || gone(e, ch) || !pick(e)) return false; for (let b = boss(e, ch), n = 0; b && n < 4; b = boss(b, ch), n++) if (pick(b)) return false; return true; }).map(e => { const s = score(e, ch); return { e, s, v: dim < 0 ? total(s) : s[dim] }; }).sort((a, b) => b.v - a.v || total(b.s) - total(a.s));
 
 // ── 正文
 const books = new Map<string, Record<string, Full>>(), wait = new Map<string, Promise<void>>();
