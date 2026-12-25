@@ -7,8 +7,8 @@ import { Path, areaOf, centroid, curve, inset, obb, sdPoly, split, subdivide, ty
 import { RoadCls, road, wn, type Line } from '../../site.ts';
 
 export const SITE = 'll:107.85,26.35', BOX: [number, number, number, number] = [-5400, -4100, 4200, 4300];
-/** 章号：农庄、夜里那一仗、屋顶停运输机、改名、开工、通车、住成方块、（推测的三次扩城）、二十万人、稻子黄了、收完 */
-export const T = { farm: 525, war: 577, jet: 580, mend: 584, name: 614, build: 615, rail: 616, square: 617, second: 660, line: 728, big: 800, city: 880, gold: 902, reap: 906 } as const;
+/** 章号：农庄（书里第 558 章才写到，但赵家早就在这里，所以从头就有）、纳果传进来、夜里那一仗、屋顶停运输机、改名、开工、通车、住成方块、（推测的三次扩城）、二十万人、稻子黄了、收完 */
+export const T = { farm: 1, fruit: 525, war: 577, jet: 580, mend: 584, name: 614, build: 615, rail: 616, square: 617, second: 660, line: 728, big: 800, city: 880, gold: 902, reap: 906 } as const;
 
 // ───────── 坐标 ─────────
 export const ANG = .14; const cs = Math.cos(ANG), sn = Math.sin(ANG);
