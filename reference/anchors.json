@@ -2092,40 +2092,48 @@
       [
         -2,
         "shanhu:beidao",
-        0,
-        2000
+        -130,
+        1173
       ]
     ],
     "beidao_zongtongfu": [
       [
         -2,
         "shanhu:beidao",
-        900,
-        1830
+        -16,
+        144
       ]
     ],
     "beidao_junyonggang": [
       [
         -2,
         "shanhu:beidao",
-        -3462,
-        10135
+        2218,
+        3967
       ]
     ],
     "beidao_zaochuanchang": [
       [
         -2,
         "shanhu:beidao",
-        -1740,
-        9977
+        -2285,
+        3819
       ]
     ],
     "beidao_zhonggong": [
       [
         -2,
         "shanhu:beidao",
-        -5030,
-        8521
+        2500,
+        800
+      ]
+    ],
+    "beidao_dajiudian": [
+      [
+        -2,
+        "shanhu:beidao",
+        -1109,
+        2007
       ]
     ],
     "yangliu_old": [
