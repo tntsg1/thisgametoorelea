@@ -114,7 +114,7 @@ vec3 gAlb;vec3 gNrm;float gRgh,gAO,gHgt;
 vec2 heaven(vec2 p,vec4 n1,vec4 n2,float far){vec2 q=(p-uHvB.xy)/(uHvB.zw-uHvB.xy);if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.)return vec2(0);vec2 h=textureLod(tHv,vec2(q.x,1.-q.y)*vec2(${(HV.w / AT.w).toFixed(6)},${(HV.h / AT.h).toFixed(6)}),0.).rg;float w=.16+.2*far,e=(n1.x-.5)*.9+(n2.y-.5)*.5;return smoothstep(vec2(.5-w),vec2(.5+w),h+e*4.*h*(1.-h));}
 // 锦川盆地的平原：荒了两百年的草海。底图是真实的山林，这里换掉；只管平缓、不比平地高多少的地方，丘陵上还是林子，草从沟谷里伸进去
 /** 尘埃镇北面的森林（568）：镇北两三公里起连成片，盖住整片丘陵，中间留着大大小小的林间空地。范围和 world/hills.ts 的丘陵、crops.ts 的 wood 一致，是推测 */
-float northWood(vec2 p,vec4 n1,vec4 n2,vec4 n3){vec2 q=(p*57.2957795-vec2(107.48,26.8))*vec2(99.2,111.195);if(q.y<1.||q.y>34.||abs(q.x)>32.)return 0.;q+=(n1.xy-.5)*vec2(5.,3.)+(n2.xy-.5)*vec2(3.,2.4);return smoothstep(2.2,3.6,q.y+(n3.x-.5)*.5)*smoothstep(32.,24.,q.y)*smoothstep(-27.,-20.,q.x)*smoothstep(22.,16.,q.x)*smoothstep(.33,.43,n2.z*.50+n1.w*.24+n3.y*.26);}
+float northWood(vec2 p,vec4 n1,vec4 n2,vec4 n3){vec2 q=(p*57.2957795-vec2(107.48,26.8))*vec2(99.2,111.195);if(q.y<1.||q.y>34.||abs(q.x)>32.)return 0.;q+=(n1.xy-.5)*vec2(5.,3.)+(n2.xy-.5)*vec2(3.,2.4);return smoothstep(2.2,3.6,q.y+(n3.x-.5)*.5)*smoothstep(32.,24.,q.y)*smoothstep(-27.,-20.,q.x)*smoothstep(22.,16.,q.x)*/* 林间空地：有的地方连成一片，有的地方几公里一块都没有 */smoothstep(.335,.425,n2.z*.34+n1.w*.48+n3.y*.20);}
 float plainF(vec2 b,vec4 n0,vec4 n1,vec4 n2,float h,float slope,float far){if(b.x<.004)return 0.;/* 边上不是一条线：草地和林子一片一片地互相穿插，几十公里才换完 */float w=.09+.12*far,c=1.-b.x,e=(n1.x-.5)*2.+(n1.w-.5)*1.3+(n0.y-.5)*.5+(n2.y-.5)*.8;return smoothstep(-w,w,b.x*1.36-.60+e)*smoothstep(80.+200.*c,22.+110.*c,h-b.y*637.5+(n2.x-.5)*34.)*smoothstep(.34,.12,slope+(n2.w-.5)*.10);}
 ${CROPS_GLSL}
 // 一根菌丝：噪声过中线的地方，粗细随另一路噪声变；w 是相对周期的半宽，像素比它粗时按平均值淡进去
