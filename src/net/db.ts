@@ -8,10 +8,11 @@ export type Kind = 'faction' | 'item' | 'being' | 'person' | 'event';
 export interface Entry { i: string; k: Kind; /** 名称 */ n: string; /** 分类、小类 */ c: string; s?: string; /** 别名；带章号的从那一章起才认 */ a?: (string | [string, number])[]; /** 改过的名字 */ nm?: [number, string][]; /** 从哪一章起能看到，到哪一章为止 */ b: number; e?: number; /** 一句话 */ d: string; /** 拼音首字母 */ p: string; /** 图鉴里的模型 */ g?: string; /** 地图上的地点 */ l?: string; /** 附加说明：人物所属的势力，等等 */ x?: string; /** 出场的章，压缩过 */ m?: string; /** 评分：维度、章、分数、是不是推测 */ r?: number[][] }
 /** 正文一行：章号、依据（0 原文 1 传闻 2 推测）、文字 */
 export type Line = [ch: number[], basis: number, text: string];
-export interface Full { h?: [string, Line[]][]; v?: [string, number, number, string][]; l?: [string, number, number, string, string][]; r?: [number, number, number, number, string][] }
+export interface Full { h?: [string, Line[]][]; v?: [string, number, number, string][]; l?: [string, number, number, string, string][]; r?: [number, number, number, number, string][]; /** 双方人数：哪一方、名称、人数、是不是约数、损失 */ f?: Force[] }
+export type Force = [side: number, name: string, n: number, about: number, loss: [string, number][]];
 export const ALL = raw as unknown as Entry[], LAST = 1074, DIMS = ['军事', '科技', '经济', '人口', '疆域', '影响力'], SITE: Record<Kind, string> = { faction: '势力', item: '图鉴', being: '图鉴', person: '人物', event: '编年' };
 const ID = new Map(ALL.map(e => [e.i, e])); export const get = (id: string) => ID.get(id);
-export const known = (e: Entry, ch: number) => e.b <= ch; export const gone = (e: Entry, ch: number) => e.e !== undefined && e.e < ch;
+/** 登场以后才看得到；大事要等结束了才记进来，免得名字先说出结果 */ export const since = (e: Entry) => e.k === 'event' ? e.e ?? e.b : e.b; export const known = (e: Entry, ch: number) => since(e) <= ch; export const gone = (e: Entry, ch: number) => e.e !== undefined && e.e < ch;
 export const nameAt = (e: Entry, ch: number) => e.nm?.filter(x => x[0] <= ch).at(-1)?.[1] ?? e.n;
 export const aliasAt = (e: Entry, ch: number) => { const now = nameAt(e, ch); return [...new Set([...(e.a ?? []).flatMap(a => typeof a === 'string' ? [a] : a[1] <= ch ? [a[0]] : []), ...(now !== e.n ? [e.n] : [])])].filter(a => a !== now); };
 export const kindOf = (k: Kind | Kind[], ch = 1e4) => ALL.filter(e => (Array.isArray(k) ? k.includes(e.k) : e.k === k) && known(e, ch));
@@ -23,12 +24,23 @@ const seenM = new Map<string, number[]>();
 export const marks = (e: Entry) => { let l = seenM.get(e.i); if (!l) { l = []; let c = 0; const s = e.m ?? ''; for (let i = 0; i < s.length;) { if (s[i] === 'z') { c += parseInt(s.slice(i + 1, i + 3), 36); i += 3; } else c += parseInt(s[i++], 36); l.push(c); } seenM.set(e.i, l); } return l; };
 export const count = (e: Entry, ch: number) => { const l = marks(e); let n = 0; while (n < l.length && l[n] <= ch) n++; return n; };
 
+/** 两个条目都出现的章 */
+export const both = (a: Entry, b: Entry, ch: number) => { const s = new Set(marks(b)); return marks(a).filter(c => c <= ch && s.has(c)); };
+const side = (e: Entry) => (e.x ?? '').split(',').flatMap(q => { const m = /^(\w+)(?::(\d+)(?:-(\d+))?)?$/.exec(q), f = m && get(m[1]); return f ? [{ f, a: +(m[2] ?? 0), b: +(m[3] ?? 1e4) }] : []; });
+/** 人物这时候属于哪些势力 */
+export const sides = (e: Entry, ch: number) => side(e).filter(x => x.a <= ch && x.b >= ch && known(x.f, ch)).map(x => x.f);
+/** 一个势力里的人：现在的在前，离开的在后 */
+export const crew = (f: Entry, ch: number) => kindOf('person', ch).flatMap(e => { const q = side(e).filter(x => x.f === f && x.a <= ch); return q.length ? [{ e, now: q.some(x => x.b >= ch) }] : []; }).sort((a, b) => +b.now - +a.now || count(b.e, ch) - count(a.e, ch));
+
+/** 和一个人、一个势力或一件东西有关的大事，按先后排 */
+export const deeds = (id: string, ch: number) => kindOf('event', ch).filter(e => (e.x ?? '').split(',').includes(id)).sort((a, b) => a.b - b.b);
+
 // ── 评分
-export const rated = (e: Entry) => !!e.r?.length;
+export const rated = (e: Entry) => !!e.r?.length; const RATED = ALL.filter(e => e.k === 'faction' && rated(e));
 export const score = (e: Entry, ch: number): number[] => DIMS.map((_, d) => { let v = 0, first = true; for (const r of e.r ?? []) if (r[0] === d && (first || r[1] <= ch)) { v = r[2]; first = false; } return v; });
 export const total = (s: number[]) => s.reduce((a, b) => a + b, 0) / s.length;
 /** 这一章里还在的势力，按总分（或某一项）排 */
-export const ranking = (ch: number, dim = -1, pick: (e: Entry) => boolean = () => true) => kindOf('faction', ch).filter(e => rated(e) && !gone(e, ch) && pick(e)).map(e => { const s = score(e, ch); return { e, s, v: dim < 0 ? total(s) : s[dim] }; }).sort((a, b) => b.v - a.v || total(b.s) - total(a.s));
+export const ranking = (ch: number, dim = -1, pick: (e: Entry) => boolean = () => true) => RATED.filter(e => known(e, ch) && !gone(e, ch) && pick(e)).map(e => { const s = score(e, ch); return { e, s, v: dim < 0 ? total(s) : s[dim] }; }).sort((a, b) => b.v - a.v || total(b.s) - total(a.s));
 
 // ── 正文
 const books = new Map<string, Record<string, Full>>(), wait = new Map<string, Promise<void>>();
@@ -40,9 +52,15 @@ export const loaded = (k: Kind) => books.get(k);
 interface Hit { s: string; url: string; id: string; b: number; e?: Entry }
 const short = (s: string) => s.split(/[（(/]/)[0].trim(); /** 太泛的词，自动加链接会指错 */
 let table: Map<string, Hit[]> | undefined; const DULL = new Set(['企业', '学院', '军团', '联盟', '火炬', '自由邦', '新大陆', '企业总部', '沼泽', '聚居地', '避难所', '前哨', '机场', '商城', ...'仓库 人才市场 停尸间 信号塔 光荣院 军工厂 化工厂 化肥厂 制氢厂 制糖厂 医院 回收站 圣堂 圣域 外城 内城 存档点 学校 山城 工业区 库区 拍卖行 杂货铺 正门 武器商店 武器店 水泥厂 河堤 澡堂 环礁 疗养院 百货商场 监狱 社区医院 纺织厂 西区 贸易站 造船区 重力井 钟楼 银行 锯木厂 面粉厂 海产市场 流民营地 行动营地 地球 天雷 废弃剧院 废弃商场 废弃小镇 废弃工地 前哨基地'.split(' ')]);
-const build = () => { const T = new Map<string, Hit[]>(), put = (s: string, q: Omit<Hit, 's'>) => { if (s.length < 2) return; const k = s.slice(0, 2), l = T.get(k); if (l) { if (!l.some(x => x.s === s)) l.push({ s, ...q }); } else T.set(k, [{ s, ...q }]); }; for (const e of ALL) { const q = { url: urlOf(e), id: e.i, e }; put(e.n, { ...q, b: e.b }); for (const [c, s] of e.nm ?? []) put(s, { ...q, b: c }); for (const a of e.a ?? []) typeof a === 'string' ? put(a, { ...q, b: e.b }) : put(a[0], { ...q, b: a[1] }); } for (const p of PLACES) if (primary(p.id) === p.id && p.n > 2 && !DULL.has(short(p.name))) put(short(p.name), { url: '百科/' + p.id, id: p.id, b: Math.max(1, p.ch[0]) }); for (const l of T.values()) l.sort((a, b) => b.s.length - a.s.length); return T; };
+const build = () => { const T = new Map<string, Hit[]>(), put = (s: string, q: Omit<Hit, 's'>) => { if (s.length < 2) return; const k = s.slice(0, 2), l = T.get(k); if (l) { if (!l.some(x => x.s === s)) l.push({ s, ...q }); } else T.set(k, [{ s, ...q }]); }; for (const e of ALL) { const q = { url: urlOf(e), id: e.i, e }; put(e.n, { ...q, b: since(e) }); for (const [c, s] of e.nm ?? []) put(s, { ...q, b: c }); for (const a of e.a ?? []) typeof a === 'string' ? put(a, { ...q, b: e.b }) : put(a[0], { ...q, b: a[1] }); } for (const p of PLACES) if (primary(p.id) === p.id && p.n > 2 && !DULL.has(short(p.name))) put(short(p.name), { url: '百科/' + p.id, id: p.id, b: Math.max(1, p.ch[0]) }); for (const l of T.values()) l.sort((a, b) => b.s.length - a.s.length); return T; };
+/** 前后连着这些字的，不是在说那个势力：军团长、军事学院、他的企业 */ const NOT: Record<string, [string, string]> = { 军团: ['', '长'], 学院: ['事医业商', ''], 企业: ['的个家些种', '家主'] };
+const off = (s: string, t: string, i: number) => { const n = NOT[s]; return !!n && (n[0].includes(t[i - 1] ?? '。') || n[1].includes(t[i + s.length] ?? '。')); };
 /** 把一段文字变成带链接的节点；同一段里每个名字只链一次 */
-export const rich = (c: Ctx, text: string, self = ''): Kid[] => { table ??= build(); const out: Kid[] = [], used = new Set([self]); let i = 0, from = 0; while (i < text.length - 1) { const q = table.get(text.slice(i, i + 2))?.find(x => x.b <= c.ch && text.startsWith(x.s, i)); if (!q) { i++; continue; } if (!used.has(q.id)) { used.add(q.id); if (i > from) out.push(text.slice(from, i)); out.push(link(c, q.url, h('span', { class: 'wd' }, q.s))); from = i + q.s.length; } i += q.s.length; } if (from < text.length) out.push(text.slice(from)); return out; };
+export const rich = (c: Ctx, text: string, self = ''): Kid[] => { table ??= build(); const out: Kid[] = [], used = new Set([self]); let i = 0, from = 0; while (i < text.length - 1) { const q = table.get(text.slice(i, i + 2))?.find(x => x.b <= c.ch && text.startsWith(x.s, i) && !off(x.s, text, i)); if (!q) { i++; continue; } if (!used.has(q.id)) { used.add(q.id); if (i > from) out.push(text.slice(from, i)); out.push(link(c, q.url, h('span', { class: 'wd' }, q.s))); from = i + q.s.length; } i += q.s.length; } if (from < text.length) out.push(text.slice(from)); return out; };
+
+/** 拼音首字母，办法和 tools/net_data.mjs 一样 */
+const zh = new Intl.Collator('zh-CN-u-co-pinyin'), HEAD = [...'阿八嚓哒妸发旮哈讥咔垃妈拏噢妑七呥仨他屲夕丫帀'], LET = 'abcdefghjklmnopqrstwxyz', PY = (META as unknown as { pinyin: Record<string, string> }).pinyin;
+export const initials = (s: string) => [...s.toLowerCase()].map(c => { if (/[a-z0-9]/.test(c)) return c; if (!/[\u4e00-\u9fff]/.test(c)) return ''; if (PY[c]) return PY[c]; let i = HEAD.length - 1; while (i > 0 && zh.compare(c, HEAD[i]) < 0) i--; return LET[i]; }).join('');
 
 // ── 查找：名称、别名、拼音首字母、一句话介绍
 export const match = (e: Entry, q: string, ch: number): number => { const s = q.toLowerCase(), n = nameAt(e, ch).toLowerCase(), A = aliasAt(e, ch).map(a => a.toLowerCase()); const hot = Math.min(4, Math.log2(1 + (e.m?.length ?? 0)) * .5); return n === s ? 30 + hot : A.includes(s) ? 26 + hot : n.startsWith(s) ? 20 + hot : A.some(a => a.startsWith(s)) ? 17 + hot : n.includes(s) ? 14 + hot : A.some(a => a.includes(s)) ? 12 + hot : /^[a-z0-9]{2,}$/.test(s) && e.p.startsWith(s) ? 11 + hot : /^[a-z0-9]{2,}$/.test(s) && e.p.includes(s) ? 8 + hot : e.d.includes(q) ? 3 + hot : 0; };

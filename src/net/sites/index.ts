@@ -8,5 +8,8 @@ import { airport, archive, citizen, council, fund, inbox, jobs, wiki } from './c
 import { food } from './food.ts';
 import { power } from './power.ts';
 import { codex } from './codex.ts';
+import { people } from './people.ts';
+import { annals } from './annals.ts';
+import { home2 } from './mine.ts';
 import { arcade, corps, live, uni } from './corp.ts';
-export const SITES: Site[] = [home, find, news, market, power, codex, wiki, forum, arcade, live, shop, food, airport, jobs, inbox, citizen, council, fund, archive, uni, ...corps];
+export const SITES: Site[] = [home, find, news, market, power, codex, people, annals, wiki, forum, arcade, live, shop, food, airport, jobs, inbox, home2, citizen, council, fund, archive, uni, ...corps];

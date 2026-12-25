@@ -12,6 +12,7 @@ import { calm, Motion, reveal, split } from './fx/motion.ts';
 import { pluck } from './fx/pane.ts';
 import { Photo } from './fx/photo.ts';
 import { lookup, nameAt, SITE, urlOf } from './db.ts';
+import { kept, note, toggle } from './mine.ts';
 
 interface Tab { hist: string[]; i: number; top: number[]; el?: HTMLButtonElement; title: string }
 export interface Shell { open(url?: string): void; hide(): void; readonly on: boolean; tick(t: number): void; /** 每帧一次：特效 */ frame(dt: number): void; redraw(): void; url(): string }
@@ -46,7 +47,7 @@ export function shell(world: World, sites: Site[], play: (id: string) => void): 
   box.addEventListener('wheel', e => { if (far) { e.preventDefault(); e.deltaY < 0 ? push() : aim = 1; } else if (e.ctrlKey) { e.preventDefault(); if (e.deltaY > 0) pull(); } }, { passive: false });
   // 在窗口里打字时，不触发地图的快捷键
   box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (!sug.hidden) { sug.hidden = true; input.blur(); } else if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) (document.activeElement as HTMLElement).blur(); else if (far) push(); else hide(); } else if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); });
-  const badge = () => { const n = me.mails.filter(m => !m.read).length; who.replaceChildren(h('button', { onclick: () => go('信箱') }, '信箱', n ? h('span', { class: 'dot' }, String(n)) : ''), h('button', { onclick: () => go('市民中心/我的') }, h('b', null, num(me.cr)), ' Cr')); }; onMe(() => { if (on) badge(); });
+  const badge = () => { const n = me.mails.filter(m => !m.read).length; const u = url(), have = kept(u); who.replaceChildren(u === HOME ? '' : h('button', { class: have ? 'in' : '', 'aria-pressed': String(have), onclick: () => { toast(toggle(url(), page?.title ?? cur.title) ? '已收藏，在“我的主页”里看' : '已取消收藏'); } }, have ? '已收藏' : '收藏'), h('button', { onclick: () => go('信箱') }, '信箱', n ? h('span', { class: 'dot' }, String(n)) : ''), h('button', { title: '我的主页', onclick: () => go('我的主页') }, h('b', null, num(me.cr)), ' Cr')); }; onMe(() => { if (on) badge(); });
   const width = () => Math.max(700, Math.min(innerWidth - 60, Math.round(innerWidth * .6))), fit = () => document.documentElement.style.setProperty('--nw', (on ? width() : 72) + 'px'); addEventListener('resize', () => { fit(); fx.resize(); });
   const size = (f: boolean) => { full = f; root.classList.toggle('net-full', on && f); wide.title = f ? '缩小到左侧' : '铺满'; wide.setAttribute('aria-label', wide.title); wide.replaceChildren(icon(f ? 'side' : 'full')); };
 
@@ -70,7 +71,7 @@ export function shell(world: World, sites: Site[], play: (id: string) => void): 
   const show = (stay = false, dir = 1) => {
     if (!on) return; const u = url(), p = u.split('/').filter(Boolean), s = find(p[0] ?? HOME), at = stay ? view.scrollTop : cur.top[cur.i] ?? 0, first = !view.firstChild; page?.leave?.(); page = undefined; let old = view; if (!stay && !first) { view = blank(); if (far) { const f = far; old.remove(); old = f as never; far = thumb = undefined; u0 = aim = 0; } } else if (far) drop();
     try { page = s && (s.from === undefined || s.from <= world.chapter) ? s.page(p.slice(1).map(x => { try { return decodeURIComponent(x); } catch { return x; } }), ctx()) : lost(u); } catch (e) { console.error('端点云', u, e); page = lost(u); }
-    cur.title = page.title; for (const m of page.el.querySelectorAll('.meta')) for (const n of [...m.childNodes]) if (n.nodeType === 3) n.replaceWith(h('span', null, n.textContent ?? '')); still(); view.replaceChildren(page.el); const P = page;
+    cur.title = page.title; if (!stay) note(u, world.chapter); for (const m of page.el.querySelectorAll('.meta')) for (const n of [...m.childNodes]) if (n.nodeType === 3) n.replaceWith(h('span', null, n.textContent ?? '')); still(); view.replaceChildren(page.el); const P = page;
     if (view !== old) { stage.append(view); view.scrollTop = at; if (P.scene) scene(...P.scene); else city?.unmount(); fx.attach(view); still = reveal(view, dir < 0 ? 0 : 170); fx.swap(old, view, dir < 0, () => {}); } else { view.scrollTop = at; if (P.scene) scene(...P.scene); else city?.unmount(); fx.attach(view); if (stay) { view.querySelectorAll<HTMLElement>('h1').forEach(split); view.classList.add('still'); } else { view.classList.remove('still'); still = reveal(view, 120); } } paint(); badge();
   };
   const go = (u: string, tab = false) => { u = u.replace(/^端点:\/\//, ''); if (tab) return add(u, false); keep(); if (u === url()) return show(true); cur.hist.splice(cur.i + 1); cur.top.splice(cur.i + 1); cur.hist.push(u); cur.i++; if (cur.hist.length > 60) { cur.hist.shift(); cur.top.shift(); cur.i--; } show(); };
