@@ -61,11 +61,12 @@ vec3 lampS(vec2 u,float i,float z,vec3 n,float s2){u=vec2((u.x*.5+.5+i)/3.,u.y*.
  vec3 E=a.rgb*(r2+s2)/d2*(nl*k+(1.-k)*(.3+.2*n.z))*mix(.16,1.,smoothstep(-5.,.4,L.z))+a.rgb*.05*(.7-.5*n.z)*exp(-abs(L.z)/60.);/* 最后一项是附近墙面反弹的散光，离灯的高度越远越弱：不然几百米高的楼身整面都带着街上的灯色 */
  /* 几盏灯叠在一起时逐渐压平，不会顶成一片白 */return E/(1.+dot(E,vec3(.3,.6,.1))/.26);}
 /** 灯照到这里的照度。七公里外交给 nightlights.ts 的光点 */
-vec3 lampE(vec3 rel,vec3 N,vec3 up){if(uLmp<=0.&&uLw<=0.)return vec3(0);float D=length(rel);if(D>7000.)return vec3(0);vec3 E=vec3(0);
+vec3 lampE0(vec3 rel,vec3 N,vec3 up){if(uLmp<=0.&&uLw<=0.)return vec3(0);float D=length(rel);if(D>7000.)return vec3(0);vec3 E=vec3(0);
  if(uLmp>0.&&D<1400.){vec3 q=uLmpM*rel+uLmpO,n=uLmpM*N;vec2 g=q.xy+n.xy*.55;float m=max(abs(g.x),abs(g.y));if(m<${LAMP_FAR}.){bool nr=m<${LAMP_NEAR}.-1.-9.*jitN();E=lampS(g/(nr?${LAMP_NEAR}.:${LAMP_FAR}.),nr?0.:1.,q.z,n,36.)*uLmp*(1.-smoothstep(450.,1400.,D))*smoothstep(${LAMP_FAR}.,${LAMP_FAR}.*.86,m);}}
  float w=lampW(rel,D);if(w>.002){vec3 q=uLwM*rel+uLwO,n=uLwM*N;E+=lampS((q.xy+n.xy*4.)/${LAMP_WIDE}.,2.,q.z,n,${LAMP_S2}.)*uLw*w;}return E*pitV(rel);}
+vec3 lampE(vec3 rel,vec3 N,vec3 up){if(uDive.x>.5&&uSeaN>0)return seaLit(rel,N)+lampE0(rel,N,up);return lampE0(rel,N,up);}
 /** 路灯的光谱很窄，物体在灯下的颜色分不清楚：草是褐色的，不是黄绿色 */
-vec3 lampA(vec3 a){return mix(a,vec3(dot(a,vec3(.3,.6,.1))),.6);}
+vec3 lampA(vec3 a){return mix(a,vec3(dot(a,vec3(.3,.6,.1))),uDive.x>.5?.1:.6);}
 float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 float specG(vec3 N,vec3 V,vec3 L,float nl,float a,float f0){vec3 H=normalize(V+L);float nv=max(.05,dot(N,V)),nh=max(0.,dot(N,H)),vh=max(0.,dot(V,H)),k=a*.5;return D_ggx(nh,a)*(f0+(1.-f0)*pow(1.-vh,5.))/(4.*mix(nl,1.,k)*mix(nv,1.,k)+1e-4);}
 /** 主光可见度 */
@@ -83,8 +84,8 @@ vec3 airW(vec3 c,vec3 rel){float D=max(1e-3,length(rel)),y=seaD(rel),s=y<0.?D*uD
 /** 空气透视：远处叠上散射光。每个不透明片元最后调用一次 */
 vec3 air(vec3 c,vec3 rel){if(uDive.x>.5)return airW(c,rel);vec3 T,L=airTo(rel,gl_FragCoord.xy*uVp,jitN(),T);return c*T+L;}
 vec3 airT(vec3 rel){if(uDive.x>.5)return exp(-SEA_C*length(rel));vec3 T;airTo(rel,gl_FragCoord.xy*uVp,jitN(),T);return T;}
-/** 当地夜晚程度 0–1，黄昏开始亮灯 */
-float nightF(vec3 up){return 1.-smoothstep(-.09,.05,dot(up,uSun));}
+/** 当地夜晚程度 0–1，黄昏开始亮灯。深水里白天也算 */
+float nightF(vec3 up){return max(uDive.z,1.-smoothstep(-.09,.05,dot(up,uSun)));}
 `;
 (THREE.ShaderChunk as any).lighting = BODY; (THREE.ShaderChunk as any).cut = CUT_GLSL;
 /** 合并进自写着色器的 uniforms */

@@ -84,6 +84,7 @@ void main(){
  if(F>.035&&uSpace<.5&&dist<9e4){vec4 mr=mirror(vR,normalize(R-up*sg*.9*(1.-smoothstep(0.,.25,dot(R,up)-sg))),up,dist,sg,max(1e-6,lum(rf)));rf=mix(rf,mr.rgb,mr.w);}
  vec3 c=wc*E*(1.-F)+rf*F+S.sun*nS*specG(N,V,uSun,nS,sqrt(al2),.02)*sh*(1.-.35*uSpace);
  if(S.moon.g>0.){float nm=max(0.,dot(N,uMoon));c+=S.moon*nm*specG(N,V,uMoon,nm,sqrt(al2),.02)*(1.-.85*uSpace);}
+ if(uSeaN>0)c+=seaUp(vR,up)*(1.-F)*mix(vec3(1.),vec3(.55+1.5*smoothstep(.35,.75,n2.y)),.5);// 海底城市的灯透到海面，被水面的起伏打碎
  // 浪花：岸边一道道推上来的碎浪，加上大风处的白头浪；河里是急流的白水和岸边打转的细沫
  float near=1.-smoothstep(3.,14.,fp),foam=0.;
  if(near>0.){float w=texture(tN,p/11.+t*.012).y,w2=texture(tN,p.yx/37.-t*.006).x,b=fract(d*.42-t*.055*(.6+.8*n2.y)+w2*.9);foam=smoothstep(1.7,.15,d)*smoothstep(.42,.9,b+(w-.5)*1.1)*smoothstep(0.,.10,d)*mix(.10*(1.-rv),/* 平缓的泥滩上浪早就散了，只有沙滩和礁岸才碎成白沫 */mix(.05,1.,smoothstep(.006,.020,bed)),sea);foam=max(foam,smoothstep(.09,.20,h*wind)*smoothstep(.45,.62,w+(w2-.5)*.6)*smoothstep(1.05,1.5,wind)*.8*sea)*near;}
