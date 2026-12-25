@@ -99,5 +99,6 @@ export const LINES: Line[] = [
   road('haian', [[-960, 3560], [-1500, 3500], [-2600, 3300], [-3300, 2300], [-3900, 1000], [-3760, 0]], 6, RoadCls.New, { from: T.town, ruin: 0 }),
   road('gonglu', [[1790, 4420], [2600, 4700], [3300, 5300], [3500, 6700]], 6, RoadCls.New, { from: T.ship, ruin: 0 }),
 ];
-export const RAILS: Line[] = [{ id: 'tielu', pts: RAIL, hw: 3.2, cls: RoadCls.Rail, from: T.rail, ruin: 0 }];
+/** 铁轨、路基和列车由城外系统画（src/scenes/land 的 hy_rail，814 章起，顺着 RAIL 走），这里不再画一遍，只让楼和路避开 */
+export const RAILS: Line[] = [];
 const railP = new Path([RAIL], 300); export const railAt = (x: number, z: number) => railP.near(x, z)?.d ?? 1e4;

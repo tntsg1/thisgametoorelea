@@ -7,7 +7,7 @@ import { Site, apron } from '../yunshang/bits.ts';
 import { chunks } from '../xizhou/bits.ts';
 import { H, MC, face, hash3, jig, mx, old, rng, type Pen } from '../yjrelic/kit.ts';
 import { slab, stubs, wrecks } from '../../ruins/bits.ts';
-import { BOX, STATIONS, T, lotOf, outAt, veilAt, weightAt } from './plan.ts';
+import { BOX, STATIONS, T, lotOf, outAt, riverD, veilAt, weightAt } from './plan.ts';
 import { growth, purify, worm } from './parts.ts';
 
 const PI = Math.PI, cos = Math.cos, sin = Math.sin, CON = mx(mx(MC.concrete, MC.soil, .3), MC.graphite, .3, .72), TILE = mx(MC.ceramic, MC.canvas, .3, .92), ROOF = mx(MC.graphite, MC.vaultBlue, .25, .62), WOOD = mx(MC.rust, MC.soil, .5, .62), SIGN: RGB = mx(MC.vaultBlue, MC.graphite, .25, .8);
@@ -45,7 +45,7 @@ function spring(S: Site, ch: number) {
   wrecks(S, [[118, 60, .3], [126, 92, 1.7], [60, 74, 1.5], [70, 74, 1.6], [84, 75, 1.4], [-12, 88, 0]], 8); for (let i = 0; i < 30; i++) { const s = (r() - .5) * 330, t = (r() - .5) * 210; S.put(s, t, r() * 6, 3, 2, p => chunks(p, 1.4 + r() * 2, 5, i)); }
 }
 /** 菌瘤和长虫：按菌毯的范围散在街上和楼脚；净化过的地方只剩干壳，790 章以后也没了 */
-const GROW = (() => { const r = rng(601), o: [number, number, number][] = []; for (let i = 0; i < 2600 && o.length < 420; i++) { const x = BOX[0] + r() * (BOX[2] - BOX[0]), z = BOX[1] + r() * (BOX[3] - BOX[1]), u = outAt(x, z); if (weightAt(x, z) < 1 || r() < (u > 300 ? .8 : .1) || Math.abs(x) + Math.abs(z) < 10) continue; if (STATIONS.some(q => Math.hypot(x - q[1], z - q[2]) < (q[4] ? 110 : 60)) || ['spring', 'duan', 'shell'].some(id => { const q = lotOf(id); return Math.hypot(x - q.x, z - q.z) < (id === 'spring' ? 60 : 50); })) continue; o.push([x, z, 1.6 + r() ** 3 * 6]); } return o; });
+const GROW = (() => { const r = rng(601), o: [number, number, number][] = []; for (let i = 0; i < 2600 && o.length < 420; i++) { const x = BOX[0] + r() * (BOX[2] - BOX[0]), z = BOX[1] + r() * (BOX[3] - BOX[1]), u = outAt(x, z); if (weightAt(x, z) < 1 || riverD(x, z) < 26 || r() < (u > 300 ? .8 : .1) || Math.abs(x) + Math.abs(z) < 10) continue; if (STATIONS.some(q => Math.hypot(x - q[1], z - q[2]) < (q[4] ? 110 : 60)) || ['spring', 'duan', 'shell'].some(id => { const q = lotOf(id); return Math.hypot(x - q.x, z - q.z) < (id === 'spring' ? 60 : 50); })) continue; o.push([x, z, 1.6 + r() ** 3 * 6]); } return o; });
 export const places = (): Place[] => {
   const G = GROW(), all = [607, T.purge, T.north, 760, 761, 762, 763, T.south, 766, 768, 770, T.held, 773, 790];
   return [

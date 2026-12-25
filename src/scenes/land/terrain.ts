@@ -7,6 +7,7 @@ import type { GroundX } from '../../shared/terrain.ts';
 import { C as MC, mx } from '../city/pal.ts';
 import type { RGB } from '../city/city.ts';
 import { MED, buried, half, links, nz, type Link, type Local } from './links.ts';
+import { till, turns } from './estate.ts';
 import { HALF, apron, gate, huts, part, parts, things } from './plan.ts';
 
 /** Surf 的编号。contracts 里是 const enum，这里直接写数 */
@@ -17,7 +18,7 @@ const H: Hit = { d: 0, loess: 0, dry: 0, over: 0, cap: 0, y: 0, s: 0, u: 0 };
 const key = (i: number, j: number) => (i + 2048) * 4096 + j + 2048;
 /** 每段线路一份：贴地的小段按格登记，用到时才建 */
 class Bed {
-  private grid?: Map<number, number[]>; readonly stops; constructor(readonly q: Local) { const { l, i0, x } = q, a = l.s[i0] - 200, b = l.s[i0 + x.length - 1] + 200; this.stops = things(l).stops.filter(t => t.s > a && t.s < b); }
+  private grid?: Map<number, number[]>; readonly stops; readonly farms: boolean; constructor(readonly q: Local) { const { l, i0, x } = q, a = l.s[i0] - 200, b = l.s[i0 + x.length - 1] + 200; this.stops = things(l).stops.filter(t => t.kind !== 'halt' && t.s > a && t.s < b); this.farms = this.stops.some(t => t.kind === 'estate'); }
   private build() { const g = this.grid = new Map<number, number[]>(), { l, i0, x, z } = this.q; for (let i = 0; i + 1 < x.length; i++) { if (l.t[i0 + i] || l.t[i0 + i + 1]) continue; const s0 = l.s[i0 + i], s1 = l.s[i0 + i + 1], R = REACH + (this.stops.some(t => s1 > t.s - HALF[t.kind] - 70 && s0 < t.s + HALF[t.kind] + 70) ? WIDE : 0), a = Math.floor((Math.min(x[i], x[i + 1]) - R) / CELL), b = Math.floor((Math.max(x[i], x[i + 1]) + R) / CELL), c = Math.floor((Math.min(z[i], z[i + 1]) - R) / CELL), d = Math.floor((Math.max(z[i], z[i + 1]) + R) / CELL); for (let u = a; u <= b; u++) for (let v = c; v <= d; v++) { const k = key(u, v), e = g.get(k); if (e) e.push(i); else g.set(k, [i]); } } return g; }
   /** 桥跨：离中线 M 米以内的，返回桥面高程和离中线多远 */ private spans?: Map<number, number[]>; private sp = { y: 0, u: 0 };
   span(px: number, pz: number, M: number): { y: number; u: number } | undefined {
@@ -39,7 +40,10 @@ const shoulder = (l: Link) => l.kind === 'rail' ? 1.2 : l.kind === 'exp' ? 1.6 :
 function under(b: Bed, x: number, z: number, g: GroundX, det: number, k: number) {
   const l = b.q.l, w = l.hw + 5, q = b.span(x, z, w + Math.max(2, det)); if (!q) return; const e = 1 - smooth(l.hw + 1, w + det * .5, q.u); g.veg *= 1 - k * e * (1 - smooth(13, 22, q.y - g.h)); const top = q.y - 1.1 + Math.max(0, q.u - l.hw - .8) * 1.2; if (g.h > top) g.h += (top - g.h) * k;
 }
-function apply(b: Bed, x: number, z: number, g: GroundX) {
+function apply(b: Bed, x: number, z: number, g: GroundX, ch: number) {
+  bed(b, x, z, g); if (!b.farms || (g.detail ?? 4) > 90) return; const q = b.hit(x, z); if (!q || q.over) return; const l = b.q.l; for (const s of b.stops) if (s.kind === 'estate') { const d = (q.s - s.s) * s.side, t = q.u * s.side - l.hw; if (t > 2 && t < 128 && Math.abs(d) < 132) till(l, s, ch, d, t, g); }
+}
+function bed(b: Bed, x: number, z: number, g: GroundX) {
   const l = b.q.l, det = g.detail ?? 4, k = 1 - smooth(l.hw * 2, l.hw * 4.5, det); if (det > 100) return; if (k > 0) under(b, x, z, g, det, k); const q = b.hit(x, z); if (!q) return; const hw = half(l, q.s);
   // 线路两侧的净空：通车的线两边十几米不留树。格子比走廊宽时按占的比例减，远处林子里仍看得出一条线
   if (!q.over) { const c = hw + (l.ruin < .25 ? l.kind === 'rail' ? 11 : 8 : 3) + 3 * soilAt(x, z), r = Math.max(det * .5, 1.5), w = clamp((Math.min(q.u + r, c) - Math.max(q.u - r, -c)) / (2 * r)); g.veg *= 1 - w * (l.ruin < .25 ? .88 : .5 * (1 - k)); }
@@ -57,6 +61,7 @@ function apply(b: Bed, x: number, z: number, g: GroundX) {
     const edge = smooth(hw - .4, hw + .6, lat), out = 1 - smooth(hw + shoulder(l) * .35, hw + shoulder(l) - .15, lat), bu = buried(l, q.s, q.u); g.ridge = 0; if (l.kind === 'rail') { g.surf = GRAVEL; g.surfW = k * (1 - edge * .55) * out; g.veg *= 1 - k * (.96 - edge * .4); return; }
     const w = Math.max(edge * .8, bu); if (w < .5) { g.surf = ASPHALT; g.surfW = k * (1 - bu * .9); } else { g.surf = bu > .5 ? DIRT : GRAVEL; g.surfW = k * (bu > .5 ? .5 - .34 * smooth(.5, .95, bu) /* 全盖住的地方只剩一点土色，远看路还连得起来 */ : .75 - bu * .5) * out; } g.veg *= 1 - k * (1 - Math.max(bu * .92, edge * .45)); return;
   }
+  if (ap && e <= 0 && l.kind === 'rail') { /* 哨站的院子：碎石和踩实的土 */ const c = nz(x / 9, z / 9, 64); g.ridge = 0; g.surf = c > .52 ? GRAVEL : DIRT; g.surfW = k * (.6 + .35 * Math.abs(c - .52) * 4); g.veg *= 1 - k * .97; return; }
   if (ap && e <= 0) { // 服务区的铺装：两百年下来大半被土和草盖住，只剩一片片露着
     const c = nz(x / 23, z / 23, 62) * .8 + .32 * nz(x / 6, z / 6, 63) + .22 * smooth(ap * .45, ap, lat - hw), w = 1 - smooth(.42, .72, c); g.ridge = 0; g.surf = w > .02 ? ASPHALT : DIRT; /* 混凝土的底色在太阳下发白，两百年的场地用旧沥青的灰 */ g.surfW = k * (w > .02 ? w * .55 : .12 * smooth(.72, .8, c)); g.veg *= 1 - k * (1 - smooth(.46, .74, c)) * .97; return; }
   if (moved > .15) { const c = clamp((moved - .15) / 2.85) * k * smooth(0, 2.4, e), c0 = smooth(.15, 1.5, moved) * k * smooth(0, 2.4, e), up = h > t, hd = up && q.loess < .5 ? Math.min((moved - 1.6) / 1.6, (soil - .36) * 9) : -1, hard = hd > 0; const old = smooth(.25, .5, l.ruin), W = c * (hard ? .85 * smooth(0, 1, hd) : (up ? .5 * smooth(0, .8, -hd) : .3) * (1 - old * .75)); /* 荒废两百年的边坡早就长满了，只有石壁还露着。原来是田地、沙地的，先退掉原来的再换，不然整条边坡换成一个颜色，外沿一条直边 */ if (c0 < .6) g.surfW *= 1 - smooth(0, .6, c0); else { g.surf = hard ? ROCK : up ? DIRT : DRY; g.surfW = W * smooth(.6, 1, c0); } if (!up && g.water > -1e8 && t < g.water + 2.2) { /* 填到水边的坡脚砌了石头护坡 */ const r = k * smooth(.4, 1.6, moved) * (1 - smooth(1.2 + 1.2 * soil, 2.2 + soil, t - g.water)); if (r > .3) { g.surf = RUBBLE; g.surfW = r * .85; g.ridge = .2; } g.veg *= 1 - r; } if (hard) g.ridge = .35 * c; g.veg *= 1 - c * (hard ? .8 : (up ? .55 : .3) * (1 - old)); }
@@ -64,11 +69,11 @@ function apply(b: Bed, x: number, z: number, g: GroundX) {
   for (const s of b.stops) if (s.kind === 'village' && Math.abs(q.s - s.s) < 130) for (const o of huts(l, s)) { const a = Math.max(Math.abs(q.s - o.s) - Math.max(o.w, o.turn > 1 ? o.d : 0), Math.abs(q.u - o.u) - Math.max(o.d, o.turn > 1 ? o.w : 0)); if (a > 7) continue; const w = 1 - smooth(1, 7, a); g.veg *= a < 1.6 ? o.keep > .5 ? 0 : .45 : 1 - .4 * w; if (g.surfW < w * .4) { g.surf = DIRT; g.surfW = w * .4; } }
 }
 const beds = links().filter(l => l.kind !== 'power').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i)) })));
-const at = (l: Link) => l.from > 0 ? [l.from] : undefined, grow = (b: Local['box'], m: number): Local['box'] => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
+const at = (l: Link, b?: Bed) => { const o = new Set<number>(b?.stops.flatMap(t => turns(l, t)).filter(c => c > l.from)); if (l.from > 0) o.add(l.from); return o.size ? [...o].sort((x, y) => x - y) : undefined; }, grow = (b: Local['box'], m: number): Local['box'] => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
 /** 输电线下面砍出来的走廊：通着电的线有人年年清，荒废的只比林子稀一点。只长草和零星灌木 */
 const cut = (b: Bed, x: number, z: number, g: GroundX) => { const l = b.q.l, det = g.detail ?? 4; if (det > 70 || g.water > g.h) return; const q = b.hit(x, z); if (!q || q.over) return; const c = 17 + 9 * nz(x / 70, z / 70, 67) + 5 * (nz(x / 17, z / 17, 68) - .5), r = Math.max(det * .5, 2), w = clamp((Math.min(q.u + r, c) - Math.max(q.u - r, -c)) / (2 * r)) * (l.ruin > .3 ? .55 : 1); if (w > .02) g.veg *= 1 - w * (.70 + .26 * smooth(.3, .6, nz(x / 38, z / 38, 69))); };
 const lines = links().filter(l => l.kind === 'power').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i)) })));
-export const patches: TerrainPatch[] = [yardPatch, ...lines.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH), order: 24, changesAt: at(l), apply(x, z, ch, g) { if (ch >= l.from) cut(b, x, z, g); } })), ...beds.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH + (b.stops.length ? WIDE : 0)), order: 25, changesAt: at(l), apply(x, z, ch, g) { if (ch >= l.from) apply(b, x, z, g); } }))];
+export const patches: TerrainPatch[] = [yardPatch, ...lines.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH), order: 24, changesAt: at(l), apply(x, z, ch, g) { if (ch >= l.from) cut(b, x, z, g); } })), ...beds.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH + (b.stops.length ? WIDE : 0)), order: 25, changesAt: at(l, b), apply(x, z, ch, g) { if (ch >= l.from) apply(b, x, z, g, ch); } }))];
 
 // ───────── 贴图 ─────────
 type G = OffscreenCanvasRenderingContext2D; const css = (c: RGB, a = 1) => `rgba(${c.map(v => Math.round(clamp(v) * 255)).join()},${a})`;
