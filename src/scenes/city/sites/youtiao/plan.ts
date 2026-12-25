@@ -31,7 +31,7 @@ export const RIM: P[] = [[-1004, 74], [-1004, 704], [-700, 712], [0, 712], [812,
 
 const LAND: P[] = [[-620, -30], [620, -30], [600, 82], [-600, 82]], HUTS: P[] = [[-724, -30], [560, -30], [540, 200], [90, 300], [-96, 640], [-700, 640]], TOWN: P[] = [[-986, -30], [796, -30], [796, 690], [-986, 696]];
 /** 砍掉了多少林子 0–1 */
-export function cleared(x: number, z: number, ch: number): number { if (ch < T.land) return 0; const d = z - shore(x), q = ch < T.camp ? LAND : ch < T.town ? HUTS : TOWN; return smooth(46, -26, sdPoly(q, x, d) - 40 + 20 * wn(x, z, 44, 11) + 52 * wn(x, z, 210, 12)); }
+export function cleared(x: number, z: number, ch: number): number { if (ch < T.land) return 0; const d = z - shore(x), q = ch < T.camp ? LAND : ch < T.town ? HUTS : TOWN; return smooth(46, -26, sdPoly(q, x, d) - 40 + 20 * wn(x, z, 44, 11) + 44 * wn(x, z, 210, 12) - (ch < T.town ? 0 : 200) * Math.max(0, wn(x, z, 330, 13) - .1)); }
 /** 没动过的地面：真实地形加一点起伏 */
 export const flat = (x: number, z: number): number => { const h = dem(x, z), k = smooth(1.2, 3, h); return h + k * (.22 * noise2(x / 46, z / 46, 71) + .08 * noise2(x / 13, z / 13, 72)); };
 /** 混凝土码头前面挖深的港池：0–1，边上三百米过渡 */

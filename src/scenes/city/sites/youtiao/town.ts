@@ -7,7 +7,8 @@ import { bricks, cement, digger, drum, flag, junk, laundry, log, pile, poles, re
 import { people } from '../xizhou/folk.ts';
 import { shine } from '../xizhou/lib.ts';
 import { awning, barrack, bungalow, frame, shed, shops, PAINT, WOOD } from '../baiyue/kit.ts';
-import { At, C as SC, HUE, MC, T as C, container, crate, jig, mx, palm, truck } from '../haiya1/lib.ts';
+import { At, C as SC, HUE, MC, T as C, container, crate, jig, mx, truck } from '../haiya1/lib.ts';
+import { palm } from '../shutiao/flora.ts';
 import { EARTH } from './camp.ts';
 import { ALL, BACK, CAMP, COAST, PIER, T, THIRD, ang, at, flat, shore, strip } from './plan.ts';
 

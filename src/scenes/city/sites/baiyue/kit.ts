@@ -3,7 +3,8 @@
 // 写到的：码头是木桩铺板（679、733），近海拉水下拦网（684、733、922），海螃蟹两人高、壳硕大（677、691）。其余的做法和尺寸是推测。
 import type { Layer } from '../../styles.ts';
 import { lattice } from '../../north/kit.ts';
-import { HUE, K, MC, Pen, Site, T, WARM, crate, face, jig, lampBox, mix, mx, palm, rng, type Mesh, type P, type RGB } from '../haiya1/lib.ts';
+import { HUE, K, MC, Pen, Site, T, WARM, crate, face, jig, lampBox, mix, mx, rng, type Mesh, type P, type RGB } from '../haiya1/lib.ts';
+import { palm } from '../shutiao/flora.ts';
 
 type V3 = number[];
 /** 木料：新锯的板、晒白的旧板、偏红的硬木、发灰的板 */
