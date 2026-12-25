@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MAPW } from './cube.ts';
 import { TILE_FS } from './ground.glsl.ts';
+import { RAIN_GLSL } from '../shared/rain.ts';
 import { Pass } from './gl.ts';
 import { COMMON } from './shared.ts';
 
@@ -22,7 +23,7 @@ export function waveTex(r: THREE.WebGLRenderer): THREE.Texture {
   p.run(r, t); p.dispose(); return t.texture;
 }
 
-export const WATER_FS = COMMON + TILE_FS + /* glsl */`
+export const WATER_FS = COMMON + TILE_FS + RAIN_GLSL + /* glsl */`
 in float vD;uniform sampler2D tN,tWav,tPrev;out vec4 oC;
 #include <lighting>
 // 一层波浪：整数系数的旋转保证跨地块连续。M 每行长度为 k，D 为 2 的幂，实际平铺边长 D/k 米
@@ -72,7 +73,7 @@ void main(){
  // 含沙量：黄土高原下来的河浑黄，秦岭以南清绿；顺流成条，深浅不匀。湖里沙子沉了，只剩一点
  float lat=asin(clamp(up.y,-1.,1.))*57.29578,lon=atan(up.x,up.z)*57.29578,silt=mix(.3,smoothstep(33.75,34.9,lat+(n1.x-.5)*.12),smoothstep(101.,103.,lon)*smoothstep(118.,115.,lon)*smoothstep(28.,30.,lat));silt=clamp(silt*mix(.35,1.,rv)+(s2-.5)*.35*rv*(.3+silt),0.,1.)*(1.-sea);
  // 水体颜色：深水只剩蓝光，浅水偏绿；浪尖透光略亮
- vec3 wc=mix(mix(vec3(.020,.036,.026),vec3(.020,.050,.055),sea),mix(vec3(.0034,.0088,.0078),vec3(.0016,.0058,.0135),sea),1.-exp(-d*mix(.45,.11,sea)));wc=mix(wc,mix(wc,vec3(.016,.022,.013),.6),nar);wc=mix(wc,vec3(.060,.046,.026),silt*.82);wc*=1.+clamp(h*6.,-.4,1.2)*.5*sea;
+ vec3 wc=mix(mix(vec3(.020,.036,.026),vec3(.020,.050,.055),sea),mix(vec3(.0034,.0088,.0078),vec3(.0016,.0058,.0135),sea),1.-exp(-d*mix(.45,.11,sea)));wc=mix(wc,mix(wc,vec3(.016,.022,.013),.6),nar);{/* 雨林：沼泽林里流出来的水泡过落叶，像浓茶；大河带泥，偏黄褐 */float tn=rainF(vec2(lon,lat)*.0174533)*(1.-sea);wc=mix(wc,mix(vec3(.0085,.0060,.0030),vec3(.040,.031,.017),smoothstep(.35,.0,nar)*(.45+.3*s2)),tn*.85);silt*=1.-tn;}wc=mix(wc,vec3(.060,.046,.026),silt*.82);wc*=1.+clamp(h*6.,-.4,1.2)*.5*sea;
  vec3 R=reflect(-V,N);R=normalize(R+up*(sg*1.3+max(0.,-dot(R,up))));vec3 rf=skySpec(R,up,S,.1+rg*.5);
  // 窄溪头顶大半是树和山坡，只有往上看才见得到天
  rf=mix(rf,vec3(.016,.021,.011)*E,nar*.7*(1.-smoothstep(.35,.85,dot(R,up)+(n2.y-.5)*.5)));
