@@ -17,6 +17,7 @@ import { stand } from './tower.ts';
 import { TOWERS } from './stowers.ts';
 import { YUN } from './yun/index.ts';
 import { HAIYA } from './hy/index.ts';
+import { JIN } from './jc/index.ts';
 import { S404 } from './s404.ts';
 import { S401 } from './s401.ts';
 import { S79 } from './s79.ts';
@@ -27,7 +28,7 @@ import { SWS } from './swenshi.ts';
 import { SXW } from './sxiwang.ts';
 import { lin, MAT } from '../shared/style.ts';
 import { SMALL } from './kit.ts';
-export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...TOWERS, ...YUN, ...HAIYA];
+export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...TOWERS, ...YUN, ...HAIYA, ...JIN];
 
 /** off 地面；all 阶梯剖面；数字是单层俯视 */
 export type Mode = 'off' | 'all' | number;
@@ -40,7 +41,7 @@ void main(){vec4 p=vec4(position,1.);vec3 n=nor.xyz/127.;vF=vec4(ext.yzw,0.);vC=
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;n=mat3(instanceMatrix)*n;float id=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);vF.w=id;vC.rgb*=.94+.09*id;
 #endif
-/* 菌体：触须从根到梢越摆越大，菌壁一起一伏；枯死以后不动 */if(uBio.x>.5&&vF.y>13.5){float live=1.-uBio.y;if(vF.y<14.5){float l=uv.y,q=vF.z*.0246+vF.w*6.28,A=live*min(l*l*.011,l*.085);p.xyz+=A*vec3(sin(uT*.62+q+l*.32),.6*sin(uT*.81+q*1.7+l*.27),cos(uT*.53+q*2.3+l*.36));}else p.xz+=n.xz*live*.17*sin(uT*.7+p.y*.34+.8*sin(p.x*.1+p.z*.13));}
+/* 菌体：触须从根到梢越摆越大，菌壁一起一伏；枯死以后不动 */if(uBio.x>.5&&vF.y>13.5){float live=1.-uBio.y;if(vF.y<14.5){float l=uv.y,q=vF.z*.0246+vF.w*6.28,A=live*min(l*l*.011,l*.085);p.xyz+=A*vec3(sin(uT*.62+q+l*.32),.6*sin(uT*.81+q*1.7+l*.27),cos(uT*.53+q*2.3+l*.36));}else if(vF.y<15.5)p.xz+=n.xz*live*.17*sin(uT*.7+p.y*.34+.8*sin(p.x*.1+p.z*.13));else{/* 伪母巢的心跳：三秒多一次，一下重一下轻，从上往下传 */float t=fract(uT*.29+p.y*.014),b=exp(-pow((t-.12)*15.,2.))+.5*exp(-pow((t-.34)*13.,2.));p.xyz+=n*live*b*.32;}}
 vP=vK=p.xyz;vN=n;vM=nor.w;vA=ext.x/255.;vU=uv;vR=(modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`;
 const FRAG = `precision highp sampler2DArray;precision highp sampler3D;uniform sampler2DArray uCol,uDet;uniform sampler2D uSign,uMap;uniform sampler3D uV0,uV1,uNz;uniform float uMet[${LAYERS}];uniform vec3 uEye,uSun,uFill;uniform float uGain,uT,uRuin;uniform vec4 uBio;
 uniform vec4 uRect,uBox,uDado,uWin;uniform float uY,uH,uD,uDup,uOn,uTop,uMode,uKind,uLine;uniform float uLit;uniform vec4 uSky,uSkyC,uCity,uCityB;uniform vec3 uSkyL;uniform vec2 uDir,uCell;

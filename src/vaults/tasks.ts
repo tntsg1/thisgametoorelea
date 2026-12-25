@@ -19,9 +19,10 @@ import { CELLARS } from './scellar.ts';
 import { TBUILD } from './btowers.ts';
 import { YBUILD } from './yun/build.ts';
 import { HBUILD } from './hy/build.ts';
+import { JBUILD } from './jc/build.ts';
 import type { Chunk } from './kit.ts';
 import type { Baked } from './bake.ts';
-export const BUILD: Record<string, (level: number, /** 只要几何，不烘灯光 */ bare?: boolean) => { chunks: Chunk[]; baked: Baked[] }> = { 404: b404, 101: b101, 100: b100, 117: b117, 79: b79, 401: b401, 6: b6, hive: bhive, xiwang: bxw, wenshi: bws, m1: metro('m1'), m2: metro('m2'), m3: metro('m3'), m4: metro('m4'), ...Object.fromEntries(CELLARS.map(s => [s.id, cellar(s.id)])), ...TBUILD, ...YBUILD, ...HBUILD };
+export const BUILD: Record<string, (level: number, /** 只要几何，不烘灯光 */ bare?: boolean) => { chunks: Chunk[]; baked: Baked[] }> = { 404: b404, 101: b101, 100: b100, 117: b117, 79: b79, 401: b401, 6: b6, hive: bhive, xiwang: bxw, wenshi: bws, m1: metro('m1'), m2: metro('m2'), m3: metro('m3'), m4: metro('m4'), ...Object.fromEntries(CELLARS.map(s => [s.id, cellar(s.id)])), ...TBUILD, ...YBUILD, ...HBUILD, ...JBUILD };
 export const tasks: Tasks = {
   ...atlas,
   'vault:build': ({ id, level }: { id: string; level: number }) => { const r = BUILD[id](level); return [r, [...buffers(r.chunks), ...r.baked.flatMap(m => [m.map.buffer, m.v0.buffer, m.v1.buffer])]]; },
