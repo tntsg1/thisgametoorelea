@@ -19,8 +19,8 @@ import { huts2 } from './wood.ts';
 import { logs } from './works.ts';
 
 type Crop = 'mango' | 'coco' | 'banana' | 'cane' | 'cotton' | 'veg' | 'pasture'; interface Plot { p: P[]; c: P; ux: number; uz: number; a: number; b: number; k: Crop; seed: number }
-const SOIL: RGB = mx(MC.soil, MC.sand, .42, .98), GRASS: RGB = mx(MC.olive, MC.straw, .3, 1.16), LEAF: RGB = mx(MC.olive, MC.straw, .18, 1.1), CANE: RGB = mx(MC.olive, MC.straw, .42, 1.24);
-const TINT: Record<Crop, [RGB, RGB, number]> = { mango: [mx(GRASS, SOIL, .12), mx(GRASS, SOIL, .4), 9], coco: [mx(GRASS, MC.straw, .1), mx(GRASS, SOIL, .3), 9], banana: [mx(LEAF, SOIL, .22), mx(LEAF, SOIL, .6), 4], cane: [CANE, mx(CANE, SOIL, .22), 3], cotton: [mx(LEAF, MC.ceramic, .14), mx(LEAF, SOIL, .5), 2.4], veg: [LEAF, mx(LEAF, SOIL, .7), 2], pasture: [mx(GRASS, MC.straw, .2), GRASS, 30] };
+const SOIL: RGB = mx(MC.soil, MC.sand, .3, .82), GRASS: RGB = mx(MC.olive, MC.straw, .16, .94), LEAF: RGB = mx(MC.olive, MC.straw, .08, .9), CANE: RGB = mx(MC.olive, MC.straw, .24, .98);
+const TINT: Record<Crop, [RGB, RGB, number]> = { mango: [mx(GRASS, SOIL, .12), mx(GRASS, SOIL, .4), 9], coco: [GRASS, mx(GRASS, SOIL, .3), 9], banana: [mx(LEAF, SOIL, .22), mx(LEAF, SOIL, .6), 4], cane: [CANE, mx(CANE, SOIL, .22), 3], cotton: [mx(LEAF, MC.ceramic, .14), mx(LEAF, SOIL, .5), 2.4], veg: [LEAF, mx(LEAF, SOIL, .7), 2], pasture: [mx(GRASS, MC.straw, .08), GRASS, 30] };
 /** 切成两三公顷一块，中间留机耕路 */
 function plots(poly: P[], seed: number, pick: (r: number, c: P) => Crop, cuts: Cut[], road?: P[]): Plot[] {
   const r = rng(seed), rec = (a: Poly, d: number): Poly[] => { const A = areaOf(a.p), o = obb(a.p); if (A < 2.7e4 * (.7 + r() * .8) || d > 9 || o.b < 20) return [a]; const t = (r() - .5) * .3 * o.a, k = (r() - .5) * .14, vx = -o.uz + o.ux * k, vz = o.ux + o.uz * k, R = o.b * 2.2, x = o.cx + o.ux * t, z = o.cz + o.uz * t, q = split(a, [[x - vx * R, z - vz * R], [x, z], [x + vx * R, z + vz * R]], 2.6, cuts); return q.length < 2 ? [a] : q.flatMap(v => rec(v, d + 1)); };
