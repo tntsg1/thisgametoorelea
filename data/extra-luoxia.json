@@ -1,0 +1,1051 @@
+[
+ {
+  "id": "xs_palace",
+  "name": "雄狮王宫",
+  "aliases": [
+   "王宫"
+  ],
+  "kind": "building",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 452,
+  "last_ch": 452,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.0,
+   "n": 0.06
+  },
+  "layout": {
+   "size_m": 880
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "王宫在主干道的尽头，从河堤北门一直走就到。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "门前是一段台阶，里面有宴会厅，国王在这里接见联盟的使者。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "胜利那天，联盟的飞艇停在王宫上空，使者从升降梯下来。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "金色大圆顶、蓝色小圆顶、四座箭楼、三进后庭、长水池和绿篱花园，都是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_plaza",
+  "name": "王宫广场",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 452,
+  "last_ch": 452,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.0,
+   "n": 0.527
+  },
+  "layout": {
+   "size_m": 400
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "石板拼成的大圆花、中间的喷泉和宫门两边的石狮子是推测。",
+    "ch": 452,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "胜利那天，进城的部队在这里列队。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_northgate",
+  "name": "河堤北门",
+  "aliases": [
+   "雄狮城北门"
+  ],
+  "kind": "landmark",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 452,
+  "last_ch": 452,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.0,
+   "n": 10.0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "开在城北的河堤上，主干道从这里通到王宫。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "凯旋的部队从这道门进城，圣甲虫万人队走在最前面，后面是风暴兵团，路两边站满了人。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "门洞六十米高、一百多米深，能并排走四辆坦克；这些尺寸是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_airport",
+  "name": "王都机场",
+  "aliases": [
+   "雄狮城机场",
+   "城北跑道"
+  ],
+  "kind": "facility",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 453,
+  "last_ch": 464,
+  "in": [
+   453,
+   457,
+   464
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 3.28,
+   "n": 12.42
+  },
+  "layout": {
+   "size_m": 2700
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在王都北边。",
+    "ch": 453,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "起初只有一条临时跑道，地精兵团的舰载机降在这里。",
+    "ch": 453,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟要求把它拓宽，当后勤中转站。",
+    "ch": 464,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "跑道长 2600 米；滑行道、停机坪、五座拱形机库、塔台、航站楼和油罐都是推测。拨到 453 章能看到土跑道，464 章起是水泥跑道。",
+    "ch": 464,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_station",
+  "name": "雄狮城车站",
+  "aliases": [
+   "雄狮城火车站"
+  ],
+  "kind": "station",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 520,
+  "last_ch": 1036,
+  "in": [
+   520,
+   712,
+   1036
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": -0.76,
+   "n": 11.2
+  },
+  "layout": {
+   "size_m": 1300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "落霞行省和河谷行省之间的铁路枢纽。",
+    "ch": 520,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "从这里往佩特拉要塞的铁路后来也通车了。",
+    "ch": 712,
+    "basis": "原文"
+   },
+   {
+    "type": "connection",
+    "text": "新纪元的列车经过这里开往河谷行省。",
+    "ch": 1036,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "车站放在河堤和机场之间；拱顶大厅、钟塔、站台和货场的样子都是推测。",
+    "ch": 520,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_souk",
+  "name": "王都大市场",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": -0.93,
+   "n": 0.94
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "四条带拱顶的长廊在中间的大圆顶下交叉，两边是摊位，外面是一排排店铺。原文没有写到市场，整处是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_barracks",
+  "name": "圣甲虫兵营",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   428,
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 1.55,
+   "n": 0.323
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "圣甲虫万人队是王国的主力，由温特亲王带领。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "兵营在城里的位置和样子是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_granary",
+  "name": "王家粮仓",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   431
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.93,
+   "n": -1.55
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "河堤里外都是淡黄色的麦田，收下来的粮食总要有地方放；筒仓、晒场和一排圆顶土仓是推测。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_trade",
+  "name": "联盟商馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   454
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.319,
+   "n": 2.139
+  },
+  "layout": {
+   "size_m": 560
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "停战以后联盟和雄狮王国开始做买卖。",
+    "ch": 454,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "454 章以前是骆驼商队的货场，之后改成联盟的商馆和仓库；位置和样子是推测。",
+    "ch": 454,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_temple",
+  "name": "阶梯神庙",
+  "aliases": [],
+  "kind": "building",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.93,
+   "n": 0.94
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "一层层往上收的土台，前面是长水池和石柱。原文没有写到神庙，整处是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_shelter",
+  "name": "王宫地下防空洞",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 452,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.152,
+   "n": -0.098
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "空袭那两个多月，老国王一直睡在地下的防空洞里。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "入口放在王宫后庭，深度和格局是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_granary",
+  "name": "丰饶粮库",
+  "aliases": [
+   "粮仓"
+  ],
+  "kind": "building",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 499,
+  "in": [
+   431
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 930
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "整座城是王国中部的粮仓，存粮够守军撑很久。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "正中八组战前留下的水泥筒仓、一座提粮的工作塔和放射状的皮带廊，是推测。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "筒仓之间一片片土圆仓，是王国后来自己垒的，也是推测。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_guns",
+  "name": "堤顶炮阵地",
+  "aliases": [
+   "河堤炮阵"
+  ],
+  "kind": "landmark",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 446,
+  "in": [
+   431,
+   439
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -10.0,
+   "n": 0.4
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "上千门 97 毫米滑膛炮推上河堤，另有近百门铁铸的 230 毫米臼炮和三十门 100 毫米榴弹炮。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "敌人强攻时，堤面起火，炮兵在烟里还击。",
+    "ch": 439,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "火炮沿西、北、南三面排开，间隔四十多米，是推测。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_westgate",
+  "name": "丰饶之都西门",
+  "aliases": [
+   "堤门"
+  ],
+  "kind": "landmark",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 439,
+  "last_ch": 442,
+  "in": [
+   439,
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -10.0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "河堤上开了一道大门，让坦克部队从两排士兵中间开进来。",
+    "ch": 439,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "解围的时候，门外都是战壕和弹坑。",
+    "ch": 442,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "fr_lines",
+  "name": "围城战壕",
+  "aliases": [
+   "攻城阵地"
+  ],
+  "kind": "landmark",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 446,
+  "in": [
+   431,
+   439,
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -13.6,
+   "n": 0.6
+  },
+  "layout": {
+   "size_m": 2600
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "敌人从三面围城，战壕一直挖到五公里以内。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "飞艇和飞机到了以后，围城的阵线很快垮掉。",
+    "ch": 442,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "战壕的走向、炮位和营地的位置是推测；第 446 章以后填平，只剩颜色深一点的印子，也是推测。",
+    "ch": 446,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_fort",
+  "name": "丰饶之都指挥所",
+  "aliases": [
+   "圣甲虫兵营"
+  ],
+  "kind": "building",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 442,
+  "in": [
+   431,
+   439
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -0.682,
+   "n": -0.136
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "faction",
+    "text": "守城的有圣甲虫万人队和两支征召部队，一共三万多人，由温特亲王指挥。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "营墙、角楼、两排筒拱营房和操场是推测。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_market",
+  "name": "丰饶粮市",
+  "aliases": [
+   "粮市"
+  ],
+  "kind": "landmark",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 442,
+  "last_ch": 499,
+  "in": [
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -0.682,
+   "n": 0.136
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "两排拱廊夹着大院，院里是粮贩的棚子和粮堆，整处都是推测。",
+    "ch": 442,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_shrine",
+  "name": "丰饶大神祠",
+  "aliases": [
+   "沙海之灵神庙"
+  ],
+  "kind": "building",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 442,
+  "last_ch": 499,
+  "in": [
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": 0.682,
+   "n": 0.136
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "蓝顶大殿、四座尖塔、三面回廊和长水池，整处都是推测。",
+    "ch": 442,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_mill",
+  "name": "丰饶水磨坊",
+  "aliases": [
+   "磨坊"
+  ],
+  "kind": "building",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 442,
+  "last_ch": 499,
+  "in": [
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -0.758,
+   "n": 0.988
+  },
+  "layout": {
+   "size_m": 250
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "靠水渠推磨，磨好的面粉装船运走，整处都是推测。",
+    "ch": 442,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_castle",
+  "name": "猎鹰城堡",
+  "aliases": [
+   "猎鹰王宫",
+   "王宫"
+  ],
+  "kind": "building",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 489,
+  "last_ch": 501,
+  "in": [
+   489,
+   490,
+   491,
+   492,
+   493,
+   495,
+   497,
+   501
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0,
+   "n": 0.01
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "城堡在城的正中央，离河堤的任何一段都是十公里。",
+    "ch": 491,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "有正门和门楼、前庭、主楼、塔楼和后院，后院底下有通道。",
+    "ch": 492,
+    "basis": "原文"
+   },
+   {
+    "type": "defense",
+    "text": "守军把八门四联装防空炮架到了塔楼上，夜袭一开始就被打掉。",
+    "ch": 491,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "燃烧兵团夜里攻进城堡，国王随后宣布投降；联盟在塔楼顶上装了信号中继器。",
+    "ch": 493,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "里面有宫廷、宴会厅、议事厅和许多客房。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石头台基、干护城沟、石桥、东西两翼和礼拜堂都是推测。",
+    "ch": 492,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_square",
+  "name": "猎鹰城广场",
+  "aliases": [
+   "城堡前的广场"
+  ],
+  "kind": "landmark",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 494,
+  "last_ch": 496,
+  "in": [
+   494,
+   495,
+   496
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0,
+   "n": -0.294
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在城堡大门外，王国大道从这里通到河堤。",
+    "ch": 495,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "投降以后，市民自治委员会在这里公开处决了趁乱行凶的人。",
+    "ch": 494,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟的飞艇停在上空，升降梯落到广场上。",
+    "ch": 495,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ly_clock",
+  "name": "猎鹰城钟楼",
+  "aliases": [
+   "钟楼"
+  ],
+  "kind": "building",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 492,
+  "last_ch": 492,
+  "in": [
+   492
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": -0.15,
+   "n": -0.33
+  },
+  "layout": {
+   "size_m": 20
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "夜袭时，一名狙击手趴在钟楼顶上，封住了城堡大门。",
+    "ch": 492,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "钟楼看得见城堡大门，离得多远没有写，放在广场西南角是推测。",
+    "ch": 492,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_road",
+  "name": "王国大道",
+  "aliases": [
+   "城堡到河堤的大道"
+  ],
+  "kind": "landmark",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 495,
+  "last_ch": 495,
+  "in": [
+   495
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0,
+   "n": -1.0
+  },
+  "layout": {
+   "size_m": 1200
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "从城堡前的广场一直通到河堤。",
+    "ch": 495,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两边的石砌大楼和街树是推测。",
+    "ch": 495,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_southgate",
+  "name": "猎鹰城南门",
+  "aliases": [
+   "河堤南门"
+  ],
+  "kind": "landmark",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 493,
+  "last_ch": 493,
+  "in": [
+   493
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0,
+   "n": -10.0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "国王投降以后，联盟派人带着传令官到这里，让守军打开城门。",
+    "ch": 493,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ly_barracks",
+  "name": "猎鹰城军营",
+  "aliases": [
+   "城防军军营"
+  ],
+  "kind": "building",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 489,
+  "last_ch": 491,
+  "in": [
+   489,
+   490
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": -0.62,
+   "n": 0.505
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城防军和近卫军加起来有五六千人。",
+    "ch": 489,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "有主干道通到军营，在城里哪一边没有写，位置是推测。",
+    "ch": 489,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_tax",
+  "name": "猎鹰城税务局",
+  "aliases": [
+   "自治委员会办公楼"
+  ],
+  "kind": "building",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 501,
+  "last_ch": 501,
+  "in": [
+   501
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": 0.15,
+   "n": -0.3
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "账本被联盟搬走以后，这栋大房子空了出来，给市民自治委员会用。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在广场东边是推测。",
+    "ch": 501,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ly_wall",
+  "name": "猎鹰城老城墙",
+  "aliases": [
+   "老城墙"
+  ],
+  "kind": "landmark",
+  "parent": "lieying",
+  "region": "r05",
+  "first_ch": 489,
+  "last_ch": 501,
+  "in": [
+   489
+  ],
+  "coord": {
+   "from": "lieying",
+   "e": -0.64,
+   "n": -0.64
+  },
+  "layout": {
+   "size_m": 1800
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "砖石砌的老城墙和四座城门没有写到，整圈都是推测。",
+    "ch": 489,
+    "basis": "推测"
+   }
+  ]
+ }
+]
