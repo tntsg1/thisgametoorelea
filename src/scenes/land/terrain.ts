@@ -83,12 +83,12 @@ export const patches: TerrainPatch[] = [yardPatch, ring, ...plots.map(({ id, l, 
 
 // ───────── 贴图 ─────────
 type G = OffscreenCanvasRenderingContext2D; const css = (c: RGB, a = 1) => `rgba(${c.map(v => Math.round(clamp(v) * 255)).join()},${a})`;
-const TAR = mx(MC.asphalt, MC.concrete, .3), OLD = mx(mx(MC.asphalt, MC.concrete, .42), MC.soil, .08), BALLAST = mx(MC.asphalt, MC.sand, .42, 1.02), SHOULDER = mx(MC.soil, MC.sand, .45, .95), PAINT = mx(MC.ceramic, MC.concrete, .35), STEEL = mx(MC.rust, MC.concrete, .45);
+const TAR = mx(MC.asphalt, MC.concrete, .3), OLD = mx(mx(MC.asphalt, MC.concrete, .42), MC.soil, .08), /** 锦川湿润，荒了的路积着泥、长着草，比北边的暗 */ GREY = mx(mx(MC.asphalt, MC.concrete, .16), MC.soil, .3, .92), BALLAST = mx(MC.asphalt, MC.sand, .42, 1.02), SHOULDER = mx(MC.soil, MC.sand, .45, .95), PAINT = mx(MC.ceramic, MC.concrete, .35), STEEL = mx(MC.rust, MC.concrete, .45);
 function draw(q: Local, g: G, v: { minX: number; minZ: number; maxX: number; maxZ: number; pxPerM: number }, ch: number) {
   const { l, i0, x, z } = q, px = v.pxPerM, hw = l.hw, M = hw + 4 + 1 / px, far = px < .03, n = x.length, on = (i: number) => (ch > 9999 || since(l, l.s[i0 + i]) <= ch) && Math.max(x[i], x[i + 1]) > v.minX - M && Math.min(x[i], x[i + 1]) < v.maxX + M && Math.max(z[i], z[i + 1]) > v.minZ - M && Math.min(z[i], z[i + 1]) < v.maxZ + M, skip = (i: number) => { const a = l.t[i0 + i], b = l.t[i0 + i + 1]; return a === 2 || b === 2 || !far && (a || b); };
   g.lineJoin = 'round'; g.lineCap = far ? 'round' : 'butt';
   // 远处太细的线按覆盖率变淡，不加粗成一条绳子
-  const wide = Math.max(2 * hw, .9 / px), a0 = Math.min(1, .3 + 2 * hw / wide * .7) * (l.kind === 'road' && l.ruin > .6 && far ? .5 : 1) /* 荒废的小路大半被树冠遮着 */, base = l.kind === 'rail' ? BALLAST : l.ruin > .25 ? OLD : TAR;
+  const wide = Math.max(2 * hw, .9 / px), a0 = Math.min(1, .3 + 2 * hw / wide * .7) * (l.kind === 'road' && l.ruin > .6 && far ? .5 : 1) /* 荒废的小路大半被树冠遮着 */, base = l.kind === 'rail' ? BALLAST : l.ruin > .25 ? l.land === 'jinchuan' ? GREY : OLD : TAR;
   const run = (w: number, c: string, dash?: number[], off = 0) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash ?? []); let open = false; g.beginPath(); for (let i = 0; i + 1 < n; i++) { if (!on(i) || skip(i)) { open = false; continue; } const dx = x[i + 1] - x[i], dz = z[i + 1] - z[i], L = Math.hypot(dx, dz) || 1, ox = -dz / L * off, oz = dx / L * off; if (!open) { g.moveTo(x[i] + ox, z[i] + oz); if (dash) g.lineDashOffset = l.s[i0 + i]; open = true; } g.lineTo(x[i + 1] + ox, z[i + 1] + oz); } g.stroke(); g.setLineDash([]); };
   if (l.ruin < .25 || px < .05) { if (px > .05) run(2 * (hw + 1.4), css(SHOULDER, .55)); run(wide, css(base, a0 * (1 - l.ruin * .35))); if (px < .05) return; }
   else { // 破损的路：一小块一小块画，被土盖住的地方透出下面的地面

@@ -19,6 +19,7 @@ function decode(land: string, list: readonly Raw[], b64: string, q0: number): Li
   const bin = atob(b64), out: Link[] = []; list.forEach((l, q) => {
     let i = l.at, a = 0, b = 0, c = 0; const vi = () => { let u = 0, m = 1, v = 0; do { v = bin.charCodeAt(i++); u += (v & 127) * m; m *= 128; } while (v & 128); return u % 2 ? -(u + 1) / 2 : u / 2; }, n = l.n, L: Link = { id: l.id, land, cave: !!l.cave, kind: l.kind as LinkKind, name: l.name, hw: l.hw, from: l.from, ruin: l.ruin, ends: l.ends, n, lon: new Float64Array(n), lat: new Float64Array(n), y: new Float32Array(n), dg: new Float32Array(n), t: new Uint8Array(n), s: new Float64Array(n), len: 0, seed: (q0 + q) * 101 + 7 };
     for (let k = 0; k < n; k++) { a += vi(); b += vi(); c += vi(); L.lon[k] = a / 1e6; L.lat[k] = b / 1e6; L.y[k] = c / 10; L.dg[k] = vi() / 5; L.t[k] = bin.charCodeAt(i++); if (k) L.s[k] = L.s[k - 1] + Math.hypot((L.lon[k] - L.lon[k - 1]) * Math.cos(L.lat[k] * D2R), L.lat[k] - L.lat[k - 1]) * D2R * R; }
+    /* 头顶没有山的隧道是选线以后地面又改过留下来的（卫府城北边那段平地上有过一处），按贴地的路铺 */ for (let k = 0; k < n; k++) if (L.t[k] === 2) { let e = k, m = -99; while (e < n && L.t[e] === 2) m = Math.max(m, L.dg[e++]); if (m < 4 && !L.cave) L.t.fill(0, k, e); k = e; }
     L.len = L.s[n - 1]; out.push(L);
   }); return out;
 }

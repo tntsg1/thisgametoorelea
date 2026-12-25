@@ -88,7 +88,7 @@ void main(){
  // 浪花：岸边一道道推上来的碎浪，加上大风处的白头浪；河里是急流的白水和岸边打转的细沫
  float near=1.-smoothstep(3.,14.,fp),foam=0.;
  if(near>0.){float w=texture(tN,p/11.+t*.012).y,w2=texture(tN,p.yx/37.-t*.006).x,b=fract(d*.42-t*.055*(.6+.8*n2.y)+w2*.9);foam=smoothstep(1.7,.15,d)*smoothstep(.42,.9,b+(w-.5)*1.1)*smoothstep(0.,.10,d)*mix(.10*(1.-rv),/* 平缓的泥滩上浪早就散了，只有沙滩和礁岸才碎成白沫 */mix(.05,1.,smoothstep(.006,.020,bed)),sea);foam=max(foam,smoothstep(.09,.20,h*wind)*smoothstep(.45,.62,w+(w2-.5)*.6)*smoothstep(1.05,1.5,wind)*.8*sea)*near;}
- if(rap>0.){float w=mix(textureGrad(tN,(p-fw.xy*v*ph.x)/5.,dx/5.,dy/5.).w,textureGrad(tN,(p-fw.xy*v*ph.y)/5.+.6,dx/5.,dy/5.).w,ph.z);/* 白水成片，边上碎成沫 */foam=max(foam,smoothstep(.70-.05*rap,.86-.05*rap,s1+(s2-.5)*.4+(n2.y-.5)*.15+(w-.5)*.55)*min(1.,.35+.22*rap));}
+ if(rap>0.){float w=mix(textureGrad(tN,(p-fw.xy*v*ph.x)/5.,dx/5.,dy/5.).w,textureGrad(tN,(p-fw.xy*v*ph.y)/5.+.6,dx/5.,dy/5.).w,ph.z);/* 白水成片，边上碎成沫。大江上的急滩更白；离远了细纹糊成一片，按平均的白度画，不然从高处看是一江平水 */float R=rap*(1.-nar),q=.70-.05*rap-.022*R,a=smoothstep(q,q+.16,s1+(s2-.5)*.4+(n2.y-.5)*.15+(w-.5)*.55)*min(1.,.35+.22*rap);a=mix(a,min(.7,.03+.12*rap)*smoothstep(0.,.8,rap)*smoothstep(.26,.70,s2*.70+n2.y*.30+(w-.5)*.35),smoothstep(1.2,5.,fp)*(1.-nar)*smoothstep(0.,.5,rap));foam=max(foam,a);}
  c=mix(c,E*.21,clamp(foam,0.,1.)*.85);
  // 清水能看到一两米深，浑水只有一两拃；从高处看任何浅水都不该透出岸上的颜色
  float o=max(max(1.-exp(-d*mix(mix(mix(.75,1.5,nar),5.,silt),.42,sea)),smoothstep(20.,250.,fp)*.86),max(F,foam))*smoothstep(0.,.10,d);oC=vec4(air(c,vR),o);}`;

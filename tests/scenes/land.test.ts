@@ -65,3 +65,5 @@ test('省界上的旧公路桥：一跨过江，桥身是直的，两头有营�
   const heads = T.stops.filter(s => s.kind === 'head'), nests = T.stops.filter(s => s.kind === 'nest'); assert.equal(heads.length, 1); assert.equal(nests.length, 4); assert.ok(heads[0].s < r.a && nests.filter(s => s.s > r.b).length === 2, '营地在北头，南头两侧各一处哨位');
   const s = heads[0].s, u = heads[0].side * (l.hw + 20); assert.equal(apron(l, s, u, 560), 0); assert.ok(apron(l, s, u, 580) > .9, '568 章把空地拓宽');
 });
+
+test('隧道头顶都有山，平地上没有孤零零的洞口', () => { for (const l of links()) for (let k = 0; k < l.n; k++) if (l.t[k] === 2) { let e = k, m = -99; while (e < l.n && l.t[e] === 2) m = Math.max(m, l.dg[e++]); assert.ok(m >= 4 || l.cave, `${l.id} ${l.lat[k].toFixed(3)},${l.lon[k].toFixed(3)} 头顶只有 ${m.toFixed(1)} 米`); k = e; } });

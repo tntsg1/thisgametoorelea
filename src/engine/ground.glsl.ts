@@ -113,6 +113,8 @@ vec3 gAlb;vec3 gNrm;float gRgh,gAO,gHgt;
 // 海涯的“天国”。x 活着的菌毯，y 黑土。格子有五公里大，边界靠噪声咬碎
 vec2 heaven(vec2 p,vec4 n1,vec4 n2,float far){vec2 q=(p-uHvB.xy)/(uHvB.zw-uHvB.xy);if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.)return vec2(0);vec2 h=textureLod(tHv,vec2(q.x,1.-q.y)*vec2(${(HV.w / AT.w).toFixed(6)},${(HV.h / AT.h).toFixed(6)}),0.).rg;float w=.16+.2*far,e=(n1.x-.5)*.9+(n2.y-.5)*.5;return smoothstep(vec2(.5-w),vec2(.5+w),h+e*4.*h*(1.-h));}
 // 锦川盆地的平原：荒了两百年的草海。底图是真实的山林，这里换掉；只管平缓、不比平地高多少的地方，丘陵上还是林子，草从沟谷里伸进去
+/** 尘埃镇北面的森林（568）：镇北两三公里起连成片，盖住整片丘陵，中间留着大大小小的林间空地。范围和 world/hills.ts 的丘陵、crops.ts 的 wood 一致，是推测 */
+float northWood(vec2 p,vec4 n1,vec4 n2,vec4 n3){vec2 q=(p*57.2957795-vec2(107.48,26.8))*vec2(99.2,111.195);if(q.y<1.||q.y>34.||abs(q.x)>32.)return 0.;q+=(n1.xy-.5)*vec2(5.,3.)+(n2.xy-.5)*vec2(3.,2.4);return smoothstep(2.2,3.6,q.y+(n3.x-.5)*.5)*smoothstep(32.,24.,q.y)*smoothstep(-27.,-20.,q.x)*smoothstep(22.,16.,q.x)*smoothstep(.33,.43,n2.z*.50+n1.w*.24+n3.y*.26);}
 float plainF(vec2 b,vec4 n0,vec4 n1,vec4 n2,float h,float slope,float far){if(b.x<.004)return 0.;/* 边上不是一条线：草地和林子一片一片地互相穿插，几十公里才换完 */float w=.09+.12*far,c=1.-b.x,e=(n1.x-.5)*2.+(n1.w-.5)*1.3+(n0.y-.5)*.5+(n2.y-.5)*.8;return smoothstep(-w,w,b.x*1.36-.60+e)*smoothstep(80.+200.*c,22.+110.*c,h-b.y*637.5+(n2.x-.5)*34.)*smoothstep(.34,.12,slope+(n2.w-.5)*.10);}
 ${CROPS_GLSL}
 // 一根菌丝：噪声过中线的地方，粗细随另一路噪声变；w 是相对周期的半宽，像素比它粗时按平均值淡进去
@@ -155,7 +157,8 @@ void main(){
   // 干旱区只有谷底和阴坡有草木；湿润区谷底颜色深而饱和，山脊和阳坡发黄
   base=mix(base,L*vec3(.74,.80,.42),(1.-vegF)*(1.-snowF)*clamp(g*.62+s*.30,0.,.75)*smoothstep(.42,.2,L));
   base*=mix(vec3(1.),vec3(.76,.90,.72),g*e*.85)*mix(vec3(1.),vec3(1.26,1.12,.90),r*.75*(1.-snowF)*(1.-.75*rn))*mix(vec3(1.),vec3(.80,.88,.84),s*(.35+.45*e))*mix(vec3(1.),vec3(1.16,1.08,.90),q*.7*(1.-snowF)*(1.-.75*rn));
-  vegF=clamp(vegF+(1.-vegF)*(g*.42+s*.25)-r*.14-q*.16*(1.-vegF),0.,1.);forF=clamp(forF*(1.+.35*s+.25*g-.30*r-.28*q),0.,1.)*(1.-smoothstep(2900.,3500.,h+(abs(l.p.y)*57.2958-33.)*115.+(n2.x-.5)*500.));L=lum(base);if(bs>0.){bw=max(bw*.9,smoothstep(.35,.9,vly)*smoothstep(.42,.60,n2.y*.6+n1.z*.4)*.8);vegF=mix(vegF,.82,bs);forF=mix(forF,bw*.75-.25,bs);/* 场地标成林地的地方长成密林 */vec4 fb=texelFetch(tB,ivec3(clamp(ivec2(mapUV(vUV)*${MAPW}.+(n3.zw-.5)*.9),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);if(int(fb.x*255.+.5)==3){wd=smoothstep(.22,.72,tb.y+(n2.x-.5)*.3);base=mix(base,vec3(.036,.058,.022)*(.74+.52*n2.y),wd*.8);L=lum(base);vegF=mix(vegF,1.,wd);forF=mix(forF,.95,wd);}}}
+  vegF=clamp(vegF+(1.-vegF)*(g*.42+s*.25)-r*.14-q*.16*(1.-vegF),0.,1.);forF=clamp(forF*(1.+.35*s+.25*g-.30*r-.28*q),0.,1.)*(1.-smoothstep(2900.,3500.,h+(abs(l.p.y)*57.2958-33.)*115.+(n2.x-.5)*500.));L=lum(base);if(bs>0.){bw=max(bw*.9,smoothstep(.35,.9,vly)*smoothstep(.42,.60,n2.y*.6+n1.z*.4)*.8);vegF=mix(vegF,.82,bs);forF=mix(forF,bw*.75-.25,bs);/* 场地标成林地的地方长成密林 */vec4 fb=texelFetch(tB,ivec3(clamp(ivec2(mapUV(vUV)*${MAPW}.+(n3.zw-.5)*.9),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);if(int(fb.x*255.+.5)==3){wd=smoothstep(.22,.72,tb.y+(n2.x-.5)*.3);base=mix(base,vec3(.036,.058,.022)*(.74+.52*n2.y),wd*.8);L=lum(base);vegF=mix(vegF,1.,wd);forF=mix(forF,.95,wd);}}
+  float nf=northWood(l.p,n1,n2,n3);if(nf>0.){wd=max(wd,nf);base=mix(base,vec3(.036,.058,.022)*(.74+.52*n2.y),nf*.8);L=lum(base);vegF=mix(vegF,1.,nf);forF=mix(forF,.95,nf);}}
  float pat=(n1.x-.5)*1.1+(n2.y-.5)*1.+(n3.x-.5)*.6-ridge*.2-(slope-.1)*.7+(n0.y-.5)*.7-cav*.12;
  float vb=tb.z;pat+=vly*.30+asp*.5;
  // 两百年没人种的田：平地上还认得出田块，有的长草，有的长灌木，田埂和沟渠长成一行行树
