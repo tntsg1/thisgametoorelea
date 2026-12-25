@@ -13,7 +13,7 @@ export interface Region {
   /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean; /** 保留修过的底图的程度 0–1（场地和它的近海）；写了这一条的省，别处的岸也不会被切到海面以下 */ hold?(lon: number, lat: number): number;
   /** 自查用的晕渲图：名字、西、东、南、北 */ views?: [string, number, number, number, number][];
 }
-export interface Zone { /** 河道间距（米） */ s: number; /** 人工开的河网：方格的转角（度）、长宽比、抖动 */ grid?: [number, number, number]; /** 除了汇水的主干，再连通多少条边 */ loop: number; /** 河湾有多弯：0 是运河，1 是自由摆动的平原河 */ bend: number }
+export interface Zone { /** 河道间距（米） */ s: number; /** 人工开的河网：方格的转角（度）、长宽比、抖动 */ grid?: [number, number, number]; /** 除了汇水的主干，再连通多少条边 */ loop: number; /** 河湾有多弯：0 是运河，1 是自由摆动的平原河 */ bend: number; /** 没人管过的沼泽（wild）：上游面积够这么多平方公里才画成河 */ min?: number }
 export interface Plain {
   /** 从省外流进来的大河：经度、纬度、上游面积（平方公里） */ inflow: [number, number, number][];
   /** 有名的运河和干渠 [编号, 半宽, 折线] */ canals: [string, number, [number, number][]][];
@@ -59,9 +59,9 @@ export const REGIONS: Record<string, Region> = {
   baiyue: { id: 'baiyue', box: [99, 107.6, -2.6, 6.6], k: 240, dem: 'dem15_baiyue.bin', height: 'baiyue', streams: 'baiyue_rivers', pad: .4, shape: shapeBaiyue, wind: true, hold: holdBaiyue,
     plain: { inflow: [], canals: [], mud: .6, isle: 450, wild: true,
       zone(lon, lat, z, sea) {
-        if (sea < 26 && z < 5) return { s: 3000, loop: .16, bend: .9 }; // 海边的沼泽林：潮沟连成网
-        if (z < 9) return { s: 4200, loop: .08, bend: 1 }; // 往里是泥炭沼泽，河稀、弯得厉害
-        return { s: 5000, loop: .05, bend: 1 };
+        if (sea < 14 && z < 5) return { s: 900, loop: .05, bend: 1, min: 3.4 }; // 海边的沼泽林：潮沟密，有的连成网
+        if (z < 9) return { s: 1000, loop: .015, bend: 1, min: 8 }; // 往里是泥炭沼泽，河稀、弯得厉害
+        return { s: 1100, loop: 0, bend: 1, min: 14 };
       },
     }, views: [['strait', 103.3, 104.6, .7, 1.9], ['port', 103.75, 104.05, 1.1, 1.4], ['swamp', 102.6, 104, -1.2, .4], ['north', 101, 103.6, 3, 5.5]] },
 };

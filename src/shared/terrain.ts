@@ -4,7 +4,7 @@
 import type { Ground, TerrainPatch } from '../../contracts/world.ts';
 import { D2R, R, site, type SiteFrame, type V3 } from './geo.ts';
 import { clamp, G, gnoise3, ihash, smooth } from './noise.ts';
-import { SHORE } from './shore.data.ts';
+import { SHORES } from './shore.data.ts';
 import { bankW, MAIN_WF, reach, RV, RV2, seaLevel, type Rivers } from './water.ts';
 
 /** 高程网格。w/h/lon/lat 描述整张图；data 可以只是其中一块裁剪（ox, oy 起，cw × ch 格）。 */
@@ -127,11 +127,13 @@ function peaks(lon: number, lat: number, m: number, dn: number, detail: number):
       if (c ? t > 0 : t > -.25) { if (c) { /* 陡壁、圆顶 */ const k = 1 - o * o; h = H * (.06 + k * (1.6 - .66 * k)); g = -2 * o * H * (1.6 - 1.32 * k); } else { /* 坡面近乎直的，脚下略微收缓 */ const k = t + .25; h = H * k * (.50 + .36 * k); g = -H * (.50 + .72 * k); } } else if (c && o < 1.7) { const e = (1.7 - o) / .7; h = H * .06 * e * e; g = -H * .171 * e; } else continue;
       const a = h - KA.h; if (a > -14) { const b = a > 14 ? 1 : .5 + a / 28; g /= r * w; const gu = g * u / st, gv = g * v * st, ge = gu * ca - gv * sa, gn = gu * sa + gv * ca; /* 两峰相接的鞍部是圆的 */ KA.h += (h - KA.h) * b + (a > 14 ? 0 : 14 * b * (1 - b) * Math.min(1, h / 14)); KA.e += (ge - KA.e) * b; KA.n += (gn - KA.n) * b; KA.t += (Math.max(0, t) * live - KA.t) * b; } } }
 }
-/** 海涯海岸的开阔程度：0 溺谷内湾 – 1 对着外海的岬角和长滩；-1 不是海岸（world/shore.ts 从高程算出） */
-let SV: Int8Array | undefined; const shoreV = (): Int8Array => { if (SV) return SV; const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-', o = new Int8Array(SHORE.w * SHORE.h).fill(-1); let n = 0; for (let i = 0; i < SHORE.s.length; i += 2) { const v = A.indexOf(SHORE.s[i]) - 1, k = A.indexOf(SHORE.s[i + 1]) + 1; if (v >= 0) o.fill(v, n, n + k); n += k; } return SV = o; };
+/** 热带海岸（海涯、百越）的开阔程度：0 溺谷内湾 – 1 对着外海的岬角和长滩；-1 不是海岸（world/shore.ts 从高程算出） */
+const SV: Int8Array[] = [], shoreV = (n: number): Int8Array => { if (SV[n]) return SV[n]; const S = SHORES[n], A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-', o = new Int8Array(S.w * S.h).fill(-1); let p = 0; for (let i = 0; i < S.s.length; i += 2) { const v = A.indexOf(S.s[i]) - 1, k = A.indexOf(S.s[i + 1]) + 1; if (v >= 0) o.fill(v, p, p + k); p += k; } return SV[n] = o; };
 export function openness(lon: number, lat: number): number {
-  const x = (lon - SHORE.lon0) * SHORE.k, y = (lat - SHORE.lat0) * SHORE.k; if (x < 0 || y < 0 || x >= SHORE.w - 1 || y >= SHORE.h - 1) return -1; const d = shoreV(), i = x | 0, j = y | 0, u = x - i, v = y - j, a = j * SHORE.w + i; let s = 0, w = 0;
-  for (let k = 0; k < 4; k++) { const q = d[a + (k & 1) + (k >> 1) * SHORE.w], e = (k & 1 ? u : 1 - u) * (k >> 1 ? v : 1 - v); if (q >= 0) { s += q * e; w += e; } } return w > .02 ? s / w / 15 : -1;
+  for (let n = 0; n < SHORES.length; n++) {
+    const S = SHORES[n], x = (lon - S.lon0) * S.k, y = (lat - S.lat0) * S.k; if (x < 0 || y < 0 || x >= S.w - 1 || y >= S.h - 1) continue; const d = shoreV(n), i = x | 0, j = y | 0, u = x - i, v = y - j, a = j * S.w + i; let s = 0, w = 0;
+    for (let k = 0; k < 4; k++) { const q = d[a + (k & 1) + (k >> 1) * S.w], e = (k & 1 ? u : 1 - u) * (k >> 1 ? v : 1 - v); if (q >= 0) { s += q * e; w += e; } } return w > .02 ? s / w / 15 : -1;
+  } return -1;
 }
 /** 海边的一处：高度、材质、材质的比例、植被 */ const SH = { h: 0, surf: 0, w: 0, veg: 1 };
 /**
@@ -227,7 +229,7 @@ export class Terrain {
     if (!sea) { const t = h0 + h, e = Math.min(h0 * .5, 1.2), w = Math.min(1, h0 * .5), d = e + w - t; h = d <= 0 || w <= 0 ? t : e + w - d * w / (w + d); }
     else { const t = h0 + h, e = h0 * .5; h = t <= e ? t : e + (t - e) / (1 + (t - e) / Math.max(.2, -e * .8)); }
     // 热带海岸的沙滩、礁石和红树林滩：离岸多远由高程和坡度估出来
-    SH.w = 0; SH.veg = 1; if (pw > 0 && SL === 0 && lat < 23.2 && h0 < 44 && h0 > -44 && lon > 104.8 && lon < 117.4) { const op = openness(lon, lat); if (op >= 0) { const m = Math.hypot(B.e, B.n), h00 = h, low = 1 - smooth(22, 44, Math.abs(h0)); if (strand((h1 - .585) / Math.max(.004, m), h, op, rel, lon * D2R * R * .925, lat * D2R * R, detail)) { h = h00 + (SH.h - h00) * pw * low; SH.w *= low; SH.veg = 1 - (1 - SH.veg) * low; } else { SH.w = 0; SH.veg = 1; } } }
+    SH.w = 0; SH.veg = 1; if (pw > 0 && SL === 0 && lat < 23.2 && h0 < 44 && h0 > -44) { const op = openness(lon, lat); if (op >= 0) { const m = Math.hypot(B.e, B.n), h00 = h, low = 1 - smooth(22, 44, Math.abs(h0)); if (strand((h1 - .585) / Math.max(.004, m), h, op, rel, lon * D2R * R * .925, lat * D2R * R, detail)) { h = h00 + (SH.h - h00) * pw * low; SH.w *= low; SH.veg = 1 - (1 - SH.veg) * low; } else { SH.w = 0; SH.veg = 1; } } }
     h += SL; g.h = h; g.sea = SL; g.rd = 1e9; g.rl = 0; g.nd = 1e9; g.nl = 0; g.water = -Infinity; g.veg = SH.veg; g.surf = SH.w > 0 ? SH.surf : 0; g.surfW = SH.w; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const tp = this.cur?.tp, t = tp && pw > 0 ? bilinear(tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
     // 海堤：堤顶几米宽，两面缓坡，年久失修，有的地方塌成缺口。河道在它后面算，所以河口自然断开
