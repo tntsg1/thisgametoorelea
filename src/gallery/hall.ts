@@ -39,7 +39,7 @@ export class Hall implements Stage {
     const scene = this.scene, cam = this.state, hall = this; scene.matrixWorldAutoUpdate = false;
     const own: Record<string, unknown> = {
       flat: FLAT, camera: cam, sun: SUN, night: 0, scene, site: () => FLAT, groundAt: () => 0, setCut() {}, setInterior() {}, setStage() {}, emit: w.emit.bind(w),
-      mount(o: THREE.Object3D): Mount { scene.add(o); return { object: o, get visible() { return o.visible; }, set visible(v: boolean) { o.visible = v; }, move() {}, dispose() { scene.remove(o); } }; },
+      mount(o: THREE.Object3D): Mount { scene.add(o); return { object: o, get visible() { return o.visible; }, set visible(v: boolean) { o.visible = v; }, move() {}, put() {}, dispose() { scene.remove(o); } }; },
       project(p: V3) { const v = new THREE.Vector4(p[0], p[1], p[2], 1).applyMatrix4(hall.cam.matrixWorldInverse), depth = -v.z; v.applyMatrix4(hall.cam.projectionMatrix); return { x: (v.x / v.w + 1) / 2 * cam.viewW, y: (1 - v.y / v.w) / 2 * cam.viewH, depth, visible: depth > 0 }; },
     };
     this.flat = new Proxy(w, { get: (t, k) => k in own ? own[k as string] : (q => typeof q === 'function' ? q.bind(t) : q)(Reflect.get(t, k, t)) });

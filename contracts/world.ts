@@ -45,7 +45,9 @@ export interface CameraState {
   /** 海拔与离地高度（米） */ alt: number; agl: number;
   /** 镜头是否在动，用来推迟非紧急上传 */ moving: boolean;
 }
-export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; dispose(): void }
+export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; /** 直接给世界坐标和朝向（东、上、南三个单位向量，共九个数）：天上飞的东西用 */ put(w: V3, basis: number[]): void; dispose(): void }
+/** 天上的大物体。镜头飞到它跟前以后，拖动是绕着它转，滚轮是靠近或离开它；它移动，镜头也跟着移动 */
+export interface Body { /** 地点编号，资料卡的“前往”按它找 */ id: string; /** 半径（米） */ radius: number; /** 此刻的世界坐标。同一帧里必须前后一致，按 world.time 算 */ at(): V3; /** 这一章有没有它，默认有 */ on?(): boolean; /** 飞过去之前调用一次：选定跟哪一艘 */ pick?(): void; /** 飞到以后离多远、从哪边看 */ view?: { distance: number; heading: number; tilt: number }; /** 跟着走的时候镜头慢慢转到的俯仰（度，0 是正下方）和距离。用户一动镜头就不再管 */ lead?(): { distance: number; tilt: number } }
 export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开，默认会。地下设施要保持完整就传 false，并用自己单独的材质，不要和地上物体共用 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
 
 /** 一组灯，位置相对这一组的中心（东、上、南，米） */
@@ -126,6 +128,7 @@ export interface World {
   mount(o: THREE.Object3D, siteKey: string, x: number, y: number, z: number, opt: MountOptions): Mount;
   /** 登记一组会照亮周围的灯。只在夜里、离镜头约一公里以内起作用；灯头本身仍由场景自己画 */ lights(q: LampSet, siteKey: string, x: number, y: number, z: number): LightGroup;
   readonly jobs: Jobs; readonly assets: Assets;
+  /** 登记天上的大物体；返回的函数用来注销 */ body(b: Body): () => void; /** 这一章有的天上物体；没有就是 undefined */ skyBody(id: string): Body | undefined; /** 飞到它跟前。没有这个物体时返回 undefined */ visit(id: string, seconds?: number): Promise<void> | undefined;
   /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影、天光、空气透视和剖面挖空，不要再加自己的灯。 */
   tex(name: string): TexSet;
   /** 预先压缩好的贴图数组（tools/bake.py 生成，在 assets/bake/）。files 每项一层，空字符串表示留空；color 含透明度，data 只有红绿两个通道。没有烘焙文件或显卡不支持时返回 undefined，调用方改用自己的读取方式。 */
