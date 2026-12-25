@@ -58,6 +58,8 @@ export const plate = (k: Kit, t: string, x: number, y: number, z: number, r = 0,
 export function loop(k: Kit, P: number[][], w: number, t: number, crease = 30): void {
   const n = P.length, N = P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], x = b[1] - a[1], y = a[0] - b[0], l = hypot(x, y) || 1; return [x / l, y / l]; }), ring = (i: number) => { const p = P[i % n], q = N[i % n], o = [p[0] + q[0] * w, p[1] + q[1] * w]; return [[p[0], p[1], -t / 2], [o[0], o[1], -t / 2], [o[0], o[1], t / 2], [p[0], p[1], t / 2]]; }; k.grid(Array.from({ length: n + 1 }, (_, i) => ring(i)), { close: true, crease, flip: true });
 }
+export { pieces } from '../yun/house.ts';
+export type R4 = [number, number, number, number];
 export { abs, clamp, cos, H2, hypot, max, min, mix, mx, noise2, noise3, PALE, PI, quiet, RED, rng, SCAR, sin, smooth, TAU };
 // ───────── 房间 ─────────
 import { banner, emergency, flood, hull, lamps, lit, pane, pave, ribs, seal, type Shape } from '../hy/frame.ts';

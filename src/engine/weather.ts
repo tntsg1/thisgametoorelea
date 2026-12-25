@@ -1,11 +1,12 @@
 // 天气：设置里选“自动”时按日期和时段推算，同一时刻每次打开都一样；切换时各项参数平滑过渡。这里只算数字，画面在 clouds.ts 和 atmosphere.ts。
 import type { Settings, WeatherNow } from '../../contracts/world.ts';
+import { bank, bankAt, type Bank } from '../shared/fog.ts';
 /** 一刻的天空参数 */
 export interface Sky {
   /** 当地云量，0.3 晴、1 以上铺满 */ cover: number; /** 0 淡积云 … 1 积雨云 */ type: number; /** 云的浓度倍数 */ dens: number; /** 城市低云量 */ low: number; /** 城市薄雾，每米消光 */ mist: number; /** 天光变灰的程度 */ overcast: number;
   rain: number; snow: number; /** 全局雾、沙尘：每公里消光 */ haze: number; /** 雾的颜色 */ tint: [number, number, number];
   /** 清晨（六点半前后）、冬天：0–1，低云按地方加量时用 */ dawn: number; winter: number;
-  /** “天国”贴地的灰绿雾：浓淡 0–1、地面海拔 */ veil?: number; base?: number;
+  /** “天国”贴地的灰绿雾：浓淡 0–1、地面海拔 */ veil?: number; base?: number; /** 附近固定在地上的一片雾 */ bank?: Bank;
 }
 type Kind = Exclude<Settings['weather'], 'auto'>;
 const S = (cover: number, type: number, dens: number, low: number, mist: number, overcast: number, rain = 0, snow = 0, haze = 0, tint: Sky['tint'] = [1, 1, 1]): Sky => ({ cover, type, dens, low, mist, overcast, rain, snow, haze, tint, dawn: 0, winter: 0 });
@@ -24,6 +25,11 @@ export function autoKind(day: number, hour: number, lat: number, month: number):
 export function veiled(s: Sky, k: number, agl: number, base: number): Sky {
   if (k < .004) return s; const f = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (agl - a) / (b - a))); return 1 - t * t * (3 - 2 * t); }, h = k * f(250, 5200), m = (a: number, b: number, t: number) => a + (b - a) * t;
   return { ...s, cover: m(s.cover, .5, h), type: m(s.type, .1, h), overcast: m(s.overcast, .82, h), haze: m(s.haze, .46, h), tint: [m(s.tint[0], .80, h), m(s.tint[1], .93, h), m(s.tint[2], .74, h)], veil: k * f(9e3, 15e3), base };
+}
+/** 锦川的灰雾：雾本身在 clouds.ts 里按地方画。镜头走进去，天光才跟着变暗；一百多米高就出了雾顶，天是晴的 */
+export function banked(s: Sky, lon: number, lat: number, ch: number, agl: number): Sky {
+  const b = bank(ch); if (!b) return s; const k = bankAt(lon, lat, ch), t = Math.max(0, Math.min(1, (agl - 40) / 240)), h = k * (1 - t * t * (3 - 2 * t)), m = (a: number, c: number) => a + (c - a) * h;
+  return { ...s, cover: m(s.cover, .5), type: m(s.type, .1), overcast: m(s.overcast, .7), haze: m(s.haze, .5), tint: [m(s.tint[0], .82), m(s.tint[1], .92), m(s.tint[2], .74)], bank: b };
 }
 export class WeatherState {
   readonly sky: Sky = { ...KINDS.clear, tint: [1, 1, 1] }; now: WeatherNow = 'clear'; kind: Kind = 'clear'; private first = true;

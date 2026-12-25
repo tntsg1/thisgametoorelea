@@ -1,6 +1,7 @@
 // 云、城市低云和薄雾。远处和太空用球壳云图（全分辨率，画在水面之后）；镜头附近在低分辨率里步进体积云。
 // 两者读同一张覆盖图和同一组三维噪声，按距离过渡，所以从太空推到地面时云的位置不变。云影由一张随镜头移动的小图提供给所有材质。
 import * as THREE from 'three';
+import { EDGE } from '../shared/fog.ts';
 import { D2R, R, site, type V3 } from '../shared/geo.ts';
 import { cross, dot, norm, scale } from '../shared/vec.ts';
 import { Paint, Pass, target } from './gl.ts';
@@ -19,15 +20,17 @@ export const LOWCLOUDS: Low[] = [
 /** 步进低云最远到这么远；镜头离得更远时整段关掉，别处不用为它花时间 */ const REACH = 7e4;
 /** 镜头该看哪一处的低云，和按距离算的量（0–1）。c 是各处中心的方向 */
 export const lowAt = (pos: V3, c: V3[]): [number, number] => { let k = 0, m = 1e12; const L = Math.hypot(...pos) || 1; c.forEach((d, i) => { const r = R * Math.hypot(pos[0] / L - d[0], pos[1] / L - d[1], pos[2] / L - d[2]) - LOWCLOUDS[i].radius; if (r < m) { m = r; k = i; } }); return [k, 1 - Math.min(1, Math.max(0, (m - REACH + 8e3) / 8e3))]; };
+/** 灰雾贴地处每米消光：能见度两三百米 */ const BANK_K = 1.0e-2;
+const lonLat = (lon: number, lat: number): V3 => { const a = lon * Math.PI / 180, b = lat * Math.PI / 180, c = Math.cos(b); return [c * Math.sin(a), Math.sin(b), c * Math.cos(a)]; };
 /** 某处此刻的低云量 */
 export const lowAmount = (L: Low, w: Pick<Weather, 'low' | 'dawn' | 'winter'>) => Math.min(.85, w.low * L.much * (1 + L.dawn * w.dawn + L.winter * w.winter));
 
 const v3 = () => ({ value: new THREE.Vector3() }), v4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) });
 export const CU: Record<string, THREE.IUniform> = {
-  tCov: { value: null }, tC3: { value: null }, /** 当地覆盖目标、权重、浓度、积雨云程度 */ uCW: v4(.3, 0, 1, 0), uCL: v3(), uCWind: v3(), /** 低云：云底、云顶（海拔）、半径、量 */ uLow: v4(), uLowC: v3(), /** 镜头在楼里时，低云从多远处开始画：屋里不能起雾 */ uLowN: { value: 0 }, uLowG: { value: .28 }, /** 云顶的轮廓：0 慢慢变淡，1 一团一团 */ uLowS: { value: 0 }, /** 薄雾：每米消光、底面海拔、厚度、朝太阳的亮度 */ uFog: v4(), uFogC: { value: new THREE.Vector3(1, 1, 1) }, uVol: { value: 1 }, uRain: { value: new THREE.Vector2() },
+  tCov: { value: null }, tC3: { value: null }, /** 当地覆盖目标、权重、浓度、积雨云程度 */ uCW: v4(.3, 0, 1, 0), uCL: v3(), uCWind: v3(), /** 低云：云底、云顶（海拔）、半径、量 */ uLow: v4(), uLowC: v3(), /** 镜头在楼里时，低云从多远处开始画：屋里不能起雾 */ uLowN: { value: 0 }, uLowG: { value: .28 }, /** 云顶的轮廓：0 慢慢变淡，1 一团一团 */ uLowS: { value: 0 }, /** 薄雾：每米消光、底面海拔、厚度、是不是固定在地上的一片（圆心 uLowC、半径 uLow.z） */ uFog: v4(), /** 固定的那片雾：雾底往哪边升高，每米升多少 */ uFogN: v3(), uFogC: { value: new THREE.Vector3(1, 1, 1) }, uVol: { value: 1 }, uRain: { value: new THREE.Vector2() },
 };
 const CLOUD = /* glsl */`
-uniform sampler2D tCov;uniform highp sampler3D tC3;uniform vec4 uCW,uLow,uFog;uniform vec3 uCL,uCWind,uLowC,uFogC;uniform float uVol,uLowS;
+uniform sampler2D tCov;uniform highp sampler3D tC3;uniform vec4 uCW,uLow,uFog;uniform vec3 uCL,uCWind,uLowC,uFogC,uFogN;uniform float uVol,uLowS;
 const float CB=${B0}.,CT=${T0}.;
 vec2 covUV(vec3 d){return vec2(atan(d.x,d.z)/(2.*PI)+.5,asin(clamp(d.y,-1.,1.))/PI+.5);}
 float c3(vec3 p,float s,float fp){return textureLod(tC3,p/s,log2(max(1e-3,fp*${N3}./s))).r;}
@@ -115,8 +118,26 @@ void main(){vec2 n=(v+uJ)*2.-1.;vec3 vd=vec3(n*uTan,-1.),rd=normalize(mat3(uCamM
  float nk=nightK(S.mu);E=mix(vec3(lum(E)),E,mix(.40,1.,smoothstep(.0,.30,mo?1.:S.mu)))*nk;am*=nk;vec3 E1=E*mix(1.,.16,uCOv);
  if(al>uLow.y){run(0,ro,rd,A.x,A.y,jit,K,E,am,cs);run(1,ro,rd,W.x,W.y,jit,K,E1,am,cs);}else{run(1,ro,rd,W.x,W.y,jit,K,E1,am,cs);run(0,ro,rd,A.x,A.y,jit,K,E,am,cs);}
  float td=tw>1e-3?tm/tw:min(ts,6e4);if(T<.999){vec3 Ta,La=airTo(rd*td,v,jit,Ta);/* 城镇的灯从下面照亮云底，隔着云透上来一点 */ if(uTown[0].w>0.&&nk<1.){vec3 q=ro+rd*td;float g=0.;for(int i=0;i<${TOWNS};i++){vec3 e=(q-uTown[i].xyz)*3.3e-4;g+=uTown[i].w*exp(-dot(e,e));}L+=vec3(1.,.62,.30)*g*(1.-T)*(.35+T);}L=L*Ta+La*(1.-T);if(uLowN>0.)L=L*.93+vec3(.72,.86,.95)*S.sky*uLowG*(1.-T);/* 从楼里看出去：云是画完窗玻璃之后才叠上来的，补上玻璃那层偏蓝的反光，否则云发黄 */}
+ // 固定在地上的一片雾：先算视线从哪里进、哪里出，每一段沿高度积分，所以从几十公里高看也不会漏掉薄薄的一层
+ if(uFog.w>.5&&uCutOn<.5&&T>.03){float H=uFog.z;vec3 C=uLowC*(RE+uFog.y);vec2 B=slab(ro,rd,RE+uFog.y-260.,RE+uFog.y+260.+H*6.);vec3 q=ro-C;float b=dot(q,rd),D=b*b-dot(q,q)+uLow.z*uLow.z;
+  float t0=max(B.x,D>0.?-b-sqrt(D):1e9),t1=min(min(B.y,min(ts,td>0.&&T<.3?td:ts)),D>0.?min(-b+sqrt(D),t0+7e4):-1.);if(t1>t0+1.){
+   #define BR(P) (length(P)-RE-uFog.y-dot((P)-C,uFogN))
+   /* 很高的时候地面是粗网格，比真的地面低几十米，不截掉的话雾面上会印出网格 */float fa=smoothstep(8e3,3e4,t0);if(fa>0.){float ha=BR(ro+rd*t0),hb=BR(ro+rd*t1);if(hb<0.&&ha>0.)t1=mix(t1,t0+(t1-t0)*ha/(ha-hb),fa);}
+   vec3 F=vec3(0);float f=1.,pt=0.,te=t1-t0,tf=0.,g0=mix(hg(cs,.62),hg(cs,-.15),.5),g1=mix(hg(cs,.30),hg(cs,-.05),.4);int M=int(uBeam*1.4);
+   #define BH(P) max(0.,BR(P))
+   float h0=BH(ro+rd*t0);for(int i=0;i<M;i++){if(f<.01)break;float a1=float(i+1)/float(M),a=(float(i)+jit)/float(M),nt=te*a1*a1,s=nt-pt;vec3 p=ro+rd*(t0+te*a*a);float h1=BH(ro+rd*(t0+nt)),r=length(p-C)/uLow.z*1.25;/* 步进的球比雾大两成半，边缘往外鼓的地方才不会被切成圆弧 */
+    /* 大小不同的起伏，尺寸互相除不尽，远看不出重复的花纹；雾顶也跟着高低不平 */float px=(t0+pt)*uPix,fp=max(30.,px*2.),nw=c3(p.zxy,131e3,fp);/* 先把取样的位置扭一下，再把太小的花纹随距离收掉：同一张噪声连着铺，不扭就像砖墙 */vec3 pw=p+(vec3(nw,c3(p,117e3,fp),c3(p.yzx,103e3,fp))-.5)*1.1e4;
+    vec3 wt=1.-smoothstep(vec3(14300.,5300.,1700.)*.006,vec3(14300.,5300.,1700.)*.020,vec3(px));
+    #define N1(P) mix(.5,c3((P).zxy,14300.,fp),wt.x)
+    #define N2(P) mix(.5,c3((P).yzx,5300.,fp),wt.y)
+    float n0=c3(pw-uCWind*.25,37e3,fp),n1=N1(pw-uCWind*.4),n2=N2(pw-uCWind*.5),n3=mix(.5,c3(pw-uCWind*.6,1700.,fp),wt.z),n=n0*.27+n1*.31+n2*.24+n3*.18,HH=H*(.30+1.4*n);
+    /* 朝太阳一侧的起伏更低，这一面就亮 */vec3 ks=pw+K*600.;float rel=clamp(1.+2.8*(n1*.5+n2*.5-N1(ks-uCWind*.4)*.5-N2(ks-uCWind*.5)*.5),.5,1.5);
+    float e0=exp(-h0/HH),e1=exp(-h1/HH),col=abs(h1-h0)>2.?s*HH*abs(e0-e1)/abs(h1-h0):s*e0,k=uFog.x*(1.-smoothstep(${EDGE},1.,r+(nw-.5)*.95+(n0-.5)*.50+(n1-.5)*.16))*(.30+1.4*n)*mix(1.,smoothstep(.30,.42,n0*.6+n1*.4),.92),e=exp(-k*col);
+    float h=BH(p),up2=k*HH*exp(-h/HH)/max(.12,dot(K,normalize(p))),vis=(t0+pt<9e3?shadow(rd*(t0+te*a*a),K,1.,jit):1.)*cloudSh(rd*(t0+te*a*a));
+    vec3 J=E*vis*rel*(exp(-up2)*g0+.55*exp(-up2*.36)*g1+.42*exp(-up2*.10)/(4.*PI))*1.55+am*(.42+.58*exp(-up2*.5));F+=f*J*(1.-e);tf+=f*(1.-e)*(t0+te*a*a);f*=e;h0=h1;pt=nt;}
+   if(f<.999){tf/=1.-f;F*=uFogC;if(tf>4e3){vec3 Ta,La=airTo(rd*tf,v,jit,Ta);F=F*Ta+La*(1.-f);}L=F+f*L;T*=f;}}}
  // 城市薄雾：沿视线取样主光阴影，楼间因此有光束
- if(uFog.x>0.&&uCutOn<.5&&T>.04){float te=min(min(ts,td>0.&&T<.3?td:ts),16e3);vec3 q=ro-uLowC*length(ro);if(length(q)<uLow.z+16e3&&te>1.){vec3 F=vec3(0);float f=1.,pt=0.;float ph=mix(hg(cs,.62),hg(cs,-.1),.5);int M=int(uBeam);
+ else if(uFog.x>0.&&uFog.w<.5&&uCutOn<.5&&T>.04){float te=min(min(ts,td>0.&&T<.3?td:ts),16e3);vec3 q=ro-uLowC*length(ro);if(length(q)<uLow.z+16e3&&te>1.){vec3 F=vec3(0);float f=1.,pt=0.;float ph=mix(hg(cs,.62),hg(cs,-.1),.5);int M=int(uBeam);
    for(int i=0;i<M;i++){float a=(float(i)+jit)/float(M),t=te*a*a,nt=te*(float(i+1)/float(M))*(float(i+1)/float(M)),s=nt-pt;pt=nt;vec3 p=ro+rd*t;float h=length(p)-RE,k=uFog.x*exp(-max(0.,h-uFog.y)/uFog.z)*(1.-smoothstep(.6,1.,length(p-uLowC*length(p))/uLow.z))*(.55+.9*c3(p-uCWind*.4,2300.,40.));
     float vis=shadow(rd*t,K,1.,jit)*cloudSh(rd*t),e=exp(-k*s);F+=f*(E*ph*vis+am*.95)*uFogC*(1.-e);f*=e;}
    L=F+f*L;T*=f;}}
@@ -163,7 +184,7 @@ export class Clouds {
   /** 每帧开始：按天气更新参数，重画云影。see 是打开着的高楼剖面 */
   update(pos: V3, fwd: V3, alt: number, agl: number, key: { L: V3; on: boolean }, w: Weather, time: number, dt: number, see?: Cut['see']) {
     const near = 1 - Math.min(1, Math.max(0, (alt - 6e4) / 3.4e5)), up = norm(pos), E = norm(cross([0, 1, 0], up)), N = cross(up, E), k = time * 9; this.wind = [E[0] * k + N[0] * k * .35, E[1] * k + N[1] * k * .35, E[2] * k + N[2] * k * .35]; if (Math.abs(up[1]) > .999) this.wind = [k, 0, 0];
-    const c = CU; c.uCW.value.set(w.cover, near, w.dens, w.type); c.uCL.value.set(...up); c.uCWind.value.set(...this.wind); const [li, lk] = lowAt(pos, this.low.map(q => q.dir)), L = LOWCLOUDS[li], { h, dir } = this.low[li], low = lowAmount(L, w), hide = !!see && !see.inside; this.veil += ((hide ? 0 : 1) - this.veil) * (1 - Math.exp(-dt * 6)); if (Math.abs(this.veil - (hide ? 0 : 1)) < .01) this.veil = hide ? 0 : 1; c.uLowC.value.set(...dir); c.uLowN.value = see?.inside ? 60 : 0; c.uLowS.value = L.crisp; c.uLow.value.set(h + L.base, h + L.top * (.85 + .3 * low), L.radius, low * near * lk * this.veil); c.uFog.value.set(Math.max(0, w.mist - L.thin) * L.mist * near * lk, h, 230 + 200 * low, 0); c.uFogC.value.set(...w.tint); if (w.veil && lk < .01) { c.uLowC.value.set(...up); c.uLow.value.set(0, 1, 3e4, 0); c.uFog.value.set(7.5e-4 * w.veil, w.base ?? 0, 150, 0); c.uFogC.value.set(.80, .95, .72); } c.uRain.value.set(alt < 9000 ? w.rain : 0, alt < 9000 ? w.snow : 0);
+    const c = CU; c.uCW.value.set(w.cover, near, w.dens, w.type); c.uCL.value.set(...up); c.uCWind.value.set(...this.wind); const [li, lk] = lowAt(pos, this.low.map(q => q.dir)), L = LOWCLOUDS[li], { h, dir } = this.low[li], low = lowAmount(L, w), hide = !!see && !see.inside; this.veil += ((hide ? 0 : 1) - this.veil) * (1 - Math.exp(-dt * 6)); if (Math.abs(this.veil - (hide ? 0 : 1)) < .01) this.veil = hide ? 0 : 1; c.uLowC.value.set(...dir); c.uLowN.value = see?.inside ? 60 : 0; c.uLowS.value = L.crisp; c.uLow.value.set(h + L.base, h + L.top * (.85 + .3 * low), L.radius, low * near * lk * this.veil); c.uFog.value.set(Math.max(0, w.mist - L.thin) * L.mist * near * lk, h, 230 + 200 * low, 0); c.uFogC.value.set(...w.tint); if (w.veil && lk < .01) { c.uLowC.value.set(...up); c.uLow.value.set(0, 1, 3e4, 0); c.uFog.value.set(7.5e-4 * w.veil, w.base ?? 0, 150, 0); c.uFogC.value.set(.80, .95, .72); } if (w.bank && lk < .01) { const B = w.bank, C = lonLat(B.lon, B.lat), e = norm(cross([0, 1, 0], C)), n = cross(C, e); c.uLowC.value.set(...C); c.uLow.value.set(0, 1, B.r * 1.25, 0); c.uFog.value.set(BANK_K * B.k * Math.min(1, Math.max(0, (155e3 - alt) / 4e4)), B.base, B.thick, 1); c.uFogN.value.set(n[0] * B.slope, n[1] * B.slope, n[2] * B.slope); c.uFogC.value.set(.62, .76, .54); } c.uRain.value.set(alt < 9000 ? w.rain : 0, alt < 9000 ? w.snow : 0);
     c.uVol.value = this.on && alt < 1.6e5 ? 1 : 0; (this.shell.material as THREE.ShaderMaterial).uniforms.uFwd.value.set(...fwd);
     CSU.uCOv.value = w.overcast * near; const S = this.p.sh.u, snap = SPAN / SM; if (c.uVol.value && key.on) { const g = alt - agl, foot = scale(up, R + g), a = Math.round(dot(foot, E) / snap) * snap - dot(foot, E), b = Math.round(dot(foot, N) / snap) * snap - dot(foot, N); S.uE.value.set(...E); S.uN.value.set(...N); S.uK.value.set(...key.L); S.uO.value.set(foot[0] + E[0] * a + N[0] * b, foot[1] + E[1] * a + N[1] * b, foot[2] + E[2] * a + N[2] * b); S.uG.value = Math.max(0, g); if (this.n % 2 === 0 || this.reset) this.p.sh.run(this.r, this.sh); CSU.uCShE.value.set(...E).divideScalar(SPAN); CSU.uCShN.value.set(...N).divideScalar(SPAN); CSU.uCShO.value.set(.5 - a / SPAN, .5 - b / SPAN, 1, 0); } else CSU.uCShO.value.z = 0;
   }
