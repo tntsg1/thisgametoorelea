@@ -6,6 +6,7 @@ import { sign } from '../home/jushi_kit.ts';
 import { joints } from '../home/kit.ts';
 import { metro, vent } from '../north/huayuan.ts';
 import { bushes, face, jig, lampPost, rubble, ruin, Site, T, trees, type Era, type Pen } from '../north/kit.ts';
+import { titan } from '../home/dawn_late.ts';
 import { yard } from '../out/ground.ts';
 import { C as MC, mx } from '../pal.ts';
 import { curve } from '../poly.ts';
@@ -44,6 +45,7 @@ export function ring2(ch: number, e: Era) {
   const B: [number, number, number, number, number, 'shop' | 'flat' | 'office', number][] = [[-166, -22, 13, 9, 3, 'shop', .8], [-134, -20, 14, 8, 4, 'office', .5], [140, -22, 15, 9, 4, 'office', .85], [168, -22, 9, 8, 3, 'shop', .7], [-160, 38, 18, 8, 6, 'flat', .9], [-116, 34, 15, 9, 4, 'shop', .6], [-78, 33, 16, 8, 7, 'flat', .75], [-36, 34, 14, 9, 3, 'shop', .4], [46, 32, 15, 9, 5, 'office', .8], [86, 30, 16, 8, 6, 'flat', .55], [130, 33, 16, 9, 3, 'shop', .85], [-150, 76, 17, 8, 6, 'flat', .8], [-96, 78, 19, 8, 6, 'flat', .95], [-34, 82, 16, 8, 5, 'flat', .5], [56, 80, 18, 8, 6, 'flat', .85], [106, 84, 16, 8, 6, 'flat', .7]];
   B.forEach(([s, t, a, b, fl, k, keep], i) => ruin(S, s, t, a, b, fl, k, 6350 + i * 3, (i % 3 - 1) * .03 + (t < 0 ? Math.PI : 0), { keep, green: .3, soot: .25 })); for (const [s, t, a, b, h, q] of [[-134, -8, 12, 6, 2.6, .1], [-36, 22, 11, 6, 2.8, .2], [86, 44, 13, 6, 2.6, 0], [-34, 70, 13, 6, 3, .1], [14, 60, 8, 7, 2.2, .6]]) rubble(S, s, t, a, b, h, Math.round(s + 200), q);
   wrecks(S, [[-150, 8, .1], [-128, 1, 3], [-96, 6, .3], [-60, 11, 3.3], [-18, 5, .2], [30, 0, 1.2], [62, 6, .1], [98, 3, 2.9], [150, 9, .2], [-90, -80, .1], [-32, -79, 3.1], [66, -78, .1], [94, -79, 3], [10, 28, 1.6], [16, 98, 1.5]], 635); trees(S, [[-176, 60, 9], [-128, 56, 8], [-56, 56, 9], [28, 58, 10], [122, 58, 9], [152, 72, 11], [-120, 100, 9], [-10, 104, 10], [80, 104, 8], [-100, -52, 6], [104, -50, 7]], 635); for (const [s, t, R] of [[-150, 58, 9], [-60, 60, 8], [76, 58, 9], [140, 100, 9], [-14, -34, 5], [60, -52, 4], [-90, -46, 5]]) bushes(S, s, t, R, 14, s + 200, .5, .9);
+  /* 街上那台被黏菌操纵的泰坦，约六层楼高（635–639） */ if (live) S.put(34, -58, 2.9, 14, 0, p => titan(p, { live: true, seed: 3 }));
   // 菌毯从三个站口往外爬；640 章以后枯成灰黑，660 章前散掉（推测）
   if (live || dead) { const out: [number, number, number][] = []; for (const [s, t, n, R] of [[1, -46, 12, 24], [-80, -70, 8, 14], [88, -68, 8, 14]]) for (let i = 0; i < n; i++) { const a = r() * 6.283, d = R * Math.sqrt(r()); out.push([s + Math.cos(a) * d, t + Math.sin(a) * d * .8, 1 - d / R]); } out.forEach(([s, t, k], i) => { S.put(s, t, i * 1.7, 7, i % 3 ? 1 : 0, p => mat(p, 2.4 + k * 3.4 + rng(i)() * 1.6, .35 + k * .5, i + 200, dead)); if (i % 2 === 0) S.put(s + 1.4, t - .8, i, 4, 1, p => fruit(p, .5 + k * 1.3 + rng(i + 7)() * .5, i + 230, dead)); }); }
 }

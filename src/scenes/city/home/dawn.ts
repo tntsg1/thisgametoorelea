@@ -12,6 +12,7 @@ import { civic, civicAll, inn } from './dawn_civic.ts';
 import { who } from './shopkit.ts';
 import { sign } from './jushi_kit.ts';
 import { mill, publicLots, publics } from './dawn_public.ts';
+import { late } from './dawn_late.ts';
 import { more } from './dawn_more.ts';
 import { works, worksLots } from './dawn_works.ts';
 import { mainRoad, onStreet, streets as shopStreets } from './dawn_street.ts';
@@ -88,7 +89,7 @@ export function dawn(ch: number, e: Era) {
     quarters(ch, e, S, { off, lot: busyLot, core: CORE, roads: live, all: [...roads, ...QUARTER], poly: SHUGUANG }, (p, bs, st, no) => open(S, e, p, bs, st, no));
     core(ch, e, S, carve); square(ch, S, e); triumph(ch, S, e); trade(ch, S, e); tradeBits(ch, S); hallBits(ch, S);
   }
-  if (city) { publics(ch, S); more(ch, S); works(ch, S); civicAll(ch, S, e); const other = gapTo(live.filter(l => l.p !== NS), bbox(SHUGUANG)); shopStreets(ch, S, e, (x, z) => other(x, z) > 1.5 && ![...civic(ch), ...publicLots(ch), ...worksLots(ch)].some(q => inR(x, z, q)) && !pt.some(([q, r]) => Math.hypot(x - q[0], z - q[1]) < r)); }
+  if (city) { publics(ch, S); more(ch, S); late(ch, S); works(ch, S); civicAll(ch, S, e); const other = gapTo(live.filter(l => l.p !== NS), bbox(SHUGUANG)); shopStreets(ch, S, e, (x, z) => other(x, z) > 1.5 && ![...civic(ch), ...publicLots(ch), ...worksLots(ch)].some(q => inR(x, z, q)) && !pt.some(([q, r]) => Math.hypot(x - q[0], z - q[1]) < r)); }
   alliance(ch, e, S, TOWER, SQ); e.pack(); if (city) mend(e, main, (x, z) => sdPoly(CORE, x, z) < 8 || busyLot(x, z, 5) || parkAt(ch, x, z, 4));
   if (city) e.yard = [blend(MC.soil, MC.concrete, .35, .9), blend(MC.concrete, MC.sand, .4, .82), blend(MC.soil, MC.olive, .3, .9), blend(MC.rust, MC.concrete, .65, .75), blend(MC.concrete, MC.graphite, .3, .85), blend(MC.sand, MC.soil, .5, .85)];
   const own = city ? LOTS : [[-240, -10110, 260, -9540]]; life(e, { seed: 1640 + ch, cars: ch >= 401 ? .7 : .35, trees: 1.2, yards: 1, walls: .55, infill: .75, keep: (x, z) => own.some(q => inR(x, z, q)) || city && busyLot(x, z, 0) || gates.some(([q]) => Math.hypot(x - q[0], z - q[1]) < G + 12), busy: (x, z) => { if (city) return lively(ch, x, z); if (!near(x, z)) return 0; const c = Math.hypot(x - 40, z + 9800), n = Math.hypot((x - 60) * 1.6, z + 10400), t = Math.hypot(x - 2560, z + 9560); return clamp(.26 + .8 * (1 - smooth(120, 900, Math.min(c, n))) + .4 * (1 - smooth(100, 500, t))); } });

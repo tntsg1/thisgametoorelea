@@ -15,6 +15,7 @@ import type { P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
 import type { StyName } from '../styles.ts';
 import { bollard, fountain, joints, pave, planter, portico, stone, white } from './kit.ts';
+import { LEGION, roofFlag } from './dawn_late.ts';
 import { who } from './shopkit.ts';
 
 type R4 = [number, number, number, number];
@@ -96,6 +97,7 @@ function corp(p: Pen) {
   m.mat('metal', 'concrete', T.tin, { wear: .1 }); for (let i = 0; i < 4; i++) m.box(-9 + i * 5.4, H + 1.3, -2, 1.9, H + 3.7, 1.5); const [cx, cy] = [13, H + 5]; m.tube(cx, H + 1.3, 0, .3, cy, .2, 8); m.loft(Array.from({ length: 16 }, (_, i): P => [cx + Math.cos(i * .3927) * .3, Math.sin(i * .3927) * .3]), Array.from({ length: 16 }, (_, i): P => [cx + Math.cos(i * .3927) * 2.4, Math.sin(i * .3927) * 2.4]), cy, cy + 1.1);
   m.mat('metal', 'concrete', W, { wear: .04 }); m.box(0, 4.6, B + 3.4, 9, 5.1, 3.6, { bottom: true }); for (const s of [-8, 8]) m.box(s, 0, B + 6.4, .3, 4.6, .3); m.mat('plain', 'concrete', stone, { wear: .06 }); for (let i = 0; i < 4; i++) m.box(0, -.6, B + 1.9 + (3 - i) * .18, 8, .15 + i * .15, 1.9 + (3 - i) * .18); if (L > 1) for (let i = 0; i < 6; i++) glow(m, -7 + i * 2.8, 4.52, B + 3.4, .3, .08, .3, .9);
 }
+/** 军团大使馆的位置（推测） */ const LEG_X = 2570;
 /** 使馆街 */
 function embassies(ch: number, S: Site, e: Era) {
   const Z = -9572, N = Z - 7, D = Z + 7, open = (from: number) => ch >= from; e.areas.push({ p: [[2200, -9694], [2800, -9694], [2800, -9453], [2200, -9453]], c: blend(MC.olive, MC.straw, .3, .92), a: .92 }, { p: [[2200, N - 6], [2802, N - 6], [2802, D + 6], [2200, D + 6]], c: pave }); // 街道本身在 dawn.ts 的 QUARTER 里
@@ -105,12 +107,14 @@ function embassies(ch: number, S: Site, e: Era) {
     [2292, true, 420, 19, F(12, 7, 3, 'hotel', 2, 52, { mat: 'brick', roof: 'hip', tile: TILE[2], dorm: 3, bal: true }), [T.rust, T.white]],
     [2620, true, 440, 20, F(13, 7.5, 4, 'office', 1, 53, { quoin: true, bal: true }), [T.blue, T.white]], [2676, true, 530, 18, F(11, 8, 3, 'house', 0, 54, { roof: 'hip', tile: TILE[1], dorm: 2, quoin: true }), [T.olive, T.hay]], [2736, true, 560, 20, F(13, 8, 4, 'hotel', 5, 55, { bal: true }), [T.dark, T.white]],
     [2702, false, 455, 17, F(9, 7, 3, 'house', 4, 56, { roof: 'hip', tile: TILE[4], dorm: 2, quoin: true, bal: true, porch: 2.4 }), [T.hay, T.dark], true], // 蜜獾王国：在街角，三层小洋房带阁楼，院里两棵棕榈（463、526）
+    [LEG_X, true, 776, 17, F(11, 8, 3, 'house', 0, 61, { roof: 'hip', tile: blend(MC.graphite, MC.rust, .2, .8), dorm: 3, quoin: true, bal: true, trim: stone, porch: 3 }), LEGION], // 军团大使馆：带前后院的三层洋房，楼顶挂着军团旗，刚刚建好（776）
     [2516, false, 430, 19, F(12, 7, 3, 'office', 0, 57, { quoin: true }), [T.khaki, T.red]], [2574, false, 480, 18, F(11, 7.5, 3, 'hotel', 2, 58, { mat: 'brick', roof: 'hip', tile: TILE[3], dorm: 3 }), [T.blue, T.hay]], [2632, false, 545, 19, F(12, 8, 4, 'office', 3, 59, { mat: 'concrete', bal: true }), [T.white, T.red]], [2322, false, 500, 24, F(16, 9, 5, 'grid', 1, 60, { quoin: true, trim: stone }), [T.red, T.dark]] ];
   for (const [x, north, from, w, o, fl, palms] of lots) {
     const z = north ? N - 6 - 9 - o.b : D + 6 + 9 + o.b, a = north ? 0 : Math.PI, k = north ? 1 : -1, b2 = o.b + 15, zc = z - k * 6, R = (s0: number, t0: number, s1: number, t1: number): P[] => [[x + s0, z + k * t0], [x + s1, z + k * t0], [x + s1, z + k * t1], [x + s0, z + k * t1]]; e.areas.push({ p: R(-w, -o.b - 21, w, o.b + 9), c: open(from) ? lawn : blend(MC.soil, MC.straw, .4, .9), a: .95 }); if (!open(from)) { bushes(S, x, zc, w * .8, 40, x & 31, .8, .8); continue; }
     e.areas.push({ p: R(-w * .32, o.b, w * .32, o.b + 9), c: pave }, { p: R(w * .45, -o.b - 18, w - 1, o.b + 9), c: blend(pave, MC.asphalt, .3, .95) }); e.blds.push(bx(x, z, o.a, o.b, high(o) + (o.roof ? o.b * .7 : 0), 'plain', 'plaster', o.wall, { m: M.Custom, lit: 0 }, a)); S.put(x, z, a, Math.max(o.a, o.b) + 5, 0, p => fine(p, o)); S.put(x, z, a, w + 6, 1, p => court(p, w, b2, 2.6, -6, blend(o.trim, stone, .5)));
     S.put(x - k * 5, z + k * (o.b + 6.6), 0, 3, 1, p => flag(p, 10, fl[0], fl[1])); S.put(x - k * (w - 1.8), z + k * (o.b + 6.6), a, 2, 1, p => booth(p, { c: jig(T.white, .95), lit: true, seed: x & 7 })); S.put(x + k * (w * .72), z + k * 1, 1.571, 4, 1, p => truck(p, { kind: 'pickup', c: jig([T.dark, T.white, T.blue, T.olive][x % 4], .9), seed: x & 63 }));
     if (palms) for (const e of [-1, 1]) S.put(x + e * 6.2, z + k * (o.b + 5), e, 4, 0, p => palm(p, 7.4 + e * .5, 7 + e)); else trees(S, [[x + k * w * .62, z - k * (o.b + 9), 7.5], [x - k * w * .7, z - k * (o.b + 6), 6.5], [x - k * w * .72, z + k * (o.b + 3), 5.5]], x & 31); bushes(S, x - k * w * .55, z + k * (o.b + 3), 3.4, 26, x & 15, .4, .7); /* 院墙外的绿篱 */ for (const f of [-1, 1]) if (ch >= from + 40) for (let i = 0; i < 4; i++) bushes(S, x + f * (w + 1.6), z + k * (o.b + 4 - i * 9), 1.1, 9, (x + i) & 31, .55, .6); }
+  if (open(776)) S.put(LEG_X, N - 6 - 9 - 8, 0, 9, 0, p => roofFlag(p, high({ sty: 'house', n: 3 }) + 6));
   // 后排：街两边的院子后面是住宅和小楼，413 章以后陆续盖起来
   const back = (x0: number, z0: number, x1: number, z1: number, seed: number, up: number, from: number) => { if (open(from)) fill(e, { p: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], e: [1, 1, 1, 1] }, 'town', { t: 2600, hw: 2.4, seed, wear: .16, dens: 1, walk: 1.8, h: (_x, _z, q) => up + 2.6 * q() }); };
   back(2204, -9692, 2328, -9636, 4131, 2.2, 430); back(2552, -9692, 2798, -9638, 4132, 2.8, 440); back(2270, -9506, 2348, -9455, 4133, 2.2, 436); back(2496, -9506, 2798, -9455, 4134, 2.6, 450); back(2204, -9466, 2262, -9455, 4135, 1.6, 440);

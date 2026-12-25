@@ -51,7 +51,7 @@ export function distances(id: string, ch: number) {
   });
 }
 /** 取景距离（米）：有尺寸按尺寸，没有就按类别 */
-/** 岛很大、城只占一角的地方：前往时直接看城 */ const NEAR: Record<string, number> = { shazhou: 2500, anle: 2600, huanxing: 5200 };
+/** 按类别取的距离太远、到了看不见东西的地方：岛上的城、小山头、小片的水面和耕地 */ const NEAR: Record<string, number> = { shazhou: 2500, anle: 2600, huanxing: 5200, black_soil: 9000, lake: 32000, lake_swamp: 14000, new_river: 9000, slh_south_hill: 2600, slh_north_hill: 2600, luoye_ridge: 2600, ruigu_blast: 3200, ruigu_balloon: 1800, xingfu_home: 420, haotianqi: 1300, ruigu_valley: 7000 };
 export function viewDistance(id: string): number {
   if (NEAR[id]) return NEAR[id]; const p = byId.get(id); if (p?.size) return Math.max(120, Math.min(4e6, p.size * 1.6));
   return ({ city: 26000, district: 5000, water: 60000, facility: 1200, region: 900000, station: 500, rail: 9000, town: 2600, building: 420, vault: 700, road: 3000, mountain: 90000, ship: 900, other: 1500 } as Record<string, number>)[p?.kind ?? ''] ?? 2000;
