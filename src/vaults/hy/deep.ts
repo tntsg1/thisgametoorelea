@@ -15,7 +15,7 @@ export interface Storey {
 }
 export interface Deep {
   id: string; anchor: string; at?: Spec['at']; when?: number; title: string; sub: string; note: string; /** 入口相对避难所中心的位置 */ entry: [number, number]; turn?: number; since?: number;
-  floors: Storey[]; look: Frame; /** 全貌的开挖范围 [x0, z0, x1, z1] */ pit: [number, number, number, number]; reach: number; /** 已经画完几层：没画的先不登记 */ done?: number; bench?: Bench[]; dig?: Partial<Dig>; /** 自动打开剖面的距离 */ auto?: [number, number];
+  floors: Storey[]; look: Frame; /** 全貌的开挖范围 [x0, z0, x1, z1] */ pit: [number, number, number, number]; reach: number; /** 坑口上方清空到多高，上面有高楼时写 */ over?: number; /** 已经画完几层：没画的先不登记 */ done?: number; bench?: Bench[]; dig?: Partial<Dig>; /** 自动打开剖面的距离 */ auto?: [number, number];
   within(tag: string, x: number, y: number, z: number): boolean; solids?: Solid[]; hidden?: string[]; tall?: string[]; core?: string[]; big?: number; ruin?: number; label?: Record<string, [number, number]>; see?: Record<string, string[]>; under?: Record<string, string[]>;
 }
 /** 火炬教会在用的年月；联盟打下来以后（20 号是第 793 章，182 号是第 789 章）灯半亮 */
@@ -32,7 +32,7 @@ export function deep(o: Deep): Spec {
     within(k, x, y, z) { return o.within(fs[k - 1].tag, x, y, z); },
     view(k) { const f = fs[k - 1]; if (!f) return { ...o.look }; return { x: 0, y: f.y + 1, z: 0, tilt: 46, heading: 0, ...f.look }; },
     hole(k) { const f = fs[k - 1], m = 6 + Math.max(0, -(f?.y ?? 0) - 30) * .18; /* 越深岩壁越往里斜，多让出几米 */ return f ? [...f.pit ?? [-f.A - m, -f.B - m, f.A + m, f.B + m], f.y - 2.1] as [number, number, number, number, number] : [X0, Z0, X1, Z1, bed]; },
-    dig: { h, south: Z1 + 14, east: X1 + 8, extra: o.reach + 6, deep: -bed + 8, bed, ...o.dig }, reach: o.reach, ...o.bench && { bench: o.bench }, clear: Math.hypot(X1, Z1) + 6,
+    dig: { h, south: Z1 + 14, east: X1 + 8, extra: o.reach + 6, deep: -bed + 8, bed, ...o.dig }, reach: o.reach, ...o.over && { over: o.over }, ...o.bench && { bench: o.bench }, clear: Math.hypot(X1, Z1) + 6,
     ...o.see && { see: idx(o.see) }, ...o.under && { under: idx(o.under) }, ...o.label && { label: Object.fromEntries(fs.flatMap((f, i) => o.label![f.tag] ? [[i + 1, o.label![f.tag]]] : [])) },
     solids: o.solids?.filter(q => q.lv <= fs.length) ?? fs.map((f, i) => ({ lv: i + 1, y0: f.y - .5, y1: f.y + f.h, b: [-f.A, -f.B, f.A, f.B] })), rooms: by(f => f.rooms), about: by(f => f.about), note: o.note,
   };

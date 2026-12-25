@@ -130,7 +130,9 @@ void main(){int t=gl_VertexID>>2,q=gl_VertexID&3;vec3 P,c;float s,yaw,rk;int k;i
  vec2 sl;if(!clu(id,iB.z,P,s,k,yaw,c,rk,sl)){gl_Position=GONE;return;}float d=length(P);vF=smoothstep(.60,.92,d/uRg.x)*(1.-smoothstep(.72,1.,d/uCr.x))*uCr.y;if(vF<=0.){gl_Position=GONE;return;}vec2 sp=uCSp[k].xy;
 #else
  if(!tree(id,iB.z,P,s,k,yaw,c,rk)){gl_Position=GONE;return;}float d=length(P);vec2 sp=uSp[k].xy;
-#ifndef SHADOW
+#ifdef SHADOW
+ s*=uVk;/* 镜头升降时树影随树一起慢慢长出来 */
+#else
  {float nb=k==8?${G1}.:uRg.y;vF=smoothstep(nb-8.,nb+8.,d)*uVk;}if(vF<=0.){gl_Position=GONE;return;}
 #endif
 #endif
@@ -285,7 +287,7 @@ export class Veg {
     for (const l of [0, 1]) this.sp.forEach((s, k) => { const g = this.geo(s.lod[l]), b = new THREE.InstancedBufferAttribute(new Float32Array(l ? 3600 : 900), 3); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iC', b); g.instanceCount = 0; this.meshes.push({ m: add(new THREE.Mesh(g, mat(MESH_VS, MESH_FS, { uTint: { value: new THREE.Vector3(...s.tint) }, uTr: { value: s.trans }, uBand: { value: k === GIANT ? new THREE.Vector2(l ? G0 : 0, l ? G1 : G0) : new THREE.Vector2(l ? 45 : 0, l ? 150 : 45) } }))), b, k, l }); });
     const blocks = (quads: number, max: number) => { const g = new THREE.InstancedBufferGeometry(), n = quads * 4, ix = new Uint16Array(quads * 6); for (let i = 0; i < quads; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); g.setAttribute('dummy', new THREE.BufferAttribute(new Uint8Array(n), 1)); g.setIndex(new THREE.BufferAttribute(ix, 1)); const b = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iB', b); g.instanceCount = 0; return g; };
     this.imp = add(new THREE.Mesh(blocks(BK * BK, 1400), mat(IMP_VS, IMP_FS))); this.clu = add(new THREE.Mesh(blocks(BK * BK, 500), mat(IMP_VS, IMP_FS, { tIC: VU.tCC, tIN: VU.tCN }, { defines: { CLUMP: 1 } }))); this.gr = add(new THREE.Mesh(blocks(BK * BK * 2, 500), mat(GRASS_VS, GRASS_FS))); this.gf = add(new THREE.Mesh(blocks(BK * BK * 2, 420), mat(GRASS_VS, GRASS_FS, {}, { defines: { FARG: 1 } }))); const sm = mat(IMP_VS, IMP_FS, {}, { defines: { SHADOW: 1 }, colorWrite: false }); sm.allowOverride = false;
-    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(blocks(BK * BK, 500), sm); m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(2); this.sh.push(m); }
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(blocks(BK * BK, 800), sm); m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(2); this.sh.push(m); }
     const G = this.ground.uniforms; props().forEach((q, k) => { const g = this.geo(q.mesh), big = q.far > 100, b = new THREE.InstancedBufferAttribute(new Float32Array(1500), 3), u = { tMA: G.tMA, uAvg: G.uAvg, uMatOn: G.uMatOn, uPr: { value: new THREE.Vector4(...q.size, q.far, q.sink) }, uOn: { value: new THREE.Vector4(...q.on, 0) }, uTilt: { value: q.tilt }, uTint: { value: new THREE.Vector3(...([[1, 1, 1], [1, 1, 1], [1, 1, 1], [1.15, 1.12, .8], [1.05, .62, .34], [.98, .96, .72], [1, 1, 1]][k])) } }, def = big ? { BIG: 1 } : {}; b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iC', b); g.instanceCount = 0;
       const m = add(new THREE.Mesh(g, mat(PROP_VS, PROP_FS, u, { defines: def }))), sm2 = mat(PROP_VS, PROP_FS, u, { defines: { ...def, SHADOW: 1 }, colorWrite: false }); sm2.allowOverride = false; const s = new THREE.Mesh(g, sm2); s.frustumCulled = false; s.matrixAutoUpdate = false; s.layers.set(2); m.visible = false; this.pr.push({ m, s, b, k, far: q.far }); });
   }
@@ -343,6 +345,6 @@ export class Veg {
   }
   /** 某一级阴影里的树。半径太大的级别不画，影子小于一个纹素 */
 /** 这一级阴影里要画的植被。近处两级还画石头和倒木 */
-  shadowMeshes(i: number, r: number): THREE.Mesh[] { if (!this.active || !(VU.uVk.value >= .5) || r > 2000 || r > 1000 && this.agl * 1.15 > r /* 只有脚下一小圈有树影时干脆不画，免得看出一个圆 */ || !VU.tVH.value) return []; const m = this.sh[i], o = this.put(m, this.blocks(CW * BK, Math.min(r * 1.45 + 30, this.range), 0, 0, false)) ? [m] : []; for (const q of this.pr) if (q.m.visible && (r < 60 ? q.k !== 1 && q.k !== 4 : r < 400 && q.k === 6)) o.push(q.s); return o; }
+  shadowMeshes(i: number, r: number): THREE.Mesh[] { if (!this.active || !(VU.uVk.value > .02) || r > 5600 /* 各级半径随高度跳着变，凡是可能轮到它管一千五百米以内的都要画，否则换级那一帧树影会整片消失 */ || !VU.tVH.value) return []; const m = this.sh[i], o = this.put(m, this.blocks(CW * BK, Math.min(r * 1.45 + 30, this.range), 0, 0, false)) ? [m] : []; for (const q of this.pr) if (q.m.visible && (r < 60 ? q.k !== 1 && q.k !== 4 : r < 400 && q.k === 6)) o.push(q.s); return o; }
 }
 void EU;
