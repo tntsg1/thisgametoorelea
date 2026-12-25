@@ -53,7 +53,7 @@ const pts = (o: P[]) => new Path([o], 320), ph = pts(HAI), py = pts(YAN), pj = p
 export const haiD = dist(ph), yanD = dist(py), junD = dist(pj), beiD = dist(pb), wayD = dist(pw), aveD = dist(pa), shopD = dist(ps);
 
 export const LINES: Line[] = [
-  /* 717 以前和 717–753 都是泥路 */ road('hai0', HAI.slice(10, 42), 2.6, RoadCls.Dirt, { from: T.moon, to: T.city, ruin: 0, lamps: false }), road('ave0', AVE, 2.8, RoadCls.Dirt, { from: T.pier, to: T.city, ruin: 0, lamps: false }), road('jun0', JUN, 2.8, RoadCls.Dirt, { from: T.base, to: T.city, ruin: 0, lamps: false }), road('yan0', [HAI[9], ...YAN], 3.8, RoadCls.Dirt, { from: T.town, to: T.city, ruin: 0, lamps: false }),
+  /* 717 以前和 717–753 都是泥路 */ road('hai0', HAI.slice(10, 42), 2.6, RoadCls.Dirt, { from: T.moon, to: T.city, ruin: 0, through: true, lamps: false }), road('ave0', AVE, 2.8, RoadCls.Dirt, { from: T.pier, to: T.city, ruin: 0, through: true, lamps: false }), road('jun0', JUN, 2.8, RoadCls.Dirt, { from: T.base, to: T.city, ruin: 0, through: true, lamps: false }), road('yan0', [HAI[9], ...YAN], 3.8, RoadCls.Dirt, { from: T.town, to: T.city, ruin: 0, through: true, lamps: false }),
   road('hai', HAI, HAIW, RoadCls.Art, { from: T.city, ruin: 0, through: true, lamps: false }), road('ave', AVE, 7, RoadCls.St, { from: T.city, ruin: 0, through: true, lamps: false }), road('jun', JUN, 4.2, RoadCls.New, { from: T.city, ruin: 0, through: true, lamps: false }),
   road('yan', YAN, YANW, RoadCls.Art, { from: T.city, ruin: 0, through: true, lamps: false }), road('bei', BEI, 5, RoadCls.St, { from: T.city, ruin: 0, through: true, lamps: false }), road('way', RUNWAY_ROAD, 3.6, RoadCls.New, { from: T.strip, ruin: 0, through: true, lamps: false }),
 ];
@@ -125,8 +125,10 @@ const IND2: P[] = [...IND.p.slice(0, 4), [-4640, 2300], [-4640, 2900], [-5000, 3
 /** 最西头的海滩和别墅（872）、路北的果园农场 */
 export const VILLA: P[] = [[-4080, 1700], [-3560, 1470], [-3260, 1230], [-3040, 1060], [-2790, 1040], [-2640, 1180], [-2660, 1440], [-2960, 1540], [-3240, 1690], [-3480, 1860], [-3760, 1980], [-4080, 2080]];
 export const FARM: P[] = [[-1830, 60], [-2280, -40], [-2780, 110], [-3230, 540], [-3640, 1010], [-4100, 1330], [-4520, 1500], [-4660, 1240], [-4480, 760], [-4020, 330], [-3560, -60], [-3060, -360], [-2560, -500], [-2080, -430], [-1780, -200]], FARM2: P[] = [[-280, -1980], [260, -1960], [760, -2000], [1260, -1980], [1500, -2240], [1420, -2620], [940, -2780], [420, -2760], [-60, -2660], [-330, -2360]];
+/** 工业区和别墅之间那段海湾（693 章打仗、沉船的地方） */
+const COVE: P[] = [[-4760, 1760], [-4040, 1560], [-4000, 1980], [-4060, 2380], [-4480, 2560], [-4760, 2700]];
 const WF = new Field(BOX[0] - 100, BOX[1] - 100, BOX[2] + 100, BOX[3] + 100, 50, (x, z) => {
-  const n = 46 * wn(x, z, 260, 15) + 20 * wn(x, z, 90, 16), a = (p: P[], u: number, v: number) => 1 - smooth(u, v, sdPoly(p, x, z) + n); return Math.max(a(TOWN, 110, 400), a(IND2, 90, 330), a(VILLA, 70, 240), a(FARM, 50, 220), a(FARM2, 50, 220), 1 - smooth(60, 230, baseD(x, z) + n), 1 - smooth(60, 260, stripD(x, z) + n), 1 - smooth(26, 110, Math.min(yanD(x, z), junD(x, z), beiD(x, z), wayD(x, z)) + n * .3));
+  const n = 46 * wn(x, z, 260, 15) + 20 * wn(x, z, 90, 16), a = (p: P[], u: number, v: number) => 1 - smooth(u, v, sdPoly(p, x, z) + n); return Math.max(a(TOWN, 110, 400), a(IND2, 90, 330), a(VILLA, 70, 240), a(COVE, 40, 280), a(FARM, 50, 220), a(FARM2, 50, 220), 1 - smooth(60, 230, baseD(x, z) + n), 1 - smooth(60, 260, stripD(x, z) + n), 1 - smooth(26, 110, Math.min(yanD(x, z), junD(x, z), beiD(x, z), wayD(x, z)) + n * .3));
 });
 export const weightAt = (x: number, z: number): number => clamp(WF.at(x, z)) * smooth(15, 260, edge(x, z));
 export { clamp, dem, mix, noise2, rng, sdPoly, smooth, wn };
