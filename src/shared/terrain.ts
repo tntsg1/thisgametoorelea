@@ -2,6 +2,7 @@
 // 改动任何常数都会让已经摆好的建筑悬空或被埋。确需改动要在进度里写明，通知场景组重新核对地基。
 // 高程有三层：全球 4 角分、亚洲 1 角分、各省 12 角秒（world/province.ts 离线算好的山脊和谷网，清单是下面的 PROVINCES）。省里几百米以上的起伏由第三层给出，程序只补更细的。
 import type { Ground, TerrainPatch } from '../../contracts/world.ts';
+import { AB, abyss } from './abyss.ts';
 import { basin, open as plainAt } from './basin.ts';
 import { D2R, R, site, type SiteFrame, type V3 } from './geo.ts';
 import { clamp, G, gnoise3, ihash, smooth } from './noise.ts';
@@ -88,7 +89,7 @@ function stripes(x: number, y: number, z: number, sx: number, sy: number, sz: nu
   const l = Math.sqrt(C * C + S * S + .58) * .84; E.c = C / l; E.s = S / l; // 相邻走向互相抵消的地方要平缓地过去，除得太狠会在二三十米内翻面，长出上百米的陡壁
 }
 
-const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7, GROVE = 3, MUD = 6, ROCK = 9; // PWN：省级高程已经包含的山体噪声比例；后面几个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
+const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7, GROVE = 3, MUD = 6, ROCK = 9, SEABED = 18; // PWN：省级高程已经包含的山体噪声比例；后面几个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
 export interface Box { lon0: number; lon1: number; lat0: number; lat1: number }
 /** 有精细地形的省。范围、文件名和 world/province.ts 一致；彼此不重叠。keep：从启动起常驻内存，别的省镜头靠近了才加载（src/engine/provinces.ts） */
 export interface Province extends Box { id: string; /** assets/earth 里的文件名，不带 .bin：高程、河网 */ height: string; streams: string; keep?: boolean }
@@ -207,7 +208,7 @@ export class Terrain {
   sample(dir: ArrayLike<number>, chapter: number, sel: Placed[], g: GroundX, detail = 4): GroundX {
     const X = dir[0], Y = dir[1], Z = dir[2], px = X * R, py = Y * R, pz = Z * R; let wx = 0, wy = 0, wz = 0;
     // 1 扭曲取样位置：两公里一格的海岸线和山谷因此有自然的曲折。省级高程自己有曲折，扭曲减半，否则局部会拉伸到近三倍，坡度也放大
-    const wk = 1 - (1 - WARP_IN) * depthIn(Math.atan2(X, Z) / D2R, Math.asin(Y < -1 ? -1 : Y > 1 ? 1 : Y) / D2R);
+    const lonT = Math.atan2(X, Z) / D2R, latT = Math.asin(Y < -1 ? -1 : Y > 1 ? 1 : Y) / D2R, wk = 1 - (1 - WARP_IN) * depthIn(lonT, latT);
     for (let i = 0, wl = 5200, a = 520 * wk; i < 3; i++, wl *= .29, a *= .3) { const f = smooth(detail, detail * 2, wl); if (f <= 0) break; const k = 1 / wl; gnoise3(px * k + 31.7, py * k + 11.3, pz * k - 7.9); a *= f; wx += G.x * a; wy += G.y * a; wz += G.z * a; a /= f; } // 和 warpLL 是同一套
     const qx = X + wx / R, qy = Y + wy / R, qz = Z + wz / R, ql = Math.sqrt(qx * qx + qy * qy + qz * qz), sl = qy / ql;
     const lon = Math.atan2(qx, qz) / D2R, lat = Math.asin(sl < -1 ? -1 : sl > 1 ? 1 : sl) / D2R; this.base(lon, lat); const pw = this.pw, bc = pw > 0 ? B.c : 0, soil = pw > 0 ? loess(lon, lat) * pw : 0, kst = pw > 0 ? karst(lon, lat) * pw : 0;
@@ -233,6 +234,8 @@ export class Terrain {
     else { const t = h0 + h, e = h0 * .5; h = t <= e ? t : e + (t - e) / (1 + (t - e) / Math.max(.2, -e * .8)); }
     // 热带海岸的沙滩、礁石和红树林滩：离岸多远由高程和坡度估出来
     SH.w = 0; SH.veg = 1; if (pw > 0 && SL === 0 && lat < 23.2 && h0 < 44 && h0 > -44) { const op = openness(lon, lat); if (op >= 0) { const m = Math.hypot(B.e, B.n), h00 = h, d = (h1 - .585) / Math.max(.004, m); let low = 1 - smooth(22, 44, Math.abs(h0)); /* 百越内陆到处是只有两三米高的缓坡，按坡度往外推会误当成岸边：走到推出来的水边，看那里是不是真的低下去了 */ if (lat < 12 && d > 20 && d < 420 && op > .3) { const k = d / (Math.max(.004, m) * D2R * R), u = this.cur ? sampleGrid(this.cur.pv, lon - B.e * k / Math.max(.02, cl), lat - B.n * k) - .585 : 0; low *= 1 - smooth(.25, .5, u / (h1 - .585)) * smooth(.3, .42, op); } if (strand(d, h, op, rel, lon * D2R * R * .925, lat * D2R * R, detail)) { h = h00 + (SH.h - h00) * pw * low; SH.w *= low; SH.veg = 1 - (1 - SH.veg) * low; } else { SH.w = 0; SH.veg = 1; } } }
+    // 珊瑚城一带的海床：书里比真实地形浅得多
+    if (sea && SL === 0 && abyss(lonT, latT, h, detail)) { h += (AB.h - h) * AB.w; SH.surf = SEABED; SH.w = .02 + .98 * AB.rock; /* 海床材质的权重存礁石的程度，着色器里换算 */ SH.veg = 0; }
     h += SL; g.h = h; g.sea = SL; g.rd = 1e9; g.rl = 0; g.nd = 1e9; g.nl = 0; g.water = -Infinity; g.veg = SH.veg; g.surf = SH.w > 0 ? SH.surf : 0; g.surfW = SH.w; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const tp = this.cur?.tp, t = tp && pw > 0 ? bilinear(tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
     // 海堤：堤顶几米宽，两面缓坡，年久失修，有的地方塌成缺口。河道在它后面算，所以河口自然断开

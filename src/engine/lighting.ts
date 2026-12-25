@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ATM, AUM } from './atmosphere.ts';
 import { SHADOW_GLSL, SU } from './shadows.ts';
+import { DIVE_GLSL, DU } from './dive.ts';
 import { COMMON, U } from './shared.ts';
 export const EU = {
   /** 1 / 渲染分辨率 */ uVp: { value: new THREE.Vector2(1, 1) }, uFrame: { value: 0 }, /** 阴影属于月亮时为 1 */ uKeyMoon: { value: 0 }, /** 没有日月时的星光 */ uStar: { value: new THREE.Vector3(.0011, .0013, .0019) },
@@ -28,7 +29,7 @@ vec4 poche(vec3 rel){vec3 p=rel*(uSee.w/min(-1e-3,dot(rel,uSee.xyz)));vec2 g=vec
  return vec4(mix(vec3(.05,.1,.19)*mix(.7+.6*h,1.,far),vec3(.52,.62,.74),l),mix(step(.72,h)*(1.-l),.24,far));}
 bool cutAway(vec3 rel){if(uCutOn<.5)return false;vec3 q=abs((uCutM*vec4(rel,1.)).xyz);return max(q.x,max(q.y,q.z))<1.;}
 `;
-const BODY = ATM + SHADOW_GLSL + CUT_GLSL + /* glsl */`
+const BODY = ATM + SHADOW_GLSL + CUT_GLSL + DIVE_GLSL + /* glsl */`
 uniform vec2 uVp;uniform float uFrame,uKeyMoon,uAoOn,uPass;uniform vec3 uStar;uniform highp sampler2D tAO;uniform mat4 uAoM;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 /* 每帧按黄金分割步进。不要写成 ign(像素+帧号*5.588)：那样每个像素只轮换五个值，时间上平均不掉，会留下斜线网纹 */
@@ -39,11 +40,13 @@ uniform sampler2D tCSh;uniform vec3 uCShE,uCShN;uniform vec4 uCShO,uBnc;uniform 
 float cloudSh(vec3 rel){if(uCShO.z<.5)return 1.;vec2 u=vec2(dot(rel,uCShE),dot(rel,uCShN))+uCShO.xy;if(min(u.x,u.y)<0.||max(u.x,u.y)>1.)return 1.;/* 40–64 公里外换成球壳云，它自带影子；这张图是按近处的体积云画的，也要同步淡出 */return mix(textureLod(tCSh,u,0.).r,1.,smoothstep(40e3,64e3,length(rel)));}
 /** 某处的阳光、月光（垂直受光面）和水平面天光 */
 Sky skyAt0(vec3 rel,vec3 up){Sky s;s.r=length((rel+uCam)*1e-3);s.mu=dot(up,uSun);s.sun=uSunE*sunTr(s.r,s.mu);s.sky=uSunE*skyIrrH(s.r,s.mu)+uStar;s.moon=vec3(0);s.mm=0.;if(uMoonE.g>0.&&s.mu<.12){s.mm=dot(up,uMoon);s.moon=uMoonE*sunTr(s.r,s.mm);s.sky+=uMoonE*skyIrrH(s.r,s.mm);}s.sky=mix(vec3(lum(s.sky)),s.sky,.46)*1.4;return s;}
+/** 水下：阳光从海面往下越来越弱、越来越散，几十米以下只剩从上面来的一片蓝光，没有清楚的影子 */
+void seaSky(inout Sky s,vec3 rel){float y=max(0.,seaD(rel)),q=exp(-y/26.);vec3 k=exp(-SEA_K*y);s.sky=(s.sky*.93+(s.sun*max(0.,s.mu)+s.moon*max(0.,s.mm))*.95*(1.-q))*k;s.sun*=.95*q*k;s.moon*=.95*q*k;}
 /** 同上，但计入云影；阴天时天光变灰，云底散下来的光补偿一部分 */
-Sky skyAt(vec3 rel,vec3 up){Sky s=skyAt0(rel,up);/* 四周是白色高楼时，阳光在楼面之间来回反射，阴影里不只有蓝天光 */if(uBnc.w>0.){float b=1.-smoothstep(.86,1.,length(rel-uBnc.xyz)/uBnc.w);s.sky=mix(s.sky,vec3(lum(s.sky)),.37*b)+s.sun*max(0.,s.mu)*.085*b;}float k=cloudSh(rel);s.sky=mix(s.sky,vec3(lum(s.sky)*.62+lum(s.sun)*max(0.,s.mu)*.17),uCOv);s.sun*=k;s.moon*=k;return s;}
+Sky skyAt(vec3 rel,vec3 up){Sky s=skyAt0(rel,up);/* 四周是白色高楼时，阳光在楼面之间来回反射，阴影里不只有蓝天光 */if(uBnc.w>0.){float b=1.-smoothstep(.86,1.,length(rel-uBnc.xyz)/uBnc.w);s.sky=mix(s.sky,vec3(lum(s.sky)),.37*b)+s.sun*max(0.,s.mu)*.085*b;}float k=cloudSh(rel);s.sky=mix(s.sky,vec3(lum(s.sky)*.62+lum(s.sun)*max(0.,s.mu)*.17),uCOv);s.sun*=k;s.moon*=k;if(uDive.x>.5)seaSky(s,rel);return s;}
 /** 朝向 N 的面收到的天光，下半球换成地面反光 */
 vec3 skyDif(vec3 N,vec3 up,Sky s,vec3 near){vec3 gb=(s.sun*max(0.,s.mu)+s.moon*max(0.,s.mm)+s.sky)*mix(vec3(.15,.14,.12),near,.7);return mix(gb,s.sky,dot(N,up)*.5+.5);}
-vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));return mix(skyRad(R),d,max(uSpace,smoothstep(.15,.6,rgh)));}
+vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uDive.x>.5)return d*(.12+.88*smoothstep(-.3,.9,dot(R,up)));if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));return mix(skyRad(R),d,max(uSpace,smoothstep(.15,.6,rgh)));}
 /** 屏幕空间遮蔽，取自上一帧并按镜头位移对齐 */
 float pitV(vec3 rel){if(uCutOn<.5)return 1.;vec3 q=(uCutM*vec4(rel,1.)).xyz;if(max(abs(q.x),abs(q.z))>1.01||q.y>uCutS.w)return 1.;float d=(uCutS.w-q.y)*uCutS.y,w=min(uCutS.x,uCutS.z)*1.6;return max(.12,1.-d/sqrt(d*d+w*w));}
 /** 夜里坑内的弱补光，避免坑壁全黑看不出结构；白天和坑外为 0 */
@@ -73,15 +76,19 @@ vec3 shade(vec3 alb,vec3 N,vec3 up,vec3 V,float rgh,float f0,float ao,vec3 rel){
  vec3 c=alb/PI*(E+skyDif(N,up,s,alb)*ao+pitL(rel,up)*(.7+.3*dot(N,up)))+lampA(alb)/PI*lampE(rel,N,up)*ao+E*specG(N,V,uSun,ns,a,f0);
  if(s.moon.g>0.){float nm=max(0.,dot(N,uMoon));vec3 M=s.moon*nm;if(uKeyMoon>.5)M*=keySh(rel,nm);c+=M*(alb/PI+specG(N,V,uMoon,nm,a,f0));}
  float g1=1.-rgh,fr=f0+(max(g1*g1,f0)-f0)*pow(1.-max(0.,dot(N,V)),5.);return c+skySpec(reflect(-V,N),up,s,rgh)*fr*ao*(1.-.6*rgh);}
+/** 海面下的总照度，和水里太阳的方向 */
+vec3 seaE(out vec3 Lw){Sky s=skyAt0(vec3(0),uCU);Lw=-refract(-uSun,uCU,.75);if(s.mu<=0.)Lw=uCU;return s.sun*max(0.,s.mu)*(1.-.8*uCOv)+s.moon*max(0.,s.mm)+s.sky;}
+/** 水里的空气透视：越远越蓝越暗。看到海面以上的东西时只算到海面为止 */
+vec3 airW(vec3 c,vec3 rel){float D=max(1e-3,length(rel)),y=seaD(rel),s=y<0.?D*uDive.y/(uDive.y-y):D;vec3 d=rel/D,Lw,E=seaE(Lw);return c*exp(-SEA_C*s)+seaL(d,uDive.y,s,(max(0.,y)-uDive.y)/s,E,Lw);}
 /** 空气透视：远处叠上散射光。每个不透明片元最后调用一次 */
-vec3 air(vec3 c,vec3 rel){vec3 T,L=airTo(rel,gl_FragCoord.xy*uVp,jitN(),T);return c*T+L;}
-vec3 airT(vec3 rel){vec3 T;airTo(rel,gl_FragCoord.xy*uVp,jitN(),T);return T;}
+vec3 air(vec3 c,vec3 rel){if(uDive.x>.5)return airW(c,rel);vec3 T,L=airTo(rel,gl_FragCoord.xy*uVp,jitN(),T);return c*T+L;}
+vec3 airT(vec3 rel){if(uDive.x>.5)return exp(-SEA_C*length(rel));vec3 T;airTo(rel,gl_FragCoord.xy*uVp,jitN(),T);return T;}
 /** 当地夜晚程度 0–1，黄昏开始亮灯 */
 float nightF(vec3 up){return 1.-smoothstep(-.09,.05,dot(up,uSun));}
 `;
 (THREE.ShaderChunk as any).lighting = BODY; (THREE.ShaderChunk as any).cut = CUT_GLSL;
 /** 合并进自写着色器的 uniforms */
-export const LU: Record<string, THREE.IUniform> = { ...U, ...AUM, ...SU, ...EU, ...CSU, ...LMU };
+export const LU: Record<string, THREE.IUniform> = { ...U, ...AUM, ...SU, ...EU, ...CSU, ...LMU, ...DU };
 
 // ── 让 Three.js 自带的材质自动接入同一套光照。函数名加前缀，避免和场景里自己注入的函数重名
 const names = [...new Set([...(COMMON + BODY).matchAll(/(?:^|[;}\n])\s*(?:vec[234]|float|bool|void|Sky)\s+(\w+)\s*\(/g)].map(m => m[1])), 'Sky', 'RG', 'RT'].filter(n => n !== 'main'), rx = new RegExp(`\\b(${names.join('|')})\\b`, 'g');

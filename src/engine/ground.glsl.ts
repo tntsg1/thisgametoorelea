@@ -11,7 +11,7 @@ precision highp float;precision highp sampler2DArray;
 in vec3 g;in vec4 iA,iB,iC,iD,iE,iF,iG;uniform sampler2DArray tPos,tA;uniform vec3 uCam;
 out vec2 vUV,vP;out vec4 vW;out vec3 vR;out float vM,vH;flat out ivec3 vL;flat out vec4 vF,vG;
 #ifdef WATER
-out float vD;
+out float vD;uniform vec4 uDive;
 #endif
 vec4 at(ivec2 p,float l){return texelFetch(tPos,ivec3(p,int(l)),0);}
 #ifdef SHADOW
@@ -49,7 +49,7 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
 #ifdef WATER
  // 远处一格比河还宽，网格把谷底抹平，地面反而高过水面，河会断成一截一截。岸线由贴图逐像素裁，所以把水面朝镜头挪一点就行，画面上的位置不变
- {float c=iC.z*RE/${MESH}.,D=length(r),top=mix(${LIFT[0]}.,${LIFT[1]}.,smoothstep(5e4,3e5,length(uCam)-RE));/* 不能挪到云的上面去，否则从太空看海上没有云 */r*=1.-min(c*(.4*smoothstep(8.,24.,c)+.3*smoothstep(30.,90.,c)),min(D*.03,top))/D;/* 平原上的小支流在格子十几米宽时就开始断，所以起点放得早；挪的距离折合屏幕上两三个像素 */}
+ {float c=iC.z*RE/${MESH}.,D=length(r),top=mix(${LIFT[0]}.,${LIFT[1]}.,smoothstep(5e4,3e5,length(uCam)-RE));/* 不能挪到云的上面去，否则从太空看海上没有云 */if(uDive.x<.5)r*=1.-min(c*(.4*smoothstep(8.,24.,c)+.3*smoothstep(30.,90.,c)),min(D*.03,top))/D;/* 平原上的小支流在格子十几米宽时就开始断，所以起点放得早；挪的距离折合屏幕上两三个像素 */}
 #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(r,1.);}`;
 
@@ -193,7 +193,7 @@ void main(){
   hvc=mix(mix(vec3(.052,.038,.026),vec3(.0165,.0170,.0145),hv.x)/* 菌丝死光以后是深褐的肥土 */*(.65+.7*n3.x),vec3(.020,.038,.022),film*.6*hv.x)*mix(1.,clamp(.55+L*7.,.6,1.9),smoothstep(10.,200.,fp));hvc=mix(hvc,vec3(.028,.066,.036)*(.7+.6*a2.w),v*hv.x);hvc=mix(hvc,vec3(.007,.020,.011),hw*.85*(1.-v*.7));
   soil=mix(soil,hvc,hv.y);grs=mix(grs,hvc,hv.y);rk=mix(rk,mix(rk*.35,hvc*1.6,.4+.5*v*hv.x),hv.y*.85);tree=mix(tree,mix(vec3(.026,.027,.021),vec3(.024,.048,.027),.35+.5*film)*(.7+.6*n3.w),hv.y*.93);unw=hw;}
  // 场景指定的材质
- vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9+(vec2(jitN(),fract(ign(gl_FragCoord.yx+31.7)+uFrame*.7548777))-.5)*smoothstep(.15,.6,fp);vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;float nw=1.-sw;
+ vec2 ju=mapUV(vUV)*${MAPW}.+(nr(p,16.,lf).xy-.5)*1.1+(n3.zw-.5)*.9+(vec2(jitN(),fract(ign(gl_FragCoord.yx+31.7)+uFrame*.7548777))-.5)*smoothstep(.15,.6,fp);vec4 sb=texelFetch(tB,ivec3(clamp(ivec2(ju),ivec2(0),ivec2(${MAPW - 1})),vL.x),0);int sf=int(sb.x*255.+.5);float sw=sb.y*smoothstep(0.,.5,sb.y*1.5-(n3.x-.5)*.5);if(sf==0)sw=0.;if(sf==18)sw=1.;float nw=1.-sw;
  vec4 ov=overlay();float oa=ov.a;nw*=1.-oa*.999;
 // 林下长草和矮灌木的地方，一片一片的
  float unv=.62,unl=1.;if(wF>.02&&fp<8.){vec4 u=nr(p+71.,64.,lf);float w=.06+smoothstep(.2,3.,fp)*.4;unv=smoothstep(.43-w,.43+w,u.x*.6+u.y*.4+vly*.12);unl=.7+.6*u.w;}
@@ -210,6 +210,10 @@ void main(){
  addMat(dryness>.5?1:0,wG*nw,grs,pm,k,dxm,dym,fpq);
  addMat(hv.y>.5?9:sandF>.5?4:3,wD*nw,soil,pm,k,dxm,dym,fpq);
  if(sw>0.&&sf==17){float k=(1.-tb.w)*4.;vec3 c=strata(k,vH,slope,n2,n3,fp*max(slope,.08)*2.);float cl=smoothstep(.10,.34,slope+(n3.y-.5)*.12);wR+=cl*sw;addMat(slope>.3?6:5,sw*cl*(1.-oa*.999),c,pm,k*3.,dxm,dym,fpq);addMat(n3.w>.5?8:3,sw*(1.-cl)*(1.-oa*.999),c,pm,k*3.,dxm,dym,fpq);}
+ else if(sf==18){ // 海床：细沙和淤泥，礁石上长着一片一片的珊瑚藻、海绵和海藻，礁石脚下是碎珊瑚
+  float o=1.-oa*.999,rw=.10+.25*smoothstep(1.,12.,fp),rk0=smoothstep(.46-rw,.46+rw,tb.y+(n3.x-.5)*.35+(slope-.15)*.8),rb=smoothstep(.12,.40,tb.y+(n3.w-.5)*.4)*(1.-rk0)*.8;vec4 n4=nr(p+53.,64.,lf),n5=nr(p+7.,16.,lf);
+  vec3 sd=mix(vec3(.300,.268,.205),vec3(.190,.178,.150),smoothstep(.35,.7,n2.x*.6+n3.y*.4))*(.85+.3*n4.x),rc=vec3(.095,.090,.078)*(.7+.6*n4.y);rc=mix(rc,vec3(.205,.092,.098),smoothstep(.54,.66,n4.x*.6+n5.y*.4)*.75);rc=mix(rc,vec3(.250,.150,.050),smoothstep(.58,.68,n4.z*.55+n5.x*.45)*.7);rc=mix(rc,vec3(.060,.082,.036),smoothstep(.50,.66,n4.w*.6+n3.z*.4)*.7);rc=mix(rc,vec3(.310,.290,.245),smoothstep(.62,.70,n5.z*.6+n4.y*.4)*.6);
+  addMat(4,(1.-rk0)*(1.-rb)*o,sd,pm,k,dxm,dym,fpq);addMat(8,(1.-rk0)*rb*o,mix(sd,vec3(.330,.300,.260),.5)*.9,pm,k,dxm,dym,fpq);addMat(slope>.3?6:15,rk0*o,rc,pm,k,dxm,dym,fpq);wR+=rk0;}
  else if(sw>0.){int id=SL[min(sf,16)];if(id>=0){vec3 c=uAvg[id].rgb;c=mix(c,c*(.6+.8*(n2.x*.5+n3.x*.5)),.8);if(id<4||id==9)c=mix(c,base*1.1,.35);addMat(id,sw*(1.-oa*.999),c,pm,k,dxm,dym,fpq);}}
  }
  // 道路、屋顶、农田：颜色来自贴图层，细节按颜色归到沥青、混凝土、泥土或草
@@ -228,7 +232,7 @@ void main(){
  // 斜着看林地时，看到的多是树冠背光面和空隙，所以比正上方看暗；与立体的树对齐，太空里不加
  {float cz=1.-abs(dot(normalize(vR),up)),fk=wF*nw*cz*cz*(1.-smoothstep(60.,400.,fp))*(uVeg.x>0.?1.-uVeg.y*(1.-smoothstep(.15,.55,dist/uVeg.x)):1.);/* 近处已经有真树挡光，地面不再另外压暗 */gAlb*=mix(vec3(1.),vec3(.42,.44,.36),fk);gAlb*=mix(1.,.76,wF*nw*smoothstep(1.5,6.,fp)*(1.-smoothstep(120.,900.,fp)));}
  // 水下和岸边变湿
- float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);/* 透过水看到的底：红光先被吸收，越深越暗越绿 */if(dep>0.)gAlb*=mix(exp(-dep*vec3(1.15,.62,.70))*mix(1.,.72,smoothstep(0.,.25,dep)),vec3(1.),/* 远处岸边总有几个像素没被水面盖住，不能是黑的 */smoothstep(15.,120.,fp));gRgh=mix(gRgh,.35,wet*.8);}
+ float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.&&uDive.x<.5){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);/* 透过水看到的底：红光先被吸收，越深越暗越绿 */if(dep>0.)gAlb*=mix(exp(-dep*vec3(1.15,.62,.70))*mix(1.,.72,smoothstep(0.,.25,dep)),vec3(1.),/* 远处岸边总有几个像素没被水面盖住，不能是黑的 */smoothstep(15.,120.,fp));gRgh=mix(gRgh,.35,wet*.8);}
  gRgh=mix(max(gRgh,.45),1.,clamp(wF+wG+wS*.6+.35*wD,0.,1.)*.75*(1.-oa)*(1.-wet));
  unw*=nw*(1.-wF*.5);if(unw>.01){gRgh=mix(gRgh,.12,unw*(1.-far));gNrm.xy*=1.-.8*unw;}
  // 法线：地块法线 + 材质法线 + 一层坡面细碎起伏

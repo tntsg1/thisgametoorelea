@@ -8,9 +8,9 @@ import { add, arc, cross, dot, eastNorth, len, norm, raySphere, rotate, scale, s
 export interface View { dir: V3; h: number; dist: number; heading: number; tilt: number }
 export interface RigEnv {
   /** 该方向的地面或水面海拔 */ ground(d: V3): number;
-  /** 允许进入地下时返回修正后的位置；不允许则返回 undefined，由地面碰撞处理 */ pit?(p: V3): V3 | undefined;
+  /** 允许进入地下时返回修正后的位置；不允许则返回 undefined，由地面碰撞处理 */ pit?(p: V3): V3 | undefined; /** 这里的海面能不能穿过去 */ sea?(d: V3): boolean;
 }
-const EYE = 1.7, FAR = 1e13;
+const EYE = 1.7, FAR = 1e13, /** 镜头不停在海面上下这么多米以内：近裁面会把海面切开，一半水上一半水下 */ SKIN = .3;
 const wrapPi = (a: number) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v, ramp = (v: number, a: number, b: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** 拉到很远以后，抓住的地面点最多偏离地球圆面中心多少（0 正中，1 边缘） */
 const SPOT = .42;
@@ -26,7 +26,7 @@ export function aimH(ground: (d: V3) => number, d: V3, dist: number): number {
 
 export class Rig {
   pos: V3 = [0, 0, R * 3.5]; F: V3 = [0, 0, -1]; Up: V3 = [0, 1, 0]; fovY = 50 * D2R; w = 1; h = 1; agl = 1e7;
-  /** 地下模式：由 flyTo 的负高度打开，回到地面以上自动关闭 */ under = false; private heading = 0;
+  /** 地下模式：由 flyTo 的负高度打开，回到地面以上自动关闭 */ under = false; private heading = 0; /** 上一次的海拔，看镜头是往下还是往上穿过海面 */ private was = 1e9;
   constructor(readonly env: RigEnv) {}
   get right(): V3 { return cross(this.F, this.Up); }
   ray(x: number, y: number): V3 { const t = Math.tan(this.fovY / 2), a = (x / this.w * 2 - 1) * t * this.w / this.h, b = (1 - y / this.h * 2) * t, { F, Up } = this, X = this.right; return norm([F[0] + X[0] * a + Up[0] * b, F[1] + X[1] * a + Up[1] * b, F[2] + X[2] * a + Up[2] * b]); }
@@ -101,7 +101,7 @@ export class Rig {
   /** 碰撞：不穿地；在剖面坑里以坑的六个面为界 */
   collide() {
     let L = len(this.pos); if (!Number.isFinite(L)) { this.set({ dir: [0, 0, 1], h: 0, dist: 1.6e7, heading: 0, tilt: 0 }); L = len(this.pos); } if (L > FAR) { this.pos = scale(this.pos, FAR / L); L = FAR; }
-    const d = scale(this.pos, 1 / L), g = L < R + 6e4 ? this.env.ground(d) * (1 - ramp(L - R, 12000, 6e4)) : 0; this.agl = L - R - g; const pit = this.env.pit?.(this.pos); if (pit) { this.pos = pit; this.agl = len(pit) - R - g; return; }
+    const d = scale(this.pos, 1 / L), z = L - R; if (Math.abs(z) < SKIN && this.env.sea?.(d)) { L = R + (z < this.was || z === this.was && z < 0 ? -SKIN : SKIN); this.pos = scale(d, L); } this.was = L - R; const g = L < R + 6e4 ? this.env.ground(d) * (1 - ramp(L - R, 12000, 6e4)) : 0; this.agl = L - R - g; const pit = this.env.pit?.(this.pos); if (pit) { this.pos = pit; this.agl = len(pit) - R - g; return; }
     if (this.under) { if (this.agl > EYE + 1) this.under = false; return; } if (this.agl < EYE) { this.pos = scale(d, R + g + EYE); this.agl = EYE; }
   }
   write(c: CameraState) { for (let i = 0; i < 3; i++) { c.pos[i] = this.pos[i]; c.forward[i] = this.F[i]; c.up[i] = this.Up[i]; } c.fovY = this.fovY; c.viewW = this.w; c.viewH = this.h; c.alt = len(this.pos) - R; c.agl = this.agl; }

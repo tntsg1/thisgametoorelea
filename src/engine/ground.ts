@@ -169,7 +169,7 @@ export class Ground {
       this.need += 4;
     }
     if (n.lost && vis && this.ovRoom && this.frame - n.lost > 90) { n.lost = 0; n.dirty = true; this.request(n, 900 - n.l); }
-    if (n.shown < 0) n.shown = this.now; if (n.kids) for (const k of n.kids) k.shown = -1; if (n.layer >= 0) { if (vis) out.push(n); if (above && !n.deep) this.all.push(n); }
+    if (n.shown < 0) n.shown = this.now; if (n.kids) for (const k of n.kids) k.shown = -1; if (n.layer >= 0) { if (vis) out.push(n); if (above && (!n.deep || this.sunk)) this.all.push(n); }
   }
   private write(a: Float32Array, i: number, n: Node, p: ArrayLike<number>) {
     const o = i * STRIDE, q = n.par, qd = (n.x & 1) + (n.y & 1) * 2; a[o] = n.center[0] - p[0]; a[o + 1] = n.center[1] - p[1]; a[o + 2] = n.center[2] - p[2]; a[o + 3] = n.layer;
@@ -184,7 +184,7 @@ export class Ground {
   private fillList() {
     const p = this.p, c = [0, 0, 0, 0], put = (a: Float32Array, i: number, n: Node) => { this.write(a, c[i]++, n, p); };
     // 隔点取样最多偏差不到两个半像素的地块用粗网格，三角形是四分之一。水面是平的，只有水深跟着网格走，放宽到五个像素
-    for (const n of this.list) { if (this.gone(n)) continue; const e = n.err * this.ppr / Math.max(1, n.d); if (n.water) { if (e < 5 || n.deep) put(this.whinst, 3, n); else put(this.winst, 1, n); } if (!n.deep) { if (e < 2.6) put(this.hinst, 2, n); else put(this.inst, 0, n); } }
+    for (const n of this.list) { if (this.gone(n)) continue; const e = n.err * this.ppr / Math.max(1, n.d); if (n.water) { if (e < 5 || n.deep) put(this.whinst, 3, n); else put(this.winst, 1, n); } if (!n.deep || this.sunk) { if (e < 2.6) put(this.hinst, 2, n); else put(this.inst, 0, n); } }
     for (const [b, g, n] of [[this.ibuf, this.geo, c[0]], [this.wbuf, this.wgeo, c[1]], [this.hbuf, this.hgeo, c[2]], [this.whbuf, this.whgeo, c[3]]] as const) { b.clearUpdateRanges(); b.addUpdateRange(0, n * STRIDE); b.needsUpdate = true; g.instanceCount = n; } this.mesh.visible = c[0] > 0; this.meshH.visible = c[2] > 0; this.water.visible = c[1] > 0; this.waterH.visible = c[3] > 0;
     this.moved = false;
   }
@@ -209,6 +209,8 @@ export class Ground {
     for (const n of this.want) { if (this.inflight >= cap) break; if (n.pri < 5e4 && this.spare > 4 || n.layer < 0 && room-- <= 0) continue; this.build(n, chapter); } this.stat.inflight = this.inflight; this.stat.overlays = (this.ov?.s.layers ?? 0) - this.freeOv.length; this.ovIdle = cam.alt > 2.5e6 ? this.ovIdle + 1 : 0; if (this.ovIdle === 900) this.freeOverlays();
     if (this.frame % 30 === 0) { this.ovRoom = this.freeOv.length > 0 || (this.ov?.s.layers ?? 0) < this.ovMax || [...this.live].some(n => n.ov >= 0 && n.used < this.frame - 2); for (const r of this.roots) this.prune(r); let u = 0; for (const n of this.live) if (n.used >= this.frame - 2) u++; this.stat.used = u; }
   }
+  /** 镜头在水下：很深的海床也要画，海面从背面也看得见 */
+  private sunk = false; set dive(on: boolean) { if (on === this.sunk) return; this.sunk = on; for (const m of this.cutMats.concat(this.plain)) if (m.defines?.WATER) m.side = on ? THREE.BackSide : THREE.FrontSide; this.version++; this.rest = 0; }
   /** 整块都在剖面盒里的地块，片元反正全要丢掉，不提交 */
   private hole?: (w: V3, r: number, lo: number, hi: number) => boolean; dig(f: Ground['hole']) { this.hole = f; this.rest = 0; }
   private gone(n: Node) { return !!this.hole && this.hole(n.center, Math.hypot(n.hu, n.hv) * 1.02, n.minH - 1, n.maxH + 1); }
