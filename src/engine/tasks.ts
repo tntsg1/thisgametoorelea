@@ -2,15 +2,16 @@
 import type { Tasks } from '../../contracts/world.ts';
 import { D2R, R, dirToLL, site, type V3 } from '../shared/geo.ts';
 import { decodeHeights, decodePlanes, lakeChain, mipChain, prominence, Terrain, waterTop, type Fine, type GroundX, type HeightGrid } from '../shared/terrain.ts';
+import { decodeIsles, isleRivers, type Isle } from '../shared/isles.ts';
 import { decodeStreams, fineRivers, riverBuffers, Rivers, type RiverData } from '../shared/water.ts';
 import { overlays, patches } from '../scenes/ground.ts';
 import { lampsAt } from './lamps.ts';
 import { faceDir, GUT, MAP, MAPW, MESH, OVL } from './cube.ts';
 
-let terrain: Terrain | undefined, rivers: Rivers | undefined;
+let terrain: Terrain | undefined, rivers: Rivers | undefined, isles: Isle[] = [];
 /** 随请求送来的几块高程：全球、亚洲、碰到的各省 */
 export interface Crops { lo?: HeightGrid; hi?: HeightGrid; fine?: Fine[] }
-const T = (q: Crops) => { if (!terrain) { terrain = new Terrain(undefined, undefined, patches); terrain.rivers = rivers; } terrain.lo = q.lo; terrain.hi = q.hi; terrain.fine = q.fine ?? []; return terrain; };
+const T = (q: Crops) => { if (!terrain) { terrain = new Terrain(undefined, undefined, patches); terrain.rivers = rivers; terrain.isles = isles; } terrain.lo = q.lo; terrain.hi = q.hi; terrain.fine = q.fine ?? []; return terrain; };
 export interface TileReq extends Crops { face: number; level: number; x: number; y: number; chapter: number }
 export interface TileRes { /** 地块中心（世界坐标） */ center: V3; /** 相对中心的位置 xyz + 海拔 */ pos: Float32Array; /** 半浮点：法线 u/v 分量、沟脊、水深（负为高出水面） */ a: Uint16Array; /** 材质号、材质权重、植被、湿润程度 */ b: Uint8Array; minH: number; maxH: number; /** 最高水面海拔，没有水时为 -1e9 */ maxW: number; water: boolean; /** 粗网格的最大偏差（米） */ err: number; /** 预乘透明度的道路贴图及其缩小级 */ ov?: Uint8Array[] }
 export interface GridReq extends Crops { key: string; x0: number; z0: number; dx: number; dz: number; nx: number; nz: number; chapter: number; detail: number }
@@ -56,6 +57,8 @@ export const tasks: Tasks = {
   /** 每个 Worker 启动时装一次河道 */
   /** 有人住的聚落夜里的灯 */
   'earth:lamps'(q: { ch: number; city: string }) { const r = lampsAt(q.ch, q.city); return [r, r.map(q => q.data.buffer as ArrayBuffer)]; },
+  /** 南部海域的岛：每个 Worker 各装一份 */
+  async 'earth:isles'(b: ArrayBuffer) { isles = await decodeIsles(b); if (rivers) isleRivers(isles, rivers); if (terrain) terrain.isles = isles; return [isles.length]; },
   'earth:rivers'(q: RiverData) { rivers = new Rivers(q); if (terrain) terrain.rivers = rivers; return [rivers.count]; },
   /** 装上一个省的精细河网，每个 Worker 各做一次；b 不给时放掉。give：顺便把建好的表交给主线程 */
   async 'earth:streams'(q: { id: string; b?: ArrayBuffer; give?: boolean }) { const r = q.b && fineRivers(await decodeStreams(q.b)); rivers?.set(q.id, r); if (!r || !q.give) return [undefined]; const c = structuredClone(r); return [c, riverBuffers(c)]; },

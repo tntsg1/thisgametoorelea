@@ -11,7 +11,6 @@ import { Pass } from './gl.ts';
 import type { Ground } from './ground.ts';
 import { EU, LU } from './lighting.ts';
 import { COMMON } from './shared.ts';
-import { openness } from '../shared/terrain.ts';
 import { rainAt } from '../shared/rain.ts';
 import { open as plainAt } from '../shared/basin.ts';
 import { CELL, clump, COLS, GIANT, isGiant, kindOf, KINDS, propOf, props, rainEnv, RAINY, ROWS, scatter, species, type Species } from './trees.ts';
@@ -309,7 +308,7 @@ export class Veg {
   private envOf(i: number, j: number, w: number): number {
     const key = (i + 8192) * 65536 + (j + 8192) * 4 + (w > 200 ? 1 : 0), old = this.env.get(key); if (old !== undefined) return old; if (this.env.size > 6000) this.env.clear();
     const { A, E, N } = this, x = (i + .5) * w / R, z = (j + .5) * w / R, d: V3 = [A[0] + E[0] * x + N[0] * z, A[1] + E[1] * x + N[1] * z, A[2] + E[2] * x + N[2] * z], l = Math.hypot(...d), e = this.ground.terrain.site(d[0] / l, d[1] / l, d[2] / l), y = Math.abs(e.lat), up = e.h + (y - 33) * 115, sm = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const rn = rainAt(e.lon, e.lat); if (rn > 0 && rn > ((Math.imul(i, 374761393) ^ Math.imul(j, 668265263)) >>> 8 & 255) / 256) { const op = e.h < 4 ? openness(e.lon, e.lat) : -1, o = rainEnv(Math.round(255 * sm(16, 5, e.h)), op < 0 ? 0 : Math.round(255 * sm(.38, .22, op) * sm(2.8, 1.5, e.h))); this.env.set(key, o); return o; }
+    const rn = rainAt(e.lon, e.lat); if (rn > 0 && rn > ((Math.imul(i, 374761393) ^ Math.imul(j, 668265263)) >>> 8 & 255) / 256) { const op = e.h < 4 ? e.op : -1, o = rainEnv(Math.round(255 * sm(16, 5, e.h)), op < 0 ? 0 : Math.round(255 * sm(.38, .22, op) * sm(2.8, 1.5, e.h))); this.env.set(key, o); return o; }
     const dry = sm(34.2, 36, y) * (1 - sm(46, 50, y)) * (1 - .6 * sm(.62, .85, e.wet)), con = .13 + .20 * dry + .82 * sm(1150, 2300, up), shr = .17 + .42 * dry + .25 * sm(2700, 3300, up) + /* 锦川的荒原上灌丛多 */ .38 * plainAt(e.lon, e.lat), wet = Math.min(1, e.wet * (1 - .55 * dry)); const B = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255), o = B(con) | B(shr) << 8 | B(wet) << 16; this.env.set(key, o); return o;
   }
   /** 每帧：更新坐标系、植被图和要画的块 */
