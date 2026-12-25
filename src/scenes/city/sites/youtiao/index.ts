@@ -12,7 +12,7 @@ import { town } from './town.ts';
 
 const region: P[] = [[BOX[0], BOX[1]], [BOX[2], BOX[1]], [BOX[2], BOX[3]], [BOX[0], BOX[3]]], HUGE: [number, number] = [4e6, 4e6];
 /** 沙滩往里多宽 */ const sand = (x: number): number => 40 + 13 * noise2(x / 130, 5, 86) + 5 * noise2(x / 31, 5, 87);
-const clear: TerrainPatch = { id: 'youtiao:clear', siteKey: SITE, bounds: [-1180, -330, 1000, 1010], order: 40, changesAt: [T.land, T.camp, T.town, T.port, T.trade], apply(x, z, ch, g) {
+const clear: TerrainPatch = { id: 'youtiao:clear', siteKey: SITE, bounds: [-1370, -330, 1190, 1200], order: 40, changesAt: [T.land, T.camp, T.town, T.port, T.trade], apply(x, z, ch, g) {
   const k = cleared(x, z, ch); if (k <= 0 || g.h < 0) return; g.veg *= 1 - k; if (g.surf === Surf.Sand && g.surfW > .5) return; /* 踩秃的地方是土，别处是草；两种材质交界处权重降到零，看不出硬边 */ const n = noise2(x / 41, z / 41, 88) + .5 * noise2(x / 12, z / 12, 89) + .3 * noise2(x / 4.5, z / 4.5, 90) - (ch < T.camp ? -2 : ch < T.town ? -.1 : ch < T.port ? .3 : ch < T.trade ? .5 : .75), w = smooth(0, .5, Math.abs(n)); g.surf = n > 0 ? Surf.Dirt : Surf.Grass; g.surfW = Math.max(g.surfW * (1 - k), k * (n > 0 ? .8 * w : .12 + .76 * w));
 } };
 /** 混凝土码头前面挖深的港池 */

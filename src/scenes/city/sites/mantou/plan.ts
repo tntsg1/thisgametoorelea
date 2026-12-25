@@ -36,7 +36,7 @@ export const MILL = { s0: 792, s1: 1080, d0: 60, d1: 470 }, POND = { s0: 905, s1
 
 const LAND: P[] = [[-300, -40], [700, -40], [680, 120], [-280, 120]], EARLY: P[] = [[-520, -40], [1040, -40], [1040, 380], [420, 420], [-500, 420]], TOWN: P[] = [[-990, -40], [1080, -40], [1080, 1000], [-830, 1030], [-990, 700]];
 /** 砍掉了多少林子 0–1 */
-export function cleared(x: number, z: number, ch: number): number { if (ch < T.land) return 0; const d = -x - base(z), q = ch < T.build ? LAND : ch < T.town ? EARLY : TOWN; return smooth(46, -26, sdPoly(q, z, d) - 34 + 20 * wn(x, z, 44, 21) + 46 * wn(x, z, 210, 22)); }
+export function cleared(x: number, z: number, ch: number): number { if (ch < T.land) return 0; const d = -x - base(z), q = ch < T.build ? LAND : ch < T.town ? EARLY : TOWN; return smooth(46, -26, sdPoly(q, z, d) - 34 + 20 * wn(x, z, 44, 21) + 40 * wn(x, z, 210, 22) - (ch < T.town ? 0 : 210) * Math.max(0, wn(x, z, 330, 23) - .1)); }
 export const flat = (x: number, z: number): number => { const h = dem(x, z), k = smooth(1.2, 3, h); return h + k * (.18 * noise2(x / 46, z / 46, 71) + .07 * noise2(x / 13, z / 13, 72)); };
 /** 平台四周挖深：0–1，外圈三百米过渡 */
 export const basin = (x: number, z: number): number => { const o = x + shore(PIER) - HEAD.off, s = z - PIER; return smooth(300, 0, Math.max(0, Math.abs(s) - 230)) * smooth(-130, -45, o) * smooth(420, 120, o); };

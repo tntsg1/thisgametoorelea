@@ -5,7 +5,8 @@ import { cement, digger, fire, flag, junk, laundry, lampPost, log, pile, rebar, 
 import { people } from '../xizhou/folk.ts';
 import { stacks } from '../xizhou/lib.ts';
 import { awning, canoe, crab, derrick, netLine, netRack, pier, CLOTH, WOOD } from '../baiyue/kit.ts';
-import { At, HUE, K, MC, Pen, T as C, boat, container, crate, ferry, freighter, jetty, jig, lst, mx, oil, palm, sea, truck, type P } from '../haiya1/lib.ts';
+import { At, HUE, K, MC, Pen, T as C, boat, container, crate, ferry, freighter, jetty, jig, lst, mx, oil, sea, truck, type P } from '../haiya1/lib.ts';
+import { palm } from '../shutiao/flora.ts';
 import { ALL, COAST, PIER, T, WHARF, ang, at, flat, shore } from './plan.ts';
 
 type Group = [number, number, number, number, 'civ' | 'worker' | 'corp'];

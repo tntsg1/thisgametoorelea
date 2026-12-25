@@ -8,8 +8,8 @@ import { boom, booth, bricks, cement, digger, drum, flag, lampPost, pile, poles,
 import { gantry } from '../xizhou/industry.ts';
 import { people, person } from '../xizhou/folk.ts';
 import { floodMast, kerb, shine, stacks } from '../xizhou/lib.ts';
-import { boat, boxship, ferry, freighter, jetty, palm, sts } from '../haiya1/lib.ts';
-import { At, C, HUE, K, MC, Pen, T as M, container, jig, mx, sea, truck, type P, type RGB } from '../baiyue/base.ts';
+import { boat, boxship, ferry, freighter, jetty, sts } from '../haiya1/lib.ts';
+import { At, C, HUE, K, MC, Pen, T as M, container, jig, lounger, mx, palm, parasol, sea, truck, type P, type RGB } from '../baiyue/base.ts';
 import { CLOTH, PAINT, awning, bungalow, canoe, crab, derrick, netLine, netRack, pier, shed } from '../baiyue/kit.ts';
 import { belfry, cordon, openBox, platform, quadGun, squatters } from '../baiyue/yard.ts';
 import { ALL, COAST, DECK, HEAD, LEN, PIER, PLAZA, T, W, YARD, along, ang, at, by, flat, shore, strip } from './plan.ts';
@@ -53,7 +53,7 @@ function harbour(D: At, Q: At, ch: number): void {
 function shoreline(S: At, O: At, ch: number): void {
   const r = rng(9423); netLine(O, [by(-1080, -6), by(-1060, -190), by(-700, -230), by(-300, -240), by(120, -236), by(PIER - 8, -236)], 9, { lit: true }); netLine(O, [by(PIER + 8, -236), by(520, -230), by(880, -250), by(1090, -200), by(1110, -6)], 10, { lit: true }); if (ch >= T.town) { const [a, b] = by(-250, 4); pier(new At(S.e as Era, S.w(a, b), -Math.PI / 2, sea) as never, 0, 0, 132, 2.6, 33, { y: 2.1, rail: 1, lamps: 3, lit: true }); for (let i = 0; i < 7; i++) O.put(-250 + (i % 2 ? 6.6 : -6.6), shore(-250) - 40 - (i >> 1) * 26, Math.PI / 2 + (i % 2) * Math.PI, 8, 1, p => boat(p, i + 20, { L: 12 + i % 3 * 2, lit: .5 })); }
   for (let i = 0; i < 15; i++) { const s = -420 + i * 21 + r() * 8; if (Math.abs(s + 250) < 12) continue; const [a, b] = by(s, 9 + r() * 7); S.put(a, b, ang(s) + Math.PI / 2 + (r() - .5) * .5, 3.4, 1, p => canoe(p, i + 3, { L: 5.4 + r0(i) * 2.6, rig: i % 3 === 0 })); } for (let i = 0; i < 6; i++) { const s = -430 + i * 46, [a, b] = by(s, 30 + (i % 2) * 7); S.put(a, b, ang(s), 7, 2, p => netRack(p, 11, i + 5)); } for (let i = 0; i < 5; i++) { const s = -400 + i * 60, [a, b] = by(s, 44); S.put(a, b, ang(s), 3.4, 1, p => awning(p, { a: 2.6, b: 2, seed: i + 60, what: i % 2 ? 'table' : 'goods', thatch: i % 2 === 0, lit: true })); }
-  for (let i = 0; i < 11; i++) { const s = -880 + i * 27 + r() * 8, [a, b] = by(s, 22 + r() * 12); S.put(a, b, ang(s), 2.4, 2, p => { const m = p.f(); m.mat('plain', 'bark', M.plank); m.bar([0, 0, 0], [0, 2.4, 0], .07); m.mat('plain', 'plaster', CLOTH[i % 5], { wear: .3 }); m.tube(0, 2, 0, 1.5, 2.55, .06, p.lod > 2 ? 10 : 7, true); m.mat('plain', 'bark', mx(M.plank, MC.sand, .4)); for (const e of [-1, 1]) m.box(e * 1.1, .28, .2, .32, .34, .9, { bottom: true }); }); }
+  for (let i = 0; i < 16; i++) { const s = -890 + i * 22 + r() * 7, [a, b] = by(s, 18 + r() * 14); S.put(a, b, ang(s), 1.8, 2, p => parasol(p, i)); for (const e of [-1, 1]) S.put(a + e * 1.2, b - .2, ang(s) - Math.PI / 2, 1.2, 2, p => lounger(p, i * 2 + e)); }
   /* 椰树：三五成簇；广场前面一排是种的 */ for (let i = 0; i < 190; i++) { const g = i % 38, s = -1000 + g * 56 + 22 * r0(g) + (r() - .5) * 32, d = 44 + r() * 30, h = 6 + r() * 7; if (Math.abs(s - PIER) < 16 || r0(g + 3) < .16 || s > 890 && s < 1000) continue; const [a, b] = by(s, d); S.put(a, b, 0, 3.6, 1, p => palm(p, h, i)); }
   people(S as never, [[...by(-380, 20), 8, 18, 'worker'], [...by(-290, 26), 9, 20, 'worker'], [...by(-740, 24), 10, 26, 'civ'], [...by(-640, 20), 8, 24, 'civ'], [...by(PIER, 48), 8, 10, 'worker'], [...by(90, 30), 6, 24, 'civ']], 9424);
 }

@@ -11,7 +11,7 @@ import { works } from './works.ts';
 
 const region: P[] = [[BOX[0], BOX[1]], [BOX[2], BOX[1]], [BOX[2], BOX[3]], [BOX[0], BOX[3]]], HUGE: [number, number] = [4e6, 4e6];
 const sand = (s: number): number => 34 + 11 * noise2(s / 130, 5, 96) + 5 * noise2(s / 31, 5, 97);
-const clear: TerrainPatch = { id: 'mantou:clear', siteKey: SITE, bounds: [-1520, -1250, 200, 1330], order: 40, changesAt: [T.land, T.build, T.town, T.late], apply(x, z, ch, g) {
+const clear: TerrainPatch = { id: 'mantou:clear', siteKey: SITE, bounds: [-1700, -1420, 200, 1500], order: 40, changesAt: [T.land, T.build, T.town, T.late], apply(x, z, ch, g) {
   const k = cleared(x, z, ch); if (k <= 0 || g.h < 0) return; g.veg *= 1 - k; if (g.surf === Surf.Sand && g.surfW > .5) return; const n = noise2(x / 41, z / 41, 98) + .5 * noise2(x / 12, z / 12, 99) + .3 * noise2(x / 4.5, z / 4.5, 100) - (ch < T.build ? -.5 : ch < T.town ? -.1 : ch < T.late ? .55 : .8), w = smooth(0, .5, Math.abs(n)); g.surf = n > 0 ? Surf.Dirt : Surf.Grass; g.surfW = Math.max(g.surfW * (1 - k), k * (n > 0 ? .8 * w : .12 + .76 * w));
 } };
 /** 桥头平台四周挖深，接到进港水道 */
