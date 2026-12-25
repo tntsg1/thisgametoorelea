@@ -70,6 +70,7 @@ const r2 = (i: number): number => { const v = Math.sin(i * 127.1 + 3) * 43758.5;
 
 // ───────── 冒烟 ─────────
 /** 打到哪里哪里冒黑烟；613 章主楼倒下，灰尘沿废墟冲出一公里 */
-const near = (a: number, b: number): [number, number, number, number][] => SPOTS.flatMap(([l, at, x], i): [number, number, number, number][] => { if (x < a || x >= b || i % 2) return []; const q = onLine(l, at); return [[q.x + (i % 3 - 1) * 30, q.z + 12, 6 + i % 4 * 8, .55 + i % 3 * .2]]; });
-export const smoke: Fire[] = [{ at: near(598, 603), from: 598, to: 604, black: true, R: 4200 }, { at: near(603, 607), from: 603, to: 608, black: true, R: 4200 }, { at: near(605, 613), from: 607, to: T.clear, black: true, R: 4200 }, { at: [[-300, -4480, 40, 1.2]], from: 603, to: 604, R: 3600 },
-  { at: Array.from({ length: 22 }, (_, i): [number, number, number, number] => { const q = world(lotOf('inst'), Math.sin(i * 2.4) * (30 + i * 9), -90 + i * 24); return [q[0], q[1], 3 + i % 3 * 5, 1.6 + i % 4 * .3]; }), from: T.clear, to: T.end, R: 5200 }];
+const near = (a: number, b: number): Fire['at'] => SPOTS.flatMap(([l, at, x], i): Fire['at'] => { if (x < a || x >= b || i % 2) return []; const q = onLine(l, at); return [[q.x + (i % 3 - 1) * 34, q.z + 12, 150 + i * 47 % 150, .5 + i % 3 * .13, 2 + i % 4 * 9]]; });
+/** 613 章的尘土：从残楼到废墟尽头，再往两边和南面漫出去，合起来一公里上下 */
+const DUST: Fire['at'] = Array.from({ length: 34 }, (_, i) => { const a = i * 2.4, k = Math.sqrt(i / 34), q = world(lotOf('inst'), Math.cos(a) * 330 * k, 150 + Math.sin(a) * 470 * k); return [q[0], q[1], 190 - 90 * k + i % 4 * 18, 1.15 - .45 * k, 3]; });
+export const smoke: Fire[] = [{ at: near(598, 603), from: 598, to: 604, black: true, R: 4200 }, { at: near(603, 607), from: 603, to: 608, black: true, R: 4200 }, { at: near(605, 613), from: 607, to: T.clear, black: true, R: 4200 }, { at: [[-300, -4480, 230, 1, 8], [-322, -4512, 150, .9, 4], [-280, -4490, 120, .9, 3]], from: 603, to: 604, R: 1200 }, ...[false, true].map((steam): Fire => ({ at: DUST.filter((_, i) => (i % 3 !== 1) === steam), from: T.clear, to: T.end, steam, R: 2600 }))];
