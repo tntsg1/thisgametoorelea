@@ -48,8 +48,3 @@ export function level(lon: number, lat: number, b = bank(lon, lat)): number {
   const near = smin(b.w + 4.6 + 2.1 * smin(d, 7, .8), smax(L + 2.4, b.w + 6.5, 2), 1.5), B = d > 20 ? L : smax(near + (L - near) * smooth(6, 20, d), b.w + 4.6 + Math.min(1.4, d), 1);
   return B + (1.3 * n3(x / 6.4, y / 6.4, 1.7) + .5 * n3(x / 1.7, y / 1.7, 5.9)) * smooth(.3, 3, b.d);
 }
-/** 地面着色器用的小图：每格两个数，平原的程度、地面大约多高（两米半一档）。南岸的山不在这里扣，着色器按“比平地高多少、多陡”自己分 */
-export function plainCells(g: { w: number; h: number; lon0: number; lon1: number; lat0: number; lat1: number }): Uint8Array {
-  const o = new Uint8Array(g.w * g.h * 2); for (let j = 0; j < g.h; j++) { const lat = g.lat1 - (j + .5) / g.h * (g.lat1 - g.lat0); for (let i = 0; i < g.w; i++) { const lon = g.lon0 + (i + .5) / g.w * (g.lon1 - g.lon0), e = rim(lon, lat); if (e >= FOOT) continue; const k = (j * g.w + i) * 2; o[k] = Math.round(255 * (1 - clamp(e / FOOT))); o[k + 1] = Math.round(clamp(level(lon, lat) / 637.5) * 255); } }
-  return o;
-}
