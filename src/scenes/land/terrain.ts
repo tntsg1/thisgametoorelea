@@ -1,5 +1,6 @@
 // 城际线路对地面的改动（路堤、路堑、洞口、路肩、边沟）和远处的路面贴图。纯函数，主线程和 Worker 都会执行。
 // 桥和隧道段不动地面：桥墩、桥面、洞门是实体，在 build.ts。
+import { ring } from './jc.ring.ts';
 import type { GroundOverlay, TerrainPatch } from '../../../contracts/world.ts';
 import { yardPatch } from './yard.ts';
 import { clamp, mix, smooth } from '../../shared/noise.ts';
@@ -7,8 +8,6 @@ import type { GroundX } from '../../shared/terrain.ts';
 import { C as MC, mx } from '../city/pal.ts';
 import type { RGB } from '../city/city.ts';
 import { MED, buried, half, links, loose, lost, nz, since, type Link, type Local } from './links.ts';
-import { AX, EDGE } from './by.plan.ts';
-import { farmGround, farmPaint } from './by.farm.ts';
 import { heapPaint } from './jc.heap.ts';
 import { paint, till, turns } from './estate.ts';
 import { HALF, apron, gate, huts, part, parts, plot, roofAt, things } from './plan.ts';
@@ -78,9 +77,9 @@ const cut = (b: Bed, x: number, z: number, g: GroundX) => { const l = b.q.l, det
 const lines = links().filter(l => l.kind === 'power').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i)) })));
 /** 淡水管道的走廊：砍掉一条林子，旁边一条施工便道。水里不动 */
 const lay = (b: Bed, x: number, z: number, g: GroundX) => { const det = g.detail ?? 4; if (det > 40 || g.h < .4) return; const q = b.hit(x, z); if (!q || q.over) return; const n = nz(x / 14, z / 14, 191) - .5, c = 14 + 7 * n, r = Math.max(det * .5, 1.5), w = clamp((Math.min(q.u + r, c) - Math.max(q.u - r, -c)) / (2 * r)); if (w <= 0) return; g.veg *= 1 - w * .94; if (det < 5) { const e = Math.abs(q.u - 5.6) - 1.9 + n * 1.6; if (g.surfW < w * .55) { g.surf = e < 0 ? DIRT : 1; g.surfW = w * (e < 0 ? .9 : .55); } } };
-const plots = links().filter(l => l.kind === 'farm' || l.kind === 'pipe').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i), l.kind === 'farm' ? AX + 24 : 34) })));
+const plots = links().filter(l => l.kind === 'pipe').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i), 34) })));
 const turned = (l: Link) => [l.from, ...l.turn ?? []].filter(c => c > 0);
-export const patches: TerrainPatch[] = [yardPatch, ...plots.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, b.reach), order: 24, changesAt: turned(l), apply(x, z, ch, g: GroundX) { if (ch < l.from) return; if (l.kind === 'pipe') { lay(b, x, z, g); return; } if ((g.detail ?? 4) > 60) return; const q = b.hit(x, z); if (q) farmGround(l, ch, q.s + (q.over ? q.s > l.len / 2 ? q.over : -q.over : 0), q.u + AX, g); } })), ...lines.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH), order: 24, changesAt: at(l), apply(x, z, ch, g) { if (ch >= l.from) cut(b, x, z, g); } })), ...beds.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH + (b.stops.length ? WIDE : 0)), order: 25, changesAt: at(l, b), apply(x, z, ch, g) { if (ch >= b.from[0] && (ch >= b.from[1] || ch >= since(l, b.hit(x, z)?.s ?? 0))) apply(b, x, z, g, ch); } }))];
+export const patches: TerrainPatch[] = [yardPatch, ring, ...plots.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, b.reach), order: 24, changesAt: turned(l), apply(x, z, ch, g: GroundX) { if (ch >= l.from) lay(b, x, z, g); } })), ...lines.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH), order: 24, changesAt: at(l), apply(x, z, ch, g) { if (ch >= l.from) cut(b, x, z, g); } })), ...beds.map(({ id, l, b }): TerrainPatch => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, REACH + (b.stops.length ? WIDE : 0)), order: 25, changesAt: at(l, b), apply(x, z, ch, g) { if (ch >= b.from[0] && (ch >= b.from[1] || ch >= since(l, b.hit(x, z)?.s ?? 0))) apply(b, x, z, g, ch); } }))];
 
 // ───────── 贴图 ─────────
 type G = OffscreenCanvasRenderingContext2D; const css = (c: RGB, a = 1) => `rgba(${c.map(v => Math.round(clamp(v) * 255)).join()},${a})`;
@@ -99,4 +98,4 @@ function draw(q: Local, g: G, v: { minX: number; minZ: number; maxX: number; max
   else if (px > .22) { run(.15, css(PAINT, .5), [4, 6]); for (const d of [-1, 1]) run(.13, css(PAINT, .45), undefined, d * (hw - .5)); }
 }
 const rows = links().filter(l => l.kind === 'heap').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, q: part(l, i) })));
-export const overlays: GroundOverlay[] = [...rows.map(({ id, l, q }): GroundOverlay => ({ id, siteKey: q.key, bounds: grow(q.box, 270), order: 14, draw(ctx, v) { if (v.pxPerM > .025) heapPaint(q, l, ctx, v); } })), ...plots.filter(e => e.l.kind === 'farm').map(({ id, l, b }): GroundOverlay => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, EDGE - AX + 6), order: 14, changesAt: turned(l), draw(ctx, v) { if (v.chapter >= l.from && v.pxPerM > .012) farmPaint(b.q, l, v.chapter, ctx, v.pxPerM, v); } })), ...beds.map(({ id, l, b }): GroundOverlay => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, b.farms ? 190 : 40), order: 15, changesAt: at(l, b), draw(ctx, v) { if (v.chapter < b.from[0] || v.pxPerM <= .0016) return; if (b.farms && v.pxPerM > .012) for (const s of b.stops) if (s.kind === 'estate') { const o = plot(b.q, s); if (o.x > v.minX - 190 && o.x < v.maxX + 190 && o.z > v.minZ - 190 && o.z < v.maxZ + 190) paint(l, s, v.chapter, o, ctx, v.pxPerM); } draw(b.q, ctx, v, v.chapter < b.from[1] ? v.chapter : 1e9); } }))];
+export const overlays: GroundOverlay[] = [...rows.map(({ id, l, q }): GroundOverlay => ({ id, siteKey: q.key, bounds: grow(q.box, 270), order: 14, draw(ctx, v) { if (v.pxPerM > .025) heapPaint(q, l, ctx, v); } })), ...beds.map(({ id, l, b }): GroundOverlay => ({ id, siteKey: b.q.key, bounds: grow(b.q.box, b.farms ? 190 : 40), order: 15, changesAt: at(l, b), draw(ctx, v) { if (v.chapter < b.from[0] || v.pxPerM <= .0016) return; if (b.farms && v.pxPerM > .012) for (const s of b.stops) if (s.kind === 'estate') { const o = plot(b.q, s); if (o.x > v.minX - 190 && o.x < v.maxX + 190 && o.z > v.minZ - 190 && o.z < v.maxZ + 190) paint(l, s, v.chapter, o, ctx, v.pxPerM); } draw(b.q, ctx, v, v.chapter < b.from[1] ? v.chapter : 1e9); } }))];

@@ -1,13 +1,13 @@
 // 一号定居点的街坊。街坊的切分各章共用（plan.ts 的 net），同一块地能看着它从集装箱房、工地长成楼。
 // 依据：819 居民多半住集装箱，箱子一直堆进居民区，路灯很少；904 人口十万出头，像二线城市的城乡结合部，沿海公路边是木头海景别墅；916 以后移民还在涌进来。
 // 850 前后、960、1066 的城区大小和每块地造什么是推测。
-import { place, type Built, type Era, type Item, type Place } from '../../kit.ts';
+import type { Era, Place } from '../../kit.ts';
 import { inside, type Box, type P } from '../../poly.ts';
-import { Recs } from '../../recs.ts';
 import { life } from '../../life.ts';
 import { RoadCls } from '../../site.ts';
 import { lampPost } from '../../north/kit.ts';
 import { cabins, civicLot, flatLot, huts, millLot, parkLot, wareLot, yardLot, type Front } from '../luoye/town.ts';
+import { celled } from '../cells.ts';
 import { slim } from '../luoye/lib.ts';
 import { lineD } from '../luoye/plan.ts';
 import { convoy } from '../xizhou/lib.ts';
@@ -18,8 +18,8 @@ import { Site, neat, rng } from './lib.ts';
 import { AVE, BEIP, CITY, HAI, HAIW, HENGP, LOT, STAGES, T, aveD, beach, grown, hengD, kindOf, net, ordAt, rect, sdPoly, side, spots, type Lot } from './plan.ts';
 
 const R0 = (l: Lot) => ((l.seed * 5923) % 997) / 997;
-interface Net { p: P[]; hw: number; x0: number; x1: number; z0: number; z1: number }
-const span = (p: P[], hw: number): Net => ({ p, hw, x0: Math.min(...p.map(q => q[0])) - hw, x1: Math.max(...p.map(q => q[0])) + hw, z0: Math.min(...p.map(q => q[1])) - hw, z1: Math.max(...p.map(q => q[1])) + hw });
+export interface Net { p: P[]; hw: number; x0: number; x1: number; z0: number; z1: number }
+export const span = (p: P[], hw: number): Net => ({ p, hw, x0: Math.min(...p.map(q => q[0])) - hw, x1: Math.max(...p.map(q => q[0])) + hw, z0: Math.min(...p.map(q => q[1])) - hw, z1: Math.max(...p.map(q => q[1])) + hw });
 let kept: { ch: number; q: ReturnType<typeof layout> } | undefined; const planOf = (ch: number) => (kept?.ch === ch ? kept : kept = { ch, q: layout(ch) }).q;
 function layout(ch: number) {
   const { lots, cuts } = net(), stage = STAGES.filter(c => c <= ch).length - 1, R = grown(ch), born = (l: Lot) => STAGES.findIndex(c => l.ord < grown(c)), city = ch >= T.city, sp = spots(), on = lots.filter(l => l.ord < R || sp.get(l.seed) === 'bar' || sp.get(l.seed) === 'coach');
@@ -51,13 +51,5 @@ function town(ch: number, e: Era, sec?: Box): void {
   slim(e, () => { for (const [l, b] of fr) shops(e, l.p, b, (l.seed + Math.abs(Math.round(b.x))) & 65000, Math.max(city ? .26 : .12, busy(b.x, b.z, ch) * (city ? .95 : .5))); }, 2); neat(e, city ? .1 : .16);
   const Q = shut.map(l => ({ l, R: Math.sqrt(l.A) * 1.3 })), closed = Object.values(LOT); slim(e, () => life(e, { seed: 819, busy: (x, z) => ordAt(x, z) < R + 40 && beach(x, z) > 20 ? busy(x, z, ch) * .9 : 0, keep: (x, z) => city && closed.some(s => sdPoly(s, x, z) < 12) || Q.some(q => Math.abs(q.l.c[0] - x) < q.R && Math.abs(q.l.c[1] - z) < q.R && inside(q.l.p, x, z)), cars: city ? .4 : .22, yards: .3, trees: city ? .34 : .1 })); neat(e, city ? .1 : .16);
 }
-/** 常驻的只有楼、街、地面和 250 米外也看得见的构件；近处的小件按 512 米一格现算，只留最近几格（和落叶城一样，为了省内存） */
-const CHS = [...STAGES, T.light].sort((a, b) => a - b), poly = [...CITY.slice(0, 10), ...rect(2020, -1300, 2020, -100).slice(0, 1), ...CITY.slice(11)], whole = place('h1:town', poly, CHS, (ch, e) => { const o: Item[] = []; e.items = Object.assign(o, { push(...a: Item[]) { for (const i of a) if (i.min < 2) o[o.length] = i; return o.length; } }); town(ch, e); e.items = e.items.filter(i => i.min < 2); kept = undefined; }), G = 512, cells = new Map<string, Item[]>();
-function cellAt(ch: number, i: number, j: number): Item[] {
-  const k = ch + ',' + i + ',' + j, had = cells.get(k); if (had) { cells.delete(k); cells.set(k, had); return had; } const b: Box = { x0: i * G, z0: j * G, x1: (i + 1) * G, z1: (j + 1) * G }, packed = new Recs([], 64), e: Era = { blds: [], streets: [], areas: [], items: [], packed, pack() { for (const q of e.blds) packed.push(q); e.blds.length = 0; } };
-  town(ch, e, b); packed.free(); const o = e.items.filter(q => q.min > 1 && q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1); e.items = []; e.streets = []; e.areas = []; cells.set(k, o); if (cells.size > 4) cells.delete(cells.keys().next().value!); return o;
-}
-export const towns: Place[] = [{ ...whole, era(n) {
-  const e = whole.era(n) as Built & { far?: Item[] }; if (e.far) return e; const far = e.far = e.items, ch = CHS.filter(c => c <= n).pop() ?? 0, all = (b: Box) => { const o: Item[] = []; for (let i = Math.floor(b.x0 / G); i * G < b.x1; i++) for (let j = Math.floor(b.z0 / G); j * G < b.z1; j++) o.push(...cellAt(ch, i, j)); return o; };
-  e.within = (b, lod) => lod < 2 || ch < T.box ? far : [...far, ...all(b)]; Object.defineProperty(e, 'items', { get: () => ch < T.box ? far : [...far, ...all(whole.b)] }); return e;
-}, free() { cells.clear(); kept = undefined; whole.free?.(); } }];
+const CHS = [...STAGES, T.light].sort((a, b) => a - b), poly = [...CITY.slice(0, 10), ...rect(2020, -1300, 2020, -100).slice(0, 1), ...CITY.slice(11)];
+export const towns: Place[] = [celled('h1:town', poly, CHS, T.box, town, () => { kept = undefined; })];

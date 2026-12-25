@@ -2,7 +2,6 @@
 // 主线程按这里的位置去查地面高度，Worker 按同一份位置建模型，两边算出来完全一样。
 import { clamp, hash3 } from '../../shared/noise.ts';
 import { chunk, cut, links, loose, lost, nz, seg, spotsOf, type Link, type Local } from './links.ts';
-import { AX, EDGE } from './by.plan.ts';
 import { heaps } from './jc.plan.ts';
 
 export const LEN = 16000, STEP = 480;
@@ -52,15 +51,12 @@ export function plot(q: Local, t: Stop): { x: number; z: number; a: number; y: n
 /** 要查地面高度的点 */
 export interface Spot { kind: 'pier' | 'pole' | 'tower' | 'hut' | /** 只量高度，不单独画东西 */ 'mark'; s: number; u: number; x: number; z: number; y: number; tx: number; tz: number; k: number; h: number; run?: Run }
 export const POLE = 48, TOWER = 390;
-/** 农场一小段量地面的格点：沿轴线几列、离公路多远几行 */
-export const plotGrid = (a: number, b: number, lod: number): { S: number[]; T: number[] } => { const ds = lod ? 14 : 40, dt = lod ? 16 : 60, n = Math.ceil((b - a + 24) / ds) + 1, m = Math.ceil((EDGE + 22) / dt) + 1; return { S: Array.from({ length: n }, (_, i) => a - 12 + i * (b - a + 24) / (n - 1)), T: Array.from({ length: m }, (_, i) => i * (EDGE + 22) / (m - 1)) }; };
 /** 战前路两边的排水渠离中线多远 */ export const drainAt = (l: Link): number => l.hw + (l.kind === 'exp' ? 3.6 : 2.6);
 /** 拦网、管道每隔几米量一次地面 */ export const SOUND = { net: 20, pipe: 6, drain: 8 } as const;
 /** a–b 这一段里要查高度的点，lod 0 只有桥墩和输电塔 */
 export function spots(q: Local, a: number, b: number, lod: number): Spot[] {
   const l = q.l, o: Spot[] = [], add = (kind: Spot['kind'], s: number, u: number, k: number, run?: Run) => { const p = at(q, s); o.push({ kind, s, u, x: p.x - p.tz * u, z: p.z + p.tx * u, y: p.y, tx: p.tx, tz: p.tz, k, h: 0, run }); };
   if (l.kind === 'power') { const n = Math.round(l.len / TOWER), d = l.len / n; for (let k = Math.ceil(a / d - 1e-6); k * d < b + d && k <= n; k++) add('tower', k * d, 0, k); return o; }
-  if (l.kind === 'farm') { const g = plotGrid(a, b, lod); g.S.forEach((s, i) => g.T.forEach((t, j) => add('mark', s, t - AX, i * g.T.length + j))); return o; }
   if (l.kind === 'heap') { heaps(l).forEach((h, k) => { if (h.s >= a && h.s < b) add('mark', h.s, h.u, k); }); return o; }
   if (l.kind === 'net' || l.kind === 'pipe') { const d = SOUND[l.kind]; for (let k = Math.floor(a / d); k * d < b + d; k++) add('mark', Math.min(l.len, k * d), 0, k); return o; }
   if (lost(l) && lod > 1) for (let k = Math.floor(a / SOUND.drain); k * SOUND.drain < b + SOUND.drain; k++) for (const f of [-1, 1]) add('mark', Math.min(l.len, k * SOUND.drain), f * drainAt(l), k * 2 + (f > 0 ? 1 : 0));
@@ -70,4 +66,4 @@ export function spots(q: Local, a: number, b: number, lod: number): Spot[] {
 }
 /** 全部小段：第几条线、第几个大段、起止里程 */
 export interface Bit { l: Link; c: number; a: number; b: number; /** 有桥、洞口或输电塔，远处也要画 */ big: boolean }
-export function bits(land?: string): Bit[] { const o: Bit[] = []; for (const l of links()) { if (land && l.land !== land) continue; const T = things(l); parts(l).forEach(([i, j], c) => { const A = l.s[i], B = l.s[j], n = Math.max(1, Math.round((B - A) / (l.kind === 'farm' ? 160 : loose(l) && l.kind !== 'power' ? 240 : STEP))); for (let k = 0; k < n; k++) { const a = A + (B - A) * k / n, b = A + (B - A) * (k + 1) / n; if (l.kind === 'heap' && !heaps(l).some(h => h.s >= a && h.s < b)) continue; o.push({ l, c, a, b, big: loose(l) && l.kind !== 'heap' || T.runs.some(r => r.a < b && r.b > a && r.top > 7) }); } }); } return o; }
+export function bits(land?: string): Bit[] { const o: Bit[] = []; for (const l of links()) { if (land && l.land !== land) continue; const T = things(l); parts(l).forEach(([i, j], c) => { const A = l.s[i], B = l.s[j], n = Math.max(1, Math.round((B - A) / (loose(l) && l.kind !== 'power' ? 240 : STEP))); for (let k = 0; k < n; k++) { const a = A + (B - A) * k / n, b = A + (B - A) * (k + 1) / n; if (l.kind === 'heap' && !heaps(l).some(h => h.s >= a && h.s < b)) continue; o.push({ l, c, a, b, big: loose(l) && l.kind !== 'heap' || T.runs.some(r => r.a < b && r.b > a && r.top > 7) }); } }); } return o; }

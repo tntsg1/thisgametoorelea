@@ -1,0 +1,10 @@
+// 薯条港的手工场地，按先后登记。
+import type { Place } from '../../kit.ts';
+import { bases } from './base.ts';
+import { early } from './camp.ts';
+import { fields } from './fields.ts';
+import { shores } from './shore.ts';
+import { towns } from './town.ts';
+import { works } from './works.ts';
+/** 只留范围、不留外轮廓：从很远处看，引擎会把外轮廓涂成一整块水泥色 */
+export const places: Place[] = [...early, ...shores, works, ...bases, ...fields, ...towns].map(p => ({ ...p, poly: [] }));

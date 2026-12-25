@@ -9,7 +9,6 @@ import type { P } from '../city/poly.ts';
 import { car } from '../city/roads.ts';
 import type { StyName } from '../city/styles.ts';
 import { MED, buried, half, links, lost, nz, worn, type Link, type Local } from './links.ts';
-import { farm } from './by.farm.ts';
 import { heap } from './jc.heap.ts';
 import { drains, net, pipe } from './by.sea.ts';
 import { yard } from './yard.ts';
@@ -194,7 +193,7 @@ function stop(M: Maker, q: Stop) {
 /** 一小段的全部东西。g 是 spots() 那些点的地面高度 */
 export function build(j: LandJob): { m: Mesh; x: number; y: number; z: number } {
   const l = links()[j.k], q = part(l, j.c), c = at(q, (j.a + j.b) / 2), m = new Mesh(c.x, c.z, c.y), hs = spots(q, j.a, j.b, j.lod), M = new Maker(m, q, j, hs), T = things(l), x = c.x, y = c.y, z = c.z; hs.forEach((h, i) => { h.h = j.g[i] ?? h.y; });
-  const sea = { m, q, l, a: j.a, b: j.b, lod: j.lod, hs, ch: j.ch }; if (l.kind === 'farm') { const leaves = j.lod > 1 ? m.leaves = new Mesh(c.x, c.z, c.y) : undefined; farm(sea, leaves, hut); return { m, x, y, z }; } if (l.kind === 'heap') { heap(sea); return { m, x, y, z }; } if (l.kind === 'net' || l.kind === 'pipe') { (l.kind === 'net' ? net : pipe)(sea); return { m, x, y, z }; } if (lost(l) && j.lod > 1) drains(sea);
+  const sea = { m, q, l, a: j.a, b: j.b, lod: j.lod, hs, ch: j.ch }; if (l.kind === 'heap') { heap(sea); return { m, x, y, z }; } if (l.kind === 'net' || l.kind === 'pipe') { (l.kind === 'net' ? net : pipe)(sea); return { m, x, y, z }; } if (lost(l) && j.lod > 1) drains(sea);
   const end = j.b > l.len - 1, own = (h: Spot) => h.kind !== 'hut' && h.kind !== 'mark' && (h.s < j.b - .01 || h.kind === 'pier' || end && h.kind === 'tower'); hs.forEach((h, i) => { if (!own(h)) return; const nx = hs[i + 1]?.kind === h.kind ? hs[i + 1] : undefined; if (h.kind === 'pier') pier(M, h); else if (h.kind === 'pole') pole(M, h, nx); else tower(M, h, nx); }); if (l.kind === 'power') { const h = hs[hs.length - 1]; if (end && h) yard(m, q, j.lod, ARM.flatMap(([y, w]) => [-1, 1].map(e => [h.x - h.tz * e * w, h.h + y - 2.75, h.z + h.tx * e * w]))); return { m, x, y, z }; }
   for (const r of T.runs) if (r.a < j.b && r.b > j.a) bridge(M, r); for (const o of T.mouths) if (o.s >= j.a && o.s < j.b) mouth(M, o); if (j.lod === 0) return { m, x, y, z };
   for (const o of T.stops) if (o.s >= j.a && o.s < j.b) stop(M, o); ground(M); if (j.lod > 1) signs(M); void smooth; void TOWER; return { m, x, y, z };

@@ -24,10 +24,11 @@ export function rim(lon: number, lat: number): number {
 /** 盆地的程度：1 平地，0 真实的山；中间是丘陵 */
 export function basin(lon: number, lat: number): number { const e = rim(lon, lat); if (e >= FOOT) return 0; const b = bank(lon, lat); return b.d < -.4 ? 0 : (1 - clamp(e / FOOT)) * smooth(-.4, .1, b.d); }
 /** 只看平原的范围，不扣南岸：河边长什么用 */ export const open = (lon: number, lat: number): number => lon < 106.9 || lon > 109 || lat < 23.6 || lat > 27.4 ? 0 : 1 - clamp(rim(lon, lat) / FOOT);
-/** 平地的地面：从卫河岸边（比水面高四米半）往北缓缓升到二百米 */
+const smin = (a: number, b: number, k: number): number => { const h = clamp(.5 + (b - a) / (2 * k)); return b + (a - b) * h - k * h * (1 - h); }, smax = (a: number, b: number, k: number): number => -smin(-a, -b, k);
+/** 平地的地面：河岸比水面高四米半，往北每公里升两米一（卫府城的场地用同一个坡度，两边接得上），七公里以外差不多就平了，到北缘二百米 */
 export function level(lon: number, lat: number, b = bank(lon, lat)): number {
-  const x = (lon - LO) * KX, y = (lat - LA) * KY, L = 182 + 18 * smooth(-.18, 1.12, (lat - 24.0) / .45) - (lon - LO) * 6, lo = b.w + 6, k = 4, h = clamp(.5 + (lo - L) / (2 * k)), B = L + (lo - L) * h + k * h * (1 - h), u = smooth(0, 4.2, b.d);
-  return b.w + 4.6 + (B - b.w - 4.6) * u + (1.3 * n3(x / 6.4, y / 6.4, 1.7) + .5 * n3(x / 1.7, y / 1.7, 5.9)) * smooth(.3, 3, b.d);
+  const x = (lon - LO) * KX, y = (lat - LA) * KY, d = Math.max(0, b.d), L = 194.6 + 6 * smooth(.08, .5, lat - 24) - (lon - LO) * 6, near = smin(b.w + 4.6 + 2.1 * smin(d, 7, .8), smax(L + 2.4, b.w + 6.5, 2), 1.5), B = smax(near + (L - near) * smooth(6, 20, d), b.w + 4.6 + Math.min(1.4, d), 1);
+  return B + (1.3 * n3(x / 6.4, y / 6.4, 1.7) + .5 * n3(x / 1.7, y / 1.7, 5.9)) * smooth(.3, 3, b.d);
 }
 /** 地面着色器用的小图：每格两个数，平原的程度、地面大约多高（两米半一档）。南岸的山不在这里扣，着色器按“比平地高多少、多陡”自己分 */
 export function plainCells(g: { w: number; h: number; lon0: number; lon1: number; lat0: number; lat1: number }): Uint8Array {

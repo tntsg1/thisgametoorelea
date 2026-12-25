@@ -7,7 +7,7 @@ import sys, os, json, struct
 import numpy as np
 from PIL import Image
 # 每个省：西、东、南、北、输出文件。比省界宽出半度以上，边上的侵蚀和坡度才不受影响
-AREAS = {'hegu': (102.5, 115.5, 28.5, 46.5, 'dem15.bin'), 'yunjian': (116, 124.5, 28, 38.5, 'dem15_yunjian.bin'), 'haiya': (104, 118.2, 19.2, 26.1, 'dem15_haiya.bin'), 'baiyue': (98.2, 108.4, -3.4, 7.4, 'dem15_baiyue.bin')}
+AREAS = {'hegu': (102.5, 115.5, 28.5, 46.5, 'dem15.bin'), 'yunjian': (116, 124.5, 28, 38.5, 'dem15_yunjian.bin'), 'haiya': (104, 118.2, 19.2, 26.1, 'dem15_haiya.bin'), 'baiyue': (98.2, 108.4, -3.4, 7.4, 'dem15_baiyue.bin'), 'jinchuan': (105, 110.8, 24, 29, 'dem15_jinchuan.bin')}
 # 海岸在 1 角分底图上推过的省：推的时候用的窗口（西、东、南、北）和要读的分块
 PUSH = {'yunjian': ((109, 127, 18, 38.5), (('N45E105', 45, 105), ('N45E120', 45, 120), ('N30E105', 30, 105), ('N30E120', 30, 120))), 'haiya': ((103, 120, 17, 28), (('N30E090', 30, 90), ('N30E105', 30, 105)))}
 SRC = sys.argv[1]; ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); K = 240; LON0, LON1, LAT0, LAT1, OUT = AREAS[sys.argv[2] if len(sys.argv) > 2 else 'hegu']

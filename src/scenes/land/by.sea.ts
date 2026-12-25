@@ -72,7 +72,7 @@ const sq = (a: number, b: number): P[] => [[-a, -b], [a, -b], [a, b], [-a, b]];
 function shoreAt(j: Sea, _g: (s: number) => number): number { const { l } = j; for (let i = 1; i < l.n; i++) if (l.lon[i] > SHORE) return mix(l.s[i - 1], l.s[i], (SHORE - l.lon[i - 1]) / (l.lon[i] - l.lon[i - 1])); return l.len; }
 /** 薯条港东边那片沙滩的水边 */ export const SHORE = 103.895 + 3785 / 111195 / .99975;
 /** 铁丝网：水泥桩四道线。pts 是 [里程, 离中线]；g 是地面 */
-export function wire(j: Sea, pts: [number, number][], g: (s: number, u: number) => number, H = 1.9, step = 3): void {
+function wire(j: Sea, pts: [number, number][], g: (s: number, u: number) => number, H = 1.9, step = 3): void {
   const { m, lod } = j; m.frame(m.cx, m.cy, m.cz); const Q = (s: number, u: number, y: number): number[] => { const e = at(j.q, s); return [e.x - e.tz * u - m.cx, y - m.cy, e.z + e.tx * u - m.cz]; }; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step)); let A: number[] | undefined;
     for (let k = 0; k <= n; k++) { const s = mix(a[0], b[0], k / n), u = mix(a[1], b[1], k / n), B = Q(s, u, g(s, u)); if (k < n || i === pts.length - 2) { m.mat('plain', 'concrete_worn', CON, { seed: k & 255, wear: .8, green: .15 }); m.bar([B[0], B[1] - .4, B[2]], [B[0], B[1] + H, B[2]], .13); } if (A && lod > 1) { m.mat('metal', 'rust', K.iron, { wear: .9 }); for (const y of [.35, .8, 1.25, 1.7]) if (y < H) m.bar([A[0], A[1] + y, A[2]], [B[0], B[1] + y, B[2]], .022); } A = B; } }
 }
