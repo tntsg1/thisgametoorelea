@@ -100,7 +100,7 @@ export function wagon(m: Mesh, lod: number, seed: number) {
   m.mat('plain', 'bark', mx(MC.soil, MC.graphite, .3), { seed, wear: .9 }); for (const s of [-1.25, 1.25]) for (const t of [-1.08, 1.08]) wheel(m, s, t, .6, .12, lod > 2 ? 14 : 8);
 }
 /** 拖拉机（526） */
-function tractor(m: Mesh, seed: number) {
+export function tractor(m: Mesh, seed: number) {
   const c = seed % 2 ? mx(MC.rust, hexRGB(LOOK.union.main), .7, 1.05) : mx(MC.rust, MC.canvas, .2, 1.3); m.mat('plain', 'plaster', c, { seed, wear: .5 }); m.box(.75, .75, 0, .95, 1.45, .36, { bottom: true }); m.box(-.75, .7, 0, .55, 1.15, .5, { bottom: true }); for (const e of [1, -1]) m.box(-.8, 1.15, e * .72, .62, 1.24, .2, { bottom: true }); m.mat('metal', 'rust', MC.graphite, { seed, wear: .6 });
   for (const [s, t] of [[-1.35, .5], [-1.35, -.5], [-.1, .5], [-.1, -.5]]) m.bar([s, 1.1, t], [s, 2.35, t], .06); m.box(-.72, 2.35, 0, .85, 2.42, .68, { bottom: true }); m.bar([1.1, 1.45, .2], [1.1, 2.2, .2], .07); m.box(-.85, 1.15, 0, .22, 1.35, .24); m.mat('plain', 'asphalt', jig(MC.graphite, .55), { seed, wear: .7 }); for (const e of [1, -1]) { wheel(m, -.8, e * .72, .78, .36, 16); wheel(m, 1.25, e * .55, .42, .22, 12); }
 }

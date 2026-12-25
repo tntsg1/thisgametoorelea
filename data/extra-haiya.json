@@ -939,19 +939,20 @@
   "kind": "town",
   "parent": "haiya",
   "region": "r06",
-  "first_ch": 903,
+  "first_ch": 899,
   "last_ch": 1074,
   "in": [
+   899,
    903
   ],
   "coord": {
    "at": [
-    109.15,
-    21.42
+    109.1532,
+    21.4009
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1700
   },
   "facts": [
    {
@@ -964,6 +965,12 @@
     "type": "location",
     "text": "按海岸线均匀排开，坐标是推测。",
     "ch": 903,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "东边一大片盐田，主业是晒盐。这是按海岸的样子推测的。",
+    "ch": 899,
     "basis": "推测"
    }
   ]
@@ -975,19 +982,20 @@
   "kind": "town",
   "parent": "haiya",
   "region": "r06",
-  "first_ch": 903,
+  "first_ch": 899,
   "last_ch": 1074,
   "in": [
+   899,
    903
   ],
   "coord": {
    "at": [
-    109.62,
-    21.58
+    109.6275,
+    21.5681
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1700
   },
   "facts": [
    {
@@ -1000,6 +1008,12 @@
     "type": "location",
     "text": "按海岸线均匀排开，坐标是推测。",
     "ch": 903,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "岸边一座拆解场，把捞上来的太空垃圾切开分拣。这是按海岸的样子推测的。",
+    "ch": 899,
     "basis": "推测"
    }
   ]
@@ -1011,19 +1025,20 @@
   "kind": "town",
   "parent": "haiya",
   "region": "r06",
-  "first_ch": 903,
+  "first_ch": 899,
   "last_ch": 1074,
   "in": [
+   899,
    903
   ],
   "coord": {
    "at": [
-    110.48,
-    20.995
+    110.473,
+    20.9912
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1700
   },
   "facts": [
    {
@@ -1036,6 +1051,12 @@
     "type": "location",
     "text": "按海岸线均匀排开，坐标是推测。",
     "ch": 903,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "四周种地，北边的坡上有一座雷达站。这是按海岸的样子推测的。",
+    "ch": 899,
     "basis": "推测"
    }
   ]
@@ -1047,19 +1068,20 @@
   "kind": "town",
   "parent": "haiya",
   "region": "r06",
-  "first_ch": 903,
+  "first_ch": 899,
   "last_ch": 1074,
   "in": [
+   899,
    903
   ],
   "coord": {
    "at": [
-    110.86,
-    21.392
+    110.8604,
+    21.3825
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1700
   },
   "facts": [
    {
@@ -1072,6 +1094,12 @@
     "type": "location",
     "text": "按海岸线均匀排开，坐标是推测。",
     "ch": 903,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "渔港和成片的虾塘。这是按海岸的样子推测的。",
+    "ch": 899,
     "basis": "推测"
    }
   ]
@@ -1083,19 +1111,20 @@
   "kind": "town",
   "parent": "haiya",
   "region": "r06",
-  "first_ch": 903,
+  "first_ch": 899,
   "last_ch": 1074,
   "in": [
+   899,
    903
   ],
   "coord": {
    "at": [
-    111.23,
-    21.485
+    111.2322,
+    21.4773
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1700
   },
   "facts": [
    {
@@ -1108,6 +1137,12 @@
     "type": "location",
     "text": "按海岸线均匀排开，坐标是推测。",
     "ch": 903,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "潟湖里的水上木屋和养蚝的排架。这是按海岸的样子推测的。",
+    "ch": 899,
     "basis": "推测"
    }
   ]
@@ -1119,19 +1154,20 @@
   "kind": "town",
   "parent": "haiya",
   "region": "r06",
-  "first_ch": 903,
+  "first_ch": 899,
   "last_ch": 1074,
   "in": [
+   899,
    903
   ],
   "coord": {
    "at": [
-    111.55,
-    21.452
+    111.5512,
+    21.455
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1700
   },
   "facts": [
    {
@@ -1144,6 +1180,12 @@
     "type": "location",
     "text": "按海岸线均匀排开，坐标是推测。",
     "ch": 903,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "停巡逻艇的军港和岬角上的灯塔。这是按海岸的样子推测的。",
+    "ch": 899,
     "basis": "推测"
    }
   ]
@@ -1155,19 +1197,20 @@
   "kind": "town",
   "parent": "haiya",
   "region": "r06",
-  "first_ch": 903,
+  "first_ch": 899,
   "last_ch": 1074,
   "in": [
+   899,
    903
   ],
   "coord": {
    "at": [
-    111.83,
-    21.548
+    111.8346,
+    21.5412
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1700
   },
   "facts": [
    {
@@ -1181,6 +1224,12 @@
     "text": "按海岸线均匀排开，坐标是推测。",
     "ch": 903,
     "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "小船厂和城西的采石场。这是按海岸的样子推测的。",
+    "ch": 899,
+    "basis": "推测"
    }
   ]
  },
@@ -1191,20 +1240,21 @@
   "kind": "town",
   "parent": "haiya",
   "region": "r06",
-  "first_ch": 903,
+  "first_ch": 899,
   "last_ch": 1074,
   "in": [
+   899,
    903,
    919
   ],
   "coord": {
    "at": [
-    112.11,
-    21.568
+    112.1052,
+    21.5612
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1700
   },
   "facts": [
    {
@@ -1223,6 +1273,12 @@
     "type": "location",
     "text": "按海岸线均匀排开，坐标是推测。",
     "ch": 903,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "椰林边腌鱼露的晒场。这是按海岸的样子推测的。",
+    "ch": 899,
     "basis": "推测"
    }
   ]

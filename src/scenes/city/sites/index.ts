@@ -14,6 +14,7 @@ import { haiya182 } from './haiya182/index.ts';
 import { haibei } from './haibei/index.ts';
 import { laishan } from './laishan/index.ts';
 import { hangtian } from './hangtian/index.ts';
+import { dings } from './haiya29/index.ts';
 import { haiya20 } from './haiya20/index.ts';
 import { honghe } from './honghe/index.ts';
 import { huishou } from './huishou/index.ts';
@@ -40,5 +41,6 @@ import { shanhu } from './shanhu/index.ts';
 import { weifu } from './weifu/index.ts';
 import { beidao } from './beidao/index.ts';
 import { RELICS } from './yjrelic/index.ts';
+import { YJTOWNS } from './yjtowns/index.ts';
 
-export const SITES: SiteDef[] = [ qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, guangtian, ...RELICS, laishantop, luosong, fushan, haiya1, haiya182, haiya10, haiya10g, haiya10t, haoku, yanshan, haiya20, shengshu, shilong, dianti, weifu, shutiao, youtiao, mantou, beidao, shanhu ];
+export const SITES: SiteDef[] = [ qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, guangtian, ...RELICS, ...YJTOWNS, laishantop, luosong, fushan, haiya1, haiya182, ...dings, haiya10, haiya10g, haiya10t, haoku, yanshan, haiya20, shengshu, shilong, dianti, weifu, shutiao, youtiao, mantou, beidao, shanhu ];
