@@ -90,6 +90,7 @@ export interface SiteDef {
   /** 局部范围 [x0, z0, x1, z1]（米）。各场地不要重叠 */ bounds: [number, number, number, number];
   /** 最高的楼（米）：通用街坊里更高的楼会压到这个数以内；也决定多远还看得见天际线 */ top: number;
   /** 地面贴图会变样的章号：干道、铁路、手工场地用到的都要列 */ changesAt: number[];
+  /** 整片场地都在海面以下：镜头在水上时不画，水里一公里多以外也不画，不投影 */ sunk?: boolean;
   /** region 以外的地形改动：城外河谷、随章节出现的坑 */ patches?: TerrainPatch[];
   /** 场景自己画远处的光点（布格拉有霓虹），引擎不再画一遍；街道被路灯照亮的部分仍由引擎画 */ ownLights?: boolean;
   /** 着火、冒烟的地方。只有写到的那几章才画 */ smoke?: Fire[];
