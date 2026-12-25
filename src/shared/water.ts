@@ -84,7 +84,7 @@ export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) 
 export const RV = { d: 1e9, lv: 0, hw: 0, wf: 0, s: 0, l: 0, /** 水流方向（单位向量，拐弯处已接顺） */ tx: 1, ty: 0, tz: 0, /** 坡降：每走一米下降多少米 */ fall: 0 };
 /** 第二近的另一条河，汇流处用来把两边的河岸接顺；没有时 d 为 1e9 */ export const RV2 = { ...RV };
 interface Part { q: RiverData; rid: Int32Array; /** 粗河道按 0.1° 的格子登记 */ cells: Map<number, number[]>; count: number }
-/** 河道查询。粗河道一份，每个省的精细河网各一份；省与省不重叠，一处最多落在一份精细河网里 */
+/** 河道查询。粗河道一份，每个省的精细河网各一份；两份叠着的地方（锦川和海涯）河线一样，用离边更远的那一份 */
 export class Rivers {
   private parts = new Map<string, Part>(); private dikes = new Map<string, Part>();
   constructor(q: RiverData) { this.set('', q); }
@@ -104,7 +104,8 @@ export class Rivers {
   private static ll(p: Float32Array, i: number): [number, number] { const x = p[i * ST], y = p[i * ST + 1], z = p[i * ST + 2]; return [Math.atan2(x, z) / D2R, Math.asin(Math.max(-1, Math.min(1, y / R))) / D2R]; }
   /** 离 (x,y,z) 最近的河段。lon/lat 用来找格子。附近没有河时返回 false */
   near(lon: number, lat: number, x: number, y: number, z: number): boolean {
-    for (const s of this.parts.values()) { const g = s.q.grid; if (g) { const a = Math.floor((lon - g.lon0) * FC), b = Math.floor((lat - g.lat0) * FC); if (a >= 0 && b >= 0 && a < g.w && b < g.h) { const c = b * g.w + a, e = g.start[c + 1]; if (e > g.start[c]) { this.find(s, g.list, g.start[c], e, x, y, z, true); if (RV.d < 1e8) return true; } } } }
+    let s0: Part | undefined, dp = 0; for (const s of this.parts.values()) { const g = s.q.grid; if (g) { const a = (lon - g.lon0) * FC, b = (lat - g.lat0) * FC, q = Math.min(a, b, g.w - a, g.h - b); if (q > dp) { dp = q; s0 = s; } } }
+    if (s0) { const g = s0.q.grid!, c = Math.floor((lat - g.lat0) * FC) * g.w + Math.floor((lon - g.lon0) * FC), e = g.start[c + 1]; if (e > g.start[c]) { this.find(s0, g.list, g.start[c], e, x, y, z, true); if (RV.d < 1e8) return true; } }
     const key = Math.floor((lat + 90) * CELL) * 3600 + (Math.floor((lon + 180) * CELL) % 3600 + 3600) % 3600; for (const s of this.parts.values()) { const c = s.cells.get(key); if (!c) continue; this.find(s, c, 0, c.length, x, y, z, false); return RV.d < 2600; } return false;
   }
   /** 最近的一段海堤，结果写进 RV（用完要重新 near）。附近没有时返回 false */
