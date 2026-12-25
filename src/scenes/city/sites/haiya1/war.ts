@@ -21,7 +21,7 @@ export function platebox(p: Pen, seed: number, old: number): void {
   for (const e of [-1, 1]) m.bar([e * (a - .3), -.3, -b - .7], [e * (a - .3), h + .05, -b + .32], .16); if (old < .6) { m.mat('metal', 'rust', K.iron, { wear: .8 }); m.bar([.3, h * .59, -b + .2], [.3, h * .6, -b - 1.7], .1); }
 }
 /** 焊死的三根工字钢：滩头的登陆障碍 */
-const hedgehog = (p: Pen, seed: number) => { const m = p.f(), a = seed * 1.3; m.mat('metal', 'rust', jig(TT.rust, .8 + seed % 3 * .1), { seed, wear: 1 }); for (let i = 0; i < 3; i++) { const w = a + i * 2.094; m.bar([Math.cos(w) * 1.05, -.25, Math.sin(w) * 1.05], [-Math.cos(w) * .95, 1.6, -Math.sin(w) * .95], .19); } };
+export const hedgehog = (p: Pen, seed: number) => { const m = p.f(), a = seed * 1.3; m.mat('metal', 'rust', jig(TT.rust, .8 + seed % 3 * .1), { seed, wear: 1 }); for (let i = 0; i < 3; i++) { const w = a + i * 2.094; m.bar([Math.cos(w) * 1.05, -.25, Math.sin(w) * 1.05], [-Math.cos(w) * .95, 1.6, -Math.sin(w) * .95], .19); } };
 /** 变种人的窝棚：兽皮和废铁皮盖在骨架上（推测） */
 export function lair(p: Pen, seed: number): void {
   const m = p.f(), r = rng(seed * 17 + 1), R = 2.6 + r() * 1.5, H = 2.6 + r() * .9, n = 7; const at = (i: number, k: number): number[] => { const w = i / n * 6.283 + seed, v = 1 - .82 * k; return [Math.cos(w) * R * v * (1 + .12 * Math.sin(i * 2.7 + seed)), H * k ** .8, Math.sin(w) * R * v]; };
