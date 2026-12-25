@@ -7,7 +7,7 @@ import type { P } from '../../poly.ts';
 
 export const SITE = 'shanhu:shanhu';
 /** 666 断电；723 荧火在城外；742 开始修；764 两成；778 五成、研究站；907 全亮 */ export const T = { off: 666, siege: 723, fix: 742, fifth: 764, half: 778, full: 907 } as const;
-export const ALL = [T.off, T.siege, T.fix, T.fifth, T.half, T.full];
+export const ALL = [T.off, T.siege, /* 70 号主入口门前通电 */ 725, T.fix, T.fifth, T.half, T.full];
 /** 城这一片的海床，海拔 */ export const DEEP = -252;
 /** 每座穹顶的灯色：海水青、暖黄、碧绿、草绿、橙、蓝、紫、玫红。亮起来整片海床五颜六色（778） */
 export const HUES: [number, number, number][] = [[.42, .92, 1], [1, .74, .42], [.3, 1, .74], [.62, 1, .42], [1, .5, .24], [.36, .6, 1], [.7, .5, 1], [1, .42, .7]];

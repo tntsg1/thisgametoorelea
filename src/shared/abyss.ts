@@ -68,3 +68,7 @@ export function abyss(lon: number, lat: number, raw: number, detail: number): bo
   if (base > -14) base = -smax(-base, 5, 4); // 礁石再高也不露出水面
   AB.w = w; AB.h = base; AB.rock = clamp(r); AB.flat = flat; return true;
 }
+/** 海底岩洞里排干了水、有空气的地方（70 号避难所备用入口的码头和空地，725）：场地坐标系里的范围（米）和水面、洞顶的海拔。镜头进到里面，画面按空气算 */
+export const POCKET = { site: 'll:111.9662,6.5733', x: [1296, 1872], z: 104, y: [-382, -280] } as const;
+/** 镜头在空气里的程度 0–1。p 是场地坐标系里的位置 */
+export function pocket(p: ArrayLike<number>): number { const q = POCKET; return p[0] < q.x[0] || p[0] > q.x[1] || Math.abs(p[2]) > q.z || p[1] > q.y[1] ? 0 : Math.max(0, Math.min(1, (p[1] - q.y[0]) / .3)); }
