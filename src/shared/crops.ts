@@ -7,10 +7,10 @@ import { clamp, G, gnoise3, hash3, smooth } from './noise.ts';
 /** 小图的范围和大小，每格约一公里六 */ export const FM = { w: 128, h: 256, lon0: 106.86, lon1: 108.94, lat0: 23.6, lat1: 27.3 } as const;
 /** 地面着色器里两块小图拼成一张：整张多大，这一块从第几列开始 */ export const AT = { w: HV.w + 8 + FM.w, h: Math.max(HV.h, FM.h), x: HV.w + 8 } as const;
 const KX = 100, KY = 111.195, n3 = (x: number, y: number, k: number) => { gnoise3(x, y, k); return G.v; }, far = (lon: number, lat: number, a: number, b: number) => Math.hypot((lon - a) * KX, (lat - b) * KY);
-/** 场地自己管地面的地方：经度、纬度、公里。田不画进去 */ const OWN: readonly (readonly [number, number, number])[] = [[107.6, 26.35, 8.2], [107.85, 26.35, 3.6], [107.48, 26.8, .5], [107.78, 26.8, .6], [108, 25, .6], [107.972, 24.04, 5.6]];
+/** 场地自己管地面的地方：经度、纬度、公里。田不画进去 */ const OWN: readonly (readonly [number, number, number])[] = [[107.6, 26.35, 8.2], [107.85, 26.35, 3.6], [107.48, 26.8, 3.3], [107.78, 26.8, .6], [108, 25, .6], [107.972, 24.04, 5.6]];
 /** 庄园：经度、纬度、田的半径（公里）。前四座是书里写到的，其余按十七八公里一座散开，推测 */
 export const ESTATES: readonly (readonly [number, number, number])[] = (() => {
-  const o: [number, number, number][] = [[107.85, 26.35, 7.5], [107.48, 26.8, 3.6], [107.78, 26.8, 4], [107.78, 26.745, 3.4]];
+  const o: [number, number, number][] = [[107.85, 26.35, 7.5], [107.48, 26.8, 6], [107.78, 26.8, 4], [107.78, 26.745, 3.4]];
   for (let j = 0; j < 14; j++) for (let i = 0; i < 12; i++) { const h = (k: number) => hash3(i, j, 700 + k), lon = 106.95 + (i + .5 + (j % 2) * .5 + .62 * (h(1) - .5)) * .172, lat = 25.32 + (j + .5 + .62 * (h(2) - .5)) * .152; if (h(3) < .16 || lat > 27.1 || rim(lon, lat) > -1.5 || far(lon, lat, 107.6, 26.35) < 17 || o.some(e => far(lon, lat, e[0], e[1]) < e[2] + 7)) continue; o.push([lon, lat, 2.4 + 3 * h(4)]); }
   return o;
 })();
