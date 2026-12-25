@@ -11,10 +11,10 @@ const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + 
 class Builder {
   p: number[] = []; n: number[] = []; u: number[] = []; i: number[] = [];
   private v(p: V, n: V, u: number, v: number, leaf: number, ao: number) { this.p.push(...p); this.n.push(...n); this.u.push(u, v, leaf, ao); return this.p.length / 3 - 1; }
-  /** 沿折线的锥管 */
-  tube(pts: V[], rad: number[], sides: number, ao = 1) {
+  /** 沿折线的锥管。tile 是树皮贴图多少米重复一次 */
+  tube(pts: V[], rad: number[], sides: number, ao = 1, tile = 2.2) {
     let prev: number[] = [], len = 0; const cu = CELL.bark % COLS, cv = CELL.bark / COLS | 0;
-    pts.forEach((p, k) => { const d = nrm(k < pts.length - 1 ? add(pts[k + 1], p, -1) : add(p, pts[k - 1], -1)), a = nrm(crs(Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], d)), b = crs(d, a); if (k) len += Math.hypot(...add(p, pts[k - 1], -1)); const ring: number[] = [], vv = .04 + .92 * Math.abs((len / 2.2) % 2 - 1);
+    pts.forEach((p, k) => { const d = nrm(k < pts.length - 1 ? add(pts[k + 1], p, -1) : add(p, pts[k - 1], -1)), a = nrm(crs(Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], d)), b = crs(d, a); if (k) len += Math.hypot(...add(p, pts[k - 1], -1)); const ring: number[] = [], vv = .04 + .92 * Math.abs((len / tile) % 2 - 1);
       for (let s = 0; s <= sides; s++) { const t = s / sides * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), m: V = [a[0] * c + b[0] * q, a[1] * c + b[1] * q, a[2] * c + b[2] * q]; ring.push(this.v(add(p, m, rad[k]), m, (cu + .04 + .92 * s / sides) / COLS, (cv + vv) / ROWS, 0, ao)); }
       if (k) for (let s = 0; s < sides; s++) this.i.push(prev[s], prev[s + 1], ring[s], prev[s + 1], ring[s + 1], ring[s]); prev = ring; });
   }
@@ -31,11 +31,11 @@ class Builder {
 }
 const side = (d: V, r: () => number): V => { const a = nrm(crs(d, Math.abs(d[1]) > .85 ? [1, 0, 0] : [0, 1, 0])), b = crs(a, d), t = (r() - .5) * 3.05; return nrm([a[0] * Math.cos(t) + b[0] * Math.sin(t), a[1] * Math.cos(t) + b[1] * Math.sin(t), a[2] * Math.cos(t) + b[2] * Math.sin(t)]); };
 
-interface Broad { h: number; crown: number; base: number; squash: number; limbs: number; cell: number; leaf: number; dead?: boolean; lean: number; /** 最低的枝从主干多高处分出来（主干长的倍数） */ low?: number; /** 板根的片数 */ fins?: number; /** 红树的支柱根条数 */ props?: number }
+interface Broad { h: number; crown: number; base: number; squash: number; limbs: number; cell: number; leaf: number; dead?: boolean; lean: number; /** 最低的枝从主干多高处分出来（主干长的倍数） */ low?: number; /** 板根的片数 */ fins?: number; /** 红树的支柱根条数 */ props?: number; /** 树干比一般的细多少 */ slim?: number }
 /** 阔叶树和枯树：主干、分枝、小枝，叶簇挂在枝端 */
 function broad(o: Broad, seed: number, lod: number): TreeMesh {
-  const r = rng(seed), b = new Builder(), H = o.h, mid: V = [0, H * (o.base + 1) / 2, 0], th = H * .78, lean: V = [(r() - .5) * o.lean, 0, (r() - .5) * o.lean], at = (t: number): V => [lean[0] * t * t * H + Math.sin(t * 5 + seed) * .12, th * t, lean[2] * t * t * H + Math.cos(t * 4 + seed) * .12], r0 = H * .021 + .06, N = lod ? 3 : 5;
-  if (lod) b.tube(Array.from({ length: N }, (_, i) => at(i / (N - 1))), Array.from({ length: N }, (_, i) => r0 * (i ? 1 : 1.45) * (1 - .82 * i / (N - 1))), 4); else { /* 树脚往外张开，伸进土里，坡上也不露断面 */ const T = [-.035, .004, .022, .06, .16, .36, .64, 1], F = [2.3, 1.72, 1.32, 1.1, .96, .74, .46, .18]; b.tube(T.map(t => t < 0 ? [0, th * t, 0] as V : at(t)), F.map(f => f * r0), 9); }
+  const r = rng(seed), b = new Builder(), H = o.h, mid: V = [0, H * (o.base + 1) / 2, 0], th = H * .78, lean: V = [(r() - .5) * o.lean, 0, (r() - .5) * o.lean], at = (t: number): V => [lean[0] * t * t * H + Math.sin(t * 5 + seed) * .12, th * t, lean[2] * t * t * H + Math.cos(t * 4 + seed) * .12], r0 = (H * .021 + .06) * (o.slim ?? 1), N = lod ? 3 : 5;
+  if (lod) b.tube(Array.from({ length: N }, (_, i) => at(i / (N - 1))), Array.from({ length: N }, (_, i) => r0 * (i ? 1 : 1.45) * (1 - .82 * i / (N - 1))), 4); else if (o.fins) { /* 又高又直的树：每段正好一张树皮，不拉长 */ const n = Math.max(3, Math.round(th / 4.4)), t0 = th / n, Y = [0, .16, .45, ...Array.from({ length: n }, (_, i) => i + 1)]; b.tube(Y.map(y => { const p = at(Math.max(0, y / n)); return [p[0], y ? p[1] : -.5, p[2]] as V; }), Y.map(y => r0 * (y < 1 ? 1.5 - .5 * Math.sqrt(y) : 1 - .55 * (y / n) ** 1.5)), 8, 1, t0); } else { /* 树脚往外张开，伸进土里，坡上也不露断面 */ const T = [-.035, .004, .022, .06, .16, .36, .64, 1], F = [2.3, 1.72, 1.32, 1.1, .96, .74, .46, .18]; b.tube(T.map(t => t < 0 ? [0, th * t, 0] as V : at(t)), F.map(f => f * r0), 9); }
   for (let k = 0; k < (o.fins ?? 0); k++) b.fin(k / o.fins! * 6.283 + r() * .5, r0 * (2.9 + 1.5 * r()), H * (.085 + .045 * r()), r0);
   for (let k = 0, n = lod ? Math.ceil((o.props ?? 0) * .55) : o.props ?? 0; k < n; k++) { const q = k * 2.39996 + r() * .4, y = H * (.10 + .17 * r()), R = H * (.15 + .16 * r()), c = Math.cos(q), s = Math.sin(q); b.tube([[0, y, 0], [c * R * .52, y * .86, s * R * .52], [c * R * .92, y * .30, s * R * .92], [c * R, -.35, s * R]].slice(0, 4) as V[], [r0 * .42, r0 * .36, r0 * .30, r0 * .26], 3, .7); }
   const lo = o.low ?? .30; let a = r() * 6.28; for (let k = 0; k < o.limbs; k++) {
@@ -79,8 +79,8 @@ export function species(): Species[] {
     mk('灌木', l => bush(2.3, 2.9, 11, l), .7, [1.12, 1.0, .80]),
     mk('杨', l => broad({ h: 17, crown: 2.1, base: .20, squash: 2.2, limbs: l ? 14 : 15, cell: CELL.broadB, leaf: 1.45, lean: .05 }, 61, l), .85, [1.10, 1.08, .86]),
     mk('柏', l => pine(9.5, 1.75, 17, l), .3, [.74, .84, .74]),
-    mk('雨林乔木', l => broad({ h: 27, crown: 5.4, base: .56, squash: .72, limbs: l ? 12 : 14, cell: CELL.broadA, leaf: 2.7, lean: .06, low: .56, fins: 4 }, 73, l), .6, [.94, 1.02, .84]),
-    mk('巨树', l => broad({ h: 47, crown: 11, base: .70, squash: .42, limbs: l ? 14 : 15, cell: CELL.broadB, leaf: 4.1, lean: .035, low: .70, fins: 6 }, 89, l), .6, [1.10, 1.08, .86]),
+    mk('雨林乔木', l => broad({ h: 27, crown: 5.4, base: .56, squash: .72, limbs: l ? 12 : 13, cell: CELL.broadA, leaf: 2.8, lean: .06, low: .56, fins: 4, slim: .62 }, 73, l), .6, [.94, 1.02, .84]),
+    mk('巨树', l => broad({ h: 47, crown: 11, base: .70, squash: .42, limbs: l ? 14 : 13, cell: CELL.broadB, leaf: 4.3, lean: .035, low: .70, fins: 6, slim: .85 }, 89, l), .6, [1.10, 1.08, .86]),
     mk('棕榈', l => palm(11.5, 4.4, 97, l), .7, [1.12, 1.10, .72]),
     mk('红树', l => broad({ h: 8.5, crown: 3.5, base: .34, squash: .78, limbs: l ? 9 : 10, cell: CELL.broadA, leaf: 1.6, lean: .14, props: 9 }, 103, l), .55, [1.0, 1.02, .70]),
   ];
@@ -119,7 +119,7 @@ export const propOf = (h: number): number => h < 34 ? 0 : h < 92 ? 1 : h < 100 ?
 export const isGiant = (r: number, g: number): boolean => (r * 7 + g * 13 & 255) < 2;
 /** 选树种。r、g、b 是散布表里的三个字节，e 是一块地的环境：针叶比例 | 灌木比例 << 8 | 湿润程度 << 16（各 0–255）；负数是雨林，见 rainEnv。veg.ts 里的着色器有一份相同的写法 */
 export function kindOf(r: number, g: number, b: number, e: number): number {
-  const h1 = r * 7 + g * 13 & 255, h2 = r * 31 + g * 5 & 255, wet = e >> 16 & 255; if (e < 0) { const q = -1 - e, sw = q & 255; return h2 < (q >> 8 & 255) ? 10 : h1 < 2 ? 8 : h2 < 16 + (sw >> 3) ? 9 : h2 < 54 ? 1 : 7; } if (h1 < 6) return 3; if (h2 < (e >> 8 & 255)) return 4; if (b < (e & 255)) return wet < 90 ? 6 : 2; if (wet > 150 && (b & 63) < wet - 150) return 5; return (b * 5 & 255) < 128 ? 0 : 1;
+  const h1 = r * 7 + g * 13 & 255, h2 = r * 31 + g * 5 & 255, wet = e >> 16 & 255; if (e < 0) { const q = -1 - e, sw = q & 255; return h2 < (q >> 8 & 255) ? 10 : h1 < 2 ? 8 : h2 < 20 + (sw >> 3) ? 9 : h2 < 82 ? 4 : h2 < 112 ? 0 : h2 < 134 ? 1 : 7; } if (h1 < 6) return 3; if (h2 < (e >> 8 & 255)) return 4; if (b < (e & 255)) return wet < 90 ? 6 : 2; if (wet > 150 && (b & 63) < wet - 150) return 5; return (b * 5 & 255) < 128 ? 0 : 1;
 }
 /** 一丛树：把低精度的树按林分摆进边长 W 米的一块，合成一个网格，给远处的树丛图片用 */
 export function clump(kinds: number[], sp: Species[], W: number, seed: number, /** 正中间冒出来的一棵 */ tall?: number): { mesh: Omit<TreeMesh, 'idx'> & { idx: Uint32Array }; rad: number; cy: number } {

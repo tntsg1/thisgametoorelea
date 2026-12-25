@@ -134,8 +134,8 @@ void main(){
  float far=smoothstep(350.,1600.,fp);
  float slope=1.-nl.z,h=vH;
  // 热带雨林：底图上的田、城市和裸地都长回去了。低处的沼泽林偏黄灰，丘陵深绿，高山上发暗；一片一片深浅不同
- float rn=rainF(l.p);if(rn>0.){float L0=lum(base),lo=smoothstep(22.,5.,h+(n2.x-.5)*8.),up=smoothstep(700.,1700.,h+(n1.y-.5)*500.);vec3 c=mix(mix(vec3(.0205,.0600,.0175),vec3(.0315,.0600,.0215),lo),vec3(.0185,.0430,.0190),up);
-  c*=mix(vec3(.80,.86,.92),vec3(1.14,1.13,.90),smoothstep(.32,.68,n0.x*.35+n1.z*.35+n2.w*.30))*(.86+.28*smoothstep(.3,.7,n1.w*.5+n2.z*.5));c*=mix(1.,clamp(.55+L0*6.,.75,1.25),.5);base=mix(base,c,rn*.93);}
+ float rn=rainF(l.p),rq=rn*smoothstep(45.,220.,fp);/* 几百公里高处，十六公里一重复的斑块会排成蜂窝，换成更大的起伏 */if(rn>0.){float L0=lum(base),lo=smoothstep(22.,5.,h+(n2.x-.5)*8.),up=smoothstep(700.,1700.,h+(n1.y-.5)*500.);vec3 c=mix(mix(vec3(.0205,.0600,.0175),vec3(.0315,.0600,.0215),lo),vec3(.0185,.0430,.0190),up);
+  c*=mix(vec3(.80,.86,.92),vec3(1.14,1.13,.90),mix(smoothstep(.32,.68,n0.x*.35+n1.z*.35+n2.w*.30),smoothstep(.25,.75,n0.x),rq))*mix(.86+.28*smoothstep(.3,.7,n1.w*.5+n2.z*.5),.90+.20*n0.z,rq);c*=mix(1.,clamp(.55+L0*6.,.75,1.25),.5);/* 高处隔着一层霾，颜色要更绿才看得出来 */c*=mix(vec3(1.),vec3(.70,1.10,.74),smoothstep(12.,120.,fp));base=mix(base,c,rn*.93);}
  float L=lum(base),sum=base.r+base.g+base.b+1e-4,gr=(base.g-.5*(base.r+base.b))/sum;
  // 从底图颜色读出植被、森林、雪
  float vegF=smoothstep(.02,.17,gr),forF=vegF*smoothstep(.17,.035,L),snowF=smoothstep(.45,.75,L)*smoothstep(.12,.03,(max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b)))/max(L,.01)*.5);
@@ -148,7 +148,7 @@ void main(){
  {float g=smoothstep(.0,.8,vly),r=smoothstep(.05,.9,-vly),s=smoothstep(.02,.3,asp),q=smoothstep(.02,.3,-asp),e=vegF*(1.-snowF);
   // 干旱区只有谷底和阴坡有草木；湿润区谷底颜色深而饱和，山脊和阳坡发黄
   base=mix(base,L*vec3(.74,.80,.42),(1.-vegF)*(1.-snowF)*clamp(g*.62+s*.30,0.,.75)*smoothstep(.42,.2,L));
-  base*=mix(vec3(1.),vec3(.76,.90,.72),g*e*.85)*mix(vec3(1.),vec3(1.26,1.12,.90),r*.75*(1.-snowF))*mix(vec3(1.),vec3(.80,.88,.84),s*(.35+.45*e))*mix(vec3(1.),vec3(1.16,1.08,.90),q*.7*(1.-snowF));
+  base*=mix(vec3(1.),vec3(.76,.90,.72),g*e*.85)*mix(vec3(1.),vec3(1.26,1.12,.90),r*.75*(1.-snowF)*(1.-.75*rn))*mix(vec3(1.),vec3(.80,.88,.84),s*(.35+.45*e))*mix(vec3(1.),vec3(1.16,1.08,.90),q*.7*(1.-snowF)*(1.-.75*rn));
   vegF=clamp(vegF+(1.-vegF)*(g*.42+s*.25)-r*.14-q*.16*(1.-vegF),0.,1.);forF=clamp(forF*(1.+.35*s+.25*g-.30*r-.28*q),0.,1.)*(1.-smoothstep(2900.,3500.,h+(abs(l.p.y)*57.2958-33.)*115.+(n2.x-.5)*500.));L=lum(base);}
  float pat=(n1.x-.5)*1.1+(n2.y-.5)*1.+(n3.x-.5)*.6-ridge*.2-(slope-.1)*.7+(n0.y-.5)*.7-cav*.12;
  float vb=tb.z;pat+=vly*.30+asp*.5;
@@ -162,12 +162,12 @@ void main(){
  vec2 hv=heaven(l.p,n1,n2,far);if(hv.y>0.){fr*=1.-.42*hv.y;veg=mix(veg,fr,hv.y*.97);}
  // 各类地表的颜色都以底图颜色为基准：林地偏暗、空地偏亮偏黄，按覆盖比例混合后平均值等于底图
  base=mix(base,vec3(L)*vec3(1.06,1.,.90),.12+.16*vegF)+.003;
- vec3 tree=base*mix(vec3(.70,.74,.66),vec3(.80,.83,.80),forF),grs=base*mix(vec3(1.02,1.02,.98),vec3(1.75,1.55,1.35),forF),soil=base*mix(vec3(1.),vec3(2.1,1.72,1.5),vegF),rk=mix(vec3(.15,.14,.125),base,.45);
+ vec3 tree=base*mix(vec3(.70,.74,.66),vec3(.80,.83,.80),forF),grs=base*mix(vec3(1.02,1.02,.98),vec3(1.75,1.55,1.35),forF),soil=base*mix(vec3(1.),vec3(2.1,1.72,1.5),vegF),rk=mix(vec3(.15,.14,.125),base,.45);soil*=mix(vec3(1.),vec3(.80,.62,.50),rn);/* 雨林的地面是湿的落叶和泥 */
  // 岩层：颜色沿高度成带，带子随噪声起伏；近处还有竖向的水渍
  if(rock>.02){float hh=vH+(n2.w-.5)*150.+(n3.w-.5)*26.,q=fp*max(slope,.08)*2.;float s1=textureLod(tN,vec2(hh/310.,.31),clamp(log2(q/310.*512.),0.,9.)).x,s2=textureLod(tN,vec2(hh/53.,.73),clamp(log2(q/53.*512.),0.,9.)).y;rk*=(.62+.52*s1+.36*s2)*mix(vec3(1.),vec3(1.12,1.,.86),smoothstep(.4,.7,n2.z));}
  float dryness=smoothstep(.12,.03,gr)*(1.-snowF),sandF=dryness*smoothstep(.16,.3,L);
  // 林分：针叶林和阔叶林各成片，颜色不同；林缘是灌木，颜色在两者之间
- tree*=mix(vec3(1.),vec3(1.22,1.08,.8),smoothstep(.42,.75,n2.w)*(1.-.7*rn))*(1.+(n1.w-.5)*.7)*mix(vec3(.74,.84,.88),vec3(1.14,1.10,.92),smoothstep(.40,.58,n2.z*.55+n3.x*.45));
+ tree*=mix(vec3(1.),vec3(1.22,1.08,.8),smoothstep(.42,.75,n2.w)*(1.-.7*rn))*(1.+(n1.w-.5)*.7*(1.-.9*rq))*mix(mix(vec3(.74,.84,.88),vec3(.80,.90,.86),rn),mix(vec3(1.14,1.10,.92),vec3(1.02,1.12,.88),rn),mix(smoothstep(.40,.58,n2.z*.55+n3.x*.45),.5,rq));
  soil*=1.+(n2.x-.5)*.35+(n1.y-.5)*.3;grs*=1.+(n3.z-.5)*.3+(n2.x-.5)*.5;grs=mix(grs,grs*vec3(1.3,1.03,.72),smoothstep(.45,.7,n2.y+fTone.y*.8));grs*=1.+fTone.x*.55;
  {float q=smoothstep(8.,150.,fp)*.6;soil=mix(soil,base*mix(1.,1.35,vegF),q);grs=mix(grs,base*mix(1.,1.3,forF),q);}grs=mix(grs,tree*1.35,smoothstep(.02,.6,fr)*.7);float k=n3.y*.5+n2.x*.5;gAlb=vec3(0);gNrm=vec3(0);gRgh=gAO=gHgt=0.;
  float wS=snow,wR=rock*(1.-wS),rest=max(0.,1.-wS-wR),wF=fr*rest,wG=max(0.,veg-fr)*rest,wD=max(0.,rest-wF-wG);
