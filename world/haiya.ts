@@ -4,11 +4,12 @@ import { clamp, smooth } from '../src/shared/noise.ts';
 import { D2R } from '../src/shared/geo.ts';
 import { MY } from './kit.ts';
 import { away, blobs } from './plain.ts';
+import { shapeBasin } from './jinchuan.ts';
 import { noise, sd, shaper, type Dem, type P } from './shape.ts';
 
 
 export function shapeHaiya(m: Dem, log: (...a: unknown[]) => void): void {
-  const { w, h } = m, k = Math.round(w / 14.2); if (k !== 240) throw new Error('海涯的底图要 15 角秒'); const { z, each, flat, commit } = shaper(m, k);
+  const { w, h } = m, k = Math.round(w / 14.2); if (k !== 240) throw new Error('海涯的底图要 15 角秒'); const s = shaper(m, k), { z, each, flat, commit } = s;
   // 底图的海湾里有几处错误：紧挨着岸就深六七十米。按离岸远近给水深一个上限；西边的内海本来就浅，管得远一些
   { const main = new Uint8Array(z.length); blobs(w, h, c => z[c] > 0, q => { if (q.length > 3000) for (const c of q) main[c] = 1; }); const off = away(w, h, c => main[c] === 1, 200), KM = MY / k / 1000 * .95; let n = 0; for (let c = 0; c < z.length; c++) { if (z[c] >= 0) continue; const lon = m.lon0 + (c % w + .5) / k, lat = m.lat1 - ((c / w | 0) + .5) / k, D = off[c] * KM, v = lon < 109.3 && lat > 20.5 ? D < 40 ? -(5 + D) : -1e9 : D < 6 ? -(12 + 7 * D) : -1e9; if (z[c] < v) { z[c] = v; n++; } } log('海涯：近岸错误的深坑削平', n, '格'); }
 
@@ -34,6 +35,9 @@ export function shapeHaiya(m: Dem, log: (...a: unknown[]) => void): void {
       const cut = (D: number, L: number, half: number) => { const e = Math.max(0, D - half * (1 + .5 * n2)), top = L + 2 + e * (.13 + .10 * n1) + e * e * 5e-5; if (v > top) v = top + (v - top) * smooth(1600, 4200, e); };
       cut(dw, lw, 620); cut(dl, ll, 700); return v; });
     log('海涯：十峰山，最高', Math.max(...PK.map(q => q[2])), '米'); }
+
+  // ── 卫河北岸：卫府荒原 ──
+  shapeBasin(m, s, log);
 
   // ── 海北市：废城半径约五公里，北高南低；城南推平的机场在往南四公里 ──
   flat(108.1, 22.6, 5400, 3600, 154, { sn: .0042, dome: 7, keep: .07 }); flat(108.1604, 22.6432, 900, 1100, 171, { keep: .1 });

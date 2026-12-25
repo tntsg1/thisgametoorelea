@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { D2R, R, site, type V3 } from '../shared/geo.ts';
 import { cross, dot, norm, scale } from '../shared/vec.ts';
-import { Pass, target } from './gl.ts';
+import { Paint, Pass, target } from './gl.ts';
 import { CSU, EU, LU } from './lighting.ts';
 import { COMMON, SHELL_H, U } from './shared.ts';
 import type { Cut } from '../../contracts/world.ts';
@@ -140,10 +140,11 @@ void main(){vec2 n=v*2.-1.;float ln=length(vec3(n*uTan,1.)),z=textureLod(tD,v,0.
 /** 低差异序列：每帧在低分辨率像素里换个位置取样，累积几帧就补出细节 */
 const hal = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 export class Clouds {
-  readonly shell: THREE.Mesh; private cur: THREE.WebGLRenderTarget; private h: THREE.WebGLRenderTarget[]; private sh = target(SM, SM, { type: THREE.UnsignedByteType, format: THREE.RedFormat }); private out = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); private fb?: WebGLFramebuffer; private last?: WebGLTexture;
+  readonly shell: THREE.Mesh; private cur: THREE.WebGLRenderTarget; private h: THREE.WebGLRenderTarget[]; private sh = target(SM, SM, { type: THREE.UnsignedByteType, format: THREE.RedFormat }); private paint: Paint;
   private p: Record<string, Pass>; private n = 0; private reset = 2; private prev = { pos: [0, 0, 0] as V3, pv: new THREE.Matrix4() }; private tmp = new THREE.Matrix4(); private low: { dir: V3; h: number }[]; /** 打开高楼的剖面时低云退到 0，免得挡住楼 */ private veil = 1; private wind: V3 = [0, 0, 0]; scale = .36; steps = 34; beam = 10; on = true;
   /** 亮着灯的城镇：世界坐标和照到云上的亮度 */ readonly towns = Array.from({ length: TOWNS }, () => new THREE.Vector4());
   constructor(private r: THREE.WebGLRenderer, height: (d: V3) => number) {
+    this.paint = new Paint(r);
     // 覆盖图：气旋位置固定，靠风整体平移
     let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, V = Array.from({ length: 16 }, (_, i) => { const lat = (i & 1 ? -1 : 1) * (i < 5 ? 12 + rnd() * 9 : 36 + rnd() * 24) * D2R, lon = (i * 137.5 + rnd() * 30) * D2R; return new THREE.Vector4(Math.sin(lon) * Math.cos(lat), Math.sin(lat), Math.cos(lon) * Math.cos(lat), (i & 1 ? -1 : 1) * (i < 5 ? .035 + .02 * rnd() : .08 + .07 * rnd())); });
     const cov = target(2048, 1024, { type: THREE.UnsignedByteType, format: THREE.RGFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping }), a = new Pass(COV_FS, { V: { value: V } }); a.run(r, cov); a.dispose(); CU.tCov.value = cov.texture;
@@ -171,11 +172,6 @@ export class Clouds {
     this.n++; if (!CU.uVol.value) { this.reset = 2; return; } const { r, p } = this, w = Math.max(8, Math.round(base.width * this.scale)), h = Math.max(8, Math.round(base.height * this.scale)); if (this.cur.width !== w || this.cur.height !== h) { this.cur.setSize(w, h); for (const x of this.h) x.setSize(w, h); this.reset = 2; }
     const m = p.march.u, ty = Math.tan(cam.fov * Math.PI / 360), i = this.n & 1; m.uTan.value.set(ty * cam.aspect, ty); m.uCamM.value.copy(cam.matrixWorld); m.tD.value = rt.depthTexture; m.uSteps.value = this.steps; m.uBeam.value = this.beam; m.uJ.value.set((hal(this.n % 16 + 1, 2) - .5) / w, (hal(this.n % 16 + 1, 3) - .5) / h); const vp = (EU.uVp.value as THREE.Vector2).clone(); EU.uVp.value.set(1 / w, 1 / h); p.march.run(r, this.cur); EU.uVp.value.copy(vp);
     const a = p.acc.u, d: V3 = [pos[0] - this.prev.pos[0], pos[1] - this.prev.pos[1], pos[2] - this.prev.pos[2]]; a.uPrev.value.copy(this.prev.pv).multiply(this.tmp.makeTranslation(d[0], d[1], d[2])); a.tL.value = this.cur.textures[0]; a.tE.value = this.cur.textures[1]; a.hL.value = this.h[1 - i].textures[0]; a.hE.value = this.h[1 - i].textures[1]; a.uPx.value.set(1 / w, 1 / h); a.uReset.value = this.reset ? 1 : 0; p.acc.run(r, this.h[i]); if (this.reset) this.reset--; this.prev.pos = [...pos]; this.prev.pv.copy(pv);
-    const x = p.mix.u; x.tL.value = this.h[i].textures[0]; x.tE.value = this.h[i].textures[1]; x.uLo.value.set(1 / w, 1 / h); this.bind(rt); r.autoClear = false; p.mix.run(r, this.out); r.autoClear = true;
-  }
-  /** 只带颜色的帧缓冲，指向主画面的颜色贴图。这样叠加时可以读主画面的深度 */
-  private bind(rt: THREE.WebGLRenderTarget) {
-    const { r } = this, gl = r.getContext() as WebGL2RenderingContext, t = (r.properties.get(rt.texture) as any).__webglTexture as WebGLTexture; if (t === this.last && this.out.width === rt.width && this.out.height === rt.height) return; this.last = t; this.fb ??= gl.createFramebuffer()!; const old = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, old);
-    this.out.width = rt.width; this.out.height = rt.height; this.out.viewport.set(0, 0, rt.width, rt.height); this.out.scissor.set(0, 0, rt.width, rt.height); (r as any).setRenderTargetFramebuffer(this.out, this.fb);
+    const x = p.mix.u; x.tL.value = this.h[i].textures[0]; x.tE.value = this.h[i].textures[1]; x.uLo.value.set(1 / w, 1 / h); r.autoClear = false; p.mix.run(r, this.paint.bind(rt)); r.autoClear = true;
   }
 }

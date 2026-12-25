@@ -10,7 +10,7 @@ import type { SiteFrame, V3 } from '../src/shared/geo.ts';
 // ───────── 地表（在 Worker 和主线程里都会执行，必须是纯函数：不碰 DOM、不碰 Three.js、不用 Math.random）─────────
 
 /** 地表材质。地形着色、植被撒布、近景杂物都按它走。 */
-export const enum Surf { Auto = 0, Grass, DryGrass, Forest, Farmland, Dirt, Mud, Sand, Gravel, Rock, Snow, Ice, Asphalt, Concrete, Paving, Rubble, Seabed, /** 大裂谷的岩层：wet 存层位 */ Strata }
+export const enum Surf { Auto = 0, Grass, DryGrass, Forest, Farmland, Dirt, Mud, Sand, Gravel, Rock, Snow, Ice, Asphalt, Concrete, Paving, Rubble, Seabed, /** 大裂谷的岩层：wet 存层位 */ Strata, /** 深水里的海床：surfW 存礁石的程度，0 沙 – 1 礁石，不是权重 */ Reef }
 
 /** 某一点的地面状态。patch 直接改写这些字段。 */
 export interface Ground {
@@ -45,12 +45,22 @@ export interface CameraState {
   /** 海拔与离地高度（米） */ alt: number; agl: number;
   /** 镜头是否在动，用来推迟非紧急上传 */ moving: boolean;
 }
-export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; dispose(): void }
+export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; /** 直接给世界坐标和朝向（东、上、南三个单位向量，共九个数）：天上飞的东西用 */ put(w: V3, basis: number[]): void; dispose(): void }
+/** 天上的大物体。镜头飞到它跟前以后，拖动是绕着它转，滚轮是靠近或离开它；它移动，镜头也跟着移动 */
+export interface Body { /** 地点编号，资料卡的“前往”按它找 */ id: string; /** 半径（米） */ radius: number; /** 此刻的世界坐标。同一帧里必须前后一致，按 world.time 算 */ at(): V3; /** 这一章有没有它，默认有 */ on?(): boolean; /** 飞过去之前调用一次：选定跟哪一艘 */ pick?(): void; /** 飞到以后离多远、从哪边看 */ view?: { distance: number; heading: number; tilt: number }; /** 跟着走的时候镜头慢慢转到的俯仰（度，0 是正下方）和距离。用户一动镜头就不再管 */ lead?(): { distance: number; tilt: number } }
 export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开，默认会。地下设施要保持完整就传 false，并用自己单独的材质，不要和地上物体共用 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
 
 /** 一组灯，位置相对这一组的中心（东、上、南，米） */
 export interface LampSet { /** 昼夜都亮：隧道、谷底、厂房里的灯。不写就只在夜里亮 */ always?: boolean; /** 每盏四个数：x、y、z、光强 */ p: Float32Array; /** 每盏四个字节：颜色 */ c: Uint8Array; /** 每盏八个整数：32 个方向（从东往南转）上到最近墙面的距离，每个方向一字节，单位 0.25 米 */ o: Uint32Array }
 export interface LightGroup { /** 是否照亮周围，默认不亮 */ on: boolean; /** 挪到新位置（车灯用）。yaw：绕竖直轴转多少弧度，和 three 的 rotation.y 同向；灯的位置和 32 个方向跟着转 */ move(x: number, y: number, z: number, yaw?: number): void; dispose(): void }
+
+/** 水下的一盏灯，或者连成一片的灯（一座亮着的穹顶写成一盏）。坐标和 lights() 一样：东、上、南 */
+export interface SeaLamp {
+  x: number; y: number; z: number; /** 发光体的半径（米）：穹顶写穹顶的半径，灯头写 0.2 */ r: number;
+  /** 光强，单位和 LampSet 一样（路灯约 30）。一座亮着的大穹顶几万，潜艇的探照灯几千 */ I: number; /** 线性颜色，最大的分量约为 1 */ c: [number, number, number];
+  /** 探照灯才写：照向哪里（东、上、南）和光束的半角（度） */ dir?: [number, number, number]; half?: number;
+}
+export interface SeaGroup { /** 默认亮着。开关有半秒的过渡 */ on: boolean; /** 整组的明暗，0–1，随时可以改 */ gain: number; /** 挪到新位置，yaw 同 LightGroup.move */ move(x: number, y: number, z: number, yaw?: number): void; dispose(): void }
 
 export interface Jobs {
   /** 在共享 Worker 池里跑任务。任务名在各模块的 tasks.ts 里登记。signal 取消后不再回调。 */
@@ -125,7 +135,9 @@ export interface World {
    */
   mount(o: THREE.Object3D, siteKey: string, x: number, y: number, z: number, opt: MountOptions): Mount;
   /** 登记一组会照亮周围的灯。只在夜里、离镜头约一公里以内起作用；灯头本身仍由场景自己画 */ lights(q: LampSet, siteKey: string, x: number, y: number, z: number): LightGroup;
+  /** 登记水下的灯：照出水里的光晕和光束，照亮附近的海床和房子，亮的在夜里能从海面上看见。引擎每帧只挑最要紧的十二盏，所以一片灯合成一盏来写；灯头、窗户本身仍由场景自己画。只在能下潜的海里起作用 */ seaLights(q: SeaLamp[], siteKey: string, x: number, y: number, z: number): SeaGroup;
   readonly jobs: Jobs; readonly assets: Assets;
+  /** 登记天上的大物体；返回的函数用来注销 */ body(b: Body): () => void; /** 这一章有的天上物体；没有就是 undefined */ skyBody(id: string): Body | undefined; /** 飞到它跟前。没有这个物体时返回 undefined */ visit(id: string, seconds?: number): Promise<void> | undefined;
   /** 共享实拍材质，见 docs/assets.md。用 MeshStandardMaterial 即可自动得到引擎的阳光、阴影、天光、空气透视和剖面挖空，不要再加自己的灯。 */
   tex(name: string): TexSet;
   /** 预先压缩好的贴图数组（tools/bake.py 生成，在 assets/bake/）。files 每项一层，空字符串表示留空；color 含透明度，data 只有红绿两个通道。没有烘焙文件或显卡不支持时返回 undefined，调用方改用自己的读取方式。 */

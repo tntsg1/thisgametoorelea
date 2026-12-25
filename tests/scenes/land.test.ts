@@ -39,7 +39,7 @@ test('黎明城过来的输电线落在变电站：最后一座塔在线路尽�
   const m = build({ k: links().indexOf(l), c: b.c, a: b.a, b: b.b, lod: 3, g: Float32Array.from(spots(q, b.a, b.b, 3), e => e.y), ch: 700 }).m; assert.ok(m.ni / 3 > 6000 && m.ni / 3 < 40000, String(m.ni / 3)); m.free();
 });
 test('地面改动和贴图的编号不重复', () => { const s = new Set(patches.map(p => p.id)); assert.equal(s.size, patches.length); /* 输电线下没有大树：走廊中间是草，外面照旧 */ { const p = patches.find(q => q.id === 'land:power_n:1')!, q = part(link('power_n'), 1), i = q.x.length >> 1, dx = q.x[i + 1] - q.x[i], dz = q.z[i + 1] - q.z[i], n = Math.hypot(dx, dz), at = (u: number) => { const g: any = { h: 900, water: -Infinity, surf: 0, surfW: 0, veg: 1, ridge: 0, detail: 4 }; p.apply(q.x[i] - dz / n * u, q.z[i] + dx / n * u, 700, g); return g; }; assert.ok(at(0).veg < .35); assert.equal(at(55).veg, 1); }
-  /* 输电线走廊只改地面，没有路面贴图 */ assert.equal(overlays.length, patches.filter(p => !p.id.startsWith('land:power')).length); });
+  /* 输电线、管道的走廊只改地面，没有路面贴图；荒原上的混凝土堆只有贴图 */ assert.equal(overlays.filter(o => !/^land:jc_heap/.test(o.id)).length, patches.filter(p => !/^land:(power|by_pipe|jc_ring)/.test(p.id)).length); });
 test('单线铁路上的列车不会迎面碰上，往返都有车', () => {
   const L = 128000, n = 4; let out = 0, back = 0; for (let w = 0; w < 7 * L; w += 370) { const a = Array.from({ length: n }, (_, i) => shuttle(i, n, L, w)).filter(e => !!e); for (const e of a) { assert.ok(e[0] >= 0 && e[0] <= L); if (e[1] > 0) out++; else back++; } assert.ok(new Set(a.map(e => e[1])).size <= 1, `走到 ${w} 时有对开的车`); const s = a.map(e => e[0]).sort((x, y) => x - y); for (let k = 1; k < s.length; k++) assert.ok(s[k] - s[k - 1] > 5000); }
   assert.ok(out > 100 && Math.abs(out - back) < out * .05);

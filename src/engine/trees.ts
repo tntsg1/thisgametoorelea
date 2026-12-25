@@ -5,12 +5,12 @@ export interface Species { name: string; lod: [TreeMesh, TreeMesh]; /** 包围�
 type V = [number, number, number];
 /** 图集：4×2 格，每格 512。0、1 阔叶簇，2 松枝，3 枯枝细梢，4–6 草丛，7 树皮 */
 export const CELL = { broadA: 0, broadB: 1, pine: 2, twig: 3, grass: 4, bark: 7 }, COLS = 4, ROWS = 2;
-const rng = (s: number) => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], nrm = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, crs = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const rng = (s: number) => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+export const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], nrm = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, crs = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-class Builder {
+export class Builder {
   p: number[] = []; n: number[] = []; u: number[] = []; i: number[] = [];
-  private v(p: V, n: V, u: number, v: number, leaf: number, ao: number) { this.p.push(...p); this.n.push(...n); this.u.push(u, v, leaf, ao); return this.p.length / 3 - 1; }
+  v(p: V, n: V, u: number, v: number, leaf: number, ao: number) { this.p.push(...p); this.n.push(...n); this.u.push(u, v, leaf, ao); return this.p.length / 3 - 1; }
   /** 沿折线的锥管。tile 是树皮贴图多少米重复一次 */
   tube(pts: V[], rad: number[], sides: number, ao = 1, tile = 2.2) {
     let prev: number[] = [], len = 0; const cu = CELL.bark % COLS, cv = CELL.bark / COLS | 0;
@@ -89,12 +89,12 @@ export const KINDS = 11, /** 雨林的四种从这里开始编号 */ RAINY = 7, 
 /** 雨林里一块地的环境，存成负数和别处区分：低洼沼泽的程度、红树的比例（各 0–255） */
 export const rainEnv = (swamp: number, mangrove: number): number => -1 - (swamp | mangrove << 8);
 /** 细分过的二十面体，去掉重复顶点 */
-function ico(sub: number): { v: V[]; f: [number, number, number][] } {
+export function ico(sub: number): { v: V[]; f: [number, number, number][] } {
   const t = (1 + Math.sqrt(5)) / 2, v: V[] = ([[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]] as V[]).map(nrm); let f: [number, number, number][] = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
   for (let k = 0; k < sub; k++) { const m = new Map<number, number>(), mid = (a: number, b: number) => { const q = Math.min(a, b) * 65536 + Math.max(a, b), o = m.get(q); if (o !== undefined) return o; v.push(nrm(add(v[a], v[b]))); m.set(q, v.length - 1); return v.length - 1; }; f = f.flatMap(([a, b, c]) => { const x = mid(a, b), y = mid(b, c), z = mid(c, a); return [[a, x, z], [b, y, x], [c, z, y], [x, y, z]] as [number, number, number][]; }); } return { v, f };
 }
 /** 一块石头：球体被十几个平面削过，棱角分明，底部略平 */
-function stone(b: Builder, r: () => number, c: V, size: V, sub: number) {
+export function stone(b: Builder, r: () => number, c: V, size: V, sub: number) {
   const { v, f } = ico(sub), cut = Array.from({ length: 13 }, (): [V, number] => [nrm([r() - .5, (r() - .5) * .9, r() - .5]), .52 + .40 * r()]), P = v.map(d => { let l = 1; for (const [n, k] of cut) { const q = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (q > .05) l = Math.min(l, k / q); } l *= .97 + .06 * Math.sin(d[0] * 9 + d[1] * 7 + d[2] * 11); return [d[0] * l, d[1] * l, d[2] * l] as V; });
   for (const t of f) { const [p, q, o] = t.map(i => P[i]), n = nrm(crs(add(q, p, -1), add(o, p, -1))), ids: number[] = []; for (const w of [p, q, o]) { const e = nrm(w), m = nrm([(n[0] * .8 + e[0] * .2) / size[0], (n[1] * .8 + e[1] * .2) / size[1], (n[2] * .8 + e[2] * .2) / size[2]]); b.p.push(c[0] + w[0] * size[0], c[1] + w[1] * size[1], c[2] + w[2] * size[2]); b.n.push(...m); b.u.push(0, 0, 2, .55 + .45 * Math.min(1, Math.max(0, w[1] + .6))); ids.push(b.p.length / 3 - 1); } b.i.push(...ids); }
 }

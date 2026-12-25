@@ -1,15 +1,17 @@
 // 地名标注：单独一层 2D 画布，镜头移动时引擎降低渲染分辨率也不会糊字。
 // 每帧只做投影和贴图；避让每 6 帧一次，地面高度和遮挡射线每帧各查一两个。
+import { dive } from '../shared/abyss.ts';
 import type { World } from '../../contracts/world.ts';
 import { R, dirToLL, llToDir, type V3 } from '../shared/geo.ts';
 import { PLACES, existsAt, ownerOf, primary, type Place } from './data.ts';
 import { UI } from '../shared/style.ts';
 import { Lines } from './lines.ts';
 import { spot, type Spot } from './places.ts';
+import { track } from '../space/path.ts';
 
 export interface Item {
   id: string; text: string; kind: string; pri: number; /** 最远、最近显示距离（米） */ far: number; near: number; lift: number;
-  spot: Spot; w: V3; up: V3; ground: number; /** 地面换过高程，等着重取 */ old?: boolean; a: number; want: number; blocked: boolean; checked: number; x: number; y: number; gx: number; gy: number; d: number; slot: number; vis: boolean; sp?: Sprite; /** 当前归属的势力，决定旗标 */ own?: string;
+  spot: Spot; w: V3; up: V3; ground: number; /** 地面换过高程，等着重取 */ old?: boolean; a: number; want: number; blocked: boolean; checked: number; x: number; y: number; gx: number; gy: number; d: number; slot: number; vis: boolean; sp?: Sprite; /** 当前归属的势力，决定旗标 */ own?: string; /** 天上的东西：每帧问它在哪 */ sky?: () => V3;
 }
 interface Sprite { c: HTMLCanvasElement; x: number; y: number; w: number; h: number; /** 文字宽（CSS 像素） */ tw: number; th: number }
 const FAR: Record<string, number> = { city: 2.5e6, town: 3.5e5, vault: 2.6e5, district: 6e4, facility: 6e4, region: 5e5, station: 2.2e4, rail: 6e4, road: 2.4e4, building: 1.1e4, water: 5e5, mountain: 5e5, ship: 3e5, other: 4e4 };
@@ -31,6 +33,7 @@ export class Labels {
       this.items.push({ id: p.id, text: label(p.name), kind: p.kind, pri: (TIER[p.kind] ?? 1) * 100 + Math.min(99, Math.sqrt(p.n) * 6), far: p.kind === 'city' && p.n > 90 ? 2.6e7 : (FAR[p.kind] ?? 3e4) * k, near: Math.max(NEAR[p.kind] ?? 0, p.kind === 'region' ? (p.size ?? 0) * .2 : 0), lift: p.kind === 'city' ? 90 : p.kind === 'building' ? 24 : p.kind === 'water' || p.kind === 'road' ? 2 : 14,
         spot: s, w: same ? o.w : [d[0] * R, d[1] * R, d[2] * R], up: d, ground: same ? o.ground : NaN, a: o?.a ?? 0, want: 0, blocked: false, checked: 0, x: 0, y: 0, gx: 0, gy: 0, d: 0, slot: o?.slot ?? 0, vis: false, own: plated(p.kind) ? ownerOf(p.id, ch) : undefined, sp: undefined }); const it = this.items[this.items.length - 1]; if (o && o.own === it.own) it.sp = o.sp;
     }
+    for (const [id, far] of SKY) { const b = w.skyBody(id), p = b && PLACES.find(q => q.id === id), o = old.get(id); if (!b || !p) continue; const s = spot('xin_taikongdianti', ch); if (!s) continue; const v = b.at(), l = Math.hypot(...v); this.items.push({ id, text: label(p.name), kind: p.kind, pri: 430, far, near: b.radius * 5, lift: 0, spot: s, w: [...v], up: [v[0] / l, v[1] / l, v[2] / l], ground: 0, a: o?.a ?? 0, want: 0, blocked: false, checked: 0, x: 0, y: 0, gx: 0, gy: 0, d: 0, slot: o?.slot ?? 0, vis: false, sp: o?.sp, sky: b.at }); }
     this.items.sort((a, b) => b.pri - a.pri); this.dirty = true;
   }
   private sprite(it: Item): Sprite {
@@ -45,7 +48,7 @@ export class Labels {
   }
   /** 这一带的地面换了精细高程，标注重新落地 */
   settle(b: { lon0: number; lon1: number; lat0: number; lat1: number }) { for (const i of this.items) { const { lon, lat } = dirToLL(i.up as V3); if (lon > b.lon0 && lon < b.lon1 && lat > b.lat0 && lat < b.lat1) i.old = true; } this.lines.again(); }
-  private place(w: World, it: Item) { it.old = false; const s = it.spot, g = w.groundAt(s.site.key, s.x, s.z); it.ground = Math.max(0, g); s.site.toWorld(s.x, it.ground, s.z, it.w); }
+  private place(w: World, it: Item) { it.old = false; const s = it.spot, g = w.groundAt(s.site.key, s.x, s.z); it.ground = dive(it.up) > 0 ? g : Math.max(0, g); /* 珊瑚城一带镜头能下水，标注落在海床上 */ s.site.toWorld(s.x, it.ground, s.z, it.w); }
   /** 从镜头到标注取 9 个点，看是否钻进地面 */
   private occluded(w: World, it: Item) {
     const o = w.camera.pos, s = it.spot.site, p: V3 = [0, 0, 0], q: V3 = [0, 0, 0], h = it.lift + 6; for (let k = 1; k <= 9; k++) { const t = k / 9.6; for (let i = 0; i < 3; i++) p[i] = o[i] + (it.w[i] + it.up[i] * h - o[i]) * t; s.toLocal(p, q); if (q[1] > 9000 || Number.isNaN(q[0])) continue; if (w.groundAt(s.key, q[0], q[2]) > q[1] + 4) return true; } return false;
@@ -56,18 +59,19 @@ export class Labels {
     if (this.canvas.width !== Math.round(W * D) || this.canvas.height !== Math.round(H * D)) { this.canvas.width = Math.round(W * D); this.canvas.height = Math.round(H * D); this.dirty = true; }
     const L = this.items, n = L.length, P = C.pos, F = C.forward, U = C.up, Xx = F[1] * U[2] - F[2] * U[1], Xy = F[2] * U[0] - F[0] * U[2], Xz = F[0] * U[1] - F[1] * U[0], f = H / 2 / Math.tan(C.fovY / 2), rr = (R - 300) ** 2, pp = P[0] * P[0] + P[1] * P[1] + P[2] * P[2] - rr;
     // 补地面高度：优先补正在显示的
-    for (let k = 0, b = 0; k < 40 && b < 2 && n; k++) { this.cur = (this.cur + 1) % n; const i = L[this.cur]; if ((i.old || Number.isNaN(i.ground)) && i.d < i.far * 1.5) { this.place(w, i); b++; this.dirty = true; } }
+    for (let k = 0, b = 0; k < 40 && b < 2 && n; k++) { this.cur = (this.cur + 1) % n; const i = L[this.cur]; if (!i.sky && (i.old || Number.isNaN(i.ground)) && i.d < i.far * 1.5) { this.place(w, i); b++; this.dirty = true; } }
     if (this.lines.update(w, this.show ? this.selected : undefined)) this.dirty = true;
+    const l = Math.hypot(P[0], P[1], P[2]), sunk = l < R && dive([P[0] / l, P[1] / l, P[2] / l]) > 0; // 镜头在水下时只标水下的地方
     const layout = this.dirty || this.frame % 6 === 0; if (layout) this.order.length = 0;
     for (let k = 0; k < n; k++) {
-      const i = L[k], x = i.w[0] - P[0], y = i.w[1] - P[1], z = i.w[2] - P[2], z2 = x * F[0] + y * F[1] + z * F[2], d = i.d = Math.sqrt(x * x + y * y + z * z); i.vis = false;
-      const sel = i.id === this.selected; if (z2 <= 0 || (!sel && (d > i.far || d < i.near))) continue;
+      const i = L[k]; if (i.sky) i.w = i.sky(); const x = i.w[0] - P[0], y = i.w[1] - P[1], z = i.w[2] - P[2], z2 = x * F[0] + y * F[1] + z * F[2], d = i.d = Math.sqrt(x * x + y * y + z * z); i.vis = false;
+      const sel = i.id === this.selected; if (z2 <= 0 || (!sel && (d > i.far || d < i.near || sunk && (d > 2.5e4 || dive(i.up) <= 0)))) continue;
       const s = f / z2, gx = W / 2 + (x * Xx + y * Xy + z * Xz) * s, gy = H / 2 - (x * U[0] + y * U[1] + z * U[2]) * s; if (gx < -60 || gy < -40 || gx > W + 60 || gy > H + 60) continue;
       const b = (P[0] * x + P[1] * y + P[2] * z) / d, q = b * b - pp; if (q > 0 && -b - Math.sqrt(q) > 0 && -b - Math.sqrt(q) < d - 500) continue; // 被地球挡住
       const lx = i.up[0] * i.lift, ly = i.up[1] * i.lift, lz = i.up[2] * i.lift, zz = z2 + lx * F[0] + ly * F[1] + lz * F[2], s2 = f / zz;
       i.gx = gx; i.gy = gy; i.x = W / 2 + ((x + lx) * Xx + (y + ly) * Xy + (z + lz) * Xz) * s2; i.y = H / 2 - ((x + lx) * U[0] + (y + ly) * U[1] + (z + lz) * U[2]) * s2; i.vis = true; if (layout) this.order.push(i);
     }
-    if (C.agl < 30000) for (let k = 0, b = 0; k < 60 && b < 1 && n; k++) { this.occ = (this.occ + 1) % n; const i = L[this.occ]; if (i.vis && i.d < 1.5e5 && !Number.isNaN(i.ground)) { i.blocked = this.occluded(w, i); b++; } else if (!i.vis) i.blocked = false; }
+    if (C.agl < 30000) for (let k = 0, b = 0; k < 60 && b < 1 && n; k++) { this.occ = (this.occ + 1) % n; const i = L[this.occ]; if (i.vis && !i.sky && i.d < 1.5e5 && !Number.isNaN(i.ground)) { i.blocked = this.occluded(w, i); b++; } else if (!i.vis) i.blocked = false; }
     if (layout) this.layout(W, H); this.cam = { p: P, f: F, u: U, W, H, k: f };
     // 画
     const k = Math.min(1, dt * 7), m = 1 - this.mute; let moving = false, any = 0; for (let j = 0; j < n; j++) { const i = L[j], t = i.vis && this.show ? i.want * m : 0; if (i.a !== t) { i.a += (t - i.a) * (i.vis ? k : 1); if (Math.abs(i.a - t) < .01) i.a = t; moving = true; } if (i.a > 0) any++; }
@@ -87,7 +91,7 @@ export class Labels {
     }
   }
   private draw(D: number, any: number) {
-    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); this.drawn = any; if (!any && this.grid <= .02 && !this.lines.on) return; const L = this.items; if (this.grid > .02) this.ticks(D); if (this.cam && this.mute < .5) this.lines.draw(g, D, this.cam);
+    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); this.drawn = any; const sky = this.cam && this.mute < .5 && this.show ? this.cam : undefined; if (!any && this.grid <= .02 && !this.lines.on && !(sky && track(this.ch).length)) return; const L = this.items; if (this.grid > .02) this.ticks(D); if (this.cam && this.mute < .5) this.lines.draw(g, D, this.cam); if (sky) arcs(g, D, sky, track(this.ch));
     for (let k = L.length - 1; k >= 0; k--) { const i = L[k]; if (i.a <= 0 || !i.sp) continue; g.globalAlpha = i.a; const x = i.x * D, y = i.y * D;
       if (Math.abs(i.gy - i.y) > 9) { g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = D; g.beginPath(); g.moveTo(i.gx * D, i.gy * D); g.lineTo(x, y); g.stroke(); }
       if (i.kind !== 'region' && i.kind !== 'water') { // 标记：城市和聚居地实心点，避难所空心环，山峰三角；选中时外面加十二刻度细环
@@ -117,6 +121,14 @@ export class Labels {
   touch() { this.dirty = true; }
   /** 界面文字占用的屏幕区域 [x0,y0,x1,y1]，标注不放在这里 */ reserve: number[] = [];
   private gap(i: Item) { return i.id === this.selected ? 24 : 7; }
+}
+/** 天上的东西和它们最远多远还标着（米） */
+const SKY: [string, number][] = [['geo_ring_station', 4e8], ['leo_defense_platform', 3e7]];
+/** 升降舱的弧线：看不见的轨，只在地图上画一道细线。镜头升到两百公里以上才出现 */
+function arcs(g: CanvasRenderingContext2D, D: number, c: { p: V3; f: V3; u: V3; W: number; H: number; k: number }, T: V3[][]) {
+  const { p, f, u } = c, L = Math.hypot(...p), a = clamp((L - R - 2e5) / 6e5, 0, 1) * .42; if (a <= .01 || !T.length) return; const X = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]], P = new Path2D();
+  for (const l of T) { let pen = false; for (const w of l) { const x = w[0] - p[0], y = w[1] - p[1], z = w[2] - p[2], zz = x * f[0] + y * f[1] + z * f[2], d = Math.hypot(x, y, z), b = (p[0] * x + p[1] * y + p[2] * z) / d, q = b * b - L * L + (R - 300) ** 2; if (zz < 1 || q > 0 && -b - Math.sqrt(q) > 0 && -b - Math.sqrt(q) < d) { pen = false; continue; } const s = c.k / zz, sx = (c.W / 2 + (x * X[0] + y * X[1] + z * X[2]) * s) * D, sy = (c.H / 2 - (x * u[0] + y * u[1] + z * u[2]) * s) * D; if (Math.abs(sx) > 3e4 || Math.abs(sy) > 3e4) { pen = false; continue; } if (pen) P.lineTo(sx, sy); else P.moveTo(sx, sy); pen = true; } }
+  g.save(); g.lineJoin = g.lineCap = 'round'; g.globalAlpha = a; g.strokeStyle = UI.text; g.lineWidth = 1.1 * D; g.stroke(P); g.restore();
 }
 const plated = (k: string) => k === 'city' || k === 'town', RING = new Path2D('M-11 0a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z'), TICKS = new Path2D(Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a); return `M${(c * 13).toFixed(2)} ${(s * 13).toFixed(2)}L${(c * 16.5).toFixed(2)} ${(s * 16.5).toFixed(2)}`; }).join(''));
 const label = (s: string) => { const t = s.replace(/[（(].*$/, '').replace(/\s*[／/].*$/, '').trim(); return t.length > 14 ? t.slice(0, 13) + '…' : t; };
