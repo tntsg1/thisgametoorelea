@@ -20,7 +20,7 @@ export function shape(x: number, z: number): number {
 }
 const weightAt = (x: number, z: number): number => 1 - smooth(1480, 1760, Math.hypot(x, z) + 40 * wn(x, z, 240, 591));
 function ground(x: number, z: number, g: Ground): void {
-  const h = g.h = shape(x, z), r = rad(x, z), n = wn(x, z, 60, 592); g.water = -Infinity; if (h < -.7) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; return; } if (r < R0 + 74 + 30 * n) { g.veg = 0; g.surf = Surf.Rock; g.surfW = .95; return; } const k = smooth(R0 + 70, R0 + 330, r + 60 * n); g.veg = k; g.surf = n > .12 && k < .5 ? Surf.Rock : Surf.Auto; g.surfW = g.surf ? .8 * (1 - k) * smooth(.12, .3, n) : 0;
+  const h = g.h = shape(x, z), r = rad(x, z), n = wn(x, z, 60, 592); g.water = -Infinity; if (h < -.7) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; return; } if (r < R0 + 74 + 30 * n) { g.veg = 0; g.surf = Surf.Rock; g.surfW = .95; return; } if (h < 2.5 + 1.1 * n && r > R0 + 120 + 60 * n && z > -260) { /* 坑外的沙滩一直接到坑沿的石头上 */ g.veg = 0; g.surf = Surf.Sand; g.surfW = .95; return; } const k = smooth(R0 + 70, R0 + 330, r + 60 * n); g.veg = k; g.surf = n > .12 && k < .5 ? Surf.Rock : Surf.Auto; g.surfW = g.surf ? .8 * (1 - k) * smooth(.12, .3, n) : 0;
 }
 
 const GLOW: RGB[] = [[.08, .95, .78], [.12, .72, 1], [.2, 1, .55]], SHELL: RGB = mx(MC.ceramic, MC.vaultBlue, .3, .7), ROCK: RGB = mx(MC.graphite, MC.concrete, .22, .62);
