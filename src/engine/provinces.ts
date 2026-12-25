@@ -26,11 +26,11 @@ export class Provinces {
   /** 有数据但还没读好的省 */
   get loading(): readonly Province[] { return this.busy; } private busy: Province[] = [];
   private mark() { this.busy = this.slots.filter(s => s.state === 'loading').map(s => s.p); }
-  private slotAt(lon: number, lat: number, pad = 0) { return this.slots.find(s => lon > s.p.lon0 - pad && lon < s.p.lon1 + pad && lat > s.p.lat0 - pad && lat < s.p.lat1 + pad); }
+  /** 锦川和海涯有一段叠着，两份都要 */ private slotsAt(lon: number, lat: number, pad = 0) { return this.slots.filter(s => lon > s.p.lon0 - pad && lon < s.p.lon1 + pad && lat > s.p.lat0 - pad && lat < s.p.lat1 + pad); }
   /** 读一个省。已经在读或读好时返回同一个结果 */
   load(id: string): Promise<void> { const s = this.slots.find(q => q.p.id === id); return s ? this.start(s) : Promise.resolve(); }
   /** 某处的精细地形读好没有；没有就现在开始读，读好（或读不到）时完成 */
-  at(dir: ArrayLike<number>, pad = 0): Promise<void> | undefined { const { lon, lat } = dirToLL([dir[0], dir[1], dir[2]] as V3), s = this.slotAt(lon, lat, pad); return !s || s.state === 'ready' || s.state === 'failed' ? undefined : this.start(s); }
+  at(dir: ArrayLike<number>, pad = 0): Promise<void> | undefined { const { lon, lat } = dirToLL([dir[0], dir[1], dir[2]] as V3), w = this.slotsAt(lon, lat, pad).filter(s => s.state !== 'ready' && s.state !== 'failed').map(s => this.start(s)); return w.length ? w.length > 1 ? Promise.all(w).then(() => {}) : w[0] : undefined; }
   private start(s: Slot): Promise<void> {
     if (s.wait) return s.wait; s.state = 'loading'; s.away = 0; this.mark(); const p = s.p;
     return s.wait = (async () => {

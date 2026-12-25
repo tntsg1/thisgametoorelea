@@ -14,7 +14,7 @@ export function clip(L: Chan, b: Box, pad: number): Chan[] {
 }
 /** 把坐标取到文件里能存的格点上（约十米）。先取整再查相交，存下来的才和查过的一样 */
 export function snap(L: Chan, b: Box): void { const f = (v: number, a: number, e: number) => a - .1 + Math.round((v - a + .1) / (e - a + .2) * 65535) / 65535 * (e - a + .2); L.lon = L.lon.map(v => f(v, b.lon0, b.lon1)); L.lat = L.lat.map(v => f(v, b.lat0, b.lat1)); }
-export async function write(g: Grid, z: Float32Array, lk: Float32Array, lines: Chan[], r: Region, b: Box, out: string, log: (...a: unknown[]) => void): Promise<void> {
+export async function write(g: Grid, z: Float32Array, lk: Float32Array, lines: Chan[], r: Pick<Region, 'height' | 'streams'>, b: Box, out: string, log: (...a: unknown[]) => void): Promise<void> {
   const k = g.k, w = Math.round((b.lon1 - b.lon0) * k), h = Math.round((b.lat1 - b.lat0) * k), ox = Math.round((b.lon0 - g.box.lon0) * k), oy = Math.round((g.box.lat1 - b.lat1) * k), N = w * h, SC = 10, rough = blur(Float32Array.from(z, (v, c) => c % g.w ? Math.abs(v - z[c - 1]) : 0), g.w, g.h, 6, 1), H = new Int16Array(N), L = new Int16Array(N);
   for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const c = (y + oy) * g.w + x + ox, q = rough[c] > 24 ? 20 : rough[c] > 7 ? 10 : rough[c] > 2 ? 5 : 1; H[i] = clamp(Math.round(z[c] * SC / q) * q, -32768, 32767); L[i] = Math.round(lk[c] * SC); } // 平地 0.1 米一级，山地 0.5–2 米一级
   const put = (a: Int16Array, o: Uint8Array, at: number) => { for (let y = 0, c = 0; y < h; y++) for (let x = 0; x < w; x++, c++) { const p = !y ? x ? a[c - 1] : 0 : !x ? a[c - w] : a[c - 1] + a[c - w] - a[c - w - 1], d = a[c] - p & 0xffff; o[at + c] = d & 255; o[at + c + N] = d >> 8; } }, body = new Uint8Array(N * 4); put(H, body, 0); put(L, body, N * 2);

@@ -1,6 +1,7 @@
 // 一座城市的路网和缓存：手工干道 → 大街区（cell）→ 递归切出街坊（block）→ 建筑记录。规划来自 Site，这里只管切和存。
 // 同时可以有几座城市；镜头离开一会儿，整座城市连同它的规划一起丢掉，回来再算，结果相同。
 import type { TerrainPatch, Ground } from '../../../contracts/world.ts';
+import type { GroundX } from '../../shared/terrain.ts';
 import { clamp, mix, noise2, rng, smooth } from '../../shared/noise.ts';
 import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block, type Ctx, type Full, type Link, type Street } from './city.ts';
 import { form } from './mega.ts';
@@ -162,7 +163,7 @@ export function town(id: string): Town {
 reach.town = town;
 /** 场地对地形的改动：region 内按 Site.ground，边缘按 Site.weight 接回底图 */
 export const region = (d: SiteDef): TerrainPatch => { const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; return { id: d.id === 'qingquan' ? 'scenes:region' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 0, apply(x, z, _ch, g) {
-  const s = town(d.id).s, w = s.weight(x, z); if (w <= 0) return; s.ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
+  const s = town(d.id).s, nd = s.wetland ? (g as GroundX).nd ?? 1e9 : 1e9, w = s.weight(x, z) * (nd < 130 ? smooth(10, 130, nd) : 1); if (w <= 0) return; s.ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
   const water = g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && water > -1e8 ? mix(water, tmp.water, w) /* 同一条河接过来，两边都有水 */ : tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water > -1e8 ? mix(water, tmp.h - 1, w) /* 天然的河流进场地、场地里没有它：水面跟着地面过渡，越来越浅，到里面就干了；停在原来的高度会竖成一面水墙 */ : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
 } }; };
 export const patches: TerrainPatch[] = SITES.flatMap(d => [region(d), ...d.patches ?? []]);

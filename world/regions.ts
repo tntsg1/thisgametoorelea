@@ -8,12 +8,13 @@ import type { Dem } from './shape.ts';
 export interface Region {
   id: string; /** 西、东、南、北 */ box: [number, number, number, number]; /** 每度多少格：240 是 15 角秒，300 是 12 角秒 */ k: number;
   /** world/dem.py 裁出来的原始高程 */ dem: string; /** 写进 assets/earth 的文件名 */ height: string; streams: string;
+  /** 实际计算的范围，比写出的大：一次算完再切成几份，叠着的地方才一模一样 */ calc?: [number, number, number, number]; /** 同一次计算里另外写出的省 */ also?: { id: string; box: [number, number, number, number]; height: string; streams: string }[];
   /** 四周多算多少度，算完裁掉：边上的河才接得上外面的来水 */ pad: number;
   /** 有大片平原的省：平原上的水网不靠侵蚀，见 plain.ts */ plain?: Plain;
   /** 先修底图：书里的地方要平地、海湾、盆地的 */ shape?(m: Dem, log: (...a: unknown[]) => void): void;
   /** 从省外流进山里的大河：在四周多算的那圈里、这一点附近最低的谷底加上游面积（平方公里） */ feed?: [lon: number, lat: number, km2: number][];
   /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean; /** 保留修过的底图的程度 0–1（场地和它的近海）；写了这一条的省，别处的岸也不会被切到海面以下 */ hold?(lon: number, lat: number): number;
-  /** 山间平地的程度 0–1：侵蚀只管在上面找河道，地面照修过的底图，河水比平地低三四米 */ basin?: { weight(lon: number, lat: number): number; /** 河在平地上绕多大的弯 0–1 */ wander(lon: number, lat: number): number; /** 找河道时垫高多少米，只为让支流绕开场地，不改地面 */ shun(lon: number, lat: number): number; /** 支流收窄的程度 0–1：汇水大，但书里这一带只有卫河一条大河 */ narrow(lon: number, lat: number): number };
+  /** 山间平地的程度 0–1：侵蚀只管在上面找河道，地面照修过的底图，河水比平地低三四米 */ basin?: { weight(lon: number, lat: number): number; /** 河在平地上绕多大的弯 0–1 */ wander(lon: number, lat: number): number; /** 找河道时垫高多少米，只为让支流绕开场地，不改地面 */ shun(lon: number, lat: number): number; /** 汇水多少平方公里算一条河；不写是 45 */ least?(lon: number, lat: number): number; /** 支流收窄的程度 0–1：汇水大，但书里这一带只有卫河一条大河 */ narrow(lon: number, lat: number): number };
   /** 自查用的晕渲图：名字、西、东、南、北 */ views?: [string, number, number, number, number][];
 }
 export interface Zone { /** 河道间距（米） */ s: number; /** 人工开的河网：方格的转角（度）、长宽比、抖动 */ grid?: [number, number, number]; /** 除了汇水的主干，再连通多少条边 */ loop: number; /** 河湾有多弯：0 是运河，1 是自由摆动的平原河 */ bend: number; /** 没人管过的沼泽（wild）：上游面积够这么多平方公里才画成河 */ min?: number }
@@ -47,9 +48,10 @@ export const REGIONS: Record<string, Region> = {
       return { s: 5000, loop: .2, bend: 1 };
     },
   }, views: [['lixiahe', 119, 121, 32.4, 34.2], ['jiangnan', 119.6, 121.8, 30.3, 32.1], ['huaibei', 116.8, 119, 32.6, 34.6], ['zhe', 119, 121.5, 28.9, 30.6]] },
-  haiya: { id: 'haiya', box: [104.8, 117.4, 20, 25.3], k: 240, dem: 'dem15_haiya.bin', height: 'haiya', streams: 'haiya_rivers', pad: .4, shape: shapeHaiya, wind: true, basin: { weight(lon, lat) { const b = bank(lon, lat).d; const u = basin(lon, lat); return u > .55 && b > .27 ? smooth(.55, .97, u) : 0; }, wander: (lon, lat) => { const b = bank(lon, lat).d; return b > 0 ? smooth(.4, 4, b) : 0; }, shun: (lon, lat) => 14 * smooth(1.3, .8, Math.hypot((lon - 107.973) / .058, (lat - 24.042) / .045)) /* 卫府城、基地和昆镇：支流从两边绕过去 */, narrow: basin },
-    // 红河、沱江、泸江、南盘江、北盘江、柳江、武水、汀江
-    feed: [[104.62, 21.95, 41000], [104.62, 21.05, 45000], [104.62, 23.1, 6000], [104.62, 24.7, 44000], [105.45, 25.5, 20000], [109.5, 25.5, 17000], [113.05, 25.5, 3500], [116.4, 25.5, 5000]],
+  // 锦川是海涯北边的一块，两省的河连在一起，一起算
+  haiya: { id: 'haiya', box: [104.8, 117.4, 20, 25.3], calc: [104.8, 117.4, 20, 28.6], also: [{ id: 'jinchuan', box: [105.6, 110, 24.85, 28.3], height: 'jinchuan', streams: 'jinchuan_rivers' }], k: 240, dem: 'dem15_haiya.bin', height: 'haiya', streams: 'haiya_rivers', pad: .4, shape: shapeHaiya, wind: true, basin: { weight(lon, lat) { const b = bank(lon, lat).d; const u = basin(lon, lat); return u > .55 && b > .27 ? smooth(.55, .97, u) : 0; }, wander: (lon, lat) => { const b = bank(lon, lat).d; return b > 0 ? smooth(.4, 4, b) : 0; }, shun: (lon, lat) => { let k = 14 * smooth(1.3, .8, Math.hypot((lon - 107.973) / .058, (lat - 24.042) / .045)); /* 卫府城、基地和昆镇：支流从两边绕过去；锦河市、奇点城和三个镇也一样 */ for (const [a, b, r] of [[107.6, 26.35, 7.2], [107.85, 26.35, 5], [107.48, 26.8, 1.9], [107.78, 26.8, 1.9], [108, 25, 2.6]]) k = Math.max(k, 14 * smooth(1.25, .85, Math.hypot((lon - a) * 99.8, (lat - b) * 111.2) / r)); return k; }, narrow: basin, least: (lon, lat) => 45 - 33 * smooth(24.5, 24.75, lat) * basin(lon, lat) /* 天水的支流，大大小小上百条（740） */ },
+    // 红河、沱江、泸江、南盘江、北盘江、六冲河。柳江、武水、汀江的上游在计算范围里，不用另外加
+    feed: [[104.62, 21.95, 41000], [104.62, 21.05, 45000], [104.62, 23.1, 6000], [104.62, 24.7, 44000], [104.62, 26.3, 4500], [104.62, 27.1, 3000]],
     plain: { inflow: [], canals: [], mud: .55, isle: 450,
       zone(lon, lat, z, sea) {
         if (lon < 107.3 && lat < 21.6) return z < 5 ? { s: 2700, grid: [28, 1.35, .16], loop: .26, bend: .12 } : { s: 4000, loop: .2, bend: .8 }; // 西南角的大三角洲：堤围和直渠
@@ -57,7 +59,7 @@ export const REGIONS: Record<string, Region> = {
         if (sea < 14 && z < 5) return { s: 3200, loop: .04, bend: .8 };
         return { s: 4600, loop: .05, bend: 1 };
       },
-    }, views: [['beibu', 107.4, 109.4, 21, 22.9], ['delta', 112.3, 114.4, 21.5, 23.4], ['red', 105, 107.4, 20, 21.6], ['karst', 106.6, 109, 23.2, 25.2], ['shihao', 111.6, 112.9, 21.2, 22.7], ['ding1', 108.15, 108.65, 21.45, 21.85]] },
+    }, views: [['beibu', 107.4, 109.4, 21, 22.9], ['delta', 112.3, 114.4, 21.5, 23.4], ['red', 105, 107.4, 20, 21.6], ['karst', 106.6, 109, 23.2, 25.2], ['shihao', 111.6, 112.9, 21.2, 22.7], ['ding1', 108.15, 108.65, 21.45, 21.85], ['jinchuan', 105.6, 110, 24, 28.3], ['jinhe', 107.0, 108.7, 25.9, 27.2], ['mafu', 107.2, 108.9, 24.2, 25.6]] },
   // 海峡两岸：北岸低丘，南岸沼泽林和潮沟；没有从省外流进来的大河
   baiyue: { id: 'baiyue', box: [99, 107.6, -2.6, 6.6], k: 240, dem: 'dem15_baiyue.bin', height: 'baiyue', streams: 'baiyue_rivers', pad: .4, shape: shapeBaiyue, wind: true, hold: holdBaiyue,
     plain: { inflow: [], canals: [], mud: .6, isle: 450, wild: true,
