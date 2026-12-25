@@ -14,6 +14,7 @@ import { curve, type P } from '../poly.ts';
 import { claw } from '../sites/ruigu/lib.ts';
 import { bays, court, court2, fine, high } from './dawn_civic.ts';
 import { sign } from './jushi_kit.ts';
+import { school } from './jushi_town.ts';
 import { fountain, pave, planter, stone, white } from './kit.ts';
 import { who } from './shopkit.ts';
 
@@ -22,6 +23,7 @@ const PI = Math.PI, E90 = PI / 2, CREAM = blend(MC.canvas, MC.ceramic, .5, 1), G
 const NEW = { wear: .05, green: 0, soot: .02 };
 /** 各处占的地 [x0, z0, x1, z1]、哪一章起 */
 export const PUBLIC: { id: string; from: number; r: R4 }[] = [
+  { id: 'school', from: 357, r: [544, -10532, 636, -10428] }, // 全日制学校（357、554）；位置是推测
   { id: 'court', from: 600, r: [-74, -8877, 40, -8783] }, { id: 'tv', from: 550, r: [272, -8798, 452, -8662] }, { id: 'museum', from: 532, r: [272, -8576, 452, -8424] }, { id: 'zoo', from: 532, r: [1004, -8726, 1262, -8486] },
   { id: 'bio', from: 560, r: [846, -8866, 966, -8738] }, { id: 'social', from: 700, r: [566, -8504, 676, -8411] }, { id: 'home', from: 212, r: [-446, -10248, -314, -10112] },
   { id: 'range', from: 382, r: [-334, -11966, -146, -11796] }, { id: 'merc', from: 401, r: [108, -8104, 196, -8030] }, { id: 'pact', from: 726, r: [508, -8350, 700, -8206] } ];
@@ -183,5 +185,5 @@ function home(S: Site, ch: number) {
 }
 
 export function publics(ch: number, S: Site) {
-  const on = (id: string) => ch >= PUBLIC.find(q => q.id === id)!.from; if (on('court')) law(S); if (on('tv')) tele(S); if (on('museum')) museum(S); if (on('zoo')) zoo(S); if (on('bio')) bio(S); if (on('social')) social(S); home(S, ch);
+  const on = (id: string) => ch >= PUBLIC.find(q => q.id === id)!.from; if (on('court')) law(S); if (on('school')) school(new Site(S.e, [590, -10480]), '全日制学校'); if (on('tv')) tele(S); if (on('museum')) museum(S); if (on('zoo')) zoo(S); if (on('bio')) bio(S); if (on('social')) social(S); home(S, ch);
 }

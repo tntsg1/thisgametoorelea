@@ -137,7 +137,11 @@ const gyp = site('shigao', rect(GYP_O, GYP_A, -40, 40, -52, 24), (x, z) => { con
 export const HILL: [number, number, number][] = [[-6050, -28600, 0], [-5380, -28980, 1], [-4780, -28560, 0], [-4180, -28840, 1], [-3580, -28620, 2], [-2960, -28980, 0], [-2380, -28560, 1], [-1820, -28120, 0]], HILL_A = -Math.PI / 2;
 const hills = HILL.map(([x, z], k) => site('qiu' + (k + 1), Array.from({ length: 16 }, (_, i) => [x + Math.cos(i * .3927) * 92, z + Math.sin(i * .3927) * 92] as P), (u, v) => .8 * smooth(26, 60, Math.hypot(u - x, v - z)), (u, v) => { const d = Math.hypot(u - x, v - z); return (9 + k % 3 * 1.6) * (1 - smooth(16, 90, d)); }));
 
-export const NORTH: NorthSite[] = [...OUT, ...RUINS, apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot, town, gym, m11, f68, b67, gyp, ...hills];
+/** 老工业区东边的两个空街坊：图佳印刷厂（648、650）和面粉厂（650），大门都朝南，两处相距七百米 */
+export const PRESS_O: P = [1154, -4646], FLOUR_O: P = [796, -5250];
+const pressLot = site('yinshua', ([[-101, -107], [101, -107], [101, 109], [-101, 109]] as P[]).map(q => [q[0] + PRESS_O[0], q[1] + PRESS_O[1]]), () => 0), flourLot = site('mianfen', ([[-61, -95], [61, -95], [61, 95], [-61, 95]] as P[]).map(q => [q[0] + FLOUR_O[0], q[1] + FLOUR_O[1]]), () => 0);
+
+export const NORTH: NorthSite[] = [...OUT, ...RUINS, apts, lab7, co2, niuma, camp, yard, st76, battery, lab, tribe0, tribe, yumu, pao, lin, ...posts, huayuan, mall, podao, bell, gas, college, eco, lot, town, gym, m11, f68, b67, gyp, pressLot, flourLot, ...hills];
 export const northAt = (x: number, z: number): NorthSite | undefined => { for (const s of NORTH) { const b = s.b; if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inside(s.p, x, z)) return s; } return undefined; };
 /** 到场地边缘的距离（里面为正），挖填在边上收口 */
 export const northIn = (s: NorthSite, x: number, z: number) => -sdPoly(s.p, x, z);

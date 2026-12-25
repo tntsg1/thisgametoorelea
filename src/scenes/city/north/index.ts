@@ -20,6 +20,7 @@ import { niuma } from './niuma.ts';
 import { podao } from '../home/podao.ts';
 import { HILL, NORTH } from './polys.ts';
 import { postE, postN, postS, postW } from './posts.ts';
+import { flour, press } from './press.ts';
 import { bell, college, gas } from './relics.ts';
 import { st76 } from './st76.ts';
 import { town } from './town.ts';
@@ -60,6 +61,8 @@ export const north: [id: string, poly: P[], changesAt: number[], make: (ch: numb
   ['jie68', at('jie68'), [268, 280], st68],
   ['jie67', at('jie67'), [275, 279], bridge67],
   ['shigao', at('shigao'), [44], gypsum],
+  ['yinshua', at('yinshua'), [366, 523, 650, 651, 656], press],
+  ['mianfen', at('mianfen'), [523], flour],
   ...HILL.map((_, k): [string, P[], number[], (ch: number, e: Era) => void] => [`qiu${k + 1}`, at(`qiu${k + 1}`), [241], hillpost(k)]),
   ['beizhen', at('beizhen'), [142, 164], town],
 ];

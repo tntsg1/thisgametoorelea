@@ -9,7 +9,7 @@ import { clamp, mix, rng, smooth } from '../../../shared/noise.ts';
 import { M, type RGB } from '../city.ts';
 import { CONC, DIRT, TILE, bunker, bx, fill, street, wallLine, type Era, type Kind, type Opt } from '../kit.ts';
 import { cart, goods, life, plot, stall } from '../life.ts';
-import { barrow, board, bricks, cabin, crate, fence, fire, jig, junk, lampPost, laundry, log, pile, sandbags, Site, T, tent, trees, truck, walk, well, woodpile } from '../north/kit.ts';
+import { barrow, board, bricks, cabin, crate, fence, fire, glow, jig, junk, lampPost, laundry, log, pile, sandbags, Site, T, tent, trees, truck, walk, well, woodpile, type Pen } from '../north/kit.ts';
 import { C as MC, mx as blend } from '../pal.ts';
 import { curve, distLine, type P } from '../poly.ts';
 import { RoadCls } from '../site.ts';
@@ -22,12 +22,21 @@ const HIDE = blend(MC.canvas, MC.soil, .35), E90 = Math.PI / 2, W: P[] = [[-52, 
 const ROWS = [92, 126, 160, 194, 228], HEART = [-46, -47, 46, 47];
 const lime = blend(MC.ceramic, MC.canvas, .3, 1.11), walls = [blend(MC.ceramic, MC.sand, .4), brick, blend(MC.canvas, MC.ceramic, .45), blend(MC.rust, MC.canvas, .4, 1.05), blend(MC.sand, MC.ceramic, .5)];
 
+/** 围墙南边的一排土窑：四座半人高的炭窑、一座一人高的半球形水泥窑带鼓风口（16、17）；21 起多一座更大的水泥窑。83 起这里划成工业区，换成砖窑和高炉。位置是推测 */
+function kilns(ch: number, S: Site) {
+  const MUD = blend(MC.soil, MC.sand, .45, .92), dome = (p: Pen, R: number, H: number, k: number, hot: boolean) => { const m = p.f(), n = p.lod > 2 ? 18 : 9, N = p.lod > 2 ? 6 : 3; m.mat('plain', 'dirt', jig(MUD, .92 + k % 3 * .07), { seed: 16 + k, wear: .8, soot: .35 }); for (let i = 0; i < N; i++) { const a = i / N * 1.45, b = (i + 1) / N * 1.45; m.tube(0, Math.sin(a) * H - (i ? 0 : .15), 0, Math.cos(a) * R, Math.sin(b) * H, Math.cos(b) * R, n, i === N - 1); } m.mat('plain', 'dirt', T.dark, { soot: 1 }); m.box(0, 0, R * .93, R * .24, H * .42, R * .1); m.tube(0, H * .97, 0, R * .16, H * 1.02, R * .16, 8); if (hot && p.lod > 1) glow(m, 0, .04, R * 1.04, R * .16, H * .22, .02, .8, [1, .45, .16]); };
+  for (let i = 0; i < 4; i++) S.put(15 + i * 3.1, 82 + (i % 2) * .5, .1 * (i - 1.5), 2, 1, p => { dome(p, .95, .92, i, i % 2 === 0); if (p.lod < 3) return; const m = p.f(); m.mat('plain', 'dirt', T.char, { soot: 1 }); for (let j = 0; j < 7; j++) m.box(-.7 + j * .24, 0, 1.4 + (j * 5 % 3) * .16, .09, .09, .06); });
+  S.put(29.6, 82.4, .1, 3, 1, p => { dome(p, 1.55, 1.72, 7, true); const m = p.f(); m.mat('metal', 'rust', T.iron); m.limb([[1.4, .25, .3], [2.9, .3, .6]], [.09, .09], 8, true); m.mat('plain', 'bark', T.plank); m.box(3.2, 0, .66, .3, .5, .3); });
+  if (ch >= 21) S.put(36, 83, -.1, 5, 1, p => { dome(p, 2.3, 2.7, 9, true); const m = p.f(); m.mat('plain', 'dirt', jig(MUD, .8), { soot: .6 }); m.tube(0, 2.5, 0, .5, 4.1, .36, p.lod > 2 ? 12 : 7); });
+  S.put(22, 87.4, 0, 9, 1, p => { woodpile(p.at(-7, 0), 3, 1, 16); woodpile(p.at(-3, .4, .1), 3, .8, 17); pile(p.at(6, 0), 1.5, .7, 'gravel', T.stone, 18); pile(p.at(9.4, .6), 1.3, .6, 'dirt', T.char, 19); const m = p.f(); for (let i = 0; i < 3; i++) { m.mat('metal', 'rust', T.tin); m.tube(1 + i * .6, 0, .4, .18, .34, .21, 9, false); } });
+}
 export function outpost(ch: number, e: Era) {
   const { items, blds, areas, streets } = e, S = new Site(e, [0, 0]), now = ch >= 221, town = ch >= 286, near = (l: P[], x: number, z: number, d: number) => distLine(l, x, z) < d;
   const hw = town ? 6 : now ? 5.4 : 3, cls = ch >= 47 ? RoadCls.New : RoadCls.Dirt; for (const p of [MAIN, NORTH, EAST, WEST]) streets.push(street(p, ch < 47 ? 1.6 : p === WEST ? Math.min(hw, 3.4) : hw, cls, { lamps: ch >= 83 }));
   worn(S, 0, 0, 102, 97, blend(MC.canvas, MC.olive, .2, .78), 4, .78);
   blds.push(bx(0, 6, 19, 8.5, 10.2, 'flatOld', 'plaster', blend(MC.canvas, MC.ceramic, .4, 1.03), { m: M.Ell, tag: 'v404', roof: 'roof_tile', rtint: blend(MC.asphalt, MC.rust, .25, 1.2), wear: ch >= 524 ? .2 : .7, green: ch >= 524 ? .02 : .25, lit: ch >= 16 ? .8 : 0 })); if (ch < 16) return;
   areas.push({ p: W, c: now ? pave : ch >= 47 ? CONC : DIRT });
+  if (ch < 83) kilns(ch, S);
   if (ch < 47) { for (const p of [[[-5, -51], W[0], W[3], [-6, 51]], [[5, -51], W[1], W[2], [6, 51]]] as P[][]) wallLine(items, p, 3, .45, { wire: true, min: 1 }); S.put(-26, -34, 0, 14, 1, p => { for (let i = 0; i < 5; i++) woodpile(p.at(-8 + i * 4, 0, .1 * i, true), 3, 1, i); if (p.lod > 1) { crate(p.f(), 4, 5, .5, .7, .45); } }); walk([[14, -36], [40, -36]], 8, (x, z, _a, i) => S.put(x, z, 0, 5, 1, p => tent(p, { seed: i, lit: .4 }))); return; }
   // 围墙开四门：先是只够两辆牛车并排，242 前后拓到四车道
   const G = now ? 7.4 : 3.2, tint = now ? lime : undefined, run = (p: P[]) => wallLine(items, p, 3, .45, { wire: true, min: 1, tint }); run([[G, -51.2], W[1], [51.8, -G]]); run([[52.2, G], W[2], [G, 49.8]]); run([[-G, 50.2], W[3], [-51, G]]); run([[-51.2, -G], W[0], [-G, -50.8]]); for (const q of W) items.push(bunker(q[0], q[1], 6, 2.4));
