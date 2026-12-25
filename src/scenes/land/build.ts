@@ -8,7 +8,10 @@ import { C as MC, PAL, mx } from '../city/pal.ts';
 import type { P } from '../city/poly.ts';
 import { car } from '../city/roads.ts';
 import type { StyName } from '../city/styles.ts';
-import { MED, buried, half, links, nz, worn, type Link, type Local } from './links.ts';
+import { MED, buried, half, links, lost, nz, worn, type Link, type Local } from './links.ts';
+import { farm } from './by.farm.ts';
+import { heap } from './jc.heap.ts';
+import { drains, net, pipe } from './by.sea.ts';
 import { yard } from './yard.ts';
 import { estate, halt, post } from './estate.ts';
 import { GRID, TOWER, at, gate, huts, part, plot, roofAt, spanState, spots, things, type At, type Mouth, type Run, type Spot, type Stop } from './plan.ts';
@@ -122,6 +125,7 @@ function ground(M: Maker) {
         for (let k = 0; k <= cols; k++) { const e = mix(u0, u1, k / cols), u = Math.abs(e) > MED + .01 ? e * g : e, bu = l.ruin < .1 ? 0 : buried(l, s, u), q0 = M.p(s, u, .07 - .5 * smooth(.42, 1, bu)); z.mat(q.sty, q.mat, mx(q.c, MC.asphalt, near * .2, 1 - near * .04), { seed: l.seed & 255, wear: clamp(.24 + w * .45), green: l.ruin < .1 ? .05 : wet * clamp(bu * 1.5 + w * .15) }); bs.push(bu); id.push(z.v(q0[0], q0[1], q0[2], 0, 1, 0, e - uo, s - lap)); } }
       for (let i = 0; i < n; i++) for (let k = 0; k < cols; k++) { const A = i * (cols + 1) + k, B = A + 1, C = A + cols + 1, D = C + 1; if (Math.min(bs[A], bs[B], bs[C], bs[D]) > .8) continue; z.tri(id[A], id[B], id[C]); z.tri(id[B], id[D], id[C]); } } });
   const live = l.ruin < .25; // 护栏：填方高的一侧、隔离带
+  if (lost(l)) return; /* 只剩路基：护栏、弃车早就锈没了 */
   runs(a, b, 24, ok, (s0, s1) => { for (let s = s0; s < s1 - 1; s += 24) { const e = Math.min(s1, s + 24), k = segAt(l, (s + e) / 2), fill = -l.dg[k], H = half(l, (s + e) / 2) + (exp ? .6 : .4); for (const u of [-H, H]) { if (fill < 2.2 || hash3(s | 0, u | 0, l.seed) < l.ruin * .75) continue; m.mat('metal', 'rust', live ? STEEL : K.rust, { wear: .5 + l.ruin * .5, seed: 3 }); const f = u > 0 ? -1 : 1, ss = M.cuts(s, e, 8); M.sweep(f > 0 ? [[u - .03, .42], [u - .03, .74], [u + .05, .74], [u + .05, .42]] : [[u - .05, .42], [u - .05, .74], [u + .03, .74], [u + .03, .42]], ss); for (let t = s; t < e; t += 4) m.bar(M.p(t, u - f * .12, -.3), M.p(t, u - f * .12, .76), .11); }
     if (exp && hash3(s | 0, 1, l.seed) > l.ruin * .4) { m.mat('plain', 'concrete_worn', CONC, { wear: .8, seed: 7, green: .2 }); M.sweep([[-.32, .02], [-.13, .4], [-.09, .9], [.09, .9], [.13, .4], [.32, .02]], M.cuts(s + .3, e - .3, 12), { caps: true }); } } });
   // 弃车：战前旧路上隔一段就有（推测）
@@ -138,7 +142,7 @@ function pole(M: Maker, h: Spot, nx?: Spot) {
   if (!nx || !live || nx.s - h.s > 60) return; m.mat('plain', 'concrete', K.dark); m.frame(m.cx, m.cy, m.cz); for (const e of [-.85, 0, .85]) { const A = [h.x - h.tz * e - m.cx, h.h + H - .45 - m.cy, h.z + h.tx * e - m.cz], B = [nx.x - nx.tz * e - m.cx, nx.h + H - .45 - m.cy, nx.z + nx.tx * e - m.cz], N = 6, pt = (t: number) => [mix(A[0], B[0], t), mix(A[1], B[1], t) - 3.6 * t * (1 - t), mix(A[2], B[2], t)]; for (let i = 0; i < N; i++) m.bar(pt(i / N), pt((i + 1) / N), .03); }
 }
 function signs(M: Maker) {
-  const { m, l, j } = M, ok = (s: number) => { const k = segAt(l, s); return s > 60 && s < l.len - 60 && !l.t[k] && !l.t[k + 1]; }; if (l.kind === 'power') return;
+  const { m, l, j } = M, ok = (s: number) => { const k = segAt(l, s); return s > 60 && s < l.len - 60 && !l.t[k] && !l.t[k + 1]; }; if (l.kind === 'power' || lost(l)) return;
   for (let k = Math.ceil(j.a / 1000); k * 1000 < j.b; k++) if (ok(k * 1000)) { const p = M.pen(k * 1000, l.hw + 1.2); p.f(); m.mat('plain', 'concrete_worn', K.white, { wear: .7, seed: k & 255 }); m.box(0, -.4, 0, .1, .75, .22); m.mat('plain', 'concrete', l.kind === 'rail' ? K.dark : GREEN, { wear: .6 }); m.box(-.105, .3, 0, .01, .62, .18); }
   if (l.kind === 'rail') { for (let k = Math.ceil(j.a / 2600); k * 2600 < j.b; k++) { const s = k * 2600 + 300; if (s >= j.b || !ok(s)) continue; const p = M.pen(s, l.hw - .6); p.f(); m.mat('metal', 'rust', STEEL, { wear: .5 }); m.tube(0, 0, 0, .09, 6.2, .07, 8); m.mat('plain', 'concrete', K.dark); m.box(-.12, 5, 0, .08, 6.3, .26, { bottom: true }); m.mat('glow', 'concrete', [1, .16, .06], { lit: .9 }); m.box(-.21, 5.75, 0, .02, 5.95, .1); m.mat('glow', 'concrete', [.2, 1, .45], { lit: .05 }); m.box(-.21, 5.3, 0, .02, 5.5, .1); } return; }
   // 龙门架标志牌：高速路每六公里一副，牌子有的掉了、有的歪了
@@ -190,7 +194,8 @@ function stop(M: Maker, q: Stop) {
 /** 一小段的全部东西。g 是 spots() 那些点的地面高度 */
 export function build(j: LandJob): { m: Mesh; x: number; y: number; z: number } {
   const l = links()[j.k], q = part(l, j.c), c = at(q, (j.a + j.b) / 2), m = new Mesh(c.x, c.z, c.y), hs = spots(q, j.a, j.b, j.lod), M = new Maker(m, q, j, hs), T = things(l), x = c.x, y = c.y, z = c.z; hs.forEach((h, i) => { h.h = j.g[i] ?? h.y; });
-  const end = j.b > l.len - 1, own = (h: Spot) => h.kind !== 'hut' && (h.s < j.b - .01 || h.kind === 'pier' || end && h.kind === 'tower'); hs.forEach((h, i) => { if (!own(h)) return; const nx = hs[i + 1]?.kind === h.kind ? hs[i + 1] : undefined; if (h.kind === 'pier') pier(M, h); else if (h.kind === 'pole') pole(M, h, nx); else tower(M, h, nx); }); if (l.kind === 'power') { const h = hs[hs.length - 1]; if (end && h) yard(m, q, j.lod, ARM.flatMap(([y, w]) => [-1, 1].map(e => [h.x - h.tz * e * w, h.h + y - 2.75, h.z + h.tx * e * w]))); return { m, x, y, z }; }
+  const sea = { m, q, l, a: j.a, b: j.b, lod: j.lod, hs, ch: j.ch }; if (l.kind === 'farm') { const leaves = j.lod > 1 ? m.leaves = new Mesh(c.x, c.z, c.y) : undefined; farm(sea, leaves, hut); return { m, x, y, z }; } if (l.kind === 'heap') { heap(sea); return { m, x, y, z }; } if (l.kind === 'net' || l.kind === 'pipe') { (l.kind === 'net' ? net : pipe)(sea); return { m, x, y, z }; } if (lost(l) && j.lod > 1) drains(sea);
+  const end = j.b > l.len - 1, own = (h: Spot) => h.kind !== 'hut' && h.kind !== 'mark' && (h.s < j.b - .01 || h.kind === 'pier' || end && h.kind === 'tower'); hs.forEach((h, i) => { if (!own(h)) return; const nx = hs[i + 1]?.kind === h.kind ? hs[i + 1] : undefined; if (h.kind === 'pier') pier(M, h); else if (h.kind === 'pole') pole(M, h, nx); else tower(M, h, nx); }); if (l.kind === 'power') { const h = hs[hs.length - 1]; if (end && h) yard(m, q, j.lod, ARM.flatMap(([y, w]) => [-1, 1].map(e => [h.x - h.tz * e * w, h.h + y - 2.75, h.z + h.tx * e * w]))); return { m, x, y, z }; }
   for (const r of T.runs) if (r.a < j.b && r.b > j.a) bridge(M, r); for (const o of T.mouths) if (o.s >= j.a && o.s < j.b) mouth(M, o); if (j.lod === 0) return { m, x, y, z };
   for (const o of T.stops) if (o.s >= j.a && o.s < j.b) stop(M, o); ground(M); if (j.lod > 1) signs(M); void smooth; void TOWER; return { m, x, y, z };
 }

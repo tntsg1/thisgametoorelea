@@ -4,10 +4,15 @@ import { clamp, mix, noise2, smooth } from '../../shared/noise.ts';
 import { D2R, R, site, type SiteFrame } from '../../shared/geo.ts';
 import { B64, LINKS } from './data.ts';
 import * as HY from './data.haiya.ts';
+import * as BY from './data.baiyue.ts';
+import { handmade } from './by.plan.ts';
+import { heapRows } from './jc.plan.ts';
 
-export type LinkKind = 'rail' | 'road' | 'exp' | 'power';
+export type LinkKind = 'rail' | 'road' | 'exp' | 'power' | /** 近海拦网、管道、农场：手画的，见 by.plan.ts */ 'net' | 'pipe' | 'farm' | /** 卫府荒原的混凝土堆，见 jc.plan.ts */ 'heap';
 interface Raw { id: string; kind: string; name: string; hw: number; from: number; ruin: number; cave?: number; ends: readonly number[]; at: number; n: number }
-export interface Link { id: string; /** 属于哪个省，和 PROVINCES 的编号一致 */ land: string; /** 隧道已经塌了，洞口堵死 */ cave: boolean; kind: LinkKind; name: string; /** 半宽（米） */ hw: number; /** 出现的章号 */ from: number; /** 损毁程度 0–1 */ ruin: number; n: number; lon: Float64Array; lat: Float64Array; y: Float32Array; /** 地面比设计高程高多少 */ dg: Float32Array; t: Uint8Array; /** 两头接着的城市道路：起点的半宽、损毁程度，终点的半宽、损毁程度；半宽 0 是没有接城市 */ ends: readonly number[]; /** 从起点算的里程（米） */ s: Float64Array; len: number; seed: number }
+export interface Link { id: string; /** 属于哪个省，和 PROVINCES 的编号一致 */ land: string; /** 隧道已经塌了，洞口堵死 */ cave: boolean; kind: LinkKind; name: string; /** 半宽（米） */ hw: number; /** 出现的章号 */ from: number; /** 损毁程度 0–1 */ ruin: number; n: number; lon: Float64Array; lat: Float64Array; y: Float32Array; /** 地面比设计高程高多少 */ dg: Float32Array; t: Uint8Array; /** 两头接着的城市道路：起点的半宽、损毁程度，终点的半宽、损毁程度；半宽 0 是没有接城市 */ ends: readonly number[]; /** 从起点算的里程（米） */ s: Float64Array; len: number; seed: number; /** 会变样的章号 */ turn?: readonly number[]; /** 拦网上船进出的口子，占全长的比例 */ gates?: readonly number[] }
+/** 不是路也不是铁路：没有路基、桥、路面 */ export const loose = (l: Link): boolean => l.kind === 'power' || l.kind === 'net' || l.kind === 'pipe' || l.kind === 'farm' || l.kind === 'heap';
+/** 战前的路，被雨林吞了两百年：只剩路基和排水渠（630、667） */ export const lost = (l: Link): boolean => l.ruin > .85;
 /** q0：各省的编号错开，加线路不会改动别的省的随机结果 */
 function decode(land: string, list: readonly Raw[], b64: string, q0: number): Link[] {
   const bin = atob(b64), out: Link[] = []; list.forEach((l, q) => {
@@ -16,7 +21,8 @@ function decode(land: string, list: readonly Raw[], b64: string, q0: number): Li
     L.len = L.s[n - 1]; out.push(L);
   }); return out;
 }
-let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100)];
+let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100), ...by(), ...heapRows(300)];
+const by = (): Link[] => { const o = decode('baiyue', BY.LINKS, BY.B64, 200); return [...o, ...handmade(o.find(l => l.id === 'by_rd_yh')!, 220)]; };
 export const link = (id: string): Link => links().find(l => l.id === id)!;
 
 /** 里程 s 处从哪一章起有。海涯铁路分三段修：733 章时终点站还是卫府军事基地，740 章工兵在府山凿洞、把路基铺到山脚，814 章全线通车 */

@@ -11,6 +11,7 @@ import { toBC1 } from './bc1.ts';
 import { canopyTex, layersTex, noiseTex } from './gentex.ts';
 import { Pass, TexArray } from './gl.ts';
 import { HV, heavenCells, loadHeaven } from '../shared/heaven.ts';
+import { plainCells } from '../shared/basin.ts';
 import { CHI, GROUND_DEPTH_FS, GROUND_FS, GROUND_VS, MATS } from './ground.glsl.ts';
 import type { JobPool } from './jobs.ts';
 import { spanOf, touches, type FineSet } from './provinces.ts';
@@ -192,8 +193,8 @@ export class Ground {
   private rest = 0; private lp = new Float64Array(20);
   /** pv：相机相对坐标的投影 × 视图矩阵 */
   /** 海涯的“天国”范围，章节变了才重算 */
-  private hvT = (() => { const t = new THREE.DataTexture(new Uint8Array(HV.w * HV.h * 2), HV.w, HV.h, THREE.RGFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; })(); private hvC = -1;
-  private heaven(ch: number) { if (ch === this.hvC) return; const c = heavenCells(ch); if (!c) return; this.hvC = ch; (this.hvT.image.data as Uint8Array).set(c); this.hvT.needsUpdate = true; this.version++; }
+  private hvT = (() => { /* 红绿是“天国”，蓝和透明度是锦川盆地的平原（程度、高度） */ const d = new Uint8Array(HV.w * HV.h * 4), q = plainCells(HV); for (let i = 0; i < HV.w * HV.h; i++) { d[i * 4 + 2] = q[i * 2]; d[i * 4 + 3] = q[i * 2 + 1]; } const t = new THREE.DataTexture(d, HV.w, HV.h, THREE.RGBAFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; })(); private hvC = -1;
+  private heaven(ch: number) { if (ch === this.hvC) return; const c = heavenCells(ch); if (!c) return; this.hvC = ch; const d = this.hvT.image.data as Uint8Array; for (let i = 0; i * 2 < c.length; i++) { d[i * 4] = c[i * 2]; d[i * 4 + 1] = c[i * 2 + 1]; } this.hvT.needsUpdate = true; this.version++; }
   update(cam: CameraState, pv: THREE.Matrix4, chapter: number, now: number) {
     this.heaven(chapter);
     this.Kf = this.K * this.fit; const lp = this.lp; let same = lp[16] === cam.pos[0] && lp[17] === cam.pos[1] && lp[18] === cam.pos[2] && lp[19] === this.version + this.Kf * 1e6; for (let i = 0; i < 16 && same; i++) same = lp[i] === pv.elements[i]; if (!same) { lp.set(pv.elements); lp[16] = cam.pos[0]; lp[17] = cam.pos[1]; lp[18] = cam.pos[2]; lp[19] = this.version + this.Kf * 1e6; } this.rest = same && this.settled ? this.rest + 1 : 0; this.uniforms.uMatOn.value = this.matT ? Math.min(1, (now - this.matT) / 1.5) : 0; if (this.rest > 45) return; // 镜头和地块都没变，沿用上一帧的列表
