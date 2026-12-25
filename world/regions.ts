@@ -1,5 +1,7 @@
 // 各省精细地形的生成配置。引擎读的清单在 src/shared/terrain.ts 的 PROVINCES，范围和文件名两边要一致。
-import { shapeHaiya, type Dem } from './haiya.ts';
+import { shapeHaiya } from './haiya.ts';
+import { holdBaiyue, shapeBaiyue } from './baiyue.ts';
+import type { Dem } from './shape.ts';
 // 加一个省：这里和 PROVINCES 各加一条，在 world/dem.py 的 AREAS 里加裁剪范围，然后跑 dem.py 和 province.ts --p=编号。
 export interface Region {
   id: string; /** 西、东、南、北 */ box: [number, number, number, number]; /** 每度多少格：240 是 15 角秒，300 是 12 角秒 */ k: number;
@@ -8,7 +10,7 @@ export interface Region {
   /** 有大片平原的省：平原上的水网不靠侵蚀，见 plain.ts */ plain?: Plain;
   /** 先修底图：书里的地方要平地、海湾、盆地的 */ shape?(m: Dem, log: (...a: unknown[]) => void): void;
   /** 从省外流进山里的大河：在四周多算的那圈里、这一点附近最低的谷底加上游面积（平方公里） */ feed?: [lon: number, lat: number, km2: number][];
-  /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean;
+  /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean; /** 保留修过的底图的程度 0–1（场地和它的近海）；写了这一条的省，别处的岸也不会被切到海面以下 */ hold?(lon: number, lat: number): number;
   /** 自查用的晕渲图：名字、西、东、南、北 */ views?: [string, number, number, number, number][];
 }
 export interface Zone { /** 河道间距（米） */ s: number; /** 人工开的河网：方格的转角（度）、长宽比、抖动 */ grid?: [number, number, number]; /** 除了汇水的主干，再连通多少条边 */ loop: number; /** 河湾有多弯：0 是运河，1 是自由摆动的平原河 */ bend: number }
@@ -16,7 +18,7 @@ export interface Plain {
   /** 从省外流进来的大河：经度、纬度、上游面积（平方公里） */ inflow: [number, number, number][];
   /** 有名的运河和干渠 [编号, 半宽, 折线] */ canals: [string, number, [number, number][]][];
   /** 一处平原是哪一类水网。z 是地面高度，sea 是离海多少公里 */ zone(lon: number, lat: number, z: number, sea: number): Zone;
-  /** 滩涂宽度的倍数，默认 1（江浙的泥滩） */ mud?: number; /** 小于这么多格的岛按石头岛算，不画水网和潮沟 */ isle?: number;
+  /** 滩涂宽度的倍数，默认 1（江浙的泥滩） */ mud?: number; /** 小于这么多格的岛按石头岛算，不画水网和潮沟 */ isle?: number; /** 没有人修过的海岸：不画海堤 */ wild?: boolean;
   /** 底图把真实海岸往东推过，推出来的地方有一份重复的太湖：这个范围里的湖打碎成湖荡 */ twin?: [number, number, number, number];
 }
 
@@ -53,4 +55,13 @@ export const REGIONS: Record<string, Region> = {
         return { s: 4600, loop: .05, bend: 1 };
       },
     }, views: [['beibu', 107.4, 109.4, 21, 22.9], ['delta', 112.3, 114.4, 21.5, 23.4], ['red', 105, 107.4, 20, 21.6], ['karst', 106.6, 109, 23.2, 25.2], ['shihao', 111.6, 112.9, 21.2, 22.7], ['ding1', 108.15, 108.65, 21.45, 21.85]] },
+  // 海峡两岸：北岸低丘，南岸沼泽林和潮沟；没有从省外流进来的大河
+  baiyue: { id: 'baiyue', box: [99, 107.6, -2.6, 6.6], k: 240, dem: 'dem15_baiyue.bin', height: 'baiyue', streams: 'baiyue_rivers', pad: .4, shape: shapeBaiyue, wind: true, hold: holdBaiyue,
+    plain: { inflow: [], canals: [], mud: .6, isle: 450, wild: true,
+      zone(lon, lat, z, sea) {
+        if (sea < 26 && z < 5) return { s: 3000, loop: .16, bend: .9 }; // 海边的沼泽林：潮沟连成网
+        if (z < 9) return { s: 4200, loop: .08, bend: 1 }; // 往里是泥炭沼泽，河稀、弯得厉害
+        return { s: 5000, loop: .05, bend: 1 };
+      },
+    }, views: [['strait', 103.3, 104.6, .7, 1.9], ['port', 103.75, 104.05, 1.1, 1.4], ['swamp', 102.6, 104, -1.2, .4], ['north', 101, 103.6, 3, 5.5]] },
 };

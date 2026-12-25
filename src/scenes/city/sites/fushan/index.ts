@@ -13,7 +13,7 @@ const weight = (x: number, z: number) => { const e = Math.min(x - BOX[0], BOX[2]
 function ground(x: number, z: number, g: Ground): void {
   g.water = -Infinity; const h = base(x, z), d = padAt(x, z), e = 3, st = Math.hypot(base(x + e, z) - base(x - e, z), base(x, z + e) - base(x, z - e)) / (2 * e), raw = smooth(.5, 2.5, Math.abs(h - dem(x, z))), n = wn(x, z, 34, 11);
   g.h = h + (d > 3 ? n * .5 * smooth(3, 14, d) * (1 - smooth(12, 7, way(x, z)[0])) : 0); if (d < 0) { const k = wn(x, z, 21, 12) + .5 * n; g.surf = Surf.Dirt; /* 不用碎石：引擎会在碎石地上撒大石头 */ g.surfW = .7 + .25 * clamp(k); g.veg = .04 * smooth(-9, 0, d); return; }
-  const rock = clamp((st - .62) * 2.4 + .35 * n) * Math.max(raw, smooth(1, 1.6, st)); g.surf = rock > .25 ? Surf.Rock : Surf.Dirt; g.surfW = rock > .25 ? clamp(.4 + rock * .6) : raw * .5 * (1 - smooth(8, 40, d)); g.veg = clamp(.86 * (1 - rock) * (1 - .55 * raw) * smooth(-2, 22, d + 8 * n));
+  const rock = clamp((st - .62) * 2.4 + .35 * n) * Math.max(raw, smooth(1, 1.6, st)); g.surf = rock > .25 ? Surf.Rock : Surf.Dirt; g.surfW = rock > .25 ? clamp(.4 + rock * .6) : raw * .24 * (1 - smooth(4, 26, d)); g.veg = clamp(.86 * (1 - rock) * (1 - .55 * raw) * smooth(-2, 22, d + 8 * n));
 }
 /** 740 章起洞口往山里挖进去的一截 */
 const bores: TerrainPatch = { id: 'fushan:bores', siteKey: SITE, bounds: [60, 190, 100, 470], order: 40, changesAt: [T.dig], apply(x, z, ch, g) { const y = ch >= T.dig ? boreAt(x, z) : undefined; if (y !== undefined) { g.h = y; g.veg = 0; g.surf = Surf.Dirt; g.surfW = 1; } } };
