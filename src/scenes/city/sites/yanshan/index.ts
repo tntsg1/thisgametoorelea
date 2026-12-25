@@ -15,7 +15,7 @@ const REGION: P[] = [[BOX[0], BOX[1]], [BOX[2], BOX[1]], [BOX[2], BOX[3]], [BOX[
 const open = (): Site => ({
   center: HC, weight: weightAt, ground, plain, lake: lakeD, creek: creekD, region: REGION, lines: LINES, split: () => slices().reduce(cutBy, [{ p: REGION, e: [0, 0, 0, 0] }]),
   zone: (x, z) => zoneAt(x, z, lotAt(x, z, 0)), dense: denseAt, wild: wildAt, turf: (x, z) => clamp(wildAt(x, z) + .25 + .2 * wn(x, z, 240, 441)), marks: (x, z) => clamp(.26 + .2 * wn(x, z, 520, 442)), ruin: ruinAt, worn: () => .7,
-  sizes: { [Z.Urban]: [3.2e5, 1.5e4], [Z.OldRes]: [3e5, 1.2e4], [Z.Estate]: [3.6e5, 2.1e4], [Z.Place]: [3.2e5, 1.6e4] }, trail: (x, z, id) => id === 'jin' ? roadD(x, z) > 40 : denseAt(x, z) < .5, farm: () => 'none', over: (g, v) => { veil(g, v); burnt(g, v); }, build, places, place: lotAt, lit: () => true, turn: TURN, gloom: [601, 830, T.blast, 9999],
+  sizes: { [Z.Urban]: [3.2e5, 1.5e4], [Z.OldRes]: [3e5, 1.2e4], [Z.Estate]: [3.6e5, 2.1e4], [Z.Place]: [3.2e5, 1.6e4] }, trail: (x, z, id) => id === 'jin' ? roadD(x, z) > 40 : denseAt(x, z) < .5, farm: () => 'none', over: (g, v) => { veil(g, v); burnt(g, v); }, build, places, place: lotAt, lit: () => true, turn: TURN, gloom: [601, 830, T.blast, 9999], ash: T.blast,
 });
 const r = rng(9210), fires = (n: number, R: number, h: number): [number, number, number, number][] => Array.from({ length: n }, (_, i) => { const a = i * 2.399, d = R * Math.sqrt((i + .5) / n); return [HC[0] + Math.cos(a) * d, HC[1] + Math.sin(a) * d, h * (.6 + r() * .8), .45 + r() * .4]; });
 /** 核爆以后满城着火，两章以后只剩零星的烟；917 起掠夺者的几处营火 */
