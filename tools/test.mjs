@@ -9,7 +9,7 @@ const files = walk('tests').filter(f => !process.argv[2] || relative('tests', f)
 if (!files.length) { console.log('没有测试'); process.exit(0); }
 const out = mkdtempSync(join(tmpdir(), 'tests-')); // 不能放在 node_modules 里：有的 Node 版本会跳过那里的测试文件
 await build({ entryPoints: files, outdir: out, outbase: 'tests', bundle: true, platform: 'node', format: 'esm', target: 'node22', outExtension: { '.js': '.mjs' }, loader: { '.glsl': 'text' }, external: ['node:*'], logLevel: 'error' });
-const PARTS = 6, big = f => /[\\/]sites\.test\.ts$/.test(f), run = (list, env) => list.length ? spawnSync(process.execPath, ['--test', ...list.map(f => join(out, relative('tests', f)).replace(/\.ts$/, '.mjs'))], { stdio: 'inherit', env: { ...process.env, ...env } }).status ?? 1 : 0;
+const PARTS = 9, big = f => /[\\/]sites\.test\.ts$/.test(f), run = (list, env) => list.length ? spawnSync(process.execPath, ['--test', ...list.map(f => join(out, relative('tests', f)).replace(/\.ts$/, '.mjs'))], { stdio: 'inherit', env: { ...process.env, ...env } }).status ?? 1 : 0;
 // 场地的检查分几份依次跑，免得一个进程把内存用光
-const codes = [run(files.filter(f => !big(f)), {}), ...Array.from({ length: PARTS }, (_, i) => run(files.filter(big), { SITES_PART: `${i}/${PARTS}` }))], bad = codes.find(c => c);
+const codes = [run(files.filter(f => !big(f)), {}), ...Array.from({ length: PARTS }, (_, i) => run(files.filter(big), { SITES_PART: `${i}/${PARTS}`, NODE_OPTIONS: '--max-old-space-size=7000' }))], bad = codes.find(c => c);
 rmSync(out, { recursive: true, force: true }); process.exit(bad ?? 0);
