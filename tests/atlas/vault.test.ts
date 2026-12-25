@@ -38,6 +38,8 @@ import { POWERSTATION } from '../../src/vaults/lx/fusion.spec.ts';
 import { WATERWORKS } from '../../src/vaults/lx/intake.spec.ts';
 import { TBUILD } from '../../src/vaults/btowers.ts';
 import { YUN } from '../../src/vaults/yun/index.ts';
+import { HAIYA } from '../../src/vaults/hy/index.ts';
+import { HBUILD } from '../../src/vaults/hy/build.ts';
 import { YBUILD } from '../../src/vaults/yun/build.ts';
 import { heap, mawAt } from '../../src/shared/maw.ts';
 import { spot } from '../../src/atlas/places.ts';
@@ -87,7 +89,7 @@ test('401 的住户、果园、种子库和反应堆', () => {
 });
 test('6 号避难所几何体有效且不超预算；越往下越大，最宽处过一公里，深过五百米', () => { S6.levels.forEach((l, i) => { if (i > 1) assert.ok(l.r > S6.levels[i - 1].r && l.y < S6.levels[i - 1].y); }); const d = S6.levels.at(-1)!; assert.ok(S6.levels.length >= 10 && d.r > 600 && d.y < -500); check(S6, V6.build, { tri: 3.4e6, n: 480, mb: 200 }); });
 test('6 号避难所每层都有说明和房间标注', () => { for (const l of S6.levels) { assert.ok(S6.about[l.k]); assert.ok(S6.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S6.hole(l.k); for (const [n, x, z] of S6.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); } });
-test('打开剖面后的取景不会被当成“离开”而自动关掉', () => { for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS]) for (const k of [0, ...s.levels.map(l => l.k)]) { const v = aimed(s, k, 0, 50 * Math.PI / 180), t = v.tilt * Math.PI / 180, h = v.heading * Math.PI / 180, y = v.y + v.d * Math.cos(t); if (y <= 0) continue; const q = -v.y * Math.tan(t), x = v.x - Math.sin(h) * q, z = v.z + Math.cos(h) * q, [ex, ez] = s.door ? [(s.door.rect[0] + s.door.rect[2]) / 2, (s.door.rect[1] + s.door.rect[3]) / 2] : s.entry; assert.ok(Math.min(Math.hypot(x, z), Math.hypot(x - ex, z - ez)) < 400 * (s.big ?? 1), `${s.id} 第 ${k} 层`); } });
+test('打开剖面后的取景不会被当成“离开”而自动关掉', () => { for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...HAIYA.filter(q => !q.tower)]) for (const k of [0, ...s.levels.map(l => l.k)]) { const v = aimed(s, k, 0, 50 * Math.PI / 180), t = v.tilt * Math.PI / 180, h = v.heading * Math.PI / 180, y = v.y + v.d * Math.cos(t); if (y <= 0) continue; const q = -v.y * Math.tan(t), x = v.x - Math.sin(h) * q, z = v.z + Math.cos(h) * q, [ex, ez] = s.door ? [(s.door.rect[0] + s.door.rect[2]) / 2, (s.door.rect[1] + s.door.rect[3]) / 2] : s.entry; assert.ok(Math.min(Math.hypot(x, z), Math.hypot(x - ex, z - ez)) < 400 * (s.big ?? 1), `${s.id} 第 ${k} 层`); } });
 test('康茂集团医院几何体有效且不超预算', () => check(HOSPITAL, TBUILD.hospital, { tri: 3.4e6, n: 600, mb: 190 }));
 test('聚变电站、取水口、长戈集团总部和机场几何体有效且不超预算', () => { check(POWERSTATION, TBUILD.fusion, { tri: 3.4e6, n: 480, mb: 190 }); check(WATERWORKS, TBUILD.intake, { tri: 3.4e6, n: 480, mb: 190 }); check(CHANGGE, TBUILD.changge, { tri: 3.4e6, n: 600, mb: 190 }); check(AIRFIELD, TBUILD.airport, { tri: 3.4e6, n: 480, mb: 190 }); });
 test('理想城四座楼：每层都有说明和三个左右的房间名，房间名落在那一层的范围里；长戈每层首尾相接，玻璃退层和外观的八道横缝对得上', () => {
@@ -101,10 +103,10 @@ test('79 的大厦、黑箱和各层设备数量', () => {
   const z = V79.build(4).chunks.filter(c => c.when); assert.ok(z.some(c => c.when![1] === 395) && z.some(c => c.when![0] === 396), '第 396 章拿到管理权限前后不一样'); for (const l of S79.levels) { assert.ok(S79.about[l.k]); assert.ok(S79.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S79.hole(l.k); for (const [n, x, y] of S79.rooms[l.k]) assert.ok(x > x0 && x < x1 && y > z0 && y < z1, n); }
 });
 test('每个避难所每一层的默认镜头都不会被土挡住，让开左侧面板以后也一样', () => {
-  for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN.filter(q => !q.tower)]) for (const k of [0, ...s.levels.map(l => l.k)]) for (const side of [0, .36, .55]) { const v = aimed(s, k, side, 50 * Math.PI / 180); assert.ok(clear(s, k, v) && clear(s, k, v, s.view(k)), `${s.id} 第 ${k} 层，面板 ${side}`); }
+  for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN.filter(q => !q.tower), ...HAIYA.filter(q => !q.tower)]) for (const k of [0, ...s.levels.map(l => l.k)]) for (const side of [0, .36, .55]) { const v = aimed(s, k, side, 50 * Math.PI / 180); assert.ok(clear(s, k, v) && clear(s, k, v, s.view(k)), `${s.id} 第 ${k} 层，面板 ${side}`); }
 });
 test('避难所在山坡上时，默认镜头换到没有山挡着的角度', () => {
-  const F = 50 * Math.PI / 180, flat = () => 0; for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN.filter(q => !q.tower)]) for (const k of [0, ...s.levels.map(l => l.k)]) { assert.deepEqual(around(s, k, .36, F, flat), aimed(s, k, .36, F), `${s.id} 第 ${k} 层，平地上不改`); for (const [a, b] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]]) { const hill = (x: number, z: number) => Math.min(170, Math.max(-60, x * a + z * b)), v = around(s, k, .36, F, hill); assert.ok(sees(s, k, v, hill), `${s.id} 第 ${k} 层，坡向 ${a},${b}`); } }
+  const F = 50 * Math.PI / 180, flat = () => 0; for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN.filter(q => !q.tower), ...HAIYA.filter(q => !q.tower)]) for (const k of [0, ...s.levels.map(l => l.k)]) { assert.deepEqual(around(s, k, .36, F, flat), aimed(s, k, .36, F), `${s.id} 第 ${k} 层，平地上不改`); for (const [a, b] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]]) { const hill = (x: number, z: number) => Math.min(170, Math.max(-60, x * a + z * b)), v = around(s, k, .36, F, hill); assert.ok(sees(s, k, v, hill), `${s.id} 第 ${k} 层，坡向 ${a},${b}`); } }
 });
 test('市中心母巢几何体有效且不超预算，收在地下、伸出地面、菌塔、枯死四个时期都算', () => { for (const c of [630, 637, 639, 700]) check(SHIVE, Vhive.build, { tri: 1.3e6, n: 130, mb: 70 }, c); });
 test('巨石城到北郊的地铁线：四处剖面各个时期都算；部落、笼子和防淹门都在', () => {
@@ -131,7 +133,11 @@ for (const s of YUN) test(`云间三城内部：${s.id} 几何有效、不超预
   check(s, YBUILD[s.id], { tri: 3.4e6, n: 480, mb: 190 }, Math.max(s.since ?? 0, 630)); assert.deepEqual([...MISSING], []);
   for (const l of s.levels) { assert.ok(s.about[l.k], `${l.k}`); assert.ok(s.rooms[l.k].length >= 3, `${l.k}`); const [x0, z0, x1, z1] = s.hole(l.k); for (const [n, x, z] of s.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
 });
-test('坐标表里的锚点随章节挪动时，避难所的位置不跟着动', () => { for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN]) { const p = [1, 340, 630, 984, 985, 1046, 1070].map(c => anchorAt(s.anchor, s.when ?? c) ?? spot(s.anchor, s.when ?? c)).filter(a => a); assert.ok(p.length); for (const a of p) assert.deepEqual([a!.site.key, a!.x, a!.z], [p[0]!.site.key, p[0]!.x, p[0]!.z], s.id); } });
+for (const s of HAIYA) test(`海涯行省地下：${s.id} 几何有效、不超预算，教会和联盟两个时期都算，每层有说明，房间在开挖范围里，字都在字库里`, () => {
+  for (const c of [630, 800]) check(s, HBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
+  for (const l of s.levels) { assert.ok(s.about[l.k], `${l.k}`); assert.ok(s.rooms[l.k].length >= (s.tower ? 3 : 5), `${l.k}`); const [x0, z0, x1, z1] = s.hole(l.k); for (const [n, x, z] of s.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
+});
+test('坐标表里的锚点随章节挪动时，避难所的位置不跟着动', () => { for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN, ...HAIYA]) { const p = [1, 340, 630, 984, 985, 1046, 1070].map(c => anchorAt(s.anchor, s.when ?? c) ?? spot(s.anchor, s.when ?? c)).filter(a => a); assert.ok(p.length); for (const a of p) assert.deepEqual([a!.site.key, a!.x, a!.z], [p[0]!.site.key, p[0]!.x, p[0]!.z], s.id); } });
 test('字牌用到的字都在字库里', () => { for (const l of S117.levels) for (const [, c] of lits(l)) V117.plan(l.k, c); for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); for (const l of S100.levels) V100.plan(l.k, 0); for (const l of S79.levels) V79.plan(l.k); for (const l of S401.levels) V401.plan(l.k); for (const l of S6.levels) V6.plan(l.k); for (const l of SHIVE.levels) Vhive.plan(l.k); for (const l of SWS.levels) Vws.plan(l.k); for (const x of CELLARS) for (const l of x.levels) for (const [, c] of lits(l)) Vc.plan(x.id, l.k, c); for (const s of [M1, M2, M3, M4]) for (const l of s.levels) for (const c of [550, 620, 637, 1061]) Vm.plan(s.id, l.k, c); assert.deepEqual([...MISSING], []); });
 test('每层都有说明和房间标注，标注落在楼层范围内', () => { for (const l of LEVELS) { assert.ok(ABOUT[l.k]); assert.ok(ROOMS[l.k].length >= 5); if (l.k !== 1 && l.k !== 3) for (const [n, x, z] of ROOMS[l.k]) assert.ok(Math.hypot(x, z) < l.r + 20, n); } });
 test('101 每层都有说明和房间标注', () => { for (const l of S101.levels) { assert.ok(S101.about[l.k]); assert.ok(S101.rooms[l.k].length >= 5); const [x0, z0, x1, z1] = S101.hole(l.k); for (const [n, x, z] of S101.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 - 12 && z < z1, n); } });

@@ -2,4 +2,5 @@
 import type { Spec } from '../spec.ts';
 import { PHARMA_SPEC } from './pharma.plan.ts';
 import { S20 } from './s20.ts';
-export const HAIYA: Spec[] = [S20, PHARMA_SPEC];
+import { S182 } from './s182.ts';
+export const HAIYA: Spec[] = [S20, PHARMA_SPEC, S182];

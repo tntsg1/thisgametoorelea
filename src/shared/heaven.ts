@@ -19,5 +19,10 @@ export function heavenAt(lon: number, lat: number, ch: number, k = 0): number {
   const c = heavenCells(ch), x = (lon - HV.lon0) / (HV.lon1 - HV.lon0) * HV.w - .5, y = (HV.lat1 - lat) / (HV.lat1 - HV.lat0) * HV.h - .5; if (!c || !(x > 0 && y > 0 && x < HV.w - 1 && y < HV.h - 1)) return 0;
   const i = x | 0, j = y | 0, u = x - i, v = y - j, q = (a: number, b: number) => c[((j + b) * HV.w + i + a) * 2 + k]; return ((q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - v) + (q(0, 1) * (1 - u) + q(1, 1) * u) * v) / 255;
 }
+/** 没长菌的废城上空雾薄一些：[经度, 纬度, 公里, 从哪章起, 剩几成]。海北市、广田市（796），联盟在城南修好基地以后那一带更淡（798） */
+const THIN = [[108.1, 22.6, 7, 0, .5], [107.585, 23.295, 9, 0, .5], [108.104, 22.562, 6, 798, .3]] as const;
 /** 雾的浓淡：菌毯放出来的雾会飘进中间没长菌的废城，只是薄一些 */
-export function mistAt(lon: number, lat: number, ch: number): number { const h = heavenAt(lon, lat, ch); if (h > .95) return h; let s = 0; for (let i = 0; i < 8; i++) s += heavenAt(lon + Math.cos(i * .7854) * .11, lat + Math.sin(i * .7854) * .1, ch); return Math.max(h, s / 8 * .72); }
+export function mistAt(lon: number, lat: number, ch: number): number {
+  const h = heavenAt(lon, lat, ch), c = Math.cos(lat * Math.PI / 180); let k = 1; for (const [a, b, r, t, f] of THIN) if (ch >= t) { const d = Math.hypot((lon - a) * c, lat - b) * 111.2; if (d < r * 1.9) k = Math.min(k, f + (1 - f) * smooth(r * .8, r * 1.9, d)); }
+  if (h > .95) return h * k; let s = 0; for (let i = 0; i < 8; i++) s += heavenAt(lon + Math.cos(i * .7854) * .11, lat + Math.sin(i * .7854) * .1, ch); return Math.max(h, s / 8 * .72) * k;
+}

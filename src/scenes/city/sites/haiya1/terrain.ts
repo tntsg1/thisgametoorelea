@@ -17,7 +17,7 @@ const graded = (x: number, z: number, h: number): number => { const a = Math.max
 export function shape(x: number, z: number, stage: number): number {
   let h = natural(x, z); if (stage > 1) h = graded(x, z, h); if (stage < 1 || x < WALL.x0 - 60 || x > FILL.x1 + 160 || z < FILL.z0 - 160 || z > FILL.z1 + 260) return h; const d = fillD(x, z, stage);
   if (d < 4) return h > QUAY ? mix(QUAY, h, smooth(-60, 0, d)) : mix(QUAY, h, smooth(-9, -1, d)); /* 岸壁前沿九米以内由码头面盖住，地形从那里往下掉 */
-  /* 码头前面挖深，停得下大船 */ if (h < 0 && x > FILL.x0 - 60 && z > FILL.zs - 40) h = Math.min(h, mix(-13.5, h, smooth(60, 230, d))); if (h > QUAY && z < FILL.z0 + 10) h = mix(QUAY, h, smooth(0, 90, d)); return h;
+  /* 码头前面挖深，停得下大船 */ if (h < 0) h = mix(h, Math.min(h, mix(-13.5, h, smooth(60, 230, d))), smooth(FILL.x0 - 330, FILL.x0 - 20, x) * smooth(FILL.zs - 260, FILL.zs - 10, z)); if (h > QUAY && z < FILL.z0 + 10) h = mix(QUAY, h, smooth(0, 90, d)); return h;
 }
 function paint(x: number, z: number, stage: number, g: Ground, h: number): void {
   const d = beach(x, z); g.water = -Infinity; g.h = h; if (h < -.6) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; return; } if (stage && fillD(x, z, stage) < -2) { g.veg = 0; g.surf = Surf.Concrete; g.surfW = .9; return; }

@@ -1,6 +1,6 @@
 // 海涯行省的“天国”范围（601–803 章）：离线算一张 0.05° 一格的图，写成 src/shared/heaven.data.ts。
 //   npx esbuild world/heaven.ts --bundle --platform=node --format=esm --outfile=assets_src/heaven.mjs && node assets_src/heaven.mjs
-// 每格两个数：程度（海岸的盐土、海北市的混凝土废墟、省界以外是 0）；清除的先后（0 最早 … 250 最晚，按面积排，联军打到几成就清到几成）。
+// 每格两个数：程度（海岸的盐土、省界以外是 0；海北市、广田市的混凝土废墟由各自的场地盖住）；清除的先后（0 最早 … 250 最晚，按面积排，联军打到几成就清到几成）。
 import { readFileSync, writeFileSync } from 'node:fs'; import { deflateRawSync } from 'node:zlib';
 import { decodeHeights, sampleGrid } from '../src/shared/terrain.ts'; import { noise3 } from '../src/shared/noise.ts';
 const fbm2 = (x: number, y: number, s: number) => { let v = 0, a = .5; for (let k = 0; k < 4; k++) { v += noise3(x * 2 ** k, y * 2 ** k, s + k * 9.7) * a; a *= .5; } return v; };
@@ -12,7 +12,7 @@ const h = new Float32Array(W * H), sea = new Uint8Array(W * H), out = new Uint8A
 /** 到标记格子的距离（公里），两遍扫描 */ const dist = (m: Uint8Array) => { const d = new Float32Array(W * H).fill(1e6); m.forEach((v, i) => { if (v) d[i] = 0; }); for (let k = 0; k < 2; k++) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, a = kx(y), c = Math.hypot(a, km); if (x) d[i] = Math.min(d[i], d[i - 1] + a); if (y) { d[i] = Math.min(d[i], d[i - W] + km); if (x) d[i] = Math.min(d[i], d[i - W - 1] + c); if (x < W - 1) d[i] = Math.min(d[i], d[i - W + 1] + c); } } for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x, a = kx(y), c = Math.hypot(a, km); if (x < W - 1) d[i] = Math.min(d[i], d[i + 1] + a); if (y < H - 1) { d[i] = Math.min(d[i], d[i + W] + km); if (x) d[i] = Math.min(d[i], d[i + W - 1] + c); if (x < W - 1) d[i] = Math.min(d[i], d[i + W + 1] + c); } } } return d; };
 const ds = dist(sea), dO = dist(out), far = (X: number, Y: number, x: number, y: number) => Math.hypot((lon(x) - X) * 111.2 * Math.cos(Y * Math.PI / 180), (lat(y) - Y) * 111.2), ss = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const amt = new Uint8Array(W * H), key = new Float32Array(W * H), rank = new Uint8Array(W * H).fill(255), ids: number[] = [];
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (sea[i] || out[i]) continue; const n = fbm2(lon(x) * 1.7, lat(y) * 1.7, 71), e = fbm2(lon(x) * 3.1, lat(y) * 3.1, 23), /* 省界是人画的，菌毯不照着它停：进退几十公里 */ v = ss(9 + n * 8, 24 + n * 8, ds[i]) * ss(26 + e * 62, 44 + e * 62, dO[i] + 12 * n + 8) * ss(3.5, 9, far(108.1, 22.6, x, y)); amt[i] = Math.round(v * 255); if (amt[i] < 8) { amt[i] = 0; continue; } ids.push(i);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (sea[i] || out[i]) continue; const n = fbm2(lon(x) * 1.7, lat(y) * 1.7, 71), e = fbm2(lon(x) * 3.1, lat(y) * 3.1, 23), /* 省界是人画的，菌毯不照着它停：进退几十公里 */ v = ss(9 + n * 8, 24 + n * 8, ds[i]) * ss(26 + e * 62, 44 + e * 62, dO[i] + 12 * n + 8); amt[i] = Math.round(v * 255); if (amt[i] < 8) { amt[i] = 0; continue; } ids.push(i);
   // 北线从莱山往南往东推，南线从登陆点往北推；海北市一带和罗松山是最后才清掉的（800、801）
   key[i] = Math.min(far(107.99, 23.75, x, y), 210 + 1.15 * far(108.4, 21.7, x, y)) + n * 90 + 900 * Math.exp(-((far(108.1, 22.6, x, y) / 46) ** 2)) + 520 * Math.exp(-((far(115.7, 24.4, x, y) / 90) ** 2)); }
 ids.sort((a, b) => key[a] - key[b]).forEach((i, k) => { rank[i] = Math.round(k / ids.length * 250); });

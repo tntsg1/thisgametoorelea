@@ -11,7 +11,7 @@ import type { StyName } from '../city/styles.ts';
 import { MED, buried, half, links, nz, worn, type Link, type Local } from './links.ts';
 import { yard } from './yard.ts';
 import { estate, halt, post } from './estate.ts';
-import { GRID, TOWER, at, gate, huts, part, plot, spanState, spots, things, type At, type Mouth, type Run, type Spot, type Stop } from './plan.ts';
+import { GRID, TOWER, at, gate, huts, part, plot, roofAt, spanState, spots, things, type At, type Mouth, type Run, type Spot, type Stop } from './plan.ts';
 
 /** lod：0 远处只有桥和铁塔的轮廓，1 中等，3 近处 */
 export interface LandJob { k: number; c: number; a: number; b: number; lod: 0 | 1 | 3; g: Float32Array; ch: number }
@@ -86,7 +86,7 @@ function pier(M: Maker, h: Spot) {
 // ───────── 洞门 ─────────
 /** 洞门是一段明洞：正面一堵墙，孔洞往里几米，顶上盖土。洞里做一截衬砌，尽头是黑的 */
 function mouth(M: Maker, q: Mouth) {
-  const { m, l, j } = M, lod = j.lod, { bores, hi, W, deep: DP } = gate(l), top = clamp(q.dep + 1.4, hi + 2.2, 17), e = at(M.q, q.s, M.e), a = Math.atan2(e.tz, e.tx) + (q.d > 0 ? 0 : Math.PI), old = l.ruin; m.frame(e.x, e.y, e.z, Math.cos(a), Math.sin(a)); const sd = seeded(l, q.k), nA = lod > 1 ? 14 : 8;
+  const { m, l, j } = M, lod = j.lod, { bores, hi, W, deep: DP } = gate(l), top = roofAt({ hi }, q.dep), e = at(M.q, q.s, M.e), a = Math.atan2(e.tz, e.tx) + (q.d > 0 ? 0 : Math.PI), old = l.ruin; m.frame(e.x, e.y, e.z, Math.cos(a), Math.sin(a)); const sd = seeded(l, q.k), nA = lod > 1 ? 14 : 8;
   const arch = (c: number, w: number): P[] => { const sp = hi - w, o: P[] = [[c - w, -.3], [c - w, Math.max(1.2, sp)]]; const y = Math.max(1.2, sp), H = hi - y; for (let i = 1; i < nA; i++) { const t = Math.PI * i / nA; o.push([c - Math.cos(t) * w, y + Math.sin(t) * H]); } o.push([c + w, y], [c + w, -.3]); return o; };
   // 正面墙：按孔洞分成竖条
   const face = (s: number, x0: number, x1: number, y0: number, y1: number, y2 = y0, y3 = y1) => m.quad([[s, y0, x0], [s, y2, x1], [s, y3, x1], [s, y1, x0]], [-1, 0, 0], [[x0, y0], [x1, y2], [x1, y3], [x0, y1]], .95);
@@ -172,7 +172,7 @@ function hut(p: Pen, w: number, d: number, h: number, fl: number, seed: number, 
 const mesh2 = (h: number[], s: number, t: number): number => { const x = clamp(s / GRID.d + (GRID.n - 1) / 2, 0, GRID.n - 1.001), y = clamp(t / GRID.d, 0, GRID.m - 1.001), i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * GRID.n + i; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + GRID.n] * (1 - u) + h[k + GRID.n + 1] * u) * v; };
 function stop(M: Maker, q: Stop) {
   if (q.kind === 'estate') { const o = plot(M.q, q), c = Math.cos(o.a), e = Math.sin(o.a), h = M.hs.filter(e => e.kind === 'hut' && e.s === q.s).map(e => e.h); if (h.length < GRID.n * GRID.m) return; estate(new Pen(M.m, undefined, M.j.lod, (x, z) => mesh2(h, (x - o.x) * c + (z - o.z) * e, (z - o.z) * c - (x - o.x) * e), o.x, o.z, o.a), M.l, q, M.j.ch, hut); return; }
-  if (q.kind === 'post') { const o = plot(M.q, q); post(new Pen(M.m, undefined, M.j.lod, () => o.y, o.x, o.z, o.a, o.y), q.k); return; }
+  if (q.kind === 'post') { if (M.j.ch < M.l.from) return; /* 全线通车以后才有哨站 */ const o = plot(M.q, q); post(new Pen(M.m, undefined, M.j.lod, () => o.y, o.x, o.z, o.a, o.y), q.k); return; }
   if (q.kind === 'halt') { if (M.j.ch >= 910 && M.j.ch < 912) { const p = at(M.q, q.s); halt(new Pen(M.m, undefined, M.j.lod, () => p.y, p.x, p.z, Math.atan2(p.tz, p.tx), p.y), M.j.lod); } return; }
   const { m, l, j } = M, r = rng(q.k * 991 + l.seed), F = q.side, lod = j.lod, gh = M.hs.filter(h => h.kind === 'hut'), at2 = (s: number, u: number, turn = 0) => M.pen(q.s + s, F * (l.hw + u), 0, turn + (F > 0 ? 0 : Math.PI));
   if (q.kind === 'service') { // 加油站雨棚、综合楼、停车场
