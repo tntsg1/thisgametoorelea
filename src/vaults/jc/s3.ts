@@ -21,7 +21,7 @@ const F: Storey[] = [
     rooms: [['下隧道的台阶', -27.4, 3], ['砖砌的一段', -14, 3], ['藏身的小间', -5.6, -4], ['省略一百三十多米', 23, 1], ['土洞', 42, -2], ['出口竖井', 61, -2]] },
 ];
 export const S3 = deep({
-  id: 'jiaotang', anchor: 'songguo_manor', title: '教堂地下室和隧道', sub: '松果木农庄 · 从教堂通到围墙外', big: .9, entry: [-72, 0],
+  id: 'jiaotang', anchor: 'songguo_manor', title: '教堂地下室和隧道', sub: '松果木农庄 · 从教堂通到围墙外', big: .9, front: true, entry: [-72, 0],
   at: { x: C0[0], z: C0[1], ground: C0 }, turn: ANG, floors: F, look: { x: -5, y: -6, z: 0, d: 100, tilt: 52, heading: 0 }, pit: [-78, -14, 71, 14], reach: 92, over: 40, auto: [10, 38],
   within: (t, x, y, z) => t === 'B1' ? inR(K3, x, z) || x > -72.4 && x < -64 && Math.abs(z) < 1.4 : near(T1, x, z) < WT / 2 || near(T2, x, z) < WT / 2 || inR(DEN, x, z) || inR([-6.3, DEN[3] - .1, -4.9, 1.4], x, z) || inR(EXIT, x, z) || x > -32.4 && x < -23 && Math.abs(z - 3) < 1.1 && y < 8,
   solids: [{ lv: 1, y0: Y.B1 - .5, y1: Y.B1 + H.B1 + .8, b: [K3[0] - 1, K3[1] - 1, K3[2] + 1, K3[3] + 1] }, { lv: 2, y0: Y.B2 - .5, y1: Y.B2 + H.B2 + .6, b: [-31, -7, 19, 5] }, { lv: 2, y0: Y.B2 - .5, y1: Y.B2 + H.B2 + .6, b: [28, -5.4, 64.4, 3] }], label: { B2: [42, -2] },
