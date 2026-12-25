@@ -31,3 +31,13 @@ test('飞到竖井上方时以井口为准，山谷和远景照旧', () => {
   const valley = (d: V3) => 100 + off(d) * .7; close(aimH(valley, c, 900), 100, .01);
 });
 test('镜头在地下的剖面坑里时，视点离镜头有一段距离，飞去别处不会变成无效值', () => { const r = flat(); r.set(view({ h: -500, dist: 60, tilt: .8 })); assert.ok(len(r.pos) < R + 100, '在地面以下'); const v = r.view(); assert.ok(v.dist >= 20, `${v.dist}`); for (const q of [v.dist, v.h, v.heading, v.tilt, ...v.dir]) assert.ok(Number.isFinite(q)); });
+
+/** 海底两百五十米深、可以穿过去的海面 */
+const deep = () => { const r = new Rig({ ground: () => -250, sea: () => true }); r.w = 1600; r.h = 900; return r; };
+test('能下潜的地方：滚轮一直滚能穿过海面降到海床，再拉远能回到海面以上，镜头从不停在海面上', () => {
+  const r = deep(); r.set(view({ h: -250, dist: 3000, tilt: .5 })); r.collide(); const g = r.cast(r.ray(800, 450))!; close(len(g) - R, -250, 1); let wet = false, out = false, p = len(r.pos) - R;
+  for (let i = 0; i < 560; i++) { r.zoom(.985, g, 800, 450); r.collide(); const z = len(r.pos) - R; assert.ok(Math.abs(z) > .29, String(z)); assert.ok(z <= p + 1e-6, `${z} ${p}`); p = z; if (z < 0) wet = true; } assert.ok(wet && r.agl < 3, String(r.agl)); close(len(r.pos) - R, -250 + r.agl, .01);
+  for (let i = 0; i < 560; i++) { r.zoom(1.015, g, 800, 450); r.collide(); const z = len(r.pos) - R; assert.ok(Math.abs(z) > .29, String(z)); if (z > 0) out = true; } assert.ok(out);
+});
+test('在海面上下来回慢慢挪，也只会停在水上或水下', () => { const r = deep(), u = norm(view().dir); r.orient(0, 1.4, u); let z = 2; for (const s of [-.05, .05]) for (let i = 0; i < 80; i++) { const a = len(r.pos) - R; r.pos = [0, 1, 2].map(k => u[k] * (R + (i || s > 0 ? a : z) + s)) as V3; r.collide(); z = len(r.pos) - R; assert.ok(Math.abs(z) > .299, String(z)); if (i === 79) assert.equal(z > 0, s > 0); } });
+test('别处的海面照旧挡住镜头', () => { const r = new Rig({ ground: () => 0, sea: () => false }); r.w = 1600; r.h = 900; r.set(view({ h: 0, dist: 500, tilt: .5 })); const g = r.cast(r.F)!; for (let i = 0; i < 300; i++) { r.zoom(.97, g, 800, 450); r.collide(); } assert.ok(len(r.pos) - R >= 1.69); });

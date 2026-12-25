@@ -1,5 +1,6 @@
 // 地名标注：单独一层 2D 画布，镜头移动时引擎降低渲染分辨率也不会糊字。
 // 每帧只做投影和贴图；避让每 6 帧一次，地面高度和遮挡射线每帧各查一两个。
+import { dive } from '../shared/abyss.ts';
 import type { World } from '../../contracts/world.ts';
 import { R, dirToLL, llToDir, type V3 } from '../shared/geo.ts';
 import { PLACES, existsAt, ownerOf, primary, type Place } from './data.ts';
@@ -47,7 +48,7 @@ export class Labels {
   }
   /** 这一带的地面换了精细高程，标注重新落地 */
   settle(b: { lon0: number; lon1: number; lat0: number; lat1: number }) { for (const i of this.items) { const { lon, lat } = dirToLL(i.up as V3); if (lon > b.lon0 && lon < b.lon1 && lat > b.lat0 && lat < b.lat1) i.old = true; } this.lines.again(); }
-  private place(w: World, it: Item) { it.old = false; const s = it.spot, g = w.groundAt(s.site.key, s.x, s.z); it.ground = Math.max(0, g); s.site.toWorld(s.x, it.ground, s.z, it.w); }
+  private place(w: World, it: Item) { it.old = false; const s = it.spot, g = w.groundAt(s.site.key, s.x, s.z); it.ground = dive(it.up) > 0 ? g : Math.max(0, g); /* 珊瑚城一带镜头能下水，标注落在海床上 */ s.site.toWorld(s.x, it.ground, s.z, it.w); }
   /** 从镜头到标注取 9 个点，看是否钻进地面 */
   private occluded(w: World, it: Item) {
     const o = w.camera.pos, s = it.spot.site, p: V3 = [0, 0, 0], q: V3 = [0, 0, 0], h = it.lift + 6; for (let k = 1; k <= 9; k++) { const t = k / 9.6; for (let i = 0; i < 3; i++) p[i] = o[i] + (it.w[i] + it.up[i] * h - o[i]) * t; s.toLocal(p, q); if (q[1] > 9000 || Number.isNaN(q[0])) continue; if (w.groundAt(s.key, q[0], q[2]) > q[1] + 4) return true; } return false;
@@ -60,10 +61,11 @@ export class Labels {
     // 补地面高度：优先补正在显示的
     for (let k = 0, b = 0; k < 40 && b < 2 && n; k++) { this.cur = (this.cur + 1) % n; const i = L[this.cur]; if (!i.sky && (i.old || Number.isNaN(i.ground)) && i.d < i.far * 1.5) { this.place(w, i); b++; this.dirty = true; } }
     if (this.lines.update(w, this.show ? this.selected : undefined)) this.dirty = true;
+    const l = Math.hypot(P[0], P[1], P[2]), sunk = l < R && dive([P[0] / l, P[1] / l, P[2] / l]) > 0; // 镜头在水下时只标水下的地方
     const layout = this.dirty || this.frame % 6 === 0; if (layout) this.order.length = 0;
     for (let k = 0; k < n; k++) {
       const i = L[k]; if (i.sky) i.w = i.sky(); const x = i.w[0] - P[0], y = i.w[1] - P[1], z = i.w[2] - P[2], z2 = x * F[0] + y * F[1] + z * F[2], d = i.d = Math.sqrt(x * x + y * y + z * z); i.vis = false;
-      const sel = i.id === this.selected; if (z2 <= 0 || (!sel && (d > i.far || d < i.near))) continue;
+      const sel = i.id === this.selected; if (z2 <= 0 || (!sel && (d > i.far || d < i.near || sunk && (d > 2.5e4 || dive(i.up) <= 0)))) continue;
       const s = f / z2, gx = W / 2 + (x * Xx + y * Xy + z * Xz) * s, gy = H / 2 - (x * U[0] + y * U[1] + z * U[2]) * s; if (gx < -60 || gy < -40 || gx > W + 60 || gy > H + 60) continue;
       const b = (P[0] * x + P[1] * y + P[2] * z) / d, q = b * b - pp; if (q > 0 && -b - Math.sqrt(q) > 0 && -b - Math.sqrt(q) < d - 500) continue; // 被地球挡住
       const lx = i.up[0] * i.lift, ly = i.up[1] * i.lift, lz = i.up[2] * i.lift, zz = z2 + lx * F[0] + ly * F[1] + lz * F[2], s2 = f / zz;

@@ -81,7 +81,7 @@ export function estate(p0: Pen, l: Link, q: Stop, ch: number, hut: HutFn): void 
   if (ph === 2) { truck(p0.at(f.gate + 7, 46, 1.4), { c: [K.olive, K.khaki, K.white][q.k % 3], load: q.k % 2 ? 'crates' : 'none', seed: 3 + q.k, lights: false }); lampPost(p0.at(f.gate - 5, 36, 0), 5, true, true); lampPost(p0.at(f.pieces[0].s * .5, 74, 2), 5, true, true); board(p0.at(f.gate + 5.5, 24, Math.PI), { w: 1.3, h: .9, seed: q.k, lines: 3 }); }
 }
 /** 主屋：两层，朝院子一面有两层外廊 */
-function house(p: Pen, w: number, d: number, foot: number, live: boolean, ph: Phase, hut: HutFn, seed: number) {
+export function house(p: Pen, w: number, d: number, foot: number, live: boolean, ph: Phase, hut: HutFn, seed: number) {
   const { m } = p, keep = live ? 1 : .62; hut(p, w, d, 3.2, 2, seed, { sty: 'house', gable: true, keep, foot, c: jig(LIME, .92 + (seed % 9) * .015) }); if (!live && seed % 3 === 0) return; p.f(); const D = d + 2.3, wear = live ? .6 : 1;
   m.mat('plain', 'concrete_worn', K.conc, { seed, wear, green: live ? .1 : .4 }); m.box(0, -foot, -d - 1.2, w + .3, .16, 1.3); m.mat('plain', 'bark', jig(WOOD, 1.1), { seed: seed + 1, wear }); m.box(0, 3.25, -d - 1.2, w + .2, 3.42, 1.25, { bottom: true });
   const n = p.lod > 1 ? 5 : 3; for (let i = 0; i <= n; i++) { const s = mix(-w, w, i / n); m.bar([s, .1, -D], [s, 6.2, -D], .17); } m.bar([-w, 4.35, -D], [w, 4.35, -D], .08); if (p.lod > 1) for (let i = 0; i <= 26; i++) { const s = mix(-w, w, i / 26); m.bar([s, 3.42, -D], [s, 4.35, -D], .035); }
@@ -89,12 +89,12 @@ function house(p: Pen, w: number, d: number, foot: number, live: boolean, ph: Ph
   if (live) for (const s of [-w * .55, w * .55]) glow(m, s, 2.75, -d - 1.2, .09, .16, .09, .9);
 }
 /** 晾棚：木柱、铁皮顶，四面敞着，里面一排排挂着叶子 */
-function barn(p: Pen, w: number, d: number, foot: number, live: boolean, keep: number, seed: number) {
+export function barn(p: Pen, w: number, d: number, foot: number, live: boolean, keep: number, seed: number) {
   const m = p.f(), n = 6, H = 3.6, R = 1.9, wear = live ? .7 : 1; m.mat('plain', 'bark', WOOD, { seed, wear, green: live ? .1 : .4 }); for (let i = 0; i <= n; i++) for (const e of [-1, 0, 1]) { const s = mix(-w, w, i / n), top = H + (e ? 0 : R); m.bar([s, -foot, e * d], [s + (live ? 0 : nz(i, e + seed, 9) - .5), top, e * d], .2); } for (const e of [-1, 0, 1]) m.bar([-w, H + (e ? 0 : R), e * d], [w, H + (e ? 0 : R), e * d], .14); if (p.lod > 1) for (let i = 0; i <= n; i++) { const s = mix(-w, w, i / n); for (const e of [-1, 1]) m.bar([s, H, e * d], [s, H + R, 0], .1); m.bar([s, H - .1, -d], [s, H - .1, d], .1); }
   for (let i = 0; i < n; i++) for (const e of [-1, 1]) { if (keep < 1 && hash3(i, e + 2, seed) > keep) continue; const a = mix(-w, w, i / n) - (i ? .06 : .5), b = mix(-w, w, (i + 1) / n) + (i === n - 1 ? .5 : .06), E = d + .8, y1 = H + R + .1, y0 = H - R * .8 / d + .1, L = Math.hypot(E, y1 - y0), N = [0, E / L, e * (y1 - y0) / L]; m.mat('plain', 'corrugated', jig(mx(TIN, MC.rust, live ? .25 + hash3(i, e, seed) * .35 : .6 + hash3(i, e, seed) * .4), .95), { seed: seed + i, wear }); for (const f of [1, -1]) m.quad([[a, y1 - (f < 0 ? .04 : 0), 0], [b, y1 - (f < 0 ? .04 : 0), 0], [b, y0 - (f < 0 ? .04 : 0), e * E], [a, y0 - (f < 0 ? .04 : 0), e * E]], N.map(v => v * f), [[a, 0], [b, 0], [b, L], [a, L]], f < 0 ? .45 : 1); }
   if (live && p.lod > 1) for (let k = 0; k < 4; k++) { m.mat('plain', 'grass', jig([.34, .24, .10], .8 + k * .12), { seed: seed + k, wear: .9 }); const t = mix(-d * .72, d * .72, k / 3); m.box(0, 1.25, t, w * .94, 3.2, .16, { bottom: true }); }
 }
-function tank(p: Pen, live: boolean) {
+export function tank(p: Pen, live: boolean) {
   const m = p.f(), n = p.lod > 1 ? 16 : 8, c = mx(K.steel, MC.rust, live ? .35 : .75); if (!live) m.frame(p.x, p.y, p.z, Math.cos(p.a), Math.sin(p.a), .07, p.a + 1); m.mat('metal', 'rust', c, { seed: 5, wear: .8 }); for (const a of [-1, 1]) for (const b of [-1, 1]) m.bar([a * 1.5, -1, b * 1.5], [a * 1.15, 6, b * 1.15], .16); if (p.lod > 1) for (const y of [0, 3]) for (const e of [-1, 1]) { m.bar([-1.4, y + .2, e * 1.4], [1.3, y + 2.9, e * 1.3], .07); m.bar([e * 1.4, y + 2.9, -1.3], [e * 1.4, y + .2, 1.4], .07); }
   m.box(0, 6, 0, 1.7, 6.15, 1.7, { bottom: true }); m.mat('plain', 'corrugated', jig(c, 1.15), { seed: 7, wear: .8 }); m.tube(0, 6.15, 0, 1.55, 8.5, 1.55, n); m.tube(0, 8.5, 0, 1.68, 9.1, .1, n);
 }

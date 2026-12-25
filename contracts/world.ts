@@ -10,7 +10,7 @@ import type { SiteFrame, V3 } from '../src/shared/geo.ts';
 // ───────── 地表（在 Worker 和主线程里都会执行，必须是纯函数：不碰 DOM、不碰 Three.js、不用 Math.random）─────────
 
 /** 地表材质。地形着色、植被撒布、近景杂物都按它走。 */
-export const enum Surf { Auto = 0, Grass, DryGrass, Forest, Farmland, Dirt, Mud, Sand, Gravel, Rock, Snow, Ice, Asphalt, Concrete, Paving, Rubble, Seabed, /** 大裂谷的岩层：wet 存层位 */ Strata }
+export const enum Surf { Auto = 0, Grass, DryGrass, Forest, Farmland, Dirt, Mud, Sand, Gravel, Rock, Snow, Ice, Asphalt, Concrete, Paving, Rubble, Seabed, /** 大裂谷的岩层：wet 存层位 */ Strata, /** 深水里的海床：surfW 存礁石的程度，0 沙 – 1 礁石，不是权重 */ Reef }
 
 /** 某一点的地面状态。patch 直接改写这些字段。 */
 export interface Ground {
