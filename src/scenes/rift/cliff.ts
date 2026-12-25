@@ -19,7 +19,7 @@ vec3 strat(float h){float i=floor(h),a=rh(i),b=rh(i+71.);vec3 c=a<.34?${v3(BUFF)
 `;
 const MAIN = /* glsl */`
 {
- {float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFadeR>0.?ig>=uFadeR:ig<1.+uFadeR)discard;}
+ {float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFadeR>0.?ig>=uFadeR:ig<-uFadeR)discard;}
  vec3 n=normalize(vRN),p=vRP,w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;float px=max(length(dFdx(p)),length(dFdy(p)));
  /* 深渊里的空气照不到太阳，不会泛蓝：越深，叠上去的散射光越少 */ rDeep=.88*smoothstep(.52,.10,vRA*vRA)*(1.-smoothstep(200.,215.,vRP.y));
  /* 再往下只剩黑和一点灰雾，看不见底（447） */ rSunk=1.-smoothstep(-620.,-90.,vRP.y);rDeep=max(rDeep,rSunk);
