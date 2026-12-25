@@ -27,6 +27,7 @@ export type Mood = 'calm' | 'curfew' | 'war' | 'ruin' | 'busy';
 export interface TownPlan {
   id: string; CITY: P[]; /** 海滨大道和它的半宽 */ BIN: P[]; binW: number; /** 城往外长的几个章号 */ STAGES: readonly number[]; /** 样子会变的全部章号 */ chs: number[]; /** 城外菜地圈的宽度 */ FARMS: number; /** 单独做的几块地 */ SHUT: P[][]; seed: number;
   net(): { lots: Lot[]; cuts: Cut[] }; grown(ch: number): number; ordAt(x: number, z: number): number; kindOf(l: Lot): Kind; /** 热闹的程度 0–1 */ busyAt(x: number, z: number): number; binD(x: number, z: number): number; /** 离炸平的一片多远，里面是负数 */ hitD(x: number, z: number): number;
+  /** 自己盖的街坊（叠起来的房子、工厂）：盖了就返回 true */ lot?(e: Era, l: Lot, ch: number, o: { lit: number; open: number; busy: number; sec: boolean }): boolean;
   mood(ch: number): Mood; /** 这一章比平时高几层 */ up?(ch: number, h: number): number; /** 重建时换一种楼 */ redo?(sort: Sort, h: number, t: number, ch: number): Sort | undefined;
 }
 const CROPS: Crop[] = ['veg', 'banana', 'veg', 'coco', 'veg', 'mango', 'cane'];
@@ -61,6 +62,7 @@ function town(ch: number, e: Era, sec?: Box): void {
   let n = 0; const fr: Front[] = [], own: Lot[] = []; for (const l of on) {
     if (!(++n & 63)) e.pack(); const k = kindOf(l), h = hitD(l.c[0], l.c[1]), B = busyAt(l.c[0], l.c[1]), t = (l.seed * 5923 % 997) / 997, born = C.STAGES.findIndex(c => l.ord < grown(c)), fresh = born > 0 && C.STAGES[born] === C.STAGES.filter(c => c <= ch).pop();
     if (h < 0 && (war || ruin)) { own.push(l); flattened(e, l, ruin, !!sec); continue; }
+    if (C.lot?.(e, l, ch, { lit, open, busy: B, sec: !!sec })) { own.push(l); continue; }
     if (busy && (h < 0 || fresh) && t < .72) { own.push(l); if (t < .46) works(e, l, k === 'office' ? 8 : 5, 1); else cabins(e, l, 3); continue; }
     if (k === 'park') { own.push(l); parkLot(e, l, false); continue; } if (k === 'civic') { own.push(l); const i0 = e.items.length; civicLot(e, l, 0, fr); if (curfew || war) e.items.length = i0; continue; } if (k === 'ware') { wareLot(e, l, false, curfew || war ? .1 : B); continue; }
     const sort: Sort = k === 'garden' ? 'villa' : k; build(e, l, C.redo?.(sort, h, t, ch) ?? sort, { lit, open: open * (.45 + .55 * B), up: C.up?.(ch, h) ?? 0, torn: (war || ruin) && h < 170 ? (1 - h / 170) * (ruin ? .7 : 1) : 0 });
