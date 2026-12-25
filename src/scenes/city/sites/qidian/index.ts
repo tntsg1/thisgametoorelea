@@ -1,4 +1,4 @@
-// 松果木农庄（558–613）和奇点城（614 改名，902 年二十万人），锦河市以东二十五公里。规划见 plan.ts，依据见 docs/cloud/资料-锦川行省.md。
+// 松果木农庄（558 章写到，之前就有；到 613 章）和奇点城（614 改名，902 年二十万人），锦河市以东二十五公里。规划见 plan.ts，依据见 docs/cloud/资料-锦川行省.md。
 import type { Fire } from '../../fx.ts';
 import { Z, type Site, type SiteDef } from '../../site.ts';
 import { BURN } from './slum.ts';
