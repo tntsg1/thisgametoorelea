@@ -67,7 +67,7 @@ test('距离核对：七处放不下的距离都会在地点卡片里注明，�
   for (const c of no) { const d = distances(c.a as string, 630).filter(x => !x.ok); assert.ok(d.length, String(c.a)); for (const x of d) { assert.ok(byId.get(x.to), x.to); assert.match(x.chapters, /^[\d、–-]+$/); assert.ok(Number.isFinite(x.km)); } }
   assert.equal(distances('yawente', 1000)[0]?.to, 'xuanwohai'); assert.ok(distances('shuguang', 630).some(x => x.to === 'lieying' && !x.ok));
 });
-test('地点位置与定稿的布局表一致', () => { // 骆驼城、油条港在两张表里互相矛盾，已报给集成方
+test('地点位置与定稿的布局表一致', () => { // 骆驼城在两张表里互相矛盾，已报给集成方
   const off = LAYOUT.places.filter(p => { const s = spot(p.id, 630); if (!s) return false; const a = s.site.dir(s.x, s.z), b = llToDir(p.lon, p.lat); return Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 6371 > 12; }).map(p => p.id);
-  assert.deepEqual(off.filter(id => id !== 'luotuo' && id !== 'youtiao'), []);
+  assert.deepEqual(off.filter(id => id !== 'luotuo'), []);
 });

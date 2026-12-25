@@ -29,5 +29,11 @@ export const CITIES: City[] = [
   { id: 'baolei', at: local('ll:108.4,21.65', (x, z) => 1 - smooth(700, 1100, Math.hypot(x + 1600, z + 6000))), ports: () => [] },
   { id: 'ding10', at: local('ll:112.3,21.52', (x, z) => 1 - smooth(1900, 2400, Math.hypot(x + 500, z))), ports: () => [] },
   { id: 'faguang', at: local('ll:111.96,21.42', (x, z) => 1 - smooth(1900, 2600, Math.hypot(x, z))), ports: () => [] },
+  // 百越：三座港口、旧城和大树先用圆占住，溪流和潮沟从旁边绕
+  { id: 'shutiao', at: local('ll:103.895,1.2935', (x, z) => 1 - smooth(2900, 3700, Math.hypot(x * .92, z + 1100))), ports: () => [] },
+  { id: 'youtiao', at: local('ll:103.947,1.144', (x, z) => 1 - smooth(1500, 2100, Math.hypot(x * .8, z - 300))), ports: () => [] },
+  { id: 'mantou', at: local('ll:103.434,-0.566', (x, z) => 1 - smooth(1700, 2400, Math.hypot(x + 500, z * .85))), ports: () => [] },
+  { id: 'shilong', at: local('ll:103.829,1.2712', (x, z) => 1 - smooth(900, 1400, Math.hypot(x + 300, z + 400))), ports: () => [] },
+  { id: 'lifetree', at: local('ll:103.862,2.19', (x, z) => 1 - smooth(800, 1300, Math.hypot(x, z))), ports: () => [] },
 ];
 export const inCities = (lon: number, lat: number): number => { let m = 0; for (const c of CITIES) m = Math.max(m, c.at(lon, lat)); return m; };
