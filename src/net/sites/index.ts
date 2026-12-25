@@ -6,5 +6,7 @@ import { market } from './market.ts';
 import { shop } from './shop.ts';
 import { airport, archive, citizen, council, fund, inbox, jobs, wiki } from './civic.ts';
 import { food } from './food.ts';
+import { power } from './power.ts';
+import { codex } from './codex.ts';
 import { arcade, corps, live, uni } from './corp.ts';
-export const SITES: Site[] = [home, find, news, market, wiki, forum, arcade, live, shop, food, airport, jobs, inbox, citizen, council, fund, archive, uni, ...corps];
+export const SITES: Site[] = [home, find, news, market, power, codex, wiki, forum, arcade, live, shop, food, airport, jobs, inbox, citizen, council, fund, archive, uni, ...corps];
