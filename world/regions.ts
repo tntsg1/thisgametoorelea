@@ -1,6 +1,8 @@
 // 各省精细地形的生成配置。引擎读的清单在 src/shared/terrain.ts 的 PROVINCES，范围和文件名两边要一致。
 import { shapeHaiya } from './haiya.ts';
 import { holdBaiyue, shapeBaiyue } from './baiyue.ts';
+import { bank, basin } from '../src/shared/basin.ts';
+import { smooth } from '../src/shared/noise.ts';
 import type { Dem } from './shape.ts';
 // 加一个省：这里和 PROVINCES 各加一条，在 world/dem.py 的 AREAS 里加裁剪范围，然后跑 dem.py 和 province.ts --p=编号。
 export interface Region {
@@ -11,6 +13,7 @@ export interface Region {
   /** 先修底图：书里的地方要平地、海湾、盆地的 */ shape?(m: Dem, log: (...a: unknown[]) => void): void;
   /** 从省外流进山里的大河：在四周多算的那圈里、这一点附近最低的谷底加上游面积（平方公里） */ feed?: [lon: number, lat: number, km2: number][];
   /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean; /** 保留修过的底图的程度 0–1（场地和它的近海）；写了这一条的省，别处的岸也不会被切到海面以下 */ hold?(lon: number, lat: number): number;
+  /** 山间平地的程度 0–1：侵蚀只管在上面找河道，地面照修过的底图，河水比平地低三四米 */ basin?: { weight(lon: number, lat: number): number; /** 河在平地上绕多大的弯 0–1 */ wander(lon: number, lat: number): number; /** 找河道时垫高多少米，只为让支流绕开场地，不改地面 */ shun(lon: number, lat: number): number; /** 支流收窄的程度 0–1：汇水大，但书里这一带只有卫河一条大河 */ narrow(lon: number, lat: number): number };
   /** 自查用的晕渲图：名字、西、东、南、北 */ views?: [string, number, number, number, number][];
 }
 export interface Zone { /** 河道间距（米） */ s: number; /** 人工开的河网：方格的转角（度）、长宽比、抖动 */ grid?: [number, number, number]; /** 除了汇水的主干，再连通多少条边 */ loop: number; /** 河湾有多弯：0 是运河，1 是自由摆动的平原河 */ bend: number; /** 没人管过的沼泽（wild）：上游面积够这么多平方公里才画成河 */ min?: number }
@@ -44,7 +47,7 @@ export const REGIONS: Record<string, Region> = {
       return { s: 5000, loop: .2, bend: 1 };
     },
   }, views: [['lixiahe', 119, 121, 32.4, 34.2], ['jiangnan', 119.6, 121.8, 30.3, 32.1], ['huaibei', 116.8, 119, 32.6, 34.6], ['zhe', 119, 121.5, 28.9, 30.6]] },
-  haiya: { id: 'haiya', box: [104.8, 117.4, 20, 25.3], k: 240, dem: 'dem15_haiya.bin', height: 'haiya', streams: 'haiya_rivers', pad: .4, shape: shapeHaiya, wind: true,
+  haiya: { id: 'haiya', box: [104.8, 117.4, 20, 25.3], k: 240, dem: 'dem15_haiya.bin', height: 'haiya', streams: 'haiya_rivers', pad: .4, shape: shapeHaiya, wind: true, basin: { weight(lon, lat) { const b = bank(lon, lat).d; const u = basin(lon, lat); return u > .55 && b > .27 ? smooth(.55, .97, u) : 0; }, wander: (lon, lat) => { const b = bank(lon, lat).d; return b > 0 ? smooth(.4, 4, b) : 0; }, shun: (lon, lat) => 14 * smooth(1.3, .8, Math.hypot((lon - 107.973) / .058, (lat - 24.042) / .045)) /* 卫府城、基地和昆镇：支流从两边绕过去 */, narrow: basin },
     // 红河、沱江、泸江、南盘江、北盘江、柳江、武水、汀江
     feed: [[104.62, 21.95, 41000], [104.62, 21.05, 45000], [104.62, 23.1, 6000], [104.62, 24.7, 44000], [105.45, 25.5, 20000], [109.5, 25.5, 17000], [113.05, 25.5, 3500], [116.4, 25.5, 5000]],
     plain: { inflow: [], canals: [], mud: .55, isle: 450,

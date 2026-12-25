@@ -14,7 +14,7 @@ import { CELL, LIFTS, NC, ground, lower, scar, tiers } from './town.ts';
 
 /** box：[x0,y0,z0,x1,y1,z1]；near：镜头进到这个距离就换成下一级 */
 export interface Node { id: string; box: [number, number, number, number, number, number]; near: number; lod: number; kids: Node[]; gen(o: Out): void }
-export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; /** 照亮周围的灯和会挡光的楼，在 Worker 里合成 set（tasks.ts） */ lights?: number[]; walls?: number[]; set?: LampSet; ms: number }
+export interface Made { x: number; y: number; z: number; r: number; geo?: Geo; /** 透明的枝叶 */ leaf?: Geo; rock?: Rock; sh?: Shade; rs?: Rock; lamps?: Float32Array; pools?: Float32Array; /** 照亮周围的灯和会挡光的楼，在 Worker 里合成 set（tasks.ts） */ lights?: number[]; walls?: number[]; set?: LampSet; ms: number }
 export const NEAR = [6500, 1250, 330];
 
 /** 滑坡面：阶地的平均坡面往里凹一点；坡上是滑下来的楼、断板和碎块，越往下堆得越厚 */

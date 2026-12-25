@@ -18,6 +18,7 @@ import { masks, plainNet, settle, sideArms, untangle, type Chan, type Main, type
 import { finish } from './coast.ts';
 import { CITIES, inCities } from './cities.ts';
 import { REGIONS } from './regions.ts';
+import { putBack } from './keep.ts';
 import { snap, write } from './write.ts';
 
 const arg = (k: string, d: string) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -120,6 +121,7 @@ function erode(s: State, iters: number, dt: number, lpR: number): void {
   route(s, wk); drain(s);
 }
 
+/** 山间平地 */ const BS = RG.basin && PL ? Float32Array.from({ length: G0.n }, (_, c) => RG.basin!.weight(G0.lon(c % G0.w), G0.lat(c / G0.w | 0))) : undefined;
 /** 某一级的底图、陡度和干流 */
 function setup(k: number, prev?: State): State {
   const g = new Grid(k, BOX), base = new Float32Array(g.n), reach = 9000; for (let y = 0, c = 0; y < g.h; y++) for (let x = 0; x < g.w; x++, c++) base[c] = top(g.lon(x), g.lat(y));
@@ -128,11 +130,11 @@ function setup(k: number, prev?: State): State {
   for (let y = 0, c = 0; y < g.h; y++) { const la = g.lat(y), cl = Math.cos(la * D2R); for (let x = 0; x < g.w; x++, c++) {
     const lo = g.lon(x), X = Math.sin(lo * D2R) * cl * R, Y = Math.sin(la * D2R) * R, Z = Math.cos(lo * D2R) * cl * R, sd = Math.sqrt(v[c]), ll = loess(lo, la);
     // 离干流越远允许越高：干流两侧形成自然的河谷，不是一道直壁
-    let b = base[c]; if (f.d[c] < reach) { const wob = 1 + gnoise3(X / 3100, Y / 3100, Z / 3100) * .9, wf = (350 + 900 * (1 - smooth(20, 160, sd))) * Math.max(.35, wob), e = Math.max(0, f.d[c] - wf), cap = f.lv[c] + 3 + e * (.045 + .16 * smooth(10, 130, sd)) + e * e * 6e-6; if (b > cap) b = cap + (b - cap) * smooth(4500, reach, f.d[c]); const lo2 = f.lv[c] + 2.5; if (b < lo2) b += (lo2 - b) * (1 - smooth(3000, reach, f.d[c]));
+    let b = base[c]; if (f.d[c] < reach && !(BS && BS[c] > 0)) { const wob = 1 + gnoise3(X / 3100, Y / 3100, Z / 3100) * .9, wf = (350 + 900 * (1 - smooth(20, 160, sd))) * Math.max(.35, wob), e = Math.max(0, f.d[c] - wf), cap = f.lv[c] + 3 + e * (.045 + .16 * smooth(10, 130, sd)) + e * e * 6e-6; if (b > cap) b = cap + (b - cap) * smooth(4500, reach, f.d[c]); const lo2 = f.lv[c] + 2.5; if (b < lo2) b += (lo2 - b) * (1 - smooth(3000, reach, f.d[c]));
       if (f.d[c] < Math.max(wf, g.dy * .5)) { fix[c] = 1; fz[c] = f.d[c] < 0 ? f.lv[c] - 1 : f.lv[c] + 2.2 + 1.6 * gnoise3(X / 900, Y / 900, Z / 900) + Math.min(5, f.d[c] * .004); } }
     base[c] = b; if (prev) ks[c] = Math.max(.4, ks[c]); else ks[c] = KS * Math.max(.8, Math.max(sd * .42 * (1 - smooth(240, 420, sd) * .25), ll * Math.min(34, 6 + sd * .9)));
     // 起始噪声：给水系一个不规则的起点
-    let q = 0; const amp = Math.min(130, .8 + sd * .5 + ll * 14) * NOI; if (dem) { const wl = g.dy * 4.5; z[c] = b + gnoise3(X / wl, Y / wl, Z / wl) * Math.min(10, .2 + sd * .05); } else if (!prev) { q = gnoise3(X / 5200, Y / 5200, Z / 5200) + .6 * gnoise3(X / 2500, Y / 2500, Z / 2500); z[c] = b + q * amp; } else { const wl = g.dy * 4.5; q = gnoise3(X / wl, Y / wl, Z / wl); z[c] += q * amp * (prev.g.k < 100 ? .32 : .16); }
+    let q = 0; const amp = Math.min(130, .8 + sd * .5 + ll * 14) * NOI; if (dem) { const wl = g.dy * 4.5; z[c] = b + gnoise3(X / wl, Y / wl, Z / wl) * Math.min(10, .2 + sd * .05); if (BS && BS[c] > 0) z[c] += BS[c] * RG.basin!.shun(lo, la) + BS[c] * RG.basin!.wander(lo, la) * (5 * gnoise3(X / 5200, Y / 5200, Z / 5200) + 2.6 * gnoise3(X / 1900, Y / 1900, Z / 1900)); /* 平地上的河弯着走 */ } else if (!prev) { q = gnoise3(X / 5200, Y / 5200, Z / 5200) + .6 * gnoise3(X / 2500, Y / 2500, Z / 2500); z[c] = b + q * amp; } else { const wl = g.dy * 4.5; q = gnoise3(X / wl, Y / wl, Z / wl); z[c] += q * amp * (prev.g.k < 100 ? .32 : .16); }
     if (MK && (MK.plain[c] || MK.sea[c])) { fix[c] = 1; fz[c] = MK.sea[c] ? Math.min(0, RAW![c]) : MK.lake[c] ? MK.lakes[MK.lake[c] - 1].lv : Math.max(1, base[c]); } else if (MK?.lake[c]) base[c] = z[c] = MK.lakes[MK.lake[c] - 1].lv; // 山里的水库：河从里面穿过去，不当出口
     if (fix[c]) z[c] = fz[c];
   } }
@@ -142,6 +144,7 @@ function setup(k: number, prev?: State): State {
 const plan = (dem ? [[PL ? K : 300, +arg('it', '5'), +arg('dt', '.6')]] : [[37.5, 90, 3], [75, 45, 2.2], [150, 30, 1.4], [300, 20, 1]]).filter(p => p[0] <= K);
 let S: State | undefined; for (const [k, it, dt] of plan) { S = setup(k, S); log(`k=${k} ${S.g.w}×${S.g.h}`); erode(S, it, dt, Math.max(1, Math.round(LP / S.g.dy))); }
 const s = S!, base2 = s.base, g = s.g, { w, h, n } = g, z = s.z;
+if (BS) for (let c = 0; c < n; c++) if (BS[c] > 0) z[c] += (base2[c] - z[c]) * BS[c];
 
 // ── 河网：汇水面积够大的格子连成折线 ──
 type Line = Chan;
@@ -165,9 +168,10 @@ const arid = (lon: number, lat: number) => smooth(37.8, 40, lat + (109 - lon) * 
   let tot = 0; for (let c0 = 0; c0 < n; c0++) { if (!isC[c0] || into[c0]) continue; const L: Line = { lon: [], lat: [], lv: [], hw: [] }; let c = c0, cells: number[] = [c0];
     for (;;) { const r = s.rec[c]; if (r === c) break; cells.push(r); if (s.fix[r] || best[r] !== c) break; c = r; }
     if (cells.length < 6) continue; tot += cells.length;
-    let X = cells.map(q => g.lon(q % w)), Y = cells.map(q => g.lat(q / w | 0)); const V = cells.map(q => MK?.lake[q] ? MK.lakes[MK.lake[q] - 1].lv + .8 : z[q]), A = cells.map((q, i) => s.fix[q] || i === cells.length - 1 ? s.A[cells[Math.max(0, i - 1)]] : s.A[q]);
+    let X = cells.map(q => g.lon(q % w)), Y = cells.map(q => g.lat(q / w | 0)); const V = cells.map(q => MK?.lake[q] ? MK.lakes[MK.lake[q] - 1].lv + .8 : BS && BS[q] > 0 ? z[q] - BS[q] * Math.min(3.6, 1.4 + .16 * Math.sqrt(s.A[q] / 1e6)) : z[q])
+    const A = cells.map((q, i) => s.fix[q] || i === cells.length - 1 ? s.A[cells[Math.max(0, i - 1)]] : s.A[q]);
     for (let k = 0; k < (RG.wind ? 10 : 5); k++) { const sm = (a: number[]) => a.map((v, i) => i && i < a.length - 1 ? v * .5 + (a[i - 1] + a[i + 1]) * .25 : v); X = sm(X); Y = sm(Y); } for (let i = V.length - 2; i >= 0; i--) V[i] = Math.max(V[i], V[i + 1]);
-    const step = 2, last = cells.length - 1; for (let i = 0; i <= last; i += step) { const j = i + step > last ? last : i; const a = A[j] / 1e6, lon = X[j], lat = Y[j], hw = clamp(Math.pow(a, .5) * (1 - .55 * arid(lon, lat)), 6, 260) * (.35 + .65 * smooth(0, 12, j)); L.lon.push(lon); L.lat.push(lat); L.lv.push(V[j] - .8); L.hw.push(hw); if (j === last) break; }
+    const step = 2, last = cells.length - 1; for (let i = 0; i <= last; i += step) { const j = i + step > last ? last : i; const a = A[j] / 1e6, lon = X[j], lat = Y[j], hw = clamp(Math.pow(a, .5) * (1 - .55 * arid(lon, lat)), 6, 260) * (.35 + .65 * smooth(0, 12, j)); L.lon.push(lon); L.lat.push(lat); L.lv.push(V[j] - .8); L.hw.push(RG.basin && hw > 14 ? hw - (hw - 14) * .68 * RG.basin.narrow(lon, lat) : hw); if (j === last) break; }
     // 汇入干流时一直接到河心
     const e = cells[last]; if (MK && MK.plain[e] && !MK.sea[e]) springs.push({ lon: g.lon(e % w), lat: g.lat(e / w | 0), km2: s.A[cells[last - 1]] / 1e6, lv: V[last], line: L }); else if (MK?.sea[e]) { for (let i = 0; i < L.lv.length; i++) L.lv[i] = Math.max(.05, L.lv[i]); L.lv[L.lv.length - 1] = .05; } else if (s.fix[e]) { let bd = 1e9, bp: number[] | undefined; for (const m of MAIN) for (let i = 0; i < m.p.length; i++) { const d = Math.hypot((m.p[i][0] - X[last]) * Math.cos(Y[last] * D2R), m.p[i][1] - Y[last]); if (d < bd) { bd = d; bp = [m.p[i][0], m.p[i][1], m.lv[i]]; } } if (bp && bd < .1) { const u = Math.min(1, .013 / Math.max(.001, bd)); L.lon.push(bp[0]); L.lat.push(bp[1]); L.lv.push(bp[2]); L.hw.push(L.hw.at(-1)! * 1.25); for (let i = L.lv.length - 2; i >= 0 && L.lv[i] < bp[2]; i--) L.lv[i] = bp[2]; void u; } }
     if (RG.wind) wind(L, !!s.fix[e] || !!MK && (!!MK.plain[e] || !!MK.sea[e])); raw.push({ L, cells }); lines.push(L); }
@@ -182,13 +186,13 @@ const hill = lines.length; let lakes: Float32Array | undefined, mouths: Mouth[] 
 if (PL && MK) { for (const [lon, lat, km2] of PL.inflow) springs.push({ lon, lat, km2, lv: NaN }); const q = plainNet(g, z, MK, MAIN, springs, PL, inCities, CITIES.flatMap(c => c.ports()), log); lines.push(...q.chans); mouths = q.mouths; }
 // ── 谷底：沿平滑后的河线把谷底压平，河漫滩宽度随汇水面积变化 ──
 for (const L of lines.slice(0, hill)) for (let i = 0; i + 1 < L.lon.length; i++) {
-  const ax = L.lon[i], ay = L.lat[i], c = Math.cos(ay * D2R), ex = (L.lon[i + 1] - ax) * c * MY, ey = (L.lat[i + 1] - ay) * MY, l2 = Math.max(1, ex * ex + ey * ey), wf = L.main ? 0 : Math.min(1500, L.hw[i] * 3.2), rad = L.hw[i] + wf + 900, px = rad / (MY * c), py = rad / MY, bx = ax + ex / c / MY, by = ay + ey / MY;
+  const ax = L.lon[i], ay = L.lat[i], c = Math.cos(ay * D2R), ex = (L.lon[i + 1] - ax) * c * MY, ey = (L.lat[i + 1] - ay) * MY, l2 = Math.max(1, ex * ex + ey * ey), wf = L.main ? 0 : Math.min(1500, L.hw[i] * 3.2) * (RG.basin ? 1 - .85 * RG.basin.weight(ax, ay) : 1), rad = L.hw[i] + wf + 900, px = rad / (MY * c), py = rad / MY, bx = ax + ex / c / MY, by = ay + ey / MY;
   const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - px - BOX.lon0) * g.k)), x1 = Math.min(w - 1, Math.ceil((Math.max(ax, bx) + px - BOX.lon0) * g.k)), y0 = Math.max(0, Math.floor((BOX.lat1 - Math.max(ay, by) - py) * g.k)), y1 = Math.min(h - 1, Math.ceil((BOX.lat1 - Math.min(ay, by) + py) * g.k));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const qx = (g.lon(x) - ax) * c * MY, qy = (g.lat(y) - ay) * MY, t = clamp((qx * ex + qy * ey) / l2), d = Math.hypot(qx - ex * t, qy - ey * t) - L.hw[i] - wf, lv = L.lv[i] + (L.lv[i + 1] - L.lv[i]) * t, top = lv + 2 + Math.max(0, d) * .22 + Math.max(0, d) ** 2 * 2.2e-4, k = y * w + x; if (z[k] > top && !MK?.plain[k]) z[k] = top; }
 }
 // 场地里照修过的底图；别处的山溪也不许把岸上切到海面以下（底图离海近，侵蚀会一路切到海床的深度）
 if (PL && MK && RG.hold) { let k = 0; for (let c = 0; c < n; c++) { if (MK.sea[c] || MK.lake[c]) continue; const u = RG.hold(g.lon(c % w), g.lat(c / w | 0)); if (u > 0) z[c] += (RAW![c] - z[c]) * u; if (RAW![c] > .5 && z[c] < .4) { z[c] = .4; k++; } } log('切到海面以下的岸垫回来', k, '格'); }
-if (PL && MK) lakes = finish(g, z, RAW!, MK, lines, MAIN, mouths, inCities, log, PL.mud, PL.wild); if (PL && MK && RG.hold) for (let c = 0; c < n; c++) if (MK.sea[c]) { /* 滩涂不填有意留深的水道，也不进港 */ const r = RAW![c], u = Math.max(RG.hold(g.lon(c % w), g.lat(c / w | 0)), r < z[c] ? smooth(-2, -5, r) : 0); if (u > 0) z[c] += (r - z[c]) * u; } if (RG.id === 'haiya' || RG.id === 'baiyue') toSea(lines, (lon, lat) => { const x = (lon - BOX.lon0) * g.k - .5, y = (BOX.lat1 - lat) * g.k - .5, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; if (i < 0 || j < 0 || i >= w - 1 || j >= h - 1) return 99; const c = j * w + i; return (z[c] * (1 - u) + z[c + 1] * u) * (1 - v) + (z[c + w] * (1 - u) + z[c + w + 1] * u) * v; }); for (const l of PL ? lines : []) snap(l, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }); if (PL) { const c = Math.cos((BOX.lat0 + BOX.lat1) / 2 * D2R); untangle(lines, c, log); settle(lines, c, log); }
+if (PL && MK) lakes = finish(g, z, RAW!, MK, lines, MAIN, mouths, inCities, log, PL.mud, PL.wild); if (PL && MK && RG.hold) for (let c = 0; c < n; c++) if (MK.sea[c]) { /* 滩涂不填有意留深的水道，也不进港 */ const r = RAW![c], u = Math.max(RG.hold(g.lon(c % w), g.lat(c / w | 0)), r < z[c] ? smooth(-2, -5, r) : 0); if (u > 0) z[c] += (r - z[c]) * u; } if (RG.id === 'haiya' || RG.id === 'baiyue') toSea(lines, (lon, lat) => { const x = (lon - BOX.lon0) * g.k - .5, y = (BOX.lat1 - lat) * g.k - .5, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; if (i < 0 || j < 0 || i >= w - 1 || j >= h - 1) return 99; const c = j * w + i; return (z[c] * (1 - u) + z[c + 1] * u) * (1 - v) + (z[c + w] * (1 - u) + z[c + w + 1] * u) * v; }); putBack(`world/keep-${RG.id}.bin`, g, z, lines, log); for (const l of PL ? lines : []) snap(l, { lon0: b0, lon1: b1, lat0: b2, lat1: b3 }); if (PL) { const c = Math.cos((BOX.lat0 + BOX.lat1) / 2 * D2R); untangle(lines, c, log); settle(lines, c, log); }
 
 // 没人住过的海岸：陆地里跟海不通的低坑垫到和四周一样高，不然会被当成海岸，在林子中间铺出一圈沙滩
 if (PL?.wild && lakes) { const lake = lakes; const sea = new Uint8Array(n), Q: number[] = [], N4 = [-w, -1, 1, w], put = (c: number) => { if (!sea[c] && z[c] < .58 && !(lake[c] > 0)) { sea[c] = 1; Q.push(c); } }; for (let x = 0; x < w; x++) { put(x); put(n - w + x); } for (let y = 0; y < h; y++) { put(y * w); put(y * w + w - 1); } while (Q.length) { const c = Q.pop()!, x = c % w; for (const d of N4) { const e = c + d; if (e >= 0 && e < n && Math.abs(e % w - x) < 2) put(e); } }

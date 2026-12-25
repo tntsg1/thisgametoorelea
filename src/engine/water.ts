@@ -68,6 +68,10 @@ void main(){
  if(rv>0.){ // 水流自己的波纹：随水走，浅处、急处更碎
   float C=(.028+.022*rap+.03*nar)*(.5+.5*slick)*mix(1.5,1.,smoothstep(.2,1.6,d));if(fp<2.5){wav(p-fw.xy*v*ph.x,mat2(2.,1.,-1.,2.),2.236,32.,dx,dy,vec2(0),C*(1.-ph.z),s,var,h);wav(p-fw.xy*v*ph.y,mat2(1.,2.,-2.,1.),2.236,32.,dx,dy,vec2(.41),C*ph.z,s,var,h);}else var+=C*C*.6;}
  vec3 T=normalize(FU[vL.z]-up*dot(FU[vL.z],up)),B=cross(up,T);float ss=length(s);s*=min(1.,.75/max(.75,ss));vec3 N=normalize(up-T*s.x-B*s.y);if(dot(N,V)<.02)N=normalize(N+V*(.02-dot(N,V)));
+ // 从水下往上看：头顶一个圆窗里是天，圆窗以外海面像镜子，照出下面的水
+ if(uDive.x>.5){vec3 n=normalize(up-T*s.x-B*s.y),d=-V,Lw,E0=seaE(Lw);float ci=clamp(dot(d,n),0.,1.),sw=sqrt(var*.5),k=1.-1.7769*(1.-ci*ci),w=.02+1.5*sw,tr=smoothstep(-w,w,k),q=sqrt(max(k,0.)),F=.02+.98*pow(1.-q,5.);
+  vec3 r=normalize(1.333*d+(q-1.333*ci)*n+up*.03);Sky S0=skyAt0(vR,up);float wd=.05+1.3*sw;vec3 a=mix(skyRad(r),vec3(lum(S0.sky)*.3183),uCOv)*1.25+S0.sun*(1.-uCOv)*exp(-(1.-dot(r,uSun))*2./(wd*wd))/(PI*wd*wd),R=d-2.*ci*n;R=normalize(R-up*max(0.,.02+dot(R,up)));
+  vec3 c=mix(seaL(R,0.,3e3,-dot(R,up),E0,Lw),a,tr*(1.-F));oC=vec4(air(c,vR),1.);return;}
  float sg=sqrt(var*.5),al2=var+mix(.0016,.0007,rv)+.034*uSpace*(.7+.6*n0.y),rg=sqrt(sqrt(al2)),nv=max(.001,dot(N,V)),F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5));
  Sky S=skyAt(vR,up);float ns=max(0.,S.mu),nS=max(0.,dot(N,uSun)),sh=uKeyMoon<.5&&ns>0.?keySh(vR,ns):1.;vec3 E=S.sun*ns*sh+S.moon*max(0.,S.mm)+S.sky;
  // 含沙量：黄土高原下来的河浑黄，秦岭以南清绿；顺流成条，深浅不匀。湖里沙子沉了，只剩一点
@@ -80,6 +84,7 @@ void main(){
  if(F>.035&&uSpace<.5&&dist<9e4){vec4 mr=mirror(vR,normalize(R-up*sg*.9*(1.-smoothstep(0.,.25,dot(R,up)-sg))),up,dist,sg,max(1e-6,lum(rf)));rf=mix(rf,mr.rgb,mr.w);}
  vec3 c=wc*E*(1.-F)+rf*F+S.sun*nS*specG(N,V,uSun,nS,sqrt(al2),.02)*sh*(1.-.35*uSpace);
  if(S.moon.g>0.){float nm=max(0.,dot(N,uMoon));c+=S.moon*nm*specG(N,V,uMoon,nm,sqrt(al2),.02)*(1.-.85*uSpace);}
+ if(uSeaN>0)c+=seaUp(vR,up)*(1.-F)*mix(vec3(1.),vec3(.55+1.5*smoothstep(.35,.75,n2.y)),.5);// 海底城市的灯透到海面，被水面的起伏打碎
  // 浪花：岸边一道道推上来的碎浪，加上大风处的白头浪；河里是急流的白水和岸边打转的细沫
  float near=1.-smoothstep(3.,14.,fp),foam=0.;
  if(near>0.){float w=texture(tN,p/11.+t*.012).y,w2=texture(tN,p.yx/37.-t*.006).x,b=fract(d*.42-t*.055*(.6+.8*n2.y)+w2*.9);foam=smoothstep(1.7,.15,d)*smoothstep(.42,.9,b+(w-.5)*1.1)*smoothstep(0.,.10,d)*mix(.10*(1.-rv),/* 平缓的泥滩上浪早就散了，只有沙滩和礁岸才碎成白沫 */mix(.05,1.,smoothstep(.006,.020,bed)),sea);foam=max(foam,smoothstep(.09,.20,h*wind)*smoothstep(.45,.62,w+(w2-.5)*.6)*smoothstep(1.05,1.5,wind)*.8*sea)*near;}

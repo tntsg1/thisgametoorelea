@@ -22,7 +22,7 @@ const lift = (d: number) => Math.min(.35, Math.max(0, d - 60) * .0015);
 /** 一队车：第几条线、起点错开多少、速度、一节一节的种类、车距、靠右多少 */
 interface Fleet { l: Link; phase: number; v: number; cars: CarKind[]; off: number[]; len: number; lane: number; bus: Moving[]; /** 列车：这条线上的第几列、一共几列 */ no?: [number, number]; /** 截图时停在这个里程 */ hold?: number }
 interface Moving { o: THREE.Group; mount?: Mount; part: number; /** 车灯，走近了才登记 */ light?: LightGroup }
-const looks = (t: { l: Link; stops: Stop[] }, ch: number): string => t.stops.map(s => s.kind === 'halt' ? +(ch >= 910 && ch < 912) : s.kind === 'post' ? +(ch >= t.l.from) : phase(t.l, s, ch)).join();
+const looks = (t: { l: Link; stops: Stop[] }, ch: number): string => t.stops.map(s => s.kind === 'halt' ? +(ch >= 910 && ch < 912) : s.kind === 'post' ? +(ch >= t.l.from) : phase(t.l, s, ch)).join() + (t.l.turn ? '|' + t.l.turn.filter(c => ch >= c).length : '');
 export class LandStream {
   private mat?: CityMaterial; private pts?: THREE.ShaderMaterial; private all: Live[] = []; private fleets: Fleet[] = []; private cars = new Map<CarKind, THREE.Group | 'busy'>(); private carGeo: (THREE.BufferGeometry | undefined)[] = []; private flight = 0; private idle = 0; private tick = 0; private gen = 0; private t = 0; private land?: Land; calls = 0; tris = 0; moving = 0;
   constructor(private w: World, /** 和城市共用，不归这里释放 */ private shared: CityMaterial) {}
@@ -48,7 +48,7 @@ export class LandStream {
   private async load(t: Live) {
     const w = this.w, lod = t.want as 0 | 1 | 3, gen = this.gen; t.busy = true; t.look = looks(t, w.chapter); this.flight++;
     try { const g = Float32Array.from(spots(t.q, t.a, t.b, lod), h => w.groundAt(t.q.key, h.x, h.z)), m = await w.jobs.run<Made | undefined>('scenes:land', { k: t.k, c: t.c, a: t.a, b: t.b, lod, g, ch: w.chapter } satisfies LandJob, { priority: lod ? 35 : 25 });
-      await new Promise<void>(ok => w.jobs.upload(() => { ok(); if (gen !== this.gen || !this.mat) return; this.drop(t); t.lod = lod; if (!m) return; const a = assemble(m, this.mat.get(1, 'solid'), undefined, this.pts!, undefined); t.mount = w.mount(a.g, t.q.key, m.x, m.y, m.z, { radius: m.r, castShadow: lod > 0, minPx: 2 }); t.mount.visible = this.mat.ready; t.at = [m.x, m.y, m.z]; t.up = 0; t.geo = a.list; t.tris = a.tris; w.prime(...a.list); }, 14));
+      await new Promise<void>(ok => w.jobs.upload(() => { ok(); if (gen !== this.gen || !this.mat) return; this.drop(t); t.lod = lod; if (!m) return; const a = assemble(m, this.mat.get(1, 'solid'), undefined, this.pts!, undefined, this.mat.get(1, 'leaf')); t.mount = w.mount(a.g, t.q.key, m.x, m.y, m.z, { radius: m.r, castShadow: lod > 0, minPx: 2 }); t.mount.visible = this.mat.ready; t.at = [m.x, m.y, m.z]; t.up = 0; t.geo = a.list; t.tris = a.tris; w.prime(...a.list); }, 14));
     } catch (e) { if ((e as Error)?.name !== 'AbortError') console.error('城际线路', t.l.id, t.a, e); t.lod = lod; } finally { t.busy = false; this.flight--; }
   }
   private drop(t: Live) { t.mount?.dispose(); for (const g of t.geo) g?.dispose(); t.mount = undefined; t.geo = []; t.lod = -1; t.tris = 0; }
@@ -69,7 +69,7 @@ export class LandStream {
   private partOf(l: Link, i: number): number { const P = parts(l); let a = 0, b = P.length - 1; while (a < b) { const m = a + b + 1 >> 1; if (P[m][0] <= i) a = m; else b = m - 1; } return a; }
   private park(f: Fleet) { for (const b of f.bus) { b?.mount?.dispose(); b?.light?.dispose(); } f.bus.length = 0; /* 车厢模型没加载完时数组里有空位 */ }
   private hide() { for (const t of this.all) if (t.mount) t.mount.visible = false; for (const f of this.fleets) this.park(f); }
-  setChapter(ch: number) { for (const t of this.all) if (t.lod >= 0 && (ch < t.from || t.stops.length && t.look !== looks(t, ch))) this.drop(t); }
+  setChapter(ch: number) { for (const t of this.all) if (t.lod >= 0 && (ch < t.from || (t.stops.length || t.l.turn) && t.look !== looks(t, ch))) this.drop(t); }
   trim(level: number) { if (level) this.shut(); }
   private shut() { this.gen++; for (const t of this.all) this.drop(t); for (const f of this.fleets) this.park(f); this.all = []; this.fleets = []; for (const g of this.carGeo) g?.dispose(); this.carGeo = []; this.cars.clear(); this.pts?.dispose(); this.mat = undefined; this.pts = undefined; this.land = undefined; }
   stats(): Record<string, number> { return this.mat ? { 城际小段: this.calls, 城际三角: Math.round(this.tris), 城际车辆: this.moving } : {}; }

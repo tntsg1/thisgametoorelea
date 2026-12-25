@@ -45,6 +45,15 @@ export class Pass {
   static now<T>(f: () => T): T { const g = Pass.gate, on = g?.on; if (g) g.on = false; try { return f(); } finally { if (g) g.on = on!; } }
   run(r: THREE.WebGLRenderer, to: THREE.WebGLRenderTarget | null, layer = 0, level = 0) { const g = Pass.gate, on = g?.on; if (g) g.on = false; r.setRenderTarget(to, layer, level); r.render(this.scene, cam); if (g) g.on = on!; }
 }
+/** 只带颜色的帧缓冲，指向主画面的颜色贴图。这样叠加时可以读主画面的深度 */
+export class Paint {
+  readonly out = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); private fb?: WebGLFramebuffer; private last?: WebGLTexture;
+  constructor(private r: THREE.WebGLRenderer) {}
+  bind(rt: THREE.WebGLRenderTarget): THREE.WebGLRenderTarget {
+    const { r, out } = this, gl = r.getContext() as WebGL2RenderingContext, t = (r.properties.get(rt.texture) as any).__webglTexture as WebGLTexture; if (t === this.last && out.width === rt.width && out.height === rt.height) return out; this.last = t; this.fb ??= gl.createFramebuffer()!; const old = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, old);
+    out.width = rt.width; out.height = rt.height; out.viewport.set(0, 0, rt.width, rt.height); out.scissor.set(0, 0, rt.width, rt.height); (r as any).setRenderTargetFramebuffer(out, this.fb); return out;
+  }
+}
 /** 建一个 2D 渲染目标，默认半浮点、线性、不带深度 */
 export const target = (w: number, h: number, o: THREE.RenderTargetOptions = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o });
 
