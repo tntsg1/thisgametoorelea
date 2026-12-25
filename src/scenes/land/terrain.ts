@@ -8,13 +8,13 @@ import { C as MC, mx } from '../city/pal.ts';
 import type { RGB } from '../city/city.ts';
 import { MED, buried, half, links, nz, since, type Link, type Local } from './links.ts';
 import { paint, till, turns } from './estate.ts';
-import { HALF, apron, gate, huts, part, parts, plot, things } from './plan.ts';
+import { HALF, apron, gate, huts, part, parts, plot, roofAt, things } from './plan.ts';
 
 /** Surf 的编号。contracts 里是 const enum，这里直接写数 */
 const DRY = 2, DIRT = 5, GRAVEL = 8, ROCK = 9, ASPHALT = 12, RUBBLE = 15;
 /** 边坡最远放多宽；有服务区、村落的地方再多出平台的宽度；网格边长 */ const REACH = 66, WIDE = 92, CELL = 160;
-interface Hit { d: number; /** 黄土区 */ loess: number; /** 干旱区 */ dry: number; /** 沿线超出端点的距离 */ over: number; /** 1 端点外是隧道 */ cap: number; y: number; s: number; u: number }
-const H: Hit = { d: 0, loess: 0, dry: 0, over: 0, cap: 0, y: 0, s: 0, u: 0 };
+interface Hit { d: number; /** 黄土区 */ loess: number; /** 干旱区 */ dry: number; /** 沿线超出端点的距离 */ over: number; /** 1 端点外是隧道 */ cap: number; /** 端点处的埋深 */ dep: number; y: number; s: number; u: number }
+const H: Hit = { d: 0, loess: 0, dry: 0, over: 0, cap: 0, dep: 0, y: 0, s: 0, u: 0 };
 const key = (i: number, j: number) => (i + 2048) * 4096 + j + 2048;
 /** 每段线路一份：贴地的小段按格登记，用到时才建 */
 class Bed {
@@ -30,7 +30,7 @@ class Bed {
     const c = (this.grid ?? this.build()).get(key(Math.floor(px / CELL), Math.floor(pz / CELL))); if (!c) return; const { l, i0, x, z } = this.q; let m = (this.stops.length ? REACH + WIDE : REACH) ** 2, best = -1, bu = 0, bo = 0;
     for (const i of c) { const dx = x[i + 1] - x[i], dz = z[i + 1] - z[i], L2 = dx * dx + dz * dz || 1, r = ((px - x[i]) * dx + (pz - z[i]) * dz) / L2, u = r < 0 ? 0 : r > 1 ? 1 : r, ex = px - x[i] - dx * u, ez = pz - z[i] - dz * u, d = ex * ex + ez * ez; if (d < m) { m = d; best = i; bu = u; bo = (r < 0 ? -r : r > 1 ? r - 1 : 0) * Math.sqrt(L2); } }
     if (best < 0) return; const k = i0 + best, dx = x[best + 1] - x[best], dz = z[best + 1] - z[best], L = Math.hypot(dx, dz) || 1; H.u = ((pz - z[best]) * dx - (px - x[best]) * dz) / L; H.y = l.y[k] + (l.y[k + 1] - l.y[k]) * bu; H.s = l.s[k] + L * bu; H.over = 0; H.cap = 0; H.d = Math.sqrt(m); H.loess = smooth(34.3, 35.1, l.lat[k]); H.dry = smooth(36, 37.4, l.lat[k]);
-    if (bo > 0) { const e = bu ? k + 2 : k - 1; if (e < 0 || e >= l.n || l.t[e]) { H.over = bo; H.cap = e >= 0 && e < l.n && l.t[e] === 2 ? 1 : 0; } } return H;
+    if (bo > 0) { const e = bu ? k + 2 : k - 1; if (e < 0 || e >= l.n || l.t[e]) { H.over = bo; H.dep = Math.max(0, l.dg[bu ? k + 1 : k]); H.cap = e >= 0 && e < l.n && l.t[e] === 2 ? 1 : 0; } } return H;
   }
 }
 const soilAt = (x: number, z: number) => nz(x / 47, z / 47, 61);
@@ -53,7 +53,7 @@ function bed(b: Bed, x: number, z: number, g: GroundX, ch: number) {
   // 深路堑每十米留一级两米宽的台阶
   const toe = .45 + 1.1 * nz(x / 14, z / 14, 72) /* 矮坡的坡脚有进有退，不是一条直线 */, st = e * (1 + .2 * soil), f = st / 12, bench = Math.floor(f) * 10 + Math.min(1, (f - Math.floor(f)) * 1.2) * 10, hi = y + (bench + e * e * .012) * mix(mix(.26, .14, q.dry) * toe, 1, smooth(mix(.8, 2, q.dry), mix(5, 11, q.dry), h - y)), /* 高差小的地方坡放缓，不然半米高的坎会在路边拉成一条细线 */ fs = .60 + .10 * soil, fw = 8 / fs + 2, fb = Math.floor(e / fw), lo = q.cap ? h : y - (fb * 8 + Math.min(8, (e - fb * fw) * fs)) * (q.over ? 1 : mix(mix(.45, .25, q.dry) * toe, 1, smooth(mix(.6, 1.2, q.dry), mix(3.5, 7, q.dry), y - h))) - Math.max(0, e - 32) ** 2 * .035; /* 路堤：直坡，每八米高留一级两米宽的护坡道；太远还没落地的（陡山坡上）再收紧 */ let t = h > hi ? hi : h < lo ? lo : h;
   if (q.cap) { // 洞门后面：盒子里压到轨面，盒子外面按端坡收上去
-    const w = gate(l), inn = lat < w.W - .4, /* 一格网格跨过去的斜面不能露在洞里：往后、往外各让出一格 */ back = w.deep + .3 + Math.min(det, 3), free = Math.min(w.free + det * .5, w.W - 1.4), top = !inn ? hi + q.over * 1.3 : q.over > back ? y + 8 + (q.over - back) * 6 : lat < free ? y : y + 8 * (lat - free) / (w.W - .4 - free); t = Math.min(h, top); if (q.over < w.deep + 6) { if (lat < w.W + 2.5) g.veg *= 1 - k; if (lat < w.W) { g.surf = DIRT; g.surfW = k; } /* 植被清零只清树，草地上还会零星长灌木和枯树，洞里要换成泥土 */ } }
+    const w = gate(l), inn = lat < w.W - .4, /* 一格网格跨过去的斜面不能露在洞里：往后、往外各让出一格 */ back = w.deep + .3 + Math.min(det, 3), free = Math.min(w.free + det * .5, w.W - 1.4), top = !inn ? hi + q.over * 1.3 : q.over > back ? y + roofAt(w, q.dep) - .4 + (q.over - back) * .9 /* 从洞顶的高度起缓缓接回山坡，不留断面 */ : lat < free ? y : y + 8 * (lat - free) / (w.W - .4 - free); t = Math.min(h, top); if (q.over < w.deep + 6) { if (lat < w.W + 2.5) g.veg *= 1 - k; if (lat < w.W && q.over < back + 1.5) { g.surf = DIRT; g.surfW = k; } /* 植被清零只清树，草地上还会零星长灌木和枯树，洞里要换成泥土 */ } }
   // 路堑的边沟。深浅随路堑慢慢变，不在某个高差突然出现；荒废的路和沙地里早填平了大半；网格比沟宽时不挖，免得成一条虚线
   if (h > y + .5 && e > 0 && e < 2.6 && !q.over) t -= .45 * smooth(.5, 2, h - y) * (1 - .7 * Math.max(smooth(.25, .6, l.ruin), q.dry)) * (1 - smooth(1, 2, det)) * smooth(0, .7, e) * (1 - smooth(1.6, 2.6, e));
   const moved = Math.abs(t - h); g.h = h + (t - h) * k; if (g.water > -1e8 && g.h > g.water + .3) g.water = -Infinity;

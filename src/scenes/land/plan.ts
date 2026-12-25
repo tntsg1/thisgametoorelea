@@ -1,6 +1,6 @@
 // 沿线摆什么、摆在哪里：桥跨和桥墩、洞门、电线杆、输电塔、服务区、村落。只算位置，不建模型。
 // 主线程按这里的位置去查地面高度，Worker 按同一份位置建模型，两边算出来完全一样。
-import { hash3 } from '../../shared/noise.ts';
+import { clamp, hash3 } from '../../shared/noise.ts';
 import { chunk, cut, links, nz, seg, spotsOf, type Link, type Local } from './links.ts';
 
 export const LEN = 16000, STEP = 480;
@@ -31,6 +31,7 @@ export function things(l: Link): Things {
   r.stops.sort((a, b) => a.s - b.s); return r;
 }
 /** 洞门的尺寸：半宽、孔洞 [中心, 半宽]、净高、往里做多深、里面要空出来的半宽 */
+/** 洞门正面墙多高。dep：洞口处埋深 */ export const roofAt = (g: { hi: number }, dep: number) => clamp(dep + 1.4, g.hi + 2.2, 17);
 export const gate = (l: Link): { W: number; bores: [number, number][]; hi: number; deep: number; free: number } => l.kind === 'exp' ? { W: l.hw + 3.4, bores: [[-6.9, 5.7], [6.9, 5.7]], hi: 6.6, deep: 9.5, free: 13.2 } : l.kind === 'rail' ? { W: 8.6, bores: [[0, 3.5]], hi: 6.9, deep: 9.5, free: 4.1 } : { W: l.hw + 4.6, bores: [[0, 5.3]], hi: 6.6, deep: 9.5, free: 5.9 };
 /** 这一跨的样子：0 完好 1 一头塌下来 2 没了 */
 export const spanState = (l: Link, r: Run, i: number): 0 | 1 | 2 => { if (l.ruin < .3) return 0; const h = hash3(i + r.k * 131, l.seed, 11) - .18 * (nz(i / 5, r.k * 7 + l.seed, 12) - .5); return h < l.ruin * .16 ? 2 : h < l.ruin * .34 ? 1 : 0; };
