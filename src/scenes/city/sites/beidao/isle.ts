@@ -12,7 +12,7 @@ export const INNER: P[] = [[1450, 9000], [1760, 7900], [2420, 7100], [2700, 6200
 export const COAST: P[] = curve([...RIM, ...INNER], 150, true);
 const fd = new Field(-20000, -15000, 18000, 15000, 125, (x, z) => -sdPoly(COAST, x, z)), fn = new Field(-3600, 1000, 3600, 6400, 40, (x, z) => -sdPoly(COAST, x, z));
 /** 离岸线多少米，水里是负数。岸线的小弯在远离城的地方才加，城边照画好的线 */
-export const shore = (x: number, z: number): number => { const near = x > -3400 && x < 3400 && z > 1200 && z < 6200, k = 1 - Math.max(1 - smooth(1400, 3200, Math.hypot(x, z - 3000) - 1200), 0); return (near ? fn : fd).at(x, z) + k * (230 * wn(x, z, 1500, 41) + 120 * wn(x, z, 560, 42)) + mix(4, 26, k) * wn(x, z, 230, 43); };
+export const shore = (x: number, z: number): number => { const near = x > -3400 && x < 3400 && z > 1200 && z < 6200, k = 1 - Math.max(1 - smooth(1400, 3200, Math.hypot(x, z - 3000) - 1200), 0); const X = clamp(x, -19900, 17900), Z = clamp(z, -14900, 14900), out = X === x && Z === z ? 0 : Math.hypot(x - X, z - Z); return (near ? fn : fd).at(X, Z) - out + k * (230 * wn(x, z, 1500, 41) + 120 * wn(x, z, 560, 42)) + mix(4, 26, k) * wn(x, z, 230, 43); };
 
 /** 两座老火山和几条支脉：中心、半径、高度 */
 const PEAKS: [number, number, number, number][] = [[-9300, -1400, 7900, 910], [-12700, 3300, 4700, 430], [-7300, 6000, 4600, 470], [8900, -5700, 6300, 640], [10900, -1700, 3600, 330], [6300, 3500, 3700, 300], [-5600, -5700, 3200, 260], [3900, -8300, 2900, 210]];
