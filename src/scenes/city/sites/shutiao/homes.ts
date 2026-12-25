@@ -25,7 +25,7 @@ export interface House { x: number; z: number; g: number; a: number; b: number; 
 export const depthOf = (q: House): number => q.kind === 2 ? 3.2 : 2;
 
 /** 招牌：底板加字，亮着的铺子夜里字会亮 */
-function board(m: Mesh, lod: number, txt: string, s: number, y: number, t: number, h: number, c: RGB, on: boolean, down = false): void {
+export function board(m: Mesh, lod: number, txt: string, s: number, y: number, t: number, h: number, c: RGB, on: boolean, down = false): void {
   const n = [...txt].length, w = down ? h * .62 : (n * h * 1.18 + h * .5) / 2, H = down ? n * h * 1.18 + h * .3 : h * 1.3, k = INK(c); m.mat('plain', 'plaster', c, { wear: .25 }); m.box(s, y, t, w, y + H, .05, { bottom: true }); if (lod < 2 || m.far) { m.mat(on ? 'glow' : 'plain', 'concrete', k, { lit: on ? .6 : 0 }); if (!down) m.box(s, y + H * .34, t - .06, w * .72, y + H * .66, .012); return; }
   /* 字写在 −t 那一面：转过身来画 */ const back = m.sub(s, 0, t, -1, 0); m.mat(on ? 'glow' : 'plain', 'concrete', k, { lit: on ? .75 : 0 }); if (down) hanzi(m, txt, -h * .5, y + H - h * 1.15, .07, h, { down: true, step: h * 1.18, flat: lod < 3 }); else hanzi(m, txt, -(n * h * 1.18 - h * .18) / 2, y + h * .15, .07, h, { step: h * 1.18, flat: lod < 3 }); back();
 }

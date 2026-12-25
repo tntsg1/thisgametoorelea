@@ -18,7 +18,7 @@ import { BEI, FARM, FARM2, T, beiD, yanD } from './plan.ts';
 import { huts2 } from './wood.ts';
 import { logs } from './works.ts';
 
-type Crop = 'mango' | 'coco' | 'banana' | 'cane' | 'cotton' | 'veg' | 'pasture'; interface Plot { p: P[]; c: P; ux: number; uz: number; a: number; b: number; k: Crop; seed: number }
+export type Crop = 'mango' | 'coco' | 'banana' | 'cane' | 'cotton' | 'veg' | 'pasture'; interface Plot { p: P[]; c: P; ux: number; uz: number; a: number; b: number; k: Crop; seed: number }
 const SOIL: RGB = mx(MC.soil, MC.sand, .3, .82), GRASS: RGB = mx(MC.olive, MC.straw, .16, .94), LEAF: RGB = mx(MC.olive, MC.straw, .08, .9), CANE: RGB = mx(MC.olive, MC.straw, .24, .98);
 const TINT: Record<Crop, [RGB, RGB, number]> = { mango: [mx(GRASS, SOIL, .12), mx(GRASS, SOIL, .4), 9], coco: [GRASS, mx(GRASS, SOIL, .3), 9], banana: [mx(LEAF, SOIL, .22), mx(LEAF, SOIL, .6), 4], cane: [CANE, mx(CANE, SOIL, .22), 3], cotton: [mx(LEAF, MC.ceramic, .14), mx(LEAF, SOIL, .5), 2.4], veg: [LEAF, mx(LEAF, SOIL, .7), 2], pasture: [mx(GRASS, MC.straw, .08), GRASS, 30] };
 /** 切成两三公顷一块，中间留机耕路 */
@@ -27,7 +27,7 @@ function plots(poly: P[], seed: number, pick: (r: number, c: P) => Crop, cuts: C
   const all: Poly = { p: poly, e: poly.map(() => 0) }; return (road ? split(all, road, 11) : [all]).flatMap(a => rec(a, 0)).flatMap((a, i): Plot[] => { const p = inset(a, 2)?.p; if (!p || areaOf(p) < 3000) return []; const o = obb(p), c = centroid(p); /* 边上空出几块，轮廓不要太整 */ if (sdPoly(poly, c[0], c[1]) > -115 && r() < .34) return []; return [{ p, c, ux: o.ux, uz: o.uz, a: o.a, b: o.b, k: pick(r(), c), seed: seed + i * 13 }]; });
 }
 /** 一块地：远处是一行行的颜色，走近了才有树和庄稼 */
-function crop(e: Era, q: Plot): void {
+export function crop(e: Era, q: Plot): void {
   const r = rng(q.seed), [c0, c1, sp] = TINT[q.k], S = new Site(e, q.c, Math.atan2(q.uz, q.ux)), k0 = .92 + r() * .16; e.areas.push({ p: q.p, c: jig(c0, k0), a: .95, rows: q.k === 'pasture' ? undefined : { u: [q.ux, q.uz], s: sp, c: jig(c1, k0), o: q.c } }); if (q.k !== 'cotton' && q.k !== 'veg') fence(S, [...q.p, q.p[0]].map(v => { const x = v[0] - q.c[0], z = v[1] - q.c[1]; return [x * q.ux + z * q.uz, z * q.ux - x * q.uz] as P; }), { h: 1.25, rails: 2, seed: q.seed, step: 3 });
   const CELL = q.k === 'cane' || q.k === 'cotton' || q.k === 'veg' ? 36 : 40, nx = Math.ceil(q.a / CELL), nz = Math.ceil(q.b / CELL), ok = (s: number, t: number, m: number) => { const w = S.w(s, t); return sdPoly(q.p, w[0], w[1]) < -m; }; if (q.k === 'pasture') { for (let i = 0; i < 16; i++) { const s = (r() * 2 - 1) * q.a, t = (r() * 2 - 1) * q.b, g = r() * 6.28; if (ok(s, t, 4)) S.put(s, t, 0, 2, 2, p => cow(p.f(), 0, 0, g, i + q.seed)); } const G: Plant[] = []; for (let i = 0; i < 9; i++) { const s = (r() * 2 - 1) * q.a, t = (r() * 2 - 1) * q.b; if (ok(s, t, 5)) G.push([...S.w(s, t), i % 3 ? 2 : 0, (q.seed + i) & 1023]); } garden(e, G, 1); return; }
   for (let i = -nx; i < nx; i++) for (let j = -nz; j < nz; j++) {
