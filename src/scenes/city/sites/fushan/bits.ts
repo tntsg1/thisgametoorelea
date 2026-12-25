@@ -5,18 +5,20 @@ import { DAYL, HUE, K, MC, WARM, jig, lampBox, mx, type Mesh, type P, type Pen, 
 import { BORE } from './plan.ts';
 
 export const CON: RGB = mx(MC.concrete, MC.sand, .18, .92), NEWC: RGB = mx(MC.concrete, MC.ceramic, .22, .98), SHOT: RGB = mx(MC.concrete, MC.soil, .32, .78), MUCK: RGB = mx(MC.soil, MC.concrete, .55, .78), IRON: RGB = mx(MC.graphite, MC.rust, .3, .9), HAZ: RGB = mx(MC.hazard, MC.straw, .2);
-const { w: BW, hi: HI, W, deep: DP } = BORE;
+const { w: BW, hi: HI, W, deep: DP } = BORE; /** 护坡往洞底后面再伸多少 */ export const BACK = 3.4;
 /** 拱形孔洞的轮廓：[横向, 高] */ const arch = (w: number, hi: number, n: number): P[] => { const sp = hi - w, o: P[] = [[-w, -.2], [-w, sp]]; for (let i = 1; i < n; i++) { const t = Math.PI * i / n; o.push([-Math.cos(t) * w, sp + Math.sin(t) * w]); } o.push([w, sp], [w, -.2]); return o; };
 /** 拱圈往里推一段：a 到 b 两个里程之间的内壁 */ function tube(m: Mesh, A: P[], a: number, b: number, ao: number) { for (let i = 0; i + 1 < A.length; i++) { const p = A[i], q = A[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; m.quad([[a, p[1], p[0]], [a, q[1], q[0]], [b, q[1], q[0]], [b, p[1], p[0]]], [0, -(q[0] - p[0]) / l, (q[1] - p[1]) / l], [[a, i * .8], [a, i * .8 + .8], [b, i * .8 + .8], [b, i * .8]], ao); } }
 
 /** 山洞洞门。局部坐标：原点在洞口外 2 米的场坪上，+s 朝山里。done：0 刚挖开，钢拱架撑着；1 浇好混凝土、装上防爆门 */
-export function bore(p: Pen, o: { n: number; done: boolean; lit: boolean; open: number }) {
+export function bore(p: Pen, o: { n: number; done: boolean; lit: boolean; open: number; /** 洞顶后面山坡比洞口高多少 */ rise: number }) {
   const m = p.f(), L = p.lod, nA = L > 2 ? 18 : L > 1 ? 12 : 7, top = HI + (o.done ? 2.3 : 1.5), F = 2, A = arch(BW, HI, nA), st = { seed: o.n * 7, wear: o.done ? .3 : .8, green: o.done ? .06 : .02 }, wall: RGB = o.done ? NEWC : SHOT;
   // 正面墙：孔洞两边各一片，拱上一片片拼到墙顶
   m.mat(o.done ? 'bigwall' : 'plain', o.done ? 'concrete_worn' : 'rubble', wall, st); const face = (x0: number, x1: number, y0: number, y1: number) => m.quad([[F, y0, x0], [F, y1, x1], [F, top, x1], [F, top, x0]], [-1, 0, 0], [[x0, y0], [x1, y1], [x1, top], [x0, top]], .95);
   face(-W, -BW, -1.2, -1.2); face(BW, W, -1.2, -1.2); for (let i = 1; i + 2 < A.length; i++) face(A[i][0], A[i + 1][0], A[i][1], A[i + 1][1]);
   // 顶板、两侧和背面，挡住挖开的地面
-  m.wall(F, -W, F + DP + .6, -W, -1.2, top); m.wall(F + DP + .6, W, F, W, -1.2, top); m.box(F + .35, top - .02, 0, .5, top + .45, W + .3, { bottom: true }); m.mat('plain', 'grass', mx(MC.olive, MC.soil, .5, .74), { seed: o.n, green: .5 }); { /* 顶上的覆土斜着接上山坡，盖住挖开的那道边 */ const E = F + DP + 3.2, H = top + 4.6, l = Math.hypot(4.6, E - F - .8); m.quad([[F + .8, top, -W], [F + .8, top, W], [E, H, W], [E, H, -W]], [-4.6 / l, (E - F - .8) / l, 0], [[0, 0], [0, 15], [9, 15], [9, 0]]); for (const e of [-1, 1]) m.poly(e > 0 ? [[F + .8, top, W], [F + .8, top - 1, W], [E, top - 1, W], [E, H, W]] : [[E, H, -W], [E, top - 1, -W], [F + .8, top - 1, -W], [F + .8, top, -W]], [0, 0, e]); }
+  m.wall(F, -W, F + DP + .6, -W, -1.2, top); m.wall(F + DP + .6, W, F, W, -1.2, top); m.box(F + .35, top - .02, 0, .5, top + .45, W + .3, { bottom: true }); m.mat('plain', 'grass', mx(MC.olive, MC.soil, .5, .74), { seed: o.n, green: .5 }); { /* 顶上的护坡斜着接上山坡，盖住挖开的那道边：坡缓的盖土，坡陡的喷一层混凝土 */ const E = F + DP + BACK, H = Math.max(top + .7, o.rise + .5), d = H - top, w = W + 1.1, l = Math.hypot(d, E - F - .8), n = L > 1 ? 5 : 2; if (d > 7) m.mat('plain', 'rubble', jig(SHOT, .95), { seed: o.n, wear: .8, green: .1 });
+    const at = (u: number, t: number): [number, number, number] => [mix(F + .8, E, u), top + d * u + (u > 0 && u < 1 ? (hash3(Math.round(u * 40), Math.round(t * 9), o.n) - .3) * .7 : 0), t]; for (let i = 0; i < n; i++) for (let j = 0; j < n * 2; j++) { const u0 = i / n, u1 = (i + 1) / n, t0 = -w + w * j / n, t1 = -w + w * (j + 1) / n; m.quad([at(u0, t0), at(u0, t1), at(u1, t1), at(u1, t0)], [-d / l, (E - F - .8) / l, 0], [[u0 * l, t0], [u0 * l, t1], [u1 * l, t1], [u1 * l, t0]]); }
+    for (const e of [-1, 1]) m.poly(e > 0 ? [[F + .8, top, w], [F + .8, top - 2, w], [E, top - 2, w], [E, H, w]] : [[E, H, -w], [E, top - 2, -w], [F + .8, top - 2, -w], [F + .8, top, -w]], [0, 0, e]); }
   // 洞里：越往里越暗，顶上一排灯
   const N = 6; for (let k = 0; k < N; k++) { const a = F + DP * k / N, b = F + DP * (k + 1) / N, f = (1 - k / N) ** 1.4; m.mat('plain', 'concrete_worn', mx([.03, .03, .032], o.done ? CON : SHOT, .1 + .62 * f), { seed: o.n + k, wear: .5 }); tube(m, A, a, b, .5 * f + .12); }
   m.mat('plain', 'concrete_worn', mx(CON, MC.asphalt, .5, .55), { seed: 2, wear: .7 }); m.box(F + DP / 2, -.6, 0, DP / 2, .05, BW); m.mat('plain', 'concrete', [.008, .008, .009], { wear: 0 }); m.poly(A.map(([x, y]) => [F + DP - .4, y, x]).reverse(), [-1, 0, 0]);
