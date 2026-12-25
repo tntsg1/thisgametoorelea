@@ -19,7 +19,7 @@ const mod: WorldModule & { canvas: HTMLCanvasElement; atlas: typeof atlas } = {
     const v = w.renderer.domElement; let down: [number, number] | undefined;
     v.addEventListener('pointerdown', e => { down = e.button === 0 ? [e.offsetX, e.offsetY] : undefined; });
     v.addEventListener('pointermove', e => { if (e.buttons) return; const h = atlas.labels.hit(e.offsetX, e.offsetY); if (h !== atlas.labels.hover) { atlas.labels.hover = h; v.style.cursor = h ? 'pointer' : ''; w.emit('hover', h); } });
-    v.addEventListener('pointerup', e => { if (!down || Math.hypot(e.offsetX - down[0], e.offsetY - down[1]) > 4) return; const h = atlas.labels.hit(e.offsetX, e.offsetY) ?? w.pick(e.offsetX, e.offsetY)?.id; if (h && spot(primary(h), w.chapter)) w.emit('select', primary(h)); else if (atlas.selected) w.emit('select', undefined); });
+    v.addEventListener('pointerup', e => { if (!down || Math.hypot(e.offsetX - down[0], e.offsetY - down[1]) > 4) return; const h = atlas.labels.hit(e.offsetX, e.offsetY) ?? w.pick(e.offsetX, e.offsetY)?.id; if (h && (spot(primary(h), w.chapter) || w.skyBody(primary(h)))) w.emit('select', primary(h)); else if (atlas.selected) w.emit('select', undefined); });
     // 有私有资料就换成完整版
     const p = await w.assets.json<Parameters<typeof attach>[0]>('private/data.json'); atlas.private = attach(p); if (atlas.private) w.emit('open', { panel: 'private' });
   },
