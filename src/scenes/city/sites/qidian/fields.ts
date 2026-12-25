@@ -16,6 +16,7 @@ import { people } from '../xizhou/folk.ts';
 import { HUE, MC, Site, T as TT, jig, mx, rng, truck, type Mesh, type Pen, type P, type RGB } from '../haiya1/lib.ts';
 import { BAND, STEEL, site } from './kit.ts';
 import { ANG, BOX, DUST0, PLANTS, STATION, T, WALL, at, boxD, cityD, dustD, edge, grown, hwyD, line, railD, rect, sdPoly, un } from './plan.ts';
+import { taken } from './build.ts';
 import { grove, slumD } from './terrain.ts';
 
 /** 每种地：远看的底色和垄沟色、垄距、近处植株的高、宽、贴图、颜色 */
@@ -92,10 +93,10 @@ function patchwork(): Plot[] {
     if ([...p0, [cs, t] as P].some(([S, U]) => { const [x, z] = at(S, U); return sdPoly(WALL, S, U) < 50 || hwyD(x, z) < 9 || dustD(x, z) < 8 || slumD(S, U) < 4 || grove(S, U) > .05 || edge(x, z) < 330; })) continue; const fruit = wn(cs, t, 520, 85) > .12; o.push({ s: cs, t, g, a, b, p: line(p0), c: at(cs, t), k: fruit ? 'orchard' : k < .3 ? 'veg' : k < .55 ? 'wheat' : k < .75 ? 'bean' : k < .9 ? 'green' : 'plow', seed }); } } OLD = new WeakRef(o); return o;
 }
 function oldFields(ch: number, e: Era, sec?: Box): void {
-  if (ch < T.farm || ch >= T.square) return; const bare = ch >= T.name; for (const q of patchwork()) { if (sec && !crossing(boxOf(q.p), sec, 2)) continue; const S = new Site(e, q.c, ANG + q.g), keep = q.k === 'orchard', c = bare && !keep ? C.plow : C[q.k as keyof typeof C], u: P = [Math.cos(ANG + q.g), Math.sin(ANG + q.g)];
+  if (ch < T.farm || ch >= T.square) return; const bare = ch >= T.name; for (const q of patchwork()) { if (ch >= T.build && [[0, 0], [-q.a, -q.b], [q.a, -q.b], [q.a, q.b], [-q.a, q.b]].some(v => taken(q.s + v[0], q.t + v[1], ch, 8)) || ch >= T.rail && (railD(q.c[0], q.c[1]) < q.a + 12 || boxD(STATION, q.s, q.t) < q.a)) continue; if (sec && !crossing(boxOf(q.p), sec, 2)) continue; const S = new Site(e, q.c, ANG + q.g), keep = q.k === 'orchard', c = bare && !keep ? C.plow : C[q.k as keyof typeof C], u: P = [Math.cos(ANG + q.g), Math.sin(ANG + q.g)];
     if (sec) { if (!keep) near(S, q, c, sec); continue; } const v = .9 + q.seed % 23 * .01; e.areas.push({ p: q.p, c: jig(c.c, v), a: .93, rows: { u, s: c.s * 1.5, c: jig(c.d, v), o: q.c } }); if (keep) orchard(S, q, 3.8); else if (q.seed % 9 === 2) bushes(S, 0, q.b + 1, q.a * .6, 7, q.seed & 255, .5, .6); if (q.seed % 7 === 0) people(S, [[0, 0, bare ? 8 : 5, q.a * .8, 'worker']], q.seed & 255); if (bare && q.seed % 19 === 3) S.put(0, 0, 0, 4, 1, p => tractor(p.f(), q.seed & 3));
     if (!bare && q.seed % 31 === 7 && q.a > 32) { S.area(rect(-13, -8, 13, 8), SOIL, .9); S.bld(-3, 0, 4.6, 3, 3.1, M.House, 'house', 'plaster', mx(MC.soil, MC.sand, .6), { roof: 'roof_tile', rtint: mx(MC.graphite, MC.rust, .4), lit: .5, wear: .3, green: .05, seed: q.seed }); S.bld(7, 1, 2.6, 2.2, 2.4, M.House, 'plain', 'bark', TT.plank, { roof: 'corrugated', rtint: HUE.zinc, lit: 0, wear: .3, seed: q.seed ^ 7 }); S.put(3, -6, 0, 2, 2, p => well(p)); } else if (q.seed % 37 === 4) S.put(0, q.b + 2, 0, 3, 2, p => cart(p, q.seed & 255)); }
 }
 const ALL = rect(BOX[0], BOX[1], BOX[2], BOX[3]);
-export const fields: Place[] = [celled('qd:old_field', ALL, [T.farm, T.name, T.square], T.farm, oldFields, () => {}), celled('qd:field', ALL, [T.square, T.second, T.line, T.big, T.city, T.gold, T.reap], T.square, newFields, () => {})];
+export const fields: Place[] = [celled('qd:old_field', ALL, [T.farm, T.name, T.build, T.rail, T.square], T.farm, oldFields, () => {}), celled('qd:field', ALL, [T.square, T.second, T.line, T.big, T.city, T.gold, T.reap], T.square, newFields, () => {})];
 void DUST0; void WET; void un;
