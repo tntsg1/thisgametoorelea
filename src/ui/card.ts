@@ -62,10 +62,12 @@ const VAULTS: Record<string, string> = { haibei_yandong: 'yandong:all', v20_sett
 /** 有整套设计图纸的楼 */ const plan = (id: string) => DRAWN.some(t => t.id === VAULTS[id]?.split(':')[0]);
 /** 端点云的“进楼看内部”用：地点 → 剖面 */ export const inside = (id: string) => under(id);
 const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id); return m ? m[1] ?? 'all' : VAULTS[id]; };
+/** 水里看不远，这些地方各有各的机位：离标签往东、往南多少米，离海床多高，多远，俯角，朝向。重力井的塔在海面上，从水上看 */
+const SEEN: Record<string, [number, number, number, number, number, number]> = { tianting_wreck: [170, 120, 60, 300, 72, 315], yangliu_old: [-30, 0, 8, 95, 74, 20], v70_beiyong: [80, -10, 20, 230, 82, 90], shenhai_kaochazhan: [0, 0, 12, 110, 74, 20], leiqu_huoshan: [0, 0, 10, 130, 72, 20], zhonglijing_nanhai: [0, 0, 300, 1500, 72, 20] };
 /** 让整条线路都在画面里 */
 function flyRoute(w: World, id: string) { const r = ROUTES[id], x = r.p.map(q => q[0]), z = r.p.map(q => q[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...z), d = Math.max(...z), D = Math.max(b - a, (d - c) * 1.5) * 1.3; /* 右边让出卡片，下边让出坐标和时间轴 */ w.flyTo({ siteKey: r.site, x: (a + b) / 2 + D * .15, z: (c + d) / 2 + (d - c) * .1, distance: D, tilt: 18, heading: 0 }); }
 /** 飞到地点。大范围俯视，小地方斜着看。 */
 export function flyToPlace(w: World, id: string) {
   /* 楼飞到外面看外观，内部在图鉴里看；地下设施直接打开剖面 */ const lv = under(id); if (lv) { if (!above(id)) { w.emit('open', { panel: 'vault', arg: lv }); return true; } if (outside(w, lv.split(':')[0])) return true; } if (id === 'dlg_energy_store' || id === 'dlg_shengdun') { w.emit('open', { panel: 'rift', arg: id === 'dlg_shengdun' ? 'shield' : 'store' }); return true; }
-  if (w.visit(primary(id))) return true; const s = spot(id, w.chapter); if (!s) return false; const d = viewDistance(primary(id)); /* 水下的地方：直接潜到海床上看 */ if (dive(s.site.dir(s.x, s.z)) > .5) { w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, y: 25, distance: Math.min(d, 620), tilt: 74, heading: 20 }); return true; } w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, distance: d, tilt: d > 3e5 ? 8 : d > 4e4 ? 35 : 55, heading: 0 }); return true;
+  if (w.visit(primary(id))) return true; const s = spot(id, w.chapter); if (!s) return false; const d = viewDistance(primary(id)); /* 水下的地方：直接潜到海床上看 */ if (dive(s.site.dir(s.x, s.z)) > .5) { const [ex, ez, y, D, tilt, heading] = SEEN[primary(id)] ?? [0, 0, 25, Math.min(d, 620), 74, 20]; w.flyTo({ siteKey: s.site.key, x: s.x + ex, z: s.z + ez, y, distance: D, tilt, heading }); return true; } w.flyTo({ siteKey: s.site.key, x: s.x, z: s.z, distance: d, tilt: d > 3e5 ? 8 : d > 4e4 ? 35 : 55, heading: 0 }); return true;
 }
