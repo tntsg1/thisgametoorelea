@@ -7,7 +7,7 @@ import { THREADS } from '../text/forum.ts';
 import { quote, SYMS } from '../market.ts';
 import { SITES } from './index.ts';
 import { globe } from './globe.ts';
-import { SITE, kindOf, since, lookup, nameAt, urlOf, type Kind } from '../db.ts';
+import { SITE, deeds, kindOf, since, lookup, nameAt, urlOf, type Kind } from '../db.ts';
 
 /** 热度：发生得越近、本身越热，线越长 */
 export const hots = (ch: number) => [...THREADS.map(t => ({ url: '广场/' + t.id, title: t.title, ch: t.ch, k: t.heat })), ...NEWS.map(n => ({ url: '致远报/' + n.id, title: n.title, ch: n.ch, k: 30000 + rnd(n.id) * 60000 }))].filter(x => x.ch <= ch).map(x => ({ ...x, k: x.k * Math.exp(-(ch - x.ch) / 26) })).sort((a, b) => b.k - a.k);
@@ -37,7 +37,10 @@ export const find: Site = { id: 'search', name: '搜索', desc: '搜索全部站
   for (const n of seen(NEWS, c.ch)) { const all = n.title + n.sum + n.body.join(''); if (hit(all)) R.push({ url: '致远报/' + n.id, from: '致远报', title: n.title, text: hit(n.body.join('')) ? cut(n.body.join('')) : n.sum, k: hit(n.title) ? 6 : 3 }); }
   for (const t of seen(THREADS, c.ch)) { const all = t.title + t.text + t.floors.map(f => f[0] + f[1]).join(''); if (hit(all)) R.push({ url: '广场/' + t.id, from: '广场', title: t.title, text: cut(t.text + ' ' + t.floors.map(f => f[1]).join(' ')), k: hit(t.title) ? 5 : 2 }); }
   for (const p of PLACES) if (primary(p.id) === p.id && existsAt(p, c.ch) && hit(p.name + (p.alias ?? []).join())) R.push({ url: '百科/' + p.id, from: '百科', title: p.name, text: p.facts.filter(f => f[2] <= c.ch).slice(0, 2).map(f => f[1].replace(/。$/, '')).join('；'), k: p.name === v ? 8 : 4 });
-  for (const x of v ? lookup(v, c.ch, 40) : []) R.push({ url: urlOf(x.e), from: SITE[x.e.k], title: nameAt(x.e, c.ch), text: x.e.d, k: x.k > 11 ? 10 + x.k : x.k > 8 ? 7 : x.k });
+  // 打的是简称或别名时，全称也找一遍；正好是一个势力、人物或物品时，把有关的大事也列出来
+  const L = v ? lookup(v, c.ch, 40) : [], same = L.filter(x => x.k >= 25).map(x => x.e).slice(0, 2), got = new Set(L.map(x => x.e.i)); for (const e of same) { for (const x of lookup(nameAt(e, c.ch), c.ch, 20)) if (!got.has(x.e.i)) { got.add(x.e.i); L.push({ e: x.e, k: 6 }); } for (const x of deeds(e.i, c.ch)) if (!got.has(x.i)) { got.add(x.i); L.push({ e: x, k: 5 }); } }
+  if (c.ch >= 448 && v && (/分裂|分家|委员会|战建委|重建/.test(v) || same.some(e => ['pwrc', 'legion', 'corp', 'academy', 'rift'].includes(e.i)))) R.push({ url: '势力/委员会的分裂', from: '专题', title: '委员会的分裂', text: '军团、企业、学院和大裂谷怎样从一个委员会里分出来，彼此的仇从哪里来。', k: 12 });
+  for (const x of L) R.push({ url: urlOf(x.e), from: SITE[x.e.k], title: nameAt(x.e, c.ch), text: x.e.d, k: x.k > 11 ? 10 + x.k : x.k > 8 ? 7 : x.k });
   R.sort((a, b) => b.k - a.k);
   return page(v ? '搜索：' + v : '搜索', '', search(c, v, true), h('p', { class: 'g s', style: 'margin:14px 0 8px' }, R.length ? `找到 ${R.length} 条` : '没有找到。换个短一点的词试试。'), ...R.slice(0, 50).map(r => link(c, r.url, h('div', { class: 'li' }, h('b', null, r.title), h('p', null, r.text), h('div', { class: 'meta' }, r.from, '端点://' + r.url)))), R.length ? '' : h('div', { class: 'row', style: 'margin-top:20px' }, ...['基修', '致远号', '大逃杀', '仿生人', '曙光城'].map(k => btn(k, () => c.go('搜索/' + k)))));
 } };
