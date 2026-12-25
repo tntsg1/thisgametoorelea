@@ -1,0 +1,425 @@
+[
+ {
+  "id": "xs_palace",
+  "name": "雄狮王宫",
+  "aliases": [
+   "王宫"
+  ],
+  "kind": "building",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 452,
+  "last_ch": 452,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.0,
+   "n": 0.06
+  },
+  "layout": {
+   "size_m": 880
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "王宫在主干道的尽头，从河堤北门一直走就到。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "门前是一段台阶，里面有宴会厅，国王在这里接见联盟的使者。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "胜利那天，联盟的飞艇停在王宫上空，使者从升降梯下来。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "金色大圆顶、蓝色小圆顶、四座箭楼、三进后庭、长水池和绿篱花园，都是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_plaza",
+  "name": "王宫广场",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 452,
+  "last_ch": 452,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.0,
+   "n": 0.527
+  },
+  "layout": {
+   "size_m": 400
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "石板拼成的大圆花、中间的喷泉和宫门两边的石狮子是推测。",
+    "ch": 452,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "胜利那天，进城的部队在这里列队。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_northgate",
+  "name": "河堤北门",
+  "aliases": [
+   "雄狮城北门"
+  ],
+  "kind": "landmark",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 452,
+  "last_ch": 452,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.0,
+   "n": 10.0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "开在城北的河堤上，主干道从这里通到王宫。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "凯旋的部队从这道门进城，圣甲虫万人队走在最前面，后面是风暴兵团，路两边站满了人。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "门洞六十米高、一百多米深，能并排走四辆坦克；这些尺寸是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_airport",
+  "name": "王都机场",
+  "aliases": [
+   "雄狮城机场",
+   "城北跑道"
+  ],
+  "kind": "facility",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 453,
+  "last_ch": 464,
+  "in": [
+   453,
+   457,
+   464
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 3.28,
+   "n": 12.42
+  },
+  "layout": {
+   "size_m": 2700
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在王都北边。",
+    "ch": 453,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "起初只有一条临时跑道，地精兵团的舰载机降在这里。",
+    "ch": 453,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟要求把它拓宽，当后勤中转站。",
+    "ch": 464,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "跑道长 2600 米；滑行道、停机坪、五座拱形机库、塔台、航站楼和油罐都是推测。拨到 453 章能看到土跑道，464 章起是水泥跑道。",
+    "ch": 464,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_station",
+  "name": "雄狮城车站",
+  "aliases": [
+   "雄狮城火车站"
+  ],
+  "kind": "station",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 520,
+  "last_ch": 1036,
+  "in": [
+   520,
+   712,
+   1036
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": -0.76,
+   "n": 11.2
+  },
+  "layout": {
+   "size_m": 1300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "落霞行省和河谷行省之间的铁路枢纽。",
+    "ch": 520,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "从这里往佩特拉要塞的铁路后来也通车了。",
+    "ch": 712,
+    "basis": "原文"
+   },
+   {
+    "type": "connection",
+    "text": "新纪元的列车经过这里开往河谷行省。",
+    "ch": 1036,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "车站放在河堤和机场之间；拱顶大厅、钟塔、站台和货场的样子都是推测。",
+    "ch": 520,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_souk",
+  "name": "王都大市场",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": -0.93,
+   "n": 0.94
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "四条带拱顶的长廊在中间的大圆顶下交叉，两边是摊位，外面是一排排店铺。原文没有写到市场，整处是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_barracks",
+  "name": "圣甲虫兵营",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   428,
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 1.55,
+   "n": 0.323
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "圣甲虫万人队是王国的主力，由温特亲王带领。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "兵营在城里的位置和样子是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_granary",
+  "name": "王家粮仓",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   431
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.93,
+   "n": -1.55
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "河堤里外都是淡黄色的麦田，收下来的粮食总要有地方放；筒仓、晒场和一排圆顶土仓是推测。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_trade",
+  "name": "联盟商馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   454
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.319,
+   "n": 2.139
+  },
+  "layout": {
+   "size_m": 560
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "停战以后联盟和雄狮王国开始做买卖。",
+    "ch": 454,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "454 章以前是骆驼商队的货场，之后改成联盟的商馆和仓库；位置和样子是推测。",
+    "ch": 454,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_temple",
+  "name": "阶梯神庙",
+  "aliases": [],
+  "kind": "building",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 1036,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.93,
+   "n": 0.94
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "一层层往上收的土台，前面是长水池和石柱。原文没有写到神庙，整处是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xs_shelter",
+  "name": "王宫地下防空洞",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "xiongshi",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 452,
+  "in": [
+   452
+  ],
+  "coord": {
+   "from": "xiongshi",
+   "e": 0.15,
+   "n": -0.06
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "空袭那两个多月，老国王一直睡在地下的防空洞里。",
+    "ch": 452,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "入口放在王宫后庭，深度和格局是推测。",
+    "ch": 452,
+    "basis": "推测"
+   }
+  ]
+ }
+]
