@@ -15,7 +15,7 @@ import { bin } from '../luoye/lib.ts';
 import { people } from '../xizhou/folk.ts';
 import { HUE, MC, Site, T as TT, jig, mx, rng, truck, type Mesh, type Pen, type P, type RGB } from '../haiya1/lib.ts';
 import { BAND, STEEL, site } from './kit.ts';
-import { ANG, BOX, DUST0, PLANTS, STATION, T, WALL, at, bank, boxD, cityD, dustD, edge, far, grown, hwyD, line, railD, rect, sdPoly, un } from './plan.ts';
+import { ANG, BOX, DUST0, PLANTS, STATION, T, WALL, at, bank, boxD, cityD, dustD, far, grown, hwyD, line, railD, rect, sdPoly, un, weightAt } from './plan.ts';
 import { taken } from './build.ts';
 import { grove, slumD } from './terrain.ts';
 
@@ -55,7 +55,7 @@ const DS = 244, DT = 70;
 /** 田开到哪儿：往西最远 */
 const reach = (ch: number): number => ch < T.second ? 1900 : ch < T.line ? 2500 : ch < T.big ? 3000 : ch < T.city ? 3500 : 4000;
 /** 路、铁路、厂区、车站不种 */
-const shut = (s: number, t: number): boolean => { const [x, z] = at(s, t); return edge(x, z) < 330 || bank(x, z) || hwyD(x, z) < 20 || railD(x, z) < 34 || boxD(PLANTS, s, t) < 26 || boxD(STATION, s, t) < 40; };
+const shut = (s: number, t: number): boolean => { const [x, z] = at(s, t); return weightAt(x, z) < 1 || bank(x, z) || hwyD(x, z) < 20 || railD(x, z) < 34 || boxD(PLANTS, s, t) < 26 || boxD(STATION, s, t) < 40; };
 const kindOf = (s: number, t: number, seed: number): Kind => { const i = Math.floor((s + 9000) / DS / 3), j = Math.floor((t + 9000) / DT / 6), h = rng(i * 131 + j * 17 + 5)(); if (s < -900) return h < .86 ? 'gold' : h < .93 ? 'veg' : 'bean'; if (t < -900) return h < .3 ? 'orchard' : h < .55 ? 'veg' : h < .75 ? 'bean' : 'wheat'; if (s > 2150) return h < .34 ? 'cotton' : h < .55 ? 'wheat' : h < .8 ? 'orchard' : 'gold'; return h < .45 ? 'gold' : h < .7 ? 'veg' : h < .85 ? 'orchard' : 'cotton'; };
 let NEW: WeakRef<Plot[]> | undefined;
 /** 各章共用的田块；碰到路的切成两半再试，尽量贴着路 */
@@ -80,7 +80,7 @@ function newFields(ch: number, e: Era, sec?: Box): void {
     const c = look(q.k, ch, q.seed), J = site(e, q.s, q.t); if (q.k === 'yard') { yard(e, q, ch); continue; } if (!sec) { const v = 1 + .07 * wn(q.s, q.t, 900, 73) + (q.seed % 7 - 3) * .012; e.areas.push({ p: q.p, c: jig(c.c, v), a: .96, rows: { u: [Math.cos(ANG), Math.sin(ANG)], s: c.s * 1.6, c: jig(c.d, v), o: q.c } }); if (q.k === 'orchard') orchard(J, q, 4.2); if (c === C.gold && q.seed % 17 === 5) { J.put(q.a * .3, 0, 0, 6, 1, p => combine(p, q.seed)); J.put(q.a * .3 - 4, 7, 0, 5, 1, p => truck(p, { kind: 'cargo', c: HUE.union, load: 'sacks' as never, seed: q.seed & 255 })); } continue; }
     if (q.k !== 'orchard') near(J, q, c, sec); if (q.seed % 9 === 2) people(J, [[0, 0, q.seed % 2 ? 4 : 2, q.a * .7, q.seed % 5 ? 'worker' : 'droid']], q.seed & 255); if (Math.floor((q.t + 7000) / DT) % 4 === 0) for (const s of [-.5, .5]) J.put(s * q.a, -q.b - 2.3, 0, q.a * .55, 2, p => canal(p, q.a / 2 + 1.7));
   }
-  if (sec) return; /* 机耕路：每两块田一条南北向的，每八行一条东西向的；路边种一排防风林 */ const ok = (s: number, t: number): boolean => { const [x, z] = at(s, t); return far(s, t) < R - 20 && cityD(s, t, G) > 6 && edge(x, z) > 330 && !bank(x, z) && railD(x, z) > 14 && boxD(PLANTS, s, t) > 6 && boxD(STATION, s, t) > 10; };
+  if (sec) return; /* 机耕路：每两块田一条南北向的，每八行一条东西向的；路边种一排防风林 */ const ok = (s: number, t: number): boolean => { const [x, z] = at(s, t); return far(s, t) < R - 20 && cityD(s, t, G) > 6 && weightAt(x, z) >= 1 && !bank(x, z) && railD(x, z) > 14 && boxD(PLANTS, s, t) > 6 && boxD(STATION, s, t) > 10; };
   const lane = (f: (u: number) => P, u0: number, u1: number, tall: boolean, seed: number): void => { let a: number | undefined; const end = (b: number): void => { if (a !== undefined && b - a > 90) { S.street([f(a), f(b)], 2.1, RoadCls.Dirt, { flat: true, lamps: false, h0: 0, h1: 0 }); if (tall) for (let u = a + 30; u < b - 20; u += 60) { const c = f(u), d = f(u + 1), g = Math.atan2(d[1] - c[1], d[0] - c[0]), k = seed * 97 + Math.round(u); S.put(c[0], c[1], g, 31, 1, p => { const r = rng(k); for (let i = 0; i < 5; i++) { const v = p.w(-24 + i * 12 + r() * 3, 3.6); if (p.lod < 1.5 && i % 2) continue; tree(p.m, p.lf, v[0], p.gy(v[0], v[1]), v[1], 8 + r() * 3, rng(k + i), p.lod); } }); } } a = undefined; }; for (let u = u0; u <= u1; u += 20) { const [s, t] = f(u); if (ok(s, t)) a ??= u; else end(u - 20); } end(u1); };
   for (let i = -26; i < 20; i += 2) lane(u => [i * DS, u], -4000, 4400, i % 4 === 0, i + 40); for (let j = -56; j < 64; j += 8) lane(u => [u, j * DT], -6200, 4600, (j & 15) === 0, j + 300);
 }
@@ -89,7 +89,7 @@ function newFields(ch: number, e: Era, sec?: Box): void {
 let OLD: WeakRef<Plot[]> | undefined;
 function patchwork(): Plot[] {
   const had = OLD?.deref(); if (had) return had; const o: Plot[] = []; for (let row = 0; row < 100; row++) { const r = rng(row * 197 + 558), b = 11 + r() * 13, t0 = -2560 + row * 57 + r() * 6; let s = -3300 + r() * 70; while (s < 2600) { const a = 28 + r() * 52, cs = s + a; s += a * 2 + (r() < .2 ? 8 : 2.6); const g = .16 * wn(cs, t0, 1100, 81), t = t0 + 80 * wn(cs, t0, 1300, 82), W = (x: number, y: number): P => [cs + Math.cos(g) * x - Math.sin(g) * y, t + Math.sin(g) * x + Math.cos(g) * y], p0 = [W(-a, -b), W(a - r() * 3, -b + r() * 2), W(a, b), W(-a + r() * 3, b - r() * 2)], d = Math.hypot((cs + 350) / 1.18, (t - 180 - .22 * cs) / .8) + 620 * wn(cs, t, 1150, 83) + 170 * wn(cs, t, 300, 84), seed = row * 211 + Math.round(cs + 4000) & 65535, k = r(); if (d > 2150) continue;
-    if ([...p0, [cs, t] as P].some(([S, U]) => { const [x, z] = at(S, U); return sdPoly(WALL, S, U) < 50 || hwyD(x, z) < 9 || dustD(x, z) < 8 || slumD(S, U) < 4 || grove(S, U) > .05 || edge(x, z) < 330 || bank(x, z); })) continue; const fruit = wn(cs, t, 520, 85) > .12; o.push({ s: cs, t, g, a, b, p: line(p0), c: at(cs, t), k: fruit ? 'orchard' : k < .3 ? 'veg' : k < .55 ? 'wheat' : k < .75 ? 'bean' : k < .9 ? 'green' : 'plow', seed }); } } OLD = new WeakRef(o); return o;
+    if ([...p0, [cs, t] as P].some(([S, U]) => { const [x, z] = at(S, U); return sdPoly(WALL, S, U) < 50 || hwyD(x, z) < 9 || dustD(x, z) < 8 || slumD(S, U) < 4 || grove(S, U) > .05 || weightAt(x, z) < 1 || bank(x, z); })) continue; const fruit = wn(cs, t, 520, 85) > .12; o.push({ s: cs, t, g, a, b, p: line(p0), c: at(cs, t), k: fruit ? 'orchard' : k < .3 ? 'veg' : k < .55 ? 'wheat' : k < .75 ? 'bean' : k < .9 ? 'green' : 'plow', seed }); } } OLD = new WeakRef(o); return o;
 }
 function oldFields(ch: number, e: Era, sec?: Box): void {
   if (ch < T.farm || ch >= T.square) return; const bare = ch >= T.name; for (const q of patchwork()) { if (ch >= T.build && [[0, 0], [-q.a, -q.b], [q.a, -q.b], [q.a, q.b], [-q.a, q.b]].some(v => taken(q.s + v[0], q.t + v[1], ch, 8)) || ch >= T.rail && (railD(q.c[0], q.c[1]) < q.a + 12 || boxD(STATION, q.s, q.t) < q.a)) continue; if (sec && !crossing(boxOf(q.p), sec, 2)) continue; const S = new Site(e, q.c, ANG + q.g), keep = q.k === 'orchard', c = bare && !keep ? C.plow : C[q.k as keyof typeof C], u: P = [Math.cos(ANG + q.g), Math.sin(ANG + q.g)];

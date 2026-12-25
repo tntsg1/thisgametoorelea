@@ -15,14 +15,14 @@ import { stop } from '../xizhou/shops.ts';
 import { bus, van } from '../yongdong/lib.ts';
 import { HUE, K, MC, Site, T as TT, container, face, jig, lampBox, mx, neat, truck, type Pen, type P, type RGB } from '../haiya1/lib.ts';
 import { BAND, LAWN, PATH, PAVE, ROOFS, STEEL, WALLS, bikeShed, canteen, lamp2, notice, seat, site, word } from './kit.ts';
-import { ANG, BOX, HWY, HWY2, PLANTS, RAIL, STATION, T, at, line, plain, rect, un } from './plan.ts';
+import { ANG, HWY, HWY2, PLANTS, RAIL, STATION, T, at, line, plain, rect, un, weightAt } from './plan.ts';
 
 const TILE: RGB = mx(MC.ceramic, MC.concrete, .14, 1.0), TILE2: RGB = mx(HUE.union, MC.ceramic, .45), SHELL: RGB = mx(MC.ceramic, MC.concrete, .2), BALLAST: RGB = mx(MC.asphalt, MC.concrete, .5, .98), GL: RGB = mx(MC.alloy, MC.ceramic, .5);
 type R3 = [number, number, number][];
 
 // ───────── 铁路 ─────────
 /** 场地里的一段线，每十二米一个点，带路基高 */
-const MAIN: R3 = (() => { const o: R3 = []; for (let i = 0; i + 1 < RAIL.length; i++) { const a = RAIL[i], b = RAIL[i + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14)); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (x > BOX[0] + 20 && x < BOX[2] - 20 && z > BOX[1] + 20 && z < BOX[3] - 20) o.push([x, z, plain(x, z) + .3]); } } return o; })();
+const MAIN: R3 = (() => { const o: R3 = []; for (let i = 0; i + 1 < RAIL.length; i++) { const a = RAIL[i], b = RAIL[i + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14)); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; /* 只铺在压平的地面上，外面是真实地形 */ if (weightAt(x, z) >= 1) o.push([x, z, plain(x, z) + .3]); } } return o; })();
 /** 站场里和正线平行的股道，s 固定 */
 const side = (s: number, t0: number, t1: number): R3 => { const n = Math.round((t1 - t0) / 12); return Array.from({ length: n + 1 }, (_, i) => { const [x, z] = at(s, t0 + (t1 - t0) * i / n); return [x, z, plain(x, z) + .3]; }); };
 /** 渡线：从正线斜着接到旁边的股道 */
