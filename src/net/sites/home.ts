@@ -7,6 +7,8 @@ import { THREADS } from '../text/forum.ts';
 import { quote, SYMS } from '../market.ts';
 import { SITES } from './index.ts';
 import { globe } from './globe.ts';
+import { buzz } from './feed.ts';
+import { at, dated, feed, says, shown } from '../feed.ts';
 import { SITE, deeds, kindOf, since, lookup, nameAt, urlOf, type Kind } from '../db.ts';
 
 /** 热度：发生得越近、本身越热，线越长 */
@@ -22,7 +24,7 @@ export const home: Site = { id: 'home', name: '首页', alias: ['端点云', '�
   const lead = N.find(n => n.pic) ?? N[0], on = 31_800_000 + Math.round(rnd(Math.floor(c.ch)) * 9e6);
   const p = page('首页', 'home', G.hero, G.bar, search(c, '', false, G.find), gates(c),
     ep('最近的大事', link(c, '编年', '全部大事')), h('div', { class: 'facts' }, ...news.map(e => h('div', { class: 'fact' }, h('span', { class: 'n' }, since(e) + ' 章'), h('p', null, link(c, urlOf(e), h('b', { class: 'in' }, e.n)), '　' + e.d)))),
-    ep('热榜', h('span', null, `在线 ${big(on)} 人`)), h('ul', { class: 'hot' }, ...H.map((x, i) => h('li', null, h('span', { class: 'n' }, String(i + 1)), h('div', { class: 'ln' }, h('i', { style: `--w:${Math.max(.03, Math.pow(x.k / top, .55) * .72).toFixed(3)};animation-delay:${i * 28}ms` }), link(c, x.url, x.title), h('small', null, big(x.k)))))),
+    buzz(c), ep('热榜', h('span', null, `在线 ${big(on)} 人`)), h('ul', { class: 'hot' }, ...H.map((x, i) => h('li', null, h('span', { class: 'n' }, String(i + 1)), h('div', { class: 'ln' }, h('i', { style: `--w:${Math.max(.03, Math.pow(x.k / top, .55) * .72).toFixed(3)};animation-delay:${i * 28}ms` }), link(c, x.url, x.title), h('small', null, big(x.k)))))),
     h('div', { class: 'two' }, h('div', null, ep('致远报', link(c, '致远报', '全部新闻')), lead ? link(c, '致远报/' + lead.id, pic(lead.pic!, '', '16/8.2'), h('h3', { style: 'font-size:21px;margin:14px 0 4px;line-height:1.5' }, lead.title), h('p', { class: 'g' }, lead.sum)) : h('p', { class: 'g' }, '还没有新闻。'), h('div', { style: 'margin-top:20px' }, ...N.filter(n => n !== lead).slice(0, 4).map(n => link(c, '致远报/' + n.id, h('div', { class: 'li' }, h('b', null, n.title), h('div', { class: 'meta' }, n.sec, ago(n.ch, c.ch, n.id))))))),
       h('div', null, ep('行情', link(c, '交易所', '交易所')), ...quotes, ep('正在直播', link(c, '实况', '全部机位')), link(c, '实况', pic('ship', '致远号，东侧 09 号机位', '16/9')))),
     ...(['资讯', '社区', '娱乐', '生活', '公共', '企业'] as const).flatMap(g => { const L = SITES.filter(s => s.group === g && s.id !== 'home' && s.id !== 'search' && (s.from ?? 0) <= c.ch); return L.length ? [ep(g), h('div', { class: 'dirs' }, ...L.map(s => link(c, s.name, h('b', null, s.name), h('span', null, s.desc))))] : []; }),
@@ -36,6 +38,8 @@ export const find: Site = { id: 'search', name: '搜索', desc: '搜索全部站
   for (const s of SITES) if ((s.from ?? 0) <= c.ch && s.id !== 'search' && hit(s.name + s.desc + (s.alias ?? []).join())) R.push({ url: s.name, from: '站点', title: s.name, text: s.desc, k: 9 });
   for (const n of seen(NEWS, c.ch)) { const all = n.title + n.sum + n.body.join(''); if (hit(all)) R.push({ url: '致远报/' + n.id, from: '致远报', title: n.title, text: hit(n.body.join('')) ? cut(n.body.join('')) : n.sum, k: hit(n.title) ? 6 : 3 }); }
   for (const t of seen(THREADS, c.ch)) { const all = t.title + t.text + t.floors.map(f => f[0] + f[1]).join(''); if (hit(all)) R.push({ url: '广场/' + t.id, from: '广场', title: t.title, text: cut(t.text + ' ' + t.floors.map(f => f[1]).join(' ')), k: hit(t.title) ? 5 : 2 }); }
+  const F = v ? feed(c) : undefined; if (F) for (const t of shown(F, c.ch)) { const f = says(t, c.ch).map(x => x.s), one = f.find(s => hit(s[0] + '：' + s[1])); if (hit(t.n) || hit(t.x.join('') + t.u) || one) R.push({ url: '头条/' + t.i, from: '头条　' + dated(at(t)), title: t.n, text: hit(t.n) || !one ? cut(t.x.join(' ')) : `${one[0]}：${one[1]}`, k: hit(t.n) ? 5.5 : hit(t.x.join('') + t.u) ? 2.5 : 1.5 }); }
+  if (F?.u.has(v)) R.push({ url: '头条/人/' + v, from: '头条', title: v, text: F.u.get(v)![2] || '网民', k: 12 });
   for (const p of PLACES) if (primary(p.id) === p.id && existsAt(p, c.ch) && hit(p.name + (p.alias ?? []).join())) R.push({ url: '百科/' + p.id, from: '百科', title: p.name, text: p.facts.filter(f => f[2] <= c.ch).slice(0, 2).map(f => f[1].replace(/。$/, '')).join('；'), k: p.name === v ? 8 : 4 });
   // 打的是简称或别名时，全称也找一遍；正好是一个势力、人物或物品时，把有关的大事也列出来
   const L = v ? lookup(v, c.ch, 40) : [], same = L.filter(x => x.k >= 25).map(x => x.e).slice(0, 2), got = new Set(L.map(x => x.e.i)); for (const e of same) { for (const x of lookup(nameAt(e, c.ch), c.ch, 20)) if (!got.has(x.e.i)) { got.add(x.e.i); L.push({ e: x.e, k: 6 }); } for (const x of deeds(e.i, c.ch)) if (!got.has(x.i)) { got.add(x.i); L.push({ e: x, k: 5 }); } }

@@ -1,6 +1,7 @@
 // 端点云：理想城的内部网络。每个站是一个 Site，按地址给出页面；窗口、标签页、前进后退由 shell.ts 负责。
 // 所有文字都是自己写的，时间跟着时间轴走：晚于当前章号的内容不出现。
 import type { World } from '../../contracts/world.ts';
+import ANCHOR from '../../data/net/feed/anchor.json';
 import { h, store } from '../ui/dom.ts';
 
 export interface Page { title: string; el: HTMLElement; /** 这一页要放那座用线画的城：放在哪个框里、镜头对着哪里 */ scene?: [HTMLElement, import('./fx/city.ts').Look]; /** 那座城钉在页面顶上，不随滚动走 */ stick?: boolean; /** 每帧一次 */ frame?(dt: number): void; /** 每秒大约十次 */ tick?(t: number): void; /** 离开这一页时调用 */ leave?(): void; /** 每次换页都从头看；不写就是 true */ top?: boolean }
@@ -35,7 +36,11 @@ export const num = (n: number, d = 0) => n.toLocaleString('zh-CN', { minimumFrac
 export const big = (n: number) => n >= 1e8 ? (n / 1e8).toFixed(n >= 1e10 ? 0 : 1) + ' 亿' : n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + ' 万' : num(Math.round(n));
 /** 章号折成天数。全书约一千章走了三年多，这里按一章一天多一点估算 */
 export const dayOf = (ch: number) => ch * 1.25;
-export const ago = (ch: number, now: number, key = '') => { const d = dayOf(now) - dayOf(ch); return d < 1 ? `${1 + Math.floor(rnd(key + ch) * 21)} 小时前` : d < 2 ? '昨天' : d < 31 ? `${Math.floor(d)} 天前` : d < 365 ? `${Math.floor(d / 30.5)} 个月前` : `${Math.floor(d / 365)} 年前`; };
+/** 章号折成废土纪元的年份：第 224 章是 212 年元旦，第 557 章是 213 年，第 824 章是 214 年，第 953 章是 215 年，第 1061 章是 216 年，中间按比例 */
+export const yearOf = (ch: number) => { let i = 1; while (i < ANCHOR.length - 1 && ANCHOR[i][0] < ch) i++; const [a, x] = ANCHOR[i - 1], [b, y] = ANCHOR[i]; return x + (y - x) * (ch - a) / (b - a); };
+/** 相差多少天，说成“几天前” */
+export const past = (d: number, key = '') => d < 1 ? `${1 + Math.floor(rnd(key) * 21)} 小时前` : d < 2 ? '昨天' : d < 31 ? `${Math.floor(d)} 天前` : d < 365 ? `${Math.floor(d / 30.5)} 个月前` : `${Math.floor(d / 365)} 年前`;
+export const ago = (ch: number, now: number, key = '') => past((yearOf(now) - yearOf(ch)) * 365, key + ch);
 export const seen = <T extends { ch: number }>(l: T[], ch: number) => l.filter(x => x.ch <= ch).sort((a, b) => b.ch - a.ch);
 
 // ── 页面零件
