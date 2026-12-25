@@ -8,8 +8,9 @@ import { C as MC, PAL, mx } from '../city/pal.ts';
 import type { P } from '../city/poly.ts';
 import { car } from '../city/roads.ts';
 import type { StyName } from '../city/styles.ts';
-import { MED, buried, half, links, lost, nz, worn, type Link, type Local } from './links.ts';
+import { manned, MED, buried, half, links, lost, nz, worn, type Link, type Local } from './links.ts';
 import { heap } from './jc.heap.ts';
+import { steel, tower as pylon } from './steel.ts';
 import { drains, net, pipe } from './by.sea.ts';
 import { yard } from './yard.ts';
 import { estate, halt, post } from './estate.ts';
@@ -47,6 +48,7 @@ const seeded = (l: Link, k: number) => (l.seed * 31 + k * 17) & 255;
 /** 每一幅桥面：[左边, 右边] */
 const decks = (l: Link): [number, number][] => l.kind === 'exp' ? [[-l.hw - .2, -.7], [.7, l.hw + .2]] : l.kind === 'rail' ? [[-4.3, 4.3]] : [[-l.hw - .7, l.hw + .7]];
 function bridge(M: Maker, r: Run) {
+  if (r.steel) { steel(M, r, (ss, lod) => track(M, ss, lod)); return; }
   const { m, l, j } = M, lod = j.lod, D = girder(l, r), wear = .35 + l.ruin * .6, live = l.ruin < .25;
   for (let i = 0; i < r.n; i++) {
     const s0 = r.a + (r.b - r.a) * i / r.n, s1 = r.a + (r.b - r.a) * (i + 1) / r.n, mid = (s0 + s1) / 2; if (mid < j.a || mid >= j.b) continue; const st = spanState(l, r, i), sd = seeded(l, i + r.k * 7);
@@ -74,6 +76,7 @@ function track(M: Maker, ss: number[], lod: number, y0 = 0) {
   if (lod > 1) { M.zero(); for (const u of [-.72, .72]) { m.mat('metal', 'rust', mx(MC.rust, MC.graphite, .4, .8), { wear: .5 }); M.sweep([[u - .036, y0 + .5], [u - .036, y0 + .67]], ss); M.sweep([[u + .036, y0 + .67], [u + .036, y0 + .5]], ss); /* 顶面天天跑车，磨得发亮 */ m.mat('plain', 'concrete', mx(MC.alloy, MC.ceramic, .35), { wear: .08 }); M.sweep([[u - .036, y0 + .67], [u + .036, y0 + .67]], ss); } }
 }
 function pier(M: Maker, h: Spot) {
+  if (h.run!.steel) { pylon(M.m, h, M.j.lod); return; } if (h.k === 0 && h.run!.ja || h.k === h.run!.n && h.run!.jb) return;
   const { m, l, j } = M, r = h.run!, lod = j.lod, end = h.k === 0 || h.k === r.n, D = girder(l, r), y = h.y - D, a = Math.atan2(h.tz, h.tx), W = l.kind === 'exp' ? l.hw : l.kind === 'rail' ? 3 : l.hw; m.frame(h.x, h.y, h.z, Math.cos(a), Math.sin(a)); m.mat('plain', 'concrete_worn', l.kind === 'rail' ? CONC : WORN, { seed: seeded(l, h.k), wear: .45 + l.ruin * .5, green: .12 + l.ruin * .3 });
   if (end) { // 桥台：前墙、耳墙
     const f = h.k ? 1 : -1, H = Math.max(4, h.y - h.h + 3), w = W + (l.kind === 'rail' ? 1.5 : 1); m.box(f * 1.1, -H, 0, 1.1, -.3, w); if (lod > 0) for (const e of [-1, 1]) m.box(f * 4, -Math.min(H, 7), e * (w - .25), 3, .35, .28); return; }
@@ -175,7 +178,7 @@ function hut(p: Pen, w: number, d: number, h: number, fl: number, seed: number, 
 const mesh2 = (h: number[], s: number, t: number): number => { const x = clamp(s / GRID.d + (GRID.n - 1) / 2, 0, GRID.n - 1.001), y = clamp(t / GRID.d, 0, GRID.m - 1.001), i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * GRID.n + i; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + GRID.n] * (1 - u) + h[k + GRID.n + 1] * u) * v; };
 function stop(M: Maker, q: Stop) {
   if (q.kind === 'estate') { const o = plot(M.q, q), c = Math.cos(o.a), e = Math.sin(o.a), h = M.hs.filter(e => e.kind === 'hut' && e.s === q.s).map(e => e.h); if (h.length < GRID.n * GRID.m) return; estate(new Pen(M.m, undefined, M.j.lod, (x, z) => mesh2(h, (x - o.x) * c + (z - o.z) * e, (z - o.z) * c - (x - o.x) * e), o.x, o.z, o.a), M.l, q, M.j.ch, hut); return; }
-  if (q.kind === 'post') { if (M.j.ch < M.l.from) return; /* 全线通车以后才有哨站 */ const o = plot(M.q, q); post(new Pen(M.m, undefined, M.j.lod, () => o.y, o.x, o.z, o.a, o.y), q.k); return; }
+  if (q.kind === 'post') { if (M.j.ch < manned(M.l, q.s)) return; const o = plot(M.q, q); post(new Pen(M.m, undefined, M.j.lod, () => o.y, o.x, o.z, o.a, o.y), q.k); return; }
   if (q.kind === 'halt') { if (M.j.ch >= 910 && M.j.ch < 912) { const p = at(M.q, q.s); halt(new Pen(M.m, undefined, M.j.lod, () => p.y, p.x, p.z, Math.atan2(p.tz, p.tx), p.y), M.j.lod); } return; }
   const { m, l, j } = M, r = rng(q.k * 991 + l.seed), F = q.side, lod = j.lod, gh = M.hs.filter(h => h.kind === 'hut'), at2 = (s: number, u: number, turn = 0) => M.pen(q.s + s, F * (l.hw + u), 0, turn + (F > 0 ? 0 : Math.PI));
   if (q.kind === 'service') { // 加油站雨棚、综合楼、停车场

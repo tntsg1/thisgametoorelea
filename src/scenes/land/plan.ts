@@ -3,6 +3,8 @@
 import { clamp, hash3 } from '../../shared/noise.ts';
 import { chunk, cut, links, loose, lost, nz, seg, spotsOf, type Link, type Local } from './links.ts';
 import { heaps } from './jc.plan.ts';
+import { LANDS } from './lands.ts';
+import { ARCH } from './steel.ts';
 
 export const LEN = 16000, STEP = 480;
 let CH: Map<string, Local> | undefined; /** 第 c 个大段的局部坐标 */
@@ -13,12 +15,13 @@ export interface At { x: number; z: number; y: number; tx: number; tz: number }
 export function at(q: Local, s: number, o: At = { x: 0, z: 0, y: 0, tx: 1, tz: 0 }): At { const { l, i0, x, z } = q, i = Math.max(0, Math.min(x.length - 2, seg(l, s) - i0)), k = i0 + i, L = l.s[k + 1] - l.s[k] || 1, u = (s - l.s[k]) / L, dx = x[i + 1] - x[i], dz = z[i + 1] - z[i], D = Math.hypot(dx, dz) || 1; o.x = x[i] + dx * u; o.z = z[i] + dz * u; o.y = l.y[k] + (l.y[k + 1] - l.y[k]) * u; o.tx = dx / D; o.tz = dz / D; return o; }
 
 /** 一座桥：两端里程、跨数、最高处离地 */
-export interface Run { a: number; b: number; n: number; top: number; k: number }
+export interface Run { a: number; b: number; n: number; top: number; k: number; /** 省界上的钢铁桥，见 steel.ts */ steel?: boolean; /** 这一头接着钢铁桥，不是桥台 */ ja?: boolean; jb?: boolean }
 /** 一个洞口：里程、朝山里的方向、洞门上方土有多厚 */
 export interface Mouth { s: number; d: 1 | -1; dep: number; k: number; /** 洞塌了，口子里堵着石头 */ shut?: boolean }
 /** service 服务区、village 荒村；海涯另有 estate 种植园、post 铁路哨站、halt 停在半路的客车（estate.ts） */
 export interface Stop { s: number; side: 1 | -1; kind: 'service' | 'village' | 'toll' | 'estate' | 'post' | 'halt'; k: number }
 interface Things { runs: Run[]; mouths: Mouth[]; stops: Stop[] } const TH = new Map<string, Things>();
+/** 钢铁桥跨中的位置 */ const STEEL = [109.04708, 30.943424] as const;
 const PITCH: Record<string, number> = { rail: 32, exp: 40, road: 26 };
 export function things(l: Link): Things {
   let r = TH.get(l.id); if (r) return r; r = { runs: [], mouths: [], stops: [] }; TH.set(l.id, r); if (loose(l)) return r;
@@ -29,6 +32,8 @@ export function things(l: Link): Things {
   for (const [kind, s] of own ? spotsOf(l) : []) if (r.stops.every(t => Math.abs(t.s - Math.abs(s)) > 700)) r.stops.push({ s: Math.abs(s), side: s < 0 ? -1 : 1, kind: kind as Stop['kind'], k: 100 + r.stops.length });
   // 海北铁路哨卡往一号方向十公里，居民拦车的地方（910）
   if (l.id === 'hy_rail') { let s0 = 0, m = 9; for (let i = 0; i < l.n; i++) { const d = Math.hypot((l.lon[i] - 108.1408) * .923, l.lat[i] - 22.605); if (d < m) { m = d; s0 = l.s[i]; } } for (let s = s0 + 10000; s < l.len - 2000; s += 200) { const i = seg(l, s - 110), j = seg(l, s + 40) + 1; let ok = true; for (let q = i; q <= j; q++) if (l.t[q]) ok = false; if (ok) { r.stops.push({ s, side: 1, kind: 'halt', k: 99 }); break; } } }
+  // 省界上的钢铁桥：把那一段引桥从中间拆开
+  if (l.id === 'hy_rail') { let c = -1; for (let i = 0; i + 1 < l.n && c < 0; i++) if ((l.lat[i] - STEEL[1]) * (l.lat[i + 1] - STEEL[1]) <= 0 && Math.abs(l.lon[i] - STEEL[0]) < .004) c = l.s[i] + (l.s[i + 1] - l.s[i]) * (STEEL[1] - l.lat[i]) / (l.lat[i + 1] - l.lat[i] || 1); const q = r.runs.find(e => e.a < c - ARCH.tower && e.b > c + 60); if (q) { const a = c - ARCH.tower, b = c + ARCH.tower, high = (x: number, y: number) => { let t = 0; for (let i = seg(l, x); i < l.n && l.s[i] <= y; i++) if (l.s[i] >= x) t = Math.max(t, -l.dg[i]); return t; }, part = (x: number, y: number, o: Partial<Run>) => { const top = high(x, y); r.runs.push({ a: x, b: y, n: Math.max(1, Math.round((y - x) / (PITCH.rail * (top > 45 ? 2 : 1)))), top, k: r.runs.length, ...o }); }, end = q.b; q.b = a; q.jb = true; q.top = high(q.a, a); q.n = Math.max(1, Math.round((a - q.a) / (PITCH.rail * (q.top > 45 ? 2 : 1)))); part(a, b, { steel: true, n: 1 }); if (end > b + 20) part(b, end, { ja: true }); } }
   r.stops.sort((a, b) => a.s - b.s); return r;
 }
 /** 洞门的尺寸：半宽、孔洞 [中心, 半宽]、净高、往里做多深、里面要空出来的半宽 */
@@ -61,9 +66,10 @@ export function spots(q: Local, a: number, b: number, lod: number): Spot[] {
   if (l.kind === 'net' || l.kind === 'pipe') { const d = SOUND[l.kind]; for (let k = Math.floor(a / d); k * d < b + d; k++) add('mark', Math.min(l.len, k * d), 0, k); return o; }
   if (lost(l) && lod > 1) for (let k = Math.floor(a / SOUND.drain); k * SOUND.drain < b + SOUND.drain; k++) for (const f of [-1, 1]) add('mark', Math.min(l.len, k * SOUND.drain), f * drainAt(l), k * 2 + (f > 0 ? 1 : 0));
   for (const r of things(l).runs) if (r.a < b && r.b > a) for (let i = 0; i <= r.n; i++) { const s = r.a + (r.b - r.a) * i / r.n; if (s >= a - .01 && s < b - .01 || i === r.n && s === b) add('pier', s, 0, i, r); }
-  if (lod > 0 && !lost(l)) { const u = l.kind === 'rail' ? -(l.hw + 5) : l.kind === 'road' ? l.hw + 3.4 : 0; if (u) for (let k = Math.ceil(a / POLE); k * POLE < b + POLE; k++) { const s = k * POLE; if (s > l.len) break; const i = seg(l, s); if (l.t[i] === 2 || l.t[i + 1] === 2) continue; add('pole', s, u, k); } for (const t of things(l).stops) if (t.kind === 'estate' && t.s >= a && t.s < b) { const o1 = plot(q, t), c = Math.cos(o1.a), e = Math.sin(o1.a); for (let j = 0; j < GRID.m; j++) for (let i = 0; i < GRID.n; i++) { const s = (i - (GRID.n - 1) / 2) * GRID.d, v = j * GRID.d; o.push({ kind: 'hut', s: t.s, u: v, x: o1.x + c * s - e * v, z: o1.z + e * s + c * v, y: o1.y, tx: c, tz: e, k: j * GRID.n + i, h: 0 }); } } else if (t.s >= a && t.s < b) for (const h of huts(l, t)) for (let c = 0; c < 5; c++) add('hut', h.s + (c ? c & 1 ? h.w : -h.w : 0), h.u + (c ? c > 2 ? h.d : -h.d : 0), c); }
+  if (lod > 0 && !lost(l)) { const u = l.kind === 'rail' ? -(l.hw + 5) : l.kind === 'road' ? l.hw + 3.4 : 0; if (u) for (let k = Math.ceil(a / POLE); k * POLE < b + POLE; k++) { const s = k * POLE; if (s > l.len) break; const i = seg(l, s); if (l.t[i] === 2 || l.t[i + 1] === 2 || things(l).runs.some(r => r.steel && s > r.a - 8 && s < r.b + 8)) continue; add('pole', s, u, k); } for (const t of things(l).stops) if (t.kind === 'estate' && t.s >= a && t.s < b) { const o1 = plot(q, t), c = Math.cos(o1.a), e = Math.sin(o1.a); for (let j = 0; j < GRID.m; j++) for (let i = 0; i < GRID.n; i++) { const s = (i - (GRID.n - 1) / 2) * GRID.d, v = j * GRID.d; o.push({ kind: 'hut', s: t.s, u: v, x: o1.x + c * s - e * v, z: o1.z + e * s + c * v, y: o1.y, tx: c, tz: e, k: j * GRID.n + i, h: 0 }); } } else if (t.s >= a && t.s < b) for (const h of huts(l, t)) for (let c = 0; c < 5; c++) add('hut', h.s + (c ? c & 1 ? h.w : -h.w : 0), h.u + (c ? c > 2 ? h.d : -h.d : 0), c); }
   return o;
 }
 /** 全部小段：第几条线、第几个大段、起止里程 */
 export interface Bit { l: Link; c: number; a: number; b: number; /** 有桥、洞口或输电塔，远处也要画 */ big: boolean }
-export function bits(land?: string): Bit[] { const o: Bit[] = []; for (const l of links()) { if (land && l.land !== land) continue; const T = things(l); parts(l).forEach(([i, j], c) => { const A = l.s[i], B = l.s[j], n = Math.max(1, Math.round((B - A) / (loose(l) && l.kind !== 'power' ? 240 : STEP))); for (let k = 0; k < n; k++) { const a = A + (B - A) * k / n, b = A + (B - A) * (k + 1) / n; if (l.kind === 'heap' && !heaps(l).some(h => h.s >= a && h.s < b)) continue; o.push({ l, c, a, b, big: loose(l) && l.kind !== 'heap' || T.runs.some(r => r.a < b && r.b > a && r.top > 7) }); } }); } return o; }
+/** land：只要这一片的。别的省伸进这一片（边上多算二十来公里）的线也要，跨省的铁路才不会在省界断掉 */
+export function bits(land?: string): Bit[] { const o: Bit[] = [], X = LANDS.find(e => e.id === land)?.box, inn = (l: Link, i: number) => !X || l.lon[i] > X[0] - .2 && l.lon[i] < X[1] + .2 && l.lat[i] > X[2] - .2 && l.lat[i] < X[3] + .2; for (const l of links()) { const own = !land || l.land === land && l.id !== 'hy_rail'; if (!own && !l.lon.some((_, i) => inn(l, i))) continue; const T = things(l); parts(l).forEach(([i, j], c) => { const A = l.s[i], B = l.s[j], n = Math.max(1, Math.round((B - A) / (loose(l) && l.kind !== 'power' ? 240 : STEP))); for (let k = 0; k < n; k++) { const a = A + (B - A) * k / n, b = A + (B - A) * (k + 1) / n; if (!own && !inn(l, seg(l, (a + b) / 2)) || l.kind === 'heap' && !heaps(l).some(h => h.s >= a && h.s < b)) continue; o.push({ l, c, a, b, big: loose(l) && l.kind !== 'heap' || T.runs.some(r => r.a < b && r.b > a && r.top > 7) }); } }); } return o; }

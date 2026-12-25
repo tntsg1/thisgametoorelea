@@ -5,6 +5,7 @@ import { D2R, R, site, type SiteFrame } from '../../shared/geo.ts';
 import { B64, LINKS } from './data.ts';
 import * as HY from './data.haiya.ts';
 import * as BY from './data.baiyue.ts';
+import * as JC from './data.jinchuan.ts';
 import { handmade } from './by.plan.ts';
 import { heapRows } from './jc.plan.ts';
 
@@ -21,12 +22,27 @@ function decode(land: string, list: readonly Raw[], b64: string, q0: number): Li
     L.len = L.s[n - 1]; out.push(L);
   }); return out;
 }
-let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100), ...decode('baiyue', BY.LINKS, BY.B64, 200), ...handmade(220), ...heapRows(300)];
+let RAW: Link[] | undefined; /** 选线程序写出来的线，一条是一条 */ export const drafts = (): Link[] => RAW ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100), ...decode('baiyue', BY.LINKS, BY.B64, 200), ...handmade(220), ...heapRows(300), ...decode('jinchuan', JC.LINKS, JC.B64, 400)];
+type Spots = readonly (readonly [string, number])[]; const SPOTS = new Map<string, Spots>();
+/** 清泉市经尘埃镇、奇点城、马夫镇到卫府，再往南出海，是同一条铁路。选线时分两省各选一条，锦川那条的末端落在海涯那条的一个点上；这里从那个点接成一条，编号还叫 hy_rail，海涯那条接点以北的一截不要 */
+function through(L: Link[]): Link[] {
+  const a = L.find(l => l.id === 'jc_rail'), b = L.find(l => l.id === 'hy_rail'); for (const [id, v] of [...Object.entries(JC.STOPS), ...Object.entries(HY.STOPS)]) SPOTS.set(id, v as Spots); if (!a || !b) return L;
+  let k = 0, m = 9; for (let i = 0; i < b.n; i++) { const d = Math.hypot(b.lon[i] - a.lon[a.n - 1], b.lat[i] - a.lat[a.n - 1]); if (d < m) { m = d; k = i; } }
+  const n = a.n + b.n - k - 1, off = a.len - b.s[k], put = <T extends Float64Array | Float32Array | Uint8Array>(o: T, x: T, y: T, add = 0): T => { o.set(x); for (let i = k + 1; i < b.n; i++) o[a.n + i - k - 1] = y[i] + add; return o; };
+  const one: Link = { ...b, name: '联盟南下铁路', from: a.from, ends: [a.ends[0], a.ends[1], b.ends[2], b.ends[3]], n, lon: put(new Float64Array(n), a.lon, b.lon), lat: put(new Float64Array(n), a.lat, b.lat), y: put(new Float32Array(n), a.y, b.y), dg: put(new Float32Array(n), a.dg, b.dg), t: put(new Uint8Array(n), a.t, b.t), s: put(new Float64Array(n), a.s, b.s, off), len: b.len + off };
+  SPOTS.set('hy_rail', [...SPOTS.get('jc_rail') ?? [], ...(SPOTS.get('hy_rail') ?? []).filter(e => Math.abs(e[1]) > b.s[k] + 400).map(e => [e[0], Math.sign(e[1]) * Math.round(Math.abs(e[1]) + off)] as const)]); return L.filter(l => l !== a).map(l => l === b ? one : l);
+}
+let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= through(drafts());
 export const link = (id: string): Link => links().find(l => l.id === id)!;
 
-/** 里程 s 处从哪一章起有。海涯铁路分三段修：728 章修到卫府军事基地，740 章工兵在府山凿洞、把路基铺到山脚，814 章全线通车 */
-export const since = (l: Link, s: number): number => { if (l.id !== 'hy_rail') return l.from; const y = l.lat[seg(l, s)]; return y > 24.0145 ? 728 : y > 23.95 ? 740 : l.from; };
-/** 选线时量过地面、挑出来的沿线地点：种类、里程（负数在左手边） */ export const spotsOf = (l: Link): readonly (readonly [string, number])[] => l.land === 'haiya' ? HY.STOPS[l.id] ?? [] : [];
+/** 南下铁路分几段修：到哪个纬度为止、从哪一章起有。616 章从清泉市修起，奇点城先通（推测当章就通），720 章到马夫镇，728 章修到卫府军事基地，740 章工兵在府山凿洞、把路基铺到山脚，814 章全线通车 */
+const LAID: readonly (readonly [number, number])[] = [[26.303, 616], [24.967, 720], [24.0145, 728], [23.95, 740], [-90, 814]];
+/** 里程 s 处从哪一章起有 */
+export const since = (l: Link, s: number): number => l.id !== 'hy_rail' ? l.from : LAID.find(e => l.lat[seg(l, s)] > e[0])![1];
+/** 沿线哨站从哪一章起有人守：马夫镇以北铁路通了就有，往南要到全线通车 */ export const manned = (l: Link, s: number): number => l.id !== 'hy_rail' ? l.from : l.lat[seg(l, s)] > 24.967 ? since(l, s) : 814;
+/** 这一章火车能跑到里程多少。910–911 章有一列客车停在海北铁路上，卫府以南不通 */
+export function open(l: Link, ch: number): number { if (ch < l.from) return 0; if (l.id !== 'hy_rail') return l.len; const y = ch >= 910 && ch < 912 ? 24.0145 : LAID.reduce((o, e) => ch >= e[1] ? e[0] : o, 90); if (y < 0) return l.len; let k = 0; while (k < l.n - 1 && l.lat[k] > y) k++; return l.s[k]; }
+/** 选线时量过地面、挑出来的沿线地点：种类、里程（负数在左手边） */ export const spotsOf = (l: Link): Spots => { links(); return SPOTS.get(l.id) ?? []; };
 
 /** 里程 s 处在第几段 */
 export function seg(l: Link, s: number): number { let a = 0, b = l.n - 2; while (a < b) { const m = a + b + 1 >> 1; if (l.s[m] <= s) a = m; else b = m - 1; } return a; }

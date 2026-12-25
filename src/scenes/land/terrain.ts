@@ -7,7 +7,7 @@ import { clamp, mix, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import { C as MC, mx } from '../city/pal.ts';
 import type { RGB } from '../city/city.ts';
-import { MED, buried, half, links, loose, lost, nz, since, type Link, type Local } from './links.ts';
+import { MED, buried, half, links, loose, lost, manned, nz, since, type Link, type Local } from './links.ts';
 import { heapPaint } from './jc.heap.ts';
 import { paint, till, turns } from './estate.ts';
 import { HALF, apron, gate, huts, part, parts, plot, roofAt, things } from './plan.ts';
@@ -51,7 +51,7 @@ function bed(b: Bed, x: number, z: number, g: GroundX, ch: number) {
   if (!q.over) { const c = hw + (l.ruin < .25 ? l.kind === 'rail' ? 11 : 8 : 3) + 3 * soilAt(x, z), r = Math.max(det * .5, 1.5), w = clamp((Math.min(q.u + r, c) - Math.max(q.u - r, -c)) / (2 * r)); g.veg *= 1 - w * (l.ruin < .25 ? .88 : .5 * (1 - k)); }
   if (k <= 0) return;
   // 横向按路堑或路堤放坡
-  const lat = Math.abs(q.u), ap = b.stops.length && !q.over && (l.kind !== 'rail' || ch >= l.from) ? apron(l, q.s, q.u) : 0, soil = soilAt(x, z); let e = Math.max(0, lat - hw - shoulder(l) - ap); if (q.over && !q.cap) { /* 桥头：正面一比一收下去，两侧接路堤边坡，转角略圆；荒废的桥头被水冲得参差 */ const f = q.over * 1.5; e = (e ** 4 + f ** 4) ** .25 * (1 + (.12 + .3 * l.ruin) * (nz(x / 15, z / 15, 66) - .5)); } if (e > REACH) return; const h = g.h, y = q.y;
+  const lat = Math.abs(q.u), ap = b.stops.length && !q.over && (l.kind !== 'rail' || ch >= manned(l, q.s)) ? apron(l, q.s, q.u) : 0, soil = soilAt(x, z); let e = Math.max(0, lat - hw - shoulder(l) - ap); if (q.over && !q.cap) { /* 桥头：正面一比一收下去，两侧接路堤边坡，转角略圆；荒废的桥头被水冲得参差 */ const f = q.over * 1.5; e = (e ** 4 + f ** 4) ** .25 * (1 + (.12 + .3 * l.ruin) * (nz(x / 15, z / 15, 66) - .5)); } if (e > REACH) return; const h = g.h, y = q.y;
   // 深路堑每十米留一级两米宽的台阶
   const toe = .45 + 1.1 * nz(x / 14, z / 14, 72) /* 矮坡的坡脚有进有退，不是一条直线 */, st = e * (1 + .2 * soil), f = st / 12, bench = Math.floor(f) * 10 + Math.min(1, (f - Math.floor(f)) * 1.2) * 10, hi = y + (bench + e * e * .012) * mix(mix(.26, .14, q.dry) * toe, 1, smooth(mix(.8, 2, q.dry), mix(5, 11, q.dry), h - y)), /* 高差小的地方坡放缓，不然半米高的坎会在路边拉成一条细线 */ fs = .60 + .10 * soil, fw = 8 / fs + 2, fb = Math.floor(e / fw), lo = q.cap ? h : y - (fb * 8 + Math.min(8, (e - fb * fw) * fs)) * (q.over ? 1 : mix(mix(.45, .25, q.dry) * toe, 1, smooth(mix(.6, 1.2, q.dry), mix(3.5, 7, q.dry), y - h))) - Math.max(0, e - 32) ** 2 * .035; /* 路堤：直坡，每八米高留一级两米宽的护坡道；太远还没落地的（陡山坡上）再收紧 */ let t = h > hi ? hi : h < lo ? lo : h;
   if (q.cap) { // 洞门后面：盒子里压到轨面，盒子外面按端坡收上去
@@ -71,7 +71,7 @@ function bed(b: Bed, x: number, z: number, g: GroundX, ch: number) {
   for (const s of b.stops) if (s.kind === 'village' && Math.abs(q.s - s.s) < 130) for (const o of huts(l, s)) { const a = Math.max(Math.abs(q.s - o.s) - Math.max(o.w, o.turn > 1 ? o.d : 0), Math.abs(q.u - o.u) - Math.max(o.d, o.turn > 1 ? o.w : 0)); if (a > 7) continue; const w = 1 - smooth(1, 7, a); g.veg *= a < 1.6 ? o.keep > .5 ? 0 : .45 : 1 - .4 * w; if (g.surfW < w * .4) { g.surf = DIRT; g.surfW = w * .4; } }
 }
 const beds = links().filter(l => !loose(l)).flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i)) })));
-const at = (l: Link, b?: Bed) => { const o = new Set<number>(b?.stops.flatMap(t => turns(l, t)).filter(c => c > l.from)); if (b) for (const c of b.from) o.add(c); else o.add(l.from); o.delete(0); return o.size ? [...o].sort((x, y) => x - y) : undefined; }, grow = (b: Local['box'], m: number): Local['box'] => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
+const at = (l: Link, b?: Bed) => { const o = new Set<number>(b?.stops.flatMap(t => turns(l, t)).filter(c => c > l.from)); if (b) { for (const c of b.from) o.add(c); for (const t of b.stops) if (t.kind === 'post') o.add(manned(l, t.s)); } else o.add(l.from); o.delete(0); return o.size ? [...o].sort((x, y) => x - y) : undefined; }, grow = (b: Local['box'], m: number): Local['box'] => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
 /** 输电线下面砍出来的走廊：通着电的线有人年年清，荒废的只比林子稀一点。只长草和零星灌木 */
 const cut = (b: Bed, x: number, z: number, g: GroundX) => { const l = b.q.l, det = g.detail ?? 4; if (det > 70 || g.water > g.h) return; const q = b.hit(x, z); if (!q || q.over) return; const c = 17 + 9 * nz(x / 70, z / 70, 67) + 5 * (nz(x / 17, z / 17, 68) - .5), r = Math.max(det * .5, 2), w = clamp((Math.min(q.u + r, c) - Math.max(q.u - r, -c)) / (2 * r)) * (l.ruin > .3 ? .55 : 1); if (w > .02) g.veg *= 1 - w * (.70 + .26 * smooth(.3, .6, nz(x / 38, z / 38, 69))); };
 const lines = links().filter(l => l.kind === 'power').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, b: new Bed(part(l, i)) })));

@@ -21,14 +21,14 @@ const TILE: RGB = mx(MC.ceramic, MC.concrete, .14, 1.0), TILE2: RGB = mx(HUE.uni
 type R3 = [number, number, number][];
 
 // ───────── 铁路 ─────────
-/** 场地里的一段线，每十二米一个点，带路基高 */
+/** 正线在场地里的一段，每十二米一个点，带路基高：信号机、电杆和渡线照它摆 */
 const MAIN: R3 = (() => { const o: R3 = []; for (let i = 0; i + 1 < RAIL.length; i++) { const a = RAIL[i], b = RAIL[i + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14)); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; /* 只铺在压平的地面上，外面是真实地形 */ if (weightAt(x, z) >= 1) o.push([x, z, plain(x, z) + .3]); } } return o; })();
 /** 站场里和正线平行的股道，s 固定 */
 const side = (s: number, t0: number, t1: number): R3 => { const n = Math.round((t1 - t0) / 12); return Array.from({ length: n + 1 }, (_, i) => { const [x, z] = at(s, t0 + (t1 - t0) * i / n); return [x, z, plain(x, z) + .3]; }); };
 /** 渡线：从正线斜着接到旁边的股道 */
 const cross = (s0: number, t0: number, s1: number, t1: number): R3 => { const n = 8; return Array.from({ length: n + 1 }, (_, i) => { const u = i / n, k = u * u * (3 - 2 * u), [x, z] = at(s0 + (s1 - s0) * k, t0 + (t1 - t0) * u); return [x, z, plain(x, z) + .3]; }); };
 export const rails: Place = place('qd:rails', line([[2000, -4400], [2460, -4400], [2460, 4600], [2000, 4600]]), [T.rail, T.line], (ch, e) => {
-  if (ch < T.rail) return; const real = ch >= T.line; track(e, MAIN, { low: .1 }); const S = site(e);
+  if (ch < T.rail) return; const real = ch >= T.line; /* 正线由城外系统沿着 RAIL 铺（src/scenes/land 的 hy_rail），这里只铺站场的股道 */ const S = site(e);
   /* 信号机和线路旁边的电杆 */ for (let i = 12; i < MAIN.length; i += real ? 4 : 8) { const [x, z] = MAIN[i], [s, t] = un(x, z); if (t > 1250 && t < 1950) continue; S.put(s + 6.4, t, Math.PI / 2, 2, 1, p => { const m = p.f(); m.mat('plain', 'bark', TT.log, { wear: .6 }); m.limb([[0, -.4, 0], [0, 8.4, 0]], [.15, .1], p.lod > 1 ? 7 : 4); m.box(0, 7.7, 0, 1.1, 7.84, .06, { bottom: true }); if (p.lod > 1) { m.mat('plain', 'concrete', HUE.white); for (const q of [-.95, -.4, .4, .95]) m.box(q, 7.84, 0, .05, 8.02, .05); } }); }
   if (real) for (const t of [-900, 300, 1240, 1990, 3000]) S.put(2104.6, t, 0, 2, 1, p => { const m = p.f(); m.mat('metal', 'concrete', STEEL, { wear: .2 }); m.limb([[0, -.3, 0], [0, 5.4, 0]], [.1, .08], 6); m.mat('plain', 'plaster', TT.dark); m.box(0, 4.2, .1, .28, 5.5, .12, { bottom: true }); m.mat('glow', 'concrete', [.2, 1, .45], { lit: .9 }); m.box(0, 4.95, .24, .11, 5.18, .04); });
   if (!real) { consist(e, MAIN, 4300, ['loco', 'flat', 'flat', 'flat', 'flat', 'box', 'box'], 1); return; } consist(e, MAIN, 1900, ['loco', 'box', 'box', 'box', 'coal', 'coal', 'coal', 'flat', 'flat', 'flat', 'flat', 'box', 'box'], 1); neat(e, .1);

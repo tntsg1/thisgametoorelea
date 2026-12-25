@@ -1,7 +1,10 @@
-// 各省的城外：镜头在哪个范围里就打开哪个省的线路，线上跑什么车。加一个省：这里加一条，links.ts 接上它的数据。
+// 各省的城外：镜头在哪个范围里就打开哪一片的线路，线上跑什么车。加一个省：这里加一条，links.ts 接上它的数据。
+// 相邻两片的范围要叠上一截：镜头出了这一片才换，两片都有的线路留着不重画。
 export interface Land { id: string; /** 西、东、南、北 */ box: readonly [number, number, number, number]; /** 线路编号、几列、每秒几米 */ trains: readonly (readonly [string, number, number])[]; /** 线路编号、车队间隔（米）、一队最多几辆、每秒几米 */ convoys: readonly (readonly [string, number, number, number])[] }
+/** 南下铁路穿过三个省，三处写一样的 */ const SOUTH = ['hy_rail', 16, 17] as const;
 export const LANDS: readonly Land[] = [
-  { id: 'hegu', box: [102, 116, 29, 41], trains: [['rail_n', 4, 17], ['rail_w', 9, 17]], convoys: [['hwy_w', 6500, 4, 14], ['hwy_l', 9000, 4, 14], ['road_g', 15000, 3, 11], ['road_lj', 12000, 2, 8]] },
-  { id: 'haiya', box: [104.3, 118, 19.4, 25.9], trains: [['hy_rail', 8, 17]], convoys: [['hy_rd_ab', 7000, 3, 14], ['hy_rd_la', 14000, 3, 14], ['hy_rd_co', 17000, 2, 14], ['hy_rd_sf', 12000, 4, 9]] },
+  { id: 'hegu', box: [102, 116, 29, 41], trains: [['rail_n', 4, 17], ['rail_w', 9, 17], SOUTH], convoys: [['hwy_w', 6500, 4, 14], ['hwy_l', 9000, 4, 14], ['road_g', 15000, 3, 11], ['road_lj', 12000, 2, 8]] },
+  { id: 'haiya', box: [104.3, 118, 19.4, 25.9], trains: [SOUTH], convoys: [['hy_rd_ab', 7000, 3, 14], ['hy_rd_la', 14000, 3, 14], ['hy_rd_co', 17000, 2, 14], ['hy_rd_sf', 12000, 4, 9]] },
+  { id: 'jinchuan', box: [103.6, 112.4, 25.4, 29.6], trains: [SOUTH], convoys: [] },
   { id: 'baiyue', box: [98, 108.2, -3.2, 7.2], trains: [], convoys: [] },
 ];
