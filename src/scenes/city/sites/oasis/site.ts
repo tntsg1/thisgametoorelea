@@ -5,7 +5,7 @@ import { place, type Place } from '../../kit.ts';
 import type { P } from '../../poly.ts';
 import { Z, type Site, type SiteDef } from '../../site.ts';
 import { H, R, dam, polar } from './dam.ts';
-import { land } from './land.ts';
+import { MODERN, RICH, land } from './land.ts';
 import { paint } from './paint.ts';
 import { CW, WD, WW, canalD, clamp, lotAt, mix, planeAt, roadD, smooth, village, weightOf, wn, type Oasis } from './plan.ts';
 
@@ -26,5 +26,5 @@ export function oasis(o: Oasis, c: City): SiteDef {
   }, /* 镜头站在堤顶上，不钻进坝里；门洞里照旧走地面 */ deck(x, z) { const r = hypot(x, z); return Math.abs(r - R) < 32 && roadD(o, x, z) > -1 ? planeAt(o, x, z) + H : undefined; } };
   const open = (): Site => ({ center: [0, 0], weight, ground, plain, region, lines: [], zone: () => Z.Wild, split: () => [{ p: region, e: [0, 0, 0, 0] }], sizes: { [Z.Wild]: [4e8, 4e8], [Z.Place]: [4e8, 4e8] }, dense: none, wild: () => .1, ruin: none, worn: none, marks: () => .8, farm: () => 'none', under: (g, v) => paint(g, v, o),
     places: [...c.places(), place(o.id + ':dam', circle(R + 90), [], (_ch, e) => dam(e, o.dam)), ...land(o)], place: (x, z, m) => hypot(x, z) < o.hub + m ? 'town' : undefined, lit: c.lit ?? (() => true) });
-  void village; return { id: c.id, siteKey: c.siteKey, bounds: [-E, -E, E, E], top: Math.max(130, c.top), changesAt: c.changesAt, patches: [till, ...(c.patches ?? [])], smoke: c.smoke, open };
+  void village; return { id: c.id, siteKey: c.siteKey, bounds: [-E, -E, E, E], top: Math.max(130, c.top), changesAt: [...new Set([...c.changesAt, MODERN, RICH])].sort((a, b) => a - b), patches: [till, ...(c.patches ?? [])], smoke: c.smoke, open };
 }

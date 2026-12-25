@@ -421,5 +421,306 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "fr_granary",
+  "name": "丰饶粮库",
+  "aliases": [
+   "粮仓"
+  ],
+  "kind": "building",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 499,
+  "in": [
+   431
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 930
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "整座城是王国中部的粮仓，存粮够守军撑很久。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "正中八组战前留下的水泥筒仓、一座提粮的工作塔和放射状的皮带廊，是推测。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "筒仓之间一片片土圆仓，是王国后来自己垒的，也是推测。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_guns",
+  "name": "堤顶炮阵地",
+  "aliases": [
+   "河堤炮阵"
+  ],
+  "kind": "landmark",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 446,
+  "in": [
+   431,
+   439
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -10.0,
+   "n": 0.4
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "上千门 97 毫米滑膛炮推上河堤，另有近百门铁铸的 230 毫米臼炮和三十门 100 毫米榴弹炮。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "敌人强攻时，堤面起火，炮兵在烟里还击。",
+    "ch": 439,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "火炮沿西、北、南三面排开，间隔四十多米，是推测。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_westgate",
+  "name": "丰饶之都西门",
+  "aliases": [
+   "堤门"
+  ],
+  "kind": "landmark",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 439,
+  "last_ch": 442,
+  "in": [
+   439,
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -10.0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "河堤上开了一道大门，让坦克部队从两排士兵中间开进来。",
+    "ch": 439,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "解围的时候，门外都是战壕和弹坑。",
+    "ch": 442,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "fr_lines",
+  "name": "围城战壕",
+  "aliases": [
+   "攻城阵地"
+  ],
+  "kind": "landmark",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 446,
+  "in": [
+   431,
+   439,
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -13.6,
+   "n": 0.6
+  },
+  "layout": {
+   "size_m": 2600
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "敌人从三面围城，战壕一直挖到五公里以内。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "飞艇和飞机到了以后，围城的阵线很快垮掉。",
+    "ch": 442,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "战壕的走向、炮位和营地的位置是推测；第 446 章以后填平，只剩颜色深一点的印子，也是推测。",
+    "ch": 446,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_fort",
+  "name": "丰饶之都指挥所",
+  "aliases": [
+   "圣甲虫兵营"
+  ],
+  "kind": "building",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 442,
+  "in": [
+   431,
+   439
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -0.682,
+   "n": -0.136
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "faction",
+    "text": "守城的有圣甲虫万人队和两支征召部队，一共三万多人，由温特亲王指挥。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "营墙、角楼、两排筒拱营房和操场是推测。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_market",
+  "name": "丰饶粮市",
+  "aliases": [
+   "粮市"
+  ],
+  "kind": "landmark",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 442,
+  "last_ch": 499,
+  "in": [
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -0.682,
+   "n": 0.136
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "两排拱廊夹着大院，院里是粮贩的棚子和粮堆，整处都是推测。",
+    "ch": 442,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_shrine",
+  "name": "丰饶大神祠",
+  "aliases": [
+   "沙海之灵神庙"
+  ],
+  "kind": "building",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 442,
+  "last_ch": 499,
+  "in": [
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": 0.682,
+   "n": 0.136
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "蓝顶大殿、四座尖塔、三面回廊和长水池，整处都是推测。",
+    "ch": 442,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "fr_mill",
+  "name": "丰饶水磨坊",
+  "aliases": [
+   "磨坊"
+  ],
+  "kind": "building",
+  "parent": "fengrao",
+  "region": "r05",
+  "first_ch": 442,
+  "last_ch": 499,
+  "in": [
+   442
+  ],
+  "coord": {
+   "from": "fengrao",
+   "e": -0.758,
+   "n": 0.988
+  },
+  "layout": {
+   "size_m": 250
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "靠水渠推磨，磨好的面粉装船运走，整处都是推测。",
+    "ch": 442,
+    "basis": "推测"
+   }
+  ]
  }
 ]
