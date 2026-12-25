@@ -20,6 +20,13 @@ export function net(n: number, low: number): Net {
     for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) { const p = at(i, j), r = at(i + 1, j), s = at(i, j + 1); edge(p, r, j === 0 ? 1 : 0); edge(p, s, i === 0 ? 1 : 0); edge(r, s, i + j === n - 1 ? 1 : 0); const tri = (t: V[]) => { const o: V[] = []; for (let k = 0; k < 3; k++) { const x = t[k], y = t[(k + 1) % 3]; if (x[1] >= low) o.push(x); if (x[1] < low !== y[1] < low) o.push(x[1] < low ? cut(x, y) : cut(y, x)); } if (o.length > 2) f.push(o.map(q)); }; tri([p, r, s]); if (i + j < n - 1) tri([r, at(i + 1, j + 1), s]); } }
   return { v, e: [...e.values()], f };
 }
+/** 同一张网，一块块三角玻璃分开列，不裁底边；big 是三条边（01、12、20）是不是主肋。场景模块用它在一层三角片上同时画玻璃和杆件 */
+export function tiles(n: number, low: number): { p: [V, V, V]; big: [0 | 1, 0 | 1, 0 | 1] }[] {
+  const out: { p: [V, V, V]; big: [0 | 1, 0 | 1, 0 | 1] }[] = [], put = (p: [V, V, V], big: [0 | 1, 0 | 1, 0 | 1]) => { if (Math.max(p[0][1], p[1][1], p[2][1]) > low) out.push({ p, big }); };
+  for (const [A, B, C] of IF) { const a = IV[A], b = IV[B], c = IV[C], at = (i: number, j: number): V => { const k = n - i - j, v = [0, 1, 2].map(t => (a[t] * k + b[t] * i + c[t] * j) / n), l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
+    for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) { put([at(i, j), at(i + 1, j), at(i, j + 1)], [j === 0 ? 1 : 0, i + j === n - 1 ? 1 : 0, i === 0 ? 1 : 0]); if (i + j < n - 1) put([at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], [0, 0, 0]); } }
+  return out;
+}
 /** 骨架每条边分几段：一格大约 want 米 */ export const cells = (R: number, want = 9): number => Math.max(2, Math.round(R * 1.107 / want));
 const nets = new Map<string, Net>();
 /** 一座穹顶的网，坐标是米 */

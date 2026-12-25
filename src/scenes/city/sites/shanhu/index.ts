@@ -13,7 +13,7 @@ function wildness(x: number, z: number): number {
   const d = near(x, z); if (d < 34) return .05; const c = smooth(34, 70, d) * smooth(12, 34, duct2(x, z)) * (1 - lane(x, z)), a = noise2(x / 210, z / 210, 341), b = noise2(x / 62 + a, z / 62, 342), e = noise2(x / 19, z / 19, 343);
   return c * (.12 + .88 * smooth(-.05, .42, a * .7 + b * .5 + e * .22 + .22 * smooth(500, 1300, Math.hypot(x, z))));
 }
-export const shanhu: SiteDef = { id: 'shanhu', siteKey: SITE, bounds: [...BOX], top: 245, changesAt: ALL, open: (): Site => ({
+export const shanhu: SiteDef = { id: 'shanhu', siteKey: SITE, bounds: [...BOX], top: 245, sunk: true, changesAt: ALL, open: (): Site => ({
   center: [0, 0], weight: reach, plain: bed, ground(x, z, g) { g.h = bed(x, z); g.water = -Infinity; g.veg = 0; g.surf = Surf.Reef; g.surfW = wildness(x, z); }, region, lines: [], split: () => [{ p: region, e: [0, 0, 0, 0] }], sizes: { [Z.Wild]: HUGE }, zone: () => Z.Wild, dense: () => 0, wild: () => 0, ruin: () => 0, worn: () => 0,
   places: [domes, ducts, docks, life, camp].map(open), place: (x, z, m) => near(x, z) < m ? 'sh:domes' : undefined, lit: (_id, ch) => ch < T.off || ch >= T.fix,
 }) };

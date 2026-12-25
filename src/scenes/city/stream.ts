@@ -144,7 +144,7 @@ export class CityStream {
   update(dt: number) {
     const w = this.w, c = w.camera; this.frame++; for (const t of this.fields) this.look(t, dt); const t = this.fields.reduce((a, b) => b.d < a.d ? b : a); this.mat.near(this.frame > 240 ? Math.min(t.d, 1e6) : t.d); this.ahead(t.d > 6e5 ? this.fields[0] : t); /* 停在高空时先备好清泉市：故事大半在那里，多半接着就要飞过去 */ if (t.d === Infinity) return;
     const f = w.site(t.def.siteKey), U = f.dir(t.hp[0], t.hp[2]), F = c.forward;
-    const s = w.sun, day = Math.max(0, Math.min(1, ((U[0] * s[0] + U[1] * s[1] + U[2] * s[2]) + .12) / .34)), V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]]; this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.mat.update(day, this.sv, w.time);
+    const s = w.sun, /* 深水里白天也是黑的，窗户按夜里来画 */ day = Math.max(0, Math.min(c.alt < 0 ? 1 - w.night : 1, ((U[0] * s[0] + U[1] * s[1] + U[2] * s[2]) + .12) / .34)), V = c.up, R = [F[1] * V[2] - F[2] * V[1], F[2] * V[0] - F[0] * V[2], F[0] * V[1] - F[1] * V[0]]; this.sv.set(R[0] * s[0] + R[1] * s[1] + R[2] * s[2], V[0] * s[0] + V[1] * s[1] + V[2] * s[2], -(F[0] * s[0] + F[1] * s[1] + F[2] * s[2])); this.mat.update(day, this.sv, w.time);
     const k = c.viewH / 2 / Math.tan(c.fovY / 2); this.tris = 0; this.calls = 0; this.lt.fill(0); if (this.drawn) this.shown = this.drawn; this.gov.step(this.drawn, this.share); this.drawn = 0; this.lampMat.uniforms.uPx.value = 1 / k; this.lampMat.uniforms.uOn.value = w.night;
     for (const n of this.all) { if (n.on ? n.f < 1 : n.f > 0) n.f = this.mat.ready || !n.on ? Math.max(0, Math.min(1, n.f + dt / FADE * (n.on ? 1 : -1))) : n.f; if (!n.mount) continue; const vis = n.f > 0 && this.mat.ready; n.mount.visible = vis; if (n.lights) n.lights.on = vis && n.on; if (vis) this.pose(n, k); }
     if (this.frame % 60 === 0) for (const t of this.fields) for (const r of t.roots) this.prune(r);
@@ -153,7 +153,7 @@ export class CityStream {
   }
   /** 正在画的一块：换淡入材质，按距离截断，被近楼完全挡住的不画。k 是一米外一米对应的像素数 */
   private pose(n: Node, k: number) {
-    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? Math.max(n.t.hz.below(n.i * S, n.j * S, S), n.t.rg.below(n.i * S, n.j * S, S)) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y || this.off(n), px = n.d / k / (this.gov.q * this.gov.q), cast = n.on || n.f > .5;
+    const v = n.f >= 1 ? 1 : n.out ? -(1 - n.f) || -1e-3 : n.f, S = SIZE[n.lv], far = LOD[n.lv] < 1, Y = n.d > 450 ? Math.max(n.t.hz.below(n.i * S, n.j * S, S), n.t.rg.below(n.i * S, n.j * S, S)) - n.res!.y - 14 : -Infinity, hid = n.res!.top < Y || this.off(n), px = n.d / k / (this.gov.q * this.gov.q), cast = (n.on || n.f > .5) && !n.t.def.sunk;
     const upto = (cut: [number, number][], h: number) => { let e = 0; for (const [q, i] of cut) { if (q < h) return i; e = i; } return e; };
     if (n.mesh) { n.mesh.material = this.mat.get(v, far ? 'far' : 'solid'); let e = 1; if (n.res!.cut) { e = upto(n.res!.cut, Math.max((n.lv === 1 ? 5.5 : 2) * px, Y)); n.mesh.geometry.setDrawRange(0, e); } const p = n.res!.part; if (p) { const tiny = (n.d / k) ** 2; let i: number = PART.length; while (i && PART[i - 1] < tiny) i--; (n.mesh.userData.part as Part).end = p[i]; n.mesh.geometry.setDrawRange(0, p[i]); } /* 占不到一个像素的三角形整档不画，它们只会带来闪烁 */ n.mesh.visible = e > 0 && !hid; }
     // 方块矮于半个像素就不画；影子只给高过一个像素的
@@ -163,7 +163,7 @@ export class CityStream {
   }
   /** 整块都在画面某一条边之外。引擎按包围球裁，几公里宽的远区块在画面外也会被画出来 */
   private off(n: Node): boolean {
-    if (n.d < 4000) return false; const c = this.w.camera, F = c.forward, U = c.up, X = F[1] * U[2] - F[2] * U[1], Y = F[2] * U[0] - F[0] * U[2], Z = F[0] * U[1] - F[1] * U[0], S = SIZE[n.lv], f = this.w.site(n.t.def.siteKey), v = Math.tan(c.fovY / 2) * 1.004, h = v * c.viewW / c.viewH; let m = 15;
+    if (n.t.def.sunk && (this.w.camera.alt > 2 || n.d > 1600)) return true; if (n.d < 4000) return false; const c = this.w.camera, F = c.forward, U = c.up, X = F[1] * U[2] - F[2] * U[1], Y = F[2] * U[0] - F[0] * U[2], Z = F[0] * U[1] - F[1] * U[0], S = SIZE[n.lv], f = this.w.site(n.t.def.siteKey), v = Math.tan(c.fovY / 2) * 1.004, h = v * c.viewW / c.viewH; let m = 15;
     for (let i = 0; i < 8 && m; i++) { const p = f.toWorld((n.i + (i & 1)) * S, i & 4 ? n.res!.top + 30 : n.res!.y - 200, (n.j + (i >> 1 & 1)) * S), x = p[0] - c.pos[0], y = p[1] - c.pos[1], z = p[2] - c.pos[2], d = x * F[0] + y * F[1] + z * F[2], a = x * X + y * Y + z * Z, b = x * U[0] + y * U[1] + z * U[2]; m &= (a > d * h ? 1 : 0) | (a < -d * h ? 2 : 0) | (b > d * v ? 4 : 0) | (b < -d * v ? 8 : 0); }
     return m !== 0;
   }

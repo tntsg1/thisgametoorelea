@@ -160,7 +160,7 @@ export class Ground {
   /** 这一帧需要的地块数（含还没生成的），和按层数上限自动调节的精度 */
   /** 正在做的视野外地块数，最多 4 个，不和画面里的抢线程 */ private spare = 0; private need = 0; private fit = 1; private Kf = 2; private ovRoom = true;
   private visit(n: Node, p: ArrayLike<number>, ch: number, sh: number, L: number, out: Node[], drawable: boolean): void {
-    n.used = this.frame; const c = n.dir, above = n.l < 3 || (c[0] * p[0] + c[1] * p[1] + c[2] * p[2]) / L > ch * n.ca - sh * n.sa, vis = above && this.seen(n, p), d = n.d = this.dist(n, p), deep = above && n.l < this.maxLevel + (n.ov >= 0 ? 2 : 0), K = vis ? this.Kf : this.Kf * .5 * this.fit, want = deep && d < K * n.size; this.need++; // 视野外只保留一半精度，转头时再补
+    n.used = this.frame; const c = n.dir, above = n.l < 3 || (c[0] * p[0] + c[1] * p[1] + c[2] * p[2]) / L > ch * n.ca - sh * n.sa, d = n.d = this.dist(n, p), /* 水里两公里多以外什么都透不过来 */ vis = above && !(this.sunk && d > 2400) && this.seen(n, p), deep = above && n.l < this.maxLevel + (n.ov >= 0 ? 2 : 0), K = vis ? this.Kf : this.Kf * .5 * this.fit, want = deep && d < K * n.size; this.need++; // 视野外只保留一半精度，转头时再补
     if (n.layer < 0 || n.dirty) this.request(n, (n.layer < 0 ? 1e6 : 0) + 1000 - n.l);
     if (n.layer >= 0 && deep && d < K * n.size * (vis ? 1.1 : 1)) {
       n.kids ??= [0, 1, 2, 3].map(i => this.mk(n.f, n.l + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1), n)); let ok = true; for (const k of n.kids) { k.used = this.frame; if (k.layer < 0) { ok = false; this.request(k, (vis ? 5e4 : 0) + (want ? 2e4 : 0) + 1e4 * n.size / (d + n.size * .2) - n.l); } }
