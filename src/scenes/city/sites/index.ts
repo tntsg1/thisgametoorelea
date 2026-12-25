@@ -32,6 +32,7 @@ import { shengshu } from './shengshu/index.ts';
 import { shilong } from './shilong/index.ts';
 import { yunshang } from './yunshang/index.ts';
 import { yjind1 } from './yjind1/index.ts';
+import { weifu } from './weifu/index.ts';
 import { RELICS } from './yjrelic/index.ts';
 
-export const SITES: SiteDef[] = [ qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, guangtian, ...RELICS, laishantop, luosong, fushan, haiya1, haiya182, haiya10, haiya10g, haiya10t, haoku, yanshan, haiya20, shengshu, shilong ];
+export const SITES: SiteDef[] = [ qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, guangtian, ...RELICS, laishantop, luosong, fushan, haiya1, haiya182, haiya10, haiya10g, haiya10t, haoku, yanshan, haiya20, shengshu, shilong, weifu ];

@@ -21,8 +21,13 @@ export function heavenAt(lon: number, lat: number, ch: number, k = 0): number {
 }
 /** 没长菌的废城上空雾薄一些：[经度, 纬度, 公里, 从哪章起, 剩几成]。海北市、广田市（796），联盟在城南修好基地以后那一带更淡（798） */
 const THIN = [[108.1, 22.6, 7, 0, .5], [107.585, 23.295, 9, 0, .5], [108.104, 22.562, 6, 798, .3]] as const;
+/** 卫府荒原在菌毯外面：平时飘不过去，天是晴的；746 那一晚雾突然涌过卫河，751 打完才散 */
+const BASE = { lon: 107.985, lat: 24.045, from: 746, to: 751 } as const;
 /** 雾的浓淡：菌毯放出来的雾会飘进中间没长菌的废城，只是薄一些 */
 export function mistAt(lon: number, lat: number, ch: number): number {
+  const w = 1 - smooth(4.6, 6.6, Math.hypot((lon - BASE.lon) * .913, lat - BASE.lat) * 111.2), m = w < 1 ? drift(lon, lat, ch) : 0; return w ? m * (1 - w) + w * (ch >= BASE.from && ch < BASE.to ? .92 : 0) : m;
+}
+function drift(lon: number, lat: number, ch: number): number {
   const h = heavenAt(lon, lat, ch), c = Math.cos(lat * Math.PI / 180); let k = 1; for (const [a, b, r, t, f] of THIN) if (ch >= t) { const d = Math.hypot((lon - a) * c, lat - b) * 111.2; if (d < r * 1.9) k = Math.min(k, f + (1 - f) * smooth(r * .8, r * 1.9, d)); }
   if (h > .95) return h * k; let s = 0; for (let i = 0; i < 8; i++) s += heavenAt(lon + Math.cos(i * .7854) * .11, lat + Math.sin(i * .7854) * .1, ch); return Math.max(h, s / 8 * .72) * k;
 }
