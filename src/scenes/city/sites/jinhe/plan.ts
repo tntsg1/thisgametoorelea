@@ -9,7 +9,7 @@ import { RoadCls, Z, road, wn, type Line } from '../../site.ts';
 export const SITE = 'jinhe:';
 export const BOX: [number, number, number, number] = [-7000, -8400, 7800, 13900];
 /** 联盟从北边打进来（598）、旧奇点城（604）、围墙炸开（605）、主楼倾倒（612）、灰雾散掉（613）、残部投降（614）、长满草（902） */
-export const T = { chimei: 525, war: 598, north: 603, wall: 605, fall: 612, clear: 613, end: 614, green: 902 } as const;
+export const T = { chimei: 525, fog: 597, war: 598, north: 603, wall: 605, fall: 612, clear: 613, end: 614, /** 联盟撤走，城又空了（推测） */ leave: 660, green: 902 } as const;
 export const hash = (i: number, j: number): number => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
 const smin = (a: number, b: number, k: number): number => { const h = clamp(.5 + .5 * (b - a) / k); return b + (a - b) * h - k * h * (1 - h); };
 
@@ -110,8 +110,21 @@ export const wildAt = (x: number, z: number): number => { const r = riverAt(x, z
 
 // ───────── 手工场地 ─────────
 /** 中心、转角、半长、半宽 */ export interface Lot { id: string; x: number; z: number; r: number; a: number; b: number }
-export const LOTS: Lot[] = [{ id: 'inst', x: 30, z: 2300, r: .1, a: 380, b: 330 }, { id: 'mall', x: 720, z: 1020, r: .04, a: 285, b: 190 }, { id: 'den', x: -770, z: 1400, r: .06, a: 250, b: 200 }, { id: 'store', x: 960, z: 12250, r: -.08, a: 95, b: 70 }];
+/** 地铁口（606：地铁四通八达）。都在大路边上，位置和站名是推测：[id, 站名, 哪条路, 靠近哪一点, 哪一侧] */
+const STOP: [string, string, string, P, number][] = [['m1', '北站', 'zhong', [-300, -4180], 1], ['m2', '北大街', 'beidajie', [-1900, -4700], -1], ['m3', '旧城', 'zhong', [150, -2180], -1], ['m4', '东街', 'xiejie', [1700, -3200], 1], ['m5', '西门', 'jiefang', [-3150, -1230], -1], ['m6', '中山路', 'zhong', [-190, -380], 1], ['m7', '东城', 'jiefang', [3000, -470], 1], ['m8', '西大街', 'fuxing', [-900, 600], -1], ['m9', '南环', 'nanhuan', [1900, 2720], 1], ['m10', '南城', 'zhong', [200, 4860], 1], ['m11', '西南', 'nanhuan', [-2800, 2850], -1], ['m12', '东南', 'nanhuan', [2960, 2930], -1], ['m13', '东北', 'beidajie', [2850, -3970], 1], ['m14', '西北', 'xi', [-3480, -4060], -1]];
+export const METRO: (Lot & { name: string })[] = STOP.map(([id, name, line, near, e]) => { const l = LINES.find(q => q.id === line)!; let k = 1, d = 1e9; l.pts.forEach((p, i) => { const q = Math.hypot(p[0] - near[0], p[1] - near[1]); if (i && i < l.pts.length - 1 && q < d) { d = q; k = i; } }); const u = l.pts[k - 1], v = l.pts[k + 1], L = Math.hypot(v[0] - u[0], v[1] - u[1]), tx = (v[0] - u[0]) / L, tz = (v[1] - u[1]) / L, o = l.hw + 11; return { id, name, x: l.pts[k][0] - tz * o * e, z: l.pts[k][1] + tx * o * e, r: Math.atan2(tz, tx) - Math.PI / 2, a: 9, b: 13 }; });
+export const LOTS: Lot[] = [{ id: 'inst', x: 30, z: 2300, r: .1, a: 380, b: 330 }, { id: 'mall', x: 720, z: 1020, r: .04, a: 285, b: 190 }, { id: 'den', x: -770, z: 1400, r: .06, a: 250, b: 200 }, { id: 'store', x: 960, z: 12250, r: -.08, a: 95, b: 70 },
+  { id: 'oldq', x: 250, z: -2650, r: .12, a: 150, b: 120 }, { id: 'metro', x: 292, z: 1478, r: -.03, a: 74, b: 58 }, { id: 'drop', x: -322, z: -4440, r: .1, a: 44, b: 74 }, ...METRO];
 export const lotOf = (id: string): Lot => LOTS.find(l => l.id === id)!;
 export const local = (l: Lot, x: number, z: number): P => { const c = Math.cos(l.r), s = Math.sin(l.r), dx = x - l.x, dz = z - l.z; return [dx * c + dz * s, dz * c - dx * s]; }, world = (l: Lot, s: number, t: number): P => [l.x + s * Math.cos(l.r) - t * Math.sin(l.r), l.z + s * Math.sin(l.r) + t * Math.cos(l.r)];
 export const rect = (l: Lot): P[] => [world(l, -l.a, -l.b), world(l, l.a, -l.b), world(l, l.a, l.b), world(l, -l.a, l.b)];
 /** 离场地边多远，里面是负数 */ export const lotD = (l: Lot, x: number, z: number): number => { const [s, t] = local(l, x, z); return Math.max(Math.abs(s) - l.a, Math.abs(t) - l.b); };
+
+// ───────── 往地下去的口子 ─────────
+/** 坐标在各自的场地里，沿 da 方向往下走；hw 半宽、len 坡长、dep 深、in 是坡底往里还有多长（上面盖着板） */ export interface Dive { lot: string; s: number; t: number; da: number; hw: number; len: number; dep: number; in: number }
+const PI = Math.PI, ramp = (lot: string, s: number, t: number, da: number): Dive => ({ lot, s, t, da, hw: 3.5, len: 17, dep: 3.7, in: 9 }), stair = (lot: string, s: number, t: number, da: number): Dive => ({ lot, s, t, da, hw: 2.6, len: 9.5, dep: 4.4, in: 6 });
+export const DIVES: Dive[] = [ramp('inst', -64, -20, PI), ramp('inst', -190, 60, 0), ramp('inst', 196, 66, PI), ramp('inst', 262, 180, -PI / 2), ramp('den', 150, 40, PI / 2), ramp('den', -150, 60, PI / 2), ramp('mall', -238, 150, 0), ramp('mall', 236, 150, PI), ramp('store', 66, 34, PI),
+  stair('den', -14, -20, PI / 2), stair('den', 14, -20, PI / 2), stair('metro', -34, 6, PI), stair('metro', 34, 6, 0), stair('metro', -8, 40, PI), stair('metro', 8, 40, 0), ...METRO.map(m => stair(m.id, 0, -6, PI / 2))];
+const WELLS = DIVES.map(d => { const q = lotOf(d.lot), p = world(q, d.s, d.t); return { x: p[0], z: p[1], c: Math.cos(q.r + d.da), s: Math.sin(q.r + d.da), d }; });
+/** 坡道处地面往下挖多少。地面网格约两米一格，所以挖得比坡道宽、也更深，坡面和四周的铺装由构件画 */
+export function diveAt(x: number, z: number): number { for (const w of WELLS) { const dx = x - w.x, dz = z - w.z; if (Math.abs(dx) + Math.abs(dz) > 60) continue; const u = dx * w.c + dz * w.s, v = Math.abs(dz * w.c - dx * w.s), { hw, len, dep, in: n } = w.d; if (u < 0 || u > len + n + 3.6 || v > hw + 3.4) continue; return (dep * Math.min(1, u / len) + 1.1 * smooth(0, 2.4, u)) * (1 - smooth(hw + 1.6, hw + 3.4, v)) * (1 - smooth(len + n + 1.8, len + n + 3.6, u)); } return 0; }

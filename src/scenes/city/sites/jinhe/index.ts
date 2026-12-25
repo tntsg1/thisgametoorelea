@@ -16,4 +16,4 @@ const open = (): Site => ({
   trail: (x, z) => outAt(x, z) > 260 + 200 * wn(x, z, 210, 47), farm: () => 'none', build, places, place, lit: () => false,
 });
 const at = new Set<number>(places.flatMap(p => p.changesAt));
-export const jinhe: SiteDef = { id: 'jinhe', siteKey: SITE, bounds: BOX, top: 400, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), patches, open };
+export const jinhe: SiteDef = { id: 'jinhe', siteKey: SITE, bounds: BOX, top: 430, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), patches, open };

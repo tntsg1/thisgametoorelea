@@ -3,7 +3,7 @@
 import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/world.ts';
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
-import { LAKE_Y, gapAt, LOTS, RBOX, SITE, flat, hash, lakeAt, lotD, outAt, railAt, riverAt, trunk, wildAt } from './plan.ts';
+import { LAKE_Y, diveAt, gapAt, LOTS, RBOX, SITE, flat, hash, lakeAt, lotD, outAt, railAt, riverAt, trunk, wildAt } from './plan.ts';
 
 export const riverD = (x: number, z: number): number => riverAt(x, z)?.d ?? 1e4;
 const base = (x: number, z: number): number => flat(x, z) + .5 * noise2(x / 240, z / 240, 41) + .12 * noise2(x / 31, z / 31, 42) + 2.2 * smooth(150, 900, outAt(x, z)) * wn(x, z, 1400, 43);
@@ -25,7 +25,7 @@ export function ground(x: number, z: number, g: Ground): void {
   if (o < -40) { const e = Math.max(smooth(-420, -120, o + 80 * n), smooth(-50, 50, gapAt(x, z))); g.veg = Math.max(.16 + .34 * w * smooth(-.1, .5, n), e * (.5 + .45 * smooth(-.4, .1, wn(x, z, 130, 48)))); }
   else { g.veg = clamp(.55 + .4 * smooth(-60, 60, o + 60 * n + 60 * wn(x, z, 900, 45)) * smooth(-.4, .3, wn(x, z, 1500, 46))); const f = smooth(-.3, 0, wn(x, z, 1300, 27)) * smooth(40, 240, o); if (f > 0) fields(x, z, f, g); }
   let l = 0; for (const q of LOTS) { const d = lotD(q, x, z); if (d < 25) l = Math.max(l, 1 - smooth(-3, 25, d)); } if (l > 0) g.veg = mix(g.veg, .1, l); const ra = railAt(x, z); if (ra < 24) g.veg *= smooth(8, 24, ra);
-  const r = riverAt(x, z); if (r && r.d < 130) h = shore(h, r.d, r.lv, 6 + 16 * (1 - wall(x, z)), Math.min(1 + r.hw * .07, .5 - r.d / 6), g, wall(x, z)); const k = lakeAt(x, z); if (k < 60) h = shore(h, k, LAKE_Y, 9, Math.min(2.2, .4 - k / 9), g, smooth(-.1, .1, wn(x, z, 300, 60))); g.h = h;
+  const r = riverAt(x, z); if (r && r.d < 130) h = shore(h, r.d, r.lv, 6 + 16 * (1 - wall(x, z)), Math.min(1 + r.hw * .07, .5 - r.d / 6), g, wall(x, z)); const k = lakeAt(x, z); if (k < 60) h = shore(h, k, LAKE_Y, 9, Math.min(2.2, .4 - k / 9), g, smooth(-.1, .1, wn(x, z, 300, 60))); g.h = l > 0 ? h - diveAt(x, z) : h;
 }
 /** 盆地推上来以前的压平：城和南郊四周十二公里是平原，再往外八公里慢慢爬上真实的山 */
 const basin: TerrainPatch = { id: 'scenes:jinhe-basin', siteKey: SITE, bounds: [-20500, -20500, 21000, 23500], order: -1, changesAt: [], apply(x, z, _ch, g) {
