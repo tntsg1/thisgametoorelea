@@ -33,18 +33,28 @@ export function farm(l: Link, q: Stop): Farm {
   const F: Field[] = [{ r: [-122, -64, 10, 62], crop: c(0), seed: 3 }, { r: [-122, -64, 68, 118], crop: c(1), seed: 5 }, { r: [64, 122, 10, 62], crop: c(2), seed: 7 }, { r: [-54, -8, 6, 24], crop: 1, seed: 9 }, { r: [10, 54, 6, 24], crop: c(3), seed: 11 }]; if (e < 0) F[1] = { ...F[1], r: [64, 122, 68, 118] };
   FM.set(id, f = { gate: (h(3) - .5) * 6, pieces: P, fields: F }); return f;
 }
-const DIRT = 5, FARM = 4;
+const DIRT = 5;
 const box = (x: number, y: number, r: readonly number[]) => Math.max(r[0] - x, x - r[1], r[2] - y, y - r[3]);
 /** 改地面的植被和材质。s、t 是上面说的局部坐标 */
 export function till(l: Link, q: Stop, ch: number, s: number, t: number, g: GroundX): void {
   const f = farm(l, q), p = phase(l, q, ch), live = p !== 1, det = g.detail ?? 4, n = nz(s / 9 + q.k, t / 9, 141) - .5; if (g.water > -1e8 && g.water > g.h) return;
   const set = (surf: number, w: number, veg: number) => { const k = Math.min(1, w); g.veg *= mix(1, veg, k); if (k > .04 && g.surfW < k) { g.surf = surf; g.surfW = k; } };
   // 地：种着的时候是翻过的土，荒了以后长回草和灌木，只比林子稀一点
-  for (const e of f.fields) { const d = box(s, t, e.r) + n * 2; if (d < 2 + det * .5) { const w = 1 - smooth(-1 - det * .3, 1 + det * .5, d); if (live) set(FARM, w * .92, .04); else g.veg *= 1 - w * .35; } }
+  for (const e of f.fields) { const d = box(s, t, e.r) + n * 2; if (d < 2 + det * .5) { const w = 1 - smooth(-1 - det * .3, 1 + det * .5, d); if (live) set(DIRT, w * .92, .04); else g.veg *= 1 - w * .35; } }
   { const d = box(s, t, [-YARD.s, YARD.s, YARD.a, YARD.b]) + n * 3; if (d < 5 + det * .5) { const w = 1 - smooth(-3, 3 + det * .5, d), foot = clamp(.34 + (nz(s / 13, t / 13, 142) - .5) * 1.3); g.veg *= 1 - w * (live ? .97 : .62); if (live && g.surfW < w * foot) { g.surf = DIRT; g.surfW = w * foot; } } }
   // 门口的土路接到公路上；院里踩实的小道
   { const lane = Math.abs(s - f.gate) - 2.2 + n * 1.2; if (t < 72 && lane < 2) set(DIRT, (1 - smooth(-.6, 1.6, lane)) * (live ? .95 : .4), live ? 0 : .5); }
   for (const e of f.pieces) { const d = Math.max(Math.abs(s - e.s) - e.w, Math.abs(t - e.t) - e.d); if (d < 5) { const w = 1 - smooth(1, 5, d); g.veg *= d < 1.5 ? .02 : 1 - .6 * w; if (g.surfW < w * .5) { g.surf = DIRT; g.surfW = w * .5; } } }
+}
+
+/** 田块和院子的贴图：作物的模型只在近处画，远处靠这一层看出是地。o 是 plot() 给的原点和朝向，px 是每米几个像素 */
+export function paint(l: Link, q: Stop, ch: number, o: { x: number; z: number; a: number }, g: OffscreenCanvasRenderingContext2D, px: number): void {
+  const f = farm(l, q), ph = phase(l, q, ch); if (ph === 1) return; const css = (c: RGB, a: number) => `rgba(${c.map(v => Math.round(clamp(v) * 255)).join()},${a})`; g.save(); g.translate(o.x, o.z); g.rotate(o.a);
+  f.fields.forEach((e, k) => {
+    const [s0, s1, t0, t1] = e.r, idle = ph === 2 && hash3(k, q.k, l.seed + 9) < .22, c = idle ? mx(MC.soil, MC.sand, .2, .82) : jig(CANE[e.crop], .92), w = 6; // 一条条画，颜色深浅不一，边上参差
+    for (let s = s0; s < s1 - .1; s += w) { const h = hash3(Math.round(s), k, q.k), h2 = hash3(Math.round(s), k + 5, q.k); g.fillStyle = css(jig(c, .86 + h * .28), idle ? .7 : .86); g.fillRect(s, t0 + h * 1.6, Math.min(w, s1 - s) + .05, t1 - t0 - h * 1.6 - h2 * 1.8); }
+    if (px > .5) { const gap = e.crop ? 1.9 : 2.3; g.strokeStyle = css(mx(MC.soil, MC.asphalt, .3, .62), Math.min(.6, (px - .5) * .8)); g.lineWidth = .55; g.beginPath(); for (let s = s0 + 1 + gap / 2; s < s1 - 1; s += gap) { g.moveTo(s, t0 + 1.4); g.lineTo(s, t1 - 1.4); } g.stroke(); }
+  }); g.restore();
 }
 
 // ───────── 模型 ─────────

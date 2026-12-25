@@ -15,14 +15,14 @@ export const LOT: P[] = Array.from({ length: 28 }, (_, i) => { const w = i / 28 
 /** 起降坪 */ export const PAD: P = [-62, -88];
 
 /** 伪装网：几根立杆撑着，破了一些洞，四边垂下来 */
-function net(p: Pen, A: number, B: number, H: number, seed: number) {
+export function net(p: Pen, A: number, B: number, H: number, seed: number) {
   const m = p.m, I = p.lod > 2 ? 9 : p.lod > 1 ? 6 : 3, J = p.lod > 2 ? 7 : p.lod > 1 ? 5 : 2, V = (i: number, j: number): number[] => { const u = i / I * 2 - 1, v = j / J * 2 - 1, e = Math.max(Math.abs(u), Math.abs(v)), s = u * A, t = v * B; return [s, p.h(s, t) + H * (1 - .55 * e ** 5) + .32 * noise2(i * .9 + seed, j * .9, 7) - .25 * Math.abs(Math.sin(u * 4.7) * Math.sin(v * 3.1)), t]; }; p.f(); m.mat('plain', 'grass', jig(NET, .85 + hash3(seed, 1, 2) * .25), { wear: 1, seed });
   for (let i = 0; i < I; i++) for (let j = 0; j < J; j++) { if (p.lod > 1 && noise2(i * 1.7 + seed, j * 1.7, 8) > .4) continue; const q = [V(i, j), V(i, j + 1), V(i + 1, j + 1), V(i + 1, j)]; m.poly(q, [0, 1, 0]); m.poly([...q].reverse(), [0, -1, 0]); } if (p.lod < 2) return; m.mat('metal', 'rust', K.iron); for (const a of [-.72, 0, .72]) for (const b of [-.72, .72]) { const s = a * A, t = b * B, y = p.h(s, t); m.bar([s, y - .3, t], [s, y + H * .96, t], .07); }
 }
 /** 弹药堆：垫木上码着长箱子 */
 const ammo = (p: Pen, n: number, seed: number) => { const m = p.f(), r = rng(seed); for (let i = 0; i < n; i++) crate(m, (i % 4) * 1.35 - 2, Math.floor(i / 4) % 3 * .42 - .4, .62, .19, .17, jig(K.olive, .85 + r() * .3), Math.floor(i / 12) * .36 + p.h(0, 0), i); };
 /** 起降坪：一块块钢板拼起来，四边斜坡，漆着圆圈和十字 */
-function pad(p: Pen, old: number) {
+export function pad(p: Pen, old: number) {
   const m = p.f(), R = 15, y = Math.max(...[[-R, -R], [R, -R], [R, R], [-R, R], [0, 0]].map(q => p.h(q[0], q[1]))) + .14, N = p.lod > 1 ? 10 : 1, w = R / N; m.mat('plain', 'concrete_worn', EARTH, { wear: 1, green: .2 + old * .4 }); m.loft([[-R - 6, -R - 6], [R + 6, -R - 6], [R + 6, R + 6], [-R - 6, R + 6]], [[-R, -R], [R, -R], [R, R], [-R, R]], y - 3.2, y - .06, { flat: true });
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { if (old > .8 && hash3(i, j, 9) < .12) continue; m.mat('metal', 'rust', jig(mx(K.steel, MC.graphite, .3 + old * .2), .85 + hash3(i, j, 5) * .3), { seed: i * 11 + j, wear: .4 + old * .5, green: old * .3 }); const s = -R + (2 * i + 1) * w, t = -R + (2 * j + 1) * w; m.box(s, y - .08, t, w - .03, y + hash3(i, j, 3) * .02 * (1 + old * 2), w - .03); }
   if (p.lod < 1) return; m.mat('plain', 'concrete', jig(mx(MC.ceramic, MC.concrete, .2), 1 - old * .3), { wear: .5 + old * .5 }); const n = p.lod > 1 ? 40 : 14, a = 9.6, b = 10.3, Y = y + .05; for (let i = 0; i < n; i++) { if (old > .8 && hash3(i, 2, 8) < .4) continue; const u = i / n * 6.283185, v = (i + 1) / n * 6.283185; m.quad([[Math.cos(u) * a, Y, Math.sin(u) * a], [Math.cos(v) * a, Y, Math.sin(v) * a], [Math.cos(v) * b, Y, Math.sin(v) * b], [Math.cos(u) * b, Y, Math.sin(u) * b]].reverse(), [0, 1, 0], [[0, 0], [1, 0], [1, .5], [0, .5]]); } for (const [s, t] of [[4.4, .35], [.35, 4.4]]) m.box(0, Y - .03, 0, s, Y, t);

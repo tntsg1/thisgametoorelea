@@ -6,7 +6,7 @@ import { mix, noise2, smooth } from '../../../../shared/noise.ts';
 import type { P, Poly } from '../../poly.ts';
 import { RoadCls, Z, road, within, wn, type Line, type Site, type SiteDef } from '../../site.ts';
 import { filled, industryBlock } from '../../city.ts';
-import { mossOn } from '../laishan/moss.ts';
+import { mossOf } from '../laishan/moss.ts';
 import { dem } from './dem.ts';
 import { ALLY, pharma, YARD } from './hulk.ts';
 
@@ -32,7 +32,7 @@ const open = (): Site => ({
   center: [100, 200], weight, ground, plain, region: box, split: cells, sizes: { [Z.Wild]: [8e7, 8e7], [Z.Place]: [8e7, 8e7], [Z.Industry]: [9e5, 4.6e4] },
   lines: [...VX.map(([x, h], i) => line('v' + i, [x, Z0], [x, Z1], h)), ...HZ.map(([z, h], i) => line('h' + i, [X0, z], [X1, z], h)), road('west', [[-1440, 1290], [-1050, 960], [-760, 560], [-560, 330], [X0, 300]], 6, RoadCls.Art, { ...old, ruin: .75 }), road('east', [[X1, 300], [820, 306], [1080, 360], [1440, 420]], 6, RoadCls.Art, { ...old, ruin: .75 })],
   zone: (x, z) => x > -145 && x < 185 && z > -115 && z < 90 ? Z.Place : out(x, z) < 0 ? Z.Industry : Z.Wild, dense: (x, z) => out(x, z) < 0 ? 1 : 0, wild: (x, z) => out(x, z) < 0 ? .38 : .7, ruin: () => .74, worn: () => .85, marks: () => .25, turf: () => .6, farm: () => 'none', height: () => 16,
-  gloom: [VEIL, GREEN], over: (g, v) => mossOn(g, v, { box: [-R, -R, R, R], from: VEIL, to: GREEN, live: v.chapter < CLEAN, edge: (x, z) => weight(x, z) * (1 - smooth(-20, 380, out(x, z) + 130 * noise2(x / 170, z / 170, 13))), veil: (x, z, ch) => ch < CLEAN ? thick(x, z) : 0, husk: (x, z, ch) => ch < CLEAN ? 0 : thick(x, z) * dead(ch) }),
+  gloom: [VEIL, GREEN], over: mossOf({ box: [-R, -R, R, R], from: VEIL, to: GREEN, live: CLEAN - 1, edge: (x, z) => weight(x, z) * (1 - smooth(-20, 380, out(x, z) + 130 * noise2(x / 170, z / 170, 13))), veil: (x, z, ch) => ch < CLEAN ? thick(x, z) : 0, husk: (x, z, ch) => ch < CLEAN ? 0 : thick(x, z) * dead(ch) }),
   build: c => filled(() => { if (c.bl.z !== Z.Industry || c.bl.use !== 0) return false; industryBlock(c); for (const b of c.out) { b.soot = Math.max(b.soot, .2 + c.r() * .5); b.green = Math.min(b.green, .3); } return true; }),
   trail: (x, z) => out(x, z) > 380, places: [pharma], place: within([['hy20:pharma', YARD]]), lit: () => true,
 });

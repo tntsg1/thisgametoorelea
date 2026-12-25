@@ -19,6 +19,8 @@ function decode(land: string, list: readonly Raw[], b64: string, q0: number): Li
 let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100)];
 export const link = (id: string): Link => links().find(l => l.id === id)!;
 
+/** 里程 s 处从哪一章起有。海涯铁路分三段修：733 章时终点站还是卫府军事基地，740 章工兵在府山凿洞、把路基铺到山脚，814 章全线通车 */
+export const since = (l: Link, s: number): number => { if (l.id !== 'hy_rail') return l.from; const y = l.lat[seg(l, s)]; return y > 24.014 ? 733 : y > 23.95 ? 740 : l.from; };
 /** 选线时量过地面、挑出来的沿线地点：种类、里程（负数在左手边） */ export const spotsOf = (l: Link): readonly (readonly [string, number])[] => l.land === 'haiya' ? HY.STOPS[l.id] ?? [] : [];
 
 /** 里程 s 处在第几段 */
