@@ -1,6 +1,7 @@
 // 全部场地。新增一个城市：建 sites/<id>/index.ts，导出一个 SiteDef，在这里加一行。
 import type { SiteDef } from '../site.ts';
 import { bugela } from './bugela/index.ts';
+import { dianti } from './dianti/index.ts';
 import { duandian } from './duandian/index.ts';
 import { sanfen } from './sanfen/index.ts';
 import { guangtian } from './guangtian/index.ts';
@@ -38,4 +39,4 @@ import { yjind1 } from './yjind1/index.ts';
 import { weifu } from './weifu/index.ts';
 import { RELICS } from './yjrelic/index.ts';
 
-export const SITES: SiteDef[] = [ qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, guangtian, ...RELICS, laishantop, luosong, fushan, haiya1, haiya182, haiya10, haiya10g, haiya10t, haoku, yanshan, haiya20, shengshu, shilong, weifu, shutiao, youtiao, mantou ];
+export const SITES: SiteDef[] = [ qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, guangtian, ...RELICS, laishantop, luosong, fushan, haiya1, haiya182, haiya10, haiya10g, haiya10t, haoku, yanshan, haiya20, shengshu, shilong, dianti, weifu, shutiao, youtiao, mantou ];
