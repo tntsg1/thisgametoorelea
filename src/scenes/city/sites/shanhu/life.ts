@@ -1,10 +1,10 @@
-// 城边上的珊瑚、海藻和礁石（723、778：周围是瑰丽的珊瑚，坐落在珊瑚群和海藻林旁边）。大片的由“裂谷”按植被铺，这里只种离城几百米以内、灯照得到的。种类是推测：鹿角、桌面、脑、海扇、管海绵、海葵，照真的长。
+// 城边上的珊瑚、海藻和礁石（723、778：周围是瑰丽的珊瑚，坐落在珊瑚群和海藻林旁边）。大片的由引擎按海床长（src/engine/reef.ts），这里只种穹顶脚边、灯照得到的一圈。种类是推测：鹿角、桌面、脑、海扇、管海绵、海葵，照真的长。
 import { rng } from '../../../../shared/noise.ts';
 import { MC, Pen, face, jig, mx, type Mesh, type RGB } from '../haiya1/lib.ts';
 import { C, HUES } from './shell.ts';
 
 /** 珊瑚的颜色：橙红、玫红、紫、金黄、青绿、奶白 */ const TINT: RGB[] = [mx(MC.hazard, MC.ceramic, .18), mx(HUES[7], MC.rust, .34), mx(HUES[6], MC.vaultBlue, .3), mx(MC.hazard, HUES[3], .5), mx(HUES[2], MC.olive, .42), mx(MC.ceramic, MC.sand, .25)];
-const ROCK: RGB = mx(MC.graphite, MC.soil, .35, 1.1), WEED: RGB[] = [mx(MC.olive, MC.straw, .4, 1.15), mx(MC.olive, MC.hazard, .2, 1.05), mx(MC.olive, HUES[3], .22, .95)];
+const ROCK: RGB = mx(MC.graphite, MC.soil, .35, 1.1);
 type R = () => number;
 /** 鹿角珊瑚：一丛分叉的枝 */
 function stag(m: Mesh, lod: number, x: number, y: number, z: number, h: number, r: R): void { const n = lod > 2 ? 7 : 3; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(), k = .35 + r() * .4, p1 = [x + Math.cos(a) * h * k * .5, y + h * .5, z + Math.sin(a) * h * k * .5], w = h * .055; m.limb([[x, y - .2, z], p1], [w * 1.4, w], lod > 2 ? 5 : 3); for (let j = 0; j < (lod > 2 ? 3 : 1); j++) { const b = a + (j - 1) * .9 + r() * .4; m.limb([p1, [p1[0] + Math.cos(b) * h * .28, y + h * (.8 + r() * .25), p1[2] + Math.sin(b) * h * .28]], [w * .9, w * .4], lod > 2 ? 5 : 3); } } }
@@ -25,13 +25,6 @@ export function reef(p: Pen, seed: number, R: number, bright = 1): void {
   const m = p.f(), L = p.lod, r = rng(seed * 29 + 7), n = L > 2 ? 11 : L > 1 ? 5 : 3; if (L > 0) rock(m, L, 0, p.h(0, 0), 0, R * .4, seed); else m.mat('plain', 'plaster', TINT[0]);
   for (let i = 0; i < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * R, x = Math.cos(a) * q, z = Math.sin(a) * q, h = (.8 + r() * 1.5) * (.6 + R * .11) * (i ? 1 : 1.3), y = p.h(x, z) + (q < R * .34 ? R * .3 : 0), c = jig(TINT[Math.floor(r() * 6)], (.8 + r() * .35) * bright), k = Math.floor(r() * 6); m.mat('plain', 'plaster', c, { seed: seed + i, wear: .3 }); if (L < 2) { m.tube(x, y - .3, z, h * .5, y + h * .8, h * .7, 5); continue; }
     if (k === 0) stag(m, L, x, y, z, h * 1.2, r); else if (k === 1) plate(m, L, x, y, z, h, r); else if (k === 2) brain(m, L, x, y, z, h * .8); else if (k === 3) fan(m, L, x, y, z, h * 1.3, r() * 3); else if (k === 4) pipes(m, L, x, y, z, h * 1.3, r); else anemone(m, L, x, y, z, h, r); }
-}
-/** 一丛海藻：从石头上长出来，二三十米高的带子，顺着水流往一边倒 */
-export function kelp(p: Pen, seed: number, H: number): void {
-  const m = p.f(), L = p.lod, r = rng(seed * 41 + 3), n = L > 2 ? 9 : L > 1 ? 4 : 2, K = L > 2 ? 9 : 3, dir = .6 + .3 * Math.sin(seed); for (let i = 0; i < n; i++) { const x = (r() - .5) * 9, z = (r() - .5) * 9, h = H * (.6 + r() * .5), g = p.h(x, z), ph = r() * 6, at = (u: number): number[] => { const q = u * u * h * .22 + Math.sin(u * 7 + ph) * .5; return [x + Math.cos(dir) * q, g + u * h, z + Math.sin(dir) * q + Math.cos(u * 5 + ph) * .4]; };
-    m.mat('plain', 'grass', jig(WEED[(seed + i) % 3], .85 + r() * .3), { seed: seed + i, green: .4 }); const P = Array.from({ length: K + 1 }, (_, k) => at(k / K)); if (L > 1) m.limb(P, P.map((_, k) => .11 - .07 * k / K), 3); const w0 = L > 1 ? .5 : 1.3;
-    if (L < 2) { for (let k = 0; k < K; k++) for (const e of [1, -1]) { const a = P[k], b = P[k + 1]; face(m, [[a[0] - w0, a[1], a[2]], [a[0] + w0, a[1], a[2] + w0], [b[0] + w0, b[1], b[2] + w0], [b[0] - w0, b[1], b[2]]], [-.6 * e, 0, .8 * e]); } continue; }
-    const N = L > 2 ? 26 : 6; for (let k = 1; k <= N; k++) { const u = .08 + .92 * k / N, a = at(u), w = k * 2.4 + ph, l = (1.5 + r()) * (L > 2 ? 1 : 2.3), c = Math.cos(w), s = Math.sin(w), b = [a[0] + c * l + Math.cos(dir) * .6, a[1] + .7 - r() * .5, a[2] + s * l + Math.sin(dir) * .6], q = l * .17; for (const e of [1, -1]) face(m, [a, [(a[0] + b[0]) / 2 - s * q, (a[1] + b[1]) / 2 + .25, (a[2] + b[2]) / 2 + c * q], b, [(a[0] + b[0]) / 2 + s * q, (a[1] + b[1]) / 2 + .1, (a[2] + b[2]) / 2 - c * q]], [0, e, .2 * e]); } }
 }
 /** 养鱼的网箱（688）：铁架围着网，锚在海床上，中间有投饵管 */
 export function cage(p: Pen, R: number, on: boolean): void { const m = p.f(), L = p.lod, n = L > 1 ? 16 : 8, y0 = 5, y1 = 19, O = (y: number) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.283; return [Math.cos(a) * R, y, Math.sin(a) * R]; }); m.mat('metal', 'concrete', C.pipe, { wear: .5, green: .3 }); for (const y of [y0, (y0 + y1) / 2, y1]) { const q = O(y); m.limb([...q, q[0]], q.concat([q[0]]).map(() => y === y1 ? .42 : .24), L > 1 ? 6 : 3); } for (let i = 0; i < n; i++) { const a = O(y0)[i], b = O(y1)[i]; m.limb([a, b], [.14, .14], 3); if (i % 4 === 0) m.limb([a, [a[0] * 1.5, p.h(a[0] * 1.5, a[2] * 1.5), a[2] * 1.5]], [.09, .09], 3); if (L > 1) { m.bar(b, [0, y1 + 3, 0], .1); if (L > 2) for (let k = 1; k < 7; k++) { const y = y0 + (y1 - y0) * k / 7, c = O(y)[i], d = O(y)[(i + 1) % n]; m.bar(c, d, .05); } } } m.mat('metal', 'concrete', C.warn, { wear: .4 }); m.tube(0, y1 + 2.6, 0, 1.6, y1 + 4.4, 1.2, 8); if (on) { m.mat('lamp', 'concrete', HUES[3], { lit: .8 }); m.box(0, y1 + 4.4, 0, .3, y1 + 5, .3); } }
