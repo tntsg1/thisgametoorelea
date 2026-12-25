@@ -94,6 +94,7 @@ export const PROVINCES: readonly Province[] = [
   { id: 'hegu', lon0: 103.2, lon1: 114.7, lat0: 29.1, lat1: 45.7, height: 'province', streams: 'streams', keep: true },
   { id: 'yunjian', lon0: 116.8, lon1: 123.6, lat0: 28.9, lat1: 37.7, height: 'yunjian', streams: 'yunjian_rivers' },
   { id: 'haiya', lon0: 104.8, lon1: 117.4, lat0: 20, lat1: 25.3, height: 'haiya', streams: 'haiya_rivers' },
+  { id: 'baiyue', lon0: 99, lon1: 107.6, lat0: -2.6, lat1: 6.6, height: 'baiyue', streams: 'baiyue_rivers' },
 ];
 /** 省内取样位置的扭曲是外面的 WARP_IN 倍，场景里复制了扭曲算法的地方（西洲的 river.ts）也用它。不管精细高程加载了没有，扭曲都按省的范围算 */
 export const PV: Box = PROVINCES[0], WARP_IN = .5;

@@ -69,7 +69,7 @@ float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));r
  * 改动后用 node tools/facade.mjs 与旧版逐像素比较，并看每种样式取了几次贴图。 */
 export const FRAG = /* glsl */`
 {
-{float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFade>0.?ig>=uFade:ig<1.+uFade)discard;}
+{float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFade>0.?ig>=uFade:ig<-uFade)discard;}
  int L=int(vS.x+.5),S=int(vS.y+.5);float seed=vS.z;T0=ST(0);
  int K=int(T0.x+.5);vec3 N=normalize(vNormal),V=normalize(vViewPosition);vec3 tint=vT.rgb;float wear=vT.a,green=vW.x,soot=vW.y,lit=vW.z,hive=vW.w;
  vec2 dx=dFdx(vM),dy=dFdy(vM);float px=max(length(dx),length(dy));float up=dot(N,vUp);cRough=.88;cMetal=0.;cAO=vAO;cEm=vec3(0.);cN=N;

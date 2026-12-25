@@ -1832,28 +1832,20 @@
         12250
       ]
     ],
-    "shilong": [
-      [
-        -2,
-        "shutiao:",
-        700,
-        -900
-      ]
-    ],
     "baiyue_dongkou": [
       [
         -2,
         "shutiao:",
-        6200,
-        2600
+        21000,
+        3500
       ]
     ],
     "baiyue_strait": [
       [
         -2,
         "shutiao:",
-        -5200,
-        2700
+        3200,
+        8600
       ]
     ],
     "shutiao": [
@@ -1862,14 +1854,6 @@
         "shutiao:",
         130,
         -260
-      ]
-    ],
-    "youtiao": [
-      [
-        -2,
-        "shutiao:",
-        -330,
-        5234
       ]
     ],
     "yangliu_xiadi": [
