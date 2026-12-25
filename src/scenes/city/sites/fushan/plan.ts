@@ -22,10 +22,11 @@ export const way = (x: number, z: number): [number, number] => { let d = 1e9, y 
 const inside = (x: number, z: number) => { let c = false; for (let i = 0, j = PAD.length - 1; i < PAD.length; j = i++) { const a = PAD[i], b = PAD[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 /** 离场坪边多远，里面是负数 */ export const padAt = (x: number, z: number) => { if (x < -60 || x > 520 || z < -240 || z > 780) return 1e3; const d = distLine(PAD, x, z, true); if (inside(x, z)) return -d; let o = d; /* 洞门前面挖进山坡的几米 */ if (x < 100) for (const [a, b] of ADITS) o = Math.min(o, Math.max(0, Math.hypot(Math.max(0, a - x), Math.max(0, Math.abs(z - b) - 11)))); return o; };
 
+/** 山壁削多宽才接回原来的山坡：两洞之间是陡壁；洞门后面按山势放缓，让山坡正好接在洞顶上 */ const FALL = [19, 10, 27, 20], near = (z: number) => { let f = 10; ADITS.forEach((q, i) => { f = Math.max(f, mix(FALL[i], 10, smooth(11, 27, Math.abs(z - q[1])))); }); return f; };
 /** 修过的地面：h 是原来的地面。选铁路和公路的脚本（world/routes.ts）也按它量，铁路才会贴着场坪走；dy 是选线时场坪压低多少，抵掉路基自己的高度 */
 export function graded(x: number, z: number, h: number, dy = 0): number {
   if (x < BOX[0] || x > BOX[2] || z < BOX[1] || z > BOX[3]) return h;
-  const d = padAt(x, z); if (d < 60) { const y = padY(z) + dy, cut = smooth(150, 200, z) * (1 - smooth(478, 540, z)) * (1 - smooth(84, 120, x)) /* 开洞的那面山壁削得陡 */, f = h > y ? mix(mix(26, 44, smooth(60, 240, x)), 10, cut) : 34, e = Math.max(0, d); h = mix(y, h, h > y ? smooth(0, f, e) ** .82 : smooth(0, f, e)); }
+  const d = padAt(x, z); if (d < 60) { const y = padY(z) + dy, cut = smooth(150, 200, z) * (1 - smooth(478, 540, z)) * (1 - smooth(84, 120, x)) /* 开洞的那面山壁削得陡 */, f = h > y ? mix(mix(26, 44, smooth(60, 240, x)), near(z), cut) : 34, e = Math.max(0, d); h = mix(y, h, h > y ? smooth(0, f, e) ** .82 : smooth(0, f, e)); }
   if (x > 160 && d > -4) { const [w, y] = way(x, z), f = 7 + Math.min(26, Math.abs(h - y) * 1.5); if (w < f + 8) h = mix(y, h, smooth(7.5, f + 8, w)); }
   return h;
 }

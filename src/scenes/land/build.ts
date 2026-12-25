@@ -8,10 +8,10 @@ import { C as MC, PAL, mx } from '../city/pal.ts';
 import type { P } from '../city/poly.ts';
 import { car } from '../city/roads.ts';
 import type { StyName } from '../city/styles.ts';
-import { seg, MED, buried, half, links, nz, worn, type Link, type Local } from './links.ts';
+import { MED, buried, half, links, nz, worn, type Link, type Local } from './links.ts';
 import { yard } from './yard.ts';
 import { estate, halt, post } from './estate.ts';
-import { GRID, TOWER, at, gate, huts, part, plot, spanState, spots, things, type At, type Mouth, type Run, type Spot, type Stop } from './plan.ts';
+import { GRID, TOWER, at, gate, huts, part, plot, roofAt, spanState, spots, things, type At, type Mouth, type Run, type Spot, type Stop } from './plan.ts';
 
 /** lod：0 远处只有桥和铁塔的轮廓，1 中等，3 近处 */
 export interface LandJob { k: number; c: number; a: number; b: number; lod: 0 | 1 | 3; g: Float32Array; ch: number }
@@ -86,15 +86,13 @@ function pier(M: Maker, h: Spot) {
 // ───────── 洞门 ─────────
 /** 洞门是一段明洞：正面一堵墙，孔洞往里几米，顶上盖土。洞里做一截衬砌，尽头是黑的 */
 function mouth(M: Maker, q: Mouth) {
-  const { m, l, j } = M, lod = j.lod, { bores, hi, W, deep: DP } = gate(l), top = clamp(q.dep + 1.4, hi + 2.2, 17), e = at(M.q, q.s, M.e), a = Math.atan2(e.tz, e.tx) + (q.d > 0 ? 0 : Math.PI), old = l.ruin; m.frame(e.x, e.y, e.z, Math.cos(a), Math.sin(a)); const sd = seeded(l, q.k), nA = lod > 1 ? 14 : 8;
+  const { m, l, j } = M, lod = j.lod, { bores, hi, W, deep: DP } = gate(l), top = roofAt({ hi }, q.dep), e = at(M.q, q.s, M.e), a = Math.atan2(e.tz, e.tx) + (q.d > 0 ? 0 : Math.PI), old = l.ruin; m.frame(e.x, e.y, e.z, Math.cos(a), Math.sin(a)); const sd = seeded(l, q.k), nA = lod > 1 ? 14 : 8;
   const arch = (c: number, w: number): P[] => { const sp = hi - w, o: P[] = [[c - w, -.3], [c - w, Math.max(1.2, sp)]]; const y = Math.max(1.2, sp), H = hi - y; for (let i = 1; i < nA; i++) { const t = Math.PI * i / nA; o.push([c - Math.cos(t) * w, y + Math.sin(t) * H]); } o.push([c + w, y], [c + w, -.3]); return o; };
   // 正面墙：按孔洞分成竖条
   const face = (s: number, x0: number, x1: number, y0: number, y1: number, y2 = y0, y3 = y1) => m.quad([[s, y0, x0], [s, y2, x1], [s, y3, x1], [s, y1, x0]], [-1, 0, 0], [[x0, y0], [x1, y2], [x1, y3], [x0, y1]], .95);
   m.mat('bigwall', 'concrete_worn', STONE, { seed: sd, wear: .5 + old * .5, green: .18 + old * .4 }); let x = -W; for (const [c, w] of bores) { face(0, x, c - w, -2, top); const A = arch(c, w); for (let i = 1; i + 2 < A.length; i++) face(0, A[i][0], A[i + 1][0], A[i][1], top, A[i + 1][1], top); x = c + w; } face(0, x, W, -2, top);
   // 顶、侧面、压顶、拱圈
   m.wall(DP + 3, -W, 0, -W, -2, top); m.wall(0, W, DP + 3, W, -2, top); m.box(.1, top, 0, .5, top + .55, W + .35, { bottom: true }); m.mat('plain', 'grass', mx(MC.olive, MC.soil, .45, .8), { seed: sd, green: .6 }); m.flat(.6, -W, DP + 6, W, top - .15);
-  // 洞顶的覆土：从压顶后面斜着接上山坡，盖住挖开的那道边
-  { const E = DP + 3, s = q.s + q.d * E, i = seg(l, s), u = clamp((s - l.s[i]) / (l.s[i + 1] - l.s[i] || 1)), H = Math.min(top + 12, l.dg[i] + (l.dg[i + 1] - l.dg[i]) * u + .35), T0 = top - .12; if (H > top) { const n = [-(H - T0), E - .9, 0], L = Math.hypot(n[0], n[1]); m.quad([[.9, T0, -W - .6], [.9, T0, W + .6], [E, H, W + .6], [E, H, -W - .6]], n.map(v => v / L), [[0, 0], [0, W * 2], [E, W * 2], [E, 0]]); for (const e of [-1, 1]) m.poly(e > 0 ? [[.9, T0, W + .6], [.9, T0 - 2, W + .6], [E, T0 - 2, W + .6], [E, H, W + .6]] : [[E, H, -W - .6], [E, T0 - 2, -W - .6], [.9, T0 - 2, -W - .6], [.9, T0, -W - .6]], [0, 0, e]); } }
   for (const [c, w] of bores) { const A = arch(c, w), B = arch(c, w + .55).map(([p, y]) => [p, y > 0 ? y + .5 * clamp(y / hi) : y] as P); m.mat('plain', 'concrete_worn', CONC, { seed: sd + 1, wear: .5 }); for (let i = 0; i + 1 < A.length; i++) { m.quad([[-.22, A[i][1], A[i][0]], [-.22, A[i + 1][1], A[i + 1][0]], [-.22, B[i + 1][1], B[i + 1][0]], [-.22, B[i][1], B[i][0]]], [-1, 0, 0], [[0, i], [0, i + 1], [.6, i + 1], [.6, i]]); }
     // 衬砌：越往里越黑
     for (let k = 0; k < 4; k++) { const s0 = k ? DP * k / 4 : -.22, s1 = DP * (k + 1) / 4, f = .34 * (1 - k / 4) ** 2.2; m.mat('plain', 'concrete_worn', mx(DARK, WORN, f), { seed: sd, wear: .7 }); for (let i = 0; i + 1 < A.length; i++) { const p = A[i], r = A[i + 1], n = xyz([0, (r[0] - p[0]) * -1, r[1] - p[1]]); m.quad([[s0, p[1], p[0]], [s0, r[1], r[0]], [s1, r[1], r[0]], [s1, p[1], p[0]]], n, [[s0, i], [s0, i + 1], [s1, i + 1], [s1, i]], .5 * (1 - k * .22)); } }

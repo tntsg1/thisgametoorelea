@@ -14,13 +14,15 @@ import { people } from '../xizhou/folk.ts';
 import { command } from '../xizhou/hills.ts';
 import { HUE, K, MC, Site, container, convoy, floodMast, jig, mesh, mx, prefab, rng, stacks, trees, truck, type RGB } from '../xizhou/lib.ts';
 import { gun } from '../xizhou/war.ts';
-import { bore, CON, crossing, drumMill, gantry, MUCK, plant, shutter, trackway, tub } from './bits.ts';
-import { ADITS, LINES, MILLS, PAD, SITE, T, padAt } from './plan.ts';
+import { BACK, bore, CON, crossing, drumMill, gantry, MUCK, plant, shutter, trackway, tub } from './bits.ts';
+import { dem } from './dem.ts';
+import { ADITS, BORE, graded, padY, LINES, MILLS, PAD, SITE, T, padAt } from './plan.ts';
 
 const PI = Math.PI, EARTH: RGB = mx(MC.soil, MC.sand, .35, .84), MUD: RGB = mx(MC.soil, MC.asphalt, .38, .78), GRIT: RGB = mx(MC.concrete, MC.soil, .42, .72), SLAB: RGB = mx(MC.concrete, MC.sand, .2, .82);
 const box = (a: number, b: number, c: number, d: number): P[] => [[a, b], [c, b], [c, d], [a, d]];
 /** 穿山铁路在这里的实际走线：[x, z, 路基海拔]，从城外线路的数据里取，道口和站台才对得上轨面 */
 let TR: [number, number, number][] | undefined; const rails = () => TR ??= (() => { const l = links().find(q => q.id === 'hy_rail')!, f = frame(SITE), o: [number, number, number][] = []; for (let i = Math.max(0, seg(l, 0)); i < l.n; i++) { if (Math.abs(l.lat[i] - 23.976) > .008 || Math.abs(l.lon[i] - 108.002) > .006) continue; const q = f.fromLL(l.lon[i], l.lat[i]); o.push([q[0], q[1], l.y[i]]); } return o; })();
+/** 护坡顶端那条线上，山坡最高的地方比洞口高多少 */ const riseAt = (x: number, z: number) => { let h = 0; for (let k = -6; k <= 6; k += 2) { const X = x - BORE.deep - BACK; h = Math.max(h, graded(X, z + k, dem(X, z + k)) - padY(z)); } return h; };
 /** 铁路上纵坐标为 z 的一点：[x, 路基海拔, 走向] */ const railAt = (z: number): [number, number, number] => { const R = rails(); let i = 0; while (i + 2 < R.length && R[i + 1][1] < z) i++; const a = R[i], b = R[i + 1], u = (z - a[1]) / (b[1] - a[1]); return [mix(a[0], b[0], u), mix(a[2], b[2], u), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
 const WAY = LINES[0].pts, inPad = WAY.filter(q => padAt(q[0], q[1]) < 3);
 /** 公路过铁路的两处：在折线上找交点 */
@@ -37,7 +39,7 @@ function camp(S: Site) {
 /** 挖洞的工地（740）：洞口的拱架、窄轨和矿车、渣堆、搅拌站、钢筋场、隧道口的模板台车 */
 function dig(S: Site, e: Era) {
   mucky(S, 740, 90, .8); S.area(box(150, 336, 214, 470), GRIT, .8); ADITS.forEach(([x, z], i) => {
-    S.put(x + 2, z, PI, 22, 0, p => bore(p, { n: i + 1, done: i < 1, lit: true, open: 1 })); S.spot(x + 16, z, 17, MUCK, .85, .3, i, .7); const L = 62; S.put(x + 2 + L / 2, z + 1.4, 0, L / 2, 1, p => trackway(p, L)); S.put(x + 26 + i * 6, z + 1.4, 0, 8, 1, p => tub(p, 6, i % 2 === 0, i)); S.put(x + 58, z + 12, .4 * i, 13, 1, p => pile(p, 9 + (i % 2) * 2, 4.6, 'rubble', MUCK, 30 + i, .8));
+    S.put(x + 2, z, PI, 22, 0, p => bore(p, { n: i + 1, done: i < 1, lit: true, open: 1, rise: riseAt(x, z) })); S.spot(x + 16, z, 17, MUCK, .85, .3, i, .7); const L = 62; S.put(x + 2 + L / 2, z + 1.4, 0, L / 2, 1, p => trackway(p, L)); S.put(x + 26 + i * 6, z + 1.4, 0, 8, 1, p => tub(p, 6, i % 2 === 0, i)); S.put(x + 58, z + 12, .4 * i, 13, 1, p => pile(p, 9 + (i % 2) * 2, 4.6, 'rubble', MUCK, 30 + i, .8));
     S.put(x + 40, z - 13, 2.6 + i, 8, 1, p => digger(p, { c: mx(MC.hazard, MC.straw, .4), slew: 1.2 + i, seed: i })); S.put(x + 12, z + 12, .2, 4, 1, p => container(p, { c: i % 2 ? HUE.union : K.olive, office: true, lit: true, seed: i })); floodMast(S, x + 22, z - 10, 10, true); if (i % 2) S.put(x + 60, z - 16, 1.3, 5, 1, p => dozer(p, i));
   });
   S.put(176, 60, 0, 30, 0, p => plant(p, true)); S.area(box(150, 30, 214, 96), GRIT, .85); for (let i = 0; i < 5; i++) S.put(150 + (i % 3) * 6, 104 + Math.floor(i / 3) * 5, .1, 4, 1, p => cement(p, 6, i, true)); for (let i = 0; i < 8; i++) S.put(190 + (i % 2) * 12, 112 + Math.floor(i / 2) * 5, .02 * i, 6, 1, p => rebar(p, 10, 18, i)); for (let i = 0; i < 6; i++) S.put(170 + i * 3, 142, 0, 2, 2, p => bricks(p, mx(MC.concrete, MC.graphite, .2), 8, i));
@@ -50,7 +52,7 @@ function dig(S: Site, e: Era) {
 /** 建成以后（757 起）：四个带防爆门的洞、营房、库房、站台、起降坪、高炮 */
 function built(S: Site, e: Era, ch: number) {
   const run = ch >= T.rail, late = ch >= T.late, r = rng(757); mucky(S, 757, late ? 26 : 46, late ? .3 : .45);
-  S.area(box(88, 190, 122, 474), SLAB, .92); ADITS.forEach(([x, z], i) => { S.put(x + 2, z, PI, 22, 0, p => bore(p, { n: i + 1, done: true, lit: true, open: i === 1 ? .45 : 1 })); S.area(box(82, z - 4.6, 222, z + 4.6), SLAB, .96); floodMast(S, x + 20, z - 17, 11, true); if (i % 2 === 0) S.put(x + 21, z + 13, PI, 6, 1, p => truck(p, { c: K.olive, load: 'canvas', seed: i, lights: false })); });
+  S.area(box(88, 190, 122, 474), SLAB, .92); ADITS.forEach(([x, z], i) => { S.put(x + 2, z, PI, 22, 0, p => bore(p, { n: i + 1, done: true, lit: true, open: i === 1 ? .45 : 1, rise: riseAt(x, z) })); S.area(box(82, z - 4.6, 222, z + 4.6), SLAB, .96); floodMast(S, x + 20, z - 17, 11, true); if (i % 2 === 0) S.put(x + 21, z + 13, PI, 6, 1, p => truck(p, { c: K.olive, load: 'canvas', seed: i, lights: false })); });
   // 营房和指挥楼
   S.area(box(140, 226, 210, 346), GRIT, .7); for (let i = 0; i < 4; i++) prefab(S, 176, 238 + i * 26 + (i > 1 ? 16 : 0), 0, 17, { fl: 2, c: i % 2 ? HUE.white : mx(HUE.white, K.khaki, .35), seed: i, lit: .75 }); S.put(146, 268, 0, 4, 1, p => flag(p, 11, HUE.union, HUE.white)); S.put(148, 318, PI, 3, 1, p => board(p, { w: 2.2, h: 1.6, c: HUE.union, seed: 5, lines: 4 }));
   // 库房和油料
@@ -82,6 +84,7 @@ function gates(S: Site, e: Era, ch: number) {
 }
 export const fushanBase: Place = place('fs:base', PAD, [T.taken, T.dig, T.done, T.rail, T.late, T.wind], (ch, e) => {
   const S = new Site(e, [0, 0], 0); if (ch < T.taken) return;
+  S.area(PAD.map(([x, z]): P => [220 + (x - 220) * .985, 280 + (z - 280) * .99]), ch < T.dig ? mx(MC.soil, MC.concrete, .3, .74) : GRIT, ch < T.dig ? .55 : .74);
   if (ch >= T.dig) { S.street(inPad, 4.8, RoadCls.New); gates(S, e, ch); }
   if (ch < T.dig) camp(S); else if (ch < T.done) dig(S, e); else built(S, e, ch);
   // 场坪外面的山坡：砍过的树又长回来一些
