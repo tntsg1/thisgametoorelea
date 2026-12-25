@@ -1,12 +1,12 @@
 // 永东市的车站、医院、商务区主塔：几何。平面表见 syd.ts；普通的墙、楼板、家具由 old.ts 照表画，这里只画每座楼特别的东西。外形照 scenes/city/sites/yongdong 的 town.ts、core.ts。
 import { esc, litter, rubble } from '../h117.ts';
 import { M, type Kit, type RGB } from '../kit.ts';
-import { chair, crate, desk, sofa, surgery } from '../props.ts';
+import { crate, desk, surgery } from '../props.ts';
 import type { Draw } from '../raise.ts';
 import * as T from '../tech.ts';
 import { decoy, husk } from './arena.ts';
 import { fallen, myc, slabOf, wreck } from './bits.ts';
-import { dead, flight, roof, room, seats, shell, type Rect, type Shell } from './house.ts';
+import { chair, dead, flight, roof, room, seats, shell, sofa, type Rect, type Shell } from './house.ts';
 import { raiseOld } from './old.ts';
 import type { Old } from './plan.ts';
 import { abs, clump, cord, cos, floor, gates, GRIME, guts, max, min, mix, mx, noise2, PI, pillar, puddle, RAW, rng, RUST, scum, shards, sin, STEEL, TAU, vending } from './ruin.ts';
