@@ -26,7 +26,7 @@ export function pits(x: number, z: number): number {
 }
 /** 清出来的程度：城区、厂区、码头、军营、路边是 1，再往外是丛林 */
 export function cleared(x: number, z: number, ch: number): number {
-  const n = 34 * wn(x, z, 210, 74) + 12 * wn(x, z, 60, 75); let k = near0(townD(x, z, ch) + n, FARMS * 1.2 - 20, FARMS * 1.2 + 90) * near0(cityD(x, z) + n, 14, 110); if (k > .999) return 1; k = Math.max(k, near0(heavyD(x, z) + n, 20, 120)); if (k > .999) return 1; k = Math.max(k, near0(campD(x, z) + n, 20, 90), near0(navyD(x, z) + n * .3, 14, 60), near0(yardD(x, z) + n, 40, 130)); return Math.max(k, near0(roadD(x, z) + n * .3, 9, 34));
+  const n = 34 * wn(x, z, 210, 74) + 12 * wn(x, z, 60, 75); const e = ch < T.big ? Math.max(heavyD(x, z), -500 - L(x, z)[1]) : heavyD(x, z); let k = near0(townD(x, z, ch) + n, FARMS * 1.2 - 20, FARMS * 1.2 + 90) * near0(cityD(x, z) + n, 14, 110); if (k > .999) return 1; k = Math.max(k, near0(e + n, 20, 120)); if (k > .999) return 1; k = Math.max(k, near0(campD(x, z) + n, 20, 90), near0(navyD(x, z) + n * .3, 14, 60), near0(yardD(x, z) + n, 40, 130)); return Math.max(k, near0(roadD(x, z) + n * .3, 9, 34));
 }
 function paint(x: number, z: number, ch: number, g: Ground): void {
   const d = shore(x, z), Y = yardD(x, z), N = navyD(x, z), dock = dockD(x, z), port = Math.min(Y, N); g.water = -Infinity; (g as { sea?: number }).sea = 0; let h = d < 0 && port > 2 ? isleH(x, z) : plain(x, z);
@@ -35,7 +35,7 @@ function paint(x: number, z: number, ch: number, g: Ground): void {
   if (dock < 6) { h = mix(-10.5, h, smooth(-5, 1, dock)); /* 船坞坑是干的：坞门里面没有海水 */ if (dock < 1 && inF(yardF, x, z)[1] < -3) (g as { sea?: number }).sea = -1e5; } const front = d > -60 && d < 8 && cityD(x, z) < 200 && binD(x, z) < 110 && port > 60; if (front) h = d < 0 ? Math.min(h, -2.6 - 1.4 * smooth(0, 60, -d)) : mix(-2.4, h, smooth(1, 6, d));
   g.h = h; if (h < -.4) { g.veg = 0; g.surf = Surf.Seabed; g.surfW = 1; return; } const n = wn(x, z, 160, 25), m = wn(x, z, 46, 27), T0 = townD(x, z, ch), town = near0(T0, 20, 160);
   if (d < 46 + 12 * n + 5 * m && port > 40 && !front && town < .5) { g.veg = 0; g.surf = Surf.Sand; g.surfW = .98; return; } const c = cleared(x, z, ch); if (d < 74 + 14 * n && port > 40 && town < .5) { g.veg = mix(.7, .05, c); g.surf = Surf.Sand; g.surfW = .12 + .6 * smooth(84 + 14 * n, 52, d + 10 * m); return; }
-  if (c < .02) { g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; return; } const raw = Math.max(near0(heavyD(x, z), -60, 40) * .8, near0(port, 0, 40), near0(campD(x, z), -40, 30) * .7), park = Math.abs(x) < 1300 && z < 200 && z > -900 ? near0(sdPoly(LOT.park, x, z), -4, 4) : 0;
+  if (c < .02) { g.veg = 1; g.surf = Surf.Auto; g.surfW = 0; return; } const raw = Math.max(near0(heavyD(x, z), -60, 40) * .8 * c, near0(port, 0, 40), near0(campD(x, z), -40, 30) * .7), park = Math.abs(x) < 1300 && z < 200 && z > -900 ? near0(sdPoly(LOT.park, x, z), -4, 4) : 0;
   let w = c * (mix(mix(.1, .34, town), .62, raw) + .08 * n + .05 * m); g.veg = mix(1, mix(.08, .02, Math.max(raw, park)), smooth(0, .6, c)); if (park > .5) { g.surf = Surf.Grass; g.surfW = .8; g.veg = 0; return; }
   if (ch >= T.war && ch < T.done) { const k = near0(hitD(x, z), -80, 70) * (ch < T.build ? 1 : .5); if (k > 0) { if (h > 1 && port > 20 || port < -50) g.h += pits(x, z) * (ch < T.build ? 1 : .35); w = mix(w, .85, k); g.veg *= 1 - k; } } g.surf = Surf.Dirt; g.surfW = clamp(w);
 }
@@ -47,6 +47,6 @@ const isle: TerrainPatch = { id: 'scenes:beidao-isle', siteKey: SITE, bounds: [-
   const n = wn(x, z, 260, 25); if (d < 44 + 16 * n) { g.veg = 0; g.surf = Surf.Sand; g.surfW = .98; return; } if (d < 78 + 20 * n) { g.veg = .6; g.surf = Surf.Sand; g.surfW = .1 + .6 * smooth(88 + 20 * n, 54, d); return; } g.veg = 1; g.surf = Surf.Auto; g.surfW = 0;
 } };
 /** 城一圈圈长出去，树林退开；登陆战的弹坑和焦土（774–803） */
-const eras: TerrainPatch = { id: 'scenes:beidao-eras', siteKey: SITE, bounds: [-3500, -3100, 4000, 5700], order: 1, changesAt: [T.war, T.build, T.done, T.big, T.heavy], apply(x, z, ch, g) { if (ch < T.war) return; const hit = ch < T.done && hitD(x, z) < 130, wide = ch >= T.build && townD(x, z, ch) < FARMS * 1.2 + 160 && townD(x, z, 1) > FARMS * 1.2 - 80; if (!hit && !wide) return; paint(x, z, ch, TMP); Object.assign(g, TMP); } };
+const eras: TerrainPatch = { id: 'scenes:beidao-eras', siteKey: SITE, bounds: [-3500, -3100, 4900, 5700], order: 1, changesAt: [T.war, T.build, T.done, T.big, T.heavy], apply(x, z, ch, g) { if (ch < T.war) return; const hit = ch < T.done && hitD(x, z) < 130, wide = ch >= T.build && townD(x, z, ch) < FARMS * 1.2 + 160 && townD(x, z, 1) > FARMS * 1.2 - 80; const up = ch >= T.big && x > 2200 && z < 200 && heavyD(x, z) < 170; if (!hit && !wide && !up) return; paint(x, z, ch, TMP); Object.assign(g, TMP); } };
 export const patches: TerrainPatch[] = [isle, eras];
 void hills; void HQ; void L; void U; void DOME; void SIZE;
