@@ -4,7 +4,7 @@ import { abs, cos, H2, hypot, max, PI, quiet, rng, round, sin, TAU, type Era, ty
 import { BLUE, BRASSY, GILT, IRONY, RED, STONE, STONE2, WHITE } from './xkit.ts';
 const mul = (c: RGB, v: number): RGB => [c[0] * v, c[1] * v, c[2] * v];
 /** 略尖的拱：t 从 −1 到 1，返回拱高的几分之几 */
-const ogive = (t: number): number => Math.sqrt(max(0, 1 - t * t)) * .86 + (1 - abs(t)) * .14;
+export const ogive = (t: number): number => Math.sqrt(max(0, 1 - t * t)) * .86 + (1 - abs(t)) * .14;
 /** 墙上的口子：u 是中心离起点多远，y 是口子底，w 半宽，h 总高（到拱尖），s 起拱处是总高的几分之几 */
 export interface Hole { u: number; y: number; w: number; h: number; s?: number; /** 口子里装什么：窗；不写就是空的 */ win?: boolean }
 /** 沿 (x0, z0)→(x1, z1) 的一面墙，开尖拱的窗和门洞。t 是厚度 */
