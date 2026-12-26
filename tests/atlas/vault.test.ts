@@ -33,6 +33,7 @@ import { CHANGGE, GLASS, keep } from '../../src/vaults/lx/changge.spec.ts';
 import { AIRFIELD } from '../../src/vaults/lx/airport.spec.ts';
 import { KANGMAO } from '../../src/vaults/lx/kangmao.spec.ts';
 import { INDUSTRY } from '../../src/vaults/lx/industry.spec.ts';
+import { PALACE } from '../../src/vaults/lxs/gong.spec.ts';
 import { CLIFF } from '../../src/vaults/lx/cliff.spec.ts';
 import { POWERSTATION } from '../../src/vaults/lx/fusion.spec.ts';
 import { WATERWORKS } from '../../src/vaults/lx/intake.spec.ts';
@@ -147,6 +148,10 @@ for (const s of LUOXIA) test(`落霞行省地下：${s.id} 几何有效、不超
 for (const s of HAIYA) test(`海涯行省地下：${s.id} 几何有效、不超预算，教会和联盟两个时期都算，每层有说明，房间在开挖范围里，字都在字库里`, () => {
   for (const c of [630, 800]) check(s, HBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
   for (const l of s.levels) { assert.ok(s.about[l.k], `${l.k}`); assert.ok(s.rooms[l.k].length >= (s.tower ? 3 : 5), `${l.k}`); const [x0, z0, x1, z1] = s.hole(l.k); for (const [n, x, z] of s.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
+});
+test('雄狮王宫内部：平时、空袭、庆功宴、以后四个时期都不超预算，每层有说明，房间在楼层范围里，字都在字库里', () => {
+  for (const c of [400, 440, 452, 600]) check(PALACE, TBUILD.xswanggong, { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
+  for (const l of PALACE.levels) { assert.ok(PALACE.about[l.k]); assert.ok(PALACE.rooms[l.k].length >= 3); const [x0, z0, x1, z1] = PALACE.hole(l.k); for (const [n, x, z] of PALACE.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
 });
 test('坐标表里的锚点随章节挪动时，避难所的位置不跟着动', () => { for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN, ...HAIYA, ...JIN, ...LUOXIA]) { const p = [1, 340, 630, 984, 985, 1046, 1070].map(c => anchorAt(s.anchor, s.when ?? c) ?? spot(s.anchor, s.when ?? c)).filter(a => a); assert.ok(p.length); for (const a of p) assert.deepEqual([a!.site.key, a!.x, a!.z], [p[0]!.site.key, p[0]!.x, p[0]!.z], s.id); } });
 test('字牌用到的字都在字库里', () => { for (const l of S117.levels) for (const [, c] of lits(l)) V117.plan(l.k, c); for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); for (const l of S100.levels) V100.plan(l.k, 0); for (const l of S79.levels) V79.plan(l.k); for (const l of S401.levels) V401.plan(l.k); for (const l of S6.levels) V6.plan(l.k); for (const l of SHIVE.levels) Vhive.plan(l.k); for (const l of SWS.levels) Vws.plan(l.k); for (const x of CELLARS) for (const l of x.levels) for (const [, c] of lits(l)) Vc.plan(x.id, l.k, c); for (const s of [M1, M2, M3, M4]) for (const l of s.levels) for (const c of [550, 620, 637, 1061]) Vm.plan(s.id, l.k, c); assert.deepEqual([...MISSING], []); });
