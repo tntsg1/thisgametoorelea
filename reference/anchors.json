@@ -1924,8 +1924,8 @@
       [
         -2,
         "oasis:fengrao",
-        16000,
-        -9000
+        7000,
+        -4000
       ]
     ],
     "xiongshi": [
@@ -1948,23 +1948,23 @@
       [
         -2,
         "oasis:mihuan",
-        -15000,
-        -6000
+        0,
+        -5200
       ]
     ],
     "yinyue_shipyard": [
       [
         -2,
         "oasis:yinyue",
-        3984,
-        1660
+        -8400,
+        -11600
       ]
     ],
     "yinyue_bay": [
       [
         -2,
         "oasis:yinyue",
-        0,
+        -8500,
         2500
       ]
     ],
@@ -1972,24 +1972,24 @@
       [
         -2,
         "oasis:yinyue",
-        -200,
-        -2600
+        -2100,
+        3900
       ]
     ],
     "luotuo": [
       [
         -2,
         "oasis:yinyue",
-        -5600,
-        3600
+        -16800,
+        16200
       ]
     ],
     "zhuobaer_river": [
       [
         -2,
         "oasis:yinyue",
-        300,
-        -9000
+        400,
+        -9600
       ]
     ],
     "shanhu_tingbozhan": [
