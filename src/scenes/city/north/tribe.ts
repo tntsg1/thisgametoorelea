@@ -17,7 +17,7 @@ import { square } from './square.ts';
 
 const HAIR = [mx(MC.rust, MC.soil, .45), mx(MC.soil, MC.graphite, .55), mx(MC.canvas, MC.ceramic, .4), mx(MC.straw, MC.rust, .45), mx(MC.graphite, MC.soil, .2)];
 /** 牛。two：双头牛；big：大角牛。pose 0 站着，1 低头吃草，2 卧着 */
-function cow(m: Mesh, lod: number, s: number, t: number, a: number, o: { two?: boolean; big?: boolean; pose?: number; seed?: number; y?: number }) {
+export function cow(m: Mesh, lod: number, s: number, t: number, a: number, o: { two?: boolean; big?: boolean; pose?: number; seed?: number; y?: number }) {
   const { two = true, big = false, pose = 0, seed = 1 } = o, r = rng(seed * 71 + 5), k = (big ? 1.32 : 1) * (.92 + r() * .16), c = Math.cos(a), d = Math.sin(a), y0 = (o.y ?? 0) - (pose === 2 ? .62 * k : 0), W = (x: number, y: number, z: number) => [s + (c * x - d * z) * k, y0 + y * k, t + (d * x + c * z) * k], n = lod > 2 ? 9 : 5, coat = jig(HAIR[seed % HAIR.length], .85 + r() * .3), st = { seed, wear: .3 };
   m.mat('plain', 'plaster', coat, st); m.limb([W(-1.12, 1.16, 0), W(-.92, 1.2, 0), W(-.45, 1.12, 0), W(.15, 1.08, 0), W(.62, 1.2, 0), W(.98, 1.24, 0)], [.2, .4, .5, .53, .5, .3].map(v => v * k), n, true);
   if (big) m.limb([W(.3, 1.6, 0), W(.62, 1.72, 0), W(.92, 1.5, 0)], [.16 * k, .3 * k, .2 * k], n, true); if (lod > 2 && seed % 3 === 0) { m.mat('plain', 'plaster', jig(HAIR[2], 1.05), st); m.limb([W(-.5, 1.24, .1), W(-.15, 1.24, .12), W(.2, 1.2, .1)], [.36 * k, .5 * k, .42 * k], n, true); m.mat('plain', 'plaster', coat, st); }

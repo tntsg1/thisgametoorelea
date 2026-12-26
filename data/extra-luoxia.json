@@ -5276,5 +5276,443 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "od_1",
+  "name": "1号绿洲旧河堤",
+  "kind": "facility",
+  "parent": "oasis1",
+  "region": "r05",
+  "first_ch": 431,
+  "last_ch": 492,
+  "in": [
+   431,
+   492
+  ],
+  "coord": {
+   "at": [
+    88.2,
+    39.56
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "1号绿洲最先消失，黄沙吞没了那里的一切。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "河堤的位置、还剩多少露在外面都是推测：沙从西北压过来，那半圈堤埋在沙山底下，东南半圈还露着。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "镇子只剩屋顶、水塔和祠堂的圆顶，枯死的椰枣树立在沙里。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "东南面堤脚下避风，有一处牧民的营地。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_2w",
+  "name": "2号绿洲西河堤",
+  "kind": "facility",
+  "parent": "oasis2",
+  "region": "r05",
+  "first_ch": 439,
+  "last_ch": 492,
+  "in": [
+   439,
+   492
+  ],
+  "coord": {
+   "at": [
+    84.8,
+    40.76
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "猎鹰王国飞行员阿坎特的故乡在一座快要干涸的河堤旁，他在那里从没见过大片的麦田。",
+    "ch": 439,
+    "basis": "原文"
+   },
+   {
+    "type": "environment",
+    "text": "这里的河堤一段段没了，能住人的地方一年比一年小。",
+    "ch": 492,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "河堤的半径约十公里、高约一百米，堤里堤外都有田，和这个行省别的河堤一样。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "原文没有写这座快要干涸的河堤在哪里，放在绿洲西边是推测。",
+    "ch": 439,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "出水口大半不再出水，只有东南一角还种得了庄稼；城中间的水池缩成一小洼，外圈的房子已经没人住。",
+    "ch": 439,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_2n",
+  "name": "2号绿洲北河堤",
+  "aliases": [
+   "2号绿洲最北边的河堤"
+  ],
+  "kind": "facility",
+  "parent": "oasis2",
+  "region": "r05",
+  "first_ch": 499,
+  "last_ch": 499,
+  "in": [
+   499
+  ],
+  "coord": {
+   "at": [
+    85.64,
+    41.7
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "号角堡里五万多名缴了械的军团士兵，按停火的约定撤到2号绿洲最北边的河堤，等协议生效。",
+    "ch": 499,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "停火以后，威兰特军官和士官回凯旋城，克隆人士兵留在当地。",
+    "ch": 499,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "河堤的半径约十公里、高约一百米，堤里堤外都有田，和这个行省别的河堤一样。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "城里是七八层高的泥塔楼，挤在一圈土墙里，墙外是椰枣林。",
+    "ch": 499,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_2n_camp",
+  "name": "缴械士兵营地",
+  "kind": "facility",
+  "parent": "od_2n",
+  "region": "r05",
+  "first_ch": 499,
+  "last_ch": 499,
+  "in": [
+   499
+  ],
+  "coord": {
+   "from": "od_2n",
+   "e": 0.74,
+   "n": -10.94
+  },
+  "layout": {
+   "size_m": 1300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "五万多名缴了械的军团士兵在河堤这里等停火协议生效。",
+    "ch": 499,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "营地在南门外、帐篷排成三十个方阵是推测，每顶按住十一个人算。",
+    "ch": 499,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_3w",
+  "name": "3号绿洲西河堤",
+  "kind": "facility",
+  "parent": "oasis3",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   431
+  ],
+  "coord": {
+   "at": [
+    93.05,
+    40.24
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "河堤的半径约十公里、高约一百米，堤里堤外都有田，和这个行省别的河堤一样。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "原文没有写名字，这里种什么、城里什么样都是推测。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "堤里种葡萄，房顶上搭着四面透风的晾房，广场上有榨汁用的木榨。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_3e",
+  "name": "3号绿洲东河堤",
+  "kind": "facility",
+  "parent": "oasis3",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   431
+  ],
+  "coord": {
+   "at": [
+    95.3,
+    40.48
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "河堤的半径约十公里、高约一百米，堤里堤外都有田，和这个行省别的河堤一样。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "原文没有写名字，这里种什么、城里什么样都是推测。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "堤里种花，有蒸香料的作坊和一排排蜂箱，住的是尖圆顶的泥屋。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_8n",
+  "name": "8号绿洲北河堤",
+  "kind": "facility",
+  "parent": "oasis8",
+  "region": "r05",
+  "first_ch": 418,
+  "last_ch": 482,
+  "in": [
+   431
+  ],
+  "coord": {
+   "at": [
+    100.75,
+    42.12
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "河堤的半径约十公里、高约一百米，堤里堤外都有田，和这个行省别的河堤一样。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "原文没有写名字，这里养什么、城里什么样都是推测。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "中间的城在一座岛上，周围是一圈圈鱼塘，岸边有架在水上的木屋、栈桥和运货的船。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_8s",
+  "name": "8号绿洲东河堤",
+  "kind": "facility",
+  "parent": "oasis8",
+  "region": "r05",
+  "first_ch": 418,
+  "last_ch": 482,
+  "in": [
+   431
+  ],
+  "coord": {
+   "at": [
+    104.1,
+    41.4
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "河堤的半径约十公里、高约一百米，堤里堤外都有田，和这个行省别的河堤一样。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "原文没有写名字，这里种什么、城里什么样都是推测。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "堤里种棉花，城里有石缸染坊、晾布的高架和一座轧棉厂，房子是红砖平顶。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_9e",
+  "name": "9号绿洲东河堤",
+  "kind": "facility",
+  "parent": "oasis9",
+  "region": "r05",
+  "first_ch": 373,
+  "last_ch": 712,
+  "in": [
+   431
+  ],
+  "coord": {
+   "at": [
+    103.25,
+    38.88
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "河堤的半径约十公里、高约一百米，堤里堤外都有田，和这个行省别的河堤一样。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "9号绿洲盛产粮食，中部的丰饶之都就是它的粮仓。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "这座河堤原文没有写名字，城里什么样是推测。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "堤里几乎全种麦子，城西北有三排风车磨坊，城边有两处大谷仓。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "od_9w",
+  "name": "9号绿洲西北河堤",
+  "kind": "facility",
+  "parent": "oasis9",
+  "region": "r05",
+  "first_ch": 373,
+  "last_ch": 712,
+  "in": [
+   431
+  ],
+  "coord": {
+   "at": [
+    99.05,
+    40.16
+   ]
+  },
+  "layout": {
+   "size_m": 20000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "河堤的半径约十公里、高约一百米，堤里堤外都有田，和这个行省别的河堤一样。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "这座河堤原文没有写名字，城里什么样是推测。",
+    "ch": 431,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "堤里多种牧草，城外有四片牲口圈，养大角牛、马和骆驼，城中间是一座四方的商队旅馆。",
+    "ch": 431,
+    "basis": "推测"
+   }
+  ]
  }
 ]
