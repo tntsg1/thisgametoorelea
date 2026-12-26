@@ -8,7 +8,7 @@ export type Kind = 'faction' | 'item' | 'being' | 'person' | 'event' | /** 概�
 export interface Entry { i: string; k: Kind; /** 名称 */ n: string; /** 分类、小类 */ c: string; s?: string; /** 别名；带章号的从那一章起才认 */ a?: (string | [string, number])[]; /** 改过的名字 */ nm?: [number, string][]; /** 从哪一章起能看到，到哪一章为止 */ b: number; e?: number; /** 一句话 */ d: string; /** 这一章以前显示的另一句：免得提前说出后来的事 */ y?: [number, string]; /** 拼音首字母 */ p: string; /** 图鉴里的模型 */ g?: string; /** 地图上的地点 */ l?: string; /** 附加说明：人物所属的势力，等等 */ x?: string; /** 出场的章，压缩过 */ m?: string; /** 评分：维度、章、分数、是不是推测 */ r?: number[][]; /** 上级：编号、起、止 */ u?: [string, number, number?][]; /** 前身：编号、章 */ o?: [string, number][] }
 /** 正文一行：章号、依据（0 原文 1 传闻 2 推测）、文字 */
 export type Line = [ch: number[], basis: number, text: string];
-export interface Full { h?: [string, Line[]][]; v?: [string, number, number, string][]; l?: [string, number, number, string, string][]; r?: [number, number, number, number, string][]; /** 双方人数：哪一方、名称、人数、是不是约数、损失 */ f?: Force[]; /** 各方面的记录：方面、章、依据、档、文字、量 */ a?: Aspect[] }
+export interface Full { /** 开头段里一句话介绍后面的几句：章号、文字 */ i?: [number[], string][]; h?: [string, Line[]][]; v?: [string, number, number, string][]; l?: [string, number, number, string, string][]; r?: [number, number, number, number, string][]; /** 双方人数：哪一方、名称、人数、是不是约数、损失 */ f?: Force[]; /** 各方面的记录：方面、章、依据、档、文字、量 */ a?: Aspect[] }
 export type Aspect = [asp: number, ch: number[], basis: number, grade: number, text: string, metric?: [string, number, string]];
 export const ASPECTS = ['扩张', '军事', '创新', '生产', '贸易', '能源', '交通', '民生', '人口', '教育', '医疗', '治理', '外交', '情报', '文化', '团结'];
 export type Force = [side: number, name: string, n: number, about: number, loss: [string, number][]];

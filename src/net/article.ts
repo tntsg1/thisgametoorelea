@@ -37,6 +37,9 @@ const placeSecs = (q: Place, ch: number, skip = new Set<string>()): Sec[] => { c
   return some([sec('历史', F('history')), sec('地理', F('location'), some([sec('交通', F('connection'))])), sec('面貌', F('appearance', 'scale'), some([sec('内部', F('interior'))])), sec('用途', F('function')), sec('人口', F('population')), sec('其他记载', F('other')),
     sec('境内', kids.slice(0, 40).map(k => ({ t: k.facts.filter(f => f[2] <= ch).slice(0, minor(k) ? 2 : 1).map(f => stop(f[1])).join(''), ch: k.facts.filter(f => f[2] <= ch).slice(0, 1).map(f => f[2]), b: 0, go: twin(k) && known(twin(k)!, ch) ? twin(k)! : k })), [], true)]); };
 
+/** 人物的记录原来省掉了主语。一段话的头一句要写明是谁，读起来才像文章；句子自己有主语的不加 */
+const OWN = /^(在|和|带|被|把|给|向|跟|对|用|说(?!话)|看|认为|以为|觉得|听|站|坐|躲|走进|登上|出狱|从|为|替(?!身)|与|也(?!许)|解锁|第一次见)/, NOUN = /^([“《\d他她它]|一[件份]|有人|人们|别人|战时状态|公测版|后来的|听说|替身|被俘的|第 ?\d|城里)/;
+export const subject = (name: string, t: string) => { if (t.startsWith(name) || NOUN.test(t) || ALL.some(e => e.n.length > 1 && t.startsWith(e.n))) return t; return OWN.test(t) ? /，[他她它](?!的)/.test(t) ? t : name + t : /[他她它]/.test(t) ? t : name + t; };
 const GROUP: [string, string[]][] = [['政治', ['治理', '团结', '外交', '情报']], ['军事', ['军事', '扩张']], ['经济', ['生产', '贸易', '能源', '交通']], ['社会', ['人口', '民生', '教育', '医疗', '文化']], ['科技', ['创新']]];
 /** 一个条目的文章。f 是正文，没读好时传 undefined，只出开头一段 */
 export function compose(x: Entry | Place, f: Full | undefined, ch: number): Art {
@@ -51,9 +54,9 @@ export function compose(x: Entry | Place, f: Full | undefined, ch: number): Art 
     const S = own.map(([t, s]) => sec(t, s)); secs.push(...some([own.length > 1 ? sec('历史', [], some(S)) : own[0] && sec('历史', own[0][1])]));
     for (const [t, A] of GROUP) { const sub = A.map(a => sec(a, (f?.a ?? []).filter(r => r[0] === ASPECTS.indexOf(a) && last(r[1]) <= ch && !done.has(r[4])).map(r => { done.add(r[4]); return { t: stop(r[4]), ch: r[1], b: r[2] }; }))), s = some(sub); if (!s.length) continue; const few = s.reduce((n, y) => n + y.p.flat().length, 0) < 5 || s.length < 2; secs.push(...some([few ? sec(t, s.flatMap(y => y.p.flat())) : sec(t, [], s)])); }
     if (q) for (const s of placeSecs(q, ch)) { const old = secs.find(y => y.t === s.t); if (old) old.sub.push({ ...s, t: '城区的变化', sub: [] }); else secs.push(s); }
-  } else { for (const [t, s] of own) secs.push(sec(t === '介绍' ? '概况' : t, s)!); if (q) secs.push(...placeSecs(q, ch)); }
+  } else { for (const [t, s] of own) { const S = sec(t === '介绍' ? '概况' : t, s)!; if (e.k === 'person') for (const p of S.p) p[0] = { ...p[0], t: subject(nameAt(e, ch), p[0].t) }; secs.push(S); } if (q) secs.push(...placeSecs(q, ch)); }
   if (events.length && e.k !== 'event') secs.push(sec('参与的大事', events, [], true)!);
-  return { id: e.i, name: nameAt(e, ch), also: aliasAt(e, ch).filter(a => flat(a) !== flat(nameAt(e, ch))), kind: ({ faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' } as Record<Kind, string>)[e.k], cls: e.c, lead: [{ t: stop(briefAt(e, ch)), ch: [], b: 0 }], secs, e, q };
+  return { id: e.i, name: nameAt(e, ch), also: aliasAt(e, ch).filter(a => flat(a) !== flat(nameAt(e, ch))), kind: ({ faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' } as Record<Kind, string>)[e.k], cls: e.c, lead: [{ t: stop(briefAt(e, ch)), ch: [], b: 0 }, ...(f?.i ?? []).filter(l => last(l[0]) <= ch).map((l): Sen => ({ t: stop(l[1]), ch: l[0], b: 0 }))], secs, e, q };
 }
 /** 这一章能看到的全部文章；很小的地点不算 */
 export const allArts = (ch: number): (Entry | Place)[] => [...ALL.filter(e => known(e, ch)), ...LEAD.filter(p => told(p, ch) && !minor(p) && !(twin(p) && known(twin(p)!, ch)))];

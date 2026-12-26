@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ALL, briefAt, get, kindOf, LAST, type Full } from '../../src/net/db.ts';
-import { allArts, artUrl, compose, isPlace, paras, placeName, seekArt, seekLater, type Sec, type Sen } from '../../src/net/article.ts';
+import { allArts, artUrl, compose, isPlace, paras, placeName, seekArt, seekLater, subject, type Sec, type Sen } from '../../src/net/article.ts';
 import { FACTS, FIRST, STARS, TOPIC_PIC } from '../../src/net/text/wiki.ts';
 import { hots } from '../../src/net/hot.ts';
 import { THREADS } from '../../src/net/text/forum.ts';
@@ -17,3 +17,5 @@ test('百科首页：典范条目、推荐条目和“你知道吗”里的链�
 test('热榜：拖时间线会换内容，只有当时已经有的帖子和新闻，名次固定', () => { const top = CH.map(ch => hots(ch, F).slice(0, 8).map(h => h.url)); CH.forEach((ch, i) => { assert.ok(top[i].length >= (ch < 45 ? 1 : 8), `第 ${ch} 章只有 ${top[i].length} 条`); assert.equal(new Set(top[i]).size, top[i].length); if (i) { assert.ok(!top[i].slice(0, 3).some(u => top[i - 1].slice(0, 3).includes(u)), `第 ${CH[i - 1]} 章和第 ${ch} 章的前三名没换`); assert.ok(top[i].filter(u => top[i - 1].includes(u)).length <= 5, `第 ${ch} 章的热榜几乎没变`); } assert.deepEqual(hots(ch, F).slice(0, 8).map(h => h.url), top[i]); for (const u of top[i]) { const t = THREADS.find(t => '广场/' + t.id === u); if (t) assert.ok(t.ch <= ch, u); } }); });
 test('介绍：登场那一章看到的一句话，不提很久以后才出现的势力和人', () => { const L = kindOf(['faction', 'person']).filter(e => e.n.length > 1 && e.i !== 'union'); for (const e of ALL) { const d = briefAt(e, e.b), late = L.filter(o => o !== e && o.b > e.b + 60 && d.includes(o.n)); if (e.b < 280) assert.ok(!d.includes('联盟') || e.k === 'event', `${e.n}：${d}`); assert.deepEqual(late.map(o => o.n), [], `${e.n}（第 ${e.b} 章）：${d}`); } });
 test('地点：同名的地点和势力只写一篇', () => { const j = seekArt('巨石城', LAST)!; assert.ok(!isPlace(j)); assert.ok(!allArts(LAST).some(x => isPlace(x) && placeName(x) === '巨石城')); });
+test('人物：一段话的头一句写明是谁', () => { assert.equal(subject('方长', '被巨大的母巢吞下，从里面炸开出口。'), '方长被巨大的母巢吞下，从里面炸开出口。'); assert.equal(subject('方长', '和多莉结婚，楚光代替他的父母到场。'), '方长和多莉结婚，楚光代替他的父母到场。'); for (const t of ['他的愿望，是把多莉带到现实。', '联盟成立以后，身边最早的几个人是殷方、赫娅和老查理。', '有人说他更像理想主义者。', '方长出门了。']) assert.equal(subject('方长', t), t); });
+test('开头段：后面几句按章节出现，不早于条目自己', () => { let n = 0; for (const e of ALL) for (const [ch, t] of DB[e.k]?.[e.i]?.i ?? []) { n++; assert.ok(Math.max(...ch) >= e.b && Math.max(...ch) <= LAST, `${e.n}：${t}`); assert.ok(!compose(e, DB[e.k][e.i], Math.max(...ch) - 1).lead.some(s => s.t === t), `${e.n} 提前说出：${t}`); assert.ok(compose(e, DB[e.k][e.i], Math.max(...ch)).lead.some(s => s.t === t)); } assert.ok(n > 60); });
