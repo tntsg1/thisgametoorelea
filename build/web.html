@@ -1,0 +1,20 @@
+<style>
+#back{position:fixed;top:14px;right:18px;z-index:0;color:#f2efe8;font-size:13px;text-decoration:none;opacity:.62;text-shadow:0 0 3px #0e0f10}#back:hover{opacity:1;color:#ff5b1f}
+#load{color:#98958d;font-size:13px;line-height:1.9;text-align:center;max-width:32em;padding:0 24px;pointer-events:auto}#load a{color:#ff5b1f}
+</style>
+<a id="back" href="/stellar/wasteland/">介绍与设定 ›</a>
+<script>
+__WEB=__WEB__;
+(async()=>{
+  const boot=document.getElementById('boot'),p=document.createElement('div');p.id='load';boot.append(p);document.body.insertBefore(document.getElementById('back'),document.getElementById('ui'));
+  const stop=t=>{p.innerHTML=t+'<br><a href="/stellar/wasteland/">看介绍与设定</a>'};
+  if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<820)return stop('这张地图要用电脑打开：需要独立显卡、键盘和鼠标。');
+  if(!document.createElement('canvas').getContext('webgl2'))return stop('这个浏览器没有开启 WebGL2，地图画不出来。请换成最新的 Chrome 或 Edge，并打开硬件加速。');
+  try{
+    const r=await fetch(__WEB.base+'app.js.gz');if(!r.ok)throw Error(r.status);let got=0;const all=(__WEB.size/1e6).toFixed(0);
+    const count=new TransformStream({transform(c,t){got+=c.length;p.textContent='正在下载主程序 '+(got/1e6).toFixed(0)+' / '+all+' MB';t.enqueue(c)}});
+    const code=await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).blob();
+    p.textContent='正在准备地形和贴图，第一次打开大约要半分钟到一分钟';const s=document.createElement('script');s.src=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));s.onerror=()=>stop('主程序没有启动成功，请刷新再试。');document.body.append(s);
+  }catch(e){stop('下载中断了，请检查网络以后刷新。')}
+})();
+</script>

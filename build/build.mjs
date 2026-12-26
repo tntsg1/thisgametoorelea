@@ -1,5 +1,6 @@
 // 构建：开发服务器 / 普通构建 / 离线文件夹
 //   node build/build.mjs --serve [--port=5180]        开发服务器，改完刷新即可
+//   node build/build.mjs --web=<版本号>               网站用：dist/web/<版本号>/ 里是压平的文件名，dist/web/play.html 是打开页；不带任何私有资料
 //   node build/build.mjs --offline [--private]        离线文件夹，双击里面的 HTML 可开；--private 才会带上小说正文、引文库和录音
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
@@ -8,10 +9,11 @@ import { existsSync, statSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = name => { const a = process.argv.find(x => x === '--' + name || x.startsWith('--' + name + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : undefined; };
-const OFFLINE = !!arg('offline'), SERVE = !!arg('serve'), PRIVATE = !!arg('private');
+const OFFLINE = !!arg('offline'), SERVE = !!arg('serve'), PRIVATE = !!arg('private'), WEB = arg('web');
 const VERSION = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).version;
 
 const base = { bundle: true, format: 'iife', target: 'chrome120', charset: 'ascii', /* 纯 ASCII 的脚本在浏览器里按单字节存，内存减半 */ loader: { '.glsl': 'text', '.css': 'text' }, logLevel: 'silent' };
@@ -67,6 +69,13 @@ if (SERVE) {
   }).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}`));
 } else {
   const js = await bundle({ minify: true }), dist = join(ROOT, 'dist'), html = await page();
+  if (WEB) { // 网站版：每个版本一个目录，发出去以后不再改；主程序压成 gz，由打开页解压并显示下载进度
+    if (!/^[\w.-]+$/.test(WEB)) throw new Error('版本号只能用字母、数字、点和横线'); const dir = join(dist, 'web', WEB), base = `/stellar/game/${WEB}/`, pack = {}, used = new Set(); await mkdir(dir, { recursive: true }); let total = 0;
+    for (const f of await walk(join(ROOT, 'assets'))) { const n = relative(ROOT, f).split(sep).join('/'), k = n.replace(/^assets\//, '').replace(/[^\w.-]/g, '_'); if (used.has(k)) throw new Error('压平以后重名 ' + k); used.add(k); pack[n] = k; const b = await readFile(f); total += b.length; await writeFile(join(dir, k), b); }
+    const gz = gzipSync(js, { level: 9 }); await writeFile(join(dir, 'app.js.gz'), gz); total += gz.length;
+    const shell = await readFile(join(ROOT, 'build/web.html'), 'utf8'), out = join(dist, 'web', 'play.html');
+    await writeFile(out, html.replace('<!--BUNDLE-->', () => shell.replace('__WEB__', JSON.stringify({ base, size: gz.length, pack }))).replace('</title>', ' · 在线版</title>')); console.log(out, used.size + ' 个资源', (total / 1e6).toFixed(1) + 'MB，主程序', (gz.length / 1e6).toFixed(1) + 'MB'); process.exit(0);
+  }
   if (!OFFLINE) { await mkdir(dist, { recursive: true }); const out = join(dist, 'index.html'); await writeFile(out, html.replace('<!--BUNDLE-->', () => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`)); console.log(out); process.exit(0); }
   // 离线版是一个文件夹：HTML 双击即可打开，资源各自转成 data/*.js，用到时才读。同名旧文件直接覆盖。
   const dir = join(dist, `废土地球${VERSION.split('.')[0]}${PRIVATE ? '' : '·公开版'}`), names = (await walk(join(ROOT, 'assets'))).map(f => relative(ROOT, f).split(sep).join('/')); await mkdir(join(dir, 'data'), { recursive: true });
