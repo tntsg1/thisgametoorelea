@@ -7,7 +7,7 @@ import { BINDER, chart, cos, H2, PI, quiet, rng, sin, TAU, type Era, type R4 } f
 import { brazier, candela, chandelier, lion, palm, pillar, press, urn } from './ekit.ts';
 import { chest, globe, lampset, robe, rolls, samovar, stand, table } from './g2.ts';
 import { FEAST, OPENED, PEACE, REST, WAR } from './gong.spec.ts';
-import { BLUE, coffee, court, divan, GILT, IRONY, RED, rug, screen, seat, STONE, STONE2, WALNUT } from './xkit.ts';
+import { bare, BLUE, coffee, court, divan, GILT, IRONY, RED, rug, screen, seat, STONE, STONE2, WALNUT } from './xkit.ts';
 const DAYS: [Era, number][] = [[PEACE, .8], [WAR, .12], [OPENED, 1]];
 type P = Parameters<typeof court>[2];
 /** 从矩形里挖掉一个矩形，剩下最多四块 */ export const holed = ([x0, z0, x1, z1]: R4, [a, b, c, d]: R4): R4[] => ([[x0, z0, x1, b], [x0, d, x1, z1], [x0, b, a, d], [c, b, x1, d]] as R4[]).filter(q => q[2] - q[0] > .02 && q[3] - q[1] > .02);
@@ -23,7 +23,7 @@ export function fitGreat(k: Kit): void {
   suite(k, -44.4, 12, 0, RED); press(k, -39.3, 24, -H2); press(k, -39.3, 27, -H2); urn(k, -39.8, 16.4, 0, 1.2); candela(k, -55.4, 15, DAYS); for (const z of [21, 24, 27]) { desk(k, -56, z, H2, { w: 2, wood: true, screen: false, chair: false }); k.at('room', 1); seat(k, -57, z, H2); }
   for (const x of [42, 45, 48, 51, 54, 57]) press(k, x, -7.6, PI, 2.6, 2.8); for (const z of [-22.6, -15.4]) for (const x of [46, 55]) trestle(k, x, z, 0, 7); for (let i = 0; i < 4; i++) casks(k, 42.6 + i * 4.4, -28.8, 3, 0, .8); wines(k, 39.4, -26, H2); wines(k, 39.4, -23.4, H2); wines(k, 39.4, -13, H2);
   for (const e of [-1, 1]) for (const z of [-26, -19, -12]) { k.at('room', 1); divan(k, -49.8 + e * 5, z, e * H2, 3, BLUE); } for (const [x, z] of [[-40, -29.6], [-60, -29.6], [-40, -8.2], [-60, -8.2]] as const) urn(k, x, z, 2, 1.5);
-  for (let i = 0; i < 5; i++) { locker(k, -60.2, 41 + i * 2.2, H2, 2, 1.9, [.34, .24, .16]); } for (const x of [-42, -45, -55, -58]) crate(k, x, 33.4, 1.1, x); brazier(k, -44, 38, DAYS); for (const x of [41, 44]) press(k, x, 52.2, PI); for (let i = 0; i < 3; i++) robe(k, 57.4, 40 + i * 3, H2); divan(k, 44, 38.4, 0, 4, RED);
+  for (let i = 0; i < 5; i++) { locker(k, -60.2, 41 + i * 2.2, H2, 2, 1.9, [.34, .24, .16]); } for (const x of [-42, -45, -55, -58]) crate(k, x, 33.4, 1.1, x); brazier(k, -44, 38, DAYS); for (const x of [41, 44]) press(k, x, 52.2, PI); for (let i = 0; i < 3; i++) robe(k, 57.4, 40 + i * 3, H2); bare(() => divan(k, 44, 38.4, 0, 4, RED)); /* 卫兵还在值班，不盖布 */
   // 珍宝室：东边后角，展柜、箱子、保险门
   rug(k, -49.8, -42, 9, 14, 0, RED, BLUE); for (const x of [-56, -49.8, -43.6]) for (const z of [-46, -40]) vitrine(k, x, z, Math.round(x + z)); for (let i = 0; i < 7; i++) chest(k, -58 + i * 2.7, -52.2, 0, i % 3); for (let i = 0; i < 4; i++) chest(k, -60, -48 + i * 4, H2, (i + 1) % 3); for (const x of [-57, -53, -47, -43]) press(k, x, -31.9, PI, 2.8, 3); globe(k, -41, -48); lion(k, -45, -35.6, 0, .9); lion(k, -54.6, -35.6, 0, .9); rolls(k, -41, -36, H2); chandelier(k, -49.8, 7, -42, 1.7, 5.4, DAYS, { i: 100, R: 20 });
   // 第 452 章：大厅里站满了人
