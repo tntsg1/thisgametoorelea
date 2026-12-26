@@ -1,6 +1,7 @@
 // 各省精细地形的生成配置。引擎读的清单在 src/shared/terrain.ts 的 PROVINCES，范围和文件名两边要一致。
 import { shapeHaiya } from './haiya.ts';
 import { holdBaiyue, shapeBaiyue } from './baiyue.ts';
+import { holdBay, shapeTuofeng } from './yinyue.ts';
 import { bank, basin } from '../src/shared/basin.ts';
 import { smooth } from '../src/shared/noise.ts';
 import type { Dem } from './shape.ts';
@@ -69,4 +70,12 @@ export const REGIONS: Record<string, Region> = {
         return { s: 1100, loop: 0, bend: 1, min: 14 };
       },
     }, views: [['strait', 103.3, 104.6, .7, 1.9], ['port', 103.75, 104.05, 1.1, 1.4], ['swamp', 102.6, 104, -1.2, .4], ['north', 101, 103.6, 3, 5.5]] },
+  // 落霞行省最南的一片：驼峰王国。海边是银月湾，东面一道道平行的长岭，卓巴尔河从北边低地下来
+  tuofeng: { id: 'tuofeng', box: [90.7, 94.1, 20, 24.6], k: 240, dem: 'dem15_tuofeng.bin', height: 'tuofeng', streams: 'tuofeng_rivers', pad: .4, shape: shapeTuofeng, wind: true, hold: holdBay,
+    plain: { inflow: [], canals: [], mud: .6, isle: 450, wild: true,
+      zone(lon, lat, z, sea) {
+        if (sea < 14 && z < 5) return { s: 1500, loop: .08, bend: .9, min: 5 }; // 海边的潮沟
+        return { s: 2400, loop: .06, bend: .9, min: 12 };
+      },
+    }, views: [['bay', 91.95, 92.45, 21.05, 21.55], ['lower', 91.6, 92.8, 21, 22.6]] },
 };

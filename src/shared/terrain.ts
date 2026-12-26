@@ -102,6 +102,7 @@ export const PROVINCES: readonly Province[] = [
   { id: 'haiya', lon0: 104.8, lon1: 117.4, lat0: 20, lat1: 25.3, height: 'haiya', streams: 'haiya_rivers' },
   { id: 'jinchuan', lon0: 105.6, lon1: 110, lat0: 24.85, lat1: 29.55, height: 'jinchuan', streams: 'jinchuan_rivers' }, // 南边和海涯叠着 0.45 度，两份是同一次算出来的，叠着的地方一样；北边和河谷叠着 0.45 度，两份分开算的，按比例混合
   { id: 'baiyue', lon0: 99, lon1: 107.6, lat0: -2.6, lat1: 6.6, height: 'baiyue', streams: 'baiyue_rivers' },
+  { id: 'tuofeng', lon0: 90.7, lon1: 94.1, lat0: 20, lat1: 24.6, height: 'tuofeng', streams: 'tuofeng_rivers' }, // 落霞行省南部，银月湾在里面
 ];
 /** 省内取样位置的扭曲是外面的 WARP_IN 倍，场景里复制了扭曲算法的地方（西洲的 river.ts）也用它。不管精细高程加载了没有，扭曲都按省的范围算 */
 export const PV: Box = PROVINCES[0], WARP_IN = .5;
@@ -274,7 +275,7 @@ export class Terrain {
     if (Math.abs(h1) < 60 && IS.d < 430 && IS.d > -520 && strand(IS.d, h, IS.op, 6 + 74 * IS.hard, x, y, detail, IS.q!.beach)) { const w = 1 - smooth(30, 60, Math.abs(h1)); SH.h = h + (SH.h - h) * w * k; SH.w *= w; SH.veg = 1 - (1 - SH.veg) * w; } else { SH.h = h; SH.w = 0; SH.veg = 1; }
     if (SH.h < -.25 && SH.w < .5) { SH.surf = SEABED; SH.w = .02 + .98 * IS.rock * smooth(-.25, -.8, SH.h); SH.veg = 0; }
     // 离远了格子比沙滩还宽：岸边留一条窄带，不然草木图在水边插值，会露出一圈红土
-    const far = smooth(30, 120, detail); if (far > 0 && SH.h >= -.25) { const ww = 34 + detail * .6, q = far * (1 - smooth(ww * .45, ww, Math.abs(IS.d))), su = IS.hard > .5 ? ROCK : IS.op < .3 ? GROVE : SAND, sw = q * (su === SAND ? .85 : .7); if (sw > SH.w) { SH.surf = su; SH.w = sw; } }
+    const far = smooth(30, 120, detail); if (far > 0 && SH.h >= -.25) { const slim = IS.q!.beach < .6 ? .55 : 1, ww = (34 + detail * .6) * slim, q = far * (1 - smooth(ww * .45, ww, Math.abs(IS.d))), su = IS.hard > .5 ? ROCK : IS.op < .3 ? GROVE : SAND, sw = q * (su === SAND ? .85 : .7) * (.45 + .55 * slim); if (sw > SH.w) { SH.surf = su; SH.w = sw; } }
   }
   /** 省内河道的断面：心滩、缓岸滩和陡岸沿河交替，外面是河漫滩，再外面回到山坡 */
   private river(g: GroundX, h: number, detail: number, V: typeof RV): void {
