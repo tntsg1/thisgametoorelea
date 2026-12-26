@@ -25,7 +25,7 @@ export class Spectrum extends Pane {
 }
 /** 一个条目自己的谱线：它在哪些章里出现。可以拖着看某一章的情况 */
 export class Strip extends Pane {
-  private M: number[]; at: number; private hits: Set<number>; constructor(private e: Entry, private now: number, private time?: (ch: number) => void, keys: number[] = []) { super('strip'); this.M = marks(e).filter(c => c <= now); this.at = now; this.hits = new Set(keys.filter(k => k <= now)); }
+  private M: number[]; at: number; private hits: Set<number>; constructor(e: Entry | number[], private now: number, private time?: (ch: number) => void, keys: number[] = []) { super('strip'); this.M = (Array.isArray(e) ? e : marks(e)).filter(c => c <= now); this.at = now; this.hits = new Set(keys.filter(k => k <= now)); }
   private X(ch: number) { return 6 + (this.W - 12) * (ch - 1) / Math.max(1, this.now - 1); } private aim() { if (!this.time) return; const q = Math.max(1, Math.min(this.now, Math.round(1 + (this.m.x - 6) / Math.max(1, this.W - 12) * (this.now - 1)))); if (q !== this.at) { this.at = q; this.time(q); } }
   set(ch: number) { this.at = ch; } protected press() { this.aim(); }
   protected draw() {
