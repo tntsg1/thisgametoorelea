@@ -28,5 +28,6 @@ import { INDUSTRY } from './lx/industry.spec.ts';
 import { CLIFF } from './lx/cliff.spec.ts';
 import { PALACE } from './lxs/gong.spec.ts';
 import { CASTLE } from './lxs/ying.spec.ts';
-/** 落霞行省的楼：图鉴里和那里的地下排在一组 */ export const XTOWERS: Spec[] = [PALACE, CASTLE];
+import { CHURCH } from './lxs/jiao.spec.ts';
+/** 落霞行省的楼：图鉴里和那里的地下排在一组 */ export const XTOWERS: Spec[] = [PALACE, CASTLE, CHURCH];
 export const TOWERS: Spec[] = [ KANGMAO, ZHIYUAN, HANGTIAN, JIQI, SHUNIU, HOSPITAL, POWERSTATION, WATERWORKS, COUNCIL, UNIV, RY, SKULL, STOCK, BANQUET, NIGHT, DUANDIAN, YINYI, IDEAL, CHANGGE, AIRFIELD, MANSIONS, CELLS, CHICKEN, CAFE, INDUSTRY, CLIFF, ...XTOWERS ];
