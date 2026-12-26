@@ -39,4 +39,4 @@ const lines: Place = place('mh:lines', [[-16500, -16500], [16500, -16500], [1650
 export const smoke: Fire[] = SIDES.flatMap(([am, half]): Fire[] => [
   { at: Array.from({ length: 10 }, (_, i): [number, number, number, number, number] => { const q = polar(am + half * (i / 4.5 - 1), 10300 + (i * 577) % 2500); return [q[0], q[1], 190 + i % 4 * 60, .9, 2]; }), from: T.war, to: T.aid, black: true, R: 6500 },
   { at: Array.from({ length: 5 }, (_, i): [number, number, number, number, number] => { const q = polar(am + half * (i / 2 - 1), 10600 + (i * 911) % 2100); return [q[0], q[1], 140, .5, 2]; }), from: T.aid, to: T.calm, R: 6500 }, ]);
-export const wars: Place[] = [dam, lines];
+export const wars: Place[] = [{ ...dam, poly: [] } /* 远看不涂成水泥灰 */, lines];
