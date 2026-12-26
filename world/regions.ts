@@ -1,6 +1,7 @@
 // 各省精细地形的生成配置。引擎读的清单在 src/shared/terrain.ts 的 PROVINCES，范围和文件名两边要一致。
 import { shapeHaiya } from './haiya.ts';
 import { holdBaiyue, shapeBaiyue } from './baiyue.ts';
+import { gobi, holdPetra, shapeZhuobaer } from './petra.ts';
 import { holdBay, shapeTuofeng } from './yinyue.ts';
 import { bank, basin } from '../src/shared/basin.ts';
 import { smooth } from '../src/shared/noise.ts';
@@ -9,13 +10,15 @@ import type { Dem } from './shape.ts';
 export interface Region {
   id: string; /** 西、东、南、北 */ box: [number, number, number, number]; /** 每度多少格：240 是 15 角秒，300 是 12 角秒 */ k: number;
   /** world/dem.py 裁出来的原始高程 */ dem: string; /** 写进 assets/earth 的文件名 */ height: string; streams: string;
-  /** 实际计算的范围，比写出的大：一次算完再切成几份，叠着的地方才一模一样 */ calc?: [number, number, number, number]; /** 同一次计算里另外写出的省 */ also?: { id: string; box: [number, number, number, number]; height: string; streams: string }[];
+  /** 实际计算的范围，比写出的大：一次算完再切成几份，叠着的地方才一模一样 */ calc?: [number, number, number, number]; /** 同一次计算里另外写出的省 */ also?: { id: string; box: [number, number, number, number]; height: string; streams: string; high?: boolean }[];
   /** 四周多算多少度，算完裁掉：边上的河才接得上外面的来水 */ pad: number;
   /** 有大片平原的省：平原上的水网不靠侵蚀，见 plain.ts */ plain?: Plain;
   /** 先修底图：书里的地方要平地、海湾、盆地的 */ shape?(m: Dem, log: (...a: unknown[]) => void): void;
   /** 从省外流进山里的大河：在四周多算的那圈里、这一点附近最低的谷底加上游面积（平方公里） */ feed?: [lon: number, lat: number, km2: number][];
   /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean; /** 保留修过的底图的程度 0–1（场地和它的近海）；写了这一条的省，别处的岸也不会被切到海面以下 */ hold?(lon: number, lat: number): number;
   /** 山间平地的程度 0–1：侵蚀只管在上面找河道，地面照修过的底图，河水比平地低三四米 */ basin?: { weight(lon: number, lat: number): number; /** 河在平地上绕多大的弯 0–1 */ wander(lon: number, lat: number): number; /** 找河道时垫高多少米，只为让支流绕开场地，不改地面 */ shun(lon: number, lat: number): number; /** 汇水多少平方公里算一条河；不写是 45 */ least?(lon: number, lat: number): number; /** 大河半宽的上限（米） */ cap?(lon: number, lat: number): number; /** 支流收窄的程度 0–1：汇水大，但书里这一带只有卫河一条大河 */ narrow(lon: number, lat: number): number }; /** 河最多半宽多少米 */ cap?(lon: number, lat: number): number;
+  /** 有三千米以上的高山：高程 0.25 米一级，水位 0.1 米一级 */ high?: boolean;
+  /** 深山峡谷：干流两岸可以陡，不压成宽谷 */ gorge?: boolean; /** 戈壁的程度 0–1：溪流不从这里起头 */ dry?(lon: number, lat: number): number;
   /** 自查用的晕渲图：名字、西、东、南、北 */ views?: [string, number, number, number, number][];
 }
 export interface Zone { /** 河道间距（米） */ s: number; /** 人工开的河网：方格的转角（度）、长宽比、抖动 */ grid?: [number, number, number]; /** 除了汇水的主干，再连通多少条边 */ loop: number; /** 河湾有多弯：0 是运河，1 是自由摆动的平原河 */ bend: number; /** 没人管过的沼泽（wild）：上游面积够这么多平方公里才画成河 */ min?: number }
@@ -78,4 +81,8 @@ export const REGIONS: Record<string, Region> = {
         return { s: 2400, loop: .06, bend: .9, min: 12 };
       },
     }, views: [['bay', 91.95, 92.45, 21.05, 21.55], ['lower', 91.6, 92.8, 21, 22.6]] },
+  // 卓巴尔山脉和卓巴尔河：东边一份是佩特拉、山北的高原戈壁和穿山的峡谷，西边一份是山外的谷地，往南接驼峰王国。两份一起算
+  zhuobaer: { id: 'zhuobaer', box: [97.2, 102.3, 27, 32.4], calc: [92.2, 102.3, 24.15, 32.4], also: [{ id: 'zhuoxia', high: true, box: [92.2, 97.65, 24.15, 28], height: 'zhuoxia', streams: 'zhuoxia_rivers' }], k: 240, dem: 'dem15_zhuobaer.bin', height: 'zhuobaer', streams: 'zhuobaer_rivers', pad: .4, shape: shapeZhuobaer, wind: true, hold: holdPetra, high: true, gorge: true, dry: gobi,
+    plain: { inflow: [], canals: [], isle: 450, wild: true, zone: () => ({ s: 3000, loop: .06, bend: .9, min: 14 }) },
+    views: [['petra', 99.9, 100.7, 30.1, 30.9], ['gobi', 99, 102.2, 30, 32.3], ['gorge', 98.2, 99.4, 27.9, 29], ['assam', 92.4, 96, 24.6, 27.6]] },
 };
