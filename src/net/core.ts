@@ -4,12 +4,13 @@ import type { World } from '../../contracts/world.ts';
 import ANCHOR from '../../data/net/feed/anchor.json';
 import { h, store } from '../ui/dom.ts';
 
-export interface Page { title: string; el: HTMLElement; /** 这一页要放那座用线画的城：放在哪个框里、镜头对着哪里 */ scene?: [HTMLElement, import('./fx/city.ts').Look]; /** 那座城钉在页面顶上，不随滚动走 */ stick?: boolean; /** 每帧一次 */ frame?(dt: number): void; /** 每秒大约十次 */ tick?(t: number): void; /** 离开这一页时调用 */ leave?(): void; /** 每次换页都从头看；不写就是 true */ top?: boolean }
+export interface Page { title: string; el: HTMLElement; /** 这一页要放那座用线画的城：放在哪个框里、镜头对着哪里 */ scene?: [HTMLElement, import('./fx/city.ts').Look]; /** 那座城钉在页面顶上，不随滚动走 */ stick?: boolean; /** 每帧一次 */ frame?(dt: number): void; /** 每秒大约十次 */ tick?(t: number): void; /** 离开这一页时调用 */ leave?(): void; /** 读到第几节了 */ sect?(i: number): void; /** 时间变了：自己改内容就写这个；不写就整页重画 */ time?(ch: number): void; /** 每次换页都从头看；不写就是 true */ top?: boolean }
 export interface Ctx {
   world: World; ch: number; /** 地址 */ url: string;
   /** 打开一个地址：站名/路径 */ go(url: string, tab?: boolean): void;
   /** 只改地址栏，不换页 */ at?(url: string): void;
   /** 原地重画这一页，保留滚动位置 */ redraw(): void; /** 还停在这个地址上才重画：正文读好以后用 */ fresh?(url: string): void;
+  /** 端点云和地图一起换到这一章 */ when(ch: number): void;
   /** 在地图上看一个地方 */ place(id: string): void;
   /** 地图镜头飞到一个机位 */ cam(v: Shot): void;
   toast(s: string): void;
@@ -46,7 +47,7 @@ export const seen = <T extends { ch: number }>(l: T[], ch: number) => l.filter(x
 // ── 页面零件
 export type Kid = Node | string | undefined | false | null;
 /** 站内链接 */
-export const link = (c: Ctx, url: string, ...kids: (Kid | Kid[])[]) => h('a', { class: 'lk', href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); c.go(url, e.ctrlKey || e.metaKey); }, onauxclick: (e: MouseEvent) => { if (e.button === 1) { e.preventDefault(); c.go(url, true); } } }, ...kids);
+export const link = (c: Ctx, url: string, ...kids: (Kid | Kid[])[]) => h('a', { class: kids.flat().every(k => !k || typeof k === 'string') ? 'lk tx' : 'lk', 'data-u': url, href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); c.go(url, e.ctrlKey || e.metaKey); }, onauxclick: (e: MouseEvent) => { if (e.button === 1) { e.preventDefault(); c.go(url, true); } } }, ...kids);
 /** 鼠标进来、出去时各做一件事 */
 export const over = <T extends HTMLElement>(e: T, f: () => void, out?: () => void) => { e.addEventListener('pointerenter', f); /* 换页时旧页上的元素也会收到“鼠标离开”，那时不算 */ if (out) e.addEventListener('pointerleave', () => { if (e.isConnected && !e.closest('.view.old')) out(); }); return e; };
 export const btn = (t: string, fn: (e: MouseEvent) => void, cls = '') => h('button', { type: 'button', class: 'bt ' + cls, onclick: fn }, t);
