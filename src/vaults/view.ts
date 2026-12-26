@@ -18,6 +18,7 @@ import { TOWERS } from './stowers.ts';
 import { YUN } from './yun/index.ts';
 import { HAIYA } from './hy/index.ts';
 import { JIN } from './jc/index.ts';
+import { LUOXIA } from './lxs/index.ts';
 import { S404 } from './s404.ts';
 import { S401 } from './s401.ts';
 import { S79 } from './s79.ts';
@@ -28,7 +29,7 @@ import { SWS } from './swenshi.ts';
 import { SXW } from './sxiwang.ts';
 import { lin, MAT } from '../shared/style.ts';
 import { SMALL } from './kit.ts';
-export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...TOWERS, ...YUN, ...HAIYA, ...JIN];
+export const SPECS: Spec[] = [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...TOWERS, ...YUN, ...HAIYA, ...JIN, ...LUOXIA];
 
 /** off 地面；all 阶梯剖面；数字是单层俯视 */
 export type Mode = 'off' | 'all' | number;
