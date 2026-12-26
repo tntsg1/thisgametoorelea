@@ -1,4 +1,5 @@
 import type { Fire } from '../../fx.ts';
+import type { Place } from '../../kit.ts';
 import type { P } from '../../poly.ts';
 import { Z, type Site, type SiteDef } from '../../site.ts';
 import { camp, strip, ways } from './camp.ts';
@@ -7,7 +8,7 @@ import { highway, ruins } from './outer.ts';
 import { cave, pit } from './pit.ts';
 import { C0, E, P0, SITE, T, eras, ground, smooth, weight } from './plan.ts';
 
-const places = [slides, ruins, highway, ways, gap, camp, strip, cave, pit], none = () => 0, region: P[] = [[-E, -E], [E, -E], [E, E], [-E, E]];
+/** 远看一个像素两百多米时引擎会把地块整片涂成水泥灰；这里的地块都是荒地，不涂 */ const bare = (p: Place): Place => ({ ...p, poly: [] }), places = [slides, ruins, highway, ways, gap, camp, strip, cave, pit].map(bare), none = () => 0, region: P[] = [[-E, -E], [E, -E], [E, E], [-E, E]];
 /** 营地烧着的车和油料：核爆以后的头几章 */ const smoke: Fire[] = [{ at: [[-188, 3390, 240, 1.2], [70, 3300, 170, .8], [-60, 3260, 150, .7]], from: T.blast, to: 449, black: true, R: 9 }];
 export const shiluo: SiteDef = {
   id: 'shiluo', siteKey: SITE, bounds: [-E, -E, E, E], top: 130, changesAt: [...new Set(places.flatMap(p => p.changesAt))].sort((a, b) => a - b), patches: [eras], smoke,

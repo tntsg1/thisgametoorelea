@@ -65,7 +65,7 @@ const under = (id: string) => { const m = /^v404(?:_b(\d)(tunnel)?)?$/.exec(id);
 /** 水里看不远，这些地方各有各的机位：离标签往东、往南多少米，离海床多高，多远，俯角，朝向。重力井的塔在海面上，从水上看 */
 const SEEN: Record<string, [number, number, number, number, number, number]> = { tianting_wreck: [170, 120, 60, 300, 72, 315], yangliu_old: [-30, 0, 8, 95, 74, 20], v70_beiyong: [80, -10, 20, 230, 82, 90], shenhai_kaochazhan: [0, 0, 12, 110, 74, 20], leiqu_huoshan: [0, 0, 10, 130, 72, 20], zhonglijing_nanhai: [0, 0, 300, 1500, 72, 20] };
 /** 地面上也有得看的地方：跳转时飞到地面，剖面从卡片的按钮进，或者放大进去 */
-const LAND = new Set(['songguo', 'songguo_manor', 'old_settlement', 'jinhe_metro', 'champion_inst', 'lieying']);
+const LAND = new Set(['songguo', 'songguo_manor', 'old_settlement', 'jinhe_metro', 'champion_inst', 'lieying', 'shiluo', 'haojiao']);
 /** 让整条线路都在画面里 */
 function flyRoute(w: World, id: string) { const r = ROUTES[id], x = r.p.map(q => q[0]), z = r.p.map(q => q[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...z), d = Math.max(...z), D = Math.max(b - a, (d - c) * 1.5) * 1.3; /* 右边让出卡片，下边让出坐标和时间轴 */ w.flyTo({ siteKey: r.site, x: (a + b) / 2 + D * .15, z: (c + d) / 2 + (d - c) * .1, distance: D, tilt: 18, heading: 0 }); }
 /** 飞到地点。大范围俯视，小地方斜着看。 */

@@ -9,7 +9,8 @@ import { tankVeh } from '../xizhou/industry.ts';
 import { floodMast, shine } from '../xizhou/lib.ts';
 import { dugout, trench, wreck } from '../xizhou/war.ts';
 import { BLACK, DUG, EARTH, MC, RED, Site, T as TT, atGun, casemate, dome, heap, jig, mix, mx, nest, portal, rng, sandbags, teeth, vent, type P } from './kit.ts';
-import { BASE, HWY, T, baseD, canalD, hwyD } from './plan.ts';
+import { offsetLine } from '../../poly.ts';
+import { BASE, CANAL, CW, HWY, T, baseD, canalD, hwyD } from './plan.ts';
 
 const { PI, abs, atan2, cos, hypot, max, round, sin } = Math;
 /** 折线的走向：BASE 顺时针还是逆时针，决定哪一边是外 */
@@ -45,7 +46,7 @@ export const belt: Place = place('hj:belt', ALL, at, (ch, e) => {
   if (ch < T.open) return; const S = new Site(e, [0, 0]), old = ch >= T.sand, siege = ch >= T.siege; for (const [d, k] of [[58, 0], [94, 1], [101, 2], [236, 3]] as const) along(d, 13, (x, z, w, _o, i, l) => { if (siege && (i * 37 + k * 11) % 29 === 0 || old && (i + k) % 5 === 0) return; S.put(x, z, w, 7, 2, p => wire(p, l, i + k * 1000)); }, 16, 18);
   along(196, 12, (x, z, w, _o, i, l) => S.put(x, z, w, 8, 1, p => teeth(p, l, i)), 15, 20); along(120, 47, (x, z, _w, _o, i) => S.put(x, z, i, 1.8, 1, p => hedgehog(p, 1.1, i)), 14, 18);
   /* 雷区的牌子 */ along(76, 62, (x, z, w, _o, i) => S.put(x, z, w, 1, 2, p => { const m = p.f(); m.mat('metal', 'rust', TT.steel); m.bar([0, -.3, 0], [0, 1.3, 0], .05); m.mat('plain', 'concrete', i % 2 ? RED : MC.hazard, { wear: .6 }); m.box(0, .95, 0, .28, 1.35, .02, { bottom: true }); }), 16, 18);
-  if (!siege) return; const r = rng(495); /* 围城的头几天打在防线上的炮弹 */ for (let i = 0; i < 190; i++) { const w = r() * 6.283, d = 1300 + r() * 1150, x = cos(w) * d, z = sin(w) * d, b = baseD(x, z); if (b < 20 || b > 560 || hwyD(x, z) < 14 || canalD(x, z) < 16 || abs(b - 160) < 16) continue; crater(S, x, z, 2.2 + 5 * r() ** 2, i, old ? .1 : .5); }
+  if (!siege) return; const r = rng(495); /* 围城的头几天打在防线上的炮弹 */ const E = edges(0); for (let k = 0, i = 0; k < 104; k++) { /* 一轮齐射落一片 */ const q = E[Math.floor(r() * E.length)], u = r(), d = 34 + r() * 300, X = mix(q.a[0], q.b[0], u) + cos(q.out) * d, Z = mix(q.a[1], q.b[1], u) + sin(q.out) * d; for (let n = 4 + Math.floor(r() * 5); n > 0; n--, i++) { const x = X + (r() + r() - 1) * 62, z = Z + (r() + r() - 1) * 62, b = baseD(x, z); if (b < 14 || hwyD(x, z) < 14 || canalD(x, z) < 16 || abs(b - 160) < 16) continue; crater(S, x, z, 1.8 + 4.6 * r() ** 2, i, old ? .1 : .5); } }
   slim(e, () => { for (let i = 0; i < 22; i++) { const w = r() * 6.283, d = 1500 + r() * 900, x = cos(w) * d, z = sin(w) * d, b = baseD(x, z); if (b < 90 || b > 520 || abs(b - 160) < 14 || abs(b - 196) < 14 || hwyD(x, z) < 12 || canalD(x, z) < 14) continue; wreck(S, x, z, w + PI + (r() - .5), i); } });
 });
 /** 四座大门：公路穿过主防线的地方。公路在三角桩和反坦克壕上留着口子，用拒马和水泥墩错开着挡 */
@@ -58,8 +59,8 @@ export const gates: Place = place('hj:gates', [[-2900, -2900], [2900, -2900], [2
   });
 });
 /** 车辙：第二线后面一圈军用土路，从它和环路通到各个阵地 */
-export const tracks: Place = place('hj:tracks', ALL, [T.open], (ch, e) => {
-  if (ch < T.open) return; const S = new Site(e, [0, 0]), wob = (a: P, b: P, k: number, seed: number): P[] => { const n = max(2, round(hypot(b[0] - a[0], b[1] - a[1]) / 45)), l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return Array.from({ length: n + 1 }, (_, i) => { const u = i / n, q = sin(u * PI) * k * sin(u * 5 + seed) + 3 * sin(i * 1.9 + seed); return [mix(a[0], b[0], u) - (b[1] - a[1]) / l * q, mix(a[1], b[1], u) + (b[0] - a[0]) / l * q]; }); }, dirt = (p: P[], hw = 2.8): void => S.street(p, hw, RoadCls.Dirt); for (const q of edges(-172)) dirt(wob(q.a, q.b, 14, q.len));
+export const tracks: Place = place('hj:tracks', ALL, [T.open, T.siege, T.sand], (ch, e) => {
+  if (ch < T.open) return; const S = new Site(e, [0, 0]); /* 水渠比远处的地形网格还窄，贴图上补一条，远看才是连着的 */ if (ch < T.sand) for (const [h, c, a] of [[CW + 5, mx(TT.dirt, MC.sand, .3), .7], [CW + .6, mx(MC.concrete, MC.sand, .35, .82), .95], [5.3, ch < T.siege ? mx(MC.vaultBlue, MC.olive, .4, .5) : mx(DUG, MC.graphite, .2, .9), .95]] as const) S.area([...offsetLine(CANAL, h), ...offsetLine(CANAL, -h).reverse()], c, a); const wob = (a: P, b: P, k: number, seed: number): P[] => { const n = max(2, round(hypot(b[0] - a[0], b[1] - a[1]) / 45)), l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return Array.from({ length: n + 1 }, (_, i) => { const u = i / n, q = sin(u * PI) * k * sin(u * 5 + seed) + 3 * sin(i * 1.9 + seed); return [mix(a[0], b[0], u) - (b[1] - a[1]) / l * q, mix(a[1], b[1], u) + (b[0] - a[0]) / l * q]; }); }, dirt = (p: P[], hw = 2.8): void => S.street(p, hw, RoadCls.Dirt); for (const q of edges(-172)) dirt(wob(q.a, q.b, 14, q.len));
   for (const [i, q] of edges(-172).entries()) { const m: P = [mix(q.a[0], q.b[0], .5), mix(q.a[1], q.b[1], .5)], k = 1 - 165 / hypot(m[0], m[1]); dirt(wob(m, [m[0] * k, m[1] * k], 8, i)); dirt(wob(q.a, [q.a[0] * .72, q.a[1] * .72], 10, i + 3)); }
   for (const [i, [a, b]] of ([[[-330, -790], [0, -760]], [[420, -700], [0, -690]], [[990, -640], [860, -760]], [[1080, 170], [800, 0]], [[640, 760], [0, 720]], [[-150, 790], [0, 800]], [[-860, 760], [-640, 640]], [[-1130, 60], [-900, 0]], [[-560, -330], [-250, -140]], [[-1010, -290], [-900, 0]], [[-560, -350], [-420, -560]], [[-420, -560], [0, -540]], [[430, -470], [250, -140]], [[430, -330], [430, -700]], [[880, -330], [880, 0]], [[360, 470], [250, 150]], [[360, 470], [0, 430]], [[850, 520], [850, 0]], [[842, 770], [810, 860]], [[620, 600], [640, 900]], [[-400, 480], [0, 440]], [[-400, 430], [-250, 140]], [[-620, 340], [-620, 0]], [[-740, 620], [-700, 900]], [[-60, -110], [0, -215]], [[-90, 90], [-250, 60]], [[90, 90], [250, 60]]] as [P, P][]).entries()) dirt(wob(a, b, 12, i * 1.7), 2.6);
 });
