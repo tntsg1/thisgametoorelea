@@ -61,9 +61,10 @@ export const weight = (x: number, z: number): number => { const r = hypot(x, z);
 // ───────── 着色 ─────────
 export function ground(x: number, z: number, g: Ground, ch: number): void {
   const r = hypot(x, z), n = wn(x, z, 210, 62), n2 = wn(x, z, 55, 63), fine = wn(x, z, 17, 64), h = g.h = height(x, z, ch), d = baseD(x, z), c = canalD(x, z), old = ch >= T.sand; g.water = -Infinity; g.veg = 0; g.surf = Surf.Sand; g.surfW = 1;
+  /* 基地外头：沙只堆在迎风的西北面，越靠近防线踩得越秃；别的地方露出戈壁本来的样子 */ const far = min(d, hwyD(x, z) + 380) + 130 * wn(x, z, 620, 80); if (far > 420) { const up = smooth(0, .9, (-x - z) / (r * 1.414 + 1)), k = max(1.15 * up * smooth(4600, 2300, r) - .6, -.55) + .62 * wn(x, z, 1700, 81) + .46 * wn(x, z, 560, 82) + .3 * n + .16 * n2 + .08 * fine; g.surfW = mix(1, smooth(-.05, .18, k), smooth(420, 900, far)); }
   const v = n + .5 * n2 + .3 * fine; if (v > .16) g.surf = Surf.Gravel; if (ch < T.open) return;
   /* 防线里外踩硬、轧烂的土，越靠近防线越秃 */ if (ch >= T.open && d < 330) { const k = smooth(330, 60, d) * (old ? .5 : 1) + .45 * v; if (k > .42) g.surf = v > .34 ? Surf.Gravel : Surf.Dirt; }
-  if (c < 24 || pondD(x, z) < 16) { const w = ch < T.siege, y = plain(x, z), p = pondD(x, z) < 16; g.surf = c < CW + 1 || p && pondD(x, z) < 1 ? (w ? Surf.Concrete : Surf.Mud) : Surf.Dirt; if (w) g.water = (p ? level(x, z) : y) - .85; else if (old) g.surf = Surf.Sand; }
+  if (c < 24 || pondD(x, z) < 16) { g.surfW = 1; const w = ch < T.siege, y = plain(x, z), p = pondD(x, z) < 16; g.surf = c < CW + 1 || p && pondD(x, z) < 1 ? (w ? Surf.Concrete : Surf.Mud) : Surf.Dirt; if (w) g.water = (p ? level(x, z) : y) - .85; else if (old) g.surf = Surf.Sand; }
   if (abs(d - DITCH.d) < 24 && hwyD(x, z) > 16 && c > 20) g.surf = Surf.Dirt;
 }
 /** 没建起来以前是一片平沙地；495 章渠断了；以后沙子埋上来。平时按有人守着、水还通着算 */
