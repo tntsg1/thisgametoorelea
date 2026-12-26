@@ -27,7 +27,7 @@ const world = {
   flyTo: async () => {}, setStage() {}, jobs: { run: (n: string, q: never) => JOBS[n]?.(q) ?? Promise.reject(Error('手机网页没有这项：' + n)), upload: (f: () => void) => f(), pending: 0 },
   assets: { bytes: async (n: string) => n.endsWith('.bin') ? (await bin(n.replace(/\.bin$/, '.json'))).buffer : (await read(n)).arrayBuffer(), json: async (n: string) => (await read(n)).json(), has: () => true },
 };
-document.head.append(h('style', null, UI_CSS)); root.classList.add('phone'); root.append(h('div', { class: 'toast', role: 'status' }));
+document.head.append(h('style', null, UI_CSS)); root.classList.add('phone'); /* 嵌在 claude.ai 里时，右下角有它自己的评论按钮，底下一行让开 */ if (window.parent !== window) root.classList.add('framed'); root.append(h('div', { class: 'toast', role: 'status' }));
 /* 资料里点“第几章”：电脑上打开原文，这里把时间换过去 */ world.on('open', e => { const { panel, arg } = e as { panel: string; arg?: string }; if (panel === 'reader') { const c = parseInt(arg ?? ''); if (c) world.setChapter(c); } });
 void net.init(world as unknown as World); world.emit('open', { panel: 'net', arg: now.url === '首页' ? undefined : now.url }); document.head.append(h('style', null, PHONE_CSS)); document.getElementById('boot')?.remove();
 

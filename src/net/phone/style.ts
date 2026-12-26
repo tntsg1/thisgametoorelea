@@ -29,4 +29,5 @@ export const PHONE_CSS = `
 /* 列表的第一列 */ .phone .net .li[style*="110px"]{grid-template-columns:64px minmax(0,1fr) auto!important;gap:12px!important}.phone .net .li[style*="170px"]{grid-template-columns:12px minmax(0,1fr)!important}.phone .net .li[style*="170px"]>:last-child{grid-column:2}.phone .net .li[style*="180px"]{grid-template-columns:120px minmax(0,1fr)!important;gap:14px!important}
 /* 手指点过以后按钮不留着颜色 */ .phone .net .bt.p:hover:not(:disabled){background:${C.blue};border-color:${C.blue}}.phone .net .bt.p:active:not(:disabled){background:${C.deep}}
 .phone .net .hero.near .gread.on{padding-right:84px}.phone .net .hero.near .gzoom{bottom:auto;top:96px}.phone .net .hf button,.phone .net .w button{min-height:36px}.phone .net .row{row-gap:10px}.phone .net .two>div+div{margin-top:18px}
+.phone.framed .net .main{padding-right:56px;box-sizing:border-box}
 `;
