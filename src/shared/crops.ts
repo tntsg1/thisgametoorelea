@@ -50,7 +50,7 @@ void crops(vec2 m,vec2 k,float ok,vec4 n0,vec4 n1,vec4 n2,vec4 n3,float fp){
  /* 庄园自己开的零碎田：大小不一，歪歪斜斜，有稻子、玉米和菜、果树，也有撂荒的 */
  if(k.x>.02&&cW+cL+cT<.99){float ow=smoothstep(.44-.16*fr,.60+.16*fr,k.x+(n1.x-.5)*(.55+.5*fr)+(n2.y-.5)*.40)*ok*(1.-min(1.,cW+cL+cT));
   if(ow>.004){vec2 q=g+(n3.xy-.5)*16.+(n2.xw-.5)*90.,w=vec2(96.+60.*fract(r*.37),46.+34.*fract(r*.61));float row=floor(q.y/w.y);q.x+=h22(vec2(row,r)).x*w.x;vec2 c=vec2(floor(q.x/w.x),row),e=(.5-abs(fract(q/w)-.5))*w,h=h22(c+r*11.+5.);float ed=min(e.x,e.y),f1=1.-smoothstep(16.,60.,fp),ty=h.x,gd=mix(gA,clamp(uFm.y*1.7-h.y*.7,0.,1.),f1),br=smoothstep(h.y-.05,h.y+.05,uFm.z);
-   float orc=step(ty,.24),veg=step(.58,ty)*step(ty,.78),fal=step(.90,ty),bu=lnA(ed,1.1,fp),ro=mix(.45,smoothstep(.30,.60,.5+.5*cos(q.y*.8055)),1.-smoothstep(1.5,3.5,fp));
+   float orc=step(ty,.24),veg=step(.58,ty)*step(ty,.78),fal=step(.90,ty),bu=lnA(ed,1.1,fp),ro=mix(.45,smoothstep(.30,.60,.5+.5*cos((g.y+(n3.x-.5)*2.5)*.8055)/* 果树一行行是直的 */),1.-smoothstep(1.5,3.5,fp));
    vec3 grn=mix(vec3(.038,.074,.020),vec3(.068,.098,.028),h.y),yel=mix(vec3(.150,.112,.022),vec3(.205,.150,.036),h.y),vg=mix(vec3(.030,.066,.020),vec3(.052,.078,.030),h.y),av=mix(mix(grn,yel,gA),bare,uFm.z)*.6+vg*.4;
    vec3 c1=mix(mix(mix(grn,yel,gd),bare,br),vg,veg);c1=mix(c1,vec3(.046,.066,.024),orc);c1=mix(av,c1,f1)*(.78+.26*n3.x+.18*n3.w)*tn;float ho=mix(mix(.85,.45,veg)*(1.-br*(1.-veg)),.16,orc);
    float kp=mix(.86,1.-fal,f1),cw=ow*kp*(1.-bu*.9);cC=mix(cC,c1,cw/max(cW+cw,1e-3));cH=mix(cH,ho,cw/max(cW+cw,1e-3));cW+=cw*(1.-orc*ro*f1);cT=max(cT,ow*mix(.10,orc*ro*.9,f1));cL=max(cL,ow*bu*f1*.55);}}

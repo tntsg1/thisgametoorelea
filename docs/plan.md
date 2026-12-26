@@ -115,6 +115,8 @@
 
 重做的顺序：`world/han.ts` → `world/province.ts` → `world/canyon.ts`（大裂谷）→ `world/hills.ts`（尘埃镇北面的丘陵，锦川那份高程算完以后）→ `world/gorge.ts`（省界峡谷的江，各省都算完以后）→ `world/corridor_mask.ts` 和 `corridor_color.py` → `tools/rift_road.mjs` → `world/zhuobaer.py`（只在改卓巴尔河走线时跑，写进 `rivers.json`）→ `world/dem.py` 和 `province.ts --p=zhuobaer`（山脉、佩特拉、河的上中游，形状在 `world/petra.ts`）→ `world/bay.ts`（银月湾的细层，先跑 `province.ts --p=tuofeng`）→ `world/shore.ts` → `world/routes.ts`（河谷不带参数，别的省加 `--p=haiya`、`--p=jinchuan`、`--p=baiyue`）。用法写在各文件开头。改过 `src/shared/terrain.ts`、`water.ts` 或任何地面改动以后，`routes.ts` 也要重跑，否则路面高程会对不上。
 
+落霞几片绿洲的范围单独算：`python3 world/oases.py <ETOPO 分块所在目录>`，写出 `src/shared/oases.data.ts`；哪里是荒漠、沙海、绿洲由 `src/shared/sands.ts` 定，颜色在 `ground.glsl.ts`。
+
 ## 检查方法
 
 - `node tools/smoke.mjs --name=x --views="名字:x/z,距离,倾角,朝向;…"`：独立的隐藏浏览器打开页面或离线包，按机位截图到 `shots/`，报启动时间、帧时间、三角形、内存，并列出控制台错误。经资源守卫启动。
