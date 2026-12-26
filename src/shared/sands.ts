@@ -16,8 +16,9 @@ const km = (l: readonly P[], lon: number, lat: number): number => { const c = Ma
 /** 一处的样子，都是 0–1：荒漠、其中沙丘占几成、绿洲、绿洲有多润（0 发黄，1 青翠） */
 export function sandsAt(lon: number, lat: number): [number, number, number, number] {
   const u = n3(lon * .9, lat, 71.3), v = n3(lon * 2.7, lat * 3, 72.9), nd = northOf(lon, lat), e = (seg(EAST, lat, 1) - lon) * 111.2 * Math.cos(lat * Math.PI / 180);
-  const dry = smooth(-3, 9, nd) * smooth(20, 150, e + 60 * u + 20 * v), sea = 0;
-  const wet = nd < 40 ? (1 - smooth(45, 85, km(VALE, lon, lat) + 14 * u + 7 * v)) * (1 - smooth(-9, 0, nd)) : 0;
+  // 佩特拉一带雨影就在山脊上，一翻过去就变；离开山口，界线在山脊两边进进退退，宽窄也不一样
+  const o = smooth(9, 60, Math.hypot((lon - 100.3) * 95.8, (lat - 30.5) * 111.2)), nw = nd + o * (62 * u + 34 * v), dry = smooth(-3 - 16 * o, 9 + 22 * o, nw) * smooth(10, 300, e + 95 * u + 38 * v), sea = 0;
+  const wet = nd < 40 ? (1 - smooth(85, 165, km(VALE, lon, lat) + 40 * u + 22 * v)) * (1 - dry) * (1 - smooth(-9, 0, nw)) : 0;
   return [dry, sea, wet, wet > 0 ? 1 : 0];
 }
 export function sandsRow(j: number, o: Uint8Array): void { const lat = LX.lat1 - (j + .5) / LX.h * (LX.lat1 - LX.lat0); for (let i = 0; i < LX.w; i++) { const q = sandsAt(LX.lon0 + (i + .5) / LX.w * (LX.lon1 - LX.lon0), lat); for (let k = 0; k < 4; k++) o[i * 4 + k] = Math.round(255 * clamp(q[k])); } }

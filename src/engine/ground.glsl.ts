@@ -150,7 +150,7 @@ void main(){
  vec4 sx=sandsT(l.p);float dF=0.,dS=0.,oF=0.,oH=sx.a;if(sx.r+sx.b>.004){float w=.07+.16*far,e=(n1.x-.5)*.9+(n2.y-.5)*.45+(n0.x-.5)*.6,e2=(n1.w-.5)*1.+(n2.x-.5)*.5+(n0.z-.5)*.5;vec4 k=sx*(1.-sx)*4.;dF=smoothstep(.5-w,.5+w,sx.r+e*k.r);dS=smoothstep(.5-w,.5+w,sx.g+e2*k.g)*dF*smoothstep(.24,.12,slope);oF=smoothstep(.5-w,.5+w,sx.b+(e*.6+e2*.6)*k.b);
   float L0=lum(base),s0=base.r+base.g+base.b+1e-4,g0=(base.g-.5*(base.r+base.b))/s0,sn=smoothstep(.45,.75,L0)*smoothstep(.12,.03,(max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b)))/max(L0,.01)*.5),tn=clamp(.72+L0*1.9,.80,1.22);
   vec3 gb=mix(vec3(.232,.181,.124),vec3(.158,.128,.098),smoothstep(.32,.68,n1.y*.45+n0.w*.30+n2.z*.25))*tn,sd=mix(vec3(.420,.306,.180),vec3(.345,.243,.142),smoothstep(.3,.7,n0.y*.5+n1.z*.5));
-  base=mix(base,gb,dF*(1.-dS)*(1.-sn)*mix(.45,1.,smoothstep(.0,.05,g0)));base=mix(base,sd,dS*(1.-sn)*.92);
+  /* 荒漠和青山之间隔着一道黄绿的草坡 */base=mix(base,vec3(.128,.113,.058)*tn,4.*sx.r*(1.-sx.r)*.6*(1.-sn)*smoothstep(.0,.05,g0));base=mix(base,gb,dF*(1.-dS)*(1.-sn)*mix(.45,1.,smoothstep(.0,.05,g0)));base=mix(base,sd,dS*(1.-sn)*.92);
   vec3 lu=mix(mix(vec3(.036,.060,.023),vec3(.062,.084,.032),smoothstep(.35,.65,n1.z*.5+n2.y*.5)),vec3(.082,.096,.046),smoothstep(4150.,4550.,h+(n2.x-.5)*380.+(n1.y-.5)*300.)),yl=mix(vec3(.128,.118,.052),vec3(.086,.096,.040),smoothstep(.35,.65,n1.z*.5+n2.y*.5));base=mix(base,mix(yl,lu,oH),oF*(1.-sn)*.92);dF*=1.-oF;}
  float L=lum(base),sum=base.r+base.g+base.b+1e-4,gr=(base.g-.5*(base.r+base.b))/sum;
  // 从底图颜色读出植被、森林、雪

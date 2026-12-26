@@ -84,14 +84,22 @@ d = 1.9 * np.sin(2 * np.pi * s / 13 + 2.6 * wob(31)) * (.65 + .5 * wob(44)) + .7
 t = np.gradient(p, axis=0); t[:, 0] *= np.cos(np.radians(p[:, 1])); t /= np.hypot(t[:, 0], t[:, 1])[:, None]; p[:, 0] += -t[:, 1] * d / KY / np.cos(np.radians(p[:, 1])); p[:, 1] += t[:, 0] * d / KY
 # 接上佩特拉那一段，再按一公里左右取点
 top = even(TOP, STEP); p = np.concatenate([top[:-1], p]); m = len(top) - 1; n = len(p); q = gauss(p, 9. * np.exp(-.5 * ((np.arange(n) - m) / 16.) ** 2) + .1); p = q
-floor = np.array([patch(*u, 1).min() for u in p]); lv = np.minimum.accumulate(np.concatenate([np.linspace(*TOPLV, m), np.minimum(floor[m:], TOPLV[1])]))
+# 佩特拉南口的码头前面几公里放平一些，河也宽一些，能停船（433）
+floor = np.array([patch(*u, 1).min() for u in p]); lv = np.minimum.accumulate(np.concatenate([np.interp(np.arange(m) * STEP, [0, 4.5, 8, 12, (m - 1) * STEP], [TOPLV[0] - 1, 4084, 4076, 4063, TOPLV[1]]), np.minimum(floor[m:], TOPLV[1])]))
 end = JOIN + (11.35,); lv = np.maximum(lv, end[2] + (n - 1 - np.arange(n)) * STEP * .02); lv = np.minimum.accumulate(lv)
 soft = gauss(lv, np.full(n, 9.)); lv = np.minimum.accumulate(np.minimum(soft, lv + 25)); lv[-1] = end[2]; lv -= np.linspace(0, 1e-3, n)
-cut = floor - lv; s = np.arange(n) * STEP; hw = np.interp(s, [0, 12, 70, 260, 600, 760, 1000, s[-1]], [11, 16, 26, 42, 58, 74, 112, 150]) * (1 - .30 * np.clip(cut / 900, 0, 1)); hw = gauss(hw, np.full(n, 6.))
+cut = floor - lv; s = np.arange(n) * STEP; hw = np.interp(s, [0, 4, 12, 70, 260, 600, 760, 1000, s[-1]], [19, 24, 23, 29, 42, 58, 74, 112, 150]) * (1 - .30 * np.clip(cut / 900, 0, 1)); hw = gauss(hw, np.full(n, 6.))
 f = os.path.join(HERE, 'rivers.json'); R = json.load(open(f)); z = next(r for r in R if r['id'] == 'zhuobaer'); tail = np.interp(np.linspace(0, 1, len(z['pts'])), np.linspace(0, 1, len(z['hw'])), z['hw']); j = min(range(len(z['pts'])), key=lambda i: km(z['pts'][i], JOIN)); assert km(z['pts'][j], JOIN) < .3
 pick = list(range(0, n - 1, 2)); z['pts'] = [[round(float(p[i][0]), 4), round(float(p[i][1]), 4)] for i in pick] + z['pts'][j:]; z['lv'] = [round(float(lv[i]), 2) for i in pick] + z['lv'][j:]; z['hw'] = [round(float(hw[i]), 1) for i in pick] + [round(float(v), 1) for v in tail[j:]]
 # 澜沧江上游的水从这里进了卓巴尔河，原来的头一段去掉
 me = next(r for r in R if r['id'] == 'mekong'); me['pts'] = [q for q in me['pts'] if q[1] < 28.3]
+# 这条河的折线有几处折出去又原路折回来，两段叠在一起、水位差十几米，河里就有一道断坎：剪掉
+def spurs(P):
+    km = lambda a, b: math.hypot((a[0] - b[0]) * 111.2 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 111.2); o = []; i = 0
+    while i < len(P):
+        o.append(P[i]); j = next((j for j in range(min(len(P) - 1, i + 26), i + 2, -1) if km(P[i], P[j]) < 1.9 and sum(km(P[k], P[k + 1]) for k in range(i, j)) > 8), i); i = max(i + 1, j)
+    return o
+me['pts'] = spurs(me['pts'])
 open(f, 'w').write('[' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in R) + ']\n')
 print(f'上游 {s[-1]:.0f} 公里，{len(pick)} 点；全程 {len(z["pts"])} 点。最深切 {cut.max():.0f} 米 @ {p[cut.argmax()].round(3)}；切过 300 米以上的共 {(cut > 300).sum() * STEP:.0f} 公里')
 for i in range(0, n, max(1, n // 40)): print(f'{s[i]:.0f}km {p[i][0]:.2f},{p[i][1]:.2f} 水位 {lv[i]:.0f} 谷底 {floor[i]:.0f} 半宽 {hw[i]:.0f}', end=' | ')

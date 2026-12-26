@@ -104,7 +104,7 @@ export const PROVINCES: readonly Province[] = [
   { id: 'baiyue', lon0: 99, lon1: 107.6, lat0: -2.6, lat1: 6.6, height: 'baiyue', streams: 'baiyue_rivers' },
   { id: 'tuofeng', lon0: 90.7, lon1: 94.1, lat0: 20, lat1: 24.6, height: 'tuofeng', streams: 'tuofeng_rivers' }, // 落霞行省南部，银月湾在里面
   { id: 'zhuobaer', lon0: 97.2, lon1: 102.3, lat0: 27, lat1: 32.4, height: 'zhuobaer', streams: 'zhuobaer_rivers' }, // 卓巴尔山脉、佩特拉、失落谷
-  { id: 'zhuoxia', lon0: 92.2, lon1: 97.65, lat0: 24.15, lat1: 28, height: 'zhuoxia', streams: 'zhuoxia_rivers' }, // 卓巴尔河出山以后，南边接驼峰王国
+  { id: 'zhuoxia', lon0: 92.2, lon1: 97.95, lat0: 24.15, lat1: 28, height: 'zhuoxia', streams: 'zhuoxia_rivers' }, // 卓巴尔河出山以后，南边接驼峰王国
 ];
 /** 省内取样位置的扭曲是外面的 WARP_IN 倍，场景里复制了扭曲算法的地方（西洲的 river.ts）也用它。不管精细高程加载了没有，扭曲都按省的范围算 */
 export const PV: Box = PROVINCES[0], WARP_IN = .5;
