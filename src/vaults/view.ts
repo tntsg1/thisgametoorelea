@@ -171,7 +171,7 @@ void main(){
   #ifdef TOWER
   /* 玻璃幕墙进来的天光：靠窗亮，往里渐暗；太阳照得到的地方是一片直射光。uWin 是 [平面形状：1 椭圆 0 矩形, 半径, 开窗多少, 层高] */
   if(uWin.z>0.&&!outer){vec2 q=fq*2.-1.,dr=uSun.xz*uRect.zw*2.,o=normalize(vP.xz-(uRect.xy+.5/uRect.zw)+1e-3);float edge=(1.-(uWin.x>.5?length(q):max(abs(q.x),abs(q.y))))*uWin.y,k=.2+.6*exp(-max(edge,0.)/(2.+uWin.w*1.7));E+=uFill*uWin.z*k*(.45+.35*max(0.,n.y)+.4*max(0.,dot(n.xz,o)))*ao*sa;
-   if(uSun.y>.04){float t;if(uWin.x>.5){float A0=dot(dr,dr),B0=dot(q,dr),C0=dot(q,q)-1.;t=(-B0+sqrt(max(0.,B0*B0-A0*C0)))/max(A0,1e-9);}else{vec2 e=(sign(dr)-q)/(abs(dr)+1e-6)*sign(dr+1e-9);t=min(e.x,e.y);}
+   if(uSun.y>.04){float t;if(uWin.x>.5){float A0=dot(dr,dr),B0=dot(q,dr),C0=dot(q,q)-1.;t=(-B0+sqrt(max(0.,B0*B0-A0*C0)))/max(A0,1e-9);}else{vec2 sg=sign(dr+1e-9),e=(sg-q)/(abs(dr)+1e-6)*sg;/* 太阳正对着墙时 dr 有一个分量是 0，符号要用同一个 */t=min(e.x,e.y);}
     float top=h+max(t,0.)*uSun.y,w=.08+uSun.y*.6;E+=uFill*uWin.z*1.7*max(0.,dot(n,uSun))*(1.-smoothstep(uWin.w-w,uWin.w+.02,top))*ao*mix(1.,sa,.6);}}
   #endif
   float nv=max(.02,dot(n,V)),fr=pow(1.-nv,5.),gl=1.-ro;vec3 F=mix(vec3(.04),alb,metal);F+=(max(vec3(gl*gl),F)-F)*fr;vec3 R=reflect(-V,normalize(mix(N,n,m==3||m==15?.14:.5))),A2,D2;float rl=mix(1.6,.6,ro);if(wet){vec3 b0=vec3(uRect.x,uBox.x,uRect.y),b1=b0+vec3(1./uRect.z,1./uBox.y,1./uRect.w),q=mix((b0-vP)/min(R,vec3(-1e-4)),(b1-vP)/max(R,vec3(1e-4)),step(vec3(0.),R));rl=clamp(min(q.x,min(q.y,q.z))-.4,.3,14.);}vol(vP+N*uCell.x+R*rl,A2,D2);if(wet){A2*=.3;alb*=.3;}
