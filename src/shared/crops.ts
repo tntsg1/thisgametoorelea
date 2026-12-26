@@ -4,8 +4,9 @@
 import { FOOT, level, rim } from './basin.ts';
 import { HV } from './heaven.data.ts';
 import { clamp, G, gnoise3, hash3, smooth } from './noise.ts';
+import { LX } from './sands.ts';
 /** 小图的范围和大小，每格约一公里六 */ export const FM = { w: 128, h: 256, lon0: 106.86, lon1: 108.94, lat0: 23.6, lat1: 27.3 } as const;
-/** 地面着色器里两块小图拼成一张：整张多大，这一块从第几列开始 */ export const AT = { w: HV.w + 8 + FM.w, h: Math.max(HV.h, FM.h), x: HV.w + 8 } as const;
+/** 地面着色器里三块小图拼成一张：整张多大，这一块从第几列开始，落霞那一块（sands.ts）从第几列开始 */ export const AT = { w: HV.w + 16 + FM.w + LX.w, h: Math.max(HV.h, FM.h, LX.h), x: HV.w + 8, lx: HV.w + 16 + FM.w } as const;
 const KX = 100, KY = 111.195, n3 = (x: number, y: number, k: number) => { gnoise3(x, y, k); return G.v; }, far = (lon: number, lat: number, a: number, b: number) => Math.hypot((lon - a) * KX, (lat - b) * KY);
 /** 场地自己管地面的地方：经度、纬度、公里。田不画进去 */ const OWN: readonly (readonly [number, number, number])[] = [[107.6, 26.35, 8.2], [107.85, 26.345, 2.5], [107.48, 26.8, 3.3], [107.78, 26.8, .75], [107.781, 26.782, .95], [108, 25, 1.1], [107.972, 24.04, 5.6]];
 /** 尘埃镇北面的森林（568 章载具开不进去的那一片）里不开田。范围和着色器里的 northWood、world/hills.ts 一致 */

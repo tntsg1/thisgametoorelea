@@ -59,7 +59,7 @@
   },
   "offEarth": ["earth_beta", "leo_debris", "geo_graveyard", "lagrange_port", "leo_defense_platform", "tianlei", "moon", "orion", "zhenli", "mars", "asteroid_belt", "kuiper", "alpha_cen", "zhiyuanxing", "geo_ring_station", "old_elevator_top", "tianting", "shengyu", "dream_city", "earth", "earth_alpha", "duandianyun"],
   "pinyin": { "重": "c", "长": "c", "行": "x", "乐": "l", "单": "d", "曾": "z", "解": "j", "石": "s", "厦": "s", "都": "d", "朝": "c", "番": "f", "盛": "s", "会": "h", "调": "d", "传": "c", "弹": "d", "藏": "c", "降": "j", "柏": "b", "郝": "h", "圩": "w" },
-  "at": {"zhuobaer_mts":{"at":[88.5,28.7]},"shuangtou":{"from":"petra","e":-14,"n":8},"oasis4":{"from":"petra","e":-52,"n":-58},"yinyue_shipyard":{"from":"yinyue_city","e":-8.4,"n":11.6}},
+  "at": {"zhuobaer_mts":{"at":[88.5,28.7]},"shuangtou":{"from":"petra","e":-2.6,"n":0},"oasis4":{"from":"petra","e":-52,"n":-58},"yinyue_shipyard":{"from":"yinyue_city","e":-8.4,"n":11.6}},
 "areas": {
     "hegu": [620,0,"land"],
     "yunjian_province": [420,0,"land"],

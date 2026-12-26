@@ -28,7 +28,7 @@ const gnoise3 = (x: number, y: number, z: number) => { gn(x, y, z); return G.v; 
 const buf = readFileSync('assets/earth/height_hi.bin'), hi: HeightGrid = await decodeHeights(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) as ArrayBuffer);
 
 // 真实高程，加上 edit.py 在 1 角分底图上做过的改动（大裂谷）。两份数据同源，相减正好是改动量
-const dem: HeightGrid | undefined = existsSync(`assets_src/${RG.dem}`) ? (() => { const b = readFileSync(`assets_src/${RG.dem}`), n = b.readUInt32LE(4), m = JSON.parse(b.subarray(8, 8 + n).toString()); return { ...m, data: new Int16Array(b.buffer.slice(b.byteOffset + 8 + n, b.byteOffset + b.length) as ArrayBuffer), ox: 0, oy: 0, cw: m.w, ch: m.h, scale: m.scale ?? .25 }; })() : undefined;
+const dem: HeightGrid | undefined = existsSync(`assets_src/${RG.dem}`) ? (() => { const b = readFileSync(`assets_src/${RG.dem}`), n = b.readUInt32LE(4), m = JSON.parse(b.subarray(8, 8 + n).toString()); return { ...m, data: new (m.float ? Float32Array : Int16Array)(b.buffer.slice(b.byteOffset + 8 + n, b.byteOffset + b.length) as ArrayBuffer), ox: 0, oy: 0, cw: m.w, ch: m.h, scale: m.scale ?? .25 }; })() : undefined;
 if (dem) RG.shape?.(dem, log);
 const edit = dem && !PL ? (() => { const k = 4, w = dem.w / k, h = dem.h / k, d = new Int16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = 0; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) t += dem.data[(y * k + j) * dem.w + x * k + i]; const lon = dem.lon0 + (x + .5) / 60, lat = dem.lat1 - (y + .5) / 60, e = lat > 44.95 ? 0 : sampleGrid(hi, lon, lat) - t / (k * k) * .25; d[y * w + x] = Math.abs(e) < 3 ? 0 : Math.round(e); } return { ...dem, w, h, cw: w, ch: h, data: d, scale: 1 } as HeightGrid; })() : undefined;
 const real = (lon: number, lat: number): number => { if (!dem || lat > 44.98) return sampleGrid(hi, lon, lat); const v = sampleGrid(dem, lon, lat) + (edit ? sampleGrid(edit, lon, lat) : 0), k = smooth(44.6, 44.97, lat); return k > 0 ? v + (sampleGrid(hi, lon, lat) - v) * k : v; };
@@ -130,7 +130,7 @@ function setup(k: number, prev?: State): State {
   for (let y = 0, c = 0; y < g.h; y++) { const la = g.lat(y), cl = Math.cos(la * D2R); for (let x = 0; x < g.w; x++, c++) {
     const lo = g.lon(x), X = Math.sin(lo * D2R) * cl * R, Y = Math.sin(la * D2R) * R, Z = Math.cos(lo * D2R) * cl * R, sd = Math.sqrt(v[c]), ll = loess(lo, la);
     // 离干流越远允许越高：干流两侧形成自然的河谷，不是一道直壁
-    let b = base[c]; if (f.d[c] < reach && !(BS && BS[c] > 0)) { const wob = 1 + gnoise3(X / 3100, Y / 3100, Z / 3100) * .9, wf = (350 + 900 * (1 - smooth(20, 160, sd))) * Math.max(.35, wob), e = Math.max(0, f.d[c] - wf), cap = f.lv[c] + 3 + e * (.045 + .16 * smooth(10, 130, sd)) + e * e * 6e-6; if (b > cap) b = cap + (b - cap) * smooth(4500, reach, f.d[c]); const lo2 = f.lv[c] + 2.5; if (b < lo2) b += (lo2 - b) * (1 - smooth(3000, reach, f.d[c]));
+    let b = base[c]; if (f.d[c] < reach && !(BS && BS[c] > 0)) { const wob = 1 + gnoise3(X / 3100, Y / 3100, Z / 3100) * .9, gg = RG.gorge ? smooth(160, 420, sd) : 0, wf = (350 + 900 * (1 - smooth(20, 160, sd))) * Math.max(.35, wob) * (1 - .62 * gg), e = Math.max(0, f.d[c] - wf), cap = f.lv[c] + 3 + e * (.045 + .16 * smooth(10, 130, sd) + .5 * gg) + e * e * 6e-6; if (b > cap) b = cap + (b - cap) * smooth(4500, reach, f.d[c]); const lo2 = f.lv[c] + 2.5; if (b < lo2) b += (lo2 - b) * (1 - smooth(3000, reach, f.d[c]));
       if (f.d[c] < Math.max(wf, g.dy * .5)) { fix[c] = 1; fz[c] = f.d[c] < 0 ? f.lv[c] - 1 : f.lv[c] + 2.2 + 1.6 * gnoise3(X / 900, Y / 900, Z / 900) + Math.min(5, f.d[c] * .004); } }
     base[c] = b; if (prev) ks[c] = Math.max(.4, ks[c]); else ks[c] = KS * Math.max(.8, Math.max(sd * .42 * (1 - smooth(240, 420, sd) * .25), ll * Math.min(34, 6 + sd * .9)));
     // 起始噪声：给水系一个不规则的起点
@@ -159,7 +159,7 @@ function wind(L: Line, still: boolean): void {
 }
 const arid = (lon: number, lat: number) => smooth(37.8, 40, lat + (109 - lon) * .25), lines: Line[] = MAIN.map(m => ({ lon: m.p.map(p => p[0]), lat: m.p.map(p => p[1]), lv: m.lv, hw: m.hw, main: m.id }));
 {
-  const thr = (c: number) => { const lo = g.lon(c % w), la = g.lat(c / w | 0), a = arid(lo, la); return la > 40.9 || la > 39.2 && lo < 107.3 ? 1e18 : (PL ? RG.basin?.least?.(lo, la) ?? 45 : dry(lo, la) ? 900 : 110 + 700 * a) * 1e6; }, isC = new Uint8Array(n), best = new Int32Array(n).fill(-1), into = new Uint8Array(n);
+  const thr = (c: number) => { const lo = g.lon(c % w), la = g.lat(c / w | 0), a = arid(lo, la); return RG.dry && RG.dry(lo, la) > .4 || la > 40.9 || la > 39.2 && lo < 107.3 ? 1e18 : (PL ? RG.basin?.least?.(lo, la) ?? 45 : dry(lo, la) ? 900 : 110 + 700 * a) * 1e6; }, isC = new Uint8Array(n), best = new Int32Array(n).fill(-1), into = new Uint8Array(n);
   for (let c = 0; c < n; c++) if (s.A[c] > thr(c) && !s.fix[c]) isC[c] = 1;
   // 汇水面积从上游往下只增不减，但干旱区门槛会升高：一旦成河就一直往下画
   for (let i = n - 1; i >= 0; i--) { const c = s.order[i]; if (isC[c]) { const r = s.rec[c]; if (r !== c && !s.fix[r]) isC[r] = 1; } }
@@ -210,6 +210,8 @@ function toSea(L: Line[], at: (lon: number, lat: number) => number): void {
 }
 
 // ── 写出 ──
+// 戈壁里没有常流水：河出了山就渗进沙里。穿过戈壁的几段去掉，断头处慢慢变窄
+if (RG.dry && lines.length) { const all: Line[] = []; for (const l of lines) { if (l.main) { all.push(l); continue; } const wet = l.lon.map((lo, i) => RG.dry!(lo, l.lat[i]) < .5); let s0 = -1; for (let i = 0; i <= wet.length; i++) { if (i < wet.length && wet[i]) { if (s0 < 0) s0 = i; continue; } if (s0 >= 0 && i - s0 > 7) { const hw = l.hw.slice(s0, i), n = hw.length; hw.forEach((v, j) => { hw[j] = v * (s0 ? .2 + .8 * smooth(0, 14, j) : 1) * (i < wet.length ? .15 + .85 * smooth(0, 14, n - 1 - j) : 1); }); all.push({ ...l, lon: l.lon.slice(s0, i), lat: l.lat.slice(s0, i), lv: l.lv.slice(s0, i), hw }); } s0 = -1; } } log('戈壁里去掉的溪流', lines.reduce((a, l) => a + l.lon.length, 0) - all.reduce((a, l) => a + l.lon.length, 0), '点'); lines.length = 0; lines.push(...all); }
 if (PL) for (const r of [{ ...RG, box: [b0, b1, b2, b3] as const }, ...RG.also ?? []]) await write(g, z, lakes!, lines, r, { lon0: r.box[0], lon1: r.box[1], lat0: r.box[2], lat1: r.box[3] }, OUT, log);
 const SC = 4, H = new Int16Array(n), rough = blur(Float32Array.from(z, (v, c) => c % w ? Math.abs(v - z[c - 1]) : 0), w, h, 6, 1); // 平地 0.25 米一级，山地 1–2 米一级，山里省一半体积
 for (let c = 0; c < n; c++) { const q = rough[c] > 24 ? 8 : rough[c] > 7 ? 4 : rough[c] > 2 ? 2 : 1; H[c] = Math.round(z[c] * SC / q) * q; }
