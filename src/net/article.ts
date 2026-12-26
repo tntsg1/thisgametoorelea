@@ -1,6 +1,6 @@
 // 百科的文章：把散在各处的记录（条目正文、方面、大事、地点事实）合成一篇。每一句都带着出处，也就是写到它的那几章。
-import { byId, entries, existsAt, KIND, ownerOf, PLACES, primary, type Place } from '../atlas/data.ts';
-import { briefAt, ALL, ASPECTS, aliasAt, deeds, get, known, nameAt, seek, since, type Entry, type Full, type Kind } from './db.ts';
+import { byId, entries, KIND, ownerOf, PLACES, primary, type Place } from '../atlas/data.ts';
+import { briefAt, ALL, ASPECTS, aliasAt, deeds, get, known, nameAt, seek, since, type Entry, type Full, type Kind, told, placeAl, placeNm, LAST } from './db.ts';
 
 /** 一句话：文字、出自哪几章、0 原文 1 传闻 2 推测 */
 export interface Sen { t: string; ch: number[]; b: number; /** 句子前面的条目名，点了过去 */ go?: Entry | Place }
@@ -12,14 +12,13 @@ export const kindName = (k: string) => KIND[k] ?? ({ landmark: '地标', ruin: '
 
 // ── 地点的名称：去掉括号里的说明；去掉以后重名的，还用原来的
 const LEAD = PLACES.filter(p => primary(p.id) === p.id), times = new Map<string, number>(); for (const p of LEAD) times.set(bare(p.name), (times.get(bare(p.name)) ?? 0) + 1);
-export const placeName = (p: Place) => times.get(bare(p.name)) === 1 ? bare(p.name) : p.name;
+export const placeName = (p: Place, ch = LAST) => placeNm(p, ch) !== p.name ? placeNm(p, ch) : times.get(bare(p.name)) === 1 ? bare(p.name) : p.name;
 const TWIN = new Map<string, Entry>(), HOME = new Map<string, Place>(), named = new Map(LEAD.map(p => [flat(bare(p.name)), p]));
 for (const e of ALL) if (e.k === 'faction' || e.k === 'item') { const p = [e.n, ...(e.a ?? []).map(a => typeof a === 'string' ? a : a[0])].map(n => named.get(flat(n))).find(Boolean); if (p && !TWIN.has(p.id)) { TWIN.set(p.id, e); HOME.set(e.i, p); } }
 /** 和这个地点是同一样东西的条目：巨石城既是势力也是地点，只写一篇 */ export const twin = (p: Place) => TWIN.get(p.id);
 /** 只有一两句话的小地方不单独成篇，写在它所在的那个地方的文章里 */
 export const minor = (p: Place) => !!p.parent && p.n < 8 && entries(p.id).reduce((n, x) => n + x.facts.length, 0) <= 2 && !twin(p);
-/** 书里已经写到、那一章也还在的地点 */ const told = (p: Place, ch: number) => existsAt(p, ch) && Math.max(1, p.ch[0]) <= ch;
-const placeOf = (s: string, ch: number) => { const p = byId.get(primary(s)) ?? LEAD.find(p => placeName(p) === s || p.name === s) ?? named.get(flat(s)) ?? LEAD.find(p => p.alias?.includes(s)); return p && told(p, ch) ? p : undefined; };
+const placeOf = (s: string, ch: number) => { const p = byId.get(primary(s)) ?? LEAD.find(p => placeName(p) === s || placeName(p, ch) === s || p.name === s) ?? named.get(flat(s)) ?? LEAD.find(p => placeAl(p, ch).includes(s)); return p && told(p, ch) ? p : undefined; };
 /** 百科地址里的名字指哪一篇：先找名称一样的，再找别名 */
 export const seekArt = (s: string, ch: number): Entry | Place | undefined => { const q = flat(s), x = ALL.find(e => known(e, ch) && (e.i === s || flat(e.n) === q || flat(nameAt(e, ch)) === q)); if (x) return x; for (const k of ['势力', '人物', '图鉴', '编年', '百科']) { const e = seek(k, s, ch); if (e) return e; } const p = placeOf(s, ch), t = p && twin(p); return t && known(t, ch) ? t : p; };
 export const isPlace = (x: Entry | Place): x is Place => 'facts' in x;
@@ -44,9 +43,9 @@ const GROUP: [string, string[]][] = [['政治', ['治理', '团结', '外交', '
 /** 一个条目的文章。f 是正文，没读好时传 undefined，只出开头一段 */
 export function compose(x: Entry | Place, f: Full | undefined, ch: number): Art {
   if (isPlace(x)) {
-    const up = x.parent && byId.get(primary(x.parent)), own = ownerOf(x.id, ch), o = own ? get(own) : undefined, name = placeName(x), [one, what] = (NEAR[x.kind] ?? '处|地方').split('|'), use = factSen(x, ch, ['function']).slice(0, 2), first = use.length ? use : factSen(x, ch, ['location', 'appearance', 'scale', 'history']).slice(0, 1);
-    const lead: Sen[] = [{ t: `是${up ? placeName(up) + '的' : ''}一${one}${what}${o && known(o, ch) && nameAt(o, ch) !== name ? `，由${nameAt(o, ch)}控制` : ''}。`, ch: [Math.max(1, x.ch[0])], b: 0 }, ...first], par = /[（(](.+)[）)]/.exec(x.name)?.[1];
-    return { id: x.id, name, also: [...new Set([...(x.name !== name && par && par.length < 14 ? [par] : []), ...(x.alias ?? [])])].filter(a => a !== name), kind: '地点', cls: kindName(x.kind), lead, secs: placeSecs(x, ch, new Set(first.map(s => s.t))), q: x };
+    const up = x.parent && byId.get(primary(x.parent)), own = ownerOf(x.id, ch), o = own ? get(own) : undefined, name = placeName(x, ch), [one, what] = (NEAR[x.kind] ?? '处|地方').split('|'), use = factSen(x, ch, ['function']).slice(0, 2), first = use.length ? use : factSen(x, ch, ['location', 'appearance', 'scale', 'history']).slice(0, 1);
+    const lead: Sen[] = [{ t: `是${up ? placeName(up, ch) + '的' : ''}一${one}${what}${o && known(o, ch) && nameAt(o, ch) !== name ? `，由${nameAt(o, ch)}控制` : ''}。`, ch: [Math.max(1, x.ch[0])], b: 0 }, ...first], par = /[（(](.+)[）)]/.exec(x.name)?.[1];
+    return { id: x.id, name, also: [...new Set([...(x.name !== name && par && par.length < 14 ? [par] : []), ...placeAl(x, ch)])].filter(a => a !== name), kind: '地点', cls: kindName(x.kind), lead, secs: placeSecs(x, ch, new Set(first.map(s => s.t))), q: x };
   }
   const e = x, q = HOME.get(e.i), done = new Set<string>(), L = (r: [number[], number, string][]): Sen[] => r.filter(l => last(l[0]) <= ch).map(l => { done.add(l[2]); return { t: stop(l[2]), ch: l[0], b: l[1] }; }), own = (f?.h ?? []).map(([t, r]) => [t, L(r)] as const).filter(s => s[1].length), secs: Sec[] = [];
   const events = deeds(e.i, ch).map((d): Sen => ({ t: d.d, ch: d.e && d.e !== d.b ? [d.b, d.e] : [d.b], b: 0, go: d }));
@@ -65,4 +64,4 @@ export const digest = (A: Art, most = 210): Sen[] => { const out: Sen[] = []; le
 /** 这一章能看到的全部文章；很小的地点不算 */
 export const allArts = (ch: number): (Entry | Place)[] => [...ALL.filter(e => known(e, ch)), ...LEAD.filter(p => told(p, ch) && !minor(p) && !(twin(p) && known(twin(p)!, ch)))];
 /** 后来才出现的东西：名字和开始的章 */
-export const seekLater = (site: string, s: string): [string, number] | undefined => { const e = site === '百科' ? seekArt(s, 1e4) : seek(site, s, 1e4); return !e ? undefined : isPlace(e) ? [placeName(e), Math.max(1, e.ch[0])] : [e.n, since(e)]; };
+export const seekLater = (site: string, s: string): [string, number] | undefined => { const e = site === '百科' ? seekArt(s, 1e4) : seek(site, s, 1e4); return !e ? undefined : isPlace(e) ? [placeName(e, e.ch[0]), Math.max(1, e.ch[0])] : [e.n, since(e)]; };

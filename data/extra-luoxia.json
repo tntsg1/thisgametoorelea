@@ -2966,5 +2966,658 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "lt_square",
+  "name": "驼峰广场",
+  "aliases": [
+   "中心广场"
+  ],
+  "kind": "landmark",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 882,
+  "last_ch": 882,
+  "in": [
+   882
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 0.0,
+   "n": 0.735
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "城中心的石板广场，地上用两色石头铺出一圈圈图案，正中的高石柱顶上站着一头双峰骆驼。白天摆着两排摊子。这处是推测。",
+    "ch": 882,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_dome",
+  "name": "教皇大圣堂",
+  "aliases": [
+   "八角大圣堂"
+  ],
+  "kind": "building",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 882,
+  "last_ch": 882,
+  "in": [
+   882
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -0.146,
+   "n": 0.958
+  },
+  "layout": {
+   "size_m": 130
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "八角形的红砖教堂，外圈一层回廊，中间高起来的部分盖着金色屋顶。正门上方是一幅金底的骆驼镶嵌画，旁边的圆钟楼一百多米高。这处是推测。",
+    "ch": 882,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_curia",
+  "name": "教皇宫",
+  "kind": "building",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 882,
+  "last_ch": 882,
+  "in": [
+   882
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -0.236,
+   "n": 1.138
+  },
+  "layout": {
+   "size_m": 180
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "沙海之灵教的教皇住在骆驼城。",
+    "ch": 882,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "画成两个带花园的院子，朝广场的一面有阳台，一条柱廊通到大圣堂。位置和样子是推测。",
+    "ch": 882,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_old",
+  "name": "老主教堂",
+  "aliases": [
+   "洗礼堂"
+  ],
+  "kind": "building",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 882,
+  "last_ch": 882,
+  "in": [
+   882
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 0.176,
+   "n": 0.962
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "比大圣堂更早的长方形教堂，中间高、两侧低，屋檐下是一排排圆拱窗。旁边有八角洗礼堂和一座十字形小教堂。这处是推测。",
+    "ch": 882,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_palace",
+  "name": "驼峰王宫",
+  "aliases": [
+   "王宫"
+  ],
+  "kind": "building",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 451,
+  "last_ch": 451,
+  "in": [
+   451
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -1.16,
+   "n": -0.12
+  },
+  "layout": {
+   "size_m": 800
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "国王的住处。正殿是两层拱廊，盖绿色琉璃瓦，柱子之间挂着帷幔；后面是十字形水渠分开的花园和果园。这处是推测。",
+    "ch": 451,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_stable",
+  "name": "王家驼厩",
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 451,
+  "last_ch": 451,
+  "in": [
+   451
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -1.436,
+   "n": -0.09
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "王宫西边的十六排驼厩和一座训练场，养着国王和卫队的骆驼。这处是推测。",
+    "ch": 451,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_embassy",
+  "name": "联盟驻骆驼城使馆",
+  "aliases": [
+   "骆驼城使馆"
+  ],
+  "kind": "building",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 683,
+  "last_ch": 683,
+  "in": [
+   683
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -0.51,
+   "n": 0.135
+  },
+  "layout": {
+   "size_m": 176
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟很早就在王都设了使馆，比银月湾的那座早；在王都活动的联盟人不多。",
+    "ch": 683,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "房子画成买下来的商人宅院，外墙刷白，院里升着联盟的旗。位置和样子是推测。",
+    "ch": 683,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_bazaar",
+  "name": "拱顶大市场",
+  "aliases": [
+   "大巴扎"
+  ],
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 0.81,
+   "n": 1.39
+  },
+  "layout": {
+   "size_m": 490
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "五条东西向、三条南北向的拱顶街交叉成网，交叉的地方是圆顶。街与街之间是存货的院子。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_bath",
+  "name": "大浴场",
+  "kind": "building",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 0.555,
+   "n": 0.17
+  },
+  "layout": {
+   "size_m": 170
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "九个圆顶盖着的公共浴室，圆顶上开着一圈圈采光的圆孔，后面两根烟囱烧木柴。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_khan",
+  "name": "东门客栈",
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 2.28,
+   "n": 0.95
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "靠东门的两座商队客栈，两层拱廊围着院子，楼下拴骆驼、放货，楼上住人。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_mosaic",
+  "name": "镶嵌画作坊",
+  "aliases": [
+   "玻璃窑"
+  ],
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -0.855,
+   "n": 1.465
+  },
+  "layout": {
+   "size_m": 150
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "三座玻璃窑烧出彩色和贴金的小玻璃块，工人在院子里的长桌上拼好，再贴到教堂和城门上。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_abbey",
+  "name": "城西修道院",
+  "kind": "building",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 882,
+  "last_ch": 882,
+  "in": [
+   882
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -1.625,
+   "n": 1.465
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "一座教堂、一座钟楼和一个回廊院子，后面是修士种的菜地。这处是推测。",
+    "ch": 882,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_port",
+  "name": "骆驼城老港",
+  "aliases": [
+   "老港"
+  ],
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 0.16,
+   "n": 2.62
+  },
+  "layout": {
+   "size_m": 1440
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城北的石头码头，三条木栈桥伸进港池，岸上是老仓库和鱼市。大船大多去银月湾，这里停的是帆船和渔船。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_light",
+  "name": "骆驼灯塔",
+  "kind": "landmark",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -0.4,
+   "n": 3.27
+  },
+  "layout": {
+   "size_m": 44
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "西边防波堤尽头的灯塔，方座、八角身、圆灯室，顶上有一头镀金骆驼。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_market",
+  "name": "骆驼市场",
+  "aliases": [
+   "驼市"
+  ],
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 3.09,
+   "n": 0.44
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "东门外的骆驼交易场，三十多个土墙圈栏，中间一座圆形拍卖场。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_inns",
+  "name": "商队客栈区",
+  "kind": "district",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 3.09,
+   "n": 1.095
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "六座大客栈围着一片装卸场，有铁匠铺、车行和商会。走沙海的驼队在这里歇脚、换骆驼。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_race",
+  "name": "赛驼场",
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 451,
+  "last_ch": 451,
+  "in": [
+   451
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 3.42,
+   "n": -0.46
+  },
+  "layout": {
+   "size_m": 960
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "一圈沙土赛道，南边是带拱廊的大看台，正中是王家包厢。这处是推测。",
+    "ch": 451,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_salt",
+  "name": "骆驼城盐田",
+  "aliases": [
+   "盐田"
+  ],
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": -3.63,
+   "n": 2.53
+  },
+  "layout": {
+   "size_m": 1400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城西海边的一格格盐田。海水一格一格往里放，越晒越浓，颜色从青绿变成褐绿和粉红，最里面结成白盐，用骆驼运走。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_tomb",
+  "name": "王陵",
+  "kind": "landmark",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 451,
+  "last_ch": 451,
+  "in": [
+   451
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 2.73,
+   "n": 2.32
+  },
+  "layout": {
+   "size_m": 340
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "东北城外的柏树园里，一座两层的石头陵墓，盖着一整块石头凿成的圆顶。这处是推测。",
+    "ch": 451,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_aqua",
+  "name": "引水桥",
+  "aliases": [
+   "高架水渠"
+  ],
+  "kind": "facility",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 1.33,
+   "n": -2.03
+  },
+  "layout": {
+   "size_m": 2900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从南边山脚的蓄水池把卓巴尔河的支流引进城，桥拱越靠近城越高。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lt_gate",
+  "name": "商队门",
+  "aliases": [
+   "东门"
+  ],
+  "kind": "landmark",
+  "parent": "luotuo",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "luotuo",
+   "e": 2.617,
+   "n": 0.76
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "东城门，六座城门里最大的一座。两座圆塔夹着门楼，门洞上方是骆驼镶嵌画，门外两边的石座上立着铜骆驼。这处是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "luotuo",
+  "facts": [
+   {
+    "type": "population",
+    "text": "王国约一百五十万人，三分之一住在王都，约五十万人。",
+    "ch": 433,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "城里的样子原文没有写。这里画成一座陆地上的骆驼城：红砖教堂和圆钟楼、金底镶嵌画、带天井的平顶院子、拱顶市场、商队客栈和海边盐田，和水上的银月城相反。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
  }
 ]

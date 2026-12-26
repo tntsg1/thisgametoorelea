@@ -21,4 +21,5 @@ const mod: WorldModule = {
   },
   update(w, dt) { seen = performance.now(); step(clock = w.time, dt); },
 };
+/** 手机网页要接上手机自己的返回手势 */ export const shellOf = () => S;
 export default mod;

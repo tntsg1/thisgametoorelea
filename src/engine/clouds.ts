@@ -26,6 +26,7 @@ const lonLat = (lon: number, lat: number): V3 => { const a = lon * Math.PI / 180
 export const lowAmount = (L: Low, w: Pick<Weather, 'low' | 'dawn' | 'winter'>) => Math.min(.85, w.low * L.much * (1 + L.dawn * w.dawn + L.winter * w.winter));
 
 const v3 = () => ({ value: new THREE.Vector3() }), v4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) });
+/** 落霞的荒漠上空云少：椭圆的中心和两个半轴（度），k 是正中间减掉几成。山脉以南不减 */ const ARID = { lon: 89, lat: 38.2, a: 16.5, b: 8.6, k: .45 };
 export const CU: Record<string, THREE.IUniform> = {
   tCov: { value: null }, tC3: { value: null }, /** 当地覆盖目标、权重、浓度、积雨云程度 */ uCW: v4(.3, 0, 1, 0), /** 主云层比平原上高多少米 */ uLift: { value: 0 }, /** 自动天气：各地的云量直接用覆盖图。整张图往东移多少圈、云量上限 */ uCov: { value: new THREE.Vector2(0, 9) }, uCL: v3(), uCWind: v3(), /** 低云：云底、云顶（海拔）、半径、量 */ uLow: v4(), uLowC: v3(), /** 镜头在楼里时，低云从多远处开始画：屋里不能起雾 */ uLowN: { value: 0 }, uLowG: { value: .28 }, /** 云顶的轮廓：0 慢慢变淡，1 一团一团 */ uLowS: { value: 0 }, /** 薄雾：每米消光、底面海拔、厚度、是不是固定在地上的一片（圆心 uLowC、半径 uLow.z） */ uFog: v4(), /** 固定的那片雾：雾底往哪边升高，每米升多少 */ uFogN: v3(), uFogC: { value: new THREE.Vector3(1, 1, 1) }, uVol: { value: 1 }, uRain: { value: new THREE.Vector2() },
 };
@@ -38,7 +39,7 @@ vec2 covUV(vec3 d){return vec2(atan(d.x,d.z)/(2.*PI)+.5,asin(clamp(d.y,-1.,1.))/
 float c3(vec3 p,float s,float fp){return textureLod(tC3,p/s,log2(max(1e-3,fp*${N3}./s))).r;}
 /** 大尺度覆盖 0–1。fp 为像素对应的米数 */
 float macro(vec3 p,float fp,out float ty){
- vec3 d=normalize(p),q=(d-uCL)*RE;vec4 c=textureLod(tCov,covUV(d)-vec2(uCov.x,0.),log2(max(1.,fp/19500.)));float far=smoothstep(300.,4000.,fp);/* 下雨的地方云要连成一片；从高处往下看，云量有上限，总留得出缝隙看地面 */c.r=min(c.r+.30*smoothstep(.56,.72,c.r)*(1.-far),uCov.y);float cv=mix(c.r,uCW.x,uCW.y*exp(-dot(q,q)/6.4e10));ty=mix(c.g,max(c.g,uCW.w),uCW.y);
+ vec3 d=normalize(p),q=(d-uCL)*RE;vec2 cu=covUV(d);vec4 c=textureLod(tCov,cu-vec2(uCov.x,0.),log2(max(1.,fp/19500.)));c.r*=1.-${ARID.k}*(1.-smoothstep(.72,1.12,length((cu-vec2(${(ARID.lon / 360 + .5).toFixed(5)},${(ARID.lat / 180 + .5).toFixed(5)}))*vec2(${(360 / ARID.a).toFixed(3)},${(180 / ARID.b).toFixed(3)}))));float far=smoothstep(300.,4000.,fp);/* 下雨的地方云要连成一片；从高处往下看，云量有上限，总留得出缝隙看地面 */c.r=min(c.r+.30*smoothstep(.56,.72,c.r)*(1.-far),uCov.y);float cv=mix(c.r,uCW.x,uCW.y*exp(-dot(q,q)/6.4e10));ty=mix(c.g,max(c.g,uCW.w),uCW.y);
  vec3 w=p-uCWind;float n=c3(w,410e3,fp)*.36+c3(w+7e4,103e3,fp)*.29+c3(w,26e3,fp)*.22+c3(w-9e3,8.6e3,fp)*.13;return smoothstep(mix(.50,.40,far),mix(.80,.92,far),cv+(n-.5)*mix(2.3,.45,far));}
 /** 主云层密度（0–1）。h 海拔，m 覆盖，fine 是否加细部侵蚀 */
 float cumu(vec3 p,float h,float m,float ty,float fp,bool fine){
@@ -185,7 +186,7 @@ export class Clouds {
     this.shell = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...LU, ...CU, uFwd: v3() }, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: 'out vec3 d;void main(){d=vec3((position.xy+projectionMatrix[2].xy)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);gl_Position=vec4(position.xy,.5,1.);}', fragmentShader: SHELL_FS })); this.shell.frustumCulled = false; this.shell.renderOrder = 7;
   }
   /** 云图上这个地方的云量 0–1，shift 是云图往东移了几圈 */
-  coverAt(lon: number, lat: number, shift: number) { const x = ((lon / 360 + .5 - shift) % 1 + 1) % 1 * MW - .5, y = Math.max(0, Math.min(MH - 1.001, (lat / 180 + .5) * MH - .5)), i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, q = (a: number, b: number) => this.map[b * MW + (a + MW) % MW]; return (q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - g) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * g; }
+  coverAt(lon: number, lat: number, shift: number) { const dr = Math.max(0, Math.min(1, (Math.hypot((lon - ARID.lon) / ARID.a, (lat - ARID.lat) / ARID.b) - .72) / .4)), ar = 1 - ARID.k * (1 - dr * dr * (3 - 2 * dr)); const x = ((lon / 360 + .5 - shift) % 1 + 1) % 1 * MW - .5, y = Math.max(0, Math.min(MH - 1.001, (lat / 180 + .5) * MH - .5)), i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, q = (a: number, b: number) => this.map[b * MW + (a + MW) % MW]; return ar * ((q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - g) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * g); }
   cut() { this.reset = 2; }
   /** 每帧开始：按天气更新参数，重画云影。see 是打开着的高楼剖面 */
   update(pos: V3, fwd: V3, alt: number, agl: number, key: { L: V3; on: boolean }, w: Weather, time: number, dt: number, see?: Cut['see']) {

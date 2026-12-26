@@ -1,6 +1,8 @@
 // 地面的唯一来源：真实高程 + 程序细节 + 场景 patch。Worker 建地块、主线程查询地面高度，走的都是这里。
 // 改动任何常数都会让已经摆好的建筑悬空或被埋。确需改动要在进度里写明，通知场景组重新核对地基。
 // 高程有三层：全球 4 角分、亚洲 1 角分、各省 12 角秒（world/province.ts 离线算好的山脊和谷网，清单是下面的 PROVINCES）。省里几百米以上的起伏由第三层给出，程序只补更细的。
+import { DU, dunes } from './dunes.ts';
+import { bogAt, sandAt } from './sands.ts';
 import type { Ground, TerrainPatch } from '../../contracts/world.ts';
 import { AB, abyss } from './abyss.ts';
 import { basin, open as plainAt } from './basin.ts';
@@ -252,6 +254,8 @@ export class Terrain {
     if (isl > .02) h = SH.h;
     // 珊瑚城一带的海床：书里比真实地形浅得多
     if (sea && SL === 0 && abyss(lonT, latT, h, detail)) { h += (AB.h - h) * AB.w; SH.surf = SEABED; SH.w = .02 + .98 * AB.rock; /* 海床材质的权重存礁石的程度，着色器里换算 */ SH.veg = 0; }
+    // 沙海：沙丘压在原来的地面上，沙厚的地方盖掉小沟小坎（dunes.ts、sands.ts）
+    if (lonT > 73 && lonT < 105 && latT > 27 && latT < 54 && !sea) { const w = sandAt(lonT, latT); if (w > .1) { dunes(lonT, latT, w, detail); const k = 1 - .85 * smooth(.15, .7, w); h = h0 + (h - h0) * k + DU.h; ridge *= k; SH.surf = SAND; SH.w = DU.cover; SH.veg = 1 - .97 * DU.cover; } else if (latT > 44) { const b = bogAt(lonT, latT); if (b > .02) { const k = 1 - .88 * smooth(.05, .5, b) * smooth(90, 40, rel); h = h0 + (h - h0) * k; ridge *= k; } } }
     h += SL; g.h = h; g.sea = SL; g.rd = 1e9; g.rl = 0; g.nd = 1e9; g.nl = 0; g.water = -Infinity; g.veg = SH.veg; g.surf = SH.w > 0 ? SH.surf : 0; g.surfW = SH.w; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const tp = this.cur?.tp, t = tp && pw > 0 ? bilinear(tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
     // 海堤：堤顶几米宽，两面缓坡，年久失修，有的地方塌成缺口。河道在它后面算，所以河口自然断开

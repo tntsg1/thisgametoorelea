@@ -17,6 +17,7 @@ export function oasis(o: Oasis, c: City): SiteDef {
   const plain = (x: number, z: number): number => { const q = c.plain?.(x, z); if (q !== undefined) return q; const w = lean(x, z); return w >= 1 ? planeAt(o, x, z) : w <= 0 ? o.nat(x, z) : mix(o.nat(x, z), planeAt(o, x, z), w); };
   const ground = (x: number, z: number, g: Ground): void => {
     const r = hypot(x, z); g.water = -Infinity; g.h = plain(x, z) + .5 * wn(x, z, 420, 62); /* 堤外没有田的地方是沙土和稀草 */ const n = wn(x, z, 300, 63) + .4 * wn(x, z, 90, 64); g.surf = Surf.Dirt; const damp = r > R ? smooth(15500, 10800, r + 900 * wn(x, z, 1500, 65)) : 0; g.surfW = r > R ? clamp(.75 - .55 * damp + .3 * n, .1, .85) : .85; g.veg = r > R ? clamp(.08 + .5 * damp - .16 * n, 0, .6) : .06;
+    /* 田往外稀下去的地方，沙土一舌一舌地让给外面的绿洲或者戈壁，从高处看不出一个圆 */ if (r > 9e3) { const rim = smooth(10700, 14300, r + 2300 * wn(x, z, 5200, 67) + 900 * wn(x, z, 1300, 68)); g.surfW *= 1 - rim; g.veg = mix(g.veg, 1, rim); }
     if (r < o.hub + 60) c.town?.(x, z, g); else if (r > R + 60) c.shape?.(x, z, g);
   };
   /** 种了东西的地方不长野草；干渠挖下去，放水 */
