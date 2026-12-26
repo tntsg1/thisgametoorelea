@@ -50,10 +50,10 @@ export function build(m: Mesh, b: Bld, y0: number, lod: number, far = false) {
   T.forEach((q, i) => {
     const base = q.y0 > 0 ? q.y0 : -2.5; if (q.y0 >= top) return; // 向下埋 2.5 米，坡地上不悬空
     if (b.keep < 1 && q.y1 > top - (q.a + q.b) * .5) return broken(m, b, q, top, lod, r, base);
-    const p = rect(lod ? q : { ...q, cut: 0 }), bare = lod < 2, par = bare || b.m === M.Frame ? 0 : b.h > 200 ? 1.6 : 1.05, y1 = q.y1; skin(m, b);
+    const p = rect(lod ? q : { ...q, cut: 0 }), bare = lod < 2, par = bare || b.m === M.Frame || b.tag === 'eave' /* 上面另做坡屋顶 */ ? 0 : b.h > 200 ? 1.6 : 1.05, y1 = q.y1; skin(m, b);
     for (let k = 0; k < p.length; k++) { const a = p[k], c = p[(k + 1) % p.length]; m.wall(a[0], a[1], c[0], c[1], base, y1 + par, { v0: base, ao0: mix(AO, 1, Math.max(0, base) / b.h), ao1: mix(AO, 1, y1 / b.h) }); }
     if (par) { m.mat('plain', b.mat, dk(b.tint, .96), { seed: b.seed, wear: b.wear, green: b.green * .6, hive: b.hive }); for (let k = 0; k < p.length; k++) { const a = p[k], c = p[(k + 1) % p.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), T = m.far ? 0 : .32 /* 女儿墙的厚度，250 米外不到一个像素 */, nx = (c[1] - a[1]) / L * T, nz = -(c[0] - a[0]) / L * T; m.wall(c[0] - nx, c[1] - nz, a[0] - nx, a[1] - nz, y1 - .02, y1 + par, { u1: L, ao0: .7 }); if (T) m.quad([[a[0], y1 + par, a[1]], [a[0] - nx, y1 + par, a[1] - nz], [c[0] - nx, y1 + par, c[1] - nz], [c[0], y1 + par, c[1]]], [0, 1, 0], [[0, 0], [0, .3], [L, .3], [L, 0]]); } }
-    roofMat(m, b); m.cap(p, y1); if (lod >= 2) roofKit(m, b, q, y1, lod, r); if (lod >= 2 && i === 0) { facadeKit(m, b, q, lod, r, base); if (lod > 2 && b.lit > .05 && !q.cut) entrance(m, b, q, y0, lod < 3); }
+    roofMat(m, b); m.cap(p, y1); if (lod >= 2) roofKit(m, b, q, y1, lod, r); if (lod >= 2 && i === 0 && b.tag !== 'eave') { facadeKit(m, b, q, lod, r, base); if (lod > 2 && b.lit > .05 && !q.cut) entrance(m, b, q, y0, lod < 3); }
   }); }
   if (lod >= 1 && b.keep < .7 && b.h > 14) { const k = Math.min(14, (b.h - top) * .05 + 2.5); m.frame(b.x, y0, b.z, b.ux, b.uz); mound(m, b, lod, k, 1.18 + .1 * (1 - b.keep), r); }
 }
@@ -176,7 +176,7 @@ function tank(m: Mesh, b: Bld, lod: number) { const n = lod > 1 ? 22 : 10; skin(
 
 /** 屋顶：楼梯间、机房、水箱、冷却塔、管线、天线 */
 function roofKit(m: Mesh, b: Bld, q: Tier, y: number, lod: number, r: () => number) {
-  if (b.tag === 'crest') return; // 楼顶另有构件
+  if (b.tag === 'crest' || b.tag === 'eave') return; // 楼顶另有构件
   if (b.tag === 'jushi') { // 住户在屋顶上自己加盖的铁皮棚、油布棚、煤炉烟囱和储水桶
     const n = q.a * q.b < 40 ? 1 : 1 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const w = Math.min(q.a * .5, 1.8 + r() * 2.6), d = Math.min(q.b * .5, 1.5 + r() * 2), s = q.s + (r() * 2 - 1) * (q.a - w - .3), t = q.t + (r() * 2 - 1) * (q.b - d - .3), h = 2.2 + r() * 1.5, k = r(); m.mat(k < .6 ? 'shack' : 'plain', k < .45 ? 'corrugated' : k < .7 ? 'rust' : 'plaster', k < .45 ? blend(MC.alloy, MC.graphite, .15 + .4 * r()) : k < .7 ? blend(MC.rust, MC.graphite, .3 * r() + .1) : blend(MC.canvas, MC.concrete, r() * .6), { seed: b.seed + i, wear: .85, lit: b.lit }); m.box(s, y, t, w, y + h, d); m.mat('plain', k > .7 ? 'plaster' : 'corrugated', k > .85 ? blend(MC.vaultBlue, MC.graphite, .3) : k > .7 ? blend(MC.olive, MC.graphite, .3) : blend(MC.alloy, MC.graphite, .1 + .45 * r()), { seed: b.seed + i, wear: .9 }); m.quad([[s - w - .3, y + h + .05, t + d + .3], [s + w + .3, y + h + .05, t + d + .3], [s + w + .3, y + h + .75, t - d - .3], [s - w - .3, y + h + .75, t - d - .3]], [0, .97, .2], [[0, 0], [w * 2, 0], [w * 2, d * 2], [0, d * 2]]); if (lod > 2 || i === 0 && !m.far) { m.mat('plain', 'rust', blend(MC.graphite, MC.rust, .35), { wear: 1 }); m.bar([s + w * .7, y + h, t], [s + w * .7, y + h + 1.6 + r() * 1.6, t], .2); } }
   }

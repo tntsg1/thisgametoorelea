@@ -1459,5 +1459,842 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "ym_square",
+  "name": "银月广场",
+  "kind": "landmark",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 807,
+  "last_ch": 1035,
+  "in": [
+   807
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -0.625,
+   "n": -1.003
+  },
+  "layout": {
+   "size_m": 330
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "港口正中的大广场，面对月牙形的港湾，教堂、钟楼和市议会都在广场北边。位置是推测。",
+    "ch": 1035,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "地上嵌着一弯大理石月牙，两边是带拱廊的长楼，水边立着两根石柱，这些都是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_church",
+  "name": "银月教派主教堂",
+  "aliases": [
+   "银月大教堂"
+  ],
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 785,
+  "last_ch": 1034,
+  "in": [
+   785,
+   1034
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -0.584,
+   "n": -0.958
+  },
+  "layout": {
+   "size_m": 110
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "从港口上岸就能看到一座挂着月牙的教堂，周围总有许多猫在晒太阳。",
+    "ch": 1034,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "银月教派是改良过的教派，对新东西比较宽容，教派在外地一边盖教堂，一边开银行。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "五个银色圆顶、红砖钟楼和屋檐上的石猫都是推测。",
+    "ch": 1034,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_goddess",
+  "name": "银月女神像",
+  "kind": "landmark",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 807,
+  "last_ch": 807,
+  "in": [
+   807
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -0.815,
+   "n": -1.21
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "码头边有一座雕像，后来猛犸城照着银月湾建港口，连雕像也照样修了一座。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "雕像是长着猫耳的银月女神，双手托着月牙，立在中间那座石码头的尽头。样子和位置是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_council",
+  "name": "市政议会",
+  "aliases": [
+   "银月湾市政议会"
+  ],
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 441,
+  "last_ch": 1035,
+  "in": [
+   441,
+   1035
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -0.647,
+   "n": -0.9
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "银月城有市政议会，议员们代表城市出面，到火车站迎接从海上来的客人。",
+    "ch": 1035,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "国王答应银月城按共和的办法自己管理城市。",
+    "ch": 441,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四层大理石楼、门廊和屋顶的小塔是推测。",
+    "ch": 1035,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_lord",
+  "name": "城主府",
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -0.105,
+   "n": -0.37
+  },
+  "layout": {
+   "size_m": 520
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "银月城有城主，银月港另有一位总督。",
+    "ch": 690,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "城主府单独占一座岛，西边有石桥通到港口，岛上有水池、花圃和果树。这些是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_bank",
+  "name": "银月银行",
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 712,
+  "last_ch": 785,
+  "in": [
+   712,
+   785
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 0.065,
+   "n": 0.21
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "银月教派的人除了开教堂，也开银行。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "白熊骑士团名下有银行，能给跑指定航线的商人放低息贷款。",
+    "ch": 712,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "门前的六根石柱和两座石熊是推测。",
+    "ch": 712,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_embassy",
+  "name": "联盟驻银月湾大使馆",
+  "aliases": [
+   "联盟大使馆（银月湾）"
+  ],
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 683,
+  "last_ch": 690,
+  "in": [
+   683
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -0.155,
+   "n": 1.38
+  },
+  "layout": {
+   "size_m": 130
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟和王国来往多了以后，在银月湾设了大使馆。",
+    "ch": 683,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "大使馆在城北靠近园林的一块地上，院墙、铁门和天线是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_market",
+  "name": "交易市场",
+  "aliases": [
+   "银月湾交易市场"
+  ],
+  "kind": "landmark",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 0.5,
+   "n": -1.005
+  },
+  "layout": {
+   "size_m": 320
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "码头卸下来的货一部分进海港库区，另一部分送到一公里以外的交易市场。",
+    "ch": 690,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "市场上能买到木材、丝绸、香料和各地的珍宝。",
+    "ch": 690,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两座长棚、北边的骆驼场和一圈摊位是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_inns",
+  "name": "码头酒馆街",
+  "kind": "district",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 672,
+  "last_ch": 672,
+  "in": [
+   672
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -0.307,
+   "n": -1.664
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "码头附近有酒馆，水手和佣兵在里面喝酒、打听消息。",
+    "ch": 672,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "十三家酒馆排成一排，门口挂着铁招牌，露天摆着桌子。数目和样子是推测。",
+    "ch": 672,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_customs",
+  "name": "海关",
+  "aliases": [
+   "银月港总督府"
+  ],
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -1.332,
+   "n": -0.725
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "进港的货在这里登记、收税，王国七成多的财政收入来自银月城。",
+    "ch": 433,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "三层大理石楼，塔顶有一个铜环做的地球。样子是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_theatre",
+  "name": "圆形剧院",
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 807,
+  "last_ch": 807,
+  "in": [
+   807
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 0.46,
+   "n": 0.94
+  },
+  "layout": {
+   "size_m": 100
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "四层圆楼，拱窗绕一圈，绿铜屋顶。原文没有写到剧院，这处是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_baths",
+  "name": "公共浴场",
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 807,
+  "last_ch": 807,
+  "in": [
+   807
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 1.2,
+   "n": 0.42
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "五个绿铜圆顶的浴场，屋顶上开着透光的小圆窗。原文没有写到浴场，这处是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_arsenal",
+  "name": "老船棚",
+  "kind": "facility",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 659,
+  "last_ch": 659,
+  "in": [
+   659
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -1.23,
+   "n": -0.66
+  },
+  "layout": {
+   "size_m": 320
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "十座带瓦顶的老船棚，修补本地的汽帆船。新船在海湾北边的造船厂里造。这处是推测。",
+    "ch": 659,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_fish",
+  "name": "鱼市",
+  "kind": "landmark",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 0.8,
+   "n": -1.41
+  },
+  "layout": {
+   "size_m": 250
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "港口里有小渔船进出，打上来的鱼在水边的棚子里卖。鱼市的位置和样子是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_school",
+  "name": "银月城新学校",
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 760,
+  "last_ch": 760,
+  "in": [
+   760
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 1.4,
+   "n": 1.57
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "新学校是混凝土楼，修得和教堂一样漂亮。原文写的是联盟在各地帮忙修的学校，银月城这一座是推测。",
+    "ch": 760,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_bridge",
+  "name": "长桥",
+  "kind": "landmark",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 433,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 0.21,
+   "n": 1.165
+  },
+  "layout": {
+   "size_m": 280
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "十来个桥孔的石桥，两边盖满铺子，桥顶中间有一座敞厅。原文只写到小岛和穿过城市的水道，这座桥是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_fort",
+  "name": "老炮台",
+  "aliases": [
+   "岸防炮台"
+  ],
+  "kind": "facility",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 659,
+  "last_ch": 659,
+  "in": [
+   659
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 0.41,
+   "n": -1.9
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "银月湾有岸防炮，火力足够击沉堵在港口外面的两艘西岚战舰，可是没有人敢下令开炮。",
+    "ch": 659,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "炮台盖在港口外的一座小岛上，圆形石堡，几门长炮朝着外海。位置和样子是推测。",
+    "ch": 659,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_light",
+  "name": "银月灯塔",
+  "kind": "landmark",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -0.42,
+   "n": -2.664
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "防波堤尽头的白色灯塔，塔身刷两道蓝漆，顶上是一弯月牙。这处是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_warships",
+  "name": "西岚帝国的两艘战舰",
+  "kind": "landmark",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 658,
+  "last_ch": 659,
+  "in": [
+   658,
+   659
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -1.5,
+   "n": -2.33
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "两艘战舰追着一艘装满月族人的货轮来到银月湾，停在城门口，城里的议员和贵族都很害怕。",
+    "ch": 659,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "战舰是从驼峰王国买的商船改的，船头装三门100毫米炮，舰桥上挂绿底双刀旗，旁边跟着十几艘冲锋艇。",
+    "ch": 658,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ym_station",
+  "name": "银月湾火车站",
+  "aliases": [
+   "银月湾站"
+  ],
+  "kind": "building",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 727,
+  "last_ch": 1035,
+  "in": [
+   727,
+   1035
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 2.768,
+   "n": -0.72
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从港口坐车就能到火车站，站里有贵宾候车室，月台上人很多，列车开往曙光城。",
+    "ch": 1035,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟把铁路修进了落霞行省，铁路沿线从此有火车来往。",
+    "ch": 727,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "车站算牛马集团的产业，联盟几家集体控股的企业修好铁路，再交给当地公司经营。",
+    "ch": 1035,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "铁拱大棚、四股道和带大钟的站房是推测。",
+    "ch": 1035,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_mill",
+  "name": "银月纺织厂",
+  "kind": "facility",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 713,
+  "last_ch": 713,
+  "in": [
+   713
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 3.226,
+   "n": -0.86
+  },
+  "layout": {
+   "size_m": 170
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "银月湾商人协会会长名下有纺织产业，王国三成的布都是这里织出来的，也出口。",
+    "ch": 713,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四层砖楼、锯齿形屋顶的织布车间和高烟囱是推测。",
+    "ch": 713,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_sausage",
+  "name": "香肠厂",
+  "kind": "facility",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 692,
+  "last_ch": 713,
+  "in": [
+   692,
+   713
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 3.428,
+   "n": -0.85
+  },
+  "layout": {
+   "size_m": 170
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "一位香肠大亨在银月湾开肉类加工厂，整个王国卖的香肠都从这里出。",
+    "ch": 713,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "双头牛从婆罗行省装船运过来。",
+    "ch": 692,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一排熏房烟囱、厂房和旁边的牛栏是推测。",
+    "ch": 713,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_garrison",
+  "name": "联盟驻军营地",
+  "kind": "facility",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 780,
+  "last_ch": 780,
+  "in": [
+   780
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": 2.74,
+   "n": -1.66
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "应当地人的请求，联盟在银月湾派驻了部队。",
+    "ch": 780,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "营房、停机坪、高射炮和岗楼的摆法是推测。",
+    "ch": 780,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ym_gardens",
+  "name": "菜园岛",
+  "kind": "district",
+  "parent": "yinyue_city",
+  "region": "r05",
+  "first_ch": 1035,
+  "last_ch": 1035,
+  "in": [
+   1035
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -1.9,
+   "n": 1.1
+  },
+  "layout": {
+   "size_m": 1600
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "城西北十几座砌了石岸的小岛种着稻子、蔬菜和果树，靠小船把菜运进城。这处是推测。",
+    "ch": 1035,
+    "basis": "推测"
+   }
+  ]
  }
 ]

@@ -1,7 +1,7 @@
 // 人物站的画面：头像、关系网、个人的章节圈。头像不画五官，一圈是章节，中间是名字里的一个字。
 import { h } from '../../ui/dom.ts';
 import { NET } from '../look.ts';
-import { count, marks, nameAt, type Entry } from '../db.ts';
+import { catAt, count, marks, nameAt, type Entry } from '../db.ts';
 import { calm } from './motion.ts';
 import { font, Pane, pluck } from './pane.ts';
 

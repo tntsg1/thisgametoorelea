@@ -15,9 +15,9 @@ export const polar = (a: number, r: number): P => [cos(a) * r, sin(a) * r];
 /** 第 k 段是不是出水口 */ export const isSpout = (d: Dam, k: number) => k % (d.spouts ?? 10) === 5 && !d.gates.some(g => Math.min(Math.abs(g - k), N - Math.abs(g - k)) < 2);
 
 // 断面：从外堤脚往上，过堤顶，下到里堤脚。[o, h]
-const FULL: P[] = [[46, -16], [41, 5], [32, 62], [28.5, 63.5], [27.5, 90], [31, 94], [31, 101.5], [29.4, 101.5], [29.4, H], [-29.4, H], [-29.4, 101.5], [-31, 101.5], [-31, 94], [-27.5, 90], [-28.5, 57], [-38, 55.6], [-38, 53.4], [-31, 50], [-41, 5], [-46, -16]];
+export const FULL: P[] = [[46, -16], [41, 5], [32, 62], [28.5, 63.5], [27.5, 90], [31, 94], [31, 101.5], [29.4, 101.5], [29.4, H], [-29.4, H], [-29.4, 101.5], [-31, 101.5], [-31, 94], [-27.5, 90], [-28.5, 57], [-38, 55.6], [-38, 53.4], [-31, 50], [-41, 5], [-46, -16]];
 const FAR: P[] = [[46, -16], [31, 64], [30, 101], [-30, 101], [-30, 56], [-37, 55], [-46, -16]];
-const ALLOY = mx(MC.alloy, MC.graphite, .16, .96), DARK = mx(MC.alloy, MC.graphite, .55, .9), DECK = mx(MC.concrete, MC.sand, .3, .95), PIPE = mx(MC.alloy, MC.rust, .32, .85), SEAM = mx(MC.graphite, MC.alloy, .25, .8), DUST = mx(MC.alloy, MC.sand, .55, 1.02);
+export const ALLOY = mx(MC.alloy, MC.graphite, .16, .96), DARK = mx(MC.alloy, MC.graphite, .55, .9), DECK = mx(MC.concrete, MC.sand, .3, .95), PIPE = mx(MC.alloy, MC.rust, .32, .85), SEAM = mx(MC.graphite, MC.alloy, .25, .8), DUST = mx(MC.alloy, MC.sand, .55, 1.02);
 
 /** 把断面裁到 h0 以上（门洞顶上那一块） */
 function above(p: P[], h0: number): P[] { const o: P[] = []; p.forEach((q, i) => { const a = p[i - 1]; if (a && (a[1] < h0) !== (q[1] < h0)) { const k = (h0 - a[1]) / (q[1] - a[1]); o.push([a[0] + (q[0] - a[0]) * k, h0]); } if (q[1] >= h0) o.push(q); }); return o; }
