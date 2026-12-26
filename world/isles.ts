@@ -3,32 +3,23 @@
 // 最后按离岸远近长出礁盘、潟湖、外坡，接回真实的深海。写出 assets/earth/isles.bin，引擎启动时读一次，每个 Worker 各存一份（src/shared/isles.ts）。
 //   npx esbuild world/isles.ts --bundle --platform=node --format=esm --outfile=assets_src/isles.mjs && node assets_src/isles.mjs [--only=beidao] [--out=assets/earth] [--dump=目录]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
 import { clamp, smooth } from '../src/shared/noise.ts';
 import { D2R } from '../src/shared/geo.ts';
 import { decodeHeights, sampleGrid } from '../src/shared/terrain.ts';
-import { blur, MY } from './kit.ts';
+import { MY } from './kit.ts';
 import { isleH } from '../src/scenes/city/sites/beidao/isle.ts';
 import { BOX as BD } from '../src/scenes/city/sites/beidao/plan.ts';
 import { SPECS, type IsleSpec } from './isles.data.ts';
+import { coastOf, edt, pack, type Isle, type Line } from './islefile.ts';
 import { lerp, near, noise, sd, type P } from './shape.ts';
 
 const arg = (k: string, d: string) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, OUT = arg('out', 'assets/earth'), DUMP = arg('dump', ''), ONLY = arg('only', '').split(',').filter(Boolean);
 const t0 = Date.now(), log = (...a: unknown[]) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6) + 's', ...a);
 const load = async (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return decodeHeights(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); }, hi = await load('height_hi'), lo = await load('height_lo');
-const DX = [-1, 0, 1, -1, 1, -1, 0, 1], DY = [-1, -1, -1, 0, 0, 1, 1, 1], SC = .2, KM2 = 1e6;
+const DX = [-1, 0, 1, -1, 1, -1, 0, 1], DY = [-1, -1, -1, 0, 0, 1, 1, 1], KM2 = 1e6;
 
 /** 闭合折线磨圆：每个角切两次 */ const round = (p: readonly P[]): P[] => { let o = [...p]; for (let k = 0; k < 2; k++) o = o.flatMap((a, i) => { const b = o[(i + 1) % o.length]; return [[a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]] as P[]; }); return o; };
 /** 折线总长（公里） */ const lenOf = (p: readonly P[]) => p.reduce((s, q, i) => i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0);
-/** 到集合的距离（格），两遍精确变换（Felzenszwalb） */
-function edt(w: number, h: number, on: (c: number) => boolean): Float32Array {
-  const INF = 1e12, f = new Float64Array(w * h), o = new Float32Array(w * h), n = Math.max(w, h), v = new Int32Array(n), z = new Float64Array(n + 1), g = new Float64Array(n), d = new Float64Array(n); for (let c = 0; c < w * h; c++) f[c] = on(c) ? 0 : INF;
-  const line = (m: number) => { let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < m; q++) { let s = (g[q] + q * q - g[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]); while (k > 0 && s <= z[k]) { k--; s = (g[q] + q * q - g[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k]); } if (s <= z[k]) { v[k] = q; z[k + 1] = INF; } else { k++; v[k] = q; z[k] = s; z[k + 1] = INF; } } k = 0; for (let q = 0; q < m; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) ** 2 + g[v[k]]; } };
-  for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) g[y] = f[y * w + x]; line(h); for (let y = 0; y < h; y++) f[y * w + x] = d[y]; } for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) g[x] = f[y * w + x]; line(w); for (let x = 0; x < w; x++) o[y * w + x] = Math.sqrt(Math.min(d[x], 1e9)); } return o;
-}
-/** 离岸线多远（格，陆上为正），磨平半格的台阶 */
-const shoreOf = (w: number, h: number, land: Uint8Array): Float32Array => { const a = edt(w, h, c => !land[c]), b = edt(w, h, c => !!land[c]), o = new Float32Array(w * h); for (let c = 0; c < o.length; c++) o[c] = land[c] ? a[c] - .5 : .5 - b[c]; const s = blur(o, w, h, 1, 1); for (let c = 0; c < o.length; c++) { const k = 1 - smooth(1.5, 5, Math.abs(o[c])); o[c] += (s[c] - o[c]) * k; } return o; };
-
 /** 从海往上淹（桶队列），得到没有洼地的流向和从低到高的次序，再累加汇水面积 */
 class Flow {
   rec: Int32Array; order: Int32Array; A: Float32Array; private next: Int32Array; private head = new Int32Array(24000); private tail = new Int32Array(24000); private seen: Uint8Array; n = 0;
@@ -43,9 +34,6 @@ class Flow {
     this.n = cnt; A.fill(cell * cell); for (let i = cnt - 1; i >= 0; i--) { const c = order[i], r = rec[c]; if (r !== c) A[r] += A[c]; }
   }
 }
-interface Line { x: number[]; y: number[]; lv: number[]; hw: number[] }
-export interface Isle { s: IsleSpec; w: number; h: number; z: Float32Array; shore: Float32Array; op: Float32Array; rock: Float32Array; rel: Float32Array; /** 岸有多陡：背后三百米内平均多高，0 平地 – 1 山直接落进海里 */ hard: Float32Array; lines: Line[] }
-
 /** 已经有城的岛：场地里的地面归场地，这里照它的高程铺，出了场地两公里内换成自己的。x 向东、z 向南，米 */
 const HOST: Record<string, { box: readonly [number, number, number, number]; h: (x: number, z: number) => number }> = { beidao: { box: BD, h: isleH } };
 
@@ -73,7 +61,7 @@ function make(s: IsleSpec): Isle {
   // ── 挖港湾和水道 ──
   for (const g of s.digs ?? []) for (let c = 0; c < N; c++) { const x0 = X(c), y0 = Y(c), [x, y] = wob(x0, y0, .38), [d, u] = near(g.p, x, y), hw = typeof g.w === 'number' ? g.w : lerp(g.w, u); if (d > hw + 1.5) continue; const t = -g.d + (d < hw ? 3 * smooth(hw * .5, hw, d) : 0) + Math.max(0, d - hw) * 1000 * .10 + Math.max(0, d - hw - .15) * 1000 * .22; if (t < z[c]) z[c] = t; }
   const host = HOST[s.id], hk = new Float32Array(N), hh = new Float32Array(N), adopt = () => { for (let c = 0; c < N; c++) if (hk[c] > 0) z[c] += (hh[c] - z[c]) * hk[c]; }; if (host) { const [x0, z0, x1, z1] = host.box; for (let c = 0; c < N; c++) { const x = X(c) * 1000, y = -Y(c) * 1000, d = Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, z0 - y, y - z1)); hk[c] = 1 - smooth(350, 2300, d + 260 * n(X(c), Y(c), 1.6, 51)); if (hk[c] > 0) hh[c] = host.h(x, y); } adopt(); }
-  const land = new Uint8Array(N), op = new Float32Array(N), mark = () => { for (let c = 0; c < N; c++) land[c] = z[c] > 0 ? 1 : 0; };
+  const land = new Uint8Array(N), mark = () => { for (let c = 0; c < N; c++) land[c] = z[c] > 0 ? 1 : 0; };
   mark(); tidy(w, h, land, z, cell);
   // 窄的水道让溪流带下来的泥沙填平：只有放得下一个半径 fill 米的圆的水面才留着，成为海湾；填出来的是谷底平原，往里缓缓抬高
   if (s.age > 0) { const r = (s.fill ?? 330) / cell, a = edt(w, h, c => !!land[c]), core = new Uint8Array(N); for (let c = 0; c < N; c++) core[c] = !land[c] && a[c] > r * (1 + .5 * n(X(c), Y(c), 2.7, 41)) ? 1 : 0; const b = edt(w, h, c => !!core[c]), was = land.slice(); for (let c = 0; c < N; c++) if (!land[c] && b[c] > r * 1.12) land[c] = 1; tidy(w, h, land, z, cell); const d = edt(w, h, c => !land[c]); for (let c = 0; c < N; c++) if (land[c] && !was[c]) z[c] = .8 + Math.min(14, d[c] * cell * .0052) + .3 * n(X(c), Y(c), .4, 42); }
@@ -87,11 +75,7 @@ function make(s: IsleSpec): Isle {
   if (host) { adopt(); mark(); tidy(w, h, land, z, cell); }
   for (let c = 0; c < N; c++) if (land[c] && z[c] < .7) z[c] = .7;
   // ── 开阔程度、起伏 ──
-  let shore = shoreOf(w, h, land); { const M = 32, step = 3; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const c = y * w + x; if (Math.abs(shore[c]) * cell > 1400) { op[c] = -1; continue; } let sx = x, sy = y; if (land[c]) { let b = 1e9; const r = Math.ceil(shore[c]) + 2; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= w || yy >= h || land[yy * w + xx]) continue; const d = i * i + j * j; if (d < b) { b = d; sx = xx; sy = yy; } } }
-      let t = 0; const far = 7000 / cell; for (let k = 0; k < M; k++) { const dx = Math.cos(k / M * 6.2832), dy = Math.sin(k / M * 6.2832); let d = 0; while (d < far) { const xx = Math.round(sx + dx * d), yy = Math.round(sy + dy * d); if (xx < 0 || yy < 0 || xx >= w || yy >= h) { d = far; break; } if (land[yy * w + xx]) break; d += step; } t += Math.min(1, d / far); } op[c] = clamp(t / M * 2.2 + (s.open ?? 0)); }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) op[y * w + x] = op[(y & ~1) * w + (x & ~1)]; }
-  const rel = (() => { const r = Math.max(2, Math.round(900 / cell)), p = Float32Array.from(z, v => Math.max(-20, v)), m = blur(p, w, h, r, 2), q = blur(Float32Array.from(p, v => v * v), w, h, r, 2); return Float32Array.from(p, (_, c) => Math.sqrt(Math.max(0, q[c] - m[c] * m[c])) * 1.5); })();
-  const hard = (() => { const r = Math.max(2, Math.round(210 / cell)), a = blur(Float32Array.from(z, (v, c) => land[c] ? v : 0), w, h, r, 2), b = blur(Float32Array.from(land), w, h, r, 2); return a.map((v, c) => b[c] > .02 ? smooth(9, 44, v / b[c]) : 0); })();
+  const { shore, op, rel, hard } = coastOf(w, h, z, land, cell, s.open ?? 0);
   // ── 溪口的淡水：礁长不起来，留出水道 ──
   const mouth: { x: number; y: number; a: number }[] = []; if (s.age > 0) { F.run(z, c => !land[c], 11); for (let i = 0; i < F.n; i++) { const c = F.order[i], r = F.rec[c]; if (land[c] && !land[r] && F.A[c] > (s.top > 80 ? 2.5 : 9) * KM2) mouth.push({ x: X(c), y: Y(c), a: F.A[c] / KM2 }); } }
   for (const g of s.digs ?? []) for (let i = 0; i < g.p.length; i++) mouth.push({ x: g.p[i][0], y: g.p[i][1], a: 60 });
@@ -126,16 +110,6 @@ function tidy(w: number, h: number, land: Uint8Array, z: Float32Array, cell: num
 }
 
 // ── 写文件 ──
-const u16 = (v: number) => v & 0xffff;
-/** 一层：两个方向各减一次前一个，再按字节分开压 */
-function plane(a: Int16Array, w: number, h: number): Uint8Array { const N = w * h, u = new Uint8Array(N * 2); for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const p = !y ? x ? a[i - 1] : 0 : !x ? a[i - w] : a[i - 1] + a[i - w] - a[i - w - 1], d = u16(a[i] - p); u[i] = d & 255; u[i + N] = d >> 8; } return u; }
-function pack(q: Isle): Buffer[] {
-  const { s, w, h } = q, cos = Math.cos(s.lat * D2R), dl = w * s.cell / 2 / (MY * cos), da = h * s.cell / 2 / MY, box = [s.lon - dl, s.lon + dl, s.lat - da, s.lat + da], w2 = w / 2, h2 = h / 2, A = Int16Array.from(q.z, v => Math.round(clamp(v, -6000, 6000) / SC)), B = new Int16Array(w2 * h2), C = new Int16Array(w2 * h2), D = new Int16Array(w2 * h2);
-  for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) { const c = (y * 2) * w + x * 2, m = (a: Float32Array) => (a[c] + a[c + 1] + a[c + w] + a[c + w + 1]) / 4; B[y * w2 + x] = Math.round(clamp(m(q.shore), -8000, 8000)); const o = q.op[c]; D[y * w2 + x] = Math.round(m(q.hard) * 15); C[y * w2 + x] = (o < 0 ? 0 : 1 + Math.round(o * 14)) | Math.round(m(q.rock) * 15) << 4 | Math.min(127, Math.round(m(q.rel) / 3)) << 8; }
-  const L = q.lines, n = L.reduce((k, l) => k + l.x.length, 0), col = [new Float64Array(n), new Float64Array(n), new Float64Array(n), new Float64Array(n)]; let i = 0; for (const l of L) for (let k = 0; k < l.x.length; k++, i++) { col[0][i] = s.lon + l.x[k] / (MY / 1000 * cos); col[1][i] = s.lat + l.y[k] / (MY / 1000); col[2][i] = l.lv[k]; col[3][i] = l.hw[k]; }
-  const R = new Uint8Array(n * 8), enc = (k: number, a: number, st: number) => { let v = 0; for (let i = 0; i < n; i++) { const t = Math.round((col[k][i] - a) / st), d = u16(t - v); v = t; const j = k * n + i; R[j] = d & 255; R[j + n * 4] = d >> 8; } }; enc(0, box[0], (box[1] - box[0]) / 65535); enc(1, box[2], (box[3] - box[2]) / 65535); enc(2, -100, .1); enc(3, 0, .1);
-  const head = Buffer.from(JSON.stringify({ id: s.id, name: s.name, box, w, h, scale: SC, beach: s.beach ?? 1, len: L.map(l => l.x.length) })), body = deflateSync(Buffer.concat([plane(A, w, h), plane(B, w2, h2), plane(C, w2, h2), plane(D, w2, h2), R]), { level: 9 }), l = Buffer.alloc(8); l.writeUInt32LE(head.length, 0); l.writeUInt32LE(body.length, 4); return [l, head, body];
-}
 const list = SPECS.filter(s => !ONLY.length || ONLY.includes(s.id)).map(make), out: Buffer[] = [Buffer.from('ISL1')]; for (const q of list) { const p = pack(q); out.push(...p); log(q.s.id, (p[2].length / 1024).toFixed(0), 'KB'); }
 if (DUMP) { mkdirSync(DUMP, { recursive: true }); for (const q of list) { writeFileSync(`${DUMP}/${q.s.id}.json`, JSON.stringify({ w: q.w, h: q.h, cell: q.s.cell, lines: q.lines })); writeFileSync(`${DUMP}/${q.s.id}.f32`, Buffer.concat([q.z, q.op, q.rock, q.shore].map(a => Buffer.from(a.buffer)))); } }
 if (!ONLY.length) { mkdirSync(OUT, { recursive: true }); const b = Buffer.concat(out); writeFileSync(`${OUT}/isles.bin`, b); log('isles.bin', (b.length / 1024).toFixed(0), 'KB'); }

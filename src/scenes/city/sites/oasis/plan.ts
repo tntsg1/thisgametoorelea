@@ -13,7 +13,8 @@ export interface Oasis {
   /** 真实地形 */ nat(x: number, z: number): number;
   dam: Dam;
   /** 城区（或者中心村子）的半径，护城渠在它外面一百五十米 */ hub: number;
-  /** 堤外的田最远伸到哪里，默认 16500 */ far?: number;
+  /** 堤外的田最远伸到哪里，默认 16500 */ far?: number; /** 堤外连成片的田到多远，默认 11300 */ near?: number;
+  /** 打仗时毁掉的田：from–to 章里 at 为真的地方不长庄稼 */ bald?: { from: number; to: number; at(x: number, z: number): boolean };
   /** 手工做的地方（机场之类）：[x0, z0, x1, z1]，不排田、不摆村子 */ own?: [number, number, number, number][];
   /** 过门的大道：第几段的门、路的半宽、在堤外接着走多远、种不种棕榈 */ roads: { k: number; hw: number; out: number; palms: boolean }[];
 }
@@ -41,7 +42,7 @@ function net(o: Oasis): { all: Lot[]; rings: Ring[] } {
   const add = (a: number, b: number, inner: boolean) => {
     const n = 24 * (b < 3700 ? 1 : b < 7300 ? 2 : b < 10300 ? 3 : 4), off = 5 * STEP, by: (Lot | undefined)[] = Array(n).fill(undefined); rings.push({ r0: a, r1: b, off, by }); for (let i = 0; i < n; i++) {
       const a0 = off + i / n * TAU, a1 = off + (i + 1) / n * TAU, am = (a0 + a1) / 2, rm = (a + b) / 2, seed = floor(hash3(i, round(a), o.seed) * 65535), c = polar(am, rm); let rich = 1;
-      if (!inner) { let d = 1e9, L = 0; for (const k of sp) { const t = abs(((am - k * STEP + PI) % TAU + TAU) % TAU - PI) * rm; if (t < d) { d = t; L = reachOf(o, k); } } const q = 220 * wn(c[0], c[1], 2600, 31), near = 11300 + 5 * q; rich = max(smooth(near + 900, near - 700, rm), smooth(760 + q, 380 + q, d) * smooth(L + 300, L - 1500, rm)); if (rich < .2) continue; }
+      if (!inner) { let d = 1e9, L = 0; for (const k of sp) { const t = abs(((am - k * STEP + PI) % TAU + TAU) % TAU - PI) * rm; if (t < d) { d = t; L = reachOf(o, k); } } const q = 220 * wn(c[0], c[1], 2600, 31), near = (o.near ?? 11300) + 5 * q; rich = max(smooth(near + 900, near - 700, rm), smooth(760 + q, 380 + q, d) * smooth(L + 300, L - 1500, rm)); if (rich < .2) continue; }
       let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let k = 0; k <= 4; k++) for (const r of [a, b]) { const p = polar(mix(a0, a1, k / 4), r); x0 = min(x0, p[0]); x1 = max(x1, p[0]); z0 = min(z0, p[1]); z1 = max(z1, p[1]); }
       if (ownD(o, x0, z0, x1, z1)) continue;
       out.push(by[i] = { r0: a, r1: b, a0, a1, seed, rich, x0, z0, x1, z1 });

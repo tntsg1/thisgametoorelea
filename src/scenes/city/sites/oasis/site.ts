@@ -21,7 +21,7 @@ export function oasis(o: Oasis, c: City): SiteDef {
   };
   /** 种了东西的地方不长野草；干渠挖下去，放水 */
   const till: TerrainPatch = { id: `scenes:${o.id}-till`, siteKey: c.siteKey, bounds: [-E, -E, E, E], order: 1, changesAt: [], apply(x, z, _ch, g) {
-    const r = hypot(x, z); if (r > E) return; if (r > R + 60 || r > o.hub + 150 && r < R - 60) { const l = lotAt(o, x, z); if (l) { g.veg *= 1 - Math.min(1, l.rich * 1.4); g.surf = Surf.Dirt; g.surfW = Math.max(g.surf === Surf.Dirt ? g.surfW : 0, .9 * l.rich); } } if (roadD(o, x, z) < 14) { g.veg = 0; g.surf = Surf.Dirt; g.surfW = .9; }
+    const r = hypot(x, z); if (r > E) return; if (r > R + 60 || r > o.hub + 150 && r < R - 60) { const l = lotAt(o, x, z); if (l) { g.veg *= 1 - Math.min(1, l.rich * 1.4); g.surf = Surf.Dirt; g.surfW = Math.max(g.surf === Surf.Dirt ? g.surfW : 0, .9 * l.rich); } } if (r > o.hub && roadD(o, x, z) < 14) { g.veg = 0; g.surf = Surf.Dirt; g.surfW = .9; }
     const d = canalD(o, x, z); if (d < CW + 7 && Math.abs(r - R) > 47) { const h = g.h, lift = .7 * smooth(CW + 7, CW + 1.5, d); if (roadD(o, x, z) > 2 || r > R) { g.h = d < CW ? h + .7 - (.7 + 2.5) * smooth(CW, WW - 1.4, d) : h + lift; if (d < CW) { g.water = h - WD; g.surf = Surf.Concrete; g.surfW = .9; } g.veg = 0; } }
   }, /* 镜头站在堤顶上，不钻进坝里；门洞里照旧走地面 */ deck(x, z) { const r = hypot(x, z); return Math.abs(r - R) < 32 && roadD(o, x, z) > -1 ? planeAt(o, x, z) + H : undefined; } };
   const open = (): Site => ({ center: [0, 0], weight, ground, plain, region, lines: [], zone: () => Z.Wild, split: () => [{ p: region, e: [0, 0, 0, 0] }], sizes: { [Z.Wild]: [4e8, 4e8], [Z.Place]: [4e8, 4e8] }, dense: none, wild: () => .1, ruin: none, worn: none, marks: () => .8, farm: () => 'none', under: (g, v) => paint(g, v, o),
