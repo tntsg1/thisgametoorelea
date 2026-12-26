@@ -1,4 +1,5 @@
 // 《致远报》：两百年的老报纸（475 章）
+import { SEE } from '../env.ts';
 import { h } from '../../ui/dom.ts';
 import { ago, btn, dayOf, ep, link, page, pic, rnd, seen, type Ctx, type Site } from '../core.ts';
 import { NEWS, type News } from '../text/news.ts';
@@ -13,7 +14,7 @@ export const news: Site = { id: 'zhiyuan', name: '致远报', alias: ['新闻', 
   if (a) {
     const more = L.filter(n => n !== a && n.sec === a.sec).slice(0, 3), talk = remarks(c, 'n-' + a.id, a.ch);
     return { leave: talk.leave, ...page(a.title, 'paper', mast(c, a.sec), h('article', { class: 'art' }, h('h1', null, a.title), h('p', { class: 'g', style: 'font-size:18px;margin-top:12px' }, a.sum), h('div', { class: 'by' }, h('span', null, a.by), h('span', null, ago(a.ch, c.ch, a.id)), h('span', null, `阅读 ${(8 + rnd(a.id) * 640).toFixed(1)} 万`), h('span', { class: 'sp' }, `第 ${issue(a.ch)} 期`)), a.pic ? pic(a.pic, a.cap ?? '') : '', h('div', { class: 'body' }, ...a.body.map(t => h('p', null, t))),
-      h('div', { class: 'row', style: 'margin:10px 0 34px' }, a.place ? btn(`在地图上看${a.place[1]}`, () => c.place(a.place![0]), 'p') : '', a.ad ? btn(a.ad[0], () => c.go(a.ad![1])) : ''),
+      h('div', { class: 'row', style: 'margin:10px 0 34px' }, a.place ? btn(`${SEE}${a.place[1]}`, () => c.place(a.place![0]), 'p') : '', a.ad ? btn(a.ad[0], () => c.go(a.ad![1])) : ''),
       ep('评论', talk.count), talk.el,
       more.length ? ep('同一版面') : '', ...more.map(n => row(c, n)))) };
   }

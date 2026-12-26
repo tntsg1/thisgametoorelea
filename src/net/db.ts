@@ -1,6 +1,7 @@
 // 端点云的资料：条目的索引随程序打包，正文按大类放在 assets/net/db/ 下，用到时才读。源文件在 data/net/*.md，由 tools/net_data.mjs 编出来。
 import raw from '../../data/net-index.json';
-import { META, PLACES, existsAt, primary } from '../atlas/data.ts';
+import aliasCh from '../../data/net-alias.json';
+import { META, PLACES, existsAt, primary, type Place } from '../atlas/data.ts';
 import { h } from '../ui/dom.ts';
 import { link, type Ctx, type Kid } from './core.ts';
 
@@ -76,4 +77,8 @@ export const match = (e: Entry, q: string, ch: number): number => { const s = fl
 export const lookup = (q: string, ch: number, n = 40) => ALL.filter(e => known(e, ch)).map(e => ({ e, k: match(e, q, ch) })).filter(x => x.k > 0).sort((a, b) => b.k - a.k).slice(0, n);
 /** 势力在地图资料里用的编号；两边一样的直接用 */
 export const factionOf = (own?: string) => own && META.factions[own] ? get(own) : undefined;
-export const placeOk = (id: string | undefined, ch: number) => { const p = id && PLACES.find(q => q.id === id); return p && existsAt(p, ch) ? p : undefined; };
+/** 书里已经写到、那一章也还在的地点。只用 existsAt 会提前说出后面才写到的地方 */ export const told = (p: Place, ch: number) => existsAt(p, ch) && Math.max(1, p.ch[0]) <= ch;
+/** 名称里带着后来才有的国号的地点：从哪一章起，之前叫什么 */ const RENAMED: Record<string, [number, string]> = { dongfang: [929, '东方军团领地'], beifang: [929, '北方军团领地'] };
+export const placeNm = (p: Place, ch: number) => ch < (RENAMED[p.id]?.[0] ?? 0) ? RENAMED[p.id][1] : p.name;
+/** 地点在那一章已经有的别名；data/net-alias.json 记着比地点自己晚出现的别名从哪一章起 */ export const placeAl = (p: Place, ch: number) => (p.alias ?? []).filter(a => ((aliasCh as Record<string, Record<string, number>>)[p.id]?.[a] ?? 0) <= ch);
+export const placeOk = (id: string | undefined, ch: number) => { const p = id && PLACES.find(q => q.id === id); return p && told(p, ch) ? p : undefined; };
