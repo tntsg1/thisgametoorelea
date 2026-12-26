@@ -27,7 +27,7 @@ export class Spectrum extends Pane {
 export class Strip extends Pane {
   private M: number[]; at: number; private hits: Set<number>; constructor(e: Entry | number[], private now: number, private time?: (ch: number) => void, keys: number[] = []) { super('strip'); this.M = (Array.isArray(e) ? e : marks(e)).filter(c => c <= now); this.at = now; this.hits = new Set(keys.filter(k => k <= now)); }
   private X(ch: number) { return 6 + (this.W - 12) * (ch - 1) / Math.max(1, this.now - 1); } private aim() { if (!this.time) return; const q = Math.max(1, Math.min(this.now, Math.round(1 + (this.m.x - 6) / Math.max(1, this.W - 12) * (this.now - 1)))); if (q !== this.at) { this.at = q; this.time(q); } }
-  set(ch: number) { this.at = ch; } protected press() { this.aim(); }
+  set(ch: number) { this.at = ch; } get busy() { return this.m.down; } protected press() { this.aim(); }
   protected draw() {
     const { c, W, H, m } = this, y = H - 24; if (m.down && m.dx) this.aim(); let near = 0, bd = 7; if (m.on) for (const q of this.M) { const d = Math.abs(this.X(q) - m.x); if (d < bd) { bd = d; near = q; } }
     c.lineWidth = 1; c.strokeStyle = NET.line; c.beginPath(); c.moveTo(0, y + .5); c.lineTo(W, y + .5); c.stroke(); const cap = this.time ? this.at : this.now; for (const q of this.M) { const x = this.X(q), k = m.on ? Math.max(0, 1 - Math.abs(x - m.x) / 34) : 0; c.strokeStyle = q === near || q <= cap && this.hits.has(q) ? NET.blue : q <= cap ? NET.wire : NET.line; c.globalAlpha = q <= cap ? .9 : .7; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 16 - k * 14); c.stroke(); } c.globalAlpha = 1; for (const q of this.hits) { c.fillStyle = q <= cap ? NET.blue : NET.wire; this.dot(this.X(q), y - 34, 2.6); }
