@@ -4,7 +4,7 @@ import { abs, cos, H2, hypot, max, PI, quiet, rng, round, sin, TAU, type Era, ty
 import { BLUE, BRASSY, GILT, IRONY, RED, STONE, STONE2, WHITE } from './xkit.ts';
 const mul = (c: RGB, v: number): RGB => [c[0] * v, c[1] * v, c[2] * v];
 /** 略尖的拱：t 从 −1 到 1，返回拱高的几分之几 */
-const ogive = (t: number): number => Math.sqrt(max(0, 1 - t * t)) * .86 + (1 - abs(t)) * .14;
+export const ogive = (t: number): number => Math.sqrt(max(0, 1 - t * t)) * .86 + (1 - abs(t)) * .14;
 /** 墙上的口子：u 是中心离起点多远，y 是口子底，w 半宽，h 总高（到拱尖），s 起拱处是总高的几分之几 */
 export interface Hole { u: number; y: number; w: number; h: number; s?: number; /** 口子里装什么：窗；不写就是空的 */ win?: boolean }
 /** 沿 (x0, z0)→(x1, z1) 的一面墙，开尖拱的窗和门洞。t 是厚度 */
@@ -58,7 +58,7 @@ export function rail(k: Kit, x0: number, z0: number, x1: number, z1: number, y =
 /** 枝形灯：s 是大圈半径，drop 是吊链长，tiers 层。every 时期各多亮 */
 export function chandelier(k: Kit, x: number, y: number, z: number, s: number, drop: number, on: [Era, number][], o: { tiers?: number; i?: number; R?: number; zone?: string } = {}): void {
   const T = o.tiers ?? 3, zone = o.zone ?? 'room'; k.at(zone, 1); quiet(k, () => k.inst(`枝灯${s},${drop},${T}`, x, y, z, 0, () => { k.m(M.Metal, BRASSY); k.pipe([[0, 0, 0], [0, drop, 0]], .035, 6); k.lathe([[.001, -s * .32], [s * .05, -s * .28], [s * .03, -s * .2], [s * .1, -s * .08], [s * .04, .1], [s * .07, s * .3], [s * .03, s * .5], [.03, s * .9]], 14, { foot: false }); for (let j = 0; j < T; j++) { const R = s * (1 - j * .3), Y = j * s * .34; k.pipe(Array.from({ length: 33 }, (_, i) => [cos(i / 32 * TAU) * R, Y, sin(i / 32 * TAU) * R]), .05 * (1 - j * .2), 6); const n = 8; for (let i = 0; i < n; i++) { const a = i / n * TAU; k.sweep([[0, Y - s * .06, 0], [cos(a) * R * .5, Y - s * .15, sin(a) * R * .5], [cos(a) * R, Y, sin(a) * R]], .025, 5, { smooth: 2 }); } } for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; k.pipe([[cos(a) * s, 0, sin(a) * s], [0, s * 1.5, 0]], .012, 4); } }));
-  k.at(zone, 1); quiet(k, () => k.inst(`枝灯烛${s},${T}`, x, y, z, 0, () => { for (let j = 0; j < T; j++) { const R = s * (1 - j * .3), Y = j * s * .34, n = max(6, round(TAU * R / .75)); for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU; k.m(M.Metal, BRASSY); k.cyl(cos(a) * R, Y + .04, sin(a) * R, .075, .05, { n: 8 }); k.m(M.Plain, [.84, .8, .7]); k.cyl(cos(a) * R, Y + .09, sin(a) * R, .03, .2, { n: 6 }); } } })); void IRONY;
+  k.at(zone, 1); quiet(k, () => k.inst(`枝灯烛${s},${T}`, x, y, z, 0, () => { for (let j = 0; j < T; j++) { const R = s * (1 - j * .3), Y = j * s * .34, n = max(6, round(TAU * R / .75)); for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU; k.m(M.Metal, BRASSY); k.pose([cos(a) * R, Y + .035, sin(a) * R], [0, 0, 0], () => k.lathe([[.001, 0], [.055, 0], [.08, .05], [.001, .054]], 8, { foot: false, crease: 40 })); k.m(M.Plain, [.84, .8, .7]); k.cyl(cos(a) * R, Y + .09, sin(a) * R, .03, .2, { n: 6 }); } } })); void IRONY;
   for (const [e, q] of on) { if (q <= 0) continue; k.at(zone, 1, e); k.inst(`枝灯火${s},${T}`, x, y, z, 0, () => { k.m(M.Plain, [1, .82, .5], 1); for (let j = 0; j < T; j++) { const R = s * (1 - j * .3), Y = j * s * .34, n = max(6, round(TAU * R / .75)); for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU; k.box(cos(a) * R, Y + .3, sin(a) * R, .05, .11, .05, { b: 0, bottom: true }); } } }); const m = s > 2 ? 4 : 1; for (let i = 0; i < m; i++) { const a = i / m * TAU + .4, r = m > 1 ? s * .7 : 0; k.shine(x + cos(a) * r, y - .25, z + sin(a) * r, [1, .85, .6], (o.i ?? 40) * q / m, o.R ?? 20); } } k.at(zone, 1);
 }
 /** 墙上的铜臂灯，朝 +z */
