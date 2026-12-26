@@ -2,6 +2,7 @@
 import { NET } from '../look.ts';
 import { ago } from '../core.ts';
 import type { News } from '../text/news.ts';
+import { tap } from '../env.ts';
 import { Pane } from './pane.ts';
 
 export class River extends Pane {
@@ -13,6 +14,6 @@ export class River extends Pane {
     const X = (x: number) => x * this.S - this.x0; c.textBaseline = 'alphabetic'; c.strokeStyle = NET.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(0, base + .5); c.lineTo(Math.min(this.W, X(this.ch)) * this.grow, base + .5); c.stroke(); c.font = '12px Bahnschrift,sans-serif'; c.fillStyle = NET.grey; c.strokeStyle = NET.line; for (let k = Math.ceil(this.x0 / this.S / 10) * 10; X(k) < this.W; k += 10) { if (k < 0 || k > this.ch) continue; const x = Math.round(X(k)) + .5; c.beginPath(); c.moveTo(x, base); c.lineTo(x, base + (k % 50 ? 4 : 9)); c.stroke(); if (k % 50 === 0) c.fillText(String(k), x + 4, base + 17); }
     /* 没有收进来的每日期号：矮矮一排细线 */ c.strokeStyle = NET.line; c.beginPath(); for (let k = Math.max(1, Math.floor(this.x0 / this.S * 2)); X(k / 2) < this.W && k / 2 <= this.ch; k++) { const x = X(k / 2), d = x - m.x, u = m.on ? Math.exp(-d * d / 5200) * 12 : 0; c.moveTo(x, base); c.lineTo(x, base - (4 + (k * 53 % 17) * .55 + u) * Math.max(0, Math.min(1, this.grow * 2 - (this.W - x) / this.W))); } c.stroke();
     this.pick = -1; if (m.on && !m.down) { let bd = 40; L.forEach((q, i) => { const d = Math.abs(X(q.x) - m.x); if (d < bd) { bd = d; this.pick = i; } }); } L.forEach((q, i) => { const x = X(q.x); if (x < -20 || x > this.W + 20) return; const d = Math.abs(x - m.x), to = m.on ? Math.exp(-d * d / 5200) * 42 + (i === this.pick ? 12 : 0) : 0; q.v += (to - q.v) * Math.min(1, dt * 13); const g = Math.max(0, Math.min(1, this.grow * 2 - (this.W - x) / this.W)), h = (q.h + q.v) * (1 - Math.pow(1 - g, 3)), on = i === this.pick; c.strokeStyle = on ? NET.blue : NET.wire; c.lineWidth = on ? 2 : 1; c.beginPath(); c.moveTo(x, base); c.lineTo(x, base - h); c.stroke(); c.fillStyle = on || q.n.sec === '前线' ? NET.blue : NET.ink; this.dot(x, base - h, on ? 5 : q.n.pic ? 3.6 : 2.5); if (on) { c.font = '500 16px "Noto Serif SC","Songti SC","SimSun",serif'; const w = c.measureText(q.n.title).width, tx = Math.max(0, Math.min(this.W - w, x - 1)); c.fillStyle = NET.ink; c.fillText(q.n.title, tx, 20); c.font = '12.5px "Noto Sans SC","Microsoft YaHei UI",sans-serif'; c.fillStyle = NET.grey; c.fillText(`${q.n.sec}　${ago(q.n.ch, this.ch, q.n.id)}`, tx, 39); c.strokeStyle = NET.blue; c.lineWidth = 1; c.beginPath(); c.moveTo(x, base - h - 6); c.lineTo(x, 46); c.stroke(); } });
-    if (this.pick < 0) { c.font = '12.5px "Noto Sans SC","Microsoft YaHei UI",sans-serif'; c.fillStyle = NET.grey; c.globalAlpha = this.grow; c.fillText('一条线是一篇稿子。按住往右拖，翻到以前。', 0, 20); c.globalAlpha = 1; }
+    if (this.pick < 0) { c.font = '12.5px "Noto Sans SC","Microsoft YaHei UI",sans-serif'; c.fillStyle = NET.grey; c.globalAlpha = this.grow; c.fillText(tap('一条线是一篇稿子。按住往右拖，翻到以前。', '一条线是一篇稿子。往右拖，翻到以前。'), 0, 20); c.globalAlpha = 1; }
   }
 }

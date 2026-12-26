@@ -1,13 +1,13 @@
 // 小预览：鼠标在一个名字上停住半秒，旁边出来一张小卡片，写着它是什么。不用点进去就能接着读。
 import { h } from '../../ui/dom.ts';
 import { KIND } from '../../atlas/data.ts';
-import { catAt, briefAt, KINDS, nameAt, seek, type Entry } from '../db.ts';
+import { catAt, briefAt, KINDS, nameAt, seek, type Entry, placeNm } from '../db.ts';
 import { isPlace, seekArt } from '../article.ts';
 import { calm, OUT } from './motion.ts';
 
 const gist = (u: string, ch: number): [string, string, string] | undefined => {
   const [site, ...r] = u.split('/'), id = r.join('/'); if (!id) return undefined; const x = site === '百科' ? seekArt(id, ch) : seek(site, id, ch), e: Entry | undefined = x && !isPlace(x) ? x : undefined; if (e) return [nameAt(e, ch), `${KINDS[e.k]}　${catAt(e.c, ch)}`, briefAt(e, ch)];
-  const p = x && isPlace(x) ? x : undefined; if (p) { const f = p.facts.filter(f => f[2] <= ch); return [p.name.replace(/[（(].*$/, ''), KIND[p.kind] ?? '地点', (f.find(x => x[0] === 'function') ?? f.find(x => x[1].length > 12) ?? f[0])?.[1] ?? '']; } return undefined;
+  const p = x && isPlace(x) ? x : undefined; if (p) { const f = p.facts.filter(f => f[2] <= ch); return [placeNm(p, ch).replace(/[（(].*$/, ''), KIND[p.kind] ?? '地点', (f.find(x => x[0] === 'function') ?? f.find(x => x[1].length > 12) ?? f[0])?.[1] ?? '']; } return undefined;
 };
 export class Peek {
   private el = h('div', { class: 'peek', role: 'tooltip', hidden: true }); private t = 0; private a?: HTMLElement;

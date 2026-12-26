@@ -1,10 +1,11 @@
 // 百科：照维基百科的样子。首页有典范条目、大事、你知道吗和分类；每一篇有开头段、右边的信息框、目录、分节正文、每句话的出处、参见和分类。
 import { h } from '../../ui/dom.ts';
-import { byId, DB, entries, existsAt, META, ownerOf, PLACES, primary, type Place } from '../../atlas/data.ts';
+import { byId, DB, entries, META, ownerOf, PLACES, primary, type Place } from '../../atlas/data.ts';
+import { PHONE, SEE } from '../env.ts';
 import { spot, spotLL } from '../../atlas/places.ts';
 import { REL, inside } from '../../ui/card.ts';
 import { ago, link, num, page, pic, rnd, seen, yearOf, type Ctx, type Kid, type Page, type Site } from '../core.ts';
-import { catAt, ALL, both, count, get, kindOf, known, KINDS, loaded, nameAt, need, ranking, rated, rich, since, sides, total, score, urlOf, type Entry, type Full, type Kind } from '../db.ts';
+import { catAt, ALL, both, count, get, kindOf, known, KINDS, loaded, nameAt, need, ranking, rated, rich, since, sides, total, score, urlOf, type Entry, type Full, type Kind, told } from '../db.ts';
 import { digest, allArts, artUrl, compose, isPlace, kindName, minor, placeName, seekArt, twin, type Art, type Sec, type Sen } from '../article.ts';
 import { dated } from '../feed.ts';
 import { reading, values } from '../parts.ts';
@@ -17,15 +18,15 @@ import { talk } from './feed.ts';
 
 const PIC: Record<string, string> = { zhiyuanhao: 'ship', council_tower: 'council', lx_kangmao: 'kangmao', lx_ideal: 'ideal', lx_yinyi: 'yinyi', lx_duandian: 'duandian', lx_changge: 'changge', lx_ruyue: 'ruyue', lx_hospital: 'hospital', lx_stock: 'stock', lx_airport: 'airport', lx_fusion: 'fusion', lx_intake: 'intake', lx_industry: 'works', lx_mansions: 'mansions', lx_cells: 'cells', lx_cafe: 'cafe', lx_chicken: 'chicken', lx_skull: 'skull', lx_banquet: 'banquet', yunjian_university: 'univ', lixiangcheng: 'skyline', yj_ind1: 'zone', yj_i1_space: 'rocket', yj_i1_robot: 'robots', jushi: 'jushi', shuguang: 'shuguang', qingquan: 'qingquan', v404: 'v404', daliegu: 'rift', ts_city: 'tianshui', yunshangshi: 'yunshang', bugela: 'bugela', vault6: 'ship2', lx_outer_cliff: 'airport' };
 const ORDER: [Kind | 'place', string, string][] = [['topic', '概念', '时代、族群、制度和技术'], ['faction', '势力', '国家、企业、兵团和避难所'], ['person', '人物', '玩家、同伴和对手'], ['place', '地点', '城市、行省、设施和遗迹'], ['event', '大事', '战役、会议、灾难和庆典'], ['item', '物品', '武器、装甲、载具和药品'], ['being', '生物', '异种、牲畜和变种人']];
-const kindOfArt = (x: Entry | Place) => isPlace(x) ? 'place' : x.k, clsOf = (x: Entry | Place) => isPlace(x) ? kindName(x.kind) : x.c, titleOf = (x: Entry | Place, ch: number) => isPlace(x) ? placeName(x) : nameAt(x, ch), cat = (k: string) => ORDER.find(o => o[0] === k)![1], heat = (x: Entry | Place, ch: number) => isPlace(x) ? x.n : count(x, ch);
+const kindOfArt = (x: Entry | Place) => isPlace(x) ? 'place' : x.k, clsOf = (x: Entry | Place) => isPlace(x) ? kindName(x.kind) : x.c, titleOf = (x: Entry | Place, ch: number) => isPlace(x) ? placeName(x, ch) : nameAt(x, ch), cat = (k: string) => ORDER.find(o => o[0] === k)![1], heat = (x: Entry | Place, ch: number) => isPlace(x) ? x.n : count(x, ch);
 const go = (c: Ctx, x: Entry | Place, ...k: Kid[]) => link(c, artUrl(x), ...(k.length ? k : [titleOf(x, c.ch)]));
 
 /** 信息框要用的：坐标、上级地点、和别处的关系、三十公里以内的地方 */
 const near = (q: Place, ch: number) => {
   const ll = (id: string) => { const s = META.offEarth.includes(id) ? undefined : spot(id, ch); return s && s.how !== 'parent' ? spotLL(s) : undefined; }, a = ll(q.id), up: Place[] = []; for (let k = q.parent && byId.get(primary(q.parent)), n = 0; k && n < 5; k = k.parent ? byId.get(primary(k.parent)) : undefined, n++) up.unshift(k);
   const rel = new Map<string, string>(); for (const e of entries(q.id)) for (const r of DB.relations) { if (r[4] > ch) continue; const [o, w] = r[0] === e.id ? [r[2], REL[r[1]]?.[1]] : r[2] === e.id ? [r[0], REL[r[1]]?.[0]] : []; if (o && primary(o) !== q.id && !up.some(u => u.id === primary(o))) rel.set(primary(o), (w ?? '') + (r[3] ? '，' + r[3] : '')); }
-  const skip = new Set([q.id, ...rel.keys(), ...up.map(u => u.id)]), by = a ? PLACES.flatMap(x => { if (primary(x.id) !== x.id || skip.has(x.id) || x.parent === q.id || minor(x) || !existsAt(x, ch)) return []; const b = ll(x.id); if (!b) return []; const km = Math.hypot((b.lon - a.lon) * 111.32 * Math.cos(a.lat * Math.PI / 180), (b.lat - a.lat) * 111.32); return km < 30 && km > .02 ? [[x, km] as const] : []; }).sort((m, n) => m[1] - n[1]).slice(0, 8) : [];
-  return { a, up, rel: [...rel].map(([id, w]) => [byId.get(id)!, w] as const).filter(x => x[0] && existsAt(x[0], ch)).slice(0, 10), by };
+  const skip = new Set([q.id, ...rel.keys(), ...up.map(u => u.id)]), by = a ? PLACES.flatMap(x => { if (primary(x.id) !== x.id || skip.has(x.id) || x.parent === q.id || minor(x) || !told(x, ch)) return []; const b = ll(x.id); if (!b) return []; const km = Math.hypot((b.lon - a.lon) * 111.32 * Math.cos(a.lat * Math.PI / 180), (b.lat - a.lat) * 111.32); return km < 30 && km > .02 ? [[x, km] as const] : []; }).sort((m, n) => m[1] - n[1]).slice(0, 8) : [];
+  return { a, up, rel: [...rel].map(([id, w]) => [byId.get(id)!, w] as const).filter(x => x[0] && told(x[0], ch)).slice(0, 10), by };
 };
 
 // ── 文章页
@@ -53,7 +54,7 @@ const article = (c: Ctx, x: Entry | Place): Page => {
 const twinOr = (p: Place, ch: number) => { const t = twin(p); return t && known(t, ch) ? t : p; }, yearText = (s: Sen) => s.ch.length > 1 ? `第 ${s.ch[0]}–${s.ch[1]} 章` : `第 ${s.ch[0]} 章`, refText = (L: number[]) => (L.length === 2 && L[1] - L[0] > 1 ? `第 ${L[0]}–${L[1]} 章` : `第 ${L.join('、')} 章`) + `，${dated(yearOf(L[0]))}`;
 /** 开头段：名字加粗，接一句“是什么” */
 const leadOf = (c: Ctx, A: Art, text: (s: Sen) => Kid[]) => { const [a, ...rest] = A.lead, also = A.also.slice(0, 4), nm = h('b', null, A.name), al = also.length ? `（又称${also.join('、')}）` : '', plain = /^(在|把|能|会|只|用|可以|曾|从|被|有|靠|以|和|给|原|起初|最|帮|替|负责|擅长|各|双|楚光|联盟|玩家|军团|两|几|先|为了|向|派|跟|让|没|不|学院在|企业在)/.test(a.t); return [h('p', { class: 'lead' }, nm, al, ...(A.q === undefined || A.e ? A.e?.k === 'event' ? ['发生在', `第 ${A.e.b}${A.e.e && A.e.e !== A.e.b ? '–' + A.e.e : ''} 章`, A.e.s ? `，地点${A.e.s}` : '', '。'] : [plain ? '：' : '是'] : []), ...text(a), ...rest.flatMap(text))]; };
-const tabsOf = (c: Ctx, x: Entry | Place, A: Art, on: string) => { const e = isPlace(x) ? undefined : x, T: [string, string][] = [['条目', artUrl(x)], ...(e && e.k !== 'topic' ? [[({ faction: '评分和方面', person: '关系网', item: '用法和模型', being: '用法和模型', event: '经过图' } as Record<string, string>)[e.k], urlOf(e)] as [string, string]] : []), ...(e ? [['讨论', artUrl(x) + '/讨论'] as [string, string]] : [])], cut = A.q && inside(A.q.id); return h('div', { class: 'wtabs' }, ...T.map(([t, u]) => link(c, u, h('span', { class: (on || '条目') === t ? 'on' : '' }, t))), h('span', { class: 'sp' }), A.e?.g ? h('button', { onclick: () => c.world.emit('open', { panel: 'gallery', arg: A.e!.g! }) }, '看三维模型') : '', cut ? h('button', { onclick: () => { c.hide(); c.world.emit('select', A.q!.id); c.world.emit('open', { panel: 'vault', arg: cut }); } }, '查看内部') : '', A.q ? h('button', { onclick: () => c.place(A.q!.id) }, '在地图上看') : ''); };
+const tabsOf = (c: Ctx, x: Entry | Place, A: Art, on: string) => { const e = isPlace(x) ? undefined : x, T: [string, string][] = [['条目', artUrl(x)], ...(e && e.k !== 'topic' ? [[({ faction: '评分和方面', person: '关系网', item: '用法和模型', being: '用法和模型', event: '经过图' } as Record<string, string>)[e.k], urlOf(e)] as [string, string]] : []), ...(e ? [['讨论', artUrl(x) + '/讨论'] as [string, string]] : [])], cut = !PHONE && A.q && inside(A.q.id); return h('div', { class: 'wtabs' }, ...T.map(([t, u]) => link(c, u, h('span', { class: (on || '条目') === t ? 'on' : '' }, t))), h('span', { class: 'sp' }), A.e?.g && !PHONE ? h('button', { onclick: () => c.world.emit('open', { panel: 'gallery', arg: A.e!.g! }) }, '看三维模型') : '', cut ? h('button', { onclick: () => { c.hide(); c.world.emit('select', A.q!.id); c.world.emit('open', { panel: 'vault', arg: cut }); } }, '查看内部') : '', A.q ? h('button', { onclick: () => c.place(A.q!.id) }, SEE) : ''); };
 /** 右边的信息框 */
 const ibox = (c: Ctx, x: Entry | Place, A: Art, f: Full | undefined, N?: ReturnType<typeof near>) => {
   const ch = c.ch, e = A.e, q = A.q, im = q && PIC[q.id] || e && TOPIC_PIC[e.i], R: [string, Kid[]][] = [], row = (k: string, ...v: Kid[]) => { if (v.length) R.push([k, v]); }, join = (L: (Entry | Place)[]) => L.flatMap((o, i) => [i ? '、' : '', go(c, o)]);
