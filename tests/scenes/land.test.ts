@@ -7,7 +7,11 @@ import { bugela } from '../../src/scenes/city/sites/bugela/index.ts';
 import { RAILS } from '../../src/scenes/city/sites/xizhou/plan.ts';
 import { build } from '../../src/scenes/land/build.ts';
 import { WAGONS, carLights, shuttle, vehicle } from '../../src/scenes/land/cars.ts';
-import { link, links, open, seg, since } from '../../src/scenes/land/links.ts';
+import { buried, link, links, open, seg, since } from '../../src/scenes/land/links.ts';
+import { railY as xiongshi } from '../../src/scenes/city/sites/xiongshi/north.ts';
+import { RAIL as YINYUE, SITE as YINYUE_AT } from '../../src/scenes/city/sites/yinyue/plan.ts';
+import { plain as yinyue } from '../../src/scenes/city/sites/yinyue/land.ts';
+import { HWY as HWY7, hwyY } from '../../src/scenes/city/sites/shiluo/plan.ts';
 import { RAIL as CHENAI, SITE as CHENAI_AT, plain as chenai } from '../../src/scenes/city/sites/chenai/plan.ts';
 import { RAIL as QIDIAN, SITE as QIDIAN_AT, plain as qidian } from '../../src/scenes/city/sites/qidian/plan.ts';
 import { RAIL as MAFU, SITE as MAFU_AT, plain as mafu } from '../../src/scenes/city/sites/mafu/plan.ts';
@@ -67,3 +71,18 @@ test('省界上的旧公路桥：一跨过江，桥身是直的，两头有营�
 });
 
 test('隧道头顶都有山，平地上没有孤零零的洞口', () => { for (const l of links()) for (let k = 0; k < l.n; k++) if (l.t[k] === 2) { let e = k, m = -99; while (e < l.n && l.t[e] === 2) m = Math.max(m, l.dg[e++]); assert.ok(m >= 4 || l.cave, `${l.id} ${l.lat[k].toFixed(3)},${l.lon[k].toFixed(3)} 头顶只有 ${m.toFixed(1)} 米`); k = e; } });
+
+test('落霞行省的铁路和 7 号公路接得上城里画好的线头，高低也对得上', () => {
+  for (const [id, end, key, p, y] of [['rail_x', 1, 'oasis:xiongshi', [17300, -11300], xiongshi(17300)], ['lx_rail_w', 0, 'oasis:xiongshi', [-17300, -11300], xiongshi(-17300)], ['lx_rail_s', 1, YINYUE_AT, YINYUE.at(-1)!, yinyue(2200, 2220) + .25], ['lx_hwy7_w', 0, 'oasis:shiluo', HWY7[0], hwyY(HWY7[0][0])], ['lx_hwy7_e', 0, 'oasis:shiluo', HWY7.at(-1)!, hwyY(HWY7.at(-1)![0])]] as const) { const l = link(id); assert.ok(off(id, end, key, p) < 4, `${id} 差 ${off(id, end, key, p)}`); assert.ok(Math.abs(l.y[end ? l.n - 1 : 0] - y) < .6, `${id} 高差 ${l.y[end ? l.n - 1 : 0] - y}`); }
+  const far = (a: string, i: 0 | 1, l: ReturnType<typeof link>) => { const m = link(a), k = i ? m.n - 1 : 0; let d = 1e9; for (let j = 0; j < l.n; j++) d = Math.min(d, Math.hypot((l.lon[j] - m.lon[k]) * .8, l.lat[j] - m.lat[k]) * 111200); return d; }; assert.ok(far('lx_rail_b', 0, link('lx_rail_w')) < 30 && far('lx_rail_s', 0, link('rail_x')) < 330);
+  /* 公路接着东门外的大道 */ assert.ok(off('hwy_x', 1, 'oasis:xiongshi', [16800, 0]) < 15);
+  /* 落叶城到雄狮城是一条线，中间没有断口 */ for (const id of ['rail_x', 'hwy_x']) { const l = link(id); assert.ok(l.lon[0] > 107.5 && l.lon[l.n - 1] < 102.4, id); } assert.ok(!links().some(l => l.id === 'lx_rail_e' || l.id === 'lx_hwy_e'));
+});
+test('落霞行省的线不进河堤圈和厂区；铁路按章节一段段通', () => {
+  for (const l of links()) if (l.land === 'luoxia' || l.id === 'hwy_x') for (const [key, R] of [['oasis:xiongshi', 17500], ['oasis:fengrao', 17500], ['oasis:mihuan', 17500], ['oasis:lieying', 17500], ['oasis:shiluo', 10900]] as const) { const f = site(key); for (let i = 0; i < l.n; i++) { if (Math.abs(l.lat[i] - f.lat) > .3 || Math.abs(l.lon[i] - f.lon) > .4) continue; const [x, z] = f.fromLL(l.lon[i], l.lat[i]); assert.ok(Math.hypot(x, z) > (l.id === 'hwy_x' && key === 'oasis:xiongshi' ? 16780 : R), `${l.id} 离 ${key} 只有 ${Math.hypot(x, z) | 0} 米`); } }
+  const e = link('rail_x'), s = link('lx_rail_s'); assert.equal(open(e, 516), 0); assert.ok(open(e, 518) > 1e5 && open(e, 518) < 2e5); assert.equal(open(e, 520), e.len); assert.equal(open(s, 711), 0); assert.ok(Math.abs(s.lat[seg(s, open(s, 715))] - 30.5) < .02); assert.equal(open(s, 727), s.len); assert.equal(since(s, 1e5), 712); assert.equal(since(s, s.len - 1e4), 713); assert.equal(open(link('lx_rail_b'), 615), 0);
+});
+test('7 号公路：沙丘压着的地方不挖开，积沙盖住一部分、露出一部分', () => {
+  const l = link('lx_hwy7_w'); let on = 0, n = 0; for (let s = 3000; s < l.len; s += 90) { n++; if (buried(l, s, 0) > .6) on++; } assert.ok(on / n > .25 && on / n < .65, `盖住 ${on / n}`);
+  const q = part(l, 1), p = patches.find(e => e.id === 'land:lx_hwy7_w:1')!; let dug = 0, up = 0; for (let i = 5; i + 1 < q.x.length - 5; i++) { if (l.t[q.i0 + i] || l.t[q.i0 + i + 1]) continue; for (const h of [l.y[q.i0 + i] + 6, l.y[q.i0 + i] - 3]) { const g: any = { h, water: -Infinity, surf: 0, surfW: 0, veg: 1, ridge: 0, detail: 3 }; p.apply(q.x[i], q.z[i], 900, g); if (h > l.y[q.i0 + i]) { if (g.h < h - .01) dug++; } else if (g.h > h + 2) up++; } } assert.equal(dug, 0); assert.ok(up > 20);
+});

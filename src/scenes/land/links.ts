@@ -1,11 +1,12 @@
 // 城际线路：铁路、公路、战前高速公路、输电线。数据由 world/routes.ts 按 world/links.json（河谷）和 world/links-编号.json（别的省）选线生成。
 // 主线程和 Worker 都用，纯函数。高程是设计高程（路面、轨底）；类型 0 贴地 1 桥 2 隧道。
-import { clamp, mix, noise2, smooth } from '../../shared/noise.ts';
+import { clamp, hash3, mix, noise2, smooth } from '../../shared/noise.ts';
 import { D2R, R, site, type SiteFrame } from '../../shared/geo.ts';
 import { B64, LINKS } from './data.ts';
 import * as HY from './data.haiya.ts';
 import * as BY from './data.baiyue.ts';
 import * as JC from './data.jinchuan.ts';
+import * as LX from './data.luoxia.ts';
 import { handmade } from './by.plan.ts';
 import { heapRows } from './jc.plan.ts';
 
@@ -23,26 +24,38 @@ function decode(land: string, list: readonly Raw[], b64: string, q0: number): Li
     L.len = L.s[n - 1]; out.push(L);
   }); return out;
 }
-let RAW: Link[] | undefined; /** 选线程序写出来的线，一条是一条 */ export const drafts = (): Link[] => RAW ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100), ...decode('baiyue', BY.LINKS, BY.B64, 200), ...handmade(220), ...heapRows(300), ...decode('jinchuan', JC.LINKS, JC.B64, 400)];
+let RAW: Link[] | undefined; /** 选线程序写出来的线，一条是一条 */ export const drafts = (): Link[] => RAW ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100), ...decode('baiyue', BY.LINKS, BY.B64, 200), ...handmade(220), ...heapRows(300), ...decode('jinchuan', JC.LINKS, JC.B64, 400), ...decode('luoxia', LX.LINKS, LX.B64, 500)];
 type Spots = readonly (readonly [string, number])[]; const SPOTS = new Map<string, Spots>();
 /** 清泉市经尘埃镇、奇点城、马夫镇到卫府，再往南出海，是同一条铁路。选线时分两省各选一条，锦川那条的末端落在海涯那条的一个点上；这里从那个点接成一条，编号还叫 hy_rail，海涯那条接点以北的一截不要 */
-function through(L: Link[]): Link[] {
-  const a = L.find(l => l.id === 'jc_rail'), b = L.find(l => l.id === 'hy_rail'); for (const [id, v] of [...Object.entries(JC.STOPS), ...Object.entries(HY.STOPS)]) SPOTS.set(id, v as Spots); if (!a || !b) return L;
+function through(L0: Link[]): Link[] {
+  for (const [id, v] of Object.entries(LX.STOPS)) SPOTS.set(id, v as Spots); const L = west(L0), a = L.find(l => l.id === 'jc_rail'), b = L.find(l => l.id === 'hy_rail'); for (const [id, v] of [...Object.entries(JC.STOPS), ...Object.entries(HY.STOPS)]) SPOTS.set(id, v as Spots); if (!a || !b) return L;
   let k = 0, m = 9; for (let i = 0; i < b.n; i++) { const d = Math.hypot(b.lon[i] - a.lon[a.n - 1], b.lat[i] - a.lat[a.n - 1]); if (d < m) { m = d; k = i; } }
   const n = a.n + b.n - k - 1, off = a.len - b.s[k], put = <T extends Float64Array | Float32Array | Uint8Array>(o: T, x: T, y: T, add = 0): T => { o.set(x); for (let i = k + 1; i < b.n; i++) o[a.n + i - k - 1] = y[i] + add; return o; };
   const one: Link = { ...b, name: '联盟南下铁路', from: a.from, ends: [a.ends[0], a.ends[1], b.ends[2], b.ends[3]], n, lon: put(new Float64Array(n), a.lon, b.lon), lat: put(new Float64Array(n), a.lat, b.lat), y: put(new Float32Array(n), a.y, b.y), dg: put(new Float32Array(n), a.dg, b.dg), t: put(new Uint8Array(n), a.t, b.t), s: put(new Float64Array(n), a.s, b.s, off), len: b.len + off };
   SPOTS.set('hy_rail', [...SPOTS.get('jc_rail') ?? [], ...(SPOTS.get('hy_rail') ?? []).filter(e => Math.abs(e[1]) > b.s[k] + 400).map(e => [e[0], Math.sign(e[1]) * Math.round(Math.abs(e[1]) + off)] as const)]); return L.filter(l => l !== a).map(l => l === b ? one : l);
+}
+/** 首尾相接的两条线拼成一条：b 接在 a 的末端，flip 是 b 的末端对着 a，倒过来接 */
+function weld(a: Link, b: Link, flip: boolean, o: Partial<Link>): Link {
+  const n = a.n + b.n - 1, put = <T extends Float64Array | Float32Array | Uint8Array>(q: T, x: T, y: T, f = (v: number) => v): T => { q.set(x); for (let i = 1; i < b.n; i++) q[a.n + i - 1] = f(y[flip ? b.n - 1 - i : i]); return q; };
+  return { ...a, ...o, ends: [a.ends[0], a.ends[1], b.ends[flip ? 0 : 2], b.ends[flip ? 1 : 3]], n, lon: put(new Float64Array(n), a.lon, b.lon), lat: put(new Float64Array(n), a.lat, b.lat), y: put(new Float32Array(n), a.y, b.y), dg: put(new Float32Array(n), a.dg, b.dg), t: put(new Uint8Array(n), a.t, b.t), s: put(new Float64Array(n), a.s, b.s, v => a.len + (flip ? b.len - v : v)), len: a.len + b.len };
+}
+/** 落叶城到雄狮城的铁路、公路，河谷和落霞各选了一截，接在省界的山谷里；拼成一条，车才不会开到荒地里就没了。编号沿用河谷的 */ let SEAM = 0;
+function west(L: Link[]): Link[] {
+  const f = (id: string) => L.find(l => l.id === id), a = f('rail_x'), b = f('lx_rail_e'), c = f('hwy_x'), d = f('lx_hwy_e'); if (!a || !b || !c || !d) return L; SEAM = a.len;
+  const rail = weld(a, b, true, { land: 'luoxia', name: '落叶城—雄狮城铁路' }), road = weld(c, d, false, { name: '落叶城—雄狮城公路' }); SPOTS.set('rail_x', [...SPOTS.get('lx_rail_e') ?? []].reverse().map(e => [e[0], -Math.sign(e[1]) * Math.round(rail.len - Math.abs(e[1]))] as const));
+  return L.filter(l => l !== b && l !== d).map(l => l === a ? rail : l === c ? road : l);
 }
 let ALL: Link[] | undefined; export const links = (): Link[] => ALL ??= through(drafts());
 export const link = (id: string): Link => links().find(l => l.id === id)!;
 
 /** 南下铁路分几段修：到哪个纬度为止、从哪一章起有。616 章从清泉市修起，奇点城先通（推测当章就通），720 章到马夫镇，728 章修到卫府军事基地，740 章工兵在府山凿洞、把路基铺到山脚，814 章全线通车 */
 const LAID: readonly (readonly [number, number])[] = [[26.303, 616], [24.967, 720], [24.0145, 728], [23.95, 740], [-90, 814]];
+/** 南下铁路在佩特拉要塞旁边的里程：712 章修到这里，山外到银月湾的一段 713 章铺好、727 章通车（和 sites/yinyue 一致） */ let PT = 0; const petra = (l: Link): number => { if (PT) return PT; let m = 9; for (let i = 0; i < l.n; i++) { const d = Math.hypot((l.lon[i] - 100.3) * .862, l.lat[i] - 30.5); if (d < m) { m = d; PT = l.s[i]; } } return PT; };
 /** 里程 s 处从哪一章起有 */
-export const since = (l: Link, s: number): number => l.id !== 'hy_rail' ? l.from : LAID.find(e => l.lat[seg(l, s)] > e[0])![1];
-/** 沿线哨站从哪一章起有人守：马夫镇以北铁路通了就有，往南要到全线通车 */ export const manned = (l: Link, s: number): number => l.id !== 'hy_rail' ? l.from : l.lat[seg(l, s)] > 24.967 ? since(l, s) : 814;
+export const since = (l: Link, s: number): number => l.id === 'rail_x' ? s > SEAM ? 520 : l.from : l.id === 'lx_rail_s' ? s > petra(l) + 2500 ? 713 : 712 : l.id !== 'hy_rail' ? l.from : LAID.find(e => l.lat[seg(l, s)] > e[0])![1];
+/** 沿线哨站从哪一章起有人守：马夫镇以北铁路通了就有，往南要到全线通车 */ export const manned = (l: Link, s: number): number => l.id !== 'hy_rail' ? since(l, s) : l.lat[seg(l, s)] > 24.967 ? since(l, s) : 814;
 /** 这一章火车能跑到里程多少。910–911 章有一列客车停在海北铁路上，卫府以南不通 */
-export function open(l: Link, ch: number): number { if (ch < l.from) return 0; if (l.id !== 'hy_rail') return l.len; const y = ch >= 910 && ch < 912 ? 24.0145 : LAID.reduce((o, e) => ch >= e[1] ? e[0] : o, 90); if (y < 0) return l.len; let k = 0; while (k < l.n - 1 && l.lat[k] > y) k++; return l.s[k]; }
+export function open(l: Link, ch: number): number { if (ch < l.from) return 0; if (l.id === 'rail_x' && ch < 520) return SEAM; if (l.id === 'lx_rail_s' && ch < 727) return petra(l); if (l.id !== 'hy_rail') return l.len; const y = ch >= 910 && ch < 912 ? 24.0145 : LAID.reduce((o, e) => ch >= e[1] ? e[0] : o, 90); if (y < 0) return l.len; let k = 0; while (k < l.n - 1 && l.lat[k] > y) k++; return l.s[k]; }
 /** 选线时量过地面、挑出来的沿线地点：种类、里程（负数在左手边） */ export const spotsOf = (l: Link): Spots => { links(); return SPOTS.get(l.id) ?? []; };
 
 /** 里程 s 处在第几段 */
@@ -62,5 +75,10 @@ export function half(l: Link, s: number): number { const [a, , b] = l.ends, t = 
 /** 损毁程度。城边一公里内有人走，跟城里那条路一样，往外才荒下去 */
 export function worn(l: Link, s: number, top = 1): number { const [a, p, b, q] = l.ends, t = l.len - s, k = (c: number) => Math.min(l.ruin, c < .4 ? .12 : c, top); return a && s < 1200 ? mix(k(p), l.ruin, smooth(60, 1200, s)) : b && t < 1200 ? mix(k(q), l.ruin, smooth(60, 1200, t)) : l.ruin; }
 /** 路面被泥土和草盖住的程度 0–1：s 里程，u 离中线（向右为正）。地面、贴图、近处的路面都按它来，三者对得上 */
-export function buried(l: Link, s: number, u: number): number { const r = worn(l, s, .12); const free = l.ends[0] && s < 420 ? smooth(40, 420, s) : l.ends[2] && l.len - s < 420 ? smooth(40, 420, l.len - s) : 1; if (r < .1 || free <= 0 || l.kind === 'rail') return 0; const e = Math.abs(u) / half(l, s), big = nz(s / 210, l.seed, 41), mid = nz(s / 26, u / 9 + l.seed * 3, 42), fine = nz(s / 6.5, u / 4 + l.seed, 43); return clamp(smooth(1.04 - r * .74, 1.26 - r * .74, /* 一块块地盖，中间露着路面，不会几百米连成一条光秃秃的土带 */ big * .46 + mid * .58 + fine * .30 + e * e * .3 - (1 - free) * .9)); }
+/** 7 号公路：战前就荒了，沙丘比路面高的地方整个埋在底下 */ export const sanded = (l: Link): boolean => l.kind === 'exp' && l.land === 'luoxia';
+/** 干旱的程度 0–1：没有草，边坡缓。北边的戈壁，落霞高原上的戈壁 */ export const arid = (l: Link, k: number): number => Math.max(smooth(36, 37.4, l.lat[k]), l.land === 'luoxia' ? smooth(28.6, 30, l.lat[k]) * (1 - smooth(102.2, 103.2, l.lon[k])) : 0);
+/** 7 号公路两边的积沙比路面高多少（米）：一道道沙舌斜着压过路面，中间露出路基 */
+export function drift(l: Link, s: number, u: number): number { const q = s + u * 1.2, b = nz(q / 71, u / 34, l.seed + 2), a = nz(q / 240, u / 130, l.seed + 1); /* 两边各铺多远，一段一段不一样 */ const far = 17 + 50 * smooth(.32, .68, nz(q / 170, u < 0 ? 3 : 8, l.seed + 4)); return (a * .66 + b * .3 + nz(s / 17, u / 12, l.seed + 3) * .04 - .5) * 15 - .5 - 8 * smooth(far * .45, far, Math.abs(u) + 26 * (b - .5)) - 6 * (1 - smooth(0, 260, s)); }
+/** 7 号公路的路面一块二十四米。这一块还在不在 */ export const SLAB = 24, gone = (l: Link, k: number): boolean => hash3(k, 7, l.seed) < .17;
+export function buried(l: Link, s: number, u: number): number { const r = worn(l, s, .12); const free = l.ends[0] && s < 420 ? smooth(40, 420, s) : l.ends[2] && l.len - s < 420 ? smooth(40, 420, l.len - s) : 1; if (r < .1 || free <= 0 || l.kind === 'rail') return 0; if (sanded(l)) { const k = seg(l, s), d = l.s[k + 1] - l.s[k]; const dune = Math.max(smooth(-.45, .1, drift(l, s, u)), smooth(-.5, .3, mix(l.dg[k], l.dg[k + 1], d > 0 ? clamp((s - l.s[k]) / d) : 0) + (nz(s / 31, u / 7, l.seed) - .5) * .8)); return dune; } const e = Math.abs(u) / half(l, s), big = nz(s / 210, l.seed, 41), mid = nz(s / 26, u / 9 + l.seed * 3, 42), fine = nz(s / 6.5, u / 4 + l.seed, 43); return clamp(smooth(1.04 - r * .74, 1.26 - r * .74, /* 一块块地盖，中间露着路面，不会几百米连成一条光秃秃的土带 */ big * .46 + mid * .58 + fine * .30 + e * e * .3 - (1 - free) * .9)); }
 /** 高速公路中间的隔离带半宽 */ export const MED = 1.3;
