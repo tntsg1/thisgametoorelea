@@ -51,7 +51,7 @@ let town: { blocks: Block[]; lanes: Lane[] } | undefined;
 export const drop = (): void => { town = undefined; };
 export const boxIn = (p: P[]): { cx: number; cz: number; ux: number; uz: number; a: number; b: number } | undefined => { const o = obb(p), c = centroid(p); for (let k = .985; k > .5; k -= .055) for (const [x, z] of [[o.cx, o.cz], c]) if (rectIn(p, x, z, o.ux, o.uz, o.a * k, o.b * k)) return { cx: x, cz: z, ux: o.ux, uz: o.uz, a: o.a * k, b: o.b * k }; return undefined; };
 /** 一刀一刀往下切，刀口斜一点、弯一点，巷子就不是横平竖直 */
-function carve(v: Poly, target: (c: P) => number, hw: (A: number) => number, r: () => number, cuts: Cut[], d = 0): Poly[] {
+export function carve(v: Poly, target: (c: P) => number, hw: (A: number) => number, r: () => number, cuts: Cut[], d = 0): Poly[] {
   const A = areaOf(v.p); if (A < target(centroid(v.p)) * (.75 + r() * .55) || d > 14) return [v]; const o = obb(v.p); if (o.b < 8) return [v];
   const t = (r() - .5) * .36 * o.a, w = (r() - .5) * (o.a > o.b * 1.2 ? .34 : .16), x = -o.uz + o.ux * w, z = o.ux + o.uz * w, R = o.b * 2.4, B = (r() - .5) * .2 * min(o.b, 120), q: P = [o.cx + o.ux * t, o.cz + o.uz * t], L: P[] = hw(A) > 0 ? [[q[0] - x * R, q[1] - z * R], [q[0] - x * o.b * .4 + o.ux * B, q[1] - z * o.b * .4 + o.uz * B], [q[0] + x * o.b * .35 - o.ux * B * .6, q[1] + z * o.b * .35 - o.uz * B * .6], [q[0] + x * R, q[1] + z * R]] : [[q[0] - x * R, q[1] - z * R], [q[0] + x * R, q[1] + z * R]];
   const parts = split(v, L, hw(A), cuts); return parts.length < 2 ? [v] : parts.flatMap(k => carve(k, target, hw, r, cuts, d + 1));

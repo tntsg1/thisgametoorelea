@@ -3619,5 +3619,562 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "pt_ring",
+  "name": "佩特拉圆堡",
+  "aliases": [
+   "圆堡",
+   "斗兽场"
+  ],
+  "kind": "landmark",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 432,
+  "last_ch": 1036,
+  "in": [
+   432
+  ],
+  "coord": {
+   "from": "petra",
+   "e": 0.06,
+   "n": 0.18
+  },
+  "layout": {
+   "size_m": 640
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "外形像古罗马的圆形剧场，弧形的混凝土墙外面又用石块和木头加固过。",
+    "ch": 432,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "墙垛旁边摆着铸铁大炮，墙头上架着轻机枪和重机枪。",
+    "ch": 432,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四层拱洞、看台改成的营房和木头撑架都是推测。",
+    "ch": 432,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_castle",
+  "name": "佩特拉城堡",
+  "aliases": [
+   "城主宫廷",
+   "塞恩城堡"
+  ],
+  "kind": "building",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 438,
+  "last_ch": 1036,
+  "in": [
+   438,
+   449,
+   1036
+  ],
+  "coord": {
+   "from": "petra",
+   "e": 0.06,
+   "n": 0.006
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城主塞恩的家族世代守着王国的北边，议事的地方就在这里。",
+    "ch": 438,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "大厅里有一把石头椅子，前面是几级台阶。",
+    "ch": 438,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "大厅是花岗岩砌的，打赢以后在这里办过宴会，还有乐团演奏。",
+    "ch": 449,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "1036 章写到火车经过一座和山连成一体的城堡。",
+    "ch": 1036,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "城堡骑在圆堡南边的看台上，尖塔和猫头标志是推测。",
+    "ch": 438,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_jail",
+  "name": "佩特拉监狱",
+  "aliases": [
+   "地牢"
+  ],
+  "kind": "building",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 440,
+  "last_ch": 441,
+  "in": [
+   441
+  ],
+  "coord": {
+   "from": "petra",
+   "e": 0.262,
+   "n": 0.164
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "关重刑犯的地牢，听不到外面的声音。门口有很多卫兵。",
+    "ch": 441,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在圆堡东边的看台下面，这处是推测。",
+    "ch": 441,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_market",
+  "name": "佩特拉集市",
+  "aliases": [
+   "集市"
+  ],
+  "kind": "landmark",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 432,
+  "last_ch": 449,
+  "in": [
+   432,
+   449
+  ],
+  "coord": {
+   "from": "petra",
+   "e": -0.33,
+   "n": 0.04
+  },
+  "layout": {
+   "size_m": 360
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "人们站在泥巴路边叫卖，两根木棍支起一块彩色亚麻布就是一个摊位。",
+    "ch": 432,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "水果摊旁边就是卖步枪的铺子，什么都有人卖。",
+    "ch": 432,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "位置在商队城门里面。",
+    "ch": 449,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "打了胜仗以后，这里挂满了灯，挤满了人。",
+    "ch": 449,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "pt_gate",
+  "name": "商队城门",
+  "aliases": [
+   "北门"
+  ],
+  "kind": "landmark",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 432,
+  "last_ch": 953,
+  "in": [
+   432,
+   449
+  ],
+  "coord": {
+   "from": "petra",
+   "e": -0.345,
+   "n": 0.252
+  },
+  "layout": {
+   "size_m": 70
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从沙漠来的商队走这座门进城，进门就是集市。",
+    "ch": 449,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "双塔门楼和门上的猫头标志是推测。",
+    "ch": 432,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_camp",
+  "name": "城外棚户区",
+  "aliases": [
+   "难民营",
+   "贫民窟"
+  ],
+  "kind": "district",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 436,
+  "last_ch": 451,
+  "in": [
+   437,
+   451
+  ],
+  "coord": {
+   "from": "petra",
+   "e": -0.34,
+   "n": 0.44
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "population",
+    "text": "从 9 号绿洲逃来的人住在城外，手里的金狮币没有人肯收。",
+    "ch": 437,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "打完仗以后，城里的贵族也来这里给难民换钱。",
+    "ch": 451,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "画在商队城门外面，棚子和帐篷的样子是推测；501 章以后人慢慢变少，也是推测。",
+    "ch": 437,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_cactus",
+  "name": "仙人掌旅馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 440,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "petra",
+   "e": -0.413,
+   "n": -0.18
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "白熊骑士团第一次来佩特拉时住在这里。",
+    "ch": 433,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "前台是一个褪了色的仿生人，战前在二十公里外的度假酒店当接待员，后来被送去了废品处理中心。",
+    "ch": 433,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "楼的样子和屋顶上的仙人掌招牌是推测。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_plaza",
+  "name": "双猫广场",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 451,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "petra",
+   "e": 0.06,
+   "n": -0.105
+  },
+  "layout": {
+   "size_m": 170
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "城堡南门外的石板广场和双猫喷泉都是推测；城里的人喜欢猫，原文多处写到。",
+    "ch": 433,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_temple",
+  "name": "佩特拉神殿",
+  "aliases": [
+   "神殿"
+  ],
+  "kind": "building",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 440,
+  "last_ch": 451,
+  "in": [
+   440
+  ],
+  "coord": {
+   "from": "petra",
+   "e": 0.06,
+   "n": -0.217
+  },
+  "layout": {
+   "size_m": 110
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "神殿的祭司穿白袍，城主遇到大事会把他们请来商量。",
+    "ch": 440,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "阶梯形的白墙红檐是推测。",
+    "ch": 440,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_arms",
+  "name": "佩特拉兵工作坊",
+  "aliases": [
+   "弹药作坊"
+  ],
+  "kind": "facility",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 432,
+  "last_ch": 432,
+  "in": [
+   432
+  ],
+  "coord": {
+   "from": "petra",
+   "e": -0.391,
+   "n": -0.417
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "想补充弹药可以来城里的作坊定做，工匠能按要求做子弹。",
+    "ch": 432,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "三座带烟囱的厂房和场院是推测。",
+    "ch": 432,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_station",
+  "name": "佩特拉站",
+  "aliases": [
+   "佩特拉火车站"
+  ],
+  "kind": "station",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 683,
+  "last_ch": 1036,
+  "in": [
+   683,
+   712
+  ],
+  "coord": {
+   "from": "petra",
+   "e": 0.421,
+   "n": -0.528
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "从落叶城来的铁路 690 章开工，712 章已经通车。",
+    "ch": 712,
+    "basis": "原文"
+   },
+   {
+    "type": "connection",
+    "text": "铁路沿着卓巴尔山脉的边缘过来，再往南通到银月湾。",
+    "ch": 683,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "站房、钟塔、站台和东边的铁路门洞是推测。",
+    "ch": 712,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_port",
+  "name": "佩特拉码头",
+  "aliases": [
+   "南码头"
+  ],
+  "kind": "facility",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 438,
+  "last_ch": 438,
+  "in": [
+   438
+  ],
+  "coord": {
+   "from": "petra",
+   "e": 0.014,
+   "n": -2.55
+  },
+  "layout": {
+   "size_m": 360
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城南的码头，可以在这里买船，顺着卓巴尔河往南走。",
+    "ch": 438,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石头岸壁、木栈桥、船台和木吊是推测。",
+    "ch": 438,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "pt_strip",
+  "name": "佩特拉起降场",
+  "aliases": [
+   "北边起降场"
+  ],
+  "kind": "facility",
+  "parent": "petra",
+  "region": "r05",
+  "first_ch": 449,
+  "last_ch": 451,
+  "in": [
+   451
+  ],
+  "coord": {
+   "from": "petra",
+   "e": 0.19,
+   "n": 2.65
+  },
+  "layout": {
+   "size_m": 360
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟的一架螺旋桨飞机停在城北的戈壁滩，机头画着鲨鱼头，后来送给了城主。",
+    "ch": 451,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "压平的土跑道、机棚和小屋是推测。",
+    "ch": 451,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "petra",
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "方形的小房子从谷底一直铺到两边的山脊上。",
+    "ch": 432,
+    "basis": "原文"
+   },
+   {
+    "type": "population",
+    "text": "城里住着七八万人。",
+    "ch": 432,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "九千来栋平顶石屋、梯道、两翼爬上山坡的城墙和瞭望塔，是按这几句话推测着画的。",
+    "ch": 432,
+    "basis": "推测"
+   }
+  ]
  }
 ]
