@@ -2597,5 +2597,374 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "ys_wood",
+  "name": "木船台",
+  "kind": "facility",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 433,
+  "last_ch": 658,
+  "in": [
+   433
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.91,
+   "n": 16.48
+  },
+  "layout": {
+   "size_m": 230
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "用黑铁木造木质蒸汽船，跑比较远的贸易航线；海里的异种讨厌黑铁木的气味。",
+    "ch": 433,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四座船台，从放龙骨到挂彩旗等着下水各在一步；章节往前走，船造好下水，再放新龙骨。这处是推测。",
+    "ch": 658,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_iron",
+  "name": "铁船台",
+  "kind": "facility",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 658,
+  "last_ch": 658,
+  "in": [
+   658
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.913,
+   "n": 16.242
+  },
+  "layout": {
+   "size_m": 250
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "银月湾卖出去的货轮是铆接的钢船身，边上接着驱赶异种的黑铁木板，烟囱很高，排水量不到五千吨。",
+    "ch": 658,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四座船台，两座露天，两座在大铁架下面，一座造细长的战船。这处是推测。",
+    "ch": 658,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_gantry",
+  "name": "大铁架",
+  "kind": "building",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 658,
+  "last_ch": 658,
+  "in": [
+   658
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.907,
+   "n": 16.174
+  },
+  "layout": {
+   "size_m": 130
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "三排桁架腿撑着四十多米高的铁架，行车吊着钢板送到船边。这处是推测。",
+    "ch": 658,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_haul",
+  "name": "修船滑道",
+  "kind": "facility",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 659,
+  "last_ch": 659,
+  "in": [
+   659
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.921,
+   "n": 16.078
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "铁轨下到水里，绞车把船连同船架一起拖上岸，刮船底、换船板。这处是推测。",
+    "ch": 659,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_quay",
+  "name": "装配码头",
+  "aliases": [
+   "舾装码头"
+  ],
+  "kind": "facility",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 659,
+  "last_ch": 659,
+  "in": [
+   659
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.972,
+   "n": 15.544
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "西岚帝国的战舰和白熊骑士团的货船都是在这家船厂买的，银月湾只有这一座造船厂。",
+    "ch": 659,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "下水以后的船靠在这里装锅炉、烟囱和桅杆。630 章时靠着两艘快要交付的战舰，位置和样子是推测。",
+    "ch": 659,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_dock",
+  "name": "浮船坞",
+  "kind": "facility",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 659,
+  "last_ch": 659,
+  "in": [
+   659
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -7.069,
+   "n": 15.134
+  },
+  "layout": {
+   "size_m": 122
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "铁浮箱托着两堵空心墙，灌水沉下去让船开进来，再抽水把船整个抬出水面。这处是推测。",
+    "ch": 659,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_pond",
+  "name": "木头水塘",
+  "aliases": [
+   "锯木厂"
+  ],
+  "kind": "facility",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 674,
+  "last_ch": 674,
+  "in": [
+   674
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.932,
+   "n": 16.695
+  },
+  "layout": {
+   "size_m": 170
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "黑铁木从 4 号绿洲运来，先泡在水里，再拖上岸锯成船板。泡木头的水能赶走异种。",
+    "ch": 674,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "小湾北头的浅水里漂着成捆的木头，一条斜槽通到锯木厂。这处是推测。",
+    "ch": 674,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_plate",
+  "name": "板材车间",
+  "kind": "building",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 658,
+  "last_ch": 658,
+  "in": [
+   658
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.782,
+   "n": 16.224
+  },
+  "layout": {
+   "size_m": 180
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "锯齿形的铁皮屋顶，朝海的一面敞着，里面是卷板机、冲床和烧红的炉子；旁边两块铁台用来弯肋骨。这处是推测。",
+    "ch": 658,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_engine",
+  "name": "机器车间",
+  "aliases": [
+   "锅炉车间"
+  ],
+  "kind": "building",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 658,
+  "last_ch": 658,
+  "in": [
+   658
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.797,
+   "n": 15.783
+  },
+  "layout": {
+   "size_m": 132
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "砖墙上一排高拱窗，里面造蒸汽机和锅炉；南边发电房立着两座烟囱。这处是推测。",
+    "ch": 658,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_rope",
+  "name": "制绳廊",
+  "kind": "building",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 658,
+  "last_ch": 658,
+  "in": [
+   658
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.7,
+   "n": 16.356
+  },
+  "layout": {
+   "size_m": 432
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "四百三十米长的一条矮房子，缆绳要拉直了绞，所以房子盖得又细又长。这处是推测。",
+    "ch": 658,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_loft",
+  "name": "放样楼",
+  "kind": "building",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 658,
+  "last_ch": 658,
+  "in": [
+   658
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.773,
+   "n": 16.53
+  },
+  "layout": {
+   "size_m": 72
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "在大楼板上照原尺寸画出船的线条，再照着做样板。这处是推测。",
+    "ch": 658,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ys_town",
+  "name": "造船工人街",
+  "kind": "district",
+  "parent": "yinyue_shipyard",
+  "region": "r05",
+  "first_ch": 659,
+  "last_ch": 659,
+  "in": [
+   659
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -6.506,
+   "n": 15.878
+  },
+  "layout": {
+   "size_m": 1480
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "厂门外四排房子，中间小广场上有礼拜堂、集市和一只立起来的大铁锚。这处是推测。",
+    "ch": 659,
+    "basis": "推测"
+   }
+  ]
  }
 ]
