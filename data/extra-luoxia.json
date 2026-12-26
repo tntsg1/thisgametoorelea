@@ -2296,5 +2296,306 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "yg_yard",
+  "name": "海港库区",
+  "aliases": [
+   "银月湾海港库区"
+  ],
+  "kind": "district",
+  "parent": "yinyue_bay",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -2.611,
+   "n": -4.606
+  },
+  "layout": {
+   "size_m": 3600
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从驳船上卸下来的货，一部分由地勤人员运到海港库区存放。",
+    "ch": 690,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "库区在银月城南边一段四公里长的直岸上，岸边水深十三到十五米。位置和尺寸是推测。",
+    "ch": 690,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "从东北到西南依次是驳船码头、砖货栈、木材场、煤场和油罐区，后面是大路和工人住的街。这样分段是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yg_barge",
+  "name": "驳船码头",
+  "kind": "facility",
+  "parent": "yg_yard",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 692,
+  "in": [
+   690,
+   692
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -1.451,
+   "n": -3.649
+  },
+  "layout": {
+   "size_m": 580
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "装卸工一早就把一箱箱货物从驳船上卸下来，驳船大小和样子都不一样。",
+    "ch": 690,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "婆罗的商人用货船把双头牛运到银月湾卖，牲口栏放在这一段是推测。",
+    "ch": 692,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "yg_brick",
+  "name": "砖货栈",
+  "kind": "facility",
+  "parent": "yg_yard",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -2.074,
+   "n": -4.18
+  },
+  "layout": {
+   "size_m": 990
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "货栈里存着丝绸、香料、名贵木材和成箱的金银。",
+    "ch": 690,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两排红砖楼，每层都有装货门，檐下伸出吊货梁；中间一座石头库房存金银。样子是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yg_office",
+  "name": "港务局",
+  "kind": "building",
+  "parent": "yg_yard",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -1.71,
+   "n": -3.896
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "other",
+    "text": "银月港有一位总督，库区的船和货归港务局管。港务局的钟楼是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yg_wood",
+  "name": "木材场",
+  "kind": "facility",
+  "parent": "yg_yard",
+  "region": "r05",
+  "first_ch": 674,
+  "last_ch": 674,
+  "in": [
+   674
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -2.724,
+   "n": -4.663
+  },
+  "layout": {
+   "size_m": 570
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "银月湾的船用黑铁木做船板，港湾的水里也泡着大量黑铁木，用来赶走海里的异种。",
+    "ch": 674,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "原木垛、锯木厂、晾板场和水里成捆的黑铁木，摆法是推测。",
+    "ch": 674,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yg_box",
+  "name": "集装箱堆场",
+  "kind": "facility",
+  "parent": "yg_yard",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -3.238,
+   "n": -5.028
+  },
+  "layout": {
+   "size_m": 630
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟的商人在银月湾租了大量铺面以后，煤场改成集装箱堆场，立起四台岸边吊。这处是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yg_oil",
+  "name": "油码头",
+  "aliases": [
+   "油罐区"
+  ],
+  "kind": "facility",
+  "parent": "yg_yard",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -3.811,
+   "n": -5.198
+  },
+  "layout": {
+   "size_m": 730
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "港里有小渔船，也有巨型油轮。",
+    "ch": 690,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两座伸进深水的码头各靠一艘油轮，大的三百米长，是战前留下来修补过的旧船；岸上有十四座油罐。这些是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yg_town",
+  "name": "码头工人街",
+  "kind": "district",
+  "parent": "yg_yard",
+  "region": "r05",
+  "first_ch": 690,
+  "last_ch": 690,
+  "in": [
+   690
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -1.514,
+   "n": -4.076
+  },
+  "layout": {
+   "size_m": 1100
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "四排两三层的房子、一座小教堂和一片菜地，住着装卸工和他们的家人。这处是推测。",
+    "ch": 690,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yg_boom",
+  "name": "黑铁木拦木",
+  "kind": "facility",
+  "parent": "yg_yard",
+  "region": "r05",
+  "first_ch": 674,
+  "last_ch": 674,
+  "in": [
+   674
+  ],
+  "coord": {
+   "from": "yinyue_city",
+   "e": -2.666,
+   "n": -4.187
+  },
+  "layout": {
+   "size_m": 2400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "海里的异种受不了黑铁木泡出来的水，所以港湾里泡着大量黑铁木。",
+    "ch": 674,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "连成一长条的浮木拦在码头外面，留两个口子让船进出。样子是推测。",
+    "ch": 674,
+    "basis": "推测"
+   }
+  ]
  }
 ]
