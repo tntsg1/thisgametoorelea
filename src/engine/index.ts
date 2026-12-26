@@ -6,7 +6,7 @@ import type { CameraState, Cut, Events, Mount, MountOptions, Quality, Settings, 
 import { anchorAt, D2R, R, dirToLL, llToDir, site, type V3 } from '../shared/geo.ts';
 import { dot, len, norm } from '../shared/vec.ts';
 import { Controls, Rig, aimH, type View } from './camera.ts';
-import { decodeIsles, isleRivers } from '../shared/isles.ts';
+import { decodeIsles, ISLE_FILES, isleRivers, joinIsles } from '../shared/isles.ts';
 import { PROVINCES, riverSpans, Terrain, waterTop, type GroundX, type HeightGrid } from '../shared/terrain.ts';
 import { buildRivers, Rivers, type RiverSrc } from '../shared/water.ts';
 import riverSrc from '../../world/rivers.json';
@@ -69,7 +69,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const clouds = new Clouds(renderer, d => terrain.sample(d, 700, terrain.near(d, 0), { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, 4).h), weather = new WeatherState(), veg = new Veg(renderer, ground), prepass = new Prepass(), scaler = new Scaler(), uploader = new Uploader(prepass.mat); scene.add(clouds.shell, veg.group);
   { const old = renderer.getRenderTarget(), t = new THREE.WebGLRenderTarget(4, 4); renderer.setRenderTarget(t); renderer.compile(scene, cam); void Pass.warm(renderer); renderer.setRenderTarget(old); t.dispose(); } // 只提交，最后开始画之前再等
   /* 粗河道只在各省的精细河网以外起作用。常驻的省现在就读，别的等镜头靠近 */ const provs = new Provinces(pool, assets, terrain, ground); ground.pending = () => provs.loading;
-  { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b), undefined, riverSpans()); terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); { const b = await assets.bytes('assets/earth/isles.bin'); terrain.isles = await decodeIsles(b); isleRivers(terrain.isles, terrain.rivers); await pool.all('earth:isles', b); } const first = Promise.all(PROVINCES.filter(p => p.keep).map(p => provs.load(p.id))); while (provs.loading.length) { pool.flush(50); await Promise.race([first, new Promise(ok => setTimeout(ok, 4))]); } await first; }
+  { const q = buildRivers(riverSrc as unknown as RiverSrc[], (a, b) => terrain.raw(a, b), undefined, riverSpans()); terrain.rivers = new Rivers(q); await pool.all('earth:rivers', q); { const b = joinIsles(await Promise.all(ISLE_FILES.map(n => assets.bytes(`assets/earth/${n}.bin`)))); terrain.isles = await decodeIsles(b); isleRivers(terrain.isles, terrain.rivers); await pool.all('earth:isles', b); } const first = Promise.all(PROVINCES.filter(p => p.keep).map(p => provs.load(p.id))); while (provs.loading.length) { pool.flush(50); await Promise.race([first, new Promise(ok => setTimeout(ok, 4))]); } await first; }
   performance.mark('河流建好'); await ground.load(assets); performance.mark('底图好'); await veg.load(assets); spare(); performance.mark('植被图好');
 
   let chapter = 700, time = 0, frame = 0, hour = 12, night = 0; /** 室内测光 */ const room = { lit: 0, enclosed: false, pale: 0 };

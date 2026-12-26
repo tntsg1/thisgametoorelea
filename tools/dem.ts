@@ -3,14 +3,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { G, gnoise3 } from '../src/shared/noise.ts';
 import { dirToLL, site, type V3 } from '../src/shared/geo.ts';
 import { decodeHeights, decodePlanes, prominence, PROVINCES, riverSpans, Terrain, WARP_IN, type GroundX } from '../src/shared/terrain.ts';
-import { decodeIsles, isleRivers } from '../src/shared/isles.ts';
+import { decodeIsles, ISLE_FILES, isleRivers, joinIsles } from '../src/shared/isles.ts';
 import { buildRivers, decodeStreams, fineRivers, Rivers, RV, ST, type RiverData, type RiverSrc } from '../src/shared/water.ts';
 
 const arg = (n: string) => { const a = process.argv.find(x => x.startsWith('--' + n + '=')); return a?.slice(n.length + 3); };
 const key = arg('site')!, [x0, z0, x1, z1] = (arg('box') ?? '-6000,-6000,6000,6000').split(',').map(Number), step = +(arg('step') ?? 1000), out = arg('out'), dry = +(arg('dry') ?? 0), min = +(arg('rivers') ?? 0); if (!key) { console.error('缺 --site='); process.exit(1); }
 const raw = (n: string) => { const b = readFileSync(`assets/earth/${n}.bin`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; };
 const t = new Terrain(await decodeHeights(raw('height_lo')), await decodeHeights(raw('height_hi')), []), src = JSON.parse(readFileSync('world/rivers.json', 'utf8')) as RiverSrc[], main = buildRivers(src, (a, b) => t.raw(a, b), undefined, riverSpans()), nets: RiverData[] = [main];
-t.rivers = new Rivers(main); for (const p of PROVINCES) { const [pv, lk] = await decodePlanes(raw(p.height)), q = fineRivers(await decodeStreams(raw(p.streams))); t.fine.push({ pv, tp: prominence(pv), lk }); t.rivers.set(p.id, q); nets.push(q); } t.isles = await decodeIsles(raw('isles')); isleRivers(t.isles, t.rivers); for (const q of t.isles) if (q.streams) nets.push(fineRivers(q.streams));
+t.rivers = new Rivers(main); for (const p of PROVINCES) { const [pv, lk] = await decodePlanes(raw(p.height)), q = fineRivers(await decodeStreams(raw(p.streams))); t.fine.push({ pv, tp: prominence(pv), lk }); t.rivers.set(p.id, q); nets.push(q); } t.isles = await decodeIsles(joinIsles(ISLE_FILES.map(raw))); isleRivers(t.isles, t.rivers); for (const q of t.isles) if (q.streams) nets.push(fineRivers(q.streams));
 const f = site(key), /* 岛上的地形不扭曲 */ WK = (c => t.isles.some(q => c.lon > q.box[0] && c.lon < q.box[1] && c.lat > q.box[2] && c.lat < q.box[3]))(dirToLL(f.dir((x0 + x1) / 2, (z0 + z1) / 2))) ? 0 : WARP_IN, g: GroundX = { h: 0, water: 0, veg: 1, surf: 0, surfW: 0 }, nx = Math.round((x1 - x0) / step) + 1, nz = Math.round((z1 - z0) / step) + 1, H = new Float64Array(nx * nz); let wet = 0;
 // 每格取周围 9 点的平均，免得抽到沟底或石头尖。写了 --dry 就不算河道里和离水边那么多米以内的点，整格都在水边的用四周补平
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let s = 0, n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { RV.d = 1e9; t.sample(f.dir(x0 + (i + a / 3) * step, z0 + (j + b / 3) * step), 1, [], g, Math.min(60, step / 3)); if (dry && RV.d < dry) continue; s += g.h; n++; } if (g.water > g.h) wet++; H[j * nx + i] = n ? s / n : NaN; }

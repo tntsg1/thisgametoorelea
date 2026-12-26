@@ -10,6 +10,7 @@ interface Set { id: string; lon: [number, number]; lat: [number, number]; /** �
 const SETS: Set[] = [
   /* 一号的登陆滩、金色海岸号搁浅的滩 */ { id: 'haiya', lon: [104.8, 117.4], lat: [20, 23.2], from: '下', beach: [[108.40, 21.645, 7, .62], [112.292, 21.512, 3.2, .62]] },
   /* 三座港口。半岛东岸对着外海，多是长沙滩 */ { id: 'baiyue', lon: [99, 107.6], lat: [-2.6, 6.6], from: '下上左右', beach: [[SHUTIAO[0], SHUTIAO[1], 4.6, .66], [103.853, 1.279, 2.4, .62], [YOUTIAO[0], YOUTIAO[1], 3.6, .66], [MANTOU[0], MANTOU[1], 3.2, .62]], swamp: (lon, lat) => lon > 103.35 && lat > 1.45 || lat > 5.9 ? .3 : 1 },
+  /* 银月湾有自己的细层，这里管两边的外海岸 */ { id: 'tuofeng', lon: [90.7, 94.1], lat: [20, 23.2], from: '下左', beach: [] },
 ];
 const K = 40, DEG = D2R * R, FAR = 24000, N = 36, out: string[] = [];
 for (const C of SETS) {
@@ -35,4 +36,4 @@ const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-'; le
 out.push(`{ lon0: ${LON0}, lat0: ${LAT0}, k: ${K}, w: ${W}, h: ${H}, s: '${s}' }`);
 const h = [0, 0, 0, 0, 0]; for (const v of V) if (v >= 0) h[Math.min(4, Math.floor(v * 5))]++; console.log(C.id, W, H, s.length, '字节', h.join(' '));
 }
-writeFileSync('src/shared/shore.data.ts', `// 由 world/shore.ts 从 haiya.bin、baiyue.bin 生成，不要手改。海岸的开阔程度，每度 ${K} 格，行从南到北。\nexport const SHORES = [\n  ${out.join(',\n  ')},\n] as const;\n`);
+writeFileSync('src/shared/shore.data.ts', `// 由 world/shore.ts 从 haiya.bin、baiyue.bin、tuofeng.bin 生成，不要手改。海岸的开阔程度，每度 ${K} 格，行从南到北。\nexport const SHORES = [\n  ${out.join(',\n  ')},\n] as const;\n`);

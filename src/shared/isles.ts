@@ -18,6 +18,8 @@ export function isleAt(list: readonly Isle[], lon: number, lat: number, step: nu
 }
 /** 岛上的溪装进河网 */
 export const isleRivers = (list: readonly Isle[], to: Rivers): void => { for (const q of list) if (q.streams) to.set('岛:' + q.id, fineRivers(q.streams)); };
+/** 细层文件：岛礁，和银月湾（world/bay.ts）。每份开头四个字母，拼成一份再解 */ export const ISLE_FILES = ['isles', 'yinyue'] as const;
+export function joinIsles(list: readonly ArrayBuffer[]): ArrayBuffer { const o = new Uint8Array(4 + list.reduce((a, b) => a + b.byteLength - 4, 0)); let p = 4; o.set(new Uint8Array(list[0], 0, 4)); for (const b of list) { o.set(new Uint8Array(b, 4), p); p += b.byteLength - 4; } return o.buffer; }
 /** 解开 ISL1 */
 export async function decodeIsles(buf: ArrayBuffer): Promise<Isle[]> {
   const dv = new DataView(buf), out: Isle[] = []; for (let p = 4; p + 8 <= buf.byteLength;) {
