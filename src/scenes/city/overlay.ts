@@ -154,5 +154,6 @@ export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingqua
     const woods: typeof cs = []; for (const c of cs) { const q = T.net(c); let wood = false; for (const b of q.blocks(vb)) { ground(T, g, B, b, px, v.chapter); wood ||= b.use === Use.Wood; } if (wood && px > .07) woods.push(c); if (px > .02) for (const e of q.streets(vb, 3 + 1 / px)) st.push(e); } B.flush(g); for (const c of woods) litter(B, c.poly.p, c.i, v); B.flush(g); s.water?.(g, v); const main = T.mainRoads(vb), dk = s.deck; /* 桥下的沟里不画路面 */ roads(g, [...st, ...dk && px > .02 ? main.flatMap(l => clip(l.p, (x, z) => !!dk(x, z), 6).map(p => ({ ...l, p }))) : main], v, s.turf ? .34 * clamp(1.25 - px) : 0, s.marks) /* 荒城的路面远看带一层路缝里长出来的草色，近处由路面材质自己画 */;
     if (px > .07) { for (const c of cs) for (const b of T.blocks(c, vb)) if (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park) patches2(T, B, b, v); B.flush(g); } if (s.turf && px > .055 && px < .7) { for (const c of cs) for (const b of T.blocks(c, vb)) crowns(T, B, b, v); B.flush(g); } s.over?.(g, v);
     if (px >= .03) roofs(g, B, cs.map(c => T.records(c)), v, T.clean);
-    for (const p of s.places) if (hitBox(p.b, vb, EDGE) || reaches(d.id, p.id, vb, 40)) scene(g, B, p, v, T.clean);
+    /* 一整圈河堤、一整片战壕：地面图里已经画了田，再填成灰的，从太空看就是个灰盘子 */ const wide = (b: Box) => s.under && px < .004 && b.x1 - b.x0 > 12e3;
+    for (const p of s.places) if (!wide(p.b) && (hitBox(p.b, vb, EDGE) || reaches(d.id, p.id, vb, 40))) scene(g, B, p, v, T.clean);
   } }));
