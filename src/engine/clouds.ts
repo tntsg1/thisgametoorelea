@@ -187,6 +187,7 @@ export class Clouds {
   }
   /** 云图上这个地方的云量 0–1，shift 是云图往东移了几圈 */
   coverAt(lon: number, lat: number, shift: number) { const dr = Math.max(0, Math.min(1, (Math.hypot((lon - ARID.lon) / ARID.a, (lat - ARID.lat) / ARID.b) - .72) / .4)), ar = 1 - ARID.k * (1 - dr * dr * (3 - 2 * dr)); const x = ((lon / 360 + .5 - shift) % 1 + 1) % 1 * MW - .5, y = Math.max(0, Math.min(MH - 1.001, (lat / 180 + .5) * MH - .5)), i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, q = (a: number, b: number) => this.map[b * MW + (a + MW) % MW]; return ar * ((q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - g) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * g); }
+  /** 云的两步各写两张图，加载时先画一次，见 Pass.prime */ prime() { return Promise.all([Pass.prime(this.r, this.p.march, 2), Pass.prime(this.r, this.p.acc, 2)]); }
   cut() { this.reset = 2; }
   /** 每帧开始：按天气更新参数，重画云影。see 是打开着的高楼剖面 */
   update(pos: V3, fwd: V3, alt: number, agl: number, key: { L: V3; on: boolean }, w: Weather, time: number, dt: number, see?: Cut['see']) {

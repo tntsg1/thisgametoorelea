@@ -38,6 +38,8 @@ export class Pass {
   static once(fs: string) { Pass.list.push(fs); return fs; }
   /** 一起提交，全部编译好才完成。返回的函数在用完以后释放。程序按源码共用，之后用同样源码建的通道不用再编译 */
   static ahead(r: THREE.WebGLRenderer): Promise<() => void> { const t = target(4, 4), old = r.getRenderTarget(); r.setRenderTarget(t); const ps = Pass.list.map(s => new Pass(s, {})), all = Pass.warm(r); r.setRenderTarget(old); return all.then(() => () => { for (const p of ps) p.dispose(); t.dispose(); }); }
+  /** 一次写好几张图的着色器：Chrome 预编译时只按一张图准备，第一次真画的时候要在显卡主线程上重编一遍，画面停三四秒。所以加载时等它编译好，就往一张小图上先画一次。o 是全屏通道或者一个网格，n 是几张图 */
+  static async prime(r: THREE.WebGLRenderer, o: Pass | THREE.Object3D, n: number) { const s = o instanceof Pass ? o.scene : new THREE.Scene().add(o); await r.compileAsync(s, cam); const old = r.getRenderTarget(), t = new THREE.WebGLRenderTarget(4, 4, { count: n, depthBuffer: false }); const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry | undefined, c = g?.instanceCount; if (g && !c) g.instanceCount = 1; /* 一个都不画的话不算数 */ Pass.now(() => { r.setRenderTarget(t); r.render(s, cam); }); if (g && !c) g.instanceCount = c!; r.setRenderTarget(old); t.dispose(); }
   /** 只用一次的通道用完后释放，也不再参加预编译 */
   dispose() { this.mat.dispose(); const i = Pass.all.indexOf(this); if (i >= 0) Pass.all.splice(i, 1); }
   /** 全屏通道的结果会被别的步骤用到，必须当场画出来，不走闸门 */ static gate?: { on: boolean; waiting: number; ready(m: THREE.Material): boolean };
