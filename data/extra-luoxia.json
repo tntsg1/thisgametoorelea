@@ -1047,5 +1047,417 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "mh_castle",
+  "name": "蜜獾城堡",
+  "aliases": [
+   "蜜獾王宫",
+   "蜜獾宫廷"
+  ],
+  "kind": "building",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   487
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": -0.06,
+   "n": 0.004
+  },
+  "layout": {
+   "size_m": 780
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "军团占了一个多月，复国军进城后收回了城堡和宫廷，亚德在这里办公。",
+    "ch": 487,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "城堡建在城中心的石灰岩山丘上。山丘八十多米高，北面是悬崖，只有一条坡道上得来，这些都是推测。",
+    "ch": 487,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "沿着山顶边缘走的砂岩城墙、四十多米厚的主塔、金圆顶大殿和水池花园都是推测。",
+    "ch": 487,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_gov",
+  "name": "蜜獾城城主府",
+  "aliases": [
+   "城主府"
+  ],
+  "kind": "building",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   487
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": -0.19,
+   "n": 0.47
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "死亡兵团进城后从这里搜出了户籍和粮食的账册。",
+    "ch": 487,
+    "basis": "原文"
+   },
+   {
+    "type": "population",
+    "text": "账册上登记的居民有八万户，被占的一个月里全国人口少了百分之五。",
+    "ch": 487,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "白石灰墙、三层主楼和带蓝圆顶的门楼是推测。",
+    "ch": 487,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_granary",
+  "name": "蜜獾城粮仓",
+  "aliases": [
+   "粮仓"
+  ],
+  "kind": "facility",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   487
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": 0.13,
+   "n": 0.48
+  },
+  "layout": {
+   "size_m": 180
+  },
+  "facts": [
+   {
+    "type": "inventory",
+    "text": "收复时仓里只剩六千吨粮，不够全城人撑到下一次收成。",
+    "ch": 487,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "流民之家的负责人守着粮仓，提议划分社区统一配给，同时让有力气的人去重建和开荒，亚德最后同意了。",
+    "ch": 487,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "二十四座蜂窝形的土仓和两座拱顶长仓是推测。",
+    "ch": 487,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_market",
+  "name": "蜜獾城集市",
+  "aliases": [
+   "都城集市"
+  ],
+  "kind": "landmark",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   423
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": 0.56,
+   "n": 0.4
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "云游商人从东方带来的画本最早在这里流传。",
+    "ch": 423,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两条带小圆顶的长廊、四片布棚和中间的水池是推测。",
+    "ch": 423,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "收复以后，救济点在城里各处发粮，这里是其中一处，位置是推测。",
+    "ch": 488,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_slope",
+  "name": "白屋坡",
+  "aliases": [
+   "梯田街坊"
+  ],
+  "kind": "landmark",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   487
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": 0.0,
+   "n": -0.3
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "三千多座白石灰方块房顺着南坡叠了二十五层，下面一家的屋顶挨着上面一家门前的小路。整片都是推测。",
+    "ch": 487,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_lines",
+  "name": "蜜獾城麦田防线",
+  "aliases": [
+   "麦田碉堡群"
+  ],
+  "kind": "landmark",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 500,
+  "in": [
+   487
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": 11.9,
+   "n": -0.15
+  },
+  "layout": {
+   "size_m": 5600
+  },
+  "facts": [
+   {
+    "type": "defense",
+    "text": "军团在郊外的麦田里修了碉堡和战壕，在这里挡住过进攻的人。",
+    "ch": 487,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "收复那天，断后的扈从军伤亡近千，剩下的人走出战壕投降。",
+    "ch": 487,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "防线在东面和北面，打完以后填平战壕、留下几座碉堡，都是推测。",
+    "ch": 487,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_temple",
+  "name": "沙海大殿",
+  "aliases": [
+   "蜜獾城神庙"
+  ],
+  "kind": "building",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   427
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": -0.06,
+   "n": -0.76
+  },
+  "layout": {
+   "size_m": 170
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "王国的人信奉沙海之灵。",
+    "ch": 427,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "蓝圆顶大殿、四座细高的塔和水池是推测，在城里哪一边也没有写到。",
+    "ch": 427,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_tank",
+  "name": "阶梯水井",
+  "aliases": [
+   "大水井"
+  ],
+  "kind": "landmark",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   487
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": -0.64,
+   "n": 0.39
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "七层石阶一圈圈往下收，井底是水，整处都是推测。",
+    "ch": 487,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_inn",
+  "name": "骆驼客栈",
+  "aliases": [],
+  "kind": "building",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   423
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": 0.98,
+   "n": -0.33
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "给来往的商队住人、拴骆驼。原文写到王国有云游商人，客栈是推测。",
+    "ch": 423,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_barracks",
+  "name": "蜜獾城军营",
+  "aliases": [
+   "复国军军营"
+  ],
+  "kind": "facility",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 423,
+  "last_ch": 516,
+  "in": [
+   487
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": -1.01,
+   "n": -0.33
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "先驻军团，后来驻复国军。原文没有写到军营在哪里，整处是推测。",
+    "ch": 487,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mh_works",
+  "name": "三号绿洲军工厂",
+  "aliases": [
+   "蜜獾王国军工厂"
+  ],
+  "kind": "facility",
+  "parent": "mihuan",
+  "region": "r05",
+  "first_ch": 501,
+  "last_ch": 516,
+  "in": [
+   501
+  ],
+  "coord": {
+   "from": "mihuan",
+   "e": -11.12,
+   "n": -0.42
+  },
+  "layout": {
+   "size_m": 520
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "楚光打算把猎鹰王国的军工生产线搬到这片绿洲。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "西门外的六座车间、烟囱和筒仓是推测；建厂以前，这里画成商队歇脚的空地。",
+    "ch": 501,
+    "basis": "推测"
+   }
+  ]
  }
 ]
