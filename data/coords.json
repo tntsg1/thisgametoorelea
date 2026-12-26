@@ -598,6 +598,7 @@
 "lab_town":{"from":"lajicheng","e":-7.806,"n":5.42},
 "beipo":{"from":"xizhou_city","e":17.612,"n":1.629},
 "huishouzhan":{"at":[109.8,38.86]},
+"yinyue_shipyard":{"from":"yinyue_city","e":-8.4,"n":11.6},
 "beidao_dajiudian":{"in":"beidao"},
 "tengteng":{"from":"v404","e":0.034,"n":10.55},
 "beijie":{"from":"v404","e":0.05,"n":10.42}
