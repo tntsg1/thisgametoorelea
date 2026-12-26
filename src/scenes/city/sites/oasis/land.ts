@@ -7,7 +7,8 @@ import { place, type Era, type Place } from '../../kit.ts';
 import { tractor } from '../../farm.ts';
 import type { Box, P } from '../../poly.ts';
 import { celled } from '../cells.ts';
-import { MC, Site, T, awning, face, jig, mudHouse, mudWall, mx, rng, walk, type Pen, type RGB } from '../honghe/lib.ts';
+import { MC, Site, T, awning, face, jig, mudHouse, mudWall, mx, rng, walk, type RGB } from '../honghe/lib.ts';
+import { Pen } from '../../north/kit.ts';
 import { GOLD, HUES } from './paint.ts';
 import { R, STEP, polar } from './dam.ts';
 import { CW, Crop, WD, canalD, clear, hash3, lots, mix, moat, planeAt, reachOf, roadD, spouts, strips, village, villageD, type Oasis, type Strip, type Village } from './plan.ts';
@@ -96,3 +97,5 @@ export function land(o: Oasis): Place[] {
   return [celled(o.id + ':land', disc, [MODERN], 0, run, () => {}), ...village(o).map((v, i) => place(`${o.id}:v${i}`, Array.from({ length: 20 }, (_, j): P => [v.x + cos(j * .314) * v.R * 1.1, v.z + sin(j * .314) * v.R * 1.1]), [MODERN], (ch, e) => hamlet(o, v, ch, e)))];
 }
 void WD;
+/** 把一件东西抬高 up 米（放在堤顶上），它自己贴地的零件也跟着抬 */
+export const lift = (p: Pen, up: number): Pen => new Pen(p.m, p.lf, p.lod, () => p.y + up, p.x, p.z, p.a, p.y + up);

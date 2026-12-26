@@ -1,12 +1,13 @@
 // 内陆水位和河道。海平面以下不一定是海：盆地是陆地，里海、死海和大湖各有自己的水面。河道取自 world/rivers.json。
 // 主线程算好每个河段的水位，再整份发给 Worker；两边用同一份数据，所以地块、地面查询和镜头碰撞一致。
+import { canyon } from './gorge.ts';
 import { D2R, R } from './geo.ts';
 
 /**
  * 水面不在 0 米的地方：[西, 东, 南, 北, 水面海拔]，靠前的优先。DRY 表示低于海平面但没有水。底图在大湖处存的是湖底高程，所以大湖也要登记水面。
  * 来源是 world/draw.py 的 LOW；那里的死亡谷和死海方框碰到了真正的海，这里拆细，并补上底图里另外几处。
  */
-export const DRY = -1e5; /** 干流的漫滩宽，支流按河宽算 */ export const MAIN_WF = 420;
+export const DRY = -1e5; /** 干流的漫滩宽，支流按河宽算 */ export const MAIN_WF = 420; /** 峡谷里没有漫滩，水边就是山 */ const GORGE_WF = 26;
 export const LOWLAND: readonly (readonly [number, number, number, number, number, string])[] = [
   [87, 92, 41.6, 43.8, DRY, '吐鲁番'], [24.8, 30, 28, 30.8, DRY, '盖塔拉'], [30, 31.1, 29, 29.7, DRY, '法尤姆'], [20.2, 22.5, 29.2, 30.6, DRY, '锡尔特'], [4, 9.3, 32.8, 35, DRY, '杰里德'],
   [35.2, 35.9, 30.2, 32.95, -390, '死海'], [35, 35.2, 30.2, 31.4, DRY, '死海南'], [40, 40.8, 12.8, 14.75, DRY, '阿法尔'], [40.8, 41.2, 12.8, 14.2, DRY, '阿法尔东'],
@@ -68,8 +69,8 @@ export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) 
     end();
   }
   const fine = off.length - 1; if (!st) return { p: new Float32Array(out), off: new Int32Array(off), fine };
-  const N = st.lon.length, p = new Float32Array(out.length + N * ST), O = new Int32Array(off.length + st.len.length), base = out.length / ST, main = new Set(st.main.map(m => m.line)); p.set(out); O.set(off);
-  for (let l = 0, i = 0; l < st.len.length; l++) { let s = 0; for (let k = 0; k < st.len[l]; k++, i++) { dirOf(st.lon[i], st.lat[i], v, 0); if (k) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); p.set([v[0], v[1], v[2], st.lv[i], st.hw[i], s, main.has(l) ? MAIN_WF : Math.min(1500, Math.max(24, st.hw[i] * 3.2))], (base + i) * ST); } O[off.length + l] = base + i; }
+  const N = st.lon.length, p = new Float32Array(out.length + N * ST), O = new Int32Array(off.length + st.len.length), base = out.length / ST, main = new Map(st.main.map(m => [m.line, m.id])); p.set(out); O.set(off);
+  for (let l = 0, i = 0; l < st.len.length; l++) { let s = 0; for (let k = 0; k < st.len[l]; k++, i++) { dirOf(st.lon[i], st.lat[i], v, 0); if (k) s += Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); u.set(v); p.set([v[0], v[1], v[2], st.lv[i], st.hw[i], s, main.has(l) ? main.get(l) === 'changjiang_up' ? MAIN_WF + (GORGE_WF - MAIN_WF) * canyon(st.lon[i], st.lat[i]) : MAIN_WF : Math.min(1500, Math.max(24, st.hw[i] * 3.2))], (base + i) * ST); } O[off.length + l] = base + i; }
   // 登记到细格子：先数个数，再填
   const [x0, x1, y0, y1] = st.box, w = Math.ceil((x1 - x0) * FC), h = Math.ceil((y1 - y0) * FC), start = new Int32Array(w * h + 1); let list = new Int32Array(0);
   for (let pass = 0; pass < 2; pass++) { const at = pass ? start.slice() : start;
@@ -84,7 +85,7 @@ export function buildRivers(src: RiverSrc[], height: (lon: number, lat: number) 
 export const RV = { d: 1e9, lv: 0, hw: 0, wf: 0, s: 0, l: 0, /** 水流方向（单位向量，拐弯处已接顺） */ tx: 1, ty: 0, tz: 0, /** 坡降：每走一米下降多少米 */ fall: 0 };
 /** 第二近的另一条河，汇流处用来把两边的河岸接顺；没有时 d 为 1e9 */ export const RV2 = { ...RV };
 interface Part { q: RiverData; rid: Int32Array; /** 粗河道按 0.1° 的格子登记 */ cells: Map<number, number[]>; count: number }
-/** 河道查询。粗河道一份，每个省的精细河网各一份；两份叠着的地方（锦川和海涯）河线一样，用离边更远的那一份 */
+/** 河道查询。粗河道一份，每个省的精细河网各一份；两份叠着的地方（锦川和海涯、锦川和河谷）用离边更远的那一份 */
 export class Rivers {
   private parts = new Map<string, Part>(); private dikes = new Map<string, Part>();
   constructor(q: RiverData) { this.set('', q); }
@@ -123,5 +124,6 @@ export class Rivers {
     const i = bi / ST, id = s.rid[i], a = i > 0 && s.rid[i - 1] === id ? o - ST : o, b = e + ST < p.length && s.rid[i + 2] === id ? e + ST : e; let X = 0, Y = 0, Z = 0;
     for (const [f, g, w] of [[a, e, 1 - t], [o, b, t]] as const) { const x0 = p[g] - p[f], y0 = p[g + 1] - p[f + 1], z0 = p[g + 2] - p[f + 2], k = w / (Math.hypot(x0, y0, z0) || 1); X += x0 * k; Y += y0 * k; Z += z0 * k; }
     const L = Math.hypot(X, Y, Z) || 1; V.tx = X / L; V.ty = Y / L; V.tz = Z / L; V.fall = Math.max(0, p[a + 3] - p[b + 3]) / Math.max(1, p[b + 5] - p[a + 5]);
+    /* 峡谷里的急滩只有几百米长，前后一平均就没了：取相邻两段里陡的那段 */ if (V.wf < 40 && V.hw > 26) { const f = (i: number, j: number) => j > i ? Math.max(0, p[i + 3] - p[j + 3]) / Math.max(1, p[j + 5] - p[i + 5]) : 0, c = f(o, e); V.fall = Math.max(V.fall, Math.max(c, f(a, o)) * (1 - t) + Math.max(c, f(e, b)) * t); }
   }
 }

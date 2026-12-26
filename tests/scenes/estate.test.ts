@@ -7,8 +7,8 @@ import { links } from '../../src/scenes/land/links.ts';
 import { apron, bits, part, spots, things } from '../../src/scenes/land/plan.ts';
 import { patches } from '../../src/scenes/land/terrain.ts';
 
-const L = links(), HY = L.filter(l => l.land === 'haiya'), all = HY.flatMap(l => things(l).stops.map(t => ({ l, t })));
-const piece = (l: typeof HY[number], s: number, lod: 0 | 1 | 3, ch: number) => { const b = bits('haiya').find(e => e.l === l && s >= e.a && s < e.b)!, q = part(l, b.c), g = Float32Array.from(spots(q, b.a, b.b, lod), h => h.y + (h.kind === 'pier' ? -15 : Math.sin(h.u / 30) * .8)); const { m } = build({ k: L.indexOf(l), c: b.c, a: b.a, b: b.b, lod, g, ch }), n = m.ni / 3, o = m.ni ? m.done() : undefined; m.free(); return { n, o }; };
+const L = links(), HY = L.filter(l => l.land === 'haiya'), all = HY.flatMap(l => things(l).stops.map(t => ({ l, t }))); /* 南下铁路从河谷一直铺到海涯，一省一省地画，所以在全图里找 */ const ALL = bits();
+const piece = (l: typeof HY[number], s: number, lod: 0 | 1 | 3, ch: number) => { const b = ALL.find(e => e.l === l && s >= e.a && s < e.b)!, q = part(l, b.c), g = Float32Array.from(spots(q, b.a, b.b, lod), h => h.y + (h.kind === 'pier' ? -15 : Math.sin(h.u / 30) * .8)); const { m } = build({ k: L.indexOf(l), c: b.c, a: b.a, b: b.b, lod, g, ch }), n = m.ni / 3, o = m.ni ? m.done() : undefined; m.free(); return { n, o }; };
 test('河谷的服务区和村落照旧，海涯不用那套荒村', () => {
   assert.ok(L.filter(l => l.land === 'hegu').flatMap(l => things(l).stops).every(t => t.kind === 'service' || t.kind === 'village')); assert.ok(all.every(({ t }) => t.kind !== 'village'));
 });

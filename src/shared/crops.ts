@@ -8,11 +8,13 @@ import { clamp, G, gnoise3, hash3, smooth } from './noise.ts';
 /** 地面着色器里两块小图拼成一张：整张多大，这一块从第几列开始 */ export const AT = { w: HV.w + 8 + FM.w, h: Math.max(HV.h, FM.h), x: HV.w + 8 } as const;
 const KX = 100, KY = 111.195, n3 = (x: number, y: number, k: number) => { gnoise3(x, y, k); return G.v; }, far = (lon: number, lat: number, a: number, b: number) => Math.hypot((lon - a) * KX, (lat - b) * KY);
 /** 场地自己管地面的地方：经度、纬度、公里。田不画进去 */ const OWN: readonly (readonly [number, number, number])[] = [[107.6, 26.35, 8.2], [107.85, 26.345, 2.5], [107.48, 26.8, 3.3], [107.78, 26.8, .75], [107.781, 26.782, .95], [108, 25, 1.1], [107.972, 24.04, 5.6]];
+/** 尘埃镇北面的森林（568 章载具开不进去的那一片）里不开田。范围和着色器里的 northWood、world/hills.ts 一致 */
+export const wood = (lon: number, lat: number): number => { const x = (lon - 107.48) * 99.2, n = (lat - 26.8) * KY; return n < 1 || n > 34 ? 0 : smooth(1.6, 3, n + 1.2 * n3(lon * 20, lat * 22, 41.7)) * smooth(-27, -20, x) * smooth(22, 16, x); };
 /** 庄园：经度、纬度、田的半径（公里）。前四座是书里写到的，其余按十七八公里一座散开，推测 */
 export const ESTATES: readonly (readonly [number, number, number])[] = (() => {
   const o: [number, number, number][] = [[107.85, 26.35, 7.5], [107.48, 26.8, 6], [107.78, 26.8, 4], [107.78, 26.745, 3.4]];
   for (let j = 0; j < 14; j++) for (let i = 0; i < 12; i++) { const h = (k: number) => hash3(i, j, 700 + k), lon = 106.95 + (i + .5 + (j % 2) * .5 + .62 * (h(1) - .5)) * .172, lat = 25.32 + (j + .5 + .62 * (h(2) - .5)) * .152; if (h(3) < .16 || lat > 27.1 || rim(lon, lat) > -1.5 || far(lon, lat, 107.6, 26.35) < 17 || o.some(e => far(lon, lat, e[0], e[1]) < e[2] + 7)) continue; o.push([lon, lat, 2.4 + 3 * h(4)]); }
-  return o;
+  return o.filter((e, i) => i < 4 || wood(e[0], e[1]) < .3);
 })();
 const T = [[614, 0], [618, .06], [640, .14], [700, .36], [728, .52], [764, .64], [816, .8], [860, .93], [890, 1.04]] as const, GOLD = [[524, .32], [613, .32], [614, 0], [764, .02], [830, .12], [870, .5], [897, 1], [916, 1], [960, .75], [1010, .5]] as const, BARE = [[524, .12], [613, .16], [614, .85], [620, .7], [640, .12], [700, .03], [890, .02], [903, .05], [916, .22], [960, .7], [1010, .8]] as const;
 const lerp = (A: readonly (readonly [number, number])[], v: number) => { if (v <= A[0][0]) return A[0][1]; for (let i = 1; i < A.length; i++) if (v <= A[i][0]) { const [a, p] = A[i - 1], [b, q] = A[i]; return p + (q - p) * (v - a) / (b - a); } return A[A.length - 1][1]; };
@@ -22,7 +24,7 @@ export const season = (ch: number): [number, number, number] => [ch < 614 ? -1 :
 export function tilth(lon: number, lat: number): [number, number] {
   let a = 0; for (const [x, y, r] of ESTATES) { const d = far(lon, lat, x, y); if (d < r * 1.6) a = Math.max(a, clamp(1 - d / r * .5 + .16 * n3(lon * 31, lat * 34, 12.3))); }
   let b = Math.min(.93, .02 + far(lon, lat, 107.85, 26.35) / 82, .16 + far(lon, lat, 107.48, 26.8) / 62, .13 + far(lon, lat, 107.78, 26.8) / 62) + .10 * n3(lon * 9, lat * 10, 5.7) + .5 * smooth(25.62, 25.22, lat) /* 往南是荒野 */; b = Math.min(b, .45 + .12 * far(lon, lat, 108, 25)) /* 马夫镇边上的一小圈 */; const w = far(lon, lat, 107.94, 24.03); b = Math.min(b, .86 + Math.max(0, w - 7) * .06) /* 卫府城外沿河的田（910） */;
-  for (const [x, y, r] of OWN) { const d = far(lon, lat, x, y); if (d < r + 1.2) { const k = smooth(r, r + 1.2, d); a *= k; b = 1.25 + (b - 1.25) * k; } } return [a, clamp(b, 0, 1.25)];
+  for (const [x, y, r] of OWN) { const d = far(lon, lat, x, y); if (d < r + 1.2) { const k = smooth(r, r + 1.2, d); a *= k; b = 1.25 + (b - 1.25) * k; } } const f = 1 - wood(lon, lat); a *= f; b = 1.25 + (b - 1.25) * f; return [a, clamp(b, 0, 1.25)];
 }
 /** 小图的一行：平原的程度、地面大约多高（两米半一档）、庄园、第几批 */
 export function farmRow(j: number, o: Uint8Array): void {

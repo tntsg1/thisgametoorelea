@@ -151,5 +151,8 @@
 "xiongshi": {
  "xs:station": [[-44,-1,-1]],
  "xs:airport": [[-48,0,6]]
+},
+"lieying": {
+ "ly:square": [[1,0,0]]
 }
 }
