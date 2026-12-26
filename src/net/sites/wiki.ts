@@ -1,13 +1,13 @@
 // 百科：照维基百科的样子。首页有典范条目、大事、你知道吗和分类；每一篇有开头段、右边的信息框、目录、分节正文、每句话的出处、参见和分类。
 import { h } from '../../ui/dom.ts';
-import { BASIS, byId, DB, entries, existsAt, META, ownerOf, PLACES, primary, type Place } from '../../atlas/data.ts';
+import { byId, DB, entries, existsAt, META, ownerOf, PLACES, primary, type Place } from '../../atlas/data.ts';
 import { spot, spotLL } from '../../atlas/places.ts';
 import { REL, inside } from '../../ui/card.ts';
-import { ago, btn, ep, link, num, page, pic, rnd, seen, yearOf, type Ctx, type Kid, type Page, type Site } from '../core.ts';
-import { ALL, both, count, get, kindOf, known, KINDS, loaded, nameAt, need, ranking, rated, rich, since, sides, total, score, urlOf, type Entry, type Full, type Kind } from '../db.ts';
+import { ago, link, num, page, pic, rnd, seen, yearOf, type Ctx, type Kid, type Page, type Site } from '../core.ts';
+import { catAt, ALL, both, count, get, kindOf, known, KINDS, loaded, nameAt, need, ranking, rated, rich, since, sides, total, score, urlOf, type Entry, type Full, type Kind } from '../db.ts';
 import { allArts, artUrl, compose, isPlace, kindName, minor, placeName, seekArt, twin, type Art, type Sec, type Sen } from '../article.ts';
 import { dated } from '../feed.ts';
-import { byName, reading, values } from '../parts.ts';
+import { reading, values } from '../parts.ts';
 import { face } from '../fx/people.ts';
 import { glide } from '../fx/rail.ts';
 import { NEWS } from '../text/news.ts';
@@ -46,8 +46,8 @@ const article = (c: Ctx, x: Entry | Place): Page => {
   const list = h('ol', { class: 'refs' }, ...refs.map((r, i) => h('li', null, h('button', { title: '回到正文', 'aria-label': '回到正文', onclick: () => { const a = back[i][0]; glide(a.closest<HTMLElement>('.view')!, a); flash(a.closest('p,li') ?? a); } }, '↑'), refText(r)))); if (refs.length) body.push(head('出处', 2), list);
   // 目录：宽的时候在左边跟着走，窄的时候在开头段下面
   const main = H.filter(q => q[2] === 2), toc = (cls: string) => { let n = 0; return h('nav', { class: 'toc ' + cls, 'aria-label': '目录' }, h('b', null, '目录'), ...H.map(([t, q, lv]) => { if (lv === 2) n++; return h('button', { class: 'l' + lv, onclick: () => glide(q.closest<HTMLElement>('.view')!, q) }, lv === 2 ? h('span', { class: 'n' }, String(n)) : '', t); })); }, side = toc('side');
-  const same = e ? kindOf(e.k, ch).filter(o => o.c === e.c) : allArts(ch).filter(o => isPlace(o) && o.kind === A.q!.kind), top = [...same].sort((a, b) => heat(b, ch) - heat(a, ch)).slice(0, 36), box = h('div', { class: 'navbox' }, h('b', null, link(c, `百科/分类/${cat(kindOfArt(x))}/${A.cls}`, A.cls)), h('p', null, ...top.flatMap((o, i) => [i ? ' · ' : '', o === x ? h('b', null, titleOf(o, ch)) : go(c, o)]), same.length > top.length ? h('span', { class: 'g' }, ` 等 ${same.length} 篇`) : ''));
-  const cats = h('p', { class: 'cats' }, '分类：', link(c, '百科/分类/' + cat(kindOfArt(x)), cat(kindOfArt(x))), ' | ', link(c, `百科/分类/${cat(kindOfArt(x))}/${A.cls}`, A.cls)), v = page(A.name, 'wk', side, h('article', null, tabsOf(c, x, A, ''), h('h1', null, A.name), ibox(c, x, A, f, N), ...lead, main.length > 2 ? toc('inl') : '', e && !B ? reading() : '', ...body, box, cats));
+  const same = e ? kindOf(e.k, ch).filter(o => o.c === e.c) : allArts(ch).filter(o => isPlace(o) && o.kind === A.q!.kind), top = [...same].sort((a, b) => heat(b, ch) - heat(a, ch)).slice(0, 36), box = h('div', { class: 'navbox' }, h('b', null, link(c, `百科/分类/${cat(kindOfArt(x))}/${A.cls}`, catAt(A.cls, c.ch))), h('p', null, ...top.flatMap((o, i) => [i ? ' · ' : '', o === x ? h('b', null, titleOf(o, ch)) : go(c, o)]), same.length > top.length ? h('span', { class: 'g' }, ` 等 ${same.length} 篇`) : ''));
+  const cats = h('p', { class: 'cats' }, '分类：', link(c, '百科/分类/' + cat(kindOfArt(x)), cat(kindOfArt(x))), ' | ', link(c, `百科/分类/${cat(kindOfArt(x))}/${A.cls}`, catAt(A.cls, c.ch))), v = page(A.name, 'wk', side, h('article', null, tabsOf(c, x, A, ''), h('h1', null, A.name), ibox(c, x, A, f, N), ...lead, main.length > 2 ? toc('inl') : '', e && !B ? reading() : '', ...body, box, cats));
   return { ...v, sect: i => side.querySelectorAll('.l2').forEach((b, k) => b.classList.toggle('on', k === i)) };
 };
 const twinOr = (p: Place, ch: number) => { const t = twin(p); return t && known(t, ch) ? t : p; }, yearText = (s: Sen) => s.ch.length > 1 ? `第 ${s.ch[0]}–${s.ch[1]} 章` : `第 ${s.ch[0]} 章`, refText = (L: number[]) => (L.length === 2 && L[1] - L[0] > 1 ? `第 ${L[0]}–${L[1]} 章` : `第 ${L.join('、')} 章`) + `，${dated(yearOf(L[0]))}`;
@@ -57,7 +57,7 @@ const tabsOf = (c: Ctx, x: Entry | Place, A: Art, on: string) => { const e = isP
 /** 右边的信息框 */
 const ibox = (c: Ctx, x: Entry | Place, A: Art, f: Full | undefined, N?: ReturnType<typeof near>) => {
   const ch = c.ch, e = A.e, q = A.q, im = q && PIC[q.id] || e && TOPIC_PIC[e.i], R: [string, Kid[]][] = [], row = (k: string, ...v: Kid[]) => { if (v.length) R.push([k, v]); }, join = (L: (Entry | Place)[]) => L.flatMap((o, i) => [i ? '、' : '', go(c, o)]);
-  row('类别', link(c, `百科/分类/${cat(kindOfArt(x))}/${A.cls}`, A.cls), e?.s && e.k !== 'event' ? `，${e.s}` : '');
+  row('类别', link(c, `百科/分类/${cat(kindOfArt(x))}/${A.cls}`, catAt(A.cls, c.ch)), e?.s && e.k !== 'event' ? `，${e.s}` : '');
   if (e?.k === 'person') row('所属', ...join(sides(e, ch))); if (e?.k === 'event') { row('时间', `第 ${e.b}${e.e && e.e !== e.b ? '–' + e.e : ''} 章，${dated(yearOf(e.b))}`); if (e.s) row('地点', e.s); for (const s of [1, 2]) { const F = (f?.f ?? []).filter(r => r[0] === s); if (F.length) row(s === 1 ? '一方' : '另一方', ...F.flatMap((r, i) => [i ? h('br') : '', `${r[1]} ${r[3] ? '约 ' : ''}${num(r[2])}${r[4].length ? `（${r[4].map(l => l[0] + num(l[1])).join('，')}）` : ''}`])); } }
   if (f) for (const [k, v] of values(c, f, A.id)) if (!R.some(r => r[0] === k)) row(k, ...v);
   if (e?.k === 'faction' && rated(e)) { const k = ranking(ch, -1, o => o.c !== '历史势力').findIndex(r => r.e === e); row('综合评分', link(c, urlOf(e), total(score(e, ch)).toFixed(0)), k >= 0 ? `，第 ${k + 1} 名` : ''); }
@@ -72,9 +72,9 @@ const LET = [...'ABCDEFGHJKLMNOPQRSTWXYZ'], pyOf = (() => { const z = new Intl.C
 /** 按拼音首字母分组、竖着排几栏，和维基百科的分类页一样 */
 const columns = (c: Ctx, L: (Entry | Place)[]) => { const G = new Map<string, (Entry | Place)[]>(), z = new Intl.Collator('zh-CN-u-co-pinyin'); for (const x of L) { const k = pyOf(titleOf(x, c.ch)); G.set(k, [...G.get(k) ?? [], x]); } return h('div', { class: 'cols' }, ...[...G].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => h('div', null, h('h3', null, k), h('ul', null, ...v.sort((a, b) => z.compare(titleOf(a, c.ch), titleOf(b, c.ch))).map(x => h('li', null, go(c, x))))))); };
 const group = (c: Ctx, p: string[]): Page => {
-  const L = allArts(c.ch), k = ORDER.find(o => o[1] === p[0]); if (!k) return page('分类', 'wk one', h('article', null, crumbs(c), h('h1', null, '全部分类'), ...ORDER.flatMap(([id, n, d]) => { const M = L.filter(x => kindOfArt(x) === id), C = tally(M); return M.length ? [h('h2', { class: 'wh' }, link(c, '百科/分类/' + n, n), h('small', { class: 'g' }, `　${M.length} 篇，${d}`)), h('p', { class: 'tags' }, ...C.map(([t, q]) => link(c, `百科/分类/${n}/${t}`, h('span', { class: 'nm' }, t), h('small', null, String(q)))))] : []; })));
+  const L = allArts(c.ch), k = ORDER.find(o => o[1] === p[0]); if (!k) return page('分类', 'wk one', h('article', null, crumbs(c), h('h1', null, '全部分类'), ...ORDER.flatMap(([id, n, d]) => { const M = L.filter(x => kindOfArt(x) === id), C = tally(M); return M.length ? [h('h2', { class: 'wh' }, link(c, '百科/分类/' + n, n), h('small', { class: 'g' }, `　${M.length} 篇，${d}`)), h('p', { class: 'tags' }, ...C.map(([t, q]) => link(c, `百科/分类/${n}/${t}`, h('span', { class: 'nm' }, catAt(t, c.ch)), h('small', null, String(q)))))] : []; })));
   const M = L.filter(x => kindOfArt(x) === k[0]), one = p[1] ? M.filter(x => clsOf(x) === p[1]) : M; if (!one.length) throw Error('没有这个分类'); const C = tally(M);
-  return page(p[1] ?? k[1], 'wk one', h('article', null, crumbs(c, k[1], p[1]), h('h1', null, '分类：' + (p[1] ?? k[1])), h('p', { class: 'g' }, `${one.length} 篇，按拼音排。`), !p[1] && C.length > 1 ? h('p', { class: 'tags' }, ...C.map(([t, q]) => link(c, `百科/分类/${k[1]}/${t}`, h('span', { class: 'nm' }, t), h('small', null, String(q))))) : '', columns(c, one)));
+  return page(catAt(p[1] ?? k[1], c.ch), 'wk one', h('article', null, crumbs(c, k[1], p[1]), h('h1', null, '分类：' + catAt(p[1] ?? k[1], c.ch)), h('p', { class: 'g' }, `${one.length} 篇，按拼音排。`), !p[1] && C.length > 1 ? h('p', { class: 'tags' }, ...C.map(([t, q]) => link(c, `百科/分类/${k[1]}/${t}`, h('span', { class: 'nm' }, catAt(t, c.ch)), h('small', null, String(q))))) : '', columns(c, one)));
 };
 const tally = (L: (Entry | Place)[]) => { const m = new Map<string, number>(); for (const x of L) m.set(clsOf(x), (m.get(clsOf(x)) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
 const crumbs = (c: Ctx, a?: string, b?: string) => h('div', { class: 'g s', style: 'margin-bottom:8px' }, link(c, '百科', '百科'), ' / ', a ? link(c, '百科/分类', '分类') : '分类', ...(a && b ? [' / ', link(c, '百科/分类/' + a, a)] : []));
@@ -96,4 +96,3 @@ const front = (c: Ctx): Page => {
 export const wiki: Site = { id: 'wiki', name: '百科', alias: ['百科全书', '词条', '端点百科', '维基百科', '维基'], desc: '这个世界的百科全书：每一个人、每一处地方、每一件事', group: '资讯', page: (p, c) => {
   if (!p[0]) return front(c); if (p[0] === '目录') return directory(c); if (p[0] === '分类' || p[0] === '类') return group(c, p[0] === '类' && !ORDER.some(o => o[1] === p[1]) ? [] : p.slice(1)); const x = p[0] === '物' ? ALL.find(e => e.g === p[1] && known(e, c.ch)) : seekArt(p[0], c.ch); if (!x) throw Error('没有这个条目'); return p[1] === '讨论' && !isPlace(x) ? chat(c, x) : article(c, x);
 } };
-void [BASIS, btn, ep, byName];

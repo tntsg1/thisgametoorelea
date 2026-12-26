@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ALL, briefAt, get, kindOf, LAST, type Full } from '../../src/net/db.ts';
+import { ALL, briefAt, catAt, get, kindOf, LAST, type Full } from '../../src/net/db.ts';
 import { allArts, artUrl, compose, isPlace, paras, placeName, seekArt, seekLater, subject, type Sec, type Sen } from '../../src/net/article.ts';
 import { FACTS, FIRST, STARS, TOPIC_PIC } from '../../src/net/text/wiki.ts';
 import { hots } from '../../src/net/hot.ts';
@@ -19,3 +19,5 @@ test('介绍：登场那一章看到的一句话，不提很久以后才出现�
 test('地点：同名的地点和势力只写一篇', () => { const j = seekArt('巨石城', LAST)!; assert.ok(!isPlace(j)); assert.ok(!allArts(LAST).some(x => isPlace(x) && placeName(x) === '巨石城')); });
 test('人物：一段话的头一句写明是谁', () => { assert.equal(subject('方长', '被巨大的母巢吞下，从里面炸开出口。'), '方长被巨大的母巢吞下，从里面炸开出口。'); assert.equal(subject('方长', '和多莉结婚，楚光代替他的父母到场。'), '方长和多莉结婚，楚光代替他的父母到场。'); for (const t of ['他的愿望，是把多莉带到现实。', '联盟成立以后，身边最早的几个人是殷方、赫娅和老查理。', '有人说他更像理想主义者。', '方长出门了。']) assert.equal(subject('方长', t), t); });
 test('开头段：后面几句按章节出现，不早于条目自己', () => { let n = 0; for (const e of ALL) for (const [ch, t] of DB[e.k]?.[e.i]?.i ?? []) { n++; assert.ok(Math.max(...ch) >= e.b && Math.max(...ch) <= LAST, `${e.n}：${t}`); assert.ok(!compose(e, DB[e.k][e.i], Math.max(...ch) - 1).lead.some(s => s.t === t), `${e.n} 提前说出：${t}`); assert.ok(compose(e, DB[e.k][e.i], Math.max(...ch)).lead.some(s => s.t === t)); } assert.ok(n > 60); });
+test('类别：联盟成立以前，人物的类别不写“联盟”', () => { assert.notEqual(catAt('联盟', 1), '联盟'); assert.notEqual(catAt('联盟', 286), '联盟'); assert.equal(catAt('联盟', 287), '联盟'); assert.equal(catAt('玩家', 1), '玩家'); });
+test('介绍：可以分几段，按章节换', () => { const e = get('p_zhandi')!; assert.ok(!briefAt(e, 382).includes('军团')); assert.ok(briefAt(e, 383).includes('穿山甲') && !briefAt(e, 383).includes('执政官')); assert.ok(briefAt(e, 928).includes('执政官')); for (const x of ALL) if (x.y) assert.ok(x.y.every((q, i) => q[0] > x.b && (!i || q[0] > x.y![i - 1][0])), x.n); });

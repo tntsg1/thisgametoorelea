@@ -1,10 +1,11 @@
 // 首页上的地球：谁占着哪里、有名字的地点在哪里、大事在哪里发生。下面一条时间线，拖到哪一章就是哪一章的世界。
 import { h } from '../../ui/dom.ts';
-import { byId, eraAt, existsAt, KIND, META, ownerOf, PLACES, primary } from '../../atlas/data.ts';
+import { byId, existsAt, KIND, META, ownerOf, PLACES, primary } from '../../atlas/data.ts';
 import { spot, spotLL } from '../../atlas/places.ts';
-import { type Ctx } from '../core.ts';
+import { yearOf, type Ctx } from '../core.ts';
 import { briefAt, DIMS, factionOf, LAST, get, kindOf, known, lookup, nameAt, need, ranking, score, since, total, urlOf, type Entry } from '../db.ts';
 import { earth, type Bow, type Pin } from '../fx/earth.ts';
+import { dated } from '../feed.ts';
 import { Strip } from '../fx/spectrum.ts';
 
 type Mode = '势力范围' | '地点' | '大事'; let mode: Mode = '势力范围', /** 离开首页时球朝着哪里 */ pose: [number, number, number] | undefined;
@@ -20,13 +21,14 @@ export function globe(c: Ctx, /** 搜索框 */ ask: (on: (v: string) => void) =>
   const pins = () => { let L: Pin[]; if (mode === '大事') { const N = new Set(near()); L = events.filter(e => since(e) <= ch).flatMap((e, i) => { const q = ll(e.l?.split(',')[0], ch); return q ? [{ id: e.i, name: e.n, sub: `第 ${since(e)} 章`, lon: q[0], lat: q[1], rank: N.has(e) ? 1e4 + i : i, len: N.has(e) ? 1 : .35, url: urlOf(e) }] : []; }); } else L = spots(mode === '地点' ? 1 : 16, mode === '地点' ? 380 : 60); const have = new Set(L.map(p => p.id)); for (const p of extra) if (!have.has(p.id)) L.push(p); E.setPins(L); };
   let extra: Pin[] = [];
   const bows = (owner = ''): Bow[] => { if (mode === '大事') { const Q = near().map(e => ll(e.l?.split(',')[0], ch)).filter((q): q is [number, number] => !!q); return Q.slice(1).flatMap((q, i) => q[0] === Q[i][0] && q[1] === Q[i][1] ? [] : [{ a: Q[i], b: q, kind: 0 as const, wait: i * .12 }]); } const e = factionOf(owner), a = seat(e), B = need('faction', quiet); if (!e || !a || !B) return []; const seen = new Set<string>(); return (B[e.i]?.l ?? []).flatMap(([rel, from, to, id]) => { const f = get(id), b = f && known(f, ch) && !(f.e !== undefined && f.e < ch) ? seat(f) : undefined; if (!b || from > ch || to && to < ch || seen.has(id) || rel !== '盟友' && rel !== '敌对' && rel !== '附庸' || Math.hypot(a[0] - b[0], a[1] - b[1]) < .3) return []; seen.add(id); return [{ a, b, kind: rel === '敌对' ? 1 as const : 0 as const }]; }).slice(0, 14); };
+  /* 鼠标从一片地方移到另一片，中间常常经过海面：卡片等一会儿再收，免得一闪一闪 */ let hold = 0;
   const tell = (o = '', p?: Pin) => {
-    say.classList.toggle('on', !!p || !!factionOf(o));
+    const on = !!p || !!factionOf(o); clearTimeout(hold); if (!on && say.classList.contains('on')) { hold = window.setTimeout(() => { say.classList.remove('on'); tell(E.over, E.pin); }, 700); return; } say.classList.toggle('on', on);
     if (p && !o.startsWith('!')) { const q = byId.get(p.id), e = get(p.id), who = q && factionOf(ownerOf(q.id, ch)); say.replaceChildren(h('b', null, p.name), h('small', null, e ? `大事，第 ${since(e)} 章` : [KIND[q?.kind ?? ''], who && nameAt(who, ch)].filter(Boolean).join('，')), h('p', null, e ? briefAt(e, ch) : q?.facts.find(f => f[2] <= ch && f[1].length > 6)?.[1] ?? '')); return; }
     const e = factionOf(o); if (e) { const s = score(e, ch); say.replaceChildren(h('b', null, nameAt(e, ch)), h('small', null, e.r?.length ? `总分 ${total(s).toFixed(0)}　${rank(e)}` : ''), e.r?.length ? h('div', { class: 'six' }, ...DIMS.map((d, i) => h('span', null, d, h('i', { class: 'n' }, String(s[i]))))) : '', h('p', null, briefAt(e, ch)), mode === '势力范围' ? h('p', { class: 'key' }, h('i'), '盟友和附庸', h('i', { class: 'd' }), '敌对') : ''); return; }
     say.replaceChildren(h('p', { class: 'g' }, mode === '势力范围' ? '指着一片地方看归谁。书里没写归属的地方颜色最浅，新大陆的范围书里也没写。' : mode === '地点' ? '每根细线是一个地点，越长提到得越多。拉近能看到更多名字。' : '最近七件大事按先后连起来。拖下面的时间线看以前的。'));
   };
-  const head = () => { const e = eraAt(ch); era.textContent = e.name; chn.textContent = `${e.year}，第 ${ch} 章`; };
+  const head = () => { era.textContent = dated(yearOf(ch)).replace(/ \d+ 月$/, ''); chn.textContent = `第 ${ch} 章`; };
   const strip = new Strip([...new Set(events.map(since))], LAST, q => { run = 0; label(); go(q); c.when(q); }, TURN), playB = h('button', { class: 'bt', title: '从这一章往后放，放到头再从第 1 章开始', onclick: () => { if (run) { stop(); return; } if (ch >= LAST) go(1); run = 1; at = ch; label(); } }), label = () => { playB.textContent = run ? '停下' : '播放'; }, stop = () => { run = 0; label(); c.when(ch); }; let at = ch; strip.set(ch);
   const go = (q: number) => { const old = ch; if (q === old) return; ch = q; E.time(ch); strip.set(ch); head(); then(ch); dirty = Math.max(dirty, .001); if (run) { const L = events.filter(e => since(e) > old && since(e) <= ch); for (const e of L.slice(-2)) { const p = ll(e.l?.split(',')[0], ch); if (p) E.hit(p[0], p[1], .7); } } };
   const draw = () => { pins(); E.setBows(bows(E.over)); tell(E.over, E.pin); };

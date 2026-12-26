@@ -5,7 +5,7 @@ import { h } from '../ui/dom.ts';
 import { link, type Ctx, type Kid } from './core.ts';
 
 export type Kind = 'faction' | 'item' | 'being' | 'person' | 'event' | /** 概念：时代、族群、制度 */ 'topic';
-export interface Entry { i: string; k: Kind; /** 名称 */ n: string; /** 分类、小类 */ c: string; s?: string; /** 别名；带章号的从那一章起才认 */ a?: (string | [string, number])[]; /** 改过的名字 */ nm?: [number, string][]; /** 从哪一章起能看到，到哪一章为止 */ b: number; e?: number; /** 一句话 */ d: string; /** 这一章以前显示的另一句：免得提前说出后来的事 */ y?: [number, string]; /** 拼音首字母 */ p: string; /** 图鉴里的模型 */ g?: string; /** 地图上的地点 */ l?: string; /** 附加说明：人物所属的势力，等等 */ x?: string; /** 出场的章，压缩过 */ m?: string; /** 评分：维度、章、分数、是不是推测 */ r?: number[][]; /** 上级：编号、起、止 */ u?: [string, number, number?][]; /** 前身：编号、章 */ o?: [string, number][] }
+export interface Entry { i: string; k: Kind; /** 名称 */ n: string; /** 分类、小类 */ c: string; s?: string; /** 别名；带章号的从那一章起才认 */ a?: (string | [string, number])[]; /** 改过的名字 */ nm?: [number, string][]; /** 从哪一章起能看到，到哪一章为止 */ b: number; e?: number; /** 一句话 */ d: string; /** 这一章以前显示的另一句，可以有几段，章号从小到大：免得提前说出后来的事 */ y?: [number, string][]; /** 拼音首字母 */ p: string; /** 图鉴里的模型 */ g?: string; /** 地图上的地点 */ l?: string; /** 附加说明：人物所属的势力，等等 */ x?: string; /** 出场的章，压缩过 */ m?: string; /** 评分：维度、章、分数、是不是推测 */ r?: number[][]; /** 上级：编号、起、止 */ u?: [string, number, number?][]; /** 前身：编号、章 */ o?: [string, number][] }
 /** 正文一行：章号、依据（0 原文 1 传闻 2 推测）、文字 */
 export type Line = [ch: number[], basis: number, text: string];
 export interface Full { /** 开头段里一句话介绍后面的几句：章号、文字 */ i?: [number[], string][]; h?: [string, Line[]][]; v?: [string, number, number, string][]; l?: [string, number, number, string, string][]; r?: [number, number, number, number, string][]; /** 双方人数：哪一方、名称、人数、是不是约数、损失 */ f?: Force[]; /** 各方面的记录：方面、章、依据、档、文字、量 */ a?: Aspect[] }
@@ -15,7 +15,9 @@ export type Force = [side: number, name: string, n: number, about: number, loss:
 export const ALL = raw as unknown as Entry[], LAST = 1074, DIMS = ['军事', '科技', '经济', '人口', '疆域', '影响力'], SITE: Record<Kind, string> = { faction: '势力', item: '图鉴', being: '图鉴', person: '人物', event: '编年', topic: '百科' };
 const ID = new Map(ALL.map(e => [e.i, e])); export const get = (id: string) => ID.get(id);
 /** 登场以后才看得到；大事要等结束了才记进来，免得名字先说出结果 */ export const since = (e: Entry) => e.k === 'event' ? e.e ?? e.b : e.b; export const known = (e: Entry, ch: number) => since(e) <= ch; export const gone = (e: Entry, ch: number) => e.e !== undefined && e.e < ch;
-export const briefAt = (e: Entry, ch: number) => e.y && ch < e.y[0] ? e.y[1] : e.d;
+/** 人物的一类叫“联盟”。联盟第 287 章才成立，那以前显示成别的名字；地址里仍然用原名 */
+export const catAt = (cat: string, ch: number) => cat === '联盟' && ch < (get('union')?.b ?? 0) ? '404 号避难所一方' : cat;
+export const briefAt = (e: Entry, ch: number) => e.y?.find(x => ch < x[0])?.[1] ?? e.d;
 export const nameAt = (e: Entry, ch: number) => e.nm?.filter(x => x[0] <= ch).at(-1)?.[1] ?? e.n;
 export const aliasAt = (e: Entry, ch: number) => { const now = nameAt(e, ch); return [...new Set([...(e.a ?? []).flatMap(a => typeof a === 'string' ? [a] : a[1] <= ch ? [a[0]] : []), ...(now !== e.n ? [e.n] : [])])].filter(a => a !== now); };
 export const kindOf = (k: Kind | Kind[], ch = 1e4) => ALL.filter(e => (Array.isArray(k) ? k.includes(e.k) : e.k === k) && known(e, ch));
