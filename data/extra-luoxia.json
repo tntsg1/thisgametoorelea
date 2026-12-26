@@ -4735,5 +4735,546 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "wl_foundry",
+  "name": "皇家第一铸造厂",
+  "kind": "building",
+  "parent": "william_ind",
+  "region": "r05",
+  "first_ch": 492,
+  "last_ch": 501,
+  "in": [
+   492,
+   494,
+   501
+  ],
+  "coord": {
+   "from": "william_ind",
+   "e": -0.59,
+   "n": 0.36
+  },
+  "layout": {
+   "size_m": 360
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "专门生产无缝钢管的工厂。",
+    "ch": 492,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟进厂时工人都坐在厂房边上，厂长鲍曼出来迎接。",
+    "ch": 494,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "几乎所有设备都被搬走，工程师和技工也带着家人一起走了。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两座大铸造车间、化铁炉、砖烟囱和堆管子的场地是推测。",
+    "ch": 494,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "wl_arms",
+  "name": "威廉兵工厂",
+  "aliases": [
+   "步枪生产线",
+   "弹药生产线"
+  ],
+  "kind": "building",
+  "parent": "william_ind",
+  "region": "r05",
+  "first_ch": 494,
+  "last_ch": 501,
+  "in": [
+   494
+  ],
+  "coord": {
+   "from": "william_ind",
+   "e": 0.0,
+   "n": -0.2
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "两条步枪生产线，满负荷一天能出三百支。",
+    "ch": 494,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "弹药生产线一天能出二三十万发，还造一百毫米口径的火炮和炮弹。",
+    "ch": 494,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "厂房、护土堤里的装药工房和试枪靶道是推测。",
+    "ch": 494,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "wl_steel",
+  "name": "威廉炼钢厂",
+  "kind": "building",
+  "parent": "william_ind",
+  "region": "r05",
+  "first_ch": 494,
+  "last_ch": 501,
+  "in": [
+   494
+  ],
+  "coord": {
+   "from": "william_ind",
+   "e": 0.09,
+   "n": 0.32
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "园区里有炼钢厂，设备多半是从大荒漠以西运来的。",
+    "ch": 494,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "平炉车间、两座高炉、煤气柜和料堆是推测。",
+    "ch": 494,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "wl_chem",
+  "name": "威廉化工厂",
+  "kind": "building",
+  "parent": "william_ind",
+  "region": "r05",
+  "first_ch": 494,
+  "last_ch": 501,
+  "in": [
+   494
+  ],
+  "coord": {
+   "from": "william_ind",
+   "e": 0.59,
+   "n": -0.23
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "园区里有化工厂，缺硫磺和铁矿，开不满工。",
+    "ch": 494,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "塔架、储罐和管廊是推测。",
+    "ch": 494,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "wl_homes",
+  "name": "威廉工人住宅",
+  "kind": "district",
+  "parent": "william_ind",
+  "region": "r05",
+  "first_ch": 494,
+  "last_ch": 501,
+  "in": [
+   501
+  ],
+  "coord": {
+   "from": "william_ind",
+   "e": -0.54,
+   "n": -0.25
+  },
+  "layout": {
+   "size_m": 560
+  },
+  "facts": [
+   {
+    "type": "population",
+    "text": "工厂里的工程师、技工和家人后来都搬去了比斯特镇。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一排排两层砖房、食堂和水塔是推测。",
+    "ch": 501,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "gd_guns",
+  "name": "330号高地高炮阵地",
+  "kind": "facility",
+  "parent": "hill330",
+  "region": "r05",
+  "first_ch": 467,
+  "last_ch": 470,
+  "in": [
+   467,
+   468,
+   469
+  ],
+  "coord": {
+   "from": "hill330",
+   "e": 0.0,
+   "n": 0.0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "山头上的防空阵地，有雷达和高炮，平时只有一个百人队。",
+    "ch": 467,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "死亡兵团冲上来的时候，机炮被无人机炸毁，雷达也被电磁脉冲打瞎。",
+    "ch": 469,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "炮位的数目、伪装网和弹药堆是推测。",
+    "ch": 468,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "gd_watch",
+  "name": "330号高地观察哨",
+  "kind": "building",
+  "parent": "hill330",
+  "region": "r05",
+  "first_ch": 468,
+  "last_ch": 470,
+  "in": [
+   468
+  ],
+  "coord": {
+   "from": "hill330",
+   "e": -0.004,
+   "n": -0.104
+  },
+  "layout": {
+   "size_m": 40
+  },
+  "facts": [
+   {
+    "type": "interior",
+    "text": "从观察窗能看到高地的东、南、西三面。",
+    "ch": 468,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "半埋在南坡上的混凝土小堡是推测。",
+    "ch": 468,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "gd_gate",
+  "name": "330号高地北侧哨卡",
+  "kind": "facility",
+  "parent": "hill330",
+  "region": "r05",
+  "first_ch": 468,
+  "last_ch": 470,
+  "in": [
+   468
+  ],
+  "coord": {
+   "from": "hill330",
+   "e": -0.06,
+   "n": 0.45
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "高地北边的公路旁，有哨塔。",
+    "ch": 468,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "一千名援兵坐卡车从这里进来。",
+    "ch": 468,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "路障、岗亭和沙袋是推测。",
+    "ch": 468,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "gd_southwest",
+  "name": "330号高地西南山丘",
+  "kind": "mountain",
+  "parent": "hill330",
+  "region": "r05",
+  "first_ch": 468,
+  "last_ch": 470,
+  "in": [
+   468,
+   469
+  ],
+  "coord": {
+   "from": "hill330",
+   "e": -1.06,
+   "n": -0.86
+  },
+  "layout": {
+   "size_m": 960
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "高地的西南面全是山，没有路，坡上长着沙棘。",
+    "ch": 468,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "死亡兵团躲在这座山背面，天黑以后从这里冲锋。",
+    "ch": 468,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "y5_hq",
+  "name": "530号营地指挥所",
+  "kind": "building",
+  "parent": "camp530",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 430,
+  "in": [
+   429,
+   430
+  ],
+  "coord": {
+   "from": "camp530",
+   "e": -0.13,
+   "n": 0.03
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "interior",
+    "text": "旁边挨着防炮掩体，机密文件都被带走了。",
+    "ch": 430,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两层混凝土楼是推测。",
+    "ch": 429,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "y5_tower",
+  "name": "530号营地通讯塔",
+  "kind": "building",
+  "parent": "camp530",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 430,
+  "in": [
+   430
+  ],
+  "coord": {
+   "from": "camp530",
+   "e": -0.18,
+   "n": 0.062
+  },
+  "layout": {
+   "size_m": 50
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "袭击一开始就被打掉，整个营地断了联系，路灯也全灭了。",
+    "ch": 430,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四十多米高的钢架塔是推测。",
+    "ch": 428,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "y5_garage",
+  "name": "530号营地车库",
+  "kind": "building",
+  "parent": "camp530",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 430,
+  "in": [
+   429,
+   430
+  ],
+  "coord": {
+   "from": "camp530",
+   "e": 0.0,
+   "n": 0.226
+  },
+  "layout": {
+   "size_m": 620
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "停着准备送去前线的坦克、自行火炮和卡车，光是坦克就有五十辆。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "第 430 章只剩敞开的大门，连扳手都没有留下。",
+    "ch": 430,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四座敞棚一字排开是推测。",
+    "ch": 428,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "y5_armory",
+  "name": "530号营地军火库",
+  "kind": "building",
+  "parent": "camp530",
+  "region": "r05",
+  "first_ch": 428,
+  "last_ch": 430,
+  "in": [
+   429,
+   430
+  ],
+  "coord": {
+   "from": "camp530",
+   "e": 0.22,
+   "n": -0.142
+  },
+  "layout": {
+   "size_m": 280
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "存着够一个万人队用的枪支、弹药和燃油。",
+    "ch": 431,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "被袭击的人装上卡车运走，带不走的就地炸掉。",
+    "ch": 429,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "六座仓库和四座覆土弹药库是推测。",
+    "ch": 428,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "william_ind",
+  "facts": [
+   {
+    "type": "history",
+    "text": "猎鹰王国的王子兼元帅威廉一手办起来的工业区，用他的名字命名。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "到了第 501 章，只剩几栋空厂房和仓库。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "园区里各厂怎么分片、四周的麦田，是推测。",
+    "ch": 494,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "hill330",
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "具体的坡度、战壕走向和周围几座小山是推测。",
+    "ch": 468,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "camp530",
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "营区的大小和每样东西的位置是推测。",
+    "ch": 428,
+    "basis": "推测"
+   }
+  ]
  }
 ]
