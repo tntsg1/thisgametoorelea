@@ -6,8 +6,7 @@ import { crowd } from '../hy/folk.ts';
 import { crawler, digger, dozer } from '../r100.ts';
 import { atan2, BRASS, cos, flag, H2, hypot, IRON, max, min, PI, quiet, rng, sin, TAU, WARMW } from './kit.ts';
 import { apron, bowl, dim, lift, mast, laid, mixc, SANDY, SCREE, sheet, strata, ticks, TRACK, truck, type P3 } from './pitkit.ts';
-import { A0, ARMY, BASE, BEFORE, bore, CRAWL, DROP, HALF, HEAD, MOUTH, RIM, ROAD, SHRINE, slope, TOE, TURN, way, WIDE, WILD } from './s2.ts';
-/** 坑沿外面的平地 */ const flat = (x: number, z: number): number => { const r = hypot(x, z); return -(1.6 * noise2(x / 17, z / 17, 41) + .7 * noise2(x / 5.5, z / 5.5, 42)) * smooth(RIM + 30, RIM - 6, r) + 2.4 * noise2(x / 60, z / 60, 43) * smooth(RIM + 20, RIM + 90, r); };
+import { A0, ARMY, BASE, BEFORE, bore, CRAWL, DROP, HALF, HEAD, MOUTH, RIM, rimFlat as flat, ROAD, SHRINE, slope, TOE, TURN, way, WIDE, WILD } from './s2.ts';
 const sand = (x: number, z: number): RGB => dim(SANDY, .84 + .2 * noise2(x / 21, z / 21, 44) + .1 * noise2(x / 5, z / 5, 45));
 const face = (x: number, y: number, z: number): RGB => { const g = noise2(x / 13, z / 13, 46), s = strata(x, y, z); return mixc(s, dim(SCREE, .9 + .2 * noise2(x / 6, z / 6, 47)), smooth(-.25, .5, g) * .8); };
 /** 沿路放东西：t 是转过多少弧度，side 是离中线多远（正数靠坡里），face 1 往下、−1 往上 */
