@@ -1,7 +1,8 @@
 // 海港库区的大件：三百米的油轮、蒸汽吊、输油臂、木材垛、水里的黑铁木、砖货栈墙上的吊货梁。
 // 写到的只有“巨型油轮”（690）和泡在港湾里的黑铁木（674），样子都是推测：油轮是战前留下来的旧船，补过很多次。
-import { DARK, IRON, MC, PI, Pen, T as TT, TILES, WOOD, abs, cos, face, floor, hypot, jig, max, min, mix, mx, rng, round, sin, type Mesh, type RGB } from '../yinyue/kit.ts';
+import { DARK, IRON, MC, PI, Pen, Site, T as TT, TILES, WOOD, abs, cos, face, floor, hypot, jig, max, min, mix, mx, rng, round, sin, type Mesh, type RGB } from '../yinyue/kit.ts';
 import { C, deckAt, hull, room, type Hull } from '../haiya1/lib.ts';
+import { people } from '../xizhou/folk.ts';
 
 export const BRICK: RGB[] = [mx(MC.rust, MC.sand, .3, .92), mx(MC.rust, MC.concrete, .3, .9), mx(MC.rust, MC.sand, .45, .98), mx(MC.rust, MC.graphite, .22, .95)], STEELB: RGB = mx(MC.vaultBlue, MC.graphite, .4, .85), BLACKWOOD: RGB = mx(MC.graphite, MC.soil, .3, .62), PIPE: RGB[] = [mx(MC.alloy, MC.ceramic, .3), mx(MC.rust, MC.concrete, .4), mx(MC.vaultBlue, MC.concrete, .4), mx(MC.hazard, MC.concrete, .35)];
 const pipe = (m: Mesh, a: number[], b: number[], r: number, n: number): void => m.limb([a, b], [r, r], n);
@@ -68,4 +69,6 @@ export function lighter(p: Pen, seed: number, L: number): void {
   if (q > 1) { m.mat('plain', 'bark', WOOD); m.bar([-L * 1.02, F + .8, 0], [-L * .86, F + 1, .2], .1); m.limb([[L * .7, F, 0], [L * .7, F + (kind === 2 ? 6 : 2.6), 0]], [.1, .06], 6); m.mat('plain', 'asphalt', DARK); for (const f of [-1, 1]) for (let i = 0; i < 4; i++) m.tube(mix(-L * .7, L * .5, i / 3), F * .2, f * (B + .1), .3, F * .2 + .55, .3, 7); }
 }
 type P2 = [number, number];
+/** 在长 2a、宽 2b 的一块地上三三两两地放人 */
+export function crowd(S: Site, groups: [number, number, number, number, 'civ' | 'worker' | 'corp'][], seed: number): void { groups.forEach(([s, t, a, b, kit], g) => { const r = rng(seed * 13 + g * 7 + 1); let n = max(5, min(80, round((a + b) * .42 + 3))); for (let i = 0; n > 0; i++) { const k = min(n, 1 + floor(r() * 3)); n -= k; people(S, [[s + (r() * 2 - 1) * a, t + (r() * 2 - 1) * b, k, 1.6, kit]], (seed + g * 40 + i) & 65535); } }); }
 export { TILES, abs, floor, hypot, min };
