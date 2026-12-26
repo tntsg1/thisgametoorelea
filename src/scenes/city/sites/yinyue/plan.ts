@@ -41,7 +41,8 @@ export const LOT = {
 } as const;
 export type OwnId = keyof typeof LOT;
 export const local = (o: Own, x: number, z: number): P => { const u = x - o.c[0], v = z - o.c[1], c = cos(o.g), s = sin(o.g); return [c * u + s * v, -s * u + c * v]; };
-const OWNS = Object.values(LOT) as Own[];
+/** 岸边的货栈：在圆弧上的角度、半长。避开水道口 */ export const SHEDS: [number, number][] = [[-90.6, 15], [-71.5, 20], [-68, 15], [-55.3, 16], [-31.4, 20], [-6.6, 18]];
+const OWNS = [...Object.values(LOT), ...SHEDS.map(([d, a]): Own => ({ c: onArc(d, ARC.r + 24), g: (d - 90) * RAD, a: a + 2, b: 11 }))] as Own[];
 export const taken = (x: number, z: number, m: number): boolean => { for (const o of OWNS) { const [s, t] = local(o, x, z); if (abs(s) < o.a + m && abs(t) < o.b + m) return true; } return false; };
 
 // ───────── 主路 ─────────

@@ -9,7 +9,7 @@ import { barge } from '../fengrao/kit.ts';
 import { goods, slim } from '../luoye/lib.ts';
 import { person } from '../xizhou/folk.ts';
 import { DARK, FLAG, IRON, MARBLE, MC, PI, Pen, QUAY, SILVER, Site, T as TT, WEED, WOOD, abs, clipper, column, cos, crescent, dome, face, floor, gull, jig, marble, max, min, mix, mx, rng, round, sin, skiff, type Mesh, type RGB } from './kit.ts';
-import { ARC, FORT, FORTR, MOLES, RAD, T, YQ, onArc } from './plan.ts';
+import { SHEDS, ARC, FORT, FORTR, MOLES, RAD, T, YQ, onArc } from './plan.ts';
 import { goddess, mass } from './marks.ts';
 import { fix, near2 } from './town.ts';
 
@@ -61,7 +61,7 @@ function dinghy(p: Pen, seed: number): void { const m = p.f(), B = 1.25; m.mat('
 const W0: [number, number, number][] = [[-3560, 6190, .4], [-3820, 6420, .55]], poly = (a: number, b: number, s: number, t: number): P[] => [[s - a, t - b], [s + a, t - b], [s + a, t + b], [s - a, t + b]];
 function harbour(e: Era, ch: number): void {
   const war = ch >= T.war && ch < T.calm; PIERS.forEach((q, i) => pier(e, q, i + 1)); fix(new Site(e, MOLES[0].tip, 0), YQ, 0, 0, 0, 12, 0, p => light(p, true)); fix(new Site(e, MOLES[1].tip, 0), YQ, 0, 0, 0, 8, 0, p => light(p, false)); fort(e, war);
-  /* 岸边的货栈 */ for (const [d, a, sd] of [[-86.5, 17, 3], [-70, 20, 5], [-62.5, 18, 7], [-33.5, 20, 9], [-25.5, 15, 11], [-8.5, 18, 13]]) mass(new Site(e, onArc(d, ARC.r + 24), (d - 90) * RAD), 0, 0, a, 8.5, { fl: 2, fh: 4.4, seed: 700 + sd, c: sd % 4 === 1 ? mx(MC.rust, MC.sand, .36, .95) : MARBLE[1], mask: 5, k: .55, gable: true });
+  /* 岸边的货栈 */ for (const [k, [d, a]] of SHEDS.entries()) mass(new Site(e, onArc(d, ARC.r + 24), (d - 90) * RAD), 0, 0, a, 8.5, { fl: 2, fh: 4.4, seed: 703 + k * 2, c: k % 2 ? mx(MC.rust, MC.sand, .36, .95) : MARBLE[1], mask: 5, k: .55, gable: true });
   /* 港里：下锚的、进出的船。659–666 章外面堵着战舰，商船都缩在里头 */ const r = rng(515); for (let i = 0; i < 26; i++) { const v = r() * 6.28, R = r() ** .5 * 900, x = ARC.c[0] + cos(v) * R, z = ARC.c[1] + sin(v) * R, sd = floor(r() * 900), g = r() * 6.28; if (W0.some(w => Math.hypot(w[0] - x, w[1] - z) < 190) || PIERS.some(q => { const c = onArc(q.deg, ARC.r - q.len * .7); return Math.hypot(c[0] - x, c[1] - z) < 190; })) continue; if (i < 15) slim(e, () => fix(new Site(e, [x, z], g), 0, 0, 0, 0, 52, 0, p => clipper(p, sd, { L: 48 + sd % 34, lit: LIT, set: !war && i % 3 === 0 }))); else if (i < 20) fix(new Site(e, [x, z], g), 0, 0, 0, 0, 20, 0, p => ferryboat(p, sd)); else fix(new Site(e, [x, z], g), 0, 0, 0, 0, 7, 1, p => skiff(p, sd, 9)); }
   if (war) { W0.forEach(([x, z, g], i) => slim(e, () => fix(new Site(e, [x, z], g - PI / 2 - .3), 0, 0, 0, 0, 58, 0, p => warship(p, 4 * i + 1)))); for (let i = 0; i < 13; i++) fix(new Site(e, [-3690 + cos(i * 1.9) * (110 + i * 13), 6290 + sin(i * 1.9) * (90 + i * 11)], i * 1.3), 0, 0, 0, 0, 5, 1, p => dinghy(p, 1300 + i * 6)); }
   /* 海鸥 */ slim(e, () => { for (let i = 0; i < 12; i++) { const c = onArc(-90 + i * 8, ARC.r - 60 - i % 3 * 50); fix(new Site(e, c, i), 14 + i % 4 * 5, 0, 0, 0, 14, 2, p => { for (let j = 0; j < 7; j++) wing(p.at(cos(j * 2.3 + i) * (3 + j * 1.6), sin(j * 2.3 + i) * (3 + j * 1.6), j * 2.3 + i, true, sin(j * 3) * 3)); }); } }); void abs; void column; void min; void max; void QUAY;
