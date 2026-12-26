@@ -14,7 +14,7 @@ __WEB=__WEB__;
     const r=await fetch(__WEB.base+'app.js.gz');if(!r.ok)throw Error(r.status);let got=0;const all=(__WEB.size/1e6).toFixed(0);
     const count=new TransformStream({transform(c,t){got+=c.length;p.textContent='正在下载主程序 '+(got/1e6).toFixed(0)+' / '+all+' MB';t.enqueue(c)}});
     const code=await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).blob();
-    p.textContent='正在准备地形和贴图，第一次打开大约要半分钟到一分钟';const s=document.createElement('script');s.src=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));s.onerror=()=>stop('主程序没有启动成功，请刷新再试。');document.body.append(s);
+    const seen=()=>performance.getEntriesByType('resource').reduce((n,e)=>n+(e.encodedBodySize||0),0),tick=()=>{if(!p.isConnected)return;p.textContent='正在下载地形和贴图 '+(seen()/1e6).toFixed(0)+' MB（一共约 150 MB，下次打开不用再下载）';setTimeout(tick,400)};performance.setResourceTimingBufferSize(4000);tick();const s=document.createElement('script');s.src=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));s.onerror=()=>stop('主程序没有启动成功，请刷新再试。');document.body.append(s);
   }catch(e){stop('下载中断了，请检查网络以后刷新。')}
 })();
 </script>

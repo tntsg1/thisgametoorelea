@@ -4176,5 +4176,564 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "bs_keep",
+  "name": "比斯特防空塔",
+  "aliases": [
+   "比斯特防空阵地"
+  ],
+  "kind": "building",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 486,
+  "last_ch": 488,
+  "in": [
+   486,
+   488
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 0.06,
+   "n": 0.2
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "要塞正中是防空阵地，旗子插在全堡最高的地方。",
+    "ch": 486,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "攻下要塞那天，军团的旗子被换成了一件白衬衫。",
+    "ch": 488,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "混凝土高台、四角的炮位和顶上的旗杆是推测。",
+    "ch": 488,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_depot",
+  "name": "比斯特物流中心",
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 486,
+  "last_ch": 489,
+  "in": [
+   486,
+   489
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": -0.41,
+   "n": 0.235
+  },
+  "layout": {
+   "size_m": 560
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "要塞中间的仓库区，给前线转运物资。",
+    "ch": 486,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两排大仓库、站台和集装箱堆场是推测。",
+    "ch": 486,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_barracks",
+  "name": "比斯特兵营",
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 486,
+  "last_ch": 488,
+  "in": [
+   486
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 0.515,
+   "n": 0.265
+  },
+  "layout": {
+   "size_m": 520
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "营房在要塞的东北角。",
+    "ch": 486,
+    "basis": "原文"
+   },
+   {
+    "type": "population",
+    "text": "守军只有三百来人。",
+    "ch": 486,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一排排平房和操场是推测。",
+    "ch": 486,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_teeth",
+  "name": "比斯特三角桩防线",
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 486,
+  "last_ch": 494,
+  "in": [
+   486,
+   488
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": -0.96,
+   "n": 0.0
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "一排排混凝土三角桩绕着要塞，后面是碉堡。",
+    "ch": 486,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "碉堡墙厚半米，枪眼里架着老机枪。",
+    "ch": 488,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "东南一段防线先被炮火打穿。",
+    "ch": 488,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "三道桩、碉堡的间距和铁丝网是推测。",
+    "ch": 486,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_guns",
+  "name": "比斯特炮兵阵地",
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 489,
+  "last_ch": 501,
+  "in": [
+   489
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": -2.54,
+   "n": 0.0
+  },
+  "layout": {
+   "size_m": 5000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "联盟占领后，在五公里宽的正面上摆了一百多门 155 毫米榴弹炮，炮口朝西。",
+    "ch": 489,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "分成十七个连、每门炮一圈沙袋、帐篷和弹药堆是推测。",
+    "ch": 489,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_camp",
+  "name": "比斯特战俘营",
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 493,
+  "last_ch": 501,
+  "in": [
+   493,
+   501
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": -1.83,
+   "n": 0.0
+  },
+  "layout": {
+   "size_m": 1500
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "西门外接收战俘，最多的时候有八万人。",
+    "ch": 493,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "后来三万多人留下来，用自己的手盖房子。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "帐篷的排法、岗楼和铁丝网是推测。",
+    "ch": 493,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_airfield",
+  "name": "比斯特机场",
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 489,
+  "last_ch": 959,
+  "in": [
+   489,
+   501
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 1.7,
+   "n": 0.15
+  },
+  "layout": {
+   "size_m": 1800
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "新机场在要塞东边，新镇的中心又在机场东边。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟的工程队在占领后就开始修。",
+    "ch": 489,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "跑道长一千八百米，机库、塔台和油罐是推测。",
+    "ch": 489,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_square",
+  "name": "比斯特信号塔广场",
+  "aliases": [
+   "比斯特信号塔"
+  ],
+  "kind": "building",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 501,
+  "last_ch": 959,
+  "in": [
+   501,
+   515
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 2.9,
+   "n": 0.0
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "新镇的中心，四条大街在这里交会。",
+    "ch": 501,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "镇上有一座信号塔。",
+    "ch": 515,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "三条腿的塔、圆形广场和小摊是推测。",
+    "ch": 515,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_town",
+  "name": "比斯特新镇",
+  "aliases": [
+   "比斯特居民区"
+  ],
+  "kind": "district",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 501,
+  "last_ch": 959,
+  "in": [
+   501,
+   516,
+   836
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 2.55,
+   "n": 0.33
+  },
+  "layout": {
+   "size_m": 1700
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "留下来的战俘和四个工程兵团一起盖的，镇上大约四万人。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "有商业区和工业区，不种地，粮食从外面运来。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "铁路通车以后，镇子越来越热闹。",
+    "ch": 836,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "圆拱顶的排屋、每片中间的食堂、澡堂、学校和水塔是推测。",
+    "ch": 516,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_works",
+  "name": "比斯特工业区",
+  "aliases": [
+   "建材回收场"
+  ],
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 501,
+  "last_ch": 959,
+  "in": [
+   501
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 3.07,
+   "n": -1.56
+  },
+  "layout": {
+   "size_m": 2000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "理想集团帮忙把战场上的碎石旧料回收成建材。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "碎石场、预制板场和厂房的位置是推测。",
+    "ch": 501,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_station",
+  "name": "比斯特火车站",
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 616,
+  "last_ch": 959,
+  "in": [
+   616,
+   730,
+   959
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 2.9,
+   "n": -1.0
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "第 616 章铁路还在修，第 730 章已经通车。",
+    "ch": 730,
+    "basis": "原文"
+   },
+   {
+    "type": "population",
+    "text": "五万名克隆人士兵在这里排队上车。",
+    "ch": 730,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "后来铁路一直修到凯旋城。",
+    "ch": 959,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "五个拱顶的站房、天桥和站前广场是推测。",
+    "ch": 730,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_armory",
+  "name": "比斯特铁路仓库",
+  "aliases": [
+   "比斯特军火库"
+  ],
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 806,
+  "last_ch": 813,
+  "in": [
+   806,
+   812,
+   813
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 2.31,
+   "n": -1.18
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "车站旁边的仓库，存着一大批武器。",
+    "ch": 806,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "六座库房和露天堆场是推测。",
+    "ch": 806,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bs_water",
+  "name": "比斯特水厂",
+  "kind": "facility",
+  "parent": "bisite",
+  "region": "r05",
+  "first_ch": 516,
+  "last_ch": 959,
+  "in": [
+   516,
+   959
+  ],
+  "coord": {
+   "from": "bisite",
+   "e": 2.15,
+   "n": 1.01
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "镇子没有自己的水源，水从管道送来。",
+    "ch": 516,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "到了第 959 章，水还是要从外面买。",
+    "ch": 959,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四个圆池和泵房是推测。",
+    "ch": 516,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "bisite",
+  "facts": [
+   {
+    "type": "location",
+    "text": "新镇在要塞东边，中间隔着机场。",
+    "ch": 501,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "要塞、机场、新镇、工业区和车站的相对位置按原文，街道和房子的排法是推测。",
+    "ch": 501,
+    "basis": "推测"
+   }
+  ]
  }
 ]
