@@ -2,8 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OZ } from '../../src/shared/oases.data.ts';
-import { loadOases, oasisAt, sandsAt } from '../../src/shared/sands.ts';
-await loadOases();
+import { oasisAt, sandsAt } from '../../src/shared/sands.ts';
 
 test('面积：9 号约十万、3 号约五万、2 号不到七万平方公里；边参差，不圆', () => {
   const A: Record<number, number> = {}, L: Record<number, number> = {}, s = 1 / 24, dy = s * 111.2, add = (o: Record<number, number>, k: number, v: number) => { o[k] = (o[k] ?? 0) + v; };

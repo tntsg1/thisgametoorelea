@@ -12,7 +12,7 @@ import { canopyTex, layersTex, noiseTex } from './gentex.ts';
 import { Pass, TexArray } from './gl.ts';
 import { HV, heavenCells, loadHeaven } from '../shared/heaven.ts';
 import { AT, FM, farmRow, season } from '../shared/crops.ts';
-import { loadOases, LX, sandsRow } from '../shared/sands.ts';
+import { LX, sandsRow } from '../shared/sands.ts';
 import { CHI, GROUND_DEPTH_FS, GROUND_FS, GROUND_VS, MATS } from './ground.glsl.ts';
 import type { JobPool } from './jobs.ts';
 import { spanOf, touches, type FineSet } from './provinces.ts';
@@ -195,7 +195,7 @@ export class Ground {
   /** pv：相机相对坐标的投影 × 视图矩阵 */
   /** 随章节变的两块地方拼在一张小图里：左边海涯的“天国”（红绿），右边锦川盆地的平原（程度、高度、离庄园多近、第几批开垦，见 crops.ts）。锦川那块一次算几行，算完才显示 */
   private hvT = (() => { const t = new THREE.DataTexture(new Uint8Array(AT.w * AT.h * 4), AT.w, AT.h, THREE.RGBAFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; void this.plain0(t); return t; })(); private hvC = -1; private fmC = -1;
-  private async plain0(t: THREE.DataTexture) { const d = t.image.data as Uint8Array, row = new Uint8Array(FM.w * 4), lx = new Uint8Array(LX.w * 4); await loadOases(); for (let j = 0; j < LX.h; j++) { if (j % 16 === 15) await new Promise(r => setTimeout(r)); sandsRow(j, lx); d.set(lx, (j * AT.w + AT.lx) * 4); } for (let j = 0; j < FM.h; j++) { if (j % 8 === 7) await new Promise(r => setTimeout(r)); farmRow(j, row); d.set(row, (j * AT.w + AT.x) * 4); } t.needsUpdate = true; this.version++; }
+  private async plain0(t: THREE.DataTexture) { const d = t.image.data as Uint8Array, row = new Uint8Array(FM.w * 4), lx = new Uint8Array(LX.w * 4); for (let j = 0; j < LX.h; j++) { if (j % 16 === 15) await new Promise(r => setTimeout(r)); sandsRow(j, lx); d.set(lx, (j * AT.w + AT.lx) * 4); } for (let j = 0; j < FM.h; j++) { if (j % 8 === 7) await new Promise(r => setTimeout(r)); farmRow(j, row); d.set(row, (j * AT.w + AT.x) * 4); } t.needsUpdate = true; this.version++; }
   private heaven(ch: number) { if (ch !== this.fmC) { this.fmC = ch; const [a, b, c] = season(ch), v = this.uniforms.uFm.value; if (v.x !== a || v.y !== b || v.z !== c) { v.set(a, b, c, 0); this.version++; } } if (ch === this.hvC) return; const c = heavenCells(ch); if (!c) return; this.hvC = ch; const d = this.hvT.image.data as Uint8Array; for (let i = 0; i * 2 < c.length; i++) { const k = ((i / HV.w | 0) * AT.w + i % HV.w) * 4; d[k] = c[i * 2]; d[k + 1] = c[i * 2 + 1]; } this.hvT.needsUpdate = true; this.version++; }
   update(cam: CameraState, pv: THREE.Matrix4, chapter: number, now: number) {
     this.heaven(chapter);

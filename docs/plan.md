@@ -115,7 +115,7 @@
 
 重做的顺序：`world/han.ts` → `world/province.ts` → `world/canyon.ts`（大裂谷）→ `world/hills.ts`（尘埃镇北面的丘陵，锦川那份高程算完以后）→ `world/gorge.ts`（省界峡谷的江，各省都算完以后）→ `world/corridor_mask.ts` 和 `corridor_color.py` → `tools/rift_road.mjs` → `world/zhuobaer.py`（只在改卓巴尔河走线时跑，写进 `rivers.json`）→ `world/dem.py` 和 `province.ts --p=zhuobaer`（山脉、佩特拉、河的上中游，形状在 `world/petra.ts`）→ `world/bay.ts`（银月湾的细层，先跑 `province.ts --p=tuofeng`）→ `world/shore.ts` → `world/routes.ts`（河谷不带参数，别的省加 `--p=haiya`、`--p=jinchuan`、`--p=baiyue`）。用法写在各文件开头。改过 `src/shared/terrain.ts`、`water.ts` 或任何地面改动以后，`routes.ts` 也要重跑，否则路面高程会对不上。
 
-落霞几片绿洲的范围单独算：`python3 world/oases.py <ETOPO 分块所在目录>`，写出 `src/shared/oases.data.ts`；哪里是荒漠、沙海、绿洲由 `src/shared/sands.ts` 定，颜色在 `ground.glsl.ts`。
+落霞几片绿洲的范围单独算：`python3 world/oases.py <ETOPO 分块所在目录>`，写出 `src/shared/oases.data.ts`；哪里是荒漠、沙海、绿洲由 `src/shared/sands.ts` 定，颜色在 `ground.glsl.ts`。沙海和彷徨沼泽的范围：`python3 world/sands.py`（只读仓库里的高程，几秒），写出 `src/shared/sands.data.ts`；挪了河堤的位置要重跑。沙丘的形状在 `src/shared/dunes.ts`，是 `Terrain.sample` 里真的抬高地面，不是贴图；沙纹在着色器里。
 
 ## 检查方法
 
