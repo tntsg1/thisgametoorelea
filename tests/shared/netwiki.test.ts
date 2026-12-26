@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ALL, briefAt, catAt, get, kindOf, LAST, type Full } from '../../src/net/db.ts';
-import { allArts, artUrl, compose, isPlace, paras, placeName, seekArt, seekLater, subject, type Sec, type Sen } from '../../src/net/article.ts';
+import { allArts, artUrl, compose, digest, isPlace, paras, placeName, seekArt, seekLater, subject, type Sec, type Sen } from '../../src/net/article.ts';
 import { FACTS, FIRST, STARS, TOPIC_PIC } from '../../src/net/text/wiki.ts';
 import { hots } from '../../src/net/hot.ts';
 import { THREADS } from '../../src/net/text/forum.ts';
@@ -21,3 +21,4 @@ test('人物：一段话的头一句写明是谁', () => { assert.equal(subject(
 test('开头段：后面几句按章节出现，不早于条目自己', () => { let n = 0; for (const e of ALL) for (const [ch, t] of DB[e.k]?.[e.i]?.i ?? []) { n++; assert.ok(Math.max(...ch) >= e.b && Math.max(...ch) <= LAST, `${e.n}：${t}`); assert.ok(!compose(e, DB[e.k][e.i], Math.max(...ch) - 1).lead.some(s => s.t === t), `${e.n} 提前说出：${t}`); assert.ok(compose(e, DB[e.k][e.i], Math.max(...ch)).lead.some(s => s.t === t)); } assert.ok(n > 60); });
 test('类别：联盟成立以前，人物的类别不写“联盟”', () => { assert.notEqual(catAt('联盟', 1), '联盟'); assert.notEqual(catAt('联盟', 286), '联盟'); assert.equal(catAt('联盟', 287), '联盟'); assert.equal(catAt('玩家', 1), '玩家'); });
 test('介绍：可以分几段，按章节换', () => { const e = get('p_zhandi')!; assert.ok(!briefAt(e, 382).includes('军团')); assert.ok(briefAt(e, 383).includes('穿山甲') && !briefAt(e, 383).includes('执政官')); assert.ok(briefAt(e, 928).includes('执政官')); for (const x of ALL) if (x.y) assert.ok(x.y.every((q, i) => q[0] > x.b && (!i || q[0] > x.y![i - 1][0])), x.n); });
+test('首页摘要：同一件事不说两遍，开头一句总在', () => { const R = seekArt('大裂谷', LAST)!, A = compose(R, isPlace(R) ? undefined : full(R.i), LAST), D = digest(A); assert.equal(D[0], A.lead[0]); assert.equal(D.filter(s => s.t.includes('两百岁')).length, 1); for (const [n] of STARS) { const x = seekArt(n, LAST)!, D = digest(compose(x, isPlace(x) ? undefined : full(x.i), LAST)); assert.ok(D.map(s => s.t).join('').length > 80, n); } });

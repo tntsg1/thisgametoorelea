@@ -58,6 +58,10 @@ export function compose(x: Entry | Place, f: Full | undefined, ch: number): Art 
   if (events.length && e.k !== 'event') secs.push(sec('参与的大事', events, [], true)!);
   return { id: e.i, name: nameAt(e, ch), also: aliasAt(e, ch).filter(a => flat(a) !== flat(nameAt(e, ch))), kind: ({ faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' } as Record<Kind, string>)[e.k], cls: e.c, lead: [{ t: stop(briefAt(e, ch)), ch: [], b: 0 }, ...(f?.i ?? []).filter(l => last(l[0]) <= ch).map((l): Sen => ({ t: stop(l[1]), ch: l[0], b: 0 }))], secs, e, q };
 }
+/** 两句话说的是不是同一件事：短的那句，一半以上的两字词在另一句里也有 */
+const echo = (a: string, b: string) => { const G = (s: string) => new Set([...s.replace(/[，。：、；“”\s]/g, '')].map((x, i, l) => x + (l[i + 1] ?? '')).slice(0, -1)), p = G(a), q = G(b), n = [...p].filter(x => q.has(x)).length; return n / Math.max(1, Math.min(p.size, q.size)) > .5; };
+/** 首页上的摘要：开头段，不够长再接正文；正文里和前面说重了的跳过 */
+export const digest = (A: Art, most = 210): Sen[] => { const out: Sen[] = []; let n = 0; for (const s of [...A.lead, ...A.secs.filter(s => !s.list).flatMap(s => [...s.p.flat(), ...s.sub.flatMap(y => y.p.flat())])]) { if (n > most) break; if (out.some(o => echo(o.t, s.t))) continue; out.push(s); n += s.t.length; } return out; };
 /** 这一章能看到的全部文章；很小的地点不算 */
 export const allArts = (ch: number): (Entry | Place)[] => [...ALL.filter(e => known(e, ch)), ...LEAD.filter(p => told(p, ch) && !minor(p) && !(twin(p) && known(twin(p)!, ch)))];
 /** 后来才出现的东西：名字和开始的章 */

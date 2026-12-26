@@ -5,7 +5,7 @@ import { spot, spotLL } from '../../atlas/places.ts';
 import { REL, inside } from '../../ui/card.ts';
 import { ago, link, num, page, pic, rnd, seen, yearOf, type Ctx, type Kid, type Page, type Site } from '../core.ts';
 import { catAt, ALL, both, count, get, kindOf, known, KINDS, loaded, nameAt, need, ranking, rated, rich, since, sides, total, score, urlOf, type Entry, type Full, type Kind } from '../db.ts';
-import { allArts, artUrl, compose, isPlace, kindName, minor, placeName, seekArt, twin, type Art, type Sec, type Sen } from '../article.ts';
+import { digest, allArts, artUrl, compose, isPlace, kindName, minor, placeName, seekArt, twin, type Art, type Sec, type Sen } from '../article.ts';
 import { dated } from '../feed.ts';
 import { reading, values } from '../parts.ts';
 import { face } from '../fx/people.ts';
@@ -80,7 +80,7 @@ const tally = (L: (Entry | Place)[]) => { const m = new Map<string, number>(); f
 const crumbs = (c: Ctx, a?: string, b?: string) => h('div', { class: 'g s', style: 'margin-bottom:8px' }, link(c, '百科', '百科'), ' / ', a ? link(c, '百科/分类', '分类') : '分类', ...(a && b ? [' / ', link(c, '百科/分类/' + a, a)] : []));
 
 const front = (c: Ctx): Page => {
-  const ch = c.ch, L = allArts(ch), S = STARS.flatMap(([id, p]) => { const x = seekArt(id, ch); return x ? [[x, p] as const] : []; }), day = Math.floor(ch / 7), [x, im] = S[day % S.length], e = isPlace(x) ? undefined : x, B = e && need(e.k, c), A = compose(x, e && B?.[e.i], ch), used = new Set([A.id]), first: Sen[] = []; let n = 0; for (const s of [...A.lead, ...A.secs.filter(s => !s.list).flatMap(s => [...s.p.flat(), ...s.sub.flatMap(y => y.p.flat())])]) { if (n > 210) break; first.push(s); n += s.t.length; }
+  const ch = c.ch, L = allArts(ch), S = STARS.flatMap(([id, p]) => { const x = seekArt(id, ch); return x ? [[x, p] as const] : []; }), day = Math.floor(ch / 7), [x, im] = S[day % S.length], e = isPlace(x) ? undefined : x, B = e && need(e.k, c), A = compose(x, e && B?.[e.i], ch), used = new Set([A.id]), first = digest(A);
   const inp = h('input', { type: 'text', placeholder: '搜索条目', 'aria-label': '搜索条目', spellcheck: false }), ev = kindOf('event', ch).filter(o => !o.i.startsWith('e_p_')).sort((a, b) => since(b) - since(a)).slice(0, 6), old = kindOf('event', ch).filter(o => o.i.startsWith('e_p_')), F = FACTS.filter(f => f[0] <= ch), pickF = F.map((f, i) => ({ f, k: rnd('知' + day + i) })).sort((a, b) => a.k - b.k).slice(0, 6).map(q => q.f);
   /** 题目里用【】括起来的是答案所在的条目 */ const ask = (s: string) => { const m = /^(.*)【([^|】]+)(?:\|([^】]+))?】(.*)$/.exec(s)!, y = seekArt(m[2], ch); return h('li', null, m[1], y ? go(c, y, m[3] ?? m[2]) : m[3] ?? m[2], m[4]); };
   const count2 = (k: string) => L.filter(o => kindOfArt(o) === k).length, any = () => { const o = L[Math.floor(Math.random() * L.length)]; c.go(artUrl(o)); };
