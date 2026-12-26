@@ -17,4 +17,4 @@ export async function play(w: World, id: string): Promise<void> {
   } catch (e) { console.error('游戏', id, e); stop(w); toast2('游戏没有启动成功，请再试一次'); }
 }
 const hold = (w: World, g: Game) => { now = g; w.setStage(g); (window as unknown as { game: unknown }).game = g; };
-function stop(w: World) { if (!now) { root().classList.remove('playing'); return; } const g = now; now = undefined; g.dispose(); w.setStage(undefined); root().classList.remove('playing'); }
+export function stop(w: World) { if (!now) { root().classList.remove('playing'); return; } const g = now; now = undefined; g.dispose(); w.setStage(undefined); root().classList.remove('playing'); }
