@@ -1,7 +1,7 @@
 // 百科的文章：把散在各处的记录（条目正文、方面、大事、地点事实）合成一篇。每一句都带着出处，也就是写到它的那几章。
 import { byId, entries, KIND, ownerOf, PLACES, primary, type Place } from '../atlas/data.ts';
 import type { Block, Long } from './long.ts';
-import { briefAt, ALL, ASPECTS, aliasAt, deeds, get, known, nameAt, seek, since, type Entry, type Full, type Kind, told, placeAl, placeNm, LAST, airy } from './db.ts';
+import { briefAt, ALL, ASPECTS, aliasAt, deeds, get, known, nameAt, seek, since, type Entry, type Full, type Kind, told, wrote, placeAl, placeNm, LAST, airy } from './db.ts';
 
 /** 一句话：文字、出自哪几章、0 原文 1 传闻 2 推测 */
 export interface Sen { t: string; ch: number[]; b: number; /** 句子前面的条目名，点了过去 */ go?: Entry | Place }
@@ -20,7 +20,7 @@ for (const [p, i] of [['orion', 'orion'], ['gemini_wreck', 'gemini'], ['gangtiez
 /** 和这个地点是同一样东西的条目：巨石城既是势力也是地点，只写一篇 */ export const twin = (p: Place) => TWIN.get(p.id);
 /** 只有一两句话的小地方不单独成篇，写在它所在的那个地方的文章里 */
 export const minor = (p: Place) => !!p.parent && p.n < 8 && entries(p.id).reduce((n, x) => n + x.facts.length, 0) <= 2 && !twin(p);
-const placeOf = (s: string, ch: number) => { const p = byId.get(primary(s)) ?? LEAD.find(p => placeName(p) === s || placeName(p, ch) === s || p.name === s) ?? named.get(flat(s)) ?? LEAD.find(p => placeAl(p, ch).includes(s)); return p && told(p, ch) ? p : undefined; };
+const placeOf = (s: string, ch: number) => { const p = byId.get(primary(s)) ?? LEAD.find(p => placeName(p) === s || placeName(p, ch) === s || p.name === s) ?? named.get(flat(s)) ?? LEAD.find(p => placeAl(p, ch).includes(s)); return p && wrote(p, ch) ? p : undefined; };
 /** 百科地址里的名字指哪一篇：先找名称一样的，再找别名 */
 export const seekArt = (s: string, ch: number): Entry | Place | undefined => { const q = flat(s), x = ALL.find(e => known(e, ch) && (e.i === s || flat(e.n) === q || flat(nameAt(e, ch)) === q)); if (x) return x; for (const k of ['势力', '人物', '图鉴', '编年', '百科']) { const e = seek(k, s, ch); if (e) return e; } const p = placeOf(s, ch), t = p && twin(p); return t && known(t, ch) ? t : p; };
 export const isPlace = (x: Entry | Place): x is Place => 'facts' in x;
@@ -46,7 +46,7 @@ const grams = (s: string) => new Set([...s.replace(/[，。：、；“”\s]/g,
 const echo = (a: string, b: string) => alike(grams(a), grams(b));
 /** 一个条目的文章。f 是正文，没读好时传 undefined，只出开头一段 */
 /** 长条目里的一节：段落照原来分好的，图和表格记着插在哪一段前面 */
-const longSec = (t: string, B: Block[], ch: number, done: Set<string>): Sec => { const s: Sec = { t, p: [], sub: [], ex: [] }; for (const b of B) { if (b[0] === 'p') { const L = b[1].filter(l => last(l[0]) <= ch).map((l): Sen => { done.add(l[2]); return { t: l[2], ch: l[0], b: l[1] }; }); if (L.length) s.p.push(L); } else if (b[0] === 't') { const R = b[3].filter(r => r[0] <= ch); if (R.length) s.ex!.push([s.p.length, ['t', b[1], b[2], R]]); } else if (b[0] === 'm') { const M = b[1].filter(m => { const e = get(m), p = e ? undefined : byId.get(m); return e ? known(e, ch) : p && told(p, ch); }); if (M.length) s.ex!.push([s.p.length, ['m', M]]); } else if (b[1] <= ch) s.ex!.push([s.p.length, b]); } return s; };
+const longSec = (t: string, B: Block[], ch: number, done: Set<string>): Sec => { const s: Sec = { t, p: [], sub: [], ex: [] }; for (const b of B) { if (b[0] === 'p') { const L = b[1].filter(l => last(l[0]) <= ch).map((l): Sen => { done.add(l[2]); return { t: l[2], ch: l[0], b: l[1] }; }); if (L.length) s.p.push(L); } else if (b[0] === 't') { const R = b[3].filter(r => r[0] <= ch); if (R.length) s.ex!.push([s.p.length, ['t', b[1], b[2], R]]); } else if (b[0] === 'm') { const M = b[1].filter(m => { const e = get(m), p = e ? undefined : byId.get(m); return e ? known(e, ch) : p && wrote(p, ch); }); if (M.length) s.ex!.push([s.p.length, ['m', M]]); } else if (b[1] <= ch) s.ex!.push([s.p.length, b]); } return s; };
 const longSecs = (X: Long, ch: number, done: Set<string>): Sec[] => { const out: Sec[] = []; for (const [t, lv, B] of X.s) { const s = longSec(t, B, ch, done); if (lv === 2) out.push(s); else out.at(-1)!.sub.push(s); } const full = (s: Sec) => s.p.length > 0 || !!s.ex?.some(q => q[1][0] === 't'); for (const s of out) s.sub = s.sub.filter(full); return out.filter(s => full(s) || s.sub.length); };
 /** 长条目里已经有同名的一节时，自动生成的那几句接在它后面 */ const join = (secs: Sec[], s: Sec) => { const old = secs.find(y => y.t === s.t); if (!old) { secs.push(s); return; } if (s.sub.length) old.sub.push(...s.sub.filter(y => !old.sub.some(o => o.t === y.t))); else if (s.p.length) old.sub.push({ ...s, t: '其他记载', sub: [] }); };
 export function compose(x: Entry | Place, f: Full | undefined, ch: number, X?: Long): Art {
@@ -75,7 +75,7 @@ export const bolded = (name: string, t: string, always: boolean): string | undef
 /** 首页上的摘要：开头段，不够长再接正文；正文里和前面说重了的跳过 */
 export const digest = (A: Art, most = 210): Sen[] => { const out: Sen[] = []; let n = 0; for (const s of [...A.lead, ...A.secs.filter(s => !s.list).flatMap(s => [...s.p.flat(), ...s.sub.flatMap(y => y.p.flat())])]) { if (n > most) break; if (out.some(o => echo(o.t, s.t))) continue; out.push(s); n += s.t.length; } return out; };
 /** 这一章能看到的全部文章；很小的地点不算 */
-export const allArts = (ch: number): (Entry | Place)[] => [...ALL.filter(e => known(e, ch)), ...LEAD.filter(p => told(p, ch) && !minor(p) && !(twin(p) && known(twin(p)!, ch)))];
+export const allArts = (ch: number): (Entry | Place)[] => [...ALL.filter(e => known(e, ch)), ...LEAD.filter(p => wrote(p, ch) && !minor(p) && !(twin(p) && known(twin(p)!, ch)))];
 /** 后来才出现的东西：名字和开始的章 */
 export const seekLater = (site: string, s: string): [string, number] | undefined => { const e = site === '百科' ? seekArt(s, 1e4) : seek(site, s, 1e4); return !e ? undefined : isPlace(e) ? [placeName(e, e.ch[0]), Math.max(1, e.ch[0])] : [e.n, since(e)]; };
 

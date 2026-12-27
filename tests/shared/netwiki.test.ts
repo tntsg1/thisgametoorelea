@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { CSS as UI_CSS } from '../../src/ui/style.ts';
 import { calm, setCalm } from '../../src/ui/motion.ts';
-import { ALL, briefAt, catAt, get, kindOf, landed, LAST, linkOf, off, type Full } from '../../src/net/db.ts';
-import { allArts, artUrl, compose, digest, isPlace, paras, placeName, seekArt, seekLater, subject, type Sec, type Sen } from '../../src/net/article.ts';
+import { ALL, briefAt, catAt, get, kindOf, landed, LAST, linkOf, lost, off, told, wrote, type Full } from '../../src/net/db.ts';
+import { allArts, artUrl, compose, digest, isPlace, minor, paras, placeName, seekArt, seekLater, subject, twin, type Sec, type Sen } from '../../src/net/article.ts';
 import { FACTS, FIRST, STARS, TOPIC_PIC } from '../../src/net/text/wiki.ts';
-import { META, ownerOf } from '../../src/atlas/data.ts';
+import { byId, META, ownerOf, PLACES, primary } from '../../src/atlas/data.ts';
 import { hots } from '../../src/net/hot.ts';
 import { THREADS } from '../../src/net/text/forum.ts';
 const J = (p: string) => JSON.parse(readFileSync(p, 'utf8')), DB: Record<string, Record<string, Full>> = Object.fromEntries([...new Set(ALL.map(e => e.k))].map(k => [k, J(`assets/net/db/${k}.json`)])), full = (id: string) => DB[get(id)!.k][id], F = J('assets/net/db/feed.json'), CH = [1, 45, 211, 330, 448, 629, 850, 1010, LAST];
@@ -32,3 +32,4 @@ test('开头段：后面几句按章节出现，不早于条目自己', () => { 
 test('类别：联盟成立以前，人物的类别不写“联盟”', () => { assert.notEqual(catAt('联盟', 1), '联盟'); assert.notEqual(catAt('联盟', 286), '联盟'); assert.equal(catAt('联盟', 287), '联盟'); assert.equal(catAt('玩家', 1), '玩家'); });
 test('介绍：可以分几段，按章节换', () => { const e = get('p_zhandi')!; assert.ok(!briefAt(e, 382).includes('军团')); assert.ok(briefAt(e, 383).includes('穿山甲') && !briefAt(e, 383).includes('执政官')); assert.ok(briefAt(e, 928).includes('执政官')); for (const x of ALL) if (x.y) assert.ok(x.y.every((q, i) => q[0] > x.b && (!i || q[0] > x.y![i - 1][0])), x.n); });
 test('首页摘要：同一件事不说两遍，开头一句总在', () => { const R = seekArt('大裂谷', LAST)!, A = compose(R, isPlace(R) ? undefined : full(R.i), LAST), D = digest(A); assert.equal(D[0], A.lead[0]); assert.equal(D.filter(s => s.t.includes('两百岁')).length, 1); for (const [n] of STARS) { const x = seekArt(n, LAST)!, D = digest(compose(x, isPlace(x) ? undefined : full(x.i), LAST)); assert.ok(D.map(s => s.t).join('').length > 80, n); } });
+test('地点：后来拆掉或者并进别处的，百科里一直查得到，地球上不再标', () => { const G = PLACES.filter(p => primary(p.id) === p.id && wrote(p, LAST) && !told(p, LAST)); assert.ok(G.length >= 12); for (const p of G) { assert.ok(lost(p, LAST), p.name); if (!twin(p) && !minor(p)) assert.equal(seekArt(p.id, LAST), p, p.name); } const q = byId.get('ts_old')!; assert.equal(seekArt('ts_old', 700), undefined); assert.equal(lost(q, 800), undefined); assert.ok(told(q, 800)); assert.equal(lost(q, LAST)![1], 'tasang_dam'); });

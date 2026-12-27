@@ -82,6 +82,8 @@ export const lookup = (q: string, ch: number, n = 40) => ALL.filter(e => known(e
 /** 势力在地图资料里用的编号；两边一样的直接用 */
 export const factionOf = (own?: string) => own && META.factions[own] ? get(own) : undefined;
 /** 书里已经写到、那一章也还在的地点。只用 existsAt 会提前说出后面才写到的地方 */ export const told = (p: Place, ch: number) => existsAt(p, ch) && Math.max(1, p.ch[0]) <= ch;
+/** 写到过的地点，后来拆掉或者并进别处的也算：百科里一直查得到，地球上只标当时还在的 */ export const wrote = (p: Place, ch: number) => ch >= (META.born[p.id] ?? -9) && Math.max(1, p.ch[0]) <= ch;
+/** 已经不在的地点：从第几章起不在，后来归进了哪里 */ export const lost = (p: Place, ch: number): [number, string?] | undefined => { const g = META.gone[p.id], s = p.states?.find(s => /消失|拆除/.test(s[0]) && s[1] <= ch && (s[2] ?? 1e9) >= ch); return g && ch >= g[0] ? g : s && [s[1]]; };
 /** 名称里带着后来才有的国号的地点：从哪一章起，之前叫什么 */ const RENAMED: Record<string, [number, string]> = { dongfang: [929, '东方军团领地'], beifang: [929, '北方军团领地'] };
 /** 汉字和数字、字母之间空一格，和别处的写法一样 */ export const airy = (s: string) => s.replace(/([\u4e00-\u9fff])([A-Za-z0-9])/g, '$1 $2').replace(/([A-Za-z0-9%])([\u4e00-\u9fff])/g, '$1 $2');
 export const placeNm = (p: Place, ch: number) => ch < (RENAMED[p.id]?.[0] ?? 0) ? RENAMED[p.id][1] : airy(p.name);

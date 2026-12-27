@@ -8,7 +8,7 @@ import { SITES } from './index.ts';
 import { globe } from './globe.ts';
 import { at, dated, feed, load, says, shown } from '../feed.ts';
 import { hots } from '../hot.ts';
-import { briefAt, SITE, deeds, kindOf, since, lookup, nameAt, urlOf, told, placeNm, placeAl, flat, airy } from '../db.ts';
+import { briefAt, SITE, deeds, kindOf, since, lookup, nameAt, urlOf, wrote, placeNm, placeAl, flat, airy } from '../db.ts';
 import { twin } from '../article.ts';
 import { calm, flow, IO } from '../fx/motion.ts';
 
@@ -43,7 +43,7 @@ export const find: Site = { id: 'search', name: '搜索', desc: '搜索全部站
   const L = v ? lookup(v, c.ch, 40) : [], same = L.filter(x => x.k >= 25).map(x => x.e).slice(0, 2), got = new Set(L.map(x => x.e.i)); for (const e of same) { for (const x of lookup(nameAt(e, c.ch), c.ch, 20)) if (!got.has(x.e.i)) { got.add(x.e.i); L.push({ e: x.e, k: 6 }); } for (const x of deeds(e.i, c.ch)) if (!got.has(x.i)) { got.add(x.i); L.push({ e: x, k: 5 }); } }
   if (c.ch >= 448 && v && (/分裂|分家|委员会|战建委|重建/.test(v) || same.some(e => ['pwrc', 'legion', 'corp', 'academy', 'rift'].includes(e.i)))) R.push({ url: '势力/委员会的分裂', from: '专题', title: '委员会的分裂', text: '军团、企业、学院和大裂谷怎样从一个委员会里分出来，彼此的仇从哪里来。', k: 12 });
   for (const x of L) R.push({ url: urlOf(x.e), from: SITE[x.e.k], title: nameAt(x.e, c.ch), text: briefAt(x.e, c.ch), k: x.k > 11 ? 10 + x.k : x.k > 8 ? 7 : x.k });
-  for (const p of PLACES) if (primary(p.id) === p.id && told(p, c.ch) && !got.has(twin(p)?.i ?? '') /* 和势力同一篇的不再列一次 */ && hit(placeNm(p, c.ch) + placeAl(p, c.ch).join())) R.push({ url: '百科/' + p.id, from: '百科', title: placeNm(p, c.ch), text: airy(p.facts.filter(f => f[2] <= c.ch).slice(0, 2).map(f => f[1].replace(/。$/, '')).join('；')), k: flat(p.name) === flat(v) ? 8 : 4 });
+  for (const p of PLACES) if (primary(p.id) === p.id && wrote(p, c.ch) && !got.has(twin(p)?.i ?? '') /* 和势力同一篇的不再列一次 */ && hit(placeNm(p, c.ch) + placeAl(p, c.ch).join())) R.push({ url: '百科/' + p.id, from: '百科', title: placeNm(p, c.ch), text: airy(p.facts.filter(f => f[2] <= c.ch).slice(0, 2).map(f => f[1].replace(/。$/, '')).join('；')), k: flat(p.name) === flat(v) ? 8 : 4 });
   R.sort((a, b) => b.k - a.k);
   return page(v ? '搜索：' + v : '搜索', '', search(c, v, true), h('p', { class: 'g s', style: 'margin:14px 0 8px' }, R.length ? `找到 ${R.length} 条` : '没有找到。换个短一点的词试试。'), ...R.slice(0, 50).map(r => link(c, r.url, h('div', { class: 'li' }, h('b', null, r.title), h('p', null, r.text), h('div', { class: 'meta' }, r.from, '端点://' + r.url)))), R.length ? '' : h('div', { class: 'row', style: 'margin-top:20px' }, ...['基修', '致远号', '大逃杀', '仿生人', '曙光城'].map(k => btn(k, () => c.go('搜索/' + k)))));
 } };
