@@ -45,7 +45,7 @@ uniform sampler2D uPuff;uniform vec3 uColA,uColB;uniform float uTime2,uPlume;var
 ${COMMON}
 #include <lighting>
 void main(){
- float l=dot(vQ,vQ);if(l>1.)discard;mat2 R=mat2(cos(vN),sin(vN),-sin(vN),cos(vN));vec4 t=texture2D(uPuff,(R*vQ)*.5+.5);float a=uPlume>.5?t.a*vS.x*smoothstep(1.,.45,l):mix(.55,1.,t.a)*(.45+.55*t.b)*vS.x*pow(max(1.-l,0.),1.35);if(a<.004)discard;
+ float l=dot(vQ,vQ);if(l>1.)discard;mat2 R=mat2(cos(vN),sin(vN),-sin(vN),cos(vN));vec4 t=texture2D(uPuff,(R*vQ)*.5+.5);float a=uPlume>.5?t.a*vS.x*smoothstep(1.,.45,l):mix(.55,1.,t.a)*(.45+.55*t.b)*vS.x*pow(max(1.-l,0.),1.35);if(a<.004)discard;a=min(a,.97);/* 不封顶的话，浓烟叠在一起会混出负的颜色，成了青色的碎块 */
  vec3 nv=normalize(vec3(vQ*.9+(t.rg-.5)*1.5*R,.75));vec3 N=normalize(nv*mat3(viewMatrix));if(uPlume<.5)N=normalize(mix(N,normalize(vG),.68));vec3 alb=mix(uColA,uColB,vS.y);
  vec3 up=normalize(eRel+uCam),V=-normalize(eRel);Sky s=skyAt(eRel,up);float w=dot(N,uSun)*.42+.5,back=pow(max(0.,dot(-V,uSun)),6.);
  if(uPlume>.5)s.sun*=mix(.10,1.,smoothstep(.10,.5,s.mu));vec3 c=alb/PI*(s.sun*(w*w*(.35+.75*vS.y)+back*.7*(1.-a))+s.sky*(.45+.4*vS.y+.25*N.y)+s.moon*w)*mix(.72,1.12,t.b);if(uPlume<.5){c*=.62+.38*smoothstep(-.75,.6,dot(normalize(vG),up));}c=air(c,eRel);

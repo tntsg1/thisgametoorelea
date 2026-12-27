@@ -1277,5 +1277,828 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "td_plaza",
+  "name": "天宫广场",
+  "aliases": [
+   "中央广场"
+  ],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1034,
+  "in": [
+   832,
+   877,
+   880
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 430
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "城破前的最后一道防线就在台阶底下。",
+    "ch": 832,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "学院的科研船停在这里。",
+    "ch": 877,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "天宫砸下来以后，地面陷进去一人深，四周的房子塌了一圈，瓦片飞出两条街。",
+    "ch": 880,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石板、花圃和水池的样子是推测。",
+    "ch": 877,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_west",
+  "name": "西门大街",
+  "aliases": [],
+  "kind": "street",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 838,
+  "last_ch": 1034,
+  "in": [
+   838
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟的使团从西门进城，沿着这条街走到皇宫，两边站满了看热闹的人。",
+    "ch": 838,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "街两边两三层的铺面是推测。",
+    "ch": 838,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_ngate",
+  "name": "天都北门",
+  "aliases": [
+   "北门"
+  ],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1034,
+  "in": [
+   697,
+   836,
+   841
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "军团的使团从这里进城，路两边有人夹道欢迎。",
+    "ch": 697,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "门口有个卖糊糊的摊子，进城的人在这里歇脚。",
+    "ch": 836,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "换了主人以后，进城要排队，穿灰制服的士兵挨个检查。",
+    "ch": 841,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "三个门洞和门楼的样子是推测。",
+    "ch": 697,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_wgate",
+  "name": "天都西门",
+  "aliases": [
+   "西门",
+   "西大门"
+  ],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 838,
+  "last_ch": 1034,
+  "in": [
+   838
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "使团进城走的门，正对着通往皇宫的长街。",
+    "ch": 838,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "白石门楼和圆顶是推测。",
+    "ch": 838,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_egate",
+  "name": "天都东门",
+  "aliases": [
+   "东门"
+  ],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 864,
+  "last_ch": 1034,
+  "in": [
+   864
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "出了门就是河港。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两个门洞的样子是推测。",
+    "ch": 864,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_port",
+  "name": "天都河港",
+  "aliases": [
+   "东门港口",
+   "内河港口"
+  ],
+  "kind": "infrastructure",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 863,
+  "last_ch": 1034,
+  "in": [
+   863,
+   864
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1400
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在东门外面，是一处内河港口。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "十几艘运输船一起靠岸，下来的士兵直接去城北的基地。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "岸上有小贩、船工和拉黄包车的人。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "从别的城来的轮船也在这里停。",
+    "ch": 863,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石头台阶、木栈桥和货仓的样子是推测。",
+    "ch": 864,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_base",
+  "name": "天都城北军事基地",
+  "aliases": [
+   "北郊军营",
+   "北郊大营"
+  ],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 837,
+  "last_ch": 1034,
+  "in": [
+   832,
+   837,
+   864
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 800
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "围城的时候，北郊到处是营火。",
+    "ch": 832,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "换旗以后，军营设在城的北郊。",
+    "ch": 837,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "坐船来的增援部队下船以后开到这里。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "营房、停车场和铁丝网的布置是推测。",
+    "ch": 864,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_med",
+  "name": "天都战地医院",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 876,
+  "last_ch": 883,
+  "in": [
+   876
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "疫病传开以后，联盟的医疗队在这里收治病人。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在机场和北门之间是推测。",
+    "ch": 876,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_village",
+  "name": "天都北郊的村子",
+  "aliases": [],
+  "kind": "settlement",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 876,
+  "last_ch": 1034,
+  "in": [
+   876
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "scale",
+    "text": "住着将近一百户人家。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "闹疫病的时候，整个村子被围起来隔离，不准进出。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "紧靠永流河的南岸是推测。",
+    "ch": 876,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_inn",
+  "name": "天都城外的旅馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 836,
+  "last_ch": 1034,
+  "in": [
+   836
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "进城做买卖的外地商人多半住在这里。",
+    "ch": 836,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两层楼围着停大车的院子，是推测。",
+    "ch": 836,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_seat",
+  "name": "天都统领府",
+  "aliases": [
+   "统领府"
+  ],
+  "kind": "building",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 846,
+  "last_ch": 1034,
+  "in": [
+   864,
+   879,
+   882
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "婆罗国的统领在这里办公。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "屋里的家具很华贵。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "地下有一层掩体，轰炸时大家躲在里面开会。",
+    "ch": 879,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "院子里养着好些猫。",
+    "ch": 882,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "绿穹顶、柱廊和白墙是推测。",
+    "ch": 864,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_bank",
+  "name": "婆罗国家银行",
+  "aliases": [
+   "皇家铸币局",
+   "铸币局"
+  ],
+  "kind": "building",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1034,
+  "in": [
+   839,
+   841
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "前身是皇家铸币局，换旗以后改成了股份制的银行。",
+    "ch": 839,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "新的钱币从这里发行。",
+    "ch": 841,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石头柱廊和后面的旧铸造车间是推测。",
+    "ch": 839,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_press",
+  "name": "天都第一印刷厂",
+  "aliases": [
+   "第一印刷厂",
+   "皇家印刷厂"
+  ],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1034,
+  "in": [
+   871
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 130
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "原来是皇家的印刷厂，后来改了名字。",
+    "ch": 871,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "城里的报纸在这里印，报童一早来取。",
+    "ch": 871,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "锯齿形的厂房屋顶是推测。",
+    "ch": 871,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_board",
+  "name": "天都教育委员会",
+  "aliases": [
+   "教育委员会"
+  ],
+  "kind": "building",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 876,
+  "last_ch": 1034,
+  "in": [
+   876
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "是一座带院子的房子。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "离天宫不远是推测。",
+    "ch": 876,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_uni",
+  "name": "天都大学",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 866,
+  "last_ch": 1034,
+  "in": [
+   866,
+   1034
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 330
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "宣布成立的时候只有一块牌子，连校舍都没有。",
+    "ch": 866,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "第一场入学考试借了天宫的地方。",
+    "ch": 866,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "城里闹动乱的时候，学校照常上课。",
+    "ch": 1034,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "主楼、钟楼和图书馆的样子是推测。",
+    "ch": 1034,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_jail",
+  "name": "天都地牢",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 841,
+  "last_ch": 1034,
+  "in": [
+   841
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 100
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "关押犯人的地方。",
+    "ch": 841,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "高墙、角楼和半埋在地下的牢房是推测。",
+    "ch": 841,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_bazaar",
+  "name": "天都集市",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 841,
+  "last_ch": 1034,
+  "in": [
+   841
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "宵禁解除以后，路边的摊子又多了起来。",
+    "ch": 841,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "集中在东大街旁边是推测。",
+    "ch": 841,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "tiandu",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "scale",
+    "text": "城墙平均离天宫三公里左右，是按人口和东门外就是河港推测的。",
+    "ch": 864,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "街道很破，地图上只画得出几条干道，剩下的是一大片一大片的街区。",
+    "ch": 837,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "五十万人围了五天，城里只有五千守军，最后打到了宫门前。",
+    "ch": 832,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "挨过一次轰炸，只炸塌了一些旧房子。",
+    "ch": 899,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "黄土砖和石头砌的城墙、瓦顶的民房是推测。",
+    "ch": 697,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "tiangong",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "院子里有一块很大的棋盘，皇帝拿活人当棋子。",
+    "ch": 832,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "僻静的一角搭着学院的考察站，有营房、哨卡和一台控制终端。",
+    "ch": 875,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "长二百五十多米、宽一百七十米，露天的院子四面是三层拱廊，是按十万平方米推算的。",
+    "ch": 880,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "残骸留在原地没有拆，是推测。",
+    "ch": 911,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "tiandu_airstrip",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "function",
+    "text": "扩建以后停着打坦克用的飞机。",
+    "ch": 860,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "消息传开以后，等家人的人挤在铁丝网外面。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "天宫砸下来的那天，飞机陆续飞回这里。",
+    "ch": 880,
+    "basis": "原文"
+   }
+  ]
  }
 ]

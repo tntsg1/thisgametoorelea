@@ -59,7 +59,7 @@ vec4 T0,T1,T2,T3,T4;
 float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));return .5;}
 #define ST(i) texelFetch(uSty,ivec2(i,S),0)
 // 标线剩下的部分。路面不会熏黑，soot 这一路在路面上改记“标线磨掉了多少”
-#define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42*(1.-soot)-soot*.78)*(1.-.35*soot)
+#define KEEP smoothstep(.12,.42,fb(vM*vec2(.9,.35)+seed)+.32-wear*.42*(1.-soot)-soot*.78)*(1.-.35*soot)*(1.-step(.99,soot))
 // 发光面白天要看得见，夜里不能刺眼：强度随日光收放
 #define NG mix(.10,1.,uDay)
 #define LGRASS ${LY.grass}
@@ -199,7 +199,16 @@ export const FRAG = /* glsl */`
    gc*=.72+.55*n1;col=mix(col,gc,max(g,ck*green*.8));if(px<.5)cN=normalize(N+(Tg*(vn(vM*4.)-.5)+Bg*(vn(vM*4.+40.)-.5))*.8*g*(1.-smoothstep(.06,.5,px)));}
   cRough=.94;}
  else if(K==13){float e=lit*4.*NG;if(green>.5){float bl=fract(uCityT*.55+seed*.37);e*=smoothstep(0.,.08,bl)*(1.-smoothstep(.3,.5,bl))*1.4+.06;}if(soot>.5)e*=1.-uDay;/* 只在夜里亮的灯带 */col=soot>.5?GRAPH*2.6:GRAPH;cEm+=vT.rgb*e;cRough=.4;}
- else if(K==0){T4=ST(4);if(T4.w>3.5){ // 磁轨翼缘：上下两条导轨槽，中间一条电缆槽，不发光
+ else if(K==0){T4=ST(4);if(T4.w>4.5){ // 镜面钢板：接缝很细，每块板差一点点角度。反射的光线往上就取天空，往下就算它落在广场的哪一点：近处是石板和这面墙自己的影子，九十米外是一片片瓦顶
+  vec2 q=vM/vec2(T0.z,T0.y),id=floor(q);float w=max(px/T0.y,.0015),j=max(pul(q.x,.0,.0035,w),pul(q.y,.0,.005,w));vec2 tl=(vec2(h1(vec3(id,seed)),h1(vec3(id.yx,seed+3.)))-.5)*vec2(.016,.010)+(vn(vM*.35+seed)-.5)*.004;vec3 Ng=normalize(N+normalize(Tg)*tl.x+normalize(Bg)*tl.y),R3=reflect(-V,Ng);
+  float k3=dot(R3,vUp),d3=uDay*uDay*uDay,dt5=wear*(.35+.65*fb(vM*.21+seed*3.)),y5=max(vM.y,.3),t5=y5/max(-k3,.004);vec2 g5=vec2(vM.x+t5*dot(R3,normalize(Tg)),t5*max(dot(R3,N),.02));float f5=px*(1.+t5*.02)/max(-k3,.05)*.5;
+  vec3 pv=vec3(.52,.46,.36)*(1.-.22*max(pul(g5.x/6.,.0,.02,f5/6.),pul(g5.y/6.,.0,.02,f5/6.)))*(.85+.3*vn(g5*.05));vec2 rc=vec2(g5.x+4.*vn(vec2(g5.y*.02,3.)),g5.y)/mix(vec2(23.,11.),vec2(12.,24.),step(.5,h2(floor(g5/73.)))),ri=floor(rc),rf5=fract(rc);float rh5=h2(ri),gp=smoothstep(.0,.05+f5/11.,min(rf5.x,1.-rf5.x)-.05)*smoothstep(.0,.05+f5/11.,min(rf5.y,1.-rf5.y)-.08);
+  vec3 rt=mix(vec3(.40,.15,.075),vec3(.24,.10,.065),rh5)*(rf5.y>.5?1.1:.72);rt=mix(rt,vec3(.55,.50,.42),step(.86,rh5));rt=mix(vec3(.17,.14,.11),rt,gp*step(.07,h2(ri+7.)));rt=mix(rt,vec3(.27,.15,.105),smoothstep(4.,16.,f5));
+  float hs=dot(N,uSunV),up5=max(dot(uSunV,vUp),.05),sh=smoothstep(-3.,3.,g5.y+hs/up5*35.)*step(0.,1.);vec3 gd=mix(pv,rt,smoothstep(88.,96.,g5.y+8.*vn(vec2(g5.x*.06,1.))))*(hs<0.?mix(.36,1.,sh):1.);gd=mix(gd,vec3(.50,.52,.53),1.-exp(-t5/2600.));
+  float ax5=dot(R3,normalize(Tg)),nz5=max(dot(R3,N),.02),up3=max(k3,0.),sk5=.004+.014*h2(vec2(floor(ax5/nz5*46.),3.))+.012*vn(vec2(ax5/nz5*9.,5.));vec2 cl5=vec2(ax5,nz5)/(up3+.16);float c5=smoothstep(.50,.70,fb(cl5*.17+3.)+.18*(vn(cl5*3.1)-.5))*smoothstep(.0,.10,up3);
+  vec3 s5=mix(vec3(.66,.72,.78),vec3(.13,.27,.56),sqrt(clamp(up3,0.,1.)));s5=mix(s5,mix(vec3(.55,.57,.62),vec3(.92,.90,.86),vn(cl5*1.7+9.)),c5*.85)*(.0022+.72*d3);s5=mix(vec3(.25,.15,.11)*(.004+.6*d3),s5,smoothstep(sk5-.002,sk5+.003,k3));
+  vec3 rf=mix(gd*(.005+.50*d3),s5,smoothstep(-.006,.004,k3));col=mix(col*.10,col*.5,dt5)*(1.-.6*j);cEm+=rf*vT.rgb*(.9-.5*dt5)*(1.-.75*j);cRough=.22+.3*dt5;}
+ else if(T4.w>3.5){ // 磁轨翼缘：上下两条导轨槽，中间一条电缆槽，不发光
   float wy=max(length(vec2(dx.y,dy.y)),.004),wx=max(length(vec2(dx.x,dy.x)),.01);col*=1.-.55*ln(vM.y,.7,.16,wy)-.55*ln(vM.y,3.3,.16,wy);float slot=ln(vM.y,1.98,.52,wy);col=mix(col,GRAPH*.5,slot*.9);col*=1.-.35*pul(vM.x/6.,.0,.02,wx/6.);
   cRough=.5;}
  else if(T4.w>1.5){ // 合金件与装甲板：错缝板块、检修口、边缘磨亮
