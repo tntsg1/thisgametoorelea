@@ -1,0 +1,7 @@
+// 小地图上的地名放在哪儿。只算位置，不画，测试里也用。
+/** 名字放哪儿：每个名字试圆点四周的十几个位置，挑不压圆点、不压别的名字、不出边的；返回左端、中线，和要不要拉线 */
+export const perch = (P: { x: number; y: number; w: number }[], W: number, H: number, r = 1): [number, number, boolean][] => {
+  const at = (p: typeof P[number]): [number, number, boolean][] => [0, -13, 13, -26, 26, -39, 39].flatMap((d): [number, number, boolean][] => [[p.x + (d ? Math.abs(d) > 13 ? 6 : 5 : 9) * r, p.y + d * r, Math.abs(d) > 13], [p.x - (d ? Math.abs(d) > 13 ? 6 : 5 : 9) * r - p.w, p.y + d * r, Math.abs(d) > 13], ...(d ? [[p.x - p.w / 2, p.y + (d + Math.sign(d) * 2) * r, Math.abs(d) > 13] as [number, number, boolean]] : [])]), h = 7.5 * r;
+  const hit = (a: [number, number, boolean], w: number, x0: number, y0: number, x1: number, y1: number) => Math.max(0, Math.min(a[0] + w, x1) - Math.max(a[0], x0)) * Math.max(0, Math.min(a[1] + h, y1) - Math.max(a[1] - h, y0)), S = P.map(p => at(p)[0]);
+  const cost = (i: number, q: [number, number, boolean], n: number) => { const w = P[i].w; let k = n * 3 * r * r + (w * h * 2 - hit(q, w, 3 * r, 3 * r, W - 3 * r, H - 3 * r)) * 6; P.forEach((o, j) => { k += hit(q, w, o.x - 5 * r, o.y - 5 * r, o.x + 5 * r, o.y + 5 * r) * 4; if (j !== i) k += hit(q, w, S[j][0], S[j][1] - h, S[j][0] + P[j].w, S[j][1] + h) * 4; }); return k; };
+  for (let n = 0, moved = true; moved && n < 8; n++) { moved = false; P.forEach((p, i) => { const L = at(p), k = L.map((q, m) => cost(i, q, m)), b = k.indexOf(Math.min(...k)); if (L[b][0] !== S[i][0] || L[b][1] !== S[i][1]) { S[i] = L[b]; moved = true; } }); } return S; };

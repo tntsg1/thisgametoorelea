@@ -5,13 +5,15 @@ import { h, store } from '../../ui/dom.ts';
 import { LAST } from '../db.ts';
 import net, { shellOf } from '../index.ts';
 import { PHONE_CSS } from './style.ts';
-import { unpack } from './pack.ts';
+import { packAt, unpack } from './pack.ts';
 import { playing, stop } from '../games/index.ts';
 
 const root = document.getElementById('ui')!, L = new Map<string, Set<(v: unknown) => void>>();
 const read = async (n: string) => { const r = await fetch(n.replace(/^assets\/net\//, 'net/')); if (!r.ok) throw Error(`${n} ${r.status}`); return r; };
 /** 二进制资料写成一段文字存着：打开链接的地方只收网页认得的文件 */
-const bin = async (n: string) => { const s = atob(await (await read(n)).json() as string), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u; };
+const raw = (t: string) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u; }, bin = async (n: string) => raw(await (await read(n)).json() as string);
+/** 模型的小图：几张合成一个文件 */
+const packs = new Map<number, Promise<Record<string, string>>>(), small = async (id: string) => { const k = packAt(id); let p = packs.get(k); if (!p) { packs.set(k, p = read(`net/m/${k}.json`).then(r => r.json())); p.catch(() => packs.delete(k)); } const t = (await p)[id]; if (!t) throw Error('没有这张图：' + id); return raw(t); };
 const parts = new Map<string, Promise<Float32Array[]>>(), lines = (n: string) => { let p = parts.get(n); if (!p) parts.set(n, p = bin(`net/lines/${n}.json`).then(unpack)); p.catch(() => parts.delete(n)); return p; };
 /** 电脑上在后台现算的东西，这里都是事先算好的 */
 const JOBS: Record<string, (q: never) => Promise<unknown>> = {
@@ -25,7 +27,7 @@ const world = {
   set(p: { hour?: number }) { if ('hour' in p) hour = p.hour; }, setChapter(c: number) { const q = Math.max(1, Math.min(LAST, Math.floor(c))); if (q === now.ch) return; keep({ ch: q }); world.emit('chapter', q); },
   on(k: string, f: (v: unknown) => void) { let s = L.get(k); if (!s) L.set(k, s = new Set()); s.add(f); return () => { s.delete(f); }; }, emit(k: string, v: unknown) { L.get(k)?.forEach(f => f(v)); },
   flyTo: async () => {}, setStage() {}, jobs: { run: (n: string, q: never) => JOBS[n]?.(q) ?? Promise.reject(Error('手机网页没有这项：' + n)), upload: (f: () => void) => f(), pending: 0 },
-  assets: { bytes: async (n: string) => n.endsWith('.bin') ? (await bin(n.replace(/\.bin$/, '.json'))).buffer : (await read(n)).arrayBuffer(), json: async (n: string) => (await read(n)).json(), has: () => true },
+  assets: { bytes: async (n: string) => n.startsWith('assets/net/m/') ? (await small(n.slice(13, -5))).buffer : n.endsWith('.bin') ? (await bin(n.replace(/\.bin$/, '.json'))).buffer : (await read(n)).arrayBuffer(), json: async (n: string) => (await read(n)).json(), has: () => true },
 };
 document.head.append(h('style', null, UI_CSS)); root.classList.add('phone'); /* 嵌在 claude.ai 里时，右下角有它自己的评论按钮，底下一行让开 */ if (window.parent !== window) root.classList.add('framed'); root.append(h('div', { class: 'toast', role: 'status' }));
 /* 资料里点“第几章”：电脑上打开原文，这里把时间换过去 */ world.on('open', e => { const { panel, arg } = e as { panel: string; arg?: string }; if (panel === 'reader') { const c = parseInt(arg ?? ''); if (c) world.setChapter(c); } });

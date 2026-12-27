@@ -7,6 +7,7 @@ import { ALL, get, known, LAST, type Full } from '../../src/net/db.ts';
 import { compose, type Sec, type Sen } from '../../src/net/article.ts';
 import { cardOf, gradeOf, GRADES, GROUPS, isLeader, leaders, MARKS, MEAN, places, type Long } from '../../src/net/long.ts';
 import saved from '../../data/net-leaders.json';
+import { perch } from '../../src/net/fx/perch.ts';
 const PA = parse as (t: string, f: string) => Record<string, Long>, J = (p: string) => JSON.parse(readFileSync(p, 'utf8')), D = read() as Record<string, Long>, B: Record<string, Long> = J('assets/net/db/long.json'), DB: Record<string, Record<string, Full>> = Object.fromEntries([...new Set(ALL.map(e => e.k))].map(k => [k, J(`assets/net/db/${k}.json`)])), E = Object.keys(B).map(i => get(i)!);
 const CH = [1, 211, 448, 629, 850, 928, 1010, LAST], flat = (S: Sec[]): Sen[] => S.flatMap(s => [...s.p.flat(), ...flat(s.sub)]), say = (e: string) => [...B[e].i, ...B[e].s.flatMap(s => s[2])].flatMap(b => b[0] === 'p' ? b[1] : []);
 test('长条目：源文件没有错，编译出来的两个文件是最新的', () => { assert.deepEqual(check(D, ...(lists() as [never, never, never])), []); assert.equal(readFileSync('assets/net/db/long.json', 'utf8'), dump(D)); assert.deepEqual(saved, rated(D)); });
@@ -21,3 +22,15 @@ test('领袖评分：二十个维度分四个一组，等级有九级，每条�
 test('领袖评分：资料越少越往中间靠，少于六项不评；分数高等级也高', () => { const e = E.find(e => e.i === 'p_chu')!, all: Long = { i: [], s: [], g: MARKS.map((_, d) => [d, 1, 0, 0, '依据']) }, cut = (n: number): Long => ({ ...all, g: all.g!.slice(0, n) }); assert.equal(cardOf(e, cut(5), LAST), undefined); assert.ok(cardOf(e, cut(6), LAST)!.v < cardOf(e, cut(20), LAST)!.v); assert.equal(cardOf(e, all, LAST)!.g, 0); for (let v = 100; v > 0; v--) assert.ok(gradeOf(v) <= gradeOf(v - 1)); });
 test('领袖榜：人数随时间增加，人物页预先占位的名单和榜上一致，并列的名次相同', () => { let was = 0; for (const ch of [1, 84, 300, 500, 780, 928, LAST]) { const L = leaders(B, ch); assert.ok(L.length >= was, `第 ${ch} 章只有 ${L.length} 人`); was = L.length; assert.deepEqual(new Set(L.map(c => c.e.i)), new Set(ALL.filter(e => isLeader(e, ch)).map(e => e.i)), `第 ${ch} 章`); }
   const L = leaders(B, LAST); assert.ok(L.length >= 30); assert.equal(L[0].e.i, 'p_chu'); for (let d = -1; d < 20; d++) { const Q = leaders(B, LAST, d), P = places(Q, d), v = (i: number) => d < 0 ? Q[i].v : Q[i].m[d]![2]; P.forEach((p, i) => assert.equal(p, 1 + Q.findIndex((_, k) => v(k) === v(i)), `${MARKS[d]} 第 ${i} 个`)); } });
+test('同一篇里没有两句说同一件事：两字片段重合不到四分之三', () => {
+  const bad: string[] = [], two = (t: string) => { const q = t.replace(/[^\u4e00-\u9fff0-9A-Za-z]/g, ''), g = new Set<string>(); for (let i = 1; i < q.length; i++) g.add(q.slice(i - 1, i + 1)); return g; };
+  for (const [id, x] of Object.entries(B)) { const S = x.s.flatMap(a => a[2]).flatMap(b => b[0] === 'p' ? b[1].map(s => s[2]) : []).filter(t => t.length > 15).map(t => [t, two(t)] as const);
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const [a, A] = S[i], [b, B] = S[j], m = Math.min(A.size, B.size); let n = 0; for (const k of A) if (B.has(k)) n++; if (n / m > .75) bad.push(`${id}：${a.slice(0, 24)} ／ ${b.slice(0, 24)}`); } }
+  assert.deepEqual(bad, []);
+});
+test('位置图：几处地方挤在一起，名字也不压圆点、不互相压、不出边；离得开的就写在右边', () => {
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, W = 226, H = 170, h = 7.5; assert.deepEqual(perch([{ x: 40, y: 40, w: 50 }, { x: 40, y: 120, w: 50 }], W, H).map(q => q[2]), [false, false]); assert.equal(perch([{ x: 40, y: 40, w: 50 }], W, H)[0][0], 49);
+  let bad = 0, all = 0; for (let t = 0; t < 200; t++) { const n = 2 + t % 4, cx = 40 + rnd() * (W - 80), cy = 40 + rnd() * (H - 80), P = Array.from({ length: n }, () => ({ x: cx + (rnd() - .5) * 50, y: cy + (rnd() - .5) * 50, w: 26 + Math.floor(rnd() * 4) * 12.5 })), S = perch(P, W, H);
+    S.forEach((q, i) => { all++; const w = P[i].w, on = (a: number, b: number, c: number, d: number) => Math.min(q[0] + w, c) - Math.max(q[0], a) > 1 && Math.min(q[1] + h, d) - Math.max(q[1] - h, b) > 1; if (q[0] < 0 || q[0] + w > W || q[1] < 7 || q[1] > H - 7 || P.some(o => on(o.x - 3.4, o.y - 3.4, o.x + 3.4, o.y + 3.4)) || S.some((o, j) => j !== i && on(o[0], o[1] - h, o[0] + P[j].w, o[1] + h))) bad++; }); }
+  assert.ok(bad / all < .02, `${all} 个名字里有 ${bad} 个压住了东西`);
+});

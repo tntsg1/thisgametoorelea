@@ -4,6 +4,7 @@ import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 const OUT = 'dist/net-phone', W = 'dist/net-phone-work', fresh = process.argv.includes('--fresh'); mkdirSync(W + '/net/lines', { recursive: true });
 if (fresh || !existsSync(W + '/models.json')) {
   await build({ entryPoints: ['tools/net_phone.ts'], outfile: W + '/data.mjs', bundle: true, platform: 'node', format: 'esm', target: 'node22', external: ['node:*'], loader: { '.glsl': 'text', '.css': 'text' }, define: { __WORKER__: 'false', __VERSION__: '"0"', __MODELS__: '"0"', __PHONE__: 'false' }, logLevel: 'error' });
@@ -21,6 +22,9 @@ const r = await build({
 });
 cpSync(W + '/net', OUT + '/net', { recursive: true }); mkdirSync(OUT + '/net/db', { recursive: true });
 for (const f of readdirSync('assets/net')) if (f.endsWith('.webp') && !/^g_(five|ideal|island|zone)/.test(f)) cpSync('assets/net/' + f, `${OUT}/net/${f}`);
+// 模型的小图合成 24 份，分法和 src/net/phone/pack.ts 的 packAt 一样（直接从那里打包出来用）
+await build({ entryPoints: ['src/net/phone/pack.ts'], outfile: W + '/pack.mjs', bundle: true, platform: 'node', format: 'esm', logLevel: 'error' }); const { packAt } = await import(pathToFileURL(resolve(W + '/pack.mjs')).href), P = {};
+for (const f of readdirSync('assets/net/m')) { const id = f.slice(0, -5); (P[packAt(id)] ??= {})[id] = readFileSync('assets/net/m/' + f).toString('base64'); } mkdirSync(OUT + '/net/m', { recursive: true }); for (const k in P) writeFileSync(`${OUT}/net/m/${k}.json`, JSON.stringify(P[k]));
 for (const f of readdirSync('assets/net/db')) cpSync('assets/net/db/' + f, `${OUT}/net/db/${f}`);
 writeFileSync(OUT + '/net/earth.json', JSON.stringify(readFileSync('assets/net/earth.bin').toString('base64')));
 writeFileSync(OUT + '/index.html', `<!DOCTYPE html>

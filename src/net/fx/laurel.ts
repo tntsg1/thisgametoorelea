@@ -13,7 +13,7 @@ export class Laurel extends Pane {
   private at() { if (!this.m.on) return -1; const x = this.m.x - this.W / 2, y = this.m.y - this.H / 2, d = Math.hypot(x, y); return d < this.r0 * .7 || d > this.R * 1.32 ? -1 : Math.floor(((Math.atan2(y, x) + Math.PI / 2 + TAU) % TAU) / STEP) % N; }
   protected click() { const d = this.at(); if (d >= 0) { this.on.pick?.(d); pluck(d / N, .6); } }
   protected draw(dt: number) {
-    const c = this.c, S = Math.min(this.W, this.H), tiny = S < 330, px = tiny ? 11.5 : Math.max(12.5, S * .0275), R = this.R = S / 2 - px * 2.6, r0 = this.r0 = R * .3, X = this.W / 2, Y = this.H / 2, mine = this.at(), d = mine >= 0 ? mine : this.lit; this.grow = Math.min(1, this.grow + dt * .9); this.el.style.cursor = mine >= 0 ? 'pointer' : '';
+    const c = this.c, S = Math.min(this.W, this.H), tiny = S < 330, px = tiny ? 11.5 : Math.max(12.5, S * .0275), R = this.R = S * .48 - px * 2.6, r0 = this.r0 = R * .3, X = this.W / 2, Y = this.H / 2, mine = this.at(), d = mine >= 0 ? mine : this.lit; this.grow = Math.min(1, this.grow + dt * .9); this.el.style.cursor = mine >= 0 ? 'pointer' : '';
     if (mine !== this.last) { this.last = mine; this.on.over?.(mine); if (mine >= 0) pluck(mine / N, .15); }
     c.translate(X, Y); c.lineWidth = 1; const len = (p: number) => r0 + (R - r0) * p / 100;
     // 底：几圈细线和分组的缺口

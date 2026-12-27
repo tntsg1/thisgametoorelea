@@ -1,8 +1,9 @@
 // 手机网页：开关、线条的存法、能玩的游戏；以及按章节显示的地名
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { pack, unpack } from '../../src/net/phone/pack.ts';
+import { pack, packAt, PACKS, unpack } from '../../src/net/phone/pack.ts';
 import { PHONE, pc, SEE, tap } from '../../src/net/env.ts';
 import { GAMES } from '../../src/net/games/list.ts';
 import { ALL, LAST, placeAl, placeNm, placeOk, told } from '../../src/net/db.ts';
@@ -13,6 +14,10 @@ test('开关：不是手机打包时一律按电脑版', () => { assert.equal(PH
 test('线条：存成两个字节再读回来，误差不超过每一栏最大值的三万分之一', async () => {
   const a = Float32Array.from({ length: 600 }, (_, i) => Math.sin(i * 1.7) * [900, .02, 3][i % 3]), b = new Float32Array([0, 0, 0, 0]), e = new Float32Array(0), L = await unpack(gzipSync(pack([[a, 3], [b, 2], [e, 6]])));
   assert.equal(L.length, 3); assert.equal(L[0].length, 600); a.forEach((v, i) => assert.ok(Math.abs(v - L[0][i]) <= [900, .02, 3][i % 3] / 30000, `第 ${i} 个`)); assert.deepEqual([...L[1]], [0, 0, 0, 0]); assert.equal(L[2].length, 0);
+});
+test('手机包：模型的小图合成 24 份，加上别的文件不超过一次发布的 256 个，每份不大', async () => {
+  const { statSync } = await import('node:fs'), size = new Array(PACKS).fill(0); for (const f of readdirSync('assets/net/m')) { assert.ok(f.endsWith('.webp'), f); size[packAt(f.slice(0, -5))] += statSync('assets/net/m/' + f).size; }
+  assert.ok(Math.max(...size) < 400e3, '最大的一份 ' + Math.max(...size)); assert.ok(readdirSync('assets/net').filter(f => f.endsWith('.webp')).length + readdirSync('assets/net/db').length + PACKS < 200);
 });
 test('手机上的游戏：只有不用键盘鼠标的那一款', () => { assert.deepEqual(GAMES.filter(g => g.touch).map(g => g.id), ['link']); });
 test('地点：书里还没写到的不出现，别名不早于第一次出现的章', () => {

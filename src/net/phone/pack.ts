@@ -10,3 +10,5 @@ export async function unpack(z: Uint8Array): Promise<Float32Array[]> {
   const o = new Uint8Array(await new Response(new Blob([z as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), l = new DataView(o.buffer).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(o.subarray(4, 4 + l))) as Head[], I = new Int16Array(o.buffer, 4 + l + (l & 1)); let p = 0;
   return H.map(({ n, s, k }) => { const a = new Float32Array(n); for (let j = 0; j < n; j++) a[j] = I[p++] / 32767 * k[j % s]; return a; });
 }
+/** 模型的小图有一百八十多张，一次发布最多 256 个文件，所以合成 24 份；这里算一张图在哪一份 */
+export const PACKS = 24, packAt = (id: string) => [...id].reduce((s, a) => s + a.charCodeAt(0), 0) % PACKS;

@@ -7,6 +7,7 @@ import type { Ctx } from '../core.ts';
 import { boss, get, placeNm } from '../db.ts';
 import { COLS, decodeEarth, LAT0, ROWS, STEP, type EarthData } from './earthdata.ts';
 import { font } from './pane.ts';
+import { perch } from './perch.ts';
 
 let data: Promise<EarthData> | undefined; const D2 = Math.PI / 180, rgb = (s: string) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
 /** 这一章里，每一片是不是归 ids 里的某一家（归它管的也算） */
@@ -23,8 +24,11 @@ const paint = (cv: HTMLCanvasElement, D: EarthData, own: number[], lon: number, 
   // 海岸线、界线：同一家的地盘中间不画
   c.lineJoin = 'round'; const L = D.L; for (const sea of [false, true]) { c.beginPath(); for (let i = 0; i < L.length;) { const n = L[i], s = L[i + 1] & 65535, a = s & 255, b = s >> 8, coast = a > 253 && a === 255 || b === 255, show = coast === sea && (coast || a !== b && !(own[a] && own[a] === own[b])); if (show) { let pen = false; for (let k = 0; k < n; k++) { const [x, y, z] = to(L[i + 2 + k * 2] / 100, L[i + 3 + k * 2] / 100); if (z < .02) { pen = false; continue; } if (pen) c.lineTo(x, y); else c.moveTo(x, y); pen = true; } } i += 2 + n * 2; } c.lineWidth = (sea ? .9 : .6) * r; c.strokeStyle = sea ? '#8b9db5' : '#ffffff'; c.stroke(); }
   c.lineWidth = r; c.strokeStyle = C.wire; if (zoom <= 1.05) { c.beginPath(); c.arc(W / 2, H / 2, R, 0, 7); c.stroke(); }
-  // 地点：圆点和名字，名字挤在一起就往下让
-  const used: [number, number, number, number][] = []; c.font = font(12.5 * r, 500); c.textBaseline = 'middle'; for (const d of dots) { const [x, y, z] = to(d.lon, d.lat); if (z < 0) continue; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 5 * r, 0, 7); c.fill(); c.fillStyle = C.blue; c.beginPath(); c.arc(x, y, 3.4 * r, 0, 7); c.fill(); const w = c.measureText(d.name).width, left = x + w + 14 * r > W; let Y = y; for (let n = 0; n < 6 && used.some(u => Math.abs(u[1] - Y) < 15 * r && Math.abs(u[0] - x) < (u[2] + w) / 2 + 10 * r); n++) Y += 15 * r; used.push([x, Y, w, 0]); c.textAlign = left ? 'right' : 'left'; const X = x + (left ? -9 : 9) * r; c.lineWidth = 3.5 * r; c.strokeStyle = '#fff'; c.strokeText(d.name, X, Y); c.fillStyle = C.ink; c.fillText(d.name, X, Y); }
+  // 地点：先画圆点，再给名字找位置；离得远的拉一根细线
+  c.font = font(12.5 * r, 500); c.textBaseline = 'middle'; c.textAlign = 'left'; const P = dots.flatMap(d => { const [x, y, z] = to(d.lon, d.lat); return z < 0 ? [] : [{ x, y, w: c.measureText(d.name).width, name: d.name }]; }), S = perch(P, W, H, r);
+  c.lineWidth = r; c.strokeStyle = C.wire; S.forEach((q, i) => { if (!q[2]) return; const { x, y, w } = P[i]; c.beginPath(); c.moveTo(x, y); c.lineTo(Math.max(q[0], Math.min(q[0] + w, x)), q[1]); c.stroke(); });
+  for (const { x, y } of P) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 5 * r, 0, 7); c.fill(); c.fillStyle = C.blue; c.beginPath(); c.arc(x, y, 3.4 * r, 0, 7); c.fill(); }
+  P.forEach((d, i) => { const [X, Y] = S[i]; c.lineWidth = 3.5 * r; c.strokeStyle = '#fff'; c.strokeText(d.name, X, Y); c.fillStyle = C.ink; c.fillText(d.name, X, Y); }); for (const { x, y } of P) { c.fillStyle = C.blue; c.beginPath(); c.arc(x, y, 3.4 * r, 0, 7); c.fill(); }
 };
 const dotOf = (id: string, ch: number): Dot[] => { const p = byId.get(primary(id)), s = p && spot(p.id, ch); return p && s ? [{ ...spotLL(s), name: placeNm(p, ch).replace(/[（(].*$/, '') }] : []; };
 /** 把几处地方框进来要对着哪里、放大几倍 */ const fit = (P: Dot[]): [number, number, number] => { const lo = P.map(p => p.lon), la = P.map(p => p.lat), a = (Math.min(...lo) + Math.max(...lo)) / 2, b = (Math.min(...la) + Math.max(...la)) / 2, half = Math.max(3.2, (Math.max(...lo) - Math.min(...lo)) * Math.cos(b * D2) * .8, (Math.max(...la) - Math.min(...la)) * .95); return [a, b, Math.min(18, 1 / Math.sin(Math.min(80, half) * D2))]; };
