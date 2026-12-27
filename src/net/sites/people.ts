@@ -5,6 +5,7 @@ import { ep, link, over, page, type Ctx, type Page, type Site } from '../core.ts
 import { catAt, briefAt, aliasAt, both, count, get, kindOf, known, match, nameAt, need, rich, seek, sides, urlOf, type Entry, type Full } from '../db.ts';
 import { byName, crumb, opts, reading, relations, sections, table, values, VList } from '../parts.ts';
 import { face, Orbit, Web, type Tie } from '../fx/people.ts';
+import { GRADES, isLeader, leaders, thenLong } from '../long.ts';
 import { history } from './annals.ts';
 import { talk } from './feed.ts';
 
@@ -27,6 +28,7 @@ const one = (c: Ctx, e: Entry): Page => {
   const acts = (f.h ?? []).flatMap(s => s[1]).filter(l => l[0].length && Math.max(...l[0]) <= c.ch).map(l => [l[0][0], l[2]] as [number, string]), rel = new Set(ties.map(t => t.e.i)), often = kindOf('person', c.ch).filter(q => q !== e && !rel.has(q.i)).map(q => ({ q, n: both(e, q, c.ch).length })).filter(x => x.n > 4).sort((a, b) => b.n - a.n).slice(0, 9);
   const body = h('div', null, ...(B ? sections(c, f, e.i) : [reading()])), rows = [...body.querySelectorAll<HTMLElement>('.fact')], num = (r: HTMLElement) => parseInt(r.querySelector('.n')?.textContent ?? '') || 0, ring = B ? new Orbit(e, c.ch, ties, acts, { open: q => c.go(urlOf(q)), hover: ch => rows.forEach(r => r.classList.toggle('lit', !!ch && num(r) === ch)) }) : undefined; for (const r of rows) over(r, () => { if (ring) ring.lit = num(r); }, () => { if (ring) ring.lit = 0; });
   const V = values(c, f, e.i); if (own.length) V.unshift(['所属', own.flatMap((q, i) => [i ? '、' : '', link(c, urlOf(q), h('span', { class: 'wd' }, nameAt(q, c.ch)))])]); V.push(['出场', [`第 ${e.b} 章登场，${count(e, c.ch)} 章提到`]]);
+  if (isLeader(e, c.ch)) { const t = h('span', null, '　'); thenLong(c, L => { const A = leaders(L, c.ch), q = A.find(x => x.e === e); if (q) t.textContent = `${GRADES[q.g]}，${A.length} 人里排第 ${A.indexOf(q) + 1}　`; }); V.push(['领袖评分', [t, link(c, '百科/' + e.n + '/领袖评分', h('span', { class: 'wd' }, '看依据')), '　', link(c, '势力/领袖', h('span', { class: 'wd' }, '领袖榜'))]]); }
   return { ...page(name, 'people', crumb(c, ['人物', '人物'], [catAt(e.c, c.ch), '人物/类/' + e.c]), h('div', { class: 'duo' }, h('div', null, h('h1', null, name), alias.length ? h('p', { class: 'g', style: 'margin-top:4px' }, '也叫：' + alias.join('、')) : '', h('p', { class: 'lead2' }, ...rich(c, briefAt(e, c.ch), e.i)), table(V)), ring ? h('div', { class: 'hexbox' }, ring.el, h('p', { class: 'g s' }, tap('圈上一格是一章，短线是提到这个人的章，蓝点是下面写到的经历。指着一个名字，看他们同时出现在哪些章。', '圈上一格是一章，短线是提到这个人的章，蓝点是下面写到的经历。点一个名字，看他们同时出现在哪些章。'))) : h('div')),
     body, ...(L => L.length ? [ep('关系'), ...L] : [])(relations(c, f, [], {}, q => { const n = both(e, q, c.ch).length; return n > 1 ? `同在 ${n} 章` : ''; })), ...history(c, e), talk(c, e.i), often.length ? ep('常常同时出现', h('span', null, '按共同出现的章数排')) : '', h('div', { class: 'dirs mini' }, ...often.map(({ q, n }) => link(c, urlOf(q), face(q, c.ch, 44), h('div', null, h('b', null, nameAt(q, c.ch)), h('span', null, `同在 ${n} 章`)))))), frame: dt => ring?.frame(dt) };
 };

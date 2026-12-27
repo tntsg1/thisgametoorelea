@@ -13,8 +13,9 @@ import { history } from './annals.ts';
 import { talk } from './feed.ts';
 import { aspects, aspectsOf, sideBySide, STEP, threads } from './aspects.ts';
 import { schism } from './schism.ts';
+import { board as leaderBoard } from './leaders.ts';
 
-const HIST = (e: Entry) => e.c === '历史势力', nav = (c: Ctx, on: string, more?: HTMLElement) => h('div', { class: 'nav2' }, ...([['势力', '总览'], ['势力/方面', '各个方面'], ['势力/比较', '比较'], ...(c.ch >= 448 ? [['势力/委员会的分裂', '委员会的分裂']] : []), ['势力/评分方法', '评分方法']] as [string, string][]).map(([u, t]) => h('span', { class: 'lk' + (t === on ? ' on' : ''), onclick: () => c.go(u) }, t)), more ?? '');
+const HIST = (e: Entry) => e.c === '历史势力', nav = (c: Ctx, on: string, more?: HTMLElement) => h('div', { class: 'nav2' }, ...([['势力', '总览'], ['势力/方面', '各个方面'], ['势力/比较', '比较'], ['势力/领袖', '领袖榜'], ...(c.ch >= 448 ? [['势力/委员会的分裂', '委员会的分裂']] : []), ['势力/评分方法', '评分方法']] as [string, string][]).map(([u, t]) => h('span', { class: 'lk' + (t === on ? ' on' : ''), onclick: () => c.go(u) }, t)), more ?? '');
 /** 离开再回来，排法和看的那一章还在 */ const keepS = { dim: -1, cat: '' };
 const REL = ['前身', '后继', '上级', '下属', '宗主', '附庸', '盟友', '贸易', '敌对'];
 
@@ -79,5 +80,5 @@ const method = (c: Ctx): Page => page('评分方法', 'power', h('h1', null, '�
   ep('每一档是什么意思'), h('table', { class: 'rule' }, h('thead', null, h('tr', null, h('th', null, ''), ...['20 分', '40 分', '60 分', '80 分', '100 分'].map(t => h('th', null, t)))), h('tbody', null, ...DIMS.map(d => h('tr', null, h('td', null, h('b', null, d), h('small', null, RULE[d][0])), ...RULE[d][1].map(t => h('td', null, t)))))),
   ep('怎么定分'), h('div', { class: 'facts' }, ...facts(c, [[[], 0, '先找书里写明的数字：人口、兵力、面积、市值。同一件事有几种说法时，具体数字优先于大概，叙述优先于传闻，出现得多的优先于出现得少的。'], [[], 0, '人口和面积代进公式。军事、科技、经济、影响力对照上面的表，落在两档之间就按离哪一档更近取整。'], [[], 0, '书里没有数字、只能从旁证推出来的，标“推测”，依据里写明是怎么推的。'], [[], 0, '分数跟着章节走。某一章发生的事改变了实力，从那一章起换成新的分数；时间轴拨回去，分数也回到当时。'], [[], 0, '这些分数是编者评的，书里没有这样一张表。']])), ep('十六个方面怎么定档'), h('div', { class: 'facts' }, ...facts(c, [[[], 0, '六项评分看总的实力。扩张、创新、生产、民生、教育这些方面单独记，每一条都写章号，有数字的把数字也记下来。'], [[], 0, '每个方面分五档，不打百分制，因为书里的记录不够细。没有写到的就空着。']]), ...STEP.slice(1).map((t, i) => h('div', { class: 'fact' }, h('span', { class: 'n' }, threads(i + 1)), h('p', null, `${i + 1} 档：${t}。`)))));
 
-export const power: Site = { id: 'power', name: '势力', alias: ['势力榜', '势力表', '排名'], desc: '每个势力的来历、六项评分、盟友和敌人', group: '资讯', page: (p, c) => { if (!p[0]) return list(c); if (p[0] === '比较') return versus(c, p.slice(1).join(',')); if (p[0] === '评分方法') return method(c); if (p[0] === '方面') return aspects(c, p[1] ?? '', nav); if (p[0] === '委员会的分裂') return schism(c, nav); const e = seek('势力', p[0], c.ch); if (!e) throw Error('没有这个势力'); return one(c, e); } };
+export const power: Site = { id: 'power', name: '势力', alias: ['势力榜', '势力表', '排名', '领袖榜', '领袖评分'], desc: '每个势力的来历、六项评分、盟友和敌人，还有领袖榜', group: '资讯', page: (p, c) => { if (!p[0]) return list(c); if (p[0] === '比较') return versus(c, p.slice(1).join(',')); if (p[0] === '评分方法') return method(c); if (p[0] === '方面') return aspects(c, p[1] ?? '', nav); if (p[0] === '委员会的分裂') return schism(c, nav); if (p[0] === '领袖') return leaderBoard(c, nav); const e = seek('势力', p[0], c.ch); if (!e) throw Error('没有这个势力'); return one(c, e); } };
 void loaded;

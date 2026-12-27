@@ -1,5 +1,6 @@
 // 长条目：重要的势力和人物，在短记录之外另有一篇完整的文章，带配图、历任职务和领袖评分。源文件在 data/net/long/*.md，由 tools/net_long.mjs 编出来，打开百科或领袖榜时才读。
 import { ALL, get, known, type Entry } from './db.ts';
+import rated from '../../data/net-leaders.json';
 import type { Ctx } from './core.ts';
 
 export type LongSen = [ch: number[], basis: number, text: string];
@@ -16,6 +17,8 @@ const PT = [100, 92, 85, 78, 70, 62, 48, 34, 20], CUT = [95, 88, 81, 74, 66, 56,
 let book: Record<string, Long> | undefined, wait: Promise<void> | undefined;
 /** 读好了就给出来；没读好就去读，读完重画这一页 */
 export const needLong = (c: Ctx): Record<string, Long> | undefined => { if (book) return book; const u = c.url; wait ??= c.world.assets.json<Record<string, Long>>('assets/net/db/long.json').then(j => { book = j ?? {}; }); void wait.then(() => c.fresh?.(u)); return undefined; };
+/** 不重画这一页，读好了只叫一声 */ export const thenLong = (c: Ctx, fn: (b: Record<string, Long>) => void) => { if (book) { fn(book); return; } wait ??= c.world.assets.json<Record<string, Long>>('assets/net/db/long.json').then(j => { book = j ?? {}; }); void wait.then(() => fn(book!)); };
+/** 到这一章有没有领袖评分，不用读长条目就知道 */ export const isLeader = (e: Entry, ch: number) => ((rated as Record<string, number>)[e.i] ?? 1e4) <= ch && known(e, ch);
 /** 只给测试用 */ export const setLong = (b: Record<string, Long>) => { book = b; };
 
 export interface Card { e: Entry; /** 每个维度现在的一条；没有记载的是 undefined */ m: (Mark | undefined)[]; /** 有记载的维度数 */ n: number; /** 平均分和等级 */ v: number; g: number }
@@ -24,3 +27,4 @@ export const cardOf = (e: Entry, x: Long | undefined, ch: number): Card | undefi
 /** 领袖榜：按总评，或者按某一个维度 */
 export const leaders = (B: Record<string, Long>, ch: number, dim = -1): Card[] => ALL.filter(e => e.k === 'person').flatMap(e => cardOf(e, B[e.i], ch) ?? []).filter(c => dim < 0 || c.m[dim]).sort((a, b) => (dim < 0 ? 0 : a.m[dim]![2] - b.m[dim]![2]) || b.v - a.v || (a.e.i < b.e.i ? -1 : 1));
 /** 前任、后任写的可以是编号，也可以直接是字 */ export const nameOr = (s: string, ch: number): Entry | string => { const e = get(s); return e ? known(e, ch) ? e : '' : s; };
+/** 名次：并列的人名次相同 */ export const places = (L: Card[], dim: number): number[] => { const v = (q: Card) => dim < 0 ? q.v : q.m[dim]![2]; let k = 0; return L.map((q, i) => { if (!i || v(q) !== v(L[i - 1])) k = i + 1; return k; }); };
