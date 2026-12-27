@@ -23,6 +23,11 @@ export function autoKind(c: number, day: number, hour: number, lon: number, lat:
   const cold = Math.abs(lat) > 42 && (lat > 0 ? month < 3 || month > 10 : month > 4 && month < 9); if (c > STEPS[2]) return cold ? 'snow' : 'rain'; if (c > STEPS[1]) return 'overcast';
   if (hour >= 5 && hour < 9 && hash(day * 7919 + Math.floor(lon / 2) * 181 + Math.floor(lat / 2)) < .08) return 'fog'; return c > STEPS[0] ? 'cloudy' : 'clear';
 }
+/** 书里写明了天气的地方：时间轴停在这几章、镜头又在附近，自动天气就照书里的来。别处照旧看云图 */
+export const TALE: { ch: [number, number]; lon: number; lat: number; km: number; kind: Kind }[] = [
+  /* 马州和猛犸州的州界，暴雨和雷声 */ { ch: [848, 848], lon: 87.09, lat: 22.33, km: 60, kind: 'storm' },
+];
+export const tale = (lon: number, lat: number, ch: number): Kind | undefined => TALE.find(q => ch >= q.ch[0] && ch <= q.ch[1] && Math.hypot((lon - q.lon) * Math.cos(lat * Math.PI / 180), lat - q.lat) * 111.2 < q.km)?.kind;
 /** 云图一天往东移十四度，返回移了几圈（0–1） */
 export const drift = (ms: number) => ms / 864e5 * 14 / 360 % 1;
 /** 自动天气从高处往下看：升到云上以后不再发灰、下雨，云也留出缝隙，看得见地面；从太空看云图又是原来的样子 */
