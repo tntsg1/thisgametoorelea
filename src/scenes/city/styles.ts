@@ -68,6 +68,8 @@ export const STY = {
   lume2: s({ k: K.Road, fh: 4, bay: 1, gf: 8 }), lume6: s({ k: K.Road, fh: 4.33, bay: 3, gf: 8 }), lume8: s({ k: K.Road, fh: 3.75, bay: 4, gf: 8 }), lume12: s({ k: K.Road, fh: 4, bay: 6, gf: 8 }), pave: s({ k: K.Plain, fh: 3.2, bay: 6.4, band: 2 }), seam: s({ k: K.Glow }),
   road1: s({ k: K.Road, fh: 3.4, bay: 1, gf: 1 }), road2: s({ k: K.Road, fh: 3.4, bay: 1, gf: 0 }), road4: s({ k: K.Road, fh: 3.5, bay: 2, gf: 0 }), road6: s({ k: K.Road, fh: 3.6, bay: 3, gf: 0 }),
   road8: s({ k: K.Road, fh: 3.6, bay: 4, gf: 0 }), deck12: s({ k: K.Road, fh: 3.6, bay: 6, gf: 2 }), rail: s({ k: K.Road, fh: 1.5, bay: 1, gf: 3 }), zebra: s({ k: K.Road, fh: 3.5, bay: 2, gf: 4 }), junction: s({ k: K.Road, fh: 3.5, bay: 2, gf: 5 }), dirtroad: s({ k: K.Road, fh: 3, bay: 1, gf: 6 }), newroad: s({ k: K.Road, fh: 3.6, bay: 1, gf: 7 }),
+  // 凯旋城的古典石楼：竖长的窗，底层高一截；marbleS 底层是一排拱廊铺面
+  marble: s({ k: K.Window, fh: 3.7, bay: 3.3, ww: .36, wh: .58, wy: .5, rec: .3, frame: [.36, .33, .28], mull: 1, brk: 0, lit: .5, cur: .5 }), marbleS: s({ k: K.Window, fh: 3.7, bay: 3.3, gf: 4.9, ww: .36, wh: .58, wy: .5, rec: .3, frame: [.33, .28, .2], mull: 1, brk: 0, lit: .55, cur: .4 }),
 } satisfies Record<string, Sty>;
 export type StyName = keyof typeof STY;
 export const STYN = Object.keys(STY) as StyName[];
