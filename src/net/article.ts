@@ -41,6 +41,9 @@ const placeSecs = (q: Place, ch: number, skip = new Set<string>()): Sec[] => { c
 const OWN = /^(在|和|带|被|把|给|向|跟|对|用|说(?!话)|看|认为|以为|觉得|听|站|坐|躲|走进|登上|出狱|从|为|替(?!身)|与|也(?!许)|解锁|第一次见)/, NOUN = /^([“《\d他她它]|一[件份]|有人|人们|别人|战时状态|公测版|后来的|听说|替身|被俘的|第 ?\d|城里)/;
 export const subject = (name: string, t: string) => { if (t.startsWith(name) || NOUN.test(t) || ALL.some(e => e.n.length > 1 && t.startsWith(e.n))) return t; return OWN.test(t) ? /，[他她它](?!的)/.test(t) ? t : name + t : /[他她它]/.test(t) ? t : name + t; };
 const GROUP: [string, string[]][] = [['政治', ['治理', '团结', '外交', '情报']], ['军事', ['军事', '扩张']], ['经济', ['生产', '贸易', '能源', '交通']], ['社会', ['人口', '民生', '教育', '医疗', '文化']], ['科技', ['创新']]];
+/** 两句话说的是不是同一件事：短的那句，一半以上的两字词在另一句里也有 */
+const grams = (s: string) => new Set([...s.replace(/[，。：、；“”\s]/g, '')].map((x, i, l) => x + (l[i + 1] ?? '')).slice(0, -1)), alike = (p: Set<string>, q: Set<string>) => { let n = 0; for (const x of p) if (q.has(x)) n++; return n / Math.max(1, Math.min(p.size, q.size)) > .5; };
+const echo = (a: string, b: string) => alike(grams(a), grams(b));
 /** 一个条目的文章。f 是正文，没读好时传 undefined，只出开头一段 */
 /** 长条目里的一节：段落照原来分好的，图和表格记着插在哪一段前面 */
 const longSec = (t: string, B: Block[], ch: number, done: Set<string>): Sec => { const s: Sec = { t, p: [], sub: [], ex: [] }; for (const b of B) { if (b[0] === 'p') { const L = b[1].filter(l => last(l[0]) <= ch).map((l): Sen => { done.add(l[2]); return { t: l[2], ch: l[0], b: l[1] }; }); if (L.length) s.p.push(L); } else if (b[0] === 't') { const R = b[3].filter(r => r[0] <= ch); if (R.length) s.ex!.push([s.p.length, ['t', b[1], b[2], R]]); } else if (b[0] === 'm') { const M = b[1].filter(m => { const e = get(m), p = e ? undefined : byId.get(m); return e ? known(e, ch) : p && told(p, ch); }); if (M.length) s.ex!.push([s.p.length, ['m', M]]); } else if (b[1] <= ch) s.ex!.push([s.p.length, b]); } return s; };
@@ -54,18 +57,16 @@ export function compose(x: Entry | Place, f: Full | undefined, ch: number, X?: L
   }
   const e = x, q = HOME.get(e.i), done = new Set<string>(), L = (r: [number[], number, string][]): Sen[] => r.filter(l => last(l[0]) <= ch).map(l => { done.add(l[2]); return { t: stop(l[2]), ch: l[0], b: l[1] }; }), own = (f?.h ?? []).map(([t, r]) => [t, L(r)] as const).filter(s => s[1].length), secs: Sec[] = [];
   const events = deeds(e.i, ch).map((d): Sen => ({ t: d.d, ch: d.e && d.e !== d.b ? [d.b, d.e] : [d.b], b: 0, go: d }));
-  if (X) { secs.push(...longSecs(X, ch, done)); own.length = 0; }
+  if (X) { secs.push(...longSecs(X, ch, done)); own.length = 0; } /* 长文里已经说过的事，方面记录不再说一遍 */ const told1 = X && e.k === 'faction' ? [...done].filter(t => t.length > 9).map(grams) : [], again = (t: string) => { const g = grams(t); return told1.some(q => alike(g, q)); };
   if (e.k === 'faction') {
     const S = own.map(([t, s]) => sec(t, s)); if (!X) secs.push(...some([own.length > 1 ? sec('历史', [], some(S)) : own[0] && sec('历史', own[0][1])]));
-    for (const [t, A] of GROUP) { const sub = A.map(a => sec(a, (f?.a ?? []).filter(r => r[0] === ASPECTS.indexOf(a) && last(r[1]) <= ch && !done.has(r[4])).map(r => { done.add(r[4]); return { t: stop(r[4]), ch: r[1], b: r[2] }; }))), s = some(sub); if (!s.length) continue; const few = s.reduce((n, y) => n + y.p.flat().length, 0) < 5 || s.length < 2; join(secs, (few ? sec(t, s.flatMap(y => y.p.flat())) : sec(t, [], s))!); }
+    for (const [t, A] of GROUP) { const sub = A.map(a => sec(a, (f?.a ?? []).filter(r => r[0] === ASPECTS.indexOf(a) && last(r[1]) <= ch && !done.has(r[4]) && !again(r[4])).map(r => { done.add(r[4]); return { t: stop(r[4]), ch: r[1], b: r[2] }; }))), s = some(sub); if (!s.length) continue; const few = s.reduce((n, y) => n + y.p.flat().length, 0) < 5 || s.length < 2; join(secs, (few ? sec(t, s.flatMap(y => y.p.flat())) : sec(t, [], s))!); }
     if (q) for (const s of placeSecs(q, ch)) { const old = secs.find(y => y.t === s.t); if (old) old.sub.push({ ...s, t: '城区的变化', sub: [] }); else secs.push(s); }
   } else { for (const [t, s] of own) { const S = sec(t === '介绍' ? '概况' : t, s)!; if (e.k === 'person') for (const p of S.p) p[0] = { ...p[0], t: subject(nameAt(e, ch), p[0].t) }; secs.push(S); } if (q) secs.push(...placeSecs(q, ch)); }
   if (events.length && e.k !== 'event') secs.push(sec('参与的大事', events, [], true)!);
   const more = X ? longSec('', X.i, ch, done).p : [], nm = nameAt(e, ch), first = more[0]?.[0].t.startsWith(nm) ? more.shift()! : undefined; /* 手写的开头段从条目名说起时，就不用自动生成的那句 */
   return { ...(more.length && { more }), ...(first && { own: true }), id: e.i, name: nameAt(e, ch), also: aliasAt(e, ch).filter(a => flat(a) !== flat(nameAt(e, ch))), kind: ({ faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' } as Record<Kind, string>)[e.k], cls: e.c, lead: first ? [{ ...first[0], t: first[0].t.slice(nm.length) }, ...first.slice(1)] : [{ t: stop(briefAt(e, ch)), ch: [], b: 0 }, ...(more.length ? [] : f?.i ?? []).filter(l => last(l[0]) <= ch).map((l): Sen => ({ t: stop(l[1]), ch: l[0], b: 0 }))], secs, e, q };
 }
-/** 两句话说的是不是同一件事：短的那句，一半以上的两字词在另一句里也有 */
-const echo = (a: string, b: string) => { const G = (s: string) => new Set([...s.replace(/[，。：、；“”\s]/g, '')].map((x, i, l) => x + (l[i + 1] ?? '')).slice(0, -1)), p = G(a), q = G(b), n = [...p].filter(x => q.has(x)).length; return n / Math.max(1, Math.min(p.size, q.size)) > .5; };
 /** 首页上的摘要：开头段，不够长再接正文；正文里和前面说重了的跳过 */
 export const digest = (A: Art, most = 210): Sen[] => { const out: Sen[] = []; let n = 0; for (const s of [...A.lead, ...A.secs.filter(s => !s.list).flatMap(s => [...s.p.flat(), ...s.sub.flatMap(y => y.p.flat())])]) { if (n > most) break; if (out.some(o => echo(o.t, s.t))) continue; out.push(s); n += s.t.length; } return out; };
 /** 这一章能看到的全部文章；很小的地点不算 */
