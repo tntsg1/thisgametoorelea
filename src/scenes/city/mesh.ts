@@ -22,7 +22,7 @@ const SPARE = 10, back = <T extends ArrayBufferView>(pool: T[], pages: T[]) => {
 let TMP = new ArrayBuffer(0); const tmp = (bytes: number) => TMP.byteLength >= bytes ? TMP : TMP = new ArrayBuffer(Math.ceil(bytes * 1.2 / 65536) * 65536);
 const fu = Math.fround;
 export class Mesh {
-  /** 同一块里收透明枝叶的网格，850 米以外没有 */ leaves?: Mesh; /** 草木枯死：tree 只画枝干，shrub 不画 */ snag = false;
+  /** 同一块里收透明枝叶的网格，850 米以外没有 */ leaves?: Mesh; /** 草木枯死：tree 只画枝干，shrub 不画 */ snag = false; /** 只有一片地方烧过（Site.scorch）：这一点的草木是不是烧死的 */ burnt?: (x: number, z: number) => boolean;
   n = 0; ni = 0; private P: Float32Array[] = []; private A: Att[] = []; private I: Uint32Array[] = []; private p!: Float32Array; private t!: Att; private x!: Uint32Array;
   // 当前局部坐标系：原点 + 三个基向量（s 沿建筑长边，y 向上，t 沿短边）
   private o = [0, 0, 0]; private X = [1, 0, 0]; private Y = [0, 1, 0]; private Z = [0, 0, 1];

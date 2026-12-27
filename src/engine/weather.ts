@@ -26,6 +26,7 @@ export function autoKind(c: number, day: number, hour: number, lon: number, lat:
 /** 书里写明了天气的地方：时间轴停在这几章、镜头又在附近，自动天气就照书里的来。别处照旧看云图 */
 export const TALE: { ch: [number, number]; lon: number; lat: number; km: number; kind: Kind }[] = [
   /* 马州和猛犸州的州界，暴雨和雷声 */ { ch: [848, 848], lon: 87.09, lat: 22.33, km: 60, kind: 'storm' },
+  /* 雄狮城：大火那天乌云压得很低，接着下了很久的暴雨，一直下到天都 */ { ch: [862, 862], lon: 74.197, lat: 19.902, km: 40, kind: 'overcast' }, { ch: [863, 863], lon: 74.197, lat: 19.902, km: 280, kind: 'rain' },
 ];
 export const tale = (lon: number, lat: number, ch: number): Kind | undefined => TALE.find(q => ch >= q.ch[0] && ch <= q.ch[1] && Math.hypot((lon - q.lon) * Math.cos(lat * Math.PI / 180), lat - q.lat) * 111.2 < q.km)?.kind;
 /** 云图一天往东移十四度，返回移了几圈（0–1） */

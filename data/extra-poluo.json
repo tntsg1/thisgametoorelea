@@ -5062,5 +5062,648 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "sz_palace",
+  "name": "狮州城主府",
+  "aliases": [
+   "雄狮城城主府"
+  ],
+  "kind": "building",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862,
+   968
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "守城的指挥部原来设在这里。里德布尔县丢了以后，指挥官嫌它太显眼，搬去了城南一处矮楼。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "指挥官走后没多久，军团的飞机就来轰炸了这里。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城北伸向河湾的高地上，是推测。",
+    "ch": 862,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "三进院子、七十米高的狮子塔和塔顶的铜狮，是按城名推测的。",
+    "ch": 862,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "炸毁以后一直是废墟，九百六十几章以后修好，塔比原来矮一截，是推测。",
+    "ch": 968,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_square",
+  "name": "狮子广场",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "喷泉、狮子石柱和通到城主府的台阶大道是推测。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_wall",
+  "name": "雄狮城城墙",
+  "aliases": [
+   "城墙缺口",
+   "南门"
+  ],
+  "kind": "landmark",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   827,
+   861,
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "墙很高大。攻城以后有一道大缺口，缺口一边是烧焦的碎砖，另一边是只剩断墙的楼。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "万夫长瑞恩的部队从西南边打过来，攻破了城门。",
+    "ch": 861,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "亚努什进城以后，在城门口立过一座吓人的塔。地图上没有画。",
+    "ch": 827,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "墙高十四米，沿着台地的边缘走，一共四座城门，是推测。",
+    "ch": 862,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "缺口放在南墙的东段，是推测。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_south",
+  "name": "雄狮城南部城区",
+  "aliases": [
+   "南城",
+   "南部城区"
+  ],
+  "kind": "district",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862,
+   863,
+   900
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3200
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "号角号飞艇停到了这片城区的上空，扔下燃烧弹，大半个城区着了火，火又往别的城区蔓延。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "守在这里的是从里德布尔县退下来的两支万人队，全部覆没。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "一场大雨把火浇灭，路上全是泥，回来的人在废墟里找家人。",
+    "ch": 863,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "地上画的焦土，是按“将近半座城”推测的范围。",
+    "ch": 863,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "先搭窝棚，二十年里慢慢盖回木楼和水泥楼，是推测。",
+    "ch": 900,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_bazaar",
+  "name": "雄狮城大集市",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862,
+   877
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "四座长木棚加上露天的摊子，是推测。",
+    "ch": 862,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "大火里烧光，先在空地上摆摊，铁路修好以后重新盖棚，是推测。",
+    "ch": 877,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_rich",
+  "name": "雄狮城富人街",
+  "aliases": [],
+  "kind": "district",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1100
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "富裕的街道上，宅子修得又宽又大。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "普通市民有一部分住上了石头墙、水泥墙的房子，多数人家还是木头房子。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城主府脚下是推测。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_shrine",
+  "name": "狮子塔",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 100
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "五层木塔和门前的木狮子是推测。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_wells",
+  "name": "水井广场",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 92
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "东边台地高，离河远，街坊来这里打水，是推测。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_camp",
+  "name": "雄狮城军营",
+  "aliases": [
+   "城防军营"
+  ],
+  "kind": "facility",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   827,
+   857,
+   867
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "守城的四万人里，有一半是城防军，另一半是从庄园里征来的农奴。",
+    "ch": 827,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "婆罗国在狮州驻了二十万大军。",
+    "ch": 857,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "军团派来一批军官，在城里训练仆从军。",
+    "ch": 867,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在东门里面是推测。",
+    "ch": 867,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_station",
+  "name": "雄狮城车站",
+  "aliases": [
+   "雄狮城火车站"
+  ],
+  "kind": "station",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 957,
+  "in": [
+   877,
+   957
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "从西帆港来的铁路修好，又往东接到永流河边。",
+    "ch": 877,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "沿线的村民把铁轨拆走了。",
+    "ch": 957,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "车站的位置和站房的样子是推测。",
+    "ch": 877,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_horn",
+  "name": "号角号停泊处",
+  "aliases": [
+   "号角号"
+  ],
+  "kind": "landmark",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 861,
+  "last_ch": 862,
+  "in": [
+   861,
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "飞艇接到命令，开到南部城区的上空。",
+    "ch": 861,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "影子盖住了整片城区，艇身上密密麻麻全是炮管。",
+    "ch": 862,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "sz_academy",
+  "name": "学院考察船停靠点",
+  "aliases": [
+   "学院飞船"
+  ],
+  "kind": "landmark",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 862,
+  "last_ch": 863,
+  "in": [
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "一艘考察船停在很远的矮山上，船上的人看着这座城烧起来。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "矮山是哪一座是推测。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_manor",
+  "name": "雄狮城东郊庄园",
+  "aliases": [],
+  "kind": "site",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   827
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "大公征召的兵有一半是从各个庄园里来的。",
+    "ch": 827,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "狮子大门、木屋和草垛是推测。",
+    "ch": 827,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_ponds",
+  "name": "雄狮城水塘",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1700
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "一条穿城的小溪被三道石坝拦成三口水塘，是按真实地形里的一条沟推测的。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sz_bridge",
+  "name": "西门石桥",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "xiongshi_poluo",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   862
+  ],
+  "coord": {
+   "from": "xiongshi_poluo",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "桥和对岸的村子是推测。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "xiongshi_poluo",
+  "aliases": [
+   "狮州首府"
+  ],
+  "facts": [
+   {
+    "type": "location",
+    "text": "从里德布尔县打过来，下一步就是这座城。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "connection",
+    "text": "从这里往东到天都一路都是平地，没有可以守的地方。",
+    "ch": 827,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "桑贾伊大公守城，败给了亚努什，之后城里人人害怕。",
+    "ch": 827,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "铁路接通以后，从西帆港可以坐火车到这里。",
+    "ch": 877,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在一条河湾里的台地上，是按“很高的城墙”和“离里德布尔县一步之遥”推测的。",
+    "ch": 859,
+    "basis": "推测"
+   },
+   {
+    "type": "scale",
+    "text": "城墙圈起来约二十八平方公里，按一百万人口推测。",
+    "ch": 861,
+    "basis": "推测"
+   }
+  ]
  }
 ]

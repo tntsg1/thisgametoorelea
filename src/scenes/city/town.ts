@@ -46,7 +46,7 @@ export class Town {
       ruin: s.ruin ?? ((x, z, w) => clamp(.2 + w * .35 + noise2(x / 700, z / 700, 91) * .2, 0, 1)) };
   }
   /** 地面海拔，与 world.groundAt 相同（weight 为 1 的地方） */ readonly y = (x: number, z: number): number => { this.s.ground(x, z, this.g); return this.g.h; };
-  /** 菌毯清干净以后（Site.hiveEnd 的第二个章号起）地面、路面不再带菌色。chunk.ts 和 overlay.ts 开工前按章号设好 */ clean = false; /** 这一章草木是不是枯死的（Site.gloom） */ dead = false; ash = false; at(ch: number): this { this.ash = ch >= (this.s.ash ?? 1e9); this.dead = !!this.s.gloom?.some((a, i, g) => i % 2 === 0 && ch >= a && ch < g[i + 1]); this.clean = ch >= (this.s.hiveEnd ?? [640, 660])[1]; return this; }
+  /** 菌毯清干净以后（Site.hiveEnd 的第二个章号起）地面、路面不再带菌色。chunk.ts 和 overlay.ts 开工前按章号设好 */ clean = false; /** 这一章草木是不是枯死的（Site.gloom） */ dead = false; ash = false; /** 这一章烧过的地方（Site.scorch） */ burnt?: (x: number, z: number) => boolean; at(ch: number): this { const q = this.s.scorch; this.burnt = q && ch >= q.from && ch < q.to ? (x, z) => q.at(x, z) > .4 : undefined; this.ash = ch >= (this.s.ash ?? 1e9); this.dead = !!this.s.gloom?.some((a, i, g) => i % 2 === 0 && ch >= a && ch < g[i + 1]); this.clean = ch >= (this.s.hiveEnd ?? [640, 660])[1]; return this; }
   /** 这一章里地面的菌毯，0 没有，1 盖满 */ readonly carpet = (x: number, z: number): number => this.clean ? 0 : this.s.hive(x, z);
   /** 还没铺过路的地方，见 Site.pave */ raw(x: number, z: number, ch: number): boolean { const k = this.s.pave?.(x, z); return k !== undefined && ch < k; }
   /** 没铺过的街按土路画 */ worn(s: Street, ch: number): Street { if (!this.s.pave || s.cls === RoadCls.Dirt || s.id && s.cls === RoadCls.Art) return s; const q = s.p[s.p.length >> 1]; return this.raw(q[0], q[1], ch) ? { ...s, cls: RoadCls.Dirt, lamps: false } : s; }
