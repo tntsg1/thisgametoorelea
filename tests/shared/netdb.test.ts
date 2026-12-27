@@ -29,7 +29,7 @@ test('首页地球：数据和行省范围、归属表对得上（改了要跑 n
   const b = readFileSync('assets/net/earth.bin'), D = await decodeEarth(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); assert.equal(D.stamp, stamp(), '行省范围或归属表改过了，要重新生成');
   const at = (lon: number, lat: number) => D.A[Math.round((lat - LAT0) / STEP) * COLS + Math.round((lon + 180) / STEP)], own = (lon: number, lat: number, ch: number) => ownerOf(D.groups[at(lon, lat)] ?? '', ch) ?? '';
   assert.equal(D.A.length, ROWS * COLS); for (const v of new Set(D.A)) assert.ok(v < D.groups.length || v >= 254, '没有这一片 ' + v); for (const g of D.groups) assert.ok(PLACES.some(p => p.id === g), g);
-  assert.equal(at(-150, 0), 255, '太平洋是海'); assert.equal(at(-100, 40), 254, '新大陆没有划分'); assert.equal(own(78, 20, 700), 'xilan'); assert.equal(own(78, 20, 900), 'boluo'); assert.equal(own(40, 52, 600), 'legion'); assert.equal(own(40, 52, 1000), 'eastemp'); assert.equal(own(120, 31.5, 600), 'corp'); assert.equal(own(20, 25, 1000), '', '大荒漠深处没有归属');
+  assert.equal(at(-150, 0), 255, '太平洋是海'); assert.equal(own(-80, 40, 600), 'newfed', '新大陆靠西海的一片归西方军团'); assert.equal(at(-115, 40), 254, '新大陆西边没有划分'); assert.equal(own(78, 20, 700), 'xilan'); assert.equal(own(78, 20, 900), 'boluo'); for (const c of [600, 1000]) assert.equal(own(40, 52, c), 'eastemp'); assert.equal(own(120, 31.5, 600), 'corp'); assert.equal(own(20, 25, 1000), '', '大荒漠深处没有归属');
   for (let i = 0; i < D.L.length;) { const n = D.L[i]; assert.ok(n > 1); i += 2 + n * 2; assert.ok(i <= D.L.length); }
 });
 test('大事的信息框：两边都有就叫一方和另一方，只有一边的叫参与方；还没登场的不写；战前的大事写自己的年份', () => {

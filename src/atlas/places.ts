@@ -5,9 +5,11 @@ import { R, anchorAt, llToDir, llToWorld, site, type SiteFrame, type V3 } from '
 import { byId, PLACES, primary } from './data.ts';
 
 // ── 全球布局（已定稿）：坐标系的新位置由 geo.ts 从 world/sites.json 读取，这里取行省多边形和距离核对表 ──
-interface Layout { status: string; provinces: Record<string, [number, number][]>; places: { id: string; lon: number; lat: number }[]; checks: { a: string | number[]; b: string | number[]; book_km: [number, number]; chapters: string; ok: boolean }[] }
+interface Layout { status: string; provinces: Record<string, [number, number][]>; /** 婆罗行省十三州，大荒漠沿海的三段殖民地 */ states: Record<string, [number, number][]>; places: { id: string; lon: number; lat: number }[]; checks: { a: string | number[]; b: string | number[]; book_km: [number, number]; chapters: string; ok: boolean }[] }
 export const LAYOUT = layoutRaw as unknown as Layout;
-const PROV: Record<string, string> = { 河谷行省: 'hegu', 落霞行省: 'luoxia', 云间行省: 'yunjian_province', 锦川行省: 'jinchuan', 海涯行省: 'haiya', 百越行省: 'baiyue', 婆罗行省: 'poluo', 大荒漠: 'dahuangmo', 巴托亚行省: 'batuoya', 威兰特行省: 'weilante', 东帝国: 'dongfang', 彷徨沼泽: 'huangzhao', 北帝国: 'beifang' };
+const PROV: Record<string, string> = { 河谷行省: 'hegu', 落霞行省: 'luoxia', 云间行省: 'yunjian_province', 锦川行省: 'jinchuan', 海涯行省: 'haiya', 百越行省: 'baiyue', 婆罗行省: 'poluo', 大荒漠: 'dahuangmo', 巴托亚行省: 'batuoya', 威兰特行省: 'weilante', 东帝国: 'dongfang', 彷徨沼泽: 'huangzhao', 北帝国: 'beifang', 跃马行省: 'yuema', 新大陆: 'xinda' };
+const ZHOU: Record<string, string> = { 狮州: 'shi_zhou', 牛州: 'niu_zhou', 狼州: 'lang_zhou', 蛇州: 'she_zhou', 豹州: 'bao_zhou', 罗威尔州: 'rowell_zhou', 象州: 'xiang_zhou', 虎州: 'hu_zhou', 马州: 'ma_zhou', 猛犸州: 'mengma_zhou', 鸟州: 'niao_zhou', 羊州: 'yang_zhou', 狗州: 'gou_zhou', 殖民地北段: 'ind_west', 殖民地中段: 'lawenka', 殖民地南段: 'ind_south' };
+export const states = () => Object.entries(LAYOUT.states).map(([name, p]) => ({ name, id: ZHOU[name], p, /** 在哪个行省里 */ in: name.endsWith('州') ? 'poluo' : 'dahuangmo' }));
 export const polygons = () => Object.entries(LAYOUT.provinces).map(([name, p]) => ({ name, id: PROV[name], p }));
 const centre = (id: string): [number, number] | undefined => { const n = Object.keys(PROV).find(k => PROV[k] === id), p = n && LAYOUT.provinces[n]; if (!p) return; let A = 0, x = 0, y = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length], f = a[0] * b[1] - b[0] * a[1]; A += f; x += (a[0] + b[0]) * f; y += (a[1] + b[1]) * f; }); return [x / 3 / A, y / 3 / A]; };
 

@@ -8,7 +8,7 @@ const build = (): Entry[] => {
   const L: Entry[] = [];
   for (const [t, i, py] of DB.terms) { const p = byId.get(primary(PLACES[i].id))!; L.push({ type: 'place', id: p.id, t: low(t), py, name: p.name, note: KIND[p.kind] ?? '', w: Math.log2(1 + p.n) * 9 }); }
   for (const g of GALLERY) { L.push({ type: 'gallery', id: g.id, t: low(g.name), py: g.py, name: g.name, note: '图鉴 · ' + g.cat, w: 20 }); for (const a of g.alias ?? []) L.push({ type: 'gallery', id: g.id, t: low(a), py: '', name: g.name, note: '图鉴 · ' + g.cat, w: 5 }); }
-  for (const [id, f] of Object.entries(META.factions)) L.push({ type: 'faction', id, t: low(f.name), py: '', name: f.name, note: '势力', w: 30 });
+  for (const [id, f] of Object.entries(META.factions)) L.push({ type: 'faction', id, t: low(f.name), py: '', name: f.name, note: '势力', w: 30 }, ...f.was ? [{ type: 'faction' as const, id, t: low(f.was[1]), py: '', name: f.was[1] + '（后来的' + f.name + '）', note: '势力', w: 30 }] : []);
   return L;
 };
 const rank = (e: Entry, q: string): number => {

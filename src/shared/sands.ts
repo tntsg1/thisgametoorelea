@@ -39,7 +39,7 @@ export function sandsAt(lon: number, lat: number): [number, number, number, numb
   // 佩特拉一带雨影就在山脊上，一翻过去就变；离开山口，界线在山脊两边进进退退，宽窄也不一样
   const k = smooth(35.8, 37.6, lat) /* 北边本来就是沙漠，过渡窄 */, o = smooth(9, 60, Math.hypot((lon - 100.3) * 95.8, (lat - 30.5) * 111.2)), nw = nd + o * (62 * u + 34 * v), dry = smooth(-3 - 16 * o, 9 + 22 * o, nw) * smooth(10, 300 - 215 * k, e + (95 - 65 * k) * u + (38 - 18 * k) * v) * smooth(47.6, 45.6, lat + .5 * u), sea = sandAt(lon, lat), b = bogAt(lon, lat);
   if (lat > 43.8) return [dry * (1 - b), sea, b, 0]; // 北边没有绿洲，第三个数改记沼泽
-  const wet = nd < 40 ? (1 - smooth(85, 165, km(VALE, lon, lat) + 40 * u + 22 * v)) * (1 - dry) * (1 - smooth(-9, 0, nw)) : 0;
+  const wet = nd < 40 ? (1 - smooth(35, 185, km(VALE, lon, lat) + 40 * u + 22 * v)) * (1 - dry) * (1 - smooth(-9, 0, nw)) : 0;
   const [d, id] = oasisAt(lon, lat), q = LUSH[id]; if (q && d > -22) return [dry, sea, q[0] * smooth(-20, 20, d), q[1] * smooth(-30, 25, d + 9 * v)];
   return [dry, sea, wet, wet > 0 ? 1 : 0];
 }

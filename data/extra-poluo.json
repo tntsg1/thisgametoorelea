@@ -4378,6 +4378,572 @@
   ]
  },
  {
+  "id": "st_stone",
+  "name": "马州界碑",
+  "aliases": [
+   "界碑"
+  ],
+  "kind": "landmark",
+  "parent": "mengma_zhou",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   783
+  ],
+  "coord": {
+   "from": "shitou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 20
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "立在猛犸州和马州的交界上，往北走五六里就是石头村。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "灰狼军烧了村子，叫活下来的人从这里往南走，去马州或者虎州。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一人多高的石碑立在两级石台上，南北两面刻字，是推测。",
+    "ch": 783,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "st_west",
+  "name": "州界战壕西段",
+  "aliases": [
+   "灰狼军战壕"
+  ],
+  "kind": "facility",
+  "parent": "mengma_zhou",
+  "region": "r06",
+  "first_ch": 847,
+  "last_ch": 1036,
+  "in": [
+   848,
+   874
+  ],
+  "coord": {
+   "from": "shitou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1580
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "灰狼军打了将近半年，又被推回了出发的地方，在州界上挖沟死守。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两道歪歪扭扭的壕沟，中间有交通壕连着，沟边是弹坑和烧黑的草。走向是推测。",
+    "ch": 848,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "仗打完以后没人填沟，慢慢长满了草，是推测。",
+    "ch": 874,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "st_east",
+  "name": "州界战壕东段",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_zhou",
+  "region": "r06",
+  "first_ch": 847,
+  "last_ch": 1036,
+  "in": [
+   848
+  ],
+  "coord": {
+   "from": "shitou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2050
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "最后一夜下着暴雨，沟里积了水，守军缺粮也缺弹药。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "沿着高地的边一直往东，每隔几百米有一个掩蔽部，是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "st_mud",
+  "name": "装甲车陷住的泥地",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "mengma_zhou",
+  "region": "r06",
+  "first_ch": 847,
+  "last_ch": 1036,
+  "in": [
+   848
+  ],
+  "coord": {
+   "from": "shitou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 960
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "这一年雨季来得早，灰狼军的装甲部队陷在泥里走不动，整支整支地投降。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "画了二十三辆，数目和位置是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "st_hq",
+  "name": "灰狼军将军的军帐",
+  "aliases": [
+   "前线军帐"
+  ],
+  "kind": "facility",
+  "parent": "mengma_zhou",
+  "region": "r06",
+  "first_ch": 847,
+  "last_ch": 848,
+  "in": [
+   848
+  ],
+  "coord": {
+   "from": "shitou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "就搭在最前面的阵地上。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "灰色大帐、一张地图桌、门口两个哨兵，是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "st_camp",
+  "name": "灰狼军州界营地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_zhou",
+  "region": "r06",
+  "first_ch": 847,
+  "last_ch": 848,
+  "in": [
+   848
+  ],
+  "coord": {
+   "from": "shitou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "退到这里的灰狼军只剩下三万人左右。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "帐篷、救护所、卡车和马匹怎么排，是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "st_old",
+  "name": "州界北边的废村",
+  "aliases": [],
+  "kind": "town",
+  "parent": "mengma_zhou",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   783,
+   848
+  ],
+  "coord": {
+   "from": "shitou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "沿着州界有一百多个村子被烧，十几万人没了家。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "阵地外面能看见村庄的废墟。书里没有写名字，这个村子的位置是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "st_clay",
+  "name": "石头村红土沟",
+  "aliases": [
+   "红土沟"
+  ],
+  "kind": "landmark",
+  "parent": "mengma_zhou",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   783
+  ],
+  "coord": {
+   "from": "shitou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 340
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "地里打不出多少粮食，饿急了的人挖红土吃。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "土沟在村子西南，是推测。",
+    "ch": 783,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "hm_camp",
+  "name": "灰狼军残部的山谷营地",
+  "aliases": [
+   "灰狼军营地"
+  ],
+  "kind": "facility",
+  "parent": "ma_zhou",
+  "region": "r06",
+  "first_ch": 849,
+  "last_ch": 1036,
+  "in": [
+   864,
+   870,
+   872
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1600
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "被打散的灰狼军躲进马州的山沟，既不听新皇帝的，也不接受联合战线招安，隔一阵就跟猛犸国的边军打一场。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "没过多久，这支队伍被扎伊德说动，离开马州去了蛇州。",
+    "ch": 872,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "藏在主峰背后的谷地里，从南面的山村看不见，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "谷底一条小溪，两边是圆木矮屋和帐篷，谷口有木栅门，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "hm_shrine",
+  "name": "阿赖扬的骨灰石龛",
+  "aliases": [
+   "石龛"
+  ],
+  "kind": "landmark",
+  "parent": "ma_zhou",
+  "region": "r06",
+  "first_ch": 855,
+  "last_ch": 1036,
+  "in": [
+   864,
+   872
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 20
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "残部一直守着老将军的骨灰，不肯投降。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "三级石台上一间小石屋，是推测。部队离开以后石龛空着，也是推测。",
+    "ch": 872,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "hm_watch",
+  "name": "黑蟒山的岗哨",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "ma_zhou",
+  "region": "r06",
+  "first_ch": 855,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3600
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "灰狼军的人在这一带巡逻，防备附近城里的民兵。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "山脊上六座树干搭的瞭望台，数目和位置是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "hm_glade",
+  "name": "黑蟒山南坡的林子",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "ma_zhou",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 100
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "扎伊德一个人走到山前，被巡逻队用枪围住，领头的正好是戈帕尔。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "拦人的地方放在南坡的一块林间空地，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sc_village",
+  "name": "黑蟒山南边的山村",
+  "aliases": [
+   "问路的山村"
+  ],
+  "kind": "town",
+  "parent": "ma_zhou",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 510
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "背着背篓的老人刚干完农活，在路上遇见打听黑蟒山的扎伊德，劝他别去。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "灰狼军隔几天就下山要粮，各家只好把余粮藏起来。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "年轻人进城干活或者当兵去了，村里剩下的多半是老人和孩子。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "隔着一座小山，在黑蟒山南面大约二十公里。书里没有写村名，位置是推测。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "土坯房、厚草顶、晒谷场和一棵老榕树，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "heimang",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "location",
+    "text": "从南面的山村出发，要先翻过另一座山，中间是大片密林和长满荆条的灌木丛，夜里听得见狼嚎。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "用的是真实地形：一条三十多公里长、弯了几道的山脊，最高八百多米。把它当成黑蟒山是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "shitou",
+  "aliases": [
+   "石头村遗址"
+  ],
+  "facts": [
+   {
+    "type": "history",
+    "text": "灰狼军进村放火，木头屋檐烧着了，黑烟往上冒，村民站在一边看着。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "村口有个老人坐在地上求带兵的百夫长，被两个兵架上了车。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "毛石砌的矮房、草顶、石头院墙和一口深井，是按村名推测的。",
+    "ch": 783,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "烧过以后一直是废墟，草和灌木长了进来，是推测。",
+    "ch": 874,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
   "add": "tasang_dam",
   "aliases": [
    "塔桑河新坝"

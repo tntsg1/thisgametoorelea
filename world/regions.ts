@@ -4,6 +4,7 @@ import { holdBaiyue, shapeBaiyue } from './baiyue.ts';
 import { holdPoluo, shapePoluo } from './poluo.ts';
 import { holdMengma, shapeMengma } from './mengma.ts';
 import { gobi, holdPetra, shapeZhuobaer } from './petra.ts';
+import { holdYuema, shapeYuema } from './yuema.ts';
 import { holdBay, shapeTuofeng } from './yinyue.ts';
 import { bank, basin } from '../src/shared/basin.ts';
 import { smooth } from '../src/shared/noise.ts';
@@ -17,7 +18,7 @@ export interface Region {
   /** 有大片平原的省：平原上的水网不靠侵蚀，见 plain.ts */ plain?: Plain;
   /** 先修底图：书里的地方要平地、海湾、盆地的 */ shape?(m: Dem, log: (...a: unknown[]) => void): void;
   /** 从省外流进山里的大河：在四周多算的那圈里、这一点附近最低的谷底加上游面积（平方公里） */ feed?: [lon: number, lat: number, km2: number][];
-  /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean; /** 保留修过的底图的程度 0–1（场地和它的近海）；写了这一条的省，别处的岸也不会被切到海面以下 */ hold?(lon: number, lat: number): number;
+  /** 山里的河线加密一倍，弯得更自然 */ wind?: boolean; /** 侵蚀的时候也守住 hold 那一片，河不会一路切到大江的水位 */ firm?: boolean; /** 保留修过的底图的程度 0–1（场地和它的近海）；写了这一条的省，别处的岸也不会被切到海面以下 */ hold?(lon: number, lat: number): number;
   /** 山间平地的程度 0–1：侵蚀只管在上面找河道，地面照修过的底图，河水比平地低三四米 */ basin?: { weight(lon: number, lat: number): number; /** 河在平地上绕多大的弯 0–1 */ wander(lon: number, lat: number): number; /** 找河道时垫高多少米，只为让支流绕开场地，不改地面 */ shun(lon: number, lat: number): number; /** 汇水多少平方公里算一条河；不写是 45 */ least?(lon: number, lat: number): number; /** 大河半宽的上限（米） */ cap?(lon: number, lat: number): number; /** 支流收窄的程度 0–1：汇水大，但书里这一带只有卫河一条大河 */ narrow(lon: number, lat: number): number }; /** 河最多半宽多少米 */ cap?(lon: number, lat: number): number;
   /** 有三千米以上的高山：高程 0.25 米一级，水位 0.1 米一级 */ high?: boolean;
   /** 深山峡谷：干流两岸可以陡，不压成宽谷 */ gorge?: boolean; /** 戈壁的程度 0–1：溪流不从这里起头 */ dry?(lon: number, lat: number): number;
@@ -101,6 +102,10 @@ export const REGIONS: Record<string, Region> = {
         return { s: 4200, loop: .05, bend: 1, min: 14 };
       },
     }, views: [['city', 87.7, 88.15, 21.62, 22.0], ['mouth', 87.3, 88.9, 21.3, 22.8], ['mid', 87.4, 89.2, 22.6, 24.4], ['north', 87.2, 89.4, 24.4, 26.4], ['west', 84.3, 87.3, 19, 22.8]] },
+  // 跃马行省中间一段：水坝城、它的水库和南北两片平原，夹在河谷和云间两份中间，两边都不重叠
+  yuema: { id: 'yuema', box: [114.75, 116.75, 29.4, 32.6], k: 240, dem: 'dem15_yuema.bin', height: 'yuema', streams: 'yuema_rivers', pad: .4, shape: shapeYuema, wind: true, hold: holdYuema, firm: true,
+    plain: { inflow: [], canals: [], isle: 450, wild: true, zone: () => ({ s: 4000, loop: .08, bend: .9, min: 10 }) },
+    views: [['dam', 116, 116.5, 30.25, 30.65], ['south', 115.4, 116.75, 29.6, 30.8], ['north', 115, 116.75, 31, 32.6]] },
   // 卓巴尔山脉和卓巴尔河：东边一份是佩特拉、山北的高原戈壁和穿山的峡谷，西边一份是山外的谷地，往南接驼峰王国。两份一起算
   zhuobaer: { id: 'zhuobaer', box: [97.2, 102.3, 27, 32.4], calc: [92.2, 102.3, 24.15, 32.4], also: [{ id: 'zhuoxia', high: true, box: [92.2, 97.95, 24.15, 28], height: 'zhuoxia', streams: 'zhuoxia_rivers' }], k: 240, dem: 'dem15_zhuobaer.bin', height: 'zhuobaer', streams: 'zhuobaer_rivers', pad: .4, shape: shapeZhuobaer, wind: true, hold: holdPetra, high: true, gorge: true, dry: gobi,
     plain: { inflow: [], canals: [], isle: 450, wild: true, zone: () => ({ s: 3000, loop: .06, bend: .9, min: 14 }) },

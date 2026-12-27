@@ -101,7 +101,7 @@ export class Town {
       const w = s.wild(ct[0], ct[1]), t = r(); let use = Use.Built;
       if (z === Z.Field) use = Use.Field; else if (z === Z.Wild) use = belt < 6 ? Use.Wood : Use.Wild;
       else if (z !== Z.Village && s.dense(ct[0], ct[1]) < .04 + .34 * hash(ct[1], ct[0])) use = Use.Wild;
-      else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (s.solid?.(ct[0], ct[1]) || s.full?.(ct[0], ct[1])) use = Use.Built; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if (z !== Z.OldRes && t < .1 + w * .05) use = Use.Plaza; else if (z === Z.Blast ? t < .5 : t < .1 + w * .09) use = Use.Rubble;
+      else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (s.solid?.(ct[0], ct[1]) || s.full?.(ct[0], ct[1])) use = Use.Built; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if ((z !== Z.OldRes || s.neat) && t < .1 + w * .05) use = Use.Plaza; else if (z === Z.Blast ? t < .5 : t < .1 + w * .09) use = Use.Rubble;
       out.push({ curb: curb.p, lot: lot?.p ?? curb.p, c: ct, b: bbox(curb.p), z, seed, wild: w, belt, use });
     }
     return { blocks: out, streets };
@@ -166,6 +166,6 @@ reach.town = town;
 /** 场地对地形的改动：region 内按 Site.ground，边缘按 Site.weight 接回底图 */
 export const region = (d: SiteDef): TerrainPatch => { const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; return { id: d.id === 'qingquan' ? 'scenes:region' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 0, apply(x, z, _ch, g) {
   const s = town(d.id).s, nd = s.wetland?.(x, z) ? (g as GroundX).nd ?? 1e9 : 1e9, w = s.weight(x, z) * (nd < 130 ? smooth(10, 130, nd) : 1); if (w <= 0) return; s.ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
-  const water = g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && water > -1e8 ? mix(water, tmp.water, w) /* 同一条河接过来，两边都有水 */ : tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water > -1e8 ? mix(water, tmp.h - 1, w) /* 天然的河流进场地、场地里没有它：水面跟着地面过渡，越来越浅，到里面就干了；停在原来的高度会竖成一面水墙 */ : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
+  const sea = (g as GroundX).sea ?? 0, water = g.water < -1e8 && sea > 1 && g.h < sea ? sea /* 天然的湖把水位记在基准水面里，接过来时当成有水，不然接口处会露出一条地 */ : g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && water > -1e8 ? mix(water, tmp.water, w) /* 同一条河接过来，两边都有水 */ : tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water > -1e8 ? mix(water, tmp.h - 1, w) /* 天然的河流进场地、场地里没有它：水面跟着地面过渡，越来越浅，到里面就干了；停在原来的高度会竖成一面水墙 */ : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
 } }; };
 export const patches: TerrainPatch[] = SITES.flatMap(d => [region(d), ...d.patches ?? []]);

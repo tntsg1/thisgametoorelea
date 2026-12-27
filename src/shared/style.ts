@@ -41,6 +41,7 @@ export const LOOK: Record<string, Look> = {
   southsea: { main: '#2fa79c', trim: '#f0e2b8', mark: 'wave', body: 'canvas', form: '栈桥、木屋、船坞、棕榈叶顶', light: 'life' },
   v70: { main: '#3e9fc6', trim: '#ffd9a0', mark: 'dome', body: 'alloy', form: '耐压球壳、环形连廊、潜艇泊位、舷窗', light: 'tech' },
   wunion: { main: '#a3271f', trim: '#e8eef2', mark: 'spear', body: 'graphite', form: '同军团', light: 'alarm' },
+  southleg: { main: '#a8446f', trim: '#c9a24a', mark: 'spear', body: 'graphite', form: '同军团', light: 'alarm' },
   eastemp: { main: '#b5713a', trim: '#c9a24a', mark: 'spear', body: 'graphite', form: '同军团', light: 'alarm' },
   northemp: { main: '#7289b5', trim: '#c9a24a', mark: 'spear', body: 'graphite', form: '同军团', light: 'alarm' },
   newfed: { main: '#cf7d5d', trim: '#e8eef2', mark: 'spear', body: 'graphite', form: '同军团', light: 'alarm' },

@@ -6,6 +6,7 @@ import { R, dirToLL, llToDir, type V3 } from '../shared/geo.ts';
 import { PLACES, existsAt, ownerOf, primary, type Place } from './data.ts';
 import { UI } from '../shared/style.ts';
 import { Lines } from './lines.ts';
+import type { Traffic } from './traffic.ts';
 import { spot, type Spot } from './places.ts';
 import { track } from '../space/path.ts';
 
@@ -21,7 +22,7 @@ const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;
 
 export class Labels {
   readonly canvas = document.createElement('canvas'); private g = this.canvas.getContext('2d')!; private page?: { c: HTMLCanvasElement; g: CanvasRenderingContext2D; x: number; y: number; h: number };
-  readonly lines = new Lines(); items: Item[] = []; show = true; mute = 0; selected?: string; hover?: string; hidden = (_id: string) => false;
+  readonly lines = new Lines(); traffic?: Traffic; items: Item[] = []; show = true; mute = 0; selected?: string; hover?: string; hidden = (_id: string) => false;
   private frame = 0; private cur = 0; private occ = 0; private dpr = 1; private key = ''; private order: Item[] = []; private ch = NaN; readonly ms: number[] = []; drawn = 0; private rects: number[] = []; private dirty = true; private pend = false;
   constructor() { this.canvas.className = 'atlas-labels'; this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; }
   /** 换章节时重建名单，已有条目的透明度保留 */
@@ -80,7 +81,7 @@ export class Labels {
     const t = performance.now() - t0; this.ms.push(t); if (this.ms.length > 600) this.ms.shift();
   }
   private layout(W: number, H: number) {
-    const O = this.order, Q = this.rects; Q.length = 0; Q.push(...this.reserve, ...this.lines.rects); if (this.selected) { const i = O.findIndex(o => o.id === this.selected); if (i > 0) O.unshift(...O.splice(i, 1)); }
+    const O = this.order, Q = this.rects; Q.length = 0; Q.push(...this.reserve, ...this.lines.rects, ...this.traffic?.rects ?? []); if (this.selected) { const i = O.findIndex(o => o.id === this.selected); if (i > 0) O.unshift(...O.splice(i, 1)); }
     // 已经显示的稍微优先，避免来回切换
     for (const i of O) i.checked = i.pri + (i.want > 0 ? 14 : 0) + (i.id === this.selected ? 1e4 : 0) - Math.log10(1 + i.d) * 3; O.sort((a, b) => b.checked - a.checked); let made = 0;
     for (const i of O) {
@@ -91,7 +92,7 @@ export class Labels {
     }
   }
   private draw(D: number, any: number) {
-    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); this.drawn = any; const sky = this.cam && this.mute < .5 && this.show ? this.cam : undefined; if (!any && this.grid <= .02 && !this.lines.on && !(sky && track(this.ch).length)) return; const L = this.items; if (this.grid > .02) this.ticks(D); if (this.cam && this.mute < .5) this.lines.draw(g, D, this.cam); if (sky) arcs(g, D, sky, track(this.ch));
+    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height); this.drawn = any; const sky = this.cam && this.mute < .5 && this.show ? this.cam : undefined; if (!any && this.grid <= .02 && !this.lines.on && !this.traffic?.on && !(sky && track(this.ch).length)) return; const L = this.items; if (this.grid > .02) this.ticks(D); if (this.cam && this.mute < .5) { this.traffic?.names(g, D, this.cam, this.reserve); this.lines.draw(g, D, this.cam); } if (sky) arcs(g, D, sky, track(this.ch));
     for (let k = L.length - 1; k >= 0; k--) { const i = L[k]; if (i.a <= 0 || !i.sp) continue; g.globalAlpha = i.a; const x = i.x * D, y = i.y * D;
       if (Math.abs(i.gy - i.y) > 9) { g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = D; g.beginPath(); g.moveTo(i.gx * D, i.gy * D); g.lineTo(x, y); g.stroke(); }
       if (i.kind !== 'region' && i.kind !== 'water') { // 标记：城市和聚居地实心点，避难所空心环，山峰三角；选中时外面加十二刻度细环
