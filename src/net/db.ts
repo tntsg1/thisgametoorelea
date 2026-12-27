@@ -23,7 +23,7 @@ export const nameAt = (e: Entry, ch: number) => e.nm?.filter(x => x[0] <= ch).at
 export const aliasAt = (e: Entry, ch: number) => { const now = nameAt(e, ch); return [...new Set([...(e.a ?? []).flatMap(a => typeof a === 'string' ? [a] : a[1] <= ch ? [a[0]] : []), ...(now !== e.n ? [e.n] : [])])].filter(a => a !== now); };
 export const kindOf = (k: Kind | Kind[], ch = 1e4) => ALL.filter(e => (Array.isArray(k) ? k.includes(e.k) : e.k === k) && known(e, ch));
 export const urlOf = (e: Entry) => SITE[e.k] + '/' + (ALL.some(o => o !== e && SITE[o.k] === SITE[e.k] && o.n === e.n) || /[/%]/.test(e.n) ? e.i : e.n);
-/** 比名字时不管空格、引号和大小写：“20号避难所”也能找到“20 号避难所” */ const flat = (s: string) => s.replace(/[\s“”"'‘’]/g, '').toLowerCase();
+/** 比名字时不管空格、引号和大小写：“20号避难所”也能找到“20 号避难所” */ export const flat = (s: string) => s.replace(/[\s“”"'‘’]/g, '').toLowerCase();
 /** 地址里写编号、名称、别名都行 */
 export const seek = (site: string, s: string, ch: number) => { const L = ALL.filter(e => SITE[e.k] === site && known(e, ch)); return L.find(e => e.i === s) ?? L.find(e => e.n === s || nameAt(e, ch) === s) ?? L.find(e => aliasAt(e, ch).includes(s)) ?? (flat(s) ? L.find(e => flat(e.n) === flat(s) || flat(nameAt(e, ch)) === flat(s) || aliasAt(e, ch).some(a => flat(a) === flat(s))) : undefined); };
 /** 地址里的站名对应哪类条目；“百科”里什么都有 */ export const KINDS: Record<Kind, string> = { faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' };
@@ -42,6 +42,9 @@ export const crew = (f: Entry, ch: number) => kindOf('person', ch).flatMap(e => 
 
 /** 和一个人、一个势力或一件东西有关的大事，按先后排 */
 export const deeds = (id: string, ch: number) => kindOf('event', ch).filter(e => (e.x ?? '').split(',').includes(id)).sort((a, b) => a.b - b.b);
+
+/** 大事的双方：叫法、势力、人数。只有一边的叫“参与方” */
+export const fronts = (f: Full | undefined, ch: number): [string, Entry[], Force[]][] => { const Q = [1, 2].map(s => [(f?.l ?? []).filter(r => r[0] === (s === 1 ? '一方' : '另一方') && r[1] <= ch).map(r => get(r[3])!).filter((o, i, A) => o && known(o, ch) && A.indexOf(o) === i), (f?.f ?? []).filter(r => r[0] === s)] as [Entry[], Force[]]), full = Q.map(q => q[0].length + q[1].length > 0); return Q.flatMap((q, i) => full[i] ? [[full[1 - i] ? i ? '另一方' : '一方' : i ? '对方' : '参与方', ...q] as [string, Entry[], Force[]]] : []); };
 
 // ── 评分
 export const rated = (e: Entry) => !!e.r?.length; const RATED = ALL.filter(e => e.k === 'faction' && rated(e));
@@ -79,8 +82,11 @@ export const lookup = (q: string, ch: number, n = 40) => ALL.filter(e => known(e
 /** 势力在地图资料里用的编号；两边一样的直接用 */
 export const factionOf = (own?: string) => own && META.factions[own] ? get(own) : undefined;
 /** 书里已经写到、那一章也还在的地点。只用 existsAt 会提前说出后面才写到的地方 */ export const told = (p: Place, ch: number) => existsAt(p, ch) && Math.max(1, p.ch[0]) <= ch;
+/** 写到过的地点，后来拆掉或者并进别处的也算：百科里一直查得到，地球上只标当时还在的 */ export const wrote = (p: Place, ch: number) => ch >= (META.born[p.id] ?? -9) && Math.max(1, p.ch[0]) <= ch;
+/** 已经不在的地点：从第几章起不在，后来归进了哪里 */ export const lost = (p: Place, ch: number): [number, string?] | undefined => { const g = META.gone[p.id], s = p.states?.find(s => /消失|拆除/.test(s[0]) && s[1] <= ch && (s[2] ?? 1e9) >= ch); return g && ch >= g[0] ? g : s && [s[1]]; };
 /** 名称里带着后来才有的国号的地点：从哪一章起，之前叫什么 */ const RENAMED: Record<string, [number, string]> = { dongfang: [929, '东方军团领地'], beifang: [929, '北方军团领地'] };
-export const placeNm = (p: Place, ch: number) => ch < (RENAMED[p.id]?.[0] ?? 0) ? RENAMED[p.id][1] : p.name;
+/** 汉字和数字、字母之间空一格，和别处的写法一样 */ export const airy = (s: string) => s.replace(/([\u4e00-\u9fff])([A-Za-z0-9])/g, '$1 $2').replace(/([A-Za-z0-9%])([\u4e00-\u9fff])/g, '$1 $2');
+export const placeNm = (p: Place, ch: number) => ch < (RENAMED[p.id]?.[0] ?? 0) ? RENAMED[p.id][1] : airy(p.name);
 /** 地点在那一章已经有的别名；data/net-alias.json 记着比地点自己晚出现的别名从哪一章起 */ export const placeAl = (p: Place, ch: number) => (p.alias ?? []).filter(a => ((aliasCh as Record<string, Record<string, number>>)[p.id]?.[a] ?? 0) <= ch);
 export const placeOk = (id: string | undefined, ch: number) => { const p = id && PLACES.find(q => q.id === id); return p && told(p, ch) ? p : undefined; };
 /** 这块地归 ids 里的第几个，附属势力的地也算；都不是就是 0 */ export const held = (g: string, ids: string[], ch: number) => { let o = ownerOf(g, ch); for (let n = 0; o && n < 4; n++) { if (ids.includes(o)) return ids.indexOf(o) + 1; const e = get(o); o = e && boss(e, ch)?.i || ''; } return 0; };

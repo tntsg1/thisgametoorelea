@@ -2,7 +2,7 @@
 import { tap } from '../env.ts';
 import { h } from '../../ui/dom.ts';
 import { btn, ep, link, me, num, page, rnd, save, type Ctx, type Page, type Site } from '../core.ts';
-import { briefAt, kindOf, nameAt, SITE, urlOf, type Entry, type Kind, told } from '../db.ts';
+import { briefAt, kindOf, nameAt, SITE, urlOf, type Entry, type Kind, wrote } from '../db.ts';
 import { PLACES, primary } from '../../atlas/data.ts';
 import { isRead, placeName, recent, toggle } from '../mine.ts';
 import { Ring } from '../fx/ring.ts';
@@ -11,7 +11,7 @@ import { bar, card } from './civic.ts';
 const ago = (t: number) => { const m = (Date.now() - t) / 6e4; return m < 1 ? '刚才' : m < 60 ? `${Math.floor(m)} 分钟前` : m < 1440 ? `${Math.floor(m / 60)} 小时前` : `${Math.floor(m / 1440)} 天前`; };
 const KIND: [string, Kind][] = [['势力', 'faction'], ['人物', 'person'], ['大事', 'event'], ['物品', 'item'], ['生物', 'being']];
 export const mine = (c: Ctx): Page => {
-  const K = card(), G = KIND.map(([t, k]) => [t, kindOf(k, c.ch)] as [string, Entry[]]), ring = new Ring(G, c.ch, e => c.go(urlOf(e))), P = PLACES.filter(p => primary(p.id) === p.id && told(p, c.ch)), W = Object.entries(me.went ?? {}).sort((a, b) => b[1] - a[1]), seenP = P.filter(p => me.went?.[p.id] || me.read?.['@' + p.id]).length, F = Object.entries(me.fav ?? {}), R = recent(c.ch), now = Date.now();
+  const K = card(), G = KIND.map(([t, k]) => [t, kindOf(k, c.ch)] as [string, Entry[]]), ring = new Ring(G, c.ch, e => c.go(urlOf(e))), P = PLACES.filter(p => primary(p.id) === p.id && wrote(p, c.ch)), W = Object.entries(me.went ?? {}).sort((a, b) => b[1] - a[1]), seenP = P.filter(p => me.went?.[p.id] || me.read?.['@' + p.id]).length, F = Object.entries(me.fav ?? {}), R = recent(c.ch), now = Date.now();
   /* 没看过的里面，每天挑几条出场多的 */ const day = Math.floor(now / 864e5), next = G.flatMap(([, L]) => L.filter(e => !isRead(e)).sort((a, b) => rnd(b.i + day) - rnd(a.i + day)).slice(0, 2)).slice(0, 9), hold = Object.values(me.hold).filter(n => n > 0).length;
   const rate = [...G.map(([t, L]) => [t, L.filter(isRead).length, L.length] as const), ['地点', seenP, P.length] as const];
   return { ...page('我的主页', 'mine', h('div', { class: 'top2' }, h('h1', null, me.card ? me.name : '我的主页'), h('p', { class: 'g' }, tap('这些记录只存在这台电脑上。', '这些记录只存在这部手机上。'))), h('div', { class: 'duo' }, h('div', null, K.el, h('div', { class: 'row', style: 'margin:26px 0 6px;align-items:baseline' }, h('span', { class: 'huge' }, num(me.cr)), h('span', { class: 'g' }, 'Cr　体验额度')), h('div', { class: 'row' }, btn(me.card ? '修改访客证' : '办理访客证', () => c.go('市民中心'), 'p'), btn('再领 10,000 Cr', () => { if (me.cr > 20000) return c.toast('余额少于 20,000 Cr 时才能再领'); me.cr += 10000; save(); c.redraw(); }), btn(hold ? `持仓 ${hold} 种` : '去交易所', () => c.go('交易所')))), h('div', { class: 'hexbox' }, ring.el, h('p', { class: 'g s' }, '一根线是一个条目，蓝色的看过了。按住可以转，点一根就打开。'))),

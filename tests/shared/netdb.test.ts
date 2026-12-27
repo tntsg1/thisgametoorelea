@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ASPECTS as A0, BACK, compile, initials, pack, DIMS as D0, RELS } from '../../tools/net_data.mjs';
-import { ALL, ASPECTS, boss, DIMS, LAST, SITE, aliasAt, both, crew, deeds, get, gone, initials as init2, kindOf, known, lookup, marks, nameAt, rated, ranking, score, seek, sides, since, total, urlOf, type Full } from '../../src/net/db.ts';
+import { ALL, ASPECTS, boss, DIMS, LAST, SITE, aliasAt, both, crew, deeds, fronts, get, gone, initials as init2, kindOf, known, lookup, marks, nameAt, rated, ranking, score, seek, sides, since, total, urlOf, type Full } from '../../src/net/db.ts';
 import { ownerOf, PLACES } from '../../src/atlas/data.ts';
 import { COLS, decodeEarth, LAT0, ROWS, stamp, STEP } from '../../src/net/fx/earthdata.ts';
 const J = (p: string) => JSON.parse(readFileSync(p, 'utf8')), kinds = [...new Set(ALL.map(e => e.k))], DB: Record<string, Record<string, Full>> = Object.fromEntries(kinds.map(k => [k, J(`assets/net/db/${k}.json`)])), full = (id: string) => DB[get(id)!.k][id] ?? {};
@@ -31,4 +31,10 @@ test('首页地球：数据和行省范围、归属表对得上（改了要跑 n
   assert.equal(D.A.length, ROWS * COLS); for (const v of new Set(D.A)) assert.ok(v < D.groups.length || v >= 254, '没有这一片 ' + v); for (const g of D.groups) assert.ok(PLACES.some(p => p.id === g), g);
   assert.equal(at(-150, 0), 255, '太平洋是海'); assert.equal(own(-80, 40, 600), 'newfed', '新大陆靠西海的一片归西方军团'); assert.equal(at(-115, 40), 254, '新大陆西边没有划分'); assert.equal(own(78, 20, 700), 'xilan'); assert.equal(own(78, 20, 900), 'boluo'); for (const c of [600, 1000]) assert.equal(own(40, 52, c), 'eastemp'); assert.equal(own(120, 31.5, 600), 'corp'); assert.equal(own(20, 25, 1000), '', '大荒漠深处没有归属');
   for (let i = 0; i < D.L.length;) { const n = D.L[i]; assert.ok(n > 1); i += 2 + n * 2; assert.ok(i <= D.L.length); }
+});
+test('大事的信息框：两边都有就叫一方和另一方，只有一边的叫参与方；还没登场的不写；战前的大事写自己的年份', () => {
+  const D = JSON.parse(readFileSync('assets/net/db/event.json', 'utf8')) as Record<string, Full>, n = (id: string, ch = LAST) => fronts(D[id], ch).map(([t, L]) => t + L.map(e => e.n).join());
+  assert.deepEqual(n('e_skyfall'), ['一方联盟,婆罗国', '另一方南方军团']); assert.equal(fronts(undefined, 1).length, 0); assert.ok(n('e_meeting').every(t => t.startsWith('参与方'))); assert.ok(n('e_yongye').every(t => t.startsWith('对方')));
+  for (const e of kindOf('event')) for (const [, L] of fronts(D[e.i], e.b)) for (const o of L) assert.ok(known(o, e.b), `${e.n}：${o.n}`);
+  for (const id of ['e_p_wilant', 'e_p_sanfang', 'e_p_lab', 'e_p_swamp', 'e_p_yunjian', 'e_p_end']) assert.match(D[id].v!.find(v => v[0] === '时间')![3], /废土纪元 \d+ 年/);
 });

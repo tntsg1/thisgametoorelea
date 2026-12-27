@@ -14,17 +14,19 @@ export const MARKS = ['拓土', '征战', '强军', '谋略', '吏治', '用人'
 export const MEAN: string[] = ['地盘扩大了多少', '打仗的胜负', '有没有把军队变强', '看得远不远，算得准不准', '官员守不守规矩', '会不会挑人、信人', '说的话能不能落实', '内部安不安定', '钱和贸易管得怎样', '工厂和农田多了多少', '技术进步了多少', '造了多少城和路', '百姓过得好不好', '办学、藏书和信仰', '少让人送命，越高越好', '敢不敢改老规矩', '和别的势力处得怎样', '部下和百姓服不服', '改变了多大的世界', '自己走了以后，事业能不能接着办'];
 const PT = [100, 92, 85, 78, 70, 62, 48, 34, 20], CUT = [95, 88, 81, 74, 66, 56, 42, 28, -1]; /** 平均分落在哪一等 */ export const gradeOf = (n: number) => CUT.findIndex(c => n >= c); export const points = (g: number) => PT[g] ?? 0;
 
-let book: Record<string, Long> | undefined, wait: Promise<void> | undefined;
+type Book = Record<string, Long>; /** 分两份存：地点一份，其余的一份 */ export type Shelf = 'long' | 'long-place'; const shelf: Partial<Record<Shelf, Book>> = {}, wait: Partial<Record<Shelf, Promise<void>>> = {}, fetchBook = (c: Ctx, f: Shelf) => wait[f] ??= c.world.assets.json<Book>(`assets/net/db/${f}.json`).then(j => { shelf[f] = j ?? {}; });
 /** 读好了就给出来；没读好就去读，读完重画这一页 */
-export const needLong = (c: Ctx): Record<string, Long> | undefined => { if (book) return book; const u = c.url; wait ??= c.world.assets.json<Record<string, Long>>('assets/net/db/long.json').then(j => { book = j ?? {}; }); void wait.then(() => c.fresh?.(u)); return undefined; };
-/** 不重画这一页，读好了只叫一声 */ export const thenLong = (c: Ctx, fn: (b: Record<string, Long>) => void) => { if (book) { fn(book); return; } wait ??= c.world.assets.json<Record<string, Long>>('assets/net/db/long.json').then(j => { book = j ?? {}; }); void wait.then(() => fn(book!)); };
+export const needLong = (c: Ctx, f: Shelf = 'long'): Book | undefined => { if (shelf[f]) return shelf[f]; const u = c.url; void fetchBook(c, f).then(() => c.fresh?.(u)); return undefined; };
+/** 不重画这一页，读好了只叫一声 */ export const thenLong = (c: Ctx, fn: (b: Book) => void) => { if (shelf.long) { fn(shelf.long); return; } void fetchBook(c, 'long').then(() => fn(shelf.long!)); };
 /** 到这一章有没有领袖评分，不用读长条目就知道 */ export const isLeader = (e: Entry, ch: number) => ((rated as Record<string, number>)[e.i] ?? 1e4) <= ch && known(e, ch);
-/** 只给测试用 */ export const setLong = (b: Record<string, Long>) => { book = b; };
+/** 只给测试用 */ export const setLong = (b: Book, f: Shelf = 'long') => { shelf[f] = b; };
 
-export interface Card { e: Entry; /** 每个维度现在的一条；没有记载的是 undefined */ m: (Mark | undefined)[]; /** 有记载的维度数 */ n: number; /** 平均分和等级 */ v: number; g: number }
-/** 一个人到这一章为止的评分。没有记载的维度按 C 算，免得资料少的人排得太高 */
-export const cardOf = (e: Entry, x: Long | undefined, ch: number): Card | undefined => { if (!x?.g || !known(e, ch)) return undefined; const m = MARKS.map((_, d) => x.g!.filter(g => g[0] === d && g[1] <= ch).at(-1)), n = m.filter(Boolean).length; if (n < 6) return undefined; const v = m.reduce((a, q) => a + points(q ? q[2] : 6), 0) / MARKS.length; return { e, m, n, v, g: gradeOf(v) }; };
+export interface Card { e: Entry; /** 每个维度现在的一条；没有评的是 undefined */ m: (Mark | undefined)[]; /** 有依据的维度数，推测的不算 */ n: number; /** 平均分和等级 */ v: number; g: number }
+/** 书里没写、按处境推测的 */ export const guessed = (m?: Mark) => m?.[3] === 2;
+/** 一项算多少分。推测的往中间（C）靠一半，免得猜出来的比写明的还管用；没有评的按 C 算 */ export const worth = (m?: Mark) => m ? guessed(m) ? (points(m[2]) + points(6)) / 2 : points(m[2]) : points(6);
+/** 一个人到这一章为止的评分。有六项写得出依据才上榜，上榜时其余的用推测补满 */
+export const cardOf = (e: Entry, x: Long | undefined, ch: number): Card | undefined => { if (!x?.g || !known(e, ch)) return undefined; const m = MARKS.map((_, d) => x.g!.filter(g => g[0] === d && g[1] <= ch).at(-1)), n = m.filter(q => q && !guessed(q)).length; if (n < 6) return undefined; const v = m.reduce((a, q) => a + worth(q), 0) / MARKS.length; return { e, m, n, v, g: gradeOf(v) }; };
 /** 领袖榜：按总评，或者按某一个维度 */
-export const leaders = (B: Record<string, Long>, ch: number, dim = -1): Card[] => ALL.filter(e => e.k === 'person').flatMap(e => cardOf(e, B[e.i], ch) ?? []).filter(c => dim < 0 || c.m[dim]).sort((a, b) => (dim < 0 ? 0 : a.m[dim]![2] - b.m[dim]![2]) || b.v - a.v || (a.e.i < b.e.i ? -1 : 1));
+export const leaders = (B: Record<string, Long>, ch: number, dim = -1): Card[] => ALL.filter(e => e.k === 'person').flatMap(e => cardOf(e, B[e.i], ch) ?? []).filter(c => dim < 0 || c.m[dim]).sort((a, b) => (dim < 0 ? 0 : a.m[dim]![2] - b.m[dim]![2] || +guessed(a.m[dim]) - +guessed(b.m[dim])) || b.v - a.v || (a.e.i < b.e.i ? -1 : 1));
 /** 前任、后任写的可以是编号，也可以直接是字 */ export const nameOr = (s: string, ch: number): Entry | string => { const e = get(s); return e ? known(e, ch) ? e : '' : s; };
 /** 名次：并列的人名次相同 */ export const places = (L: Card[], dim: number): number[] => { const v = (q: Card) => dim < 0 ? q.v : q.m[dim]![2]; let k = 0; return L.map((q, i) => { if (!i || v(q) !== v(L[i - 1])) k = i + 1; return k; }); };
