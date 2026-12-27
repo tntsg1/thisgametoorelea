@@ -1,0 +1,23 @@
+// 17 号街 202 号和 203 号之间的小巷（976–977）。写到的：离人才市场两条街，在老城区；巷口有一座警卫亭；巷子通到下水道的入口。
+// 推测的：两栋房子的样子、下水道口的铁盖、墙上的管子。地下的部分见图鉴“17 号街地下”。
+import { hanzi } from '../../hanzi.ts';
+import { place, type Era as KitEra } from '../../kit.ts';
+import { COATS, LEGION, person } from './gov.ts';
+import { BRICK, CONC, CONCS, CORT, DARK, IRON, MC, PAVE, PI, Site, STEEL, TINS, WARM, WHITE, ZINC, cc, escape, gate, jig, mx, pane, pl, rect, rng, st, tin, type P } from './kit.ts';
+import { A, S17, T, U } from './plan.ts';
+import { hallAt as B } from './tower.ts';
+
+/** 小巷在街的西侧。原点在巷口的路边，局部 s 顺着街往南，+t 往西（进巷子） */
+const a0 = S17[2], b0 = S17[1], K = .42, O: P = [a0[0] + (b0[0] - a0[0]) * K, a0[1] + (b0[1] - a0[1]) * K], DIR = Math.atan2(a0[1] - b0[1], a0[0] - b0[0]);
+export const ALLEY = { o: U(O[0], O[1]), a: A + DIR } as const; const CA = Math.cos(ALLEY.a), SA = Math.sin(ALLEY.a), X = (s: number, t: number): P => [ALLEY.o[0] + CA * s - SA * t, ALLEY.o[1] + SA * s + CA * t];
+/** 离小巷这块地多远 */ export const alleyD = (x: number, z: number): number => { const u = x - ALLEY.o[0], v = z - ALLEY.o[1], s = CA * u + SA * v, t = -SA * u + CA * v; return Math.max(Math.abs(s) - 34, 9 - t, t - 60); };
+export const alley = place('yw:alley', [X(-34, 9), X(34, 9), X(34, 60), X(-34, 60)], [T.fall], (ch, e: KitEra) => {
+  const S = new Site(e, ALLEY.o, ALLEY.a); S.area(rect(-34, 9, 34, 60), jig(PAVE, .8), 1); S.area(rect(-1.9, 9, 1.9, 48), jig(PAVE, .58), .95);
+  B(S, -14.4, 18.6, 12.2, 8.4, 16.4, 'ywold', { sty: 'shop', brick: true, tint: BRICK[0], rt: TINS[1], dir: 11, lit: .6 }); B(S, 15.6, 18.6, 13.4, 8.4, 13, 'ywold', { sty: 'shop', brick: true, tint: BRICK[2], rt: TINS[3], dir: 2, lit: .6 }); B(S, -19, 42, 10, 8, 11, 'ywold', { sty: 'bunk', tint: CONCS[2], rt: TINS[2], dir: 1 }); B(S, 18, 43, 11, 8, 14, 'ywold', { sty: 'bunk', brick: true, tint: BRICK[3], rt: TINS[0], dir: 0 }); B(S, 0, 55, 9, 4, 8, 'ywbarr', { sty: 'panel', tint: CONCS[4], rt: TINS[1] });
+  for (const [s, n] of [[-4.2, '202'], [4.4, '203']] as [number, string][]) S.put(s, 10.1, 0, 2, 2, p => { const m = p.f(); pl(m, mx(MC.vaultBlue, MC.graphite, .4), 1, .3); m.box(0, 2.6, -.06, .55, 3.1, .05, { bottom: true }); pl(m, jig(MC.ceramic, .95)); digits(p, n, 2.7, .3); });
+  /* 警卫亭 */ S.put(-4.6, 7, 0, 3, 1, p => { const m = p.f(); cc(m, CONC, 2); m.box(0, -.2, 0, 1.2, .9, 1.2); m.mat('suite', 'concrete', STEEL, { lit: .8, seed: 2 }); m.box(0, .9, 0, 1.15, 2.4, 1.15); tin(m, TINS[3], 1); m.box(0, 2.4, 0, 1.5, 2.6, 1.5, { bottom: true }); m.mat('lamp', 'concrete', WARM, { lit: .9 }); m.box(0, 2.3, -1.3, .4, 2.38, .1, { bottom: true }); }); person(S, -2.8, 6.6, -PI / 2, 976, ch >= T.fall ? COATS[1] : LEGION);
+  /* 巷子里：贴墙的管子、垃圾箱、外梯、尽头的铁栅门和下水道口 */ S.put(0, 28, 0, 20, 2, p => { const m = p.f(), r = rng(977); st(m, ZINC, 1); m.limb([[-2, 3.2, -18], [-2, 3.2, 4]], [.16, .16], 8); m.limb([[1.95, 4.4, -18], [1.95, 4.4, 6]], [.22, .22], 8); st(m, CORT, 2); for (const t of [-12, -4]) m.limb([[1.9, 0, t], [1.9, 11, t]], [.09, .09], 6); for (const t of [-8, 1]) { st(m, [STEEL, CORT][t > 0 ? 1 : 0], 3, .8); m.box(1, 0, t, .6, 1.2, .9); m.box(1, 1.2, t, .66, 1.3, .96, { bottom: true }); } m.mat('plain', 'bark', mx(MC.soil, MC.canvas, .4), { wear: .8 }); for (let i = 0; i < 6; i++) m.box(-1.2 + r() * .4, 0, -14 + i * 2.6, .35, .3 + r() * .5, .4); const u = m.sub(-2.15, 0, -2, 0, 1); escape(m, p.lod, 0, 0, 3.6, 3, 3, 1.4, -1); u(); });
+  S.put(0, 46, 0, 4, 2, p => { const m = p.f(); cc(m, jig(CONC, .8), 3); m.box(0, -.2, 2.2, 2.4, 3.4, .3); gate(m, p.lod, 0, 1.88, .8, 2.2, IRON, 1, -1); m.mat('lamp', 'concrete', WARM, { lit: .8 }); m.box(0, 2.7, 1.8, .2, 2.85, .1, { bottom: true }); st(m, IRON, 2, .9); m.tube(0, 0, -.6, .62, .08, .62, 18); pl(m, DARK); m.tube(0, .08, -.6, .1, .09, .1, 8); for (let i = -2; i < 3; i++) { st(m, STEEL, 1, .9); m.box(i * .2, .08, -.6, .03, .11, .46); } }); void hanzi; void WHITE; void pane;
+});
+/** 门牌上的数字：七段 */
+function digits(p: Parameters<Parameters<Site['put']>[5]>[0], n: string, y: number, h: number): void { const m = p.f(), w = h * .45, k = h * .13, SEG: Record<string, number[]> = { '0': [1, 1, 1, 1, 1, 1, 0], '2': [1, 1, 0, 1, 1, 0, 1], '3': [1, 1, 1, 1, 0, 0, 1] }; [...n].forEach((c, i) => { const s = (1 - i) * -(w + k * 2), g = SEG[c], b = (x: number, v: number, a: number, q: number): void => m.box(s + x, y + v - q, -.13, a, y + v + q, .03, { bottom: true }); if (g[0]) b(0, h, w / 2, k / 2); if (g[6]) b(0, h / 2, w / 2, k / 2); if (g[3]) b(0, 0, w / 2, k / 2); if (g[1]) b(w / 2, h * .75, k / 2, h / 4); if (g[2]) b(w / 2, h * .25, k / 2, h / 4); if (g[4]) b(-w / 2, h * .25, k / 2, h / 4); if (g[5]) b(-w / 2, h * .75, k / 2, h / 4); }); }
