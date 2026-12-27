@@ -7,6 +7,7 @@ import * as HY from './data.haiya.ts';
 import * as BY from './data.baiyue.ts';
 import * as JC from './data.jinchuan.ts';
 import * as LX from './data.luoxia.ts';
+import * as PL from './data.poluo.ts';
 import { handmade } from './by.plan.ts';
 import { heapRows } from './jc.plan.ts';
 
@@ -24,7 +25,7 @@ function decode(land: string, list: readonly Raw[], b64: string, q0: number): Li
     L.len = L.s[n - 1]; out.push(L);
   }); return out;
 }
-let RAW: Link[] | undefined; /** 选线程序写出来的线，一条是一条 */ export const drafts = (): Link[] => RAW ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100), ...decode('baiyue', BY.LINKS, BY.B64, 200), ...handmade(220), ...heapRows(300), ...decode('jinchuan', JC.LINKS, JC.B64, 400), ...decode('luoxia', LX.LINKS, LX.B64, 500)];
+let RAW: Link[] | undefined; /** 选线程序写出来的线，一条是一条 */ export const drafts = (): Link[] => RAW ??= [...decode('hegu', LINKS, B64, 0), ...decode('haiya', HY.LINKS, HY.B64, 100), ...decode('baiyue', BY.LINKS, BY.B64, 200), ...handmade(220), ...heapRows(300), ...decode('jinchuan', JC.LINKS, JC.B64, 400), ...decode('luoxia', LX.LINKS, LX.B64, 500), ...decode('poluo', PL.LINKS, PL.B64, 600).map(l => ({ ...l, turn: [957] }))];
 type Spots = readonly (readonly [string, number])[]; const SPOTS = new Map<string, Spots>();
 /** 清泉市经尘埃镇、奇点城、马夫镇到卫府，再往南出海，是同一条铁路。选线时分两省各选一条，锦川那条的末端落在海涯那条的一个点上；这里从那个点接成一条，编号还叫 hy_rail，海涯那条接点以北的一截不要 */
 function through(L0: Link[]): Link[] {
@@ -51,11 +52,12 @@ export const link = (id: string): Link => links().find(l => l.id === id)!;
 /** 南下铁路分几段修：到哪个纬度为止、从哪一章起有。616 章从清泉市修起，奇点城先通（推测当章就通），720 章到马夫镇，728 章修到卫府军事基地，740 章工兵在府山凿洞、把路基铺到山脚，814 章全线通车 */
 const LAID: readonly (readonly [number, number])[] = [[26.303, 616], [24.967, 720], [24.0145, 728], [23.95, 740], [-90, 814]];
 /** 南下铁路在佩特拉要塞旁边的里程：712 章修到这里，山外到银月湾的一段 713 章铺好、727 章通车（和 sites/yinyue 一致） */ let PT = 0; const petra = (l: Link): number => { if (PT) return PT; let m = 9; for (let i = 0; i < l.n; i++) { const d = Math.hypot((l.lon[i] - 100.3) * .862, l.lat[i] - 30.5); if (d < m) { m = d; PT = l.s[i]; } } return PT; };
+/** 婆罗的铁路 957 章以后被沿线的人拆走：路基、道砟和一部分枕木还在。861 章打到铁路边上，877 章才修好 */ export const torn = (l: Link, ch: number): boolean => l.kind === 'rail' && !!l.turn && ch >= l.turn[0];
 /** 里程 s 处从哪一章起有 */
 export const since = (l: Link, s: number): number => l.id === 'rail_x' ? s > SEAM ? 520 : l.from : l.id === 'lx_rail_s' ? s > petra(l) + 2500 ? 713 : 712 : l.id !== 'hy_rail' ? l.from : LAID.find(e => l.lat[seg(l, s)] > e[0])![1];
 /** 沿线哨站从哪一章起有人守：马夫镇以北铁路通了就有，往南要到全线通车 */ export const manned = (l: Link, s: number): number => l.id !== 'hy_rail' ? since(l, s) : l.lat[seg(l, s)] > 24.967 ? since(l, s) : 814;
 /** 这一章火车能跑到里程多少。910–911 章有一列客车停在海北铁路上，卫府以南不通 */
-export function open(l: Link, ch: number): number { if (ch < l.from) return 0; if (l.id === 'rail_x' && ch < 520) return SEAM; if (l.id === 'lx_rail_s' && ch < 727) return petra(l); if (l.id !== 'hy_rail') return l.len; const y = ch >= 910 && ch < 912 ? 24.0145 : LAID.reduce((o, e) => ch >= e[1] ? e[0] : o, 90); if (y < 0) return l.len; let k = 0; while (k < l.n - 1 && l.lat[k] > y) k++; return l.s[k]; }
+export function open(l: Link, ch: number): number { if (ch < l.from || torn(l, ch) || l.land === 'poluo' && ch >= 861 && ch < 877) return 0; if (l.id === 'rail_x' && ch < 520) return SEAM; if (l.id === 'lx_rail_s' && ch < 727) return petra(l); if (l.id !== 'hy_rail') return l.len; const y = ch >= 910 && ch < 912 ? 24.0145 : LAID.reduce((o, e) => ch >= e[1] ? e[0] : o, 90); if (y < 0) return l.len; let k = 0; while (k < l.n - 1 && l.lat[k] > y) k++; return l.s[k]; }
 /** 选线时量过地面、挑出来的沿线地点：种类、里程（负数在左手边） */ export const spotsOf = (l: Link): Spots => { links(); return SPOTS.get(l.id) ?? []; };
 
 /** 里程 s 处在第几段 */

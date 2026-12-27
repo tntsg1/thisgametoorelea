@@ -8,5 +8,6 @@ export const LANDS: readonly Land[] = [
   { id: 'haiya', box: [104.3, 118, 19.4, 25.9], trains: [SOUTH], convoys: [['hy_rd_ab', 7000, 3, 14], ['hy_rd_la', 14000, 3, 14], ['hy_rd_co', 17000, 2, 14], ['hy_rd_sf', 12000, 4, 9]] },
   { id: 'jinchuan', box: [103.6, 112.4, 25.4, 29.6], trains: [SOUTH], convoys: [['jc_rd_cx', 9000, 2, 9], ['jc_rd_cj', 16000, 2, 9], ['jc_rd_xq', 14000, 2, 9], ['jc_rd_qm', 11000, 4, 11], ['jc_rd_mw', 13000, 4, 11]] },
   { id: 'luoxia', box: [84, 104.5, 20.5, 42], trains: [...WEST, ['lx_rail_b', 3, 17]], convoys: [XHWY] },
+  { id: 'poluo', box: [71.5, 78, 17.5, 21.5], trains: [['pl_rail_a', 5, 14], ['pl_rail_c', 4, 14]], convoys: [] },
   { id: 'baiyue', box: [98, 108.2, -3.2, 7.2], trains: [], convoys: [] },
 ];

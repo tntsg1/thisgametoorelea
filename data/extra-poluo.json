@@ -5705,5 +5705,646 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "lb_town",
+  "name": "里德布尔县城",
+  "aliases": [
+   "里县县城"
+  ],
+  "kind": "town",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 1036,
+  "in": [
+   859,
+   885
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2600
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "原文没有写县城在哪里。放在日出湖东岸的岗子上，靠着去雄狮城的路，是推测。",
+    "ch": 859,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "赭黄的土墙、砖红的瓦、沿大街的铺面是推测。",
+    "ch": 859,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "炮弹打坏的房子空了二十多年才盖回来，是推测。",
+    "ch": 885,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_manor",
+  "name": "里德布尔子爵庄园",
+  "aliases": [
+   "子爵府"
+  ],
+  "kind": "building",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 827,
+  "last_ch": 1036,
+  "in": [
+   859
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "天王之乱的时候，造反的佃户砍了老子爵的头，一家人只剩几个远房亲戚。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "继承人变卖一部分土地和家产，才把田撑了下来。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "军队进驻以后，年轻的子爵带着家丁来帮忙。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "庄园的位置和样子是推测：西翼烧掉以后一直没有再盖。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_wharf",
+  "name": "日出湖渔码头",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "rishu_lake",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 1036,
+  "in": [
+   859
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 150
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "五条木栈桥、船棚和晒鱼的架子是推测。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_mill",
+  "name": "出湖口水磨",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "rishu_lake",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 1036,
+  "in": [
+   859
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "environment",
+    "text": "湖水从低岗的豁口流出去，三百米里跌下四十米，是按真实地形推测的。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_shrine",
+  "name": "湖心岬小庙",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "rishu_lake",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 1036,
+  "in": [
+   859
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "岬角上的白色圆顶小庙是推测。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_fair",
+  "name": "里德布尔集市",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 1036,
+  "in": [
+   859
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 110
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "四面敞开的瓦顶大棚是推测。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_barn",
+  "name": "里德布尔粮仓",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 1036,
+  "in": [
+   859
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "县里到处是田，收下来的粮食存在这里，是推测。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_hills",
+  "name": "日出湖西岸丘陵",
+  "aliases": [
+   "鼠洞",
+   "老鼠洞",
+   "里德布尔地道"
+  ],
+  "kind": "mountain",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 1036,
+  "in": [
+   859,
+   860
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 5200
+  },
+  "facts": [
+   {
+    "type": "environment",
+    "text": "平原上难得有丘陵，这里是其中一处。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "守军在山里到处挖地道和“鼠洞”，还有一种洞只能进、不能出。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "守在这里的是婆罗国第三、第四、第五万人队。军团的第三十万人队一个上午就打下了这片丘陵，战线往前推了十公里。",
+    "ch": 860,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "第三万人队全军覆没，指挥官带人断后，没有撤出来。",
+    "ch": 860,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "每一段战壕和每一个洞口的位置是推测。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_fields",
+  "name": "里德布尔的田",
+  "aliases": [],
+  "kind": "district",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 1036,
+  "in": [
+   859,
+   905
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "田里刚出苗，军队就来挖战壕，庄稼全毁了。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "赔给农民的是婆罗币，没有人知道这种钱能买什么。有地的自由民心里不服，嘴上不敢说。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "战壕填平、田重新种满，画在九百零几章，是推测。",
+    "ch": 905,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_battle",
+  "name": "里德布尔南部战场",
+  "aliases": [
+   "森林与农田相接的缓坡"
+  ],
+  "kind": "site",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 860,
+  "last_ch": 925,
+  "in": [
+   860,
+   861,
+   869
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1700
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "骷髅兵团的九十三辆重型坦克和六十二辆装甲车，从东南边的旷野开过来。",
+    "ch": 860,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "双方撞上的地方是一片缓坡，一边是林子，一边是田。军团的第三十四万人队正在找地道，来不及准备。",
+    "ch": 861,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "后来军团从东边撤下来，又在县的南部重新集结。",
+    "ch": 869,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在县城东南五公里，是推测。",
+    "ch": 861,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_ne",
+  "name": "里德布尔东北防线",
+  "aliases": [],
+  "kind": "site",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 859,
+  "last_ch": 905,
+  "in": [
+   861
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 5400
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "军团打穿了这道防线，接着就攻进雄狮城。",
+    "ch": 861,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "两道战壕横在去雄狮城的路上，是推测。",
+    "ch": 861,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_station",
+  "name": "里德布尔车站",
+  "aliases": [
+   "里德布尔火车站"
+  ],
+  "kind": "station",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 970,
+  "in": [
+   964
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在县的西北边。",
+    "ch": 964,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "骷髅兵团和军团的第三十四万人队在车站附近打过一仗，两边都差不多打光了。",
+    "ch": 964,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "站房、水塔和三股停车线是推测。",
+    "ch": 964,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_train",
+  "name": "翻倒的装甲列车",
+  "aliases": [
+   "902毫米重炮残骸",
+   "钢铁列车残骸"
+  ],
+  "kind": "landmark",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 860,
+  "last_ch": 935,
+  "in": [
+   860,
+   864,
+   877
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "和军团的第三十一、三十二万人队一起到前线的，有一列装满弹药的装甲列车和一门 902 毫米重炮。",
+    "ch": 860,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "列车翻在县西北的旷野里，几节车厢挤成一堆，大半截陷进泥里。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "重炮挨了一发电磁炮，炮身瘪进去一块。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "铁路修好以后，残骸被挪到路基旁边慢慢生锈，是推测。",
+    "ch": 877,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_plane",
+  "name": "坠毁的两架飞机",
+  "aliases": [
+   "坠毁的雷霆"
+  ],
+  "kind": "landmark",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 862,
+  "last_ch": 905,
+  "in": [
+   862
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 800
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "两架飞机摔在雄狮城南边十几公里的丘陵上，从这里看得见城里的大火。",
+    "ch": 862,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在去雄狮城的路边，是推测。",
+    "ch": 862,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lb_horn",
+  "name": "号角号作战空域",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "lidebuer",
+  "region": "r06",
+  "first_ch": 860,
+  "last_ch": 861,
+  "in": [
+   860
+  ],
+  "coord": {
+   "from": "lidebuer",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "飞艇在前线上空放出成片的炮弹，掩护地面进攻。",
+    "ch": 860,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "停在丘陵上空的哪一处是推测。",
+    "ch": 860,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "lidebuer",
+  "aliases": [
+   "里县"
+  ],
+  "facts": [
+   {
+    "type": "history",
+    "text": "十万守军进驻这里，和军团的五支万人队对峙。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "猛虎军、黑豹军各派来一个装甲团，金加仑港派来一个机步师，都到了县的南侧。",
+    "ch": 859,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "一支从这里撤走的队伍躲在县里，后来跟到了牛州。",
+    "ch": 868,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在雄狮城西南十五公里，是按“一步之遥”和“从东北部打进雄狮城”推测的。",
+    "ch": 861,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "七个村子和路的走法是推测。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "rishu_lake",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "scale",
+    "text": "水面约六平方公里，两条湖汊伸进西边的丘陵，是按真实地形推测的。",
+    "ch": 859,
+    "basis": "推测"
+   }
+  ]
  }
 ]

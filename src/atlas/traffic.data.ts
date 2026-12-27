@@ -16,6 +16,8 @@ import * as yinyue from '../scenes/city/sites/yinyue/plan.ts';
 import * as yjind1 from '../scenes/city/sites/yjind1/plan.ts';
 import * as yongdong from '../scenes/city/sites/yongdong/plan.ts';
 import * as yunshang from '../scenes/city/sites/yunshang/plan.ts';
+import * as lidebuer from '../scenes/city/sites/lidebuer/plan.ts';
+import * as shizhou from '../scenes/city/sites/shizhou/plan.ts';
 import * as yunxia from '../scenes/city/sites/yunxia/plan.ts';
 
 export type TrafficKind = 'rail' | 'road' | 'metro' | 'route';
@@ -51,18 +53,17 @@ function build(): Track[] {
   const T: Track[] = [];
   // 城际：用设计高程；山里的隧道画在正上方的地面上
   for (const l of links()) { const kind = l.kind === 'rail' ? 'rail' : l.kind === 'road' || l.kind === 'exp' ? 'road' : undefined; if (!kind) continue; const born = Array.from({ length: l.n }, (_, i) => since(l, l.s[i])), c = Math.cos(l.lat[l.n >> 1] * D2R), m = D2R * R, x = Array.from(l.lon, v => v * m * c), z = Array.from(l.lat, v => v * m), y = Array.from(l.y, (v, i) => l.t[i] === 1 ? v : v + Math.max(0, l.dg[i]));
-    const I = thin(x, z, y, 5, i => born[i] !== born[i - 1]); T.push({ kind, name: l.name, ll: I.flatMap(i => [l.lon[i], l.lat[i]]), h: Float64Array.from(I, i => y[i]), born: Float32Array.from(I, i => born[i]), faint: l.ruin > .35, stops: [], len: l.len }); }
+    const I = thin(x, z, y, 5, i => born[i] !== born[i - 1]); T.push({ kind, name: l.name, ll: I.flatMap(i => [l.lon[i], l.lat[i]]), h: Float64Array.from(I, i => y[i]), born: Float32Array.from(I, i => born[i]), faint: l.ruin > .35, gone: kind === 'rail' ? l.turn?.[0] : undefined, stops: [], len: l.len }); }
   // 城里的铁路。只列城际选线没有经过的
   const rail = (name: string, key: string, p: readonly (readonly number[])[], from = -2, o: { gone?: number; faint?: boolean; closed?: boolean } = {}) => T.push(local('rail', name, key, p, { from, ...o }));
   rail('曙光城—清泉市铁路', 'qingquan:', qq.RAIL[0].pts, 286); for (const l of xizhou.RAILS) rail(l.id === 'spur' ? '西洲市支线' : '曙光城—黎明城铁路', 'xizhou:', l.pts, l.from);
   rail('蜜獾城—比斯特镇铁路', bisite.SITE, bisite.RAIL, 616); rail('比斯特镇—凯旋城新线', bisite.SITE, bisite.RAILW, 959); rail('雄狮城—佩特拉—银月湾铁路', 'oasis:yinyue', yinyue.RAIL, 727);
   for (const l of jinhe.RAILS) rail('锦河市旧铁路', 'jinhe:', l.pts, -2, { faint: true }); for (const l of yongdong.RAILS) rail('永东市旧铁路', 'll:117.55,31.95', l.pts, -2, { faint: true }); for (const l of yunshang.RAIL) rail('云上市旧铁路', yunshang.SITE, l.pts, -2, { faint: true }); for (const l of yunxia.RAIL) rail('云霞市旧铁路', yunxia.SITE, l.pts, -2, { faint: true });
-  rail('沿海货运铁路', 'jinjialun:', jinjialun.RAIL, 770); rail('猛犸城铁路', mengma.SITE, mengma.RAIL, 785); rail('西帆港—雄狮城铁路', xifan.SITE, xifan.RAIL, 776);
+  rail('沿海货运铁路', 'jinjialun:', jinjialun.RAIL, 770); rail('猛犸城铁路', mengma.SITE, mengma.RAIL, 785); rail('西帆港铁路', xifan.SITE, xifan.RAIL.filter(q => q[1] > -7560), 776);
   for (const l of kaixuan.RAILS) rail(l.id === 'railport' ? '凯旋城港口支线' : '凯旋城铁路', 'kaixuan:', l.pts, 1); for (const l of yawente.RAILS) rail(l.id === 'railport' ? '亚文特城港口支线' : '亚文特城铁路', 'yawente:', l.pts, l.from ?? 1);
   for (const l of yjind1.RAILS) rail('一号工业区货运环线', 'll:122.55,31.2', l.p, 1, { closed: l.closed });
-  // 书里写到、地面上还没有修出来的铁路，走向是推测：西帆港到雄狮城的铁路修好以后接着往永流河修（877），957 章被人拆掉；中部工业区的铁路（882）
-  const xf = site(xifan.SITE), end = xifan.RAIL[xifan.RAIL.length - 1], e = xf.toLL(end[0], end[1]);
-  T.push(far('rail', '西帆港—雄狮城铁路', [[e.lon, e.lat], [72.9, 19.18], [73.1, 19.3], [73.3, 19.5], [73.47, 19.66], [73.62, 19.76], [73.86, 19.9], [74.08, 19.93]], { from: 776, gone: 957, faint: true, step: 1500 }), far('rail', '雄狮城—永流河铁路', [[74.18, 19.93], [74.5, 19.86], [74.9, 19.7], [75.3, 19.62], [75.72, 19.46]], { from: 877, gone: 957, faint: true, step: 1500 }));
+  rail('里德布尔县铁路', lidebuer.SITE, lidebuer.RAIL.filter(q => q[0] > -7700 && q[1] > -8350), 776, { gone: 957 }); rail('雄狮城铁路', shizhou.SITE, shizhou.RAIL.filter(q => q[0] > -950 && q[0] < 6750), 776, { gone: 957 });
+  // 书里写到、地面上还没有修出来的铁路，走向是推测：中部工业区的铁路（882）
   T.push(far('rail', '中部工业区铁路', [[76.72, 19.02], [77.2, 19.1], [77.9, 18.98], [78.7, 18.92], [79.2, 18.78], [79.6, 18.68], [80.1, 18.72], [80.6, 18.55]], { from: 882, faint: true, step: 1500 }));
   // 地铁
   const metro = (name: string, key: string, p: P[], stops: [number, string][], from = -2, faint = false) => T.push(local('metro', name, key, p, { from, stops, faint, step: 220 })), clean = (s: string) => s.replace(/（[^）]*）/g, '').replace(/，.*/, '');

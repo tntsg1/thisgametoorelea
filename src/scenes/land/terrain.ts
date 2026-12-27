@@ -7,7 +7,7 @@ import { clamp, mix, smooth } from '../../shared/noise.ts';
 import type { GroundX } from '../../shared/terrain.ts';
 import { C as MC, mx } from '../city/pal.ts';
 import type { RGB } from '../city/city.ts';
-import { MED, SLAB, arid, buried, drift, gone, half, links, loose, lost, manned, nz, sanded, since, type Link, type Local } from './links.ts';
+import { torn, MED, SLAB, arid, buried, drift, gone, half, links, loose, lost, manned, nz, sanded, since, type Link, type Local } from './links.ts';
 import { heapPaint } from './jc.heap.ts';
 import { paint, till, turns } from './estate.ts';
 import { HALF, apron, gate, huts, part, parts, plot, roofAt, things } from './plan.ts';
@@ -98,7 +98,7 @@ function draw(q: Local, g: G, v: { minX: number; minZ: number; maxX: number; max
   else { // 破损的路：一小块一小块画，被土盖住的地方透出下面的地面
     const step = Math.max(3, 1.6 / px), cols = l.kind === 'exp' ? 6 : 3; for (let i = 0; i + 1 < n; i++) { if (!on(i) || skip(i)) continue; const dx = x[i + 1] - x[i], dz = z[i + 1] - z[i], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, m = Math.max(1, Math.round(L / step)); for (let k = 0; k < m; k++) for (let c = 0; c < cols; c++) { const s = (k + .5) / m * L, hw = half(l, l.s[i0 + i] + s) - .6 /* 比路面网格窄一点，近看边上才不露出贴图的锯齿 */, u = ((c + .5) / cols * 2 - 1) * hw; if (l.kind === 'exp' && !sanded(l) && Math.abs(u) < MED * .5) continue; const a = sanded(l) && gone(l, Math.floor((l.s[i0 + i] + s) / SLAB)) ? 0 : 1 - buried(l, l.s[i0 + i] + s, u); if (a < .06 && !(sanded(l) && px < .3)) continue; const px0 = x[i] + ux * s - uz * u, pz0 = z[i] + uz * s + ux * u, A = L / m / 2 + .15, B = hw / cols + .1; if (px0 < v.minX - 9 || px0 > v.maxX + 9 || pz0 < v.minZ - 9 || pz0 > v.maxZ + 9) continue; g.fillStyle = a < .06 ? css(DUST, .5) /* 远处地面网格粗，沙舌只剩颜色 */ : css(mx(base, side, nz(s / 8 + l.s[i0 + i] / 8, u / 5, 71) * .22), a * .95); g.beginPath(); g.moveTo(px0 - ux * A + uz * B, pz0 - uz * A - ux * B); g.lineTo(px0 + ux * A + uz * B, pz0 + uz * A - ux * B); g.lineTo(px0 + ux * A - uz * B, pz0 + uz * A + ux * B); g.lineTo(px0 - ux * A - uz * B, pz0 - uz * A + ux * B); g.fill(); } }
     if (l.kind === 'exp' && !sanded(l)) run(MED * 2, css(SHOULDER, .7)); return; }
-  if (l.kind === 'rail') { if (px > .25) { run(2.5, css(mx(MC.soil, MC.graphite, .3, .95)), [.26, .36]); for (const d of [-.72, .72]) run(.12, css(STEEL), undefined, d); } }
+  if (l.kind === 'rail') { if (px > .25 && !torn(l, ch)) { run(2.5, css(mx(MC.soil, MC.graphite, .3, .95)), [.26, .36]); for (const d of [-.72, .72]) run(.12, css(STEEL), undefined, d); } }
   else if (px > .22) { run(.15, css(PAINT, .5), [4, 6]); for (const d of [-1, 1]) run(.13, css(PAINT, .45), undefined, d * (hw - .5)); }
 }
 const rows = links().filter(l => l.kind === 'heap').flatMap(l => parts(l).map((_, i) => ({ id: `land:${l.id}:${i}`, l, q: part(l, i) })));

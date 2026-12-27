@@ -272,6 +272,9 @@
 "kaixuan": {
  "kaixuan:air": [[-26,-3,-2]]
 },
+"lidebuer": {
+ "lb:rail0": [[-33,-9,-9]]
+},
 "liuxi": {
  "lx:market": [[0,0,0]]
 }

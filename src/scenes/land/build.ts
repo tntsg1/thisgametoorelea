@@ -8,7 +8,7 @@ import { C as MC, PAL, mx } from '../city/pal.ts';
 import type { P } from '../city/poly.ts';
 import { car } from '../city/roads.ts';
 import type { StyName } from '../city/styles.ts';
-import { SLAB, arid, gone, manned, MED, buried, half, links, lost, nz, sanded, worn, type Link, type Local } from './links.ts';
+import { SLAB, arid, gone, manned, torn, MED, buried, half, links, lost, nz, sanded, worn, type Link, type Local } from './links.ts';
 import { heap } from './jc.heap.ts';
 import { steel, tower as pylon } from './steel.ts';
 import { camp, slant } from './oldbridge.ts';
@@ -71,9 +71,14 @@ function bridge(M: Maker, r: Run) {
     });
   }
 }
+/** 铁轨拆走以后：道砟塌下去一点，枕木少了一半，剩下的东一根西一根 */
+function stripped(M: Maker, ss: number[], lod: number, y0: number) {
+  const { m, l } = M; m.mat('plain', 'gravel', mx(MC.asphalt, MC.concrete, .5, .96), { wear: .6, seed: 5 }); M.sweep([[-3.1, y0], [-1.8, y0 + .4]], ss); M.sweep([[-1.8, y0 + .4], [1.8, y0 + .4]], ss); M.sweep([[1.8, y0 + .4], [3.1, y0]], ss); if (lod < 3) return;
+  M.zero(); m.mat('plain', 'bark', K.old, { wear: .9 }); const a = ss[0], b = ss[ss.length - 1]; for (let k = Math.ceil(a / 1.1); k * 1.1 < b; k++) { const v = hash3(k, l.seed, 77); if (v < .5) continue; const s = k * 1.1, w = (v - .75) * .7, o = v > .92 ? .5 : 0; m.bar(M.p(Math.max(a, s - w), -1.15 + o, y0 + .46), M.p(Math.min(b, s + w), 1.15 + o, y0 + .46), .2, .14); }
+}
 /** 道床和两根钢轨 */
 function track(M: Maker, ss: number[], lod: number, y0 = 0) {
-  const { m } = M; m.mat('plain', 'gravel', mx(MC.asphalt, MC.concrete, .5, 1.04), { wear: .4, seed: 5 }); M.sweep([[-3.3, y0], [-1.95, y0 + .5]], ss); M.sweep([[1.95, y0 + .5], [3.3, y0]], ss); m.mat('rail', 'gravel', mx(MC.asphalt, MC.concrete, .5, .96), { wear: .4, seed: 5 }); M.sweep([[-1.95, y0 + .5], [1.95, y0 + .5]], ss, { road: true });
+  const { m } = M; if (torn(M.l, M.j.ch)) { stripped(M, ss, lod, y0); return; } m.mat('plain', 'gravel', mx(MC.asphalt, MC.concrete, .5, 1.04), { wear: .4, seed: 5 }); M.sweep([[-3.3, y0], [-1.95, y0 + .5]], ss); M.sweep([[1.95, y0 + .5], [3.3, y0]], ss); m.mat('rail', 'gravel', mx(MC.asphalt, MC.concrete, .5, .96), { wear: .4, seed: 5 }); M.sweep([[-1.95, y0 + .5], [1.95, y0 + .5]], ss, { road: true });
   if (lod > 1) { M.zero(); for (const u of [-.72, .72]) { m.mat('metal', 'rust', mx(MC.rust, MC.graphite, .4, .8), { wear: .5 }); M.sweep([[u - .036, y0 + .5], [u - .036, y0 + .67]], ss); M.sweep([[u + .036, y0 + .67], [u + .036, y0 + .5]], ss); /* 顶面天天跑车，磨得发亮 */ m.mat('plain', 'concrete', mx(MC.alloy, MC.ceramic, .35), { wear: .08 }); M.sweep([[u - .036, y0 + .67], [u + .036, y0 + .67]], ss); } }
 }
 function pier(M: Maker, h: Spot) {
