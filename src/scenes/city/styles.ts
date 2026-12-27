@@ -44,7 +44,7 @@ export const STY = {
   // 巨壁：混凝土浇筑分格与对拉孔（band = 1 时画分格）
   bigwall: s({ k: K.Plain, fh: 3, bay: 6, band: 1 }), panelwall: s({ k: K.Plain, fh: 3, bay: 3, band: 1 }),
   // 战前科幻构件：合金件、装甲板、磁轨翼缘、肉质、发光面。band 是着色器里的花纹编号
-  metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), glow: s({ k: K.Glow }),
+  metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), /** 磨得照出人影的钢板（天都的天宫，697） */ mirror: s({ k: K.Plain, fh: 6, bay: 9, band: 5 }), glow: s({ k: K.Glow }),
   // 商业与低层
   shop: s({ k: K.Window, fh: 3.4, bay: 3.9, gf: 4, ww: .6, wh: .5, rec: .22, frame: [.35, .33, .3], mull: 2, brk: .5 }),
   house: s({ k: K.Window, fh: 3, bay: 3.2, ww: .38, wh: .45, wy: .55, rec: .14, frame: [.42, .3, .2], mull: 1, brk: .02, lit: .75, cur: .5 }),

@@ -2,6 +2,7 @@
 import { shapeHaiya } from './haiya.ts';
 import { holdBaiyue, shapeBaiyue } from './baiyue.ts';
 import { holdPoluo, shapePoluo } from './poluo.ts';
+import { holdMengma, shapeMengma } from './mengma.ts';
 import { gobi, holdPetra, shapeZhuobaer } from './petra.ts';
 import { holdBay, shapeTuofeng } from './yinyue.ts';
 import { bank, basin } from '../src/shared/basin.ts';
@@ -91,6 +92,15 @@ export const REGIONS: Record<string, Region> = {
         return { s: 4200, loop: .05, bend: 1, min: 12 };
       },
     }, views: [['delta', 80.9, 82.6, 15.9, 17.3], ['jjl', 81.95, 82.4, 16.36, 16.72], ['jiaotou', 81.05, 81.45, 16.0, 16.4], ['xifan', 72.6, 73.4, 18.7, 19.4], ['tiandu', 76, 77.2, 18.7, 19.6], ['shizhou', 73.2, 74.8, 19.4, 20.6], ['qianzhu', 80.7, 81.7, 17.1, 18]] },
+  // 婆罗行省东北角：塔桑河从北面的山里下来，穿过平原，在猛犸城东边入海。西南是丘陵和高原，白虎城、烈马城在那边
+  mengma: { id: 'mengma', box: [84.3, 89.8, 19, 26.4], k: 240, dem: 'dem15_mengma.bin', height: 'mengma', streams: 'mengma_rivers', pad: .4, shape: shapeMengma, wind: true, hold: holdMengma,
+    plain: { inflow: [], canals: [], mud: .8, isle: 450, wild: true,
+      zone(lon, lat, z, sea) {
+        if (sea < 60 && z < 4 && lon > 88.1) return { s: 1500, loop: .12, bend: 1, min: 4 }; // 河口以东是红树林，潮沟连成网
+        if (sea < 9 && z < 4) return { s: 1800, loop: .06, bend: .9, min: 6 };
+        return { s: 4200, loop: .05, bend: 1, min: 14 };
+      },
+    }, views: [['city', 87.7, 88.15, 21.62, 22.0], ['mouth', 87.3, 88.9, 21.3, 22.8], ['mid', 87.4, 89.2, 22.6, 24.4], ['north', 87.2, 89.4, 24.4, 26.4], ['west', 84.3, 87.3, 19, 22.8]] },
   // 卓巴尔山脉和卓巴尔河：东边一份是佩特拉、山北的高原戈壁和穿山的峡谷，西边一份是山外的谷地，往南接驼峰王国。两份一起算
   zhuobaer: { id: 'zhuobaer', box: [97.2, 102.3, 27, 32.4], calc: [92.2, 102.3, 24.15, 32.4], also: [{ id: 'zhuoxia', high: true, box: [92.2, 97.95, 24.15, 28], height: 'zhuoxia', streams: 'zhuoxia_rivers' }], k: 240, dem: 'dem15_zhuobaer.bin', height: 'zhuobaer', streams: 'zhuobaer_rivers', pad: .4, shape: shapeZhuobaer, wind: true, hold: holdPetra, high: true, gorge: true, dry: gobi,
     plain: { inflow: [], canals: [], isle: 450, wild: true, zone: () => ({ s: 3000, loop: .06, bend: .9, min: 14 }) },

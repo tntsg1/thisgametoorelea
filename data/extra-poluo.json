@@ -1,0 +1,4500 @@
+[
+ {
+  "id": "jt_village",
+  "name": "蕉头村",
+  "aliases": [
+   "渔村"
+  ],
+  "kind": "town",
+  "parent": "jiaotou",
+  "region": "r06",
+  "first_ch": 714,
+  "last_ch": 960,
+  "in": [
+   714
+  ],
+  "coord": {
+   "from": "jiaotou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "村子在海湾里地势低的一段，两边半岛都比它高。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "停火线两边驻军以后渔民都躲走了，海滩上只有那艘旅馆船还亮灯。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "换了旅馆老板以后，来往的货先存在村里，走私口岸就这么开了张。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "圆形土墙、尖顶茅草的屋子，街道和码头的走向，都照这一带海岸的渔村推测。",
+    "ch": 714,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "jt_south",
+  "name": "蕉头湾南边半岛",
+  "aliases": [
+   "香蕉半岛"
+  ],
+  "kind": "landmark",
+  "parent": "jiaotou",
+  "region": "r06",
+  "first_ch": 714,
+  "last_ch": 770,
+  "in": [
+   714
+  ],
+  "coord": {
+   "from": "jiaotou",
+   "e": 2.3,
+   "n": -6.3
+  },
+  "layout": {
+   "size_m": 5000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "地图上看像半截香蕉，海湾因为它得名。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "帝国的千人队砍掉山上的树，挖了壕沟，机枪对着下面的村子。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "壕沟的走向和营地的大小是推测。",
+    "ch": 714,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "jt_north",
+  "name": "蕉头湾北边半岛",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "jiaotou",
+  "region": "r06",
+  "first_ch": 714,
+  "last_ch": 770,
+  "in": [
+   714
+  ],
+  "coord": {
+   "from": "jiaotou",
+   "e": 6.4,
+   "n": 3.7
+  },
+  "layout": {
+   "size_m": 4000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "停火以后联盟在这边高处插了一面旗就撤走，没有留人。",
+    "ch": 714,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "qichuan_inn",
+  "facts": [
+   {
+    "type": "location",
+    "text": "船搁在海滩正当中，夜里整个村子只有它亮灯。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "最下层甲板是吃饭喝酒的大堂，摆着方木桌；顺舷梯上去才是客房。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "船舱走廊边上有一间包房，原先是船长或大副的卧室，三张旧沙发围着一张木茶几。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "千夫长格尔吉特把旅馆送给了来谈粮食生意的阿辛，阿辛打算翻修。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "走私的货款在这里交割；玩家跟酒保搭话，能接到走私的活。",
+    "ch": 715,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "船的大小、客舱怎么排、船楼里做什么用是推测。",
+    "ch": 714,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "jiaotou",
+  "facts": [
+   {
+    "type": "function",
+    "text": "帝国东部大半的货从这个影子口岸卖到金加仑港。",
+    "ch": 754,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "光这一带收的税就够当地的将军养兵。",
+    "ch": 770,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "qz_ox",
+  "name": "驮日神牛图腾柱",
+  "aliases": [
+   "神牛柱"
+  ],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 702,
+  "last_ch": 839,
+  "in": [
+   702
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 150
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "驮日神牛是千族千神里排第一的，婆罗人赌咒发誓都提它。",
+    "ch": 702,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "有人考证，更早的时候排第一的是月神，月族也是那以后才跌到最底层。",
+    "ch": 708,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "柱子立在丘顶正中、高六十六米，外面三层石台和一圈石廊，都是推测。",
+    "ch": 711,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_wolf",
+  "name": "狼神图腾柱",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 706,
+  "last_ch": 706,
+  "in": [
+   706
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 12
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "狼群曾是这片行省的大患，人们打赢以后佩服它们的勇武，在城里替狼神立了一根柱子。",
+    "ch": 706,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "位置在神牛柱旁边是推测。",
+    "ch": 706,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_rat",
+  "name": "鼠族图腾柱",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 764,
+  "last_ch": 764,
+  "in": [
+   764
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 8
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "鼠族在这里也有自己的一根，有鼠族人盼着谁来把它砸了。",
+    "ch": 764,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "又矮又细、立在城的西北边是推测。",
+    "ch": 764,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_moon",
+  "name": "月神柱",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 708,
+  "last_ch": 708,
+  "in": [
+   708
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "月神失势以后，信它的月族成了谁也不愿碰的一族。",
+    "ch": 708,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "柱子在城缘、四周是月族人的窝棚，是推测。",
+    "ch": 708,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_east",
+  "name": "千柱之城东郊战壕",
+  "aliases": [
+   "东线阵地"
+  ],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 709,
+  "last_ch": 839,
+  "in": [
+   709
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3600
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "灰狼军在永流河畔大败以后，奉命后撤一百公里，在城东的山林里重新挖壕布防。",
+    "ch": 709,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "战壕有十几公里宽，地图上做了中间的三公里半。",
+    "ch": 711,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "交战区里的房子全拆了，田也平了，站在壕里一眼望到河边。",
+    "ch": 711,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "沿着台地边沿走、正对河滩，是照真实地形推测的。",
+    "ch": 711,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_flag",
+  "name": "永流河边的联盟旗",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 711,
+  "last_ch": 711,
+  "in": [
+   711
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 20
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟的一辆越野车开过来，用外骨骼把旗杆插进河边的土里，掉头就走，壕里没有一个人开枪。",
+    "ch": 711,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "旗杆有三个人高，离战壕一公里左右。",
+    "ch": 711,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "qianzhu",
+  "aliases": [
+   "塔桑",
+   "圣城"
+  ],
+  "facts": [
+   {
+    "type": "other",
+    "text": "城名叫塔桑，千柱之城是它的别称。",
+    "ch": 658,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "每年有大批信徒来朝拜，求个心安。",
+    "ch": 711,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "柱子上拴着铁索，有人说是祝福，也有人说锁住的是动物背后的神。",
+    "ch": 770,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "城里的柱子一直没有倒。",
+    "ch": 957,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一千根柱子怎么排、环路和民房的样子是推测。",
+    "ch": 711,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_docks",
+  "name": "西帆港码头",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 715,
+  "last_ch": 1034,
+  "in": [
+   715,
+   815,
+   849
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "混凝土码头刚浇好，第一批巨型货轮就靠上来了，后面还是一大片窝棚。",
+    "ch": 715,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "扩军的那阵子，每条码头都停满了船。",
+    "ch": 815,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "没有电气化的装卸设备，货全靠劳工一袋一袋地扛。",
+    "ch": 815,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "三十支万人队的增援从这里上岸。",
+    "ch": 849,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "十五根码头、三公里长的前沿，是按能同时停下这么多船推测的。",
+    "ch": 815,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_stores",
+  "name": "西帆港仓库区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 715,
+  "last_ch": 1034,
+  "in": [
+   822,
+   823
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 740
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "暴动从这里开始：先是一声巨响，接着冒烟起火，怎么救都压不下去。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "当地人趁总督和卫队不在，抢走了仓库里的军火。",
+    "ch": 823,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在港口区北头是推测。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_market",
+  "name": "西帆港集市",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 716,
+  "last_ch": 1034,
+  "in": [
+   759
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 310
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "外来的商人在这里租货摊，摊子上搭着棚，把样品摆出来标价卖。",
+    "ch": 759,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "有杂货摊，也有卖书的。",
+    "ch": 759,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "紧挨着码头是推测。",
+    "ch": 759,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_office",
+  "name": "港务办公室和警卫局",
+  "aliases": [
+   "警卫局",
+   "港务办公室"
+  ],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 716,
+  "last_ch": 1034,
+  "in": [
+   818,
+   819,
+   823
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 170
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "船靠岸以后，手续和资料都在港务办公室办。",
+    "ch": 819,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "警卫局有专线电报。",
+    "ch": 818,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "暴动那天，警卫局和总督府同时向外求救。",
+    "ch": 823,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "两处放在同一个院子里是推测。",
+    "ch": 818,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_palace",
+  "name": "西帆港总督府",
+  "aliases": [
+   "总督府"
+  ],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 716,
+  "last_ch": 1034,
+  "in": [
+   716,
+   819,
+   822,
+   824
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "军团接手西帆港以后，派了一位总督过来。",
+    "ch": 716,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "暴动的人约好，谁先打进总督府、摘下楼顶的旗，谁就当狮国的王。旗后来真的被扯下来了。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "城破以后，楼顶只剩一根烧黑的旗杆。",
+    "ch": 824,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "白色大理石、三层柱廊和蓝穹顶是推测；书里只写过这一带有许多大理石的楼。",
+    "ch": 819,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_hall",
+  "name": "市政厅、银行和邮局",
+  "aliases": [
+   "市政厅",
+   "银行",
+   "邮局"
+  ],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   818,
+   955
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "市政厅、银行、邮局都开在港口区。",
+    "ch": 818,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "战后谈判时，联盟要求把市政厅和法院还给当地人。",
+    "ch": 955,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "三座楼围着总督府前的广场，是推测。",
+    "ch": 818,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_court",
+  "name": "西帆港港口区法院",
+  "aliases": [
+   "港口区法院"
+  ],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 736,
+  "last_ch": 1034,
+  "in": [
+   846,
+   847
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "一场轰动全城的审判在这里开庭，法院连陪审席的门票都拿出来卖。",
+    "ch": 846,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "天都来的皇子在法院休息室外等着见古里昂将军。",
+    "ch": 847,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "台阶和柱廊的样子是推测。",
+    "ch": 846,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_night",
+  "name": "夜莺街",
+  "aliases": [],
+  "kind": "street",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 736,
+  "last_ch": 1034,
+  "in": [
+   822
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "港口区通往城里的出口之一，街口有警卫把守。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "暴动时，住在港口区的玛格丽和丈夫约好在街口碰头。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "是哪一条街、怎么走，书里没写，位置是推测。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_hotel",
+  "name": "西帆港旅馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 739,
+  "last_ch": 831,
+  "in": [
+   831
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "港口区挨了三百八十毫米舰炮以后，附近一家能住的旅馆都没有了。",
+    "ch": 831,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "炮击以前的样子和位置是推测。",
+    "ch": 831,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_steel",
+  "name": "西帆港钢铁厂",
+  "aliases": [
+   "钢铁厂"
+  ],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   818,
+   822
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1280
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "码头涨了工钱以后，这里的劳工也停工要涨薪，工头带打手来压了下去。",
+    "ch": 818,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "暴动的队伍里有这里的工人。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "厂子离港口有一段路；放在城北铁路边是推测。",
+    "ch": 818,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_cement",
+  "name": "西帆港水泥厂",
+  "aliases": [
+   "水泥厂"
+  ],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   818
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "和钢铁厂同一天闹停工，同一天被打手压下去。",
+    "ch": 818,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "位置是推测。",
+    "ch": 818,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_cotton",
+  "name": "西帆港棉纺厂",
+  "aliases": [
+   "棉纺厂"
+  ],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   822
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "厂里的劳工也加入了暴动。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "位置和厂房的样子是推测。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_sugar",
+  "name": "西帆港制糖厂",
+  "aliases": [
+   "制糖厂"
+  ],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   822
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "厂里的劳工也加入了暴动。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "靠着北郊的甘蔗地是推测。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_station",
+  "name": "西帆港火车站",
+  "aliases": [
+   "火车站"
+  ],
+  "kind": "infrastructure",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   851,
+   852,
+   955
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "车站和铁路在港口的北边。",
+    "ch": 851,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟的飞机避开城里，专打停在站里的火车头。",
+    "ch": 852,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "战争结束后，罗斯和几名军官在月台上接收被看押的吉普森。",
+    "ch": 955,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "具体的站址和股道是推测。",
+    "ch": 851,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_air",
+  "name": "西帆港机场",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 841,
+  "last_ch": 1034,
+  "in": [
+   851,
+   870
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2100
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "南方军团的战斗机从这里起飞。",
+    "ch": 851,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "四艘钢铁飞艇来增援，到了西帆港上空。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城北郊外是推测。",
+    "ch": 851,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_gate",
+  "name": "西帆港北哨卡",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 736,
+  "last_ch": 955,
+  "in": [
+   844
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 150
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "罗斯在这里接回了失散的妻子和女儿。",
+    "ch": 844,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "平时有十来个哨兵值勤。",
+    "ch": 844,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "岗楼和检查棚的样子是推测。",
+    "ch": 844,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_fort",
+  "name": "西帆港城防军驻地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 736,
+  "last_ch": 1034,
+  "in": [
+   824
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "城破以后千夫长先跑了，南方来的人进营缴了兵丁的械，再把他们打散编进自己的队伍。",
+    "ch": 824,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在南端的岬角上是推测。",
+    "ch": 824,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_slum",
+  "name": "西帆港贫民窟",
+  "aliases": [],
+  "kind": "district",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 715,
+  "last_ch": 1034,
+  "in": [
+   715,
+   822,
+   843
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 5200
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "巷子很窄，两边全是窝棚，住的多是码头和工厂的工人。",
+    "ch": 843,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "从永流河那边逃过来的灾民也挤在这里，总督府要求逐户登记。",
+    "ch": 715,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "铺满半岛中间的大部分地方，是按一百多万人口推测的。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "xifan",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "location",
+    "text": "军团沿着西海岸挑了很久，才选中这个港。",
+    "ch": 826,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四五米宽的砖石街，两边是成排的红砖洋房。",
+    "ch": 759,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "舰炮把港口区打成废墟，几年以后废墟上又长出了窝棚。",
+    "ch": 843,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "半岛的轮廓和高低是真实地形；街网、各处的位置和房子哪一年盖起来是推测。",
+    "ch": 770,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "xifan_prison",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "location",
+    "text": "在港口区里的位置、围墙和角楼的样子是推测。",
+    "ch": 845,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "xifan_church",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "砖墙、尖塔和塔顶的银月是推测。",
+    "ch": 761,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_plaza",
+  "name": "天宫广场",
+  "aliases": [
+   "中央广场"
+  ],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1034,
+  "in": [
+   832,
+   877,
+   880
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 430
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "城破前的最后一道防线就在台阶底下。",
+    "ch": 832,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "学院的科研船停在这里。",
+    "ch": 877,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "天宫砸下来以后，地面陷进去一人深，四周的房子塌了一圈，瓦片飞出两条街。",
+    "ch": 880,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石板、花圃和水池的样子是推测。",
+    "ch": 877,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_west",
+  "name": "西门大街",
+  "aliases": [],
+  "kind": "street",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 838,
+  "last_ch": 1034,
+  "in": [
+   838
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟的使团从西门进城，沿着这条街走到皇宫，两边站满了看热闹的人。",
+    "ch": 838,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "街两边两三层的铺面是推测。",
+    "ch": 838,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_ngate",
+  "name": "天都北门",
+  "aliases": [
+   "北门"
+  ],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1034,
+  "in": [
+   697,
+   836,
+   841
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "军团的使团从这里进城，路两边有人夹道欢迎。",
+    "ch": 697,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "门口有个卖糊糊的摊子，进城的人在这里歇脚。",
+    "ch": 836,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "换了主人以后，进城要排队，穿灰制服的士兵挨个检查。",
+    "ch": 841,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "三个门洞和门楼的样子是推测。",
+    "ch": 697,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_wgate",
+  "name": "天都西门",
+  "aliases": [
+   "西门",
+   "西大门"
+  ],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 838,
+  "last_ch": 1034,
+  "in": [
+   838
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "使团进城走的门，正对着通往皇宫的长街。",
+    "ch": 838,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "白石门楼和圆顶是推测。",
+    "ch": 838,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_egate",
+  "name": "天都东门",
+  "aliases": [
+   "东门"
+  ],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 864,
+  "last_ch": 1034,
+  "in": [
+   864
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "出了门就是河港。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两个门洞的样子是推测。",
+    "ch": 864,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_port",
+  "name": "天都河港",
+  "aliases": [
+   "东门港口",
+   "内河港口"
+  ],
+  "kind": "infrastructure",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 863,
+  "last_ch": 1034,
+  "in": [
+   863,
+   864
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1400
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在东门外面，是一处内河港口。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "十几艘运输船一起靠岸，下来的士兵直接去城北的基地。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "岸上有小贩、船工和拉黄包车的人。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "从别的城来的轮船也在这里停。",
+    "ch": 863,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石头台阶、木栈桥和货仓的样子是推测。",
+    "ch": 864,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_base",
+  "name": "天都城北军事基地",
+  "aliases": [
+   "北郊军营",
+   "北郊大营"
+  ],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 837,
+  "last_ch": 1034,
+  "in": [
+   832,
+   837,
+   864
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 800
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "围城的时候，北郊到处是营火。",
+    "ch": 832,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "换旗以后，军营设在城的北郊。",
+    "ch": 837,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "坐船来的增援部队下船以后开到这里。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "营房、停车场和铁丝网的布置是推测。",
+    "ch": 864,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_med",
+  "name": "天都战地医院",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 876,
+  "last_ch": 883,
+  "in": [
+   876
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "疫病传开以后，联盟的医疗队在这里收治病人。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在机场和北门之间是推测。",
+    "ch": 876,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_village",
+  "name": "天都北郊的村子",
+  "aliases": [],
+  "kind": "settlement",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 876,
+  "last_ch": 1034,
+  "in": [
+   876
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "scale",
+    "text": "住着将近一百户人家。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "闹疫病的时候，整个村子被围起来隔离，不准进出。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "紧靠永流河的南岸是推测。",
+    "ch": 876,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_inn",
+  "name": "天都城外的旅馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 836,
+  "last_ch": 1034,
+  "in": [
+   836
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "进城做买卖的外地商人多半住在这里。",
+    "ch": 836,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两层楼围着停大车的院子，是推测。",
+    "ch": 836,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_seat",
+  "name": "天都统领府",
+  "aliases": [
+   "统领府"
+  ],
+  "kind": "building",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 846,
+  "last_ch": 1034,
+  "in": [
+   864,
+   879,
+   882
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "婆罗国的统领在这里办公。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "屋里的家具很华贵。",
+    "ch": 864,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "地下有一层掩体，轰炸时大家躲在里面开会。",
+    "ch": 879,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "院子里养着好些猫。",
+    "ch": 882,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "绿穹顶、柱廊和白墙是推测。",
+    "ch": 864,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_bank",
+  "name": "婆罗国家银行",
+  "aliases": [
+   "皇家铸币局",
+   "铸币局"
+  ],
+  "kind": "building",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1034,
+  "in": [
+   839,
+   841
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 90
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "前身是皇家铸币局，换旗以后改成了股份制的银行。",
+    "ch": 839,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "新的钱币从这里发行。",
+    "ch": 841,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "石头柱廊和后面的旧铸造车间是推测。",
+    "ch": 839,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_press",
+  "name": "天都第一印刷厂",
+  "aliases": [
+   "第一印刷厂",
+   "皇家印刷厂"
+  ],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1034,
+  "in": [
+   871
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 130
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "原来是皇家的印刷厂，后来改了名字。",
+    "ch": 871,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "城里的报纸在这里印，报童一早来取。",
+    "ch": 871,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "锯齿形的厂房屋顶是推测。",
+    "ch": 871,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_board",
+  "name": "天都教育委员会",
+  "aliases": [
+   "教育委员会"
+  ],
+  "kind": "building",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 876,
+  "last_ch": 1034,
+  "in": [
+   876
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 80
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "是一座带院子的房子。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "离天宫不远是推测。",
+    "ch": 876,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_uni",
+  "name": "天都大学",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 866,
+  "last_ch": 1034,
+  "in": [
+   866,
+   1034
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 330
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "宣布成立的时候只有一块牌子，连校舍都没有。",
+    "ch": 866,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "第一场入学考试借了天宫的地方。",
+    "ch": 866,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "城里闹动乱的时候，学校照常上课。",
+    "ch": 1034,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "主楼、钟楼和图书馆的样子是推测。",
+    "ch": 1034,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_jail",
+  "name": "天都地牢",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 841,
+  "last_ch": 1034,
+  "in": [
+   841
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 100
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "关押犯人的地方。",
+    "ch": 841,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "高墙、角楼和半埋在地下的牢房是推测。",
+    "ch": 841,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "td_bazaar",
+  "name": "天都集市",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "tiandu",
+  "region": "r06",
+  "first_ch": 841,
+  "last_ch": 1034,
+  "in": [
+   841
+  ],
+  "coord": {
+   "from": "tiandu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "宵禁解除以后，路边的摊子又多了起来。",
+    "ch": 841,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "集中在东大街旁边是推测。",
+    "ch": 841,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "tiandu",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "scale",
+    "text": "城墙平均离天宫三公里左右，是按人口和东门外就是河港推测的。",
+    "ch": 864,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "街道很破，地图上只画得出几条干道，剩下的是一大片一大片的街区。",
+    "ch": 837,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "五十万人围了五天，城里只有五千守军，最后打到了宫门前。",
+    "ch": 832,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "挨过一次轰炸，只炸塌了一些旧房子。",
+    "ch": 899,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "黄土砖和石头砌的城墙、瓦顶的民房是推测。",
+    "ch": 697,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "tiangong",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "院子里有一块很大的棋盘，皇帝拿活人当棋子。",
+    "ch": 832,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "僻静的一角搭着学院的考察站，有营房、哨卡和一台控制终端。",
+    "ch": 875,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "长二百五十多米、宽一百七十米，露天的院子四面是三层拱廊，是按十万平方米推算的。",
+    "ch": 880,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "残骸留在原地没有拆，是推测。",
+    "ch": 911,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "tiandu_airstrip",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "function",
+    "text": "扩建以后停着打坦克用的飞机。",
+    "ch": 860,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "消息传开以后，等家人的人挤在铁丝网外面。",
+    "ch": 876,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "天宫砸下来的那天，飞机陆续飞回这里。",
+    "ch": 880,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "mm_port",
+  "name": "猛犸城深水港",
+  "aliases": [
+   "猛犸城港口"
+  ],
+  "kind": "infrastructure",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 785,
+  "last_ch": 1036,
+  "in": [
+   785,
+   807,
+   953
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1900
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "抵抗军自己修起来的，铁路一直接到码头。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "照着银月湾最热闹的那一段修，修得比原来的还整齐。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "码头正中立着一座长猫耳的雕像，和银月湾那座一样。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "去外地做工的人坐船回来，都在这里下船。",
+    "ch": 953,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四根突堤、岸吊和货仓的排法是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_wharf",
+  "name": "猛犸城老码头",
+  "aliases": [
+   "码头区广场",
+   "渔船码头"
+  ],
+  "kind": "landmark",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 779,
+  "last_ch": 1036,
+  "in": [
+   779,
+   780
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 390
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "码头边的教堂没有被洪水冲垮，进城的抵抗军专门派了一个连来守。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "前州长在这里的广场上受审，当众认了罪。",
+    "ch": 780,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在小河口上是推测。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_parish",
+  "name": "猛犸城教区",
+  "aliases": [
+   "银月教区"
+  ],
+  "kind": "district",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 781,
+  "last_ch": 1036,
+  "in": [
+   780,
+   807,
+   808,
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1100
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "洪水以后，城边的一块荒地租给了银月教会。",
+    "ch": 780,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "整片街区是事先规划好的，不像银月湾那样一点点拼起来。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "这里的东西比城里其他地方贵。",
+    "ch": 808,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "街上有巡逻的人，到了晚上路灯是亮的。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "每条街怎么走、院子里种什么是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_customs",
+  "name": "猛犸城海关",
+  "aliases": [
+   "海关办事处"
+  ],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 807,
+  "last_ch": 1036,
+  "in": [
+   807
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "管进出口的货单和手续，里面有一间招待客人的休息室。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两层楼加一座钟塔，样子是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_food",
+  "name": "教区小吃街",
+  "aliases": [
+   "小吃街"
+  ],
+  "kind": "street",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 808,
+  "last_ch": 1036,
+  "in": [
+   808
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 244
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "卖吃的店一家挨着一家，老板是从银月湾搬来的人。",
+    "ch": 808,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "走在里面，会想起曙光城的北街。",
+    "ch": 808,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "mm_post",
+  "name": "猛犸城邮局",
+  "aliases": [
+   "邮局"
+  ],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 809,
+  "last_ch": 1036,
+  "in": [
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "门口有电话亭，可以打长途电话。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "拱廊和两层楼的样子是推测。",
+    "ch": 809,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_church",
+  "name": "猛犸城大教堂",
+  "aliases": [
+   "猛犸城教堂"
+  ],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 807,
+  "last_ch": 1036,
+  "in": [
+   807
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 256
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从海上过来，老远就能看见它。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "银灰色的圆顶顶着一弯新月，前面的广场和喷泉是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_bank",
+  "name": "教区的银行",
+  "aliases": [],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 785,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "银月教会除了传教，也在教区里开银行。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "柱廊的样子是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_hall",
+  "name": "猛犸城市政厅",
+  "aliases": [
+   "猛犸城城主府",
+   "抵抗军司令部"
+  ],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   779,
+   954
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 434
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "原来是城主府，洪水以后成了抵抗军的司令部。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "大批市民围在门口讨说法，士兵拦着不让人冲进去。",
+    "ch": 954,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "院墙、柱廊、钟楼和后面的园子是推测。",
+    "ch": 954,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_jail",
+  "name": "猛犸城监狱",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 779,
+  "last_ch": 1036,
+  "in": [
+   779
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "被抓的贵族和军官关在这里。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "牢门有一指厚。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "高墙和角楼是推测。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_court",
+  "name": "猛犸城法院",
+  "aliases": [],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 973,
+  "last_ch": 1036,
+  "in": [
+   973
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 232
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "南方军团的一名高级军官从金加仑港押到这里受审。",
+    "ch": 973,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "柱廊和两层楼的外形是推测。",
+    "ch": 973,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_relief",
+  "name": "猛犸城救济点",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 806,
+  "last_ch": 847,
+  "in": [
+   809,
+   848
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 134
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "留在家里的老人和孩子等着这里开饭，领一碗粥。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "旁边立着一排木板，写着动员各家出人的标语。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "什么时候撤掉是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_slum",
+  "name": "猛犸城排屋区",
+  "aliases": [
+   "贫民窟"
+  ],
+  "kind": "district",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   779,
+   809,
+   953,
+   1035
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "洪水把盖在泥地上的棚子和砖房冲垮了一大片。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "土路两边只有敞着口的排水沟。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "后来大多换成了红白两色的水泥房。",
+    "ch": 953,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "到后来成了一排排挤在一起的混凝土楼。",
+    "ch": 1035,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "mm_station",
+  "name": "猛犸城火车站",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 785,
+  "last_ch": 1036,
+  "in": [
+   785,
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "铁路把港口、工厂和内陆连在一起。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城西南是推测。",
+    "ch": 809,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_plant",
+  "name": "李斯特的工厂",
+  "aliases": [
+   "猛犸城工业区"
+  ],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 803,
+  "last_ch": 1036,
+  "in": [
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1060
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "建在靠海的高地上，旁边有水泥路和铁路。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "有钢铁厂和铝材厂，还给出口的货做加工。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "院子里停着一辆断了履带的大型坦克，两个穿外骨骼的修理工在琢磨怎么修。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "厂房的排法是推测。",
+    "ch": 809,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_power",
+  "name": "猛犸城煤炭发电站",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 809,
+  "last_ch": 1036,
+  "in": [
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 500
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城里的第一座发电站，烧煤。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "烟囱和冷却塔的样子是推测。",
+    "ch": 809,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_dorms",
+  "name": "猛犸城玉米楼",
+  "aliases": [
+   "工人宿舍"
+  ],
+  "kind": "district",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 807,
+  "last_ch": 1036,
+  "in": [
+   807,
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 920
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "用从联盟买来的设备浇出预制板，再吊起来拼成楼。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "照着巨石城工业区的宿舍修，给工厂的工人住。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "每隔几栋就有锅炉房、澡堂、食堂和识字的学校；没有暖气，锅炉只烧洗澡水。",
+    "ch": 809,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "mm_uni",
+  "name": "猛犸大学",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 862,
+  "last_ch": 1036,
+  "in": [
+   866,
+   957,
+   962
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 840
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "尼扬自己出钱办的，不靠当局拨款。",
+    "ch": 957,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "接收从天都来的几百名学生。",
+    "ch": 866,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "城里乱起来的时候，校长只好先停课。",
+    "ch": 957,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "有一天晚上，带枪的士兵围住了留学生住的楼。",
+    "ch": 962,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "校园的布置和校长的小楼是推测。",
+    "ch": 957,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_air",
+  "name": "猛犸城机场",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 862,
+  "last_ch": 1036,
+  "in": [
+   958,
+   959
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2100
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "拉西坐车赶来这里，在半路上遇刺。",
+    "ch": 959,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城西、跑道的方向是推测。",
+    "ch": 958,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_base",
+  "name": "猛犸城军营",
+  "aliases": [
+   "抵抗军营地"
+  ],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 778,
+  "last_ch": 1036,
+  "in": [
+   778,
+   779
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 540
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "抵抗军进城的时候有六千人。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "在城西扎营是推测。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_canal",
+  "name": "安置村和灌溉渠",
+  "aliases": [],
+  "kind": "settlement",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 848,
+  "last_ch": 1036,
+  "in": [
+   848
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 880
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "新的堤坝修好以后，水渠一直挖到安置流民的村子。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "画在城北的这一处是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_mam",
+  "name": "猛犸象围场",
+  "aliases": [
+   "猛犸象"
+  ],
+  "kind": "landmark",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 811,
+  "last_ch": 1036,
+  "in": [
+   809,
+   811
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 340
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "民兵团接到命令，去塔桑河北岸捉两头回来，一公一母。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "书里没写捉到以后养在哪里，围场是推测。",
+    "ch": 811,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_fence",
+  "name": "猛犸城栅栏墙",
+  "aliases": [
+   "栅栏"
+  ],
+  "kind": "landmark",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 779,
+  "in": [
+   779
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 7000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "只用来挡野猪、狼和鳄鱼。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "洪水一来，最先垮的就是它，紧挨着的村子也没了。",
+    "ch": 779,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ts_old",
+  "name": "塔桑河旧河堤",
+  "aliases": [
+   "塔桑河河堤"
+  ],
+  "kind": "infrastructure",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 770,
+  "last_ch": 847,
+  "in": [
+   778,
+   807
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 620
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "沿河的贵族合起来修的，水引去浇自家庄园的地。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "汛期里被人炸开，下游的平原整片泡在水里。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "堤修得不高。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "横在河上、隔一段一道木闸门的样子是推测。",
+    "ch": 778,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ts_hill",
+  "name": "抵抗军的高地",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 795,
+  "in": [
+   778
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "抵抗军在河边的这处高地上挖了壕沟，被数万地方军围住。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "洪水漫过来的时候，只有这里还露在水面上。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在旧河堤的东南方，因为爆炸声是从西北边的河面传来的。",
+    "ch": 778,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ts_manor",
+  "name": "塔桑河边的庄园",
+  "aliases": [],
+  "kind": "building",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   779,
+   783
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "贵族的庄园都沿着河建，地由农奴来种。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "洪水以后，河两岸贵族的地被收走，留着安置流民。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "院墙、粮仓和两层主屋的样子是推测。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ts_basin",
+  "name": "塔桑河蓄洪区",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 848,
+  "last_ch": 1036,
+  "in": [
+   848
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "水太大的时候，把河水放到这片低地里存着。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "请联盟懂水文的专家帮忙定的位置。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "画在大坝上游的东岸是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ts_new",
+  "name": "塔桑河边的安置村",
+  "aliases": [],
+  "kind": "settlement",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 848,
+  "last_ch": 1036,
+  "in": [
+   848,
+   953
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "水渠修到这些村子，原先没有地的人也能种上地。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "红白两色的水泥房照着猛犸城的样子画，是推测。",
+    "ch": 953,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_market",
+  "name": "白虎城布市",
+  "aliases": [
+   "布市",
+   "布匹市场"
+  ],
+  "kind": "landmark",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 224
+  },
+  "facts": [
+   {
+    "type": "scale",
+    "text": "虎州最大的布匹市场。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "有一天早上，一个摊位空了，前面挤满了人，都冲着黑板上的价钱发火；摊主只派了个伙计来，旁边站着两个壮汉。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "能在这里摆摊的，多半和猛虎军沾点关系。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "中间一座木棚大厅、三面布庄和一座挂满布的大门，是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_bank",
+  "name": "白虎城钱庄",
+  "aliases": [
+   "白虎城银行"
+  ],
+  "kind": "building",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 740,
+  "last_ch": 1036,
+  "in": [
+   785,
+   849
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 104
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "外地赚来的加仑要先在这里换成本地能用的钱。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "钱庄是虎州的军官开的。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "银币被换空以后，小店主和作坊老板都取不出钱。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "各州声援西帆港的那几天，年轻工人、军官和学生上了街。画在钱庄前的广场上是推测。",
+    "ch": 849,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_tiger",
+  "name": "白虎石像",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 30
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "立在全城最大的路口。书里没有写过这座石像，按城名推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_inn",
+  "name": "白虎城行商客栈",
+  "aliases": [],
+  "kind": "building",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 124
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从金加仑港来进布的商人住在这里，院子里停马车，修了公路以后停卡车。整座院子是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_dye",
+  "name": "白虎城染坊",
+  "aliases": [
+   "染坊"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785,
+   786
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "河边的一排作坊，一缸一缸地染布，染完在河里漂干净，再挂起来晾。",
+    "ch": 785,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "布价乱涨的那段时间，关掉了一半。",
+    "ch": 786,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_dock",
+  "name": "白虎城河码头",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   840
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "粮食从内陆坐船运来，棉布坐船运走。码头的位置和样子是推测。",
+    "ch": 840,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_bridge",
+  "name": "白虎城老砖桥",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 64
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "三个桥洞的砖桥，连着河两岸，是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_farhan",
+  "name": "法尔罕制衣厂",
+  "aliases": [
+   "法尔罕工厂",
+   "制衣厂"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 713,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "虎州的第一座工厂，也是白虎城最大的一座，名字就是老板的名字。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "厂房占地十来亩，几百台脚踏缝纫机一台挨着一台。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "猛虎军的将军杰哈花很少的钱买下它，又添了一批新机器。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "做毛巾、窗帘、床单和衬衫，运到金加仑港去卖。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "物价飞涨以后，工人堵着账房要工钱，账房对着账本没有办法。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四面敞开的锯齿顶厂房是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_mill1",
+  "name": "白虎城老织布厂",
+  "aliases": [
+   "织布厂"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 740,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 256
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "金加仑港的商人出高价，把虎州织布厂仓库里的布全买走了。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四层砖楼、水塔和烟囱是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_mill2",
+  "name": "白虎城新织布厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 783,
+  "last_ch": 1036,
+  "in": [
+   840
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "金加仑港换下来的旧机器，有一部分运到虎州接着用。",
+    "ch": 840,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "厂房的样子和位置是推测。",
+    "ch": 840,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_gin",
+  "name": "白虎城轧棉厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 740,
+  "last_ch": 1036,
+  "in": [
+   840
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "种豆子的地大片改种棉花，收来的棉花越来越多。",
+    "ch": 840,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "露天的棉花堆和四面敞开的工棚是推测。",
+    "ch": 840,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_sugar",
+  "name": "白虎城糖厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 750,
+  "last_ch": 1036,
+  "in": [
+   840
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "把甘蔗榨成糖，整座厂是推测。",
+    "ch": 840,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_hq",
+  "name": "猛虎军司令部",
+  "aliases": [
+   "杰哈将军的司令部"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   771,
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "猛虎军的最高指挥官是杰哈，军衔是万夫长。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "虎州和罗威尔州北边的地盘都归这支军队管。",
+    "ch": 771,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "灰狼军散了以后，有一批军官被它收了进来。",
+    "ch": 771,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城西的山脚下、操场和营房的排法是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_villa",
+  "name": "杰哈将军的宅子",
+  "aliases": [],
+  "kind": "building",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 783,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 168
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "白墙圆顶、带水池和车库的大院子，是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_tanks",
+  "name": "猛虎军坦克营",
+  "aliases": [
+   "猛虎军炮兵营"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 740,
+  "last_ch": 1036,
+  "in": [
+   813,
+   820,
+   868
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "从死亡海岸买回十二辆征服者十号、三十六辆征服者五号和四十八门 100 毫米火炮。",
+    "ch": 813,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "后来和金加仑港的第一机步师一起上了前线。",
+    "ch": 868,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "营地的位置和车库的样子是推测。",
+    "ch": 820,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_toll",
+  "name": "白虎城公路卡口",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 783,
+  "last_ch": 1036,
+  "in": [
+   836
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 110
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "去金加仑港的公路只有几条，都是虎州和豹州的军阀出钱修的。",
+    "ch": 836,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "岗楼、道闸和顶棚是推测。",
+    "ch": 836,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_clay",
+  "name": "白虎城外的红土坡",
+  "aliases": [
+   "红土坡"
+  ],
+  "kind": "landmark",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 340
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "粮价一涨，到荒地上捡红土的人又多了起来。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "画在城西的这面坡上是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_estate",
+  "name": "白虎城东的庄园",
+  "aliases": [],
+  "kind": "building",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "布价和粮价乱涨的时候，有地的贵族受的影响最小。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "院墙、主屋和佃户的草房是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_wharf",
+  "name": "烈马城客运码头",
+  "aliases": [
+   "客船码头"
+  ],
+  "kind": "infrastructure",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从这里坐船可以一直走到天都。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "婆罗国招考的消息传来以后，码头上贴出告示，城里人拿不定主意，商量该不该跑这一趟。人群画在告示牌前是推测。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "石头河岸、三道下水的台阶和烧煤的明轮客船，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_fair",
+  "name": "烈马城马市",
+  "aliases": [
+   "马市"
+  ],
+  "kind": "landmark",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   780,
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 356
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "河滩上十六个马圈，中间一座八角棚拍卖牲口。书里没有写过，是按城名和马州的穷困推测的。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "灰狼军在北边打仗的那些年，好马都被军队买走，圈里空了一半。是推测。",
+    "ch": 780,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_horse",
+  "name": "烈马像",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "立在两条河汇合处的岬角上，坐船来的人先看见它。书里没有写过，按城名推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_race",
+  "name": "烈马城赛马场",
+  "aliases": [
+   "赛马场"
+  ],
+  "kind": "landmark",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 690
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "河滩上一圈沙土跑道，南边是木头看台。书里没有写过，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_inn",
+  "name": "烈马城大客栈",
+  "aliases": [],
+  "kind": "building",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "三层木楼围着一个能停车拴马的院子，等船的人住在这里。是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_gov",
+  "name": "马州州府",
+  "aliases": [
+   "马州府"
+  ],
+  "kind": "building",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   780,
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 132
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "帝国的亲王来过州府，让当地贵族管好灰狼军的补给。",
+    "ch": 780,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "马州归了婆罗国，但是这里离得远，又挨着几股军阀，新当局管不了多少事。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "把州府放在这座城里、大殿的样子，是推测。",
+    "ch": 780,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_depot",
+  "name": "烈马城粮草站",
+  "aliases": [
+   "灰狼军补给站"
+  ],
+  "kind": "facility",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 780,
+  "last_ch": 1036,
+  "in": [
+   780,
+   785
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 124
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "马州的贵族往北给灰狼军送粮草，车队从河边的这座仓库出发。仓库的位置是推测。",
+    "ch": 780,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "抵抗军专挑运粮的队伍打，车队夜里不敢上路，皇室的旗也收了起来。",
+    "ch": 785,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "lm_fort",
+  "name": "烈马城民兵寨",
+  "aliases": [
+   "民兵寨"
+  ],
+  "kind": "facility",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "马州几座城外的民兵，要防着躲在山里的灰狼军残部。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "圆木墙、四座望楼和操场是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_camp",
+  "name": "烈马城逃难营地",
+  "aliases": [
+   "难民营"
+  ],
+  "kind": "facility",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 783,
+  "last_ch": 1036,
+  "in": [
+   783,
+   802
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "灰狼军烧掉了州界北边的一百多个村子，活下来的人往南逃，先到的就是马州。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城西的路口，是推测。",
+    "ch": 783,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "留下来的人后来用草房换掉了布棚，是推测。",
+    "ch": 802,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_bridge",
+  "name": "烈马城木桥",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 143
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "架在支流上的长木桥，两头是缓坡，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_ferry",
+  "name": "烈马城渡口",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 250
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "大河上没有桥，马车和人靠平底船拉着铁索过河。是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_stud",
+  "name": "烈马城养马场",
+  "aliases": [
+   "马场"
+  ],
+  "kind": "facility",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 280
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "北岸的草场，四块围栏地，养马驹和种马。是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "tasang_dam",
+  "aliases": [
+   "塔桑河新坝"
+  ],
+  "facts": [
+   {
+    "type": "history",
+    "text": "修坝用的水泥从西帆港买来。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "内战的最后一仗，婆罗国想炸掉它，守军拼命守住了。",
+    "ch": 1032,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "仗打完以后，回乡的工程师在坝上测量，打算再装几台发电机。",
+    "ch": 1032,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在猛犸城上游一百一十公里左右，河道最直的一段，是推测。",
+    "ch": 848,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "二十三孔闸门、西岸的厂房和坝顶公路是推测。",
+    "ch": 1032,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "mengma_city",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "洪水以前像一个特别大的农村。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "洪水从上游一百多公里外的河堤冲下来，城外十几公里成了沼泽。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在塔桑河口的西岸，是按“东海岸”和“在河的下游”推测的。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "lima_city",
+  "aliases": [
+   "烈马"
+  ],
+  "facts": [
+   {
+    "type": "location",
+    "text": "马州有几个十万人以上的大聚居地，这座城画成其中的一个，放在大河和支流汇合的地方，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "木架瓦房沿着南岸排成四公里多的长条，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "村里的年轻人要么进城找活干，要么投了附近的军阀。",
+    "ch": 870,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "baihu",
+  "aliases": [
+   "虎州首府"
+  ],
+  "facts": [
+   {
+    "type": "history",
+    "text": "全城的粮食和日用品一天之内都涨了价，只有红土没涨。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "虎州跟着金加仑港做起了纺织，比别的州都早。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "打南方军团的那几年，虎州并进了婆罗国。",
+    "ch": 1032,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在婆罗海西岸的一条河边、城的大小和街道是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ }
+]

@@ -75,7 +75,7 @@ void main(){
  float sg=sqrt(var*.5),al2=var+mix(.0016,.0007,rv)+.034*uSpace*(.7+.6*n0.y),rg=sqrt(sqrt(al2)),nv=max(.001,dot(N,V)),F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5));
  Sky S=skyAt(vR,up);float ns=max(0.,S.mu),nS=max(0.,dot(N,uSun)),sh=uKeyMoon<.5&&ns>0.?keySh(vR,ns):1.;vec3 E=S.sun*ns*sh+S.moon*max(0.,S.mm)+S.sky;
  // 含沙量：黄土高原下来的河浑黄，秦岭以南清绿；顺流成条，深浅不匀。湖里沙子沉了，只剩一点
- float lat=asin(clamp(up.y,-1.,1.))*57.29578,lon=atan(up.x,up.z)*57.29578,silt=mix(.3,smoothstep(33.75,34.9,lat+(n1.x-.5)*.12),smoothstep(101.,103.,lon)*smoothstep(118.,115.,lon)*smoothstep(28.,30.,lat));silt=clamp(silt*mix(.35,1.,rv)+(s2-.5)*.35*rv*(.3+silt),0.,1.)*(1.-sea);
+ float lat=asin(clamp(up.y,-1.,1.))*57.29578,lon=atan(up.x,up.z)*57.29578,silt=mix(.3,smoothstep(33.75,34.9,lat+(n1.x-.5)*.12),smoothstep(101.,103.,lon)*smoothstep(118.,115.,lon)*smoothstep(28.,30.,lat));/* 塔桑河下游的三角洲：全年浑黄 */silt=max(silt,smoothstep(86.6,87.4,lon)*smoothstep(90.2,89.2,lon)*smoothstep(21.2,21.6,lat)*smoothstep(26.8,25.4,lat));silt=clamp(silt*mix(.35,1.,rv)+(s2-.5)*.35*rv*(.3+silt),0.,1.)*(1.-sea);
  // 水体颜色：深水只剩蓝光，浅水偏绿；浪尖透光略亮
  vec3 wc=mix(mix(vec3(.020,.036,.026),vec3(.020,.050,.055),sea),mix(vec3(.0034,.0088,.0078),vec3(.0016,.0058,.0135),sea),1.-exp(-d*mix(.45,.11,sea)));wc=mix(wc,mix(wc,vec3(.016,.022,.013),.6),nar);{/* 雨林：沼泽林里流出来的水泡过落叶，像浓茶；大河带泥，偏黄褐 */float tn=rainF(vec2(lon,lat)*.0174533)*(1.-sea);wc=mix(wc,mix(vec3(.0085,.0060,.0030),vec3(.040,.031,.017),smoothstep(.35,.0,nar)*(.45+.3*s2)),tn*.85);silt*=1.-tn;}wc=mix(wc,vec3(.060,.046,.026),silt*.82);wc*=1.+clamp(h*6.,-.4,1.2)*.5*sea;
  vec3 R=reflect(-V,N);R=normalize(R+up*(sg*1.3+max(0.,-dot(R,up))));vec3 rf=skySpec(R,up,S,.1+rg*.5);

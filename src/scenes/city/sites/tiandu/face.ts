@@ -1,0 +1,45 @@
+// 天都民房的立面，按 Bld.tag 登记：tdrow 是一排连着的瓦顶房（每户一段颜色，木柱廊、挑出来的木阳台、窗板），tdwing 是大宅院的厢房（白墙、木格栏杆、宽檐）。
+// 只在近处画细部，远处和通用的坡顶房一样，轮廓不变。样子是推测。
+import { rng } from '../../../../shared/noise.ts';
+import type { Bld } from '../../city.ts';
+import { CUSTOM } from '../../mass.ts';
+import type { Mesh } from '../../mesh.ts';
+import { CLOTH, DARK, MC, PALEWOOD, TEAK, TEAK2, TT, WASH, jig, max, min, mx, round, wood, type RGB } from './kit.ts';
+
+const DOOR: RGB[] = [TEAK, mx(MC.vaultBlue, MC.olive, .3, .8), mx(MC.olive, MC.graphite, .2, .9), mx(MC.rust, MC.soil, .4, .8), TEAK2], STEP: RGB = mx(MC.concrete, MC.sand, .4, .85);
+const skin = (m: Mesh, b: Bld, c: RGB = b.tint as RGB) => m.mat(b.sty, b.mat, c, { seed: b.seed, wear: b.wear, soot: b.soot, lit: b.lit });
+/** 两坡顶和山墙，和通用的坡顶房一个样 */
+function shell(m: Mesh, b: Bld, rh: number, e: number, tints?: RGB[]): void {
+  const { a, b: d, h } = b, n = tints?.length ?? 1, w = 2 * a / n; for (let i = 0; i < n; i++) { skin(m, b, tints?.[i]); const s0 = -a + i * w, s1 = s0 + w; m.wall(s0, -d, s1, -d, -1.5, h, { v0: -1.5 }); m.wall(s1, d, s0, d, -1.5, h, { v0: -1.5 }); if (i === 0) m.wall(-a, d, -a, -d, -1.5, h, { v0: -1.5 }); if (i === n - 1) m.wall(a, -d, a, d, -1.5, h, { v0: -1.5 }); }
+  for (const s of [1, -1]) { m.mat('plain', b.mat, (tints?.[s > 0 ? n - 1 : 0] ?? b.tint) as RGB, { seed: b.seed, wear: b.wear }); const i = m.v(s * a, h, -d * s, s, 0, 0, 0, 0), j = m.v(s * a, h, d * s, s, 0, 0, d * 2, 0), k = m.v(s * a, h + rh, 0, s, 0, 0, d, rh); m.tri(i, k, j); }
+  m.mat('plain', b.roof, b.rtint, { seed: b.seed, wear: b.wear }); const L = Math.hypot(d + e, rh), ny = (d + e) / L, nz = rh / L, A = a + e, B = d + e, dy = rh * e / d; for (const f of [-1, 1]) m.quad([[-A * -f, h - dy, f * B], [-A * -f, h + rh, 0], [A * -f, h + rh, 0], [A * -f, h - dy, f * B]], [0, ny, f * nz], [[0, 0], [0, L], [A * 2, L], [A * 2, 0]]);
+}
+/** 一段单坡瓦檐：从墙上 y 处往外挑 d 米 */
+const eave = (m: Mesh, b: Bld, s0: number, s1: number, y: number, t: number, d: number, drop: number): void => { const l = Math.hypot(d, drop); for (const f of [1, -1]) { m.mat('plain', f > 0 ? 'roof_tile' : 'bark', f > 0 ? b.rtint : TEAK2, { seed: b.seed, wear: b.wear }); const k = f > 0 ? 0 : -.09; m.quad([[s0, y - drop + k, t - d], [s1, y - drop + k, t - d], [s1, y + k, t], [s0, y + k, t]], [0, f * d / l, -f * drop / l], [[0, 0], [s1 - s0, 0], [s1 - s0, l], [0, l]]); } };
+/** 挑出来的木阳台：托木、栏杆格子、两根细柱、一片小瓦檐 */
+function jharokha(m: Mesh, b: Bld, s: number, y: number, t: number, w: number, h: number, near: boolean, c: RGB, lit: boolean): void {
+  wood(m, c, b.seed, .4); m.box(s, y - .12, t - .5, w, y, .55, { bottom: true }); if (near) for (const f of [-1, 0, 1]) m.bar([s + f * w * .85, y - .75, t], [s + f * w * .85, y - .1, t - .85], .11); m.box(s, y, t - 1, w, y + .9, .035); for (const f of [-1, 1]) { m.box(s + f * w, y, t - .5, .035, y + .9, .5); m.box(s + f * w, y, t - 1, .06, y + h, .06); }
+  if (near) { wood(m, jig(c, .72), b.seed + 1); const n = round(w * 2 / .28); for (let i = 1; i < n; i++) m.box(s - w + i * 2 * w / n, y + .12, t - 1.045, .025, y + .8, .015); } m.mat(lit ? 'lamp' : 'plain', 'concrete', lit ? TT.warm : DARK, { lit: .3 }); m.box(s, y + .05, t - .02, w * .5, y + 1.95, .03); eave(m, b, s - w - .25, s + w + .25, y + h + .35, t, 1.35, .38);
+}
+CUSTOM.tdrow = (m, b, y0, lod, fine = lod) => {
+  const r = rng(b.seed * 131 + 5), near = fine > 2.6, { a, b: d, h } = b, rh = d * (.62 + r() * .2), shop = b.sty === 'shop', FH = shop ? 3.4 : 3, GF = shop ? 4 : 3, fl = max(1, round((h - GF) / FH) + 1), q = rng(b.seed * 17 + 3), units = max(1, round(2 * a / 6.6)), w = 2 * a / units, lit = b.lit > .3; m.frame(b.x, y0, b.z, b.ux, b.uz); m.aoLo = .8;
+  const tints = Array.from({ length: units }, (_, i): RGB => i === 0 || q() < .3 ? b.tint as RGB : jig(WASH[Math.floor(q() * 6)], .86 + q() * .18)); shell(m, b, rh, .45, tints); m.mat('plain', 'concrete_worn', STEP, { seed: b.seed, wear: .6 }); m.box(0, -1, -d - .5, a, .34, .52);
+  for (let i = 0; i < units; i++) {
+    const s0 = -a + i * w, s = s0 + w / 2, k = q(), c = q() < .7 ? TEAK : PALEWOOD, dc = DOOR[Math.floor(q() * 5)], on = lit && q() < .5;
+    /* 底层：木柱廊加一片瓦檐，或者铺面 */ if (k < .72 || shop) { const P0 = -d - 1.3; eave(m, b, s0 + .06, s0 + w - .06, GF - .1, -d, 1.6, .5); wood(m, c, b.seed + i, .5); for (const u of near ? [.12, w * .36, w * .64, w - .12] : [.12, w - .12]) { m.box(s0 + u, .3, P0, .08, GF - .5, .08); if (near) { m.box(s0 + u, GF - .75, P0, .2, GF - .55, .1, { bottom: true }); m.mat('plain', 'concrete_worn', STEP); m.box(s0 + u, .3, P0, .14, .55, .14); wood(m, c, b.seed + i, .5); } } m.box(s, GF - .62, P0, w / 2 - .06, GF - .48, .07, { bottom: true }); }
+    if (shop) { m.mat(on ? 'lamp' : 'plain', on ? 'concrete' : 'bark', on ? TT.warm : jig(TEAK2, .7), { lit: .28 }); m.box(s, .35, -d - .03, w * .4, 2.6, .05); if (near) { wood(m, dc, i); m.box(s, 2.6, -d - .1, w * .44, 3.1, .07, { bottom: true }); m.mat('plain', 'plaster', CLOTH[(b.seed + i) % 6], { wear: .4 }); for (let u = 0; u < 3; u++) m.box(s - w * .28 + u * w * .28, 1.4 + (u % 2) * .2, -d - .2, w * .1, 2.35, .02, { bottom: true }); m.mat('plain', 'bark', PALEWOOD); m.box(s, .35, -d - .55, w * .36, .95, .3); m.mat('plain', 'plaster', CLOTH[(b.seed + i * 3 + 1) % 6]); for (let u = 0; u < 4; u++) m.box(s - w * .26 + u * w * .175, .95, -d - .55, w * .07, 1.08 + (u % 3) * .07, .22); } }
+    else { wood(m, dc, b.seed + i, .35); const ds = s + (k < .5 ? -1 : 1) * w * .18; m.box(ds, .3, -d - .04, .55, 2.35, .05); if (near) { wood(m, jig(dc, .7), i); for (const f of [-1, 1]) m.box(ds + f * .62, .3, -d - .05, .07, 2.5, .08); m.box(ds, 2.35, -d - .06, .72, 2.55, .1, { bottom: true }); m.box(ds, .3, -d - .1, .02, 2.3, .02); m.mat('plain', 'concrete_worn', STEP); m.box(ds, -.5, -d - 1.2, .8, .17, .28); } }
+    /* 楼上：阳台，或者两扇窗板 */ for (let f = 1; f < fl; f++) { const y = GF + (f - 1) * FH; if (q() < .5) jharokha(m, b, s, y + .18, -d, min(1.5, w * .3), 2, near, c, on); else if (near) { wood(m, dc, b.seed); const n = max(1, round(2 * a / 3.2)), W = 2 * a / n; for (let j = 0; j < n; j++) { const u = -a + (j + .5) * W; if (u < s0 || u > s0 + w) continue; for (const g of [-1, 1]) m.box(u + g * W * .29, y + FH * .32, -d - .04, W * .09, y + FH * .78, .03, { bottom: true }); } } }
+    if (near && i) { m.mat('plain', 'plaster', jig(tints[i], .8)); m.box(s0, 0, -d - .03, .07, h, .05); }
+    /* 后墙：晾台、水缸 */ if (near && q() < .4) { m.mat('plain', 'mud', PALEWOOD, { wear: .6 }); m.tube(s, 0, d + .5, .28, .75, .2, 9); }
+  }
+  wood(m, TEAK2, b.seed); const dy = rh * .45 / d; for (const f of [-1, 1]) m.box(0, h - dy - .16, f * (d + .4), a + .4, h - dy - .02, .05, { bottom: true }); m.mat('plain', 'roof_tile', jig(b.rtint as RGB, .82), { seed: b.seed }); m.box(0, h + rh - .06, 0, a + .45, h + rh + .14, .16); if (near) for (let i = 0, n = round(a * 2 / 1.5); i <= n; i++) for (const f of [-1, 1]) { wood(m, TEAK2, i); m.box(-a + i * 2 * a / n, h - dy - .24, f * (d + .2), .05, h - dy - .1, .25, { bottom: true }); }
+};
+/** 大宅院的厢房：门廊朝院子（+t），外墙几乎没有窗，屋檐挑得宽 */
+CUSTOM.tdwing = (m, b, y0, lod, fine = lod) => {
+  const r = rng(b.seed * 131 + 5), near = fine > 2.6, { a, b: d, h } = b, rh = d * (.62 + r() * .2), fl = max(1, round(h / 3.3)), FH = h / fl, n = max(2, round(2 * a / 3)), w = 2 * a / n; m.frame(b.x, y0, b.z, b.ux, b.uz); m.aoLo = .8; shell(m, b, rh, .45); m.mat('plain', 'concrete_worn', STEP, { seed: b.seed, wear: .4 }); m.box(0, -1, d + .75, a, .4, .8);
+  for (let f = 0; f < fl; f++) { const y = f * FH; if (f) { wood(m, TEAK, b.seed); m.box(0, y - .1, d + .7, a, y + .1, .75, { bottom: true }); m.box(0, y + .85, d + 1.38, a, y + .97, .05); if (near) for (let i = 0; i < n * 5; i++) m.box(-a + (i + .5) * 2 * a / (n * 5), y + .1, d + 1.38, .03, y + .85, .025); else m.box(0, y + .3, d + 1.38, a, y + .8, .02); } wood(m, TEAK, b.seed + f, .3); for (let i = 0; i <= n; i++) { const s = min(a - .1, max(-a + .1, -a + i * w)); m.box(s, y + .1, d + 1.35, .1, y + FH - .2, .1); if (near) { m.box(s, y + FH - .5, d + 1.35, .34, y + FH - .3, .11, { bottom: true }); m.box(s, y + (f ? .1 : .4), d + 1.35, .16, y + (f ? .3 : .62), .16); } } m.box(0, y + FH - .3, d + 1.35, a, y + FH - .1, .1, { bottom: true }); if (near) for (let i = 0; i < n; i++) { wood(m, DOOR[b.seed % 5], i); m.box(-a + (i + .5) * w, y + .3, d + .04, .5, y + 2.3, .05); } }
+  eave(m, { ...b, b: d } as Bld, -a - .3, a + .3, h + .02, d, 0, 0); { const l = Math.hypot(1.9, .7); for (const f of [1, -1]) { m.mat('plain', f > 0 ? 'roof_tile' : 'bark', f > 0 ? b.rtint : TEAK2, { seed: b.seed, wear: b.wear }); const k = f > 0 ? .02 : -.07; m.quad([[a + .3, h - .7 + k, d + 1.9], [-a - .3, h - .7 + k, d + 1.9], [-a - .3, h + k, d], [a + .3, h + k, d]], [0, f * 1.9 / l, f * .7 / l], [[0, 0], [2 * a, 0], [2 * a, l], [0, l]]); } }
+  m.mat('plain', 'roof_tile', jig(b.rtint as RGB, .82), { seed: b.seed }); m.box(0, h + rh - .06, 0, a + .45, h + rh + .16, .18); if (near) { m.mat('plain', 'plaster', jig(b.tint as RGB, .92)); m.box(0, h - .5, -d - .06, a, h - .2, .08, { bottom: true }); }
+};
+export {};

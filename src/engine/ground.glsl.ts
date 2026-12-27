@@ -36,7 +36,7 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
  vec3 up=normalize(iA.xyz+uCam);
 #ifdef WATER
  // 水深是半精度的，五千米深处差两米，相邻地块的海面会错开一道缝。海（和里海）的水面高度是已知的，直接拉平；深水要沿自己脚下的竖直方向抬
- {float e=.05+abs(wl)*.0012;if(abs(h+wl)<e)wl=-h;else if(abs(h+wl+28.)<e)wl=-28.-h;}
+ float open=0.;/* 开阔的海：水深两米到七米之间从 0 变到 1 */{float e=.05+abs(wl)*.0012;if(abs(h+wl)<e){wl=-h;open=smoothstep(2.,7.,wl);}else if(abs(h+wl+28.)<e)wl=-28.-h;}
  r+=normalize(r+uCam)*wl;vD=wl;
 #endif
  float sk=g.z;
@@ -52,7 +52,7 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
 #ifdef WATER
  // 远处一格比河还宽，网格把谷底抹平，地面反而高过水面，河会断成一截一截。岸线由贴图逐像素裁，所以把水面朝镜头挪一点就行，画面上的位置不变
- {float c=iC.z*RE/${MESH}.,D=length(r),top=mix(${LIFT[0]}.,${LIFT[1]}.,smoothstep(5e4,3e5,length(uCam)-RE));/* 不能挪到云的上面去，否则从太空看海上没有云 */if(uDive.x<.5)r*=1.-min(c*(.4*smoothstep(8.,24.,c)+.3*smoothstep(30.,90.,c)),min(D*.03,top))/D;/* 平原上的小支流在格子十几米宽时就开始断，所以起点放得早；挪的距离折合屏幕上两三个像素 */}
+ {float c=iC.z*RE/${MESH}.,D=length(r),top=mix(${LIFT[0]}.,${LIFT[1]}.,smoothstep(5e4,3e5,length(uCam)-RE));/* 不能挪到云的上面去，否则从太空看海上没有云 */if(uDive.x<.5)r*=1.-min(c*(.4*smoothstep(8.,24.,c)+.3*smoothstep(30.,90.,c)),min(D*.03,top))*(1.-open)/D;/* 深水的海面留在原位，不然几公里外会盖住码头、船身和栈桥 */ /* 平原上的小支流在格子十几米宽时就开始断，所以起点放得早；挪的距离折合屏幕上两三个像素 */}
 #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(r,1.);}`;
 
@@ -244,7 +244,7 @@ void main(){
  else if(sw>0.){int id=SL[min(sf,16)];if(id>=0){vec3 c=uAvg[id].rgb;c=mix(c,c*(.6+.8*(n2.x*.5+n3.x*.5)),.8);if(sf==7&&sx.g>.02)c=sd*mix(1.,.90+.20*n3.x,.7)*mix(1.,.93,smoothstep(.04,.13,slope))/* 沙海的沙丘 */;if(id<4||id==9)c=mix(c,base*1.1,.35+.6*smoothstep(60.,320.,fp)*min(1.,sx.r+sx.b)/* 沙漠里的城从几百公里高看，土地融进四周 */);addMat(id,sw*(1.-oa*.999),c,pm,k,dxm,dym,fpq);}}
  }
  // 道路、屋顶、农田：颜色来自贴图层，细节按颜色归到沥青、混凝土、泥土或草
- if(oa>.004){vec3 oc=ov.rgb/oa;float ol=lum(oc),og=oc.g-.5*(oc.r+oc.b),ob=(oc.r-oc.b)/(ol+.01);int id=og>.012?0:ob>.45?3:ol<.09?11:12;addMat(id,oa*.999,oc,pm,k,dxm,dym,fpq);}
+ float oh=0.;if(oa>.004){vec3 oc=ov.rgb/oa;float ol=lum(oc),og=oc.g-.5*(oc.r+oc.b),ob=(oc.r-oc.b)/(ol+.01);int id=og>.012?0:ob>.45?3:ol<.09?11:12;if(id>10)oh=oa;addMat(id,oa*.999,oc,pm,k,dxm,dym,fpq);}
  float tw=max(.001,wS*nw+wR*nw+wF*nw+wG*nw+wD*nw+sw*(1.-oa*.999)+oa*.999);gAlb/=tw;gNrm/=tw;gRgh/=tw;gAO/=tw;
  // 裸岩：石壁由一个个朝向不同的断面拼成，断面之间有暗槽，另有断续的长缝。大小两级，像素比块大时淡出
  {float kr=smoothstep(.25,.8,wR*nw*(1.-oa));if(kr>.02&&fpq<16.){vec2 w0=(n3.yx-.5)*7.;{float k0=kr*(1.-smoothstep(3.,16.,fpq));vec4 a=textureGrad(tGen,vec3((pm.yx+w0*3.)/vec2(410.,530.),2),dxm.yx/vec2(410.,530.),dym.yx/vec2(410.,530.));gAlb*=mix(1.,(.45+.62*a.z)*(.80+.40*a.w),k0);gNrm.xy+=(a.yx*2.-1.)*k0*1.2;}
@@ -260,7 +260,7 @@ void main(){
  {float cz=1.-abs(dot(normalize(vR),up)),fk=wF*nw*cz*cz*(1.-smoothstep(60.,400.,fp))*(uVeg.x>0.?1.-uVeg.y*(1.-smoothstep(.15,.55,dist/uVeg.x)):1.);/* 近处已经有真树挡光，地面不再另外压暗 */gAlb*=mix(vec3(1.),vec3(.42,.44,.36),fk);gAlb*=mix(1.,.76,wF*nw*smoothstep(1.5,6.,fp)*(1.-smoothstep(120.,900.,fp)));}
  // 水下和岸边变湿
  float wet=smoothstep(-.6,.1,dep+(n3.x-.5)*.5)*(1.-far);if(dep>-3.&&uDive.x<.5){gAlb=mix(gAlb,mix(vec3(.24,.2,.14),gAlb,.35),smoothstep(-.8,.4,dep)*.7*(1.-sw)*(1.-oa));gAlb*=mix(1.,.55,wet);/* 透过水看到的底：红光先被吸收，越深越暗越绿 */if(dep>0.)gAlb*=mix(exp(-dep*vec3(1.15,.62,.70))*mix(1.,.72,smoothstep(0.,.25,dep)),vec3(1.),/* 远处岸边总有几个像素没被水面盖住，不能是黑的 */smoothstep(15.,120.,fp));gRgh=mix(gRgh,.35,wet*.8);}
- gRgh=mix(max(gRgh,.45),1.,clamp(wF+wG+wS*.6+.35*wD,0.,1.)*.75*(1.-oa)*(1.-wet));
+ /* 干土和庄稼不反光，只有柏油、水泥和雪可以滑一点 */gRgh=mix(max(gRgh,mix(.80,.45,clamp(oh+wS+wet+(sf==6||sf>=10?sw:0.),0.,1.))),1.,clamp(wF+wG+wS*.6+.35*wD,0.,1.)*.75*(1.-oa)*(1.-wet));
  unw*=nw*(1.-wF*.5);if(unw>.01){gRgh=mix(gRgh,.12,unw*(1.-far));gNrm.xy*=1.-.8*unw;}
  // 法线：地块法线 + 材质法线 + 一层坡面细碎起伏
  vec2 mic=-(rl.xy*2.-1.)*(.05+.62*rug+.55*wR)*(1.-.5*wS)*(1.-oa);gNrm.xy*=1.-.45*clamp(wG+wF,0.,1.);

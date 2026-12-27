@@ -89,7 +89,7 @@ export class Town {
     const s = this.s, rnd = rng(c.i * 7919 + 17), cuts: Cut[] = [], out: Block[] = [], streets: Street[] = [];
     const tz = (q: P) => s.zone(q[0], q[1]), // 荒野的格子很大。中心是荒野、边角已经进了城的，继续切到街坊大小，否则城区边界会沿着大格子的直边走
       sized = (z: Z) => s.sizes?.[z]?.[1] ?? T_BLOCK[z], edge = (p: P[]) => { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; for (const k of [0, .33, .67]) { const z = tz([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); if (isBuilt(z)) return sized(z); } } },
-      parts = subdivide(c.poly, (q, p) => sized(tz(q)) ?? (s.belt(q[0], q[1]) < 6 ? 6e4 : edge(p) ?? 9e5), (A, q) => { const z = c.z, own = s.alley?.(q[0], q[1], A); return own !== undefined ? own : z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts, 0, s.wry);
+      parts = subdivide(c.poly, (q, p) => s.parcel?.(q[0], q[1]) ?? sized(tz(q)) ?? (s.belt(q[0], q[1]) < 6 ? 6e4 : edge(p) ?? 9e5), (A, q) => { const z = c.z, own = s.alley?.(q[0], q[1], A); return own !== undefined ? own : z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts, 0, s.wry);
     const skip = (x: number, z: number) => !!s.place(x, z, 2) || s.lake(x, z) < 10 || s.river(x, z) < 16 || s.creek(x, z) < 1 || s.keepOut(x, z, 240);
     for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); const dn = z === Z.Field || z === Z.Village ? 1 : s.dense((m[0] + n[0]) / 2, (m[1] + n[1]) / 2); if (z === Z.Wild || dn < .12 + .3 * hash(m[0], m[1])) continue; for (const p of clip(k.p, skip)) streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village || dn < .5 ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + streets.length, ruin: upkeep(s, (m[0] + n[0]) / 2, (m[1] + n[1]) / 2), lume: s.solid?.((m[0] + n[0]) / 2, (m[1] + n[1]) / 2) || undefined }); }
     const trims = s.places.filter(e => e.trim), todo = [...parts], cut = parts.length; for (let k = 0; k < todo.length; k++) { const q = todo[k];
@@ -101,7 +101,7 @@ export class Town {
       const w = s.wild(ct[0], ct[1]), t = r(); let use = Use.Built;
       if (z === Z.Field) use = Use.Field; else if (z === Z.Wild) use = belt < 6 ? Use.Wood : Use.Wild;
       else if (z !== Z.Village && s.dense(ct[0], ct[1]) < .04 + .34 * hash(ct[1], ct[0])) use = Use.Wild;
-      else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (s.solid?.(ct[0], ct[1])) use = Use.Built; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if (z !== Z.OldRes && t < .1 + w * .05) use = Use.Plaza; else if (z === Z.Blast ? t < .5 : t < .1 + w * .09) use = Use.Rubble;
+      else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (s.solid?.(ct[0], ct[1]) || s.full?.(ct[0], ct[1])) use = Use.Built; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if (z !== Z.OldRes && t < .1 + w * .05) use = Use.Plaza; else if (z === Z.Blast ? t < .5 : t < .1 + w * .09) use = Use.Rubble;
       out.push({ curb: curb.p, lot: lot?.p ?? curb.p, c: ct, b: bbox(curb.p), z, seed, wild: w, belt, use });
     }
     return { blocks: out, streets };

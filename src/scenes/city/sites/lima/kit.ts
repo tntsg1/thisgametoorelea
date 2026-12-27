@@ -1,0 +1,38 @@
+// 烈马城共用的颜色和小零件：木构瓦房的配色、拴马桩、马圈、草料、马车、船票房的牌子。样子是推测。
+import { C as MC, mx } from '../../pal.ts';
+import { Site, abs, cos, floor, hash, iron, jig, max, min, rng, round, sin, wood, type Era, type Mesh, type P, type Pen, type RGB } from '../tiandu/kit.ts';
+import { wheel } from '../../north/kit.ts';
+import { horse } from '../luoye/lib.ts';
+import { lotOf, plain } from './plan.ts';
+
+export { At, BRICK, CLOTH, DARK, IRON, LIT, M, MC, MUD, PALEWOOD, PI, Pen, Site, TAU, TEAK, TEAK2, TT, WASH, abs, awning, banner, boat, bushes, cos, crate, digger, fence, flag, floor, flowerbed, folk, goods, hash, hypot, iron, jig, junk, lamp3, laundry, max, min, mix, mx, near2, oval, parapet, person, porridge, rect, rng, round, sandbags, sin, slim, stall, steps, tent, tiled, tower, tree, truck, wagon, wash, wood, type Era, type Mesh, type P, type RGB } from '../tiandu/kit.ts';
+export { boom, booth, jersey, oil, well } from '../../north/kit.ts';
+export { horse } from '../luoye/lib.ts';
+export const spot = (e: Era, id: string): { S: Site; a: number; b: number; y: number } => { const q = lotOf(id); return { S: new Site(e, [q.x, q.z], q.r), a: q.a, b: q.b, y: plain(q.x, q.z) + .06 }; };
+export const gy = (S: Site, s: number, t: number): number => { const q = S.w(s, t); return plain(q[0], q[1]); };
+
+/** 梁柱：熏黑的硬木，少数刷了桐油发红 */ export const BEAM: RGB[] = [mx(MC.soil, MC.graphite, .4, .7), mx(MC.soil, MC.graphite, .22, .84), mx(MC.soil, MC.rust, .35, .8), mx(MC.soil, MC.sand, .16, .74)];
+/** 夹在木架子中间的灰墙：白灰、米黄、灰绿、土红 */ export const PANEL: RGB[] = [mx(MC.ceramic, MC.canvas, .16, 1), mx(MC.ceramic, MC.sand, .3, .98), mx(MC.canvas, MC.ceramic, .5, .98), mx(MC.sand, MC.ceramic, .35, .96), mx(mx(MC.olive, MC.ceramic, .7), MC.sand, .3, .95), mx(mx(MC.rust, MC.sand, .5), MC.ceramic, .35, .92)];
+/** 灰褐色的瓦，旧的长了青苔 */ export const SLATE: RGB[] = [mx(MC.graphite, MC.soil, .42, .92), mx(MC.graphite, MC.rust, .3, .9), mx(MC.soil, MC.concrete, .45, .72), mx(MC.graphite, MC.olive, .22, .92), mx(MC.rust, MC.graphite, .5, .8)];
+export const THATCH: RGB[] = [mx(MC.straw, MC.soil, .52, .84), mx(MC.straw, MC.graphite, .34, .8), mx(MC.straw, MC.concrete, .42, .84)], TIN: RGB[] = [mx(MC.alloy, MC.concrete, .35), mx(MC.rust, MC.concrete, .3, .85), mx(MC.rust, MC.soil, .35, .85), mx(MC.alloy, MC.rust, .5, .85)];
+export const DIRT: RGB = mx(MC.soil, MC.sand, .42, .94), YARD: RGB = mx(DIRT, MC.concrete, .34, .95), HOOF: RGB = mx(MC.soil, MC.sand, .12, .86), SLAB: RGB = mx(MC.concrete, MC.soil, .26, .86), GRASS: RGB = mx(MC.olive, MC.straw, .3, .95), HAY: RGB = mx(MC.straw, MC.sand, .3, 1), SAND: RGB = mx(MC.sand, MC.canvas, .25, 1), LIME: RGB = mx(MC.ceramic, MC.sand, .12, 1.02), KHAKI: RGB = mx(MC.olive, MC.sand, .42, .84), GREY: RGB = mx(MC.graphite, MC.concrete, .45, .95), BRONZE: RGB = mx(MC.graphite, mx(MC.rust, MC.olive, .4), .5, .8);
+/** 灰狼军的旗：灰底；婆罗国：绿底白条；城里自己的：深红底 */ export const WOLF: RGB = mx(MC.graphite, MC.concrete, .5, .9), NATION: RGB = mx(MC.olive, MC.vaultBlue, .22, .86), CREST: RGB = mx(MC.scarlet, MC.soil, .35, .8);
+
+/** 拴马桩：一排木桩一根横杆，拴着几匹马 */
+export function hitch(p: Pen, L: number, n: number, seed: number): void { const m = p.f(), k = max(1, round(L / 1.6)); wood(m, BEAM[seed & 3], seed); for (let i = 0; i <= k; i++) m.box(-L + i * 2 * L / k, -.3, 0, .07, 1.15, .07); m.bar([-L, 1.05, 0], [L, 1.05, 0], .08); for (let i = 0; i < n; i++) horse(p.at(-L + (i + .5) * 2 * L / n, 2.1, -PI2 + (hash(i, seed) - .5) * .2, true, 0), { seed: seed * 7 + i, saddle: hash(seed, i) < .3 }); }
+const PI2 = Math.PI / 2;
+/** 圈栏：木桩和三道横杆围成一圈，留一个门 */
+export function pen(S: Site, pts: P[], seed: number, h = 1.5): void { for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .5) continue; S.put((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0]), L / 2, 0, p => { const m = p.f(), n = max(1, round(L / (p.lod > 1 ? 2.6 : 8))), g = i === 0 && L > 9; wood(m, BEAM[(seed + i) & 3], seed + i, .5); for (let j = 0; j <= n; j++) { const s = -L / 2 + j * L / n; m.box(s, p.h(s, 0) - .3, 0, .08, p.h(s, 0) + h, .08); if (j === n) break; const s1 = s + L / n, G = g && abs(s + s1) < 5; for (const y of p.lod > 1 ? [.45, .9, 1.35] : [.9]) if (!G) m.bar([s, p.h(s, 0) + y, .05], [s1, p.h(s1, 0) + y, .05], .055); } }); } }
+/** 草垛：圆的一堆，中间插一根杆 */
+export function rick(p: Pen, R: number, H: number, seed: number): void { const m = p.f(), n = p.lod > 2 ? 14 : 8; m.mat('plain', 'grass', jig(HAY, .9 + hash(seed, 1) * .2), { seed, wear: .5 }); m.limb([[0, -.2, 0], [0, H * .3, 0], [0, H * .62, 0], [0, H * .88, 0], [0, H, 0]], [R * .9, R, R * .82, R * .4, .06], n, true); if (p.lod > 1) { wood(m, BEAM[1], seed); m.bar([0, H * .8, 0], [0, H + 1, 0], .07); } }
+/** 捆好的干草，码成一堆 */
+export function bales(p: Pen, n: number, seed: number): void { const m = p.f(); for (let i = 0; i < n; i++) { const y = floor(i / 6), q = i % 6; m.mat('plain', 'grass', jig(HAY, .86 + hash(seed, i) * .24), { seed: seed + i, wear: .5 }); m.box((q % 3 - 1) * 1.1 + (hash(i, seed) - .5) * .1, y * .5, (q > 2 ? .33 : -.33), .52, y * .5 + .48, .31); } }
+/** 套着一匹马的四轮大车：头朝 +s。what 是拉的东西 */
+export function dray(p: Pen, seed: number, what: 'hay' | 'sack' | 'crate' | 'folk' | 'none' = 'sack'): void {
+  const m = p.f(), L = p.lod; wood(m, BEAM[1 + seed % 3], seed, .5); m.box(-.4, .82, 0, 2, .94, .82, { bottom: true }); for (const f of [-1, 1]) m.box(-.4, .94, f * .82, 2, 1.42, .04); m.box(-2.4, .94, 0, .04, 1.42, .82); if (L > 1) for (const s of [-1.6, .9]) { for (const f of [-1, 1]) wheel(m, s, f * .98, .58, .08, L > 2 ? 14 : 8); wood(m, BEAM[0]); m.bar([s, .58, -.9], [s, .58, .9], .09); } for (const f of [-1, 1]) { wood(m, BEAM[0]); m.bar([1.5, .8, f * .5], [4.3, 1.1, f * .42], .07); }
+  if (what === 'hay') { m.mat('plain', 'grass', HAY, { seed, wear: .5 }); m.loft([[-2.4, -.95], [1.6, -.95], [1.6, .95], [-2.4, .95]], [[-1.9, -.5], [1.1, -.5], [1.1, .5], [-1.9, .5]], 1.2, 2.7, { flat: true }); m.cap([[-1.9, -.5], [1.1, -.5], [1.1, .5], [-1.9, .5]], 2.7); } else if (what !== 'none' && what !== 'folk') for (let i = 0; i < 8; i++) { const s = -1.9 + i % 4 * .98, t = i < 4 ? -.4 : .4; m.mat('plain', what === 'sack' ? 'plaster' : 'bark', what === 'sack' ? jig(mx(MC.canvas, MC.soil, .25), .85 + hash(i, seed) * .25) : BEAM[2], { seed: i, wear: .6 }); m.box(s, .94, t, .44, 1.45 + hash(seed, i) * .4, .34); }
+  horse(p.at(3.5, 0, 0, true, 0), { seed: seed * 3 + 1 });
+}
+/** 四根木柱撑着的长棚：下面是马槽和隔间 */
+export function stalls(p: Pen, a: number, b: number, seed: number, full = .7): void { const m = p.f(), L = p.lod, n = round(a / 1.7), h = 3; wood(m, BEAM[seed & 3], seed); for (let i = 0; i <= n; i += L > 1 ? 1 : 4) { const s = -a + i * 2 * a / n; m.box(s, -.5, -b, .1, h, .1); m.box(s, -.5, b, .1, h + 1.2, .1); if (L > 1) m.box(s, .2, b * .35, .04, 1.5, b * .62); } wood(m, mx(BEAM[1], MC.sand, .34), seed + 2, .6); m.box(0, -.5, b + .12, a, h + 1.1, .06); wood(m, BEAM[seed & 3], seed); if (L > 1) { m.box(0, .5, b - .5, a, .95, .3); } const l = Math.hypot(b * 2 + 1.2, 1.4); for (const e of [1, -1]) { m.mat('plain', e > 0 ? 'roof_tile' : 'bark', e > 0 ? SLATE[seed % 5] : BEAM[0], { seed, wear: .5 }); m.quad([[-a - .4, h - .1, -b - .8], [a + .4, h - .1, -b - .8], [a + .4, h + 1.35, b + .4], [-a - .4, h + 1.35, b + .4]], [0, e * (b * 2 + 1.2) / l, -e * 1.4 / l], [[0, 0], [2 * a, 0], [2 * a, l], [0, l]]); } if (L > 1) for (let i = 0; i < n; i++) if (hash(i, seed) < full) horse(p.at(-a + (i + .5) * 2 * a / n, -.1, PI2, true, 0), { seed: seed * 11 + i, eat: hash(seed, i) < .5 }); }
+void [cos, sin, min, iron, rng] as unknown as Mesh[];

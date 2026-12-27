@@ -105,6 +105,7 @@ export const PROVINCES: readonly Province[] = [
   { id: 'jinchuan', lon0: 105.6, lon1: 110, lat0: 24.85, lat1: 29.55, height: 'jinchuan', streams: 'jinchuan_rivers' }, // 南边和海涯叠着 0.45 度，两份是同一次算出来的，叠着的地方一样；北边和河谷叠着 0.45 度，两份分开算的，按比例混合
   { id: 'baiyue', lon0: 99, lon1: 107.6, lat0: -2.6, lat1: 6.6, height: 'baiyue', streams: 'baiyue_rivers' },
   { id: 'poluo', lon0: 72.3, lon1: 83.4, lat0: 15.6, lat1: 21.2, height: 'poluo', streams: 'poluo_rivers' }, // 婆罗行省中间一条，永流河全程在里面
+  { id: 'mengma', lon0: 84.3, lon1: 89.8, lat0: 19, lat1: 26.4, height: 'mengma', streams: 'mengma_rivers' }, // 婆罗行省东北角，塔桑河在里面
   { id: 'tuofeng', lon0: 90.7, lon1: 94.1, lat0: 20, lat1: 24.6, height: 'tuofeng', streams: 'tuofeng_rivers' }, // 落霞行省南部，银月湾在里面
   { id: 'zhuobaer', lon0: 97.2, lon1: 102.3, lat0: 27, lat1: 32.4, height: 'zhuobaer', streams: 'zhuobaer_rivers' }, // 卓巴尔山脉、佩特拉、失落谷
   { id: 'zhuoxia', lon0: 92.2, lon1: 97.95, lat0: 24.15, lat1: 28, height: 'zhuoxia', streams: 'zhuoxia_rivers' }, // 卓巴尔河出山以后，南边接驼峰王国
@@ -231,7 +232,7 @@ export class Terrain {
     const qx = X + wx / R, qy = Y + wy / R, qz = Z + wz / R, ql = Math.sqrt(qx * qx + qy * qy + qz * qz), sl = qy / ql;
     const lon = Math.atan2(qx, qz) / D2R, lat = Math.asin(sl < -1 ? -1 : sl > 1 ? 1 : sl) / D2R; this.base(lon, lat); const pw = this.pw, bc = pw > 0 ? B.c : 0, soil = pw > 0 ? loess(lon, lat) * pw : 0, kst = pw > 0 ? karst(lon, lat) * pw : 0;
     // h0 是相对当地水面的高度。高程为 0 的平地是太湖一类的湖面，压低约两米当水底
-    const isl = this.isl, lk = this.cur?.lk, SL = lk && pw > 0 ? bilinear(lk, lon, lat) * pw : seaLevel(lon, lat), h1 = B.h - SL, h0 = h1 - (h1 > -2 && h1 < .9 && isl <= 0 ? 2 * (1 - smooth(0, .9, h1)) * smooth(-2, 0, h1) : 0), rel = B.r, cl = Math.sqrt(X * X + Z * Z), ci = 1 / Math.max(1e-9, cl), Ex = cl < 1e-9 ? 1 : Z * ci, Ez = cl < 1e-9 ? 0 : -X * ci, Nx = -Y * X * ci, Nz = -Y * Z * ci, sea = h0 < 0;
+    const isl = this.isl, lk = this.cur?.lk, SL = lk && pw > 0 ? bilinear(lk, lon, lat) * pw : seaLevel(lon, lat), h1 = B.h - SL, h0 = h1 - (h1 > -7 && h1 < .9 && isl <= 0 ? SL === 0 && pw > 0 && lon < 84 && lat < 21.5 /* 婆罗两岸的海湾在底图里几乎是零米，只压两米会露出一块块海底 */ ? 5 * pw * (1 - smooth(0, .9, h1)) * smooth(-7, -1, h1) : h1 > -2 ? 2 * (1 - smooth(0, .9, h1)) * smooth(-2, 0, h1) : 0 : 0), rel = B.r, cl = Math.sqrt(X * X + Z * Z), ci = 1 / Math.max(1e-9, cl), Ex = cl < 1e-9 ? 1 : Z * ci, Ez = cl < 1e-9 ? 0 : -X * ci, Nx = -Y * X * ci, Nz = -Y * Z * ci, sea = h0 < 0;
     // 上坡方向的坡度向量（三维，切于地面）
     let sx = Ex * B.e + Nx * B.n, sy = cl * B.n, sz = Ez * B.e + Nz * B.n, h = 0, ridge = 0;
     // 2 山体起伏：幅度由局部起伏决定，平原只有一两米。省级高程已经有的波长不再叠加

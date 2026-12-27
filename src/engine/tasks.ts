@@ -46,7 +46,7 @@ function drawOverlay(q: TileReq, u0: number, v0: number, size: number): Uint8Arr
 }
 let CV: OffscreenCanvas | undefined, ORD: typeof overlays | undefined;
 
-const N = MAPW + 0, H = new Float64Array(N * N), P = new Float64Array(N * N * 3), WAT = new Float64Array(N * N), /** 河的水深：按到岸线的距离算，格子比河粗时用 */ SD = new Float64Array(N * N), SK = new Float64Array(N * N);
+const N = MAPW + 0, H = new Float64Array(N * N), P = new Float64Array(N * N * 3), WAT = new Float64Array(N * N), /** 河的水深：按到岸线的距离算，格子比河粗时用 */ SD = new Float64Array(N * N), SK = new Float64Array(N * N), /** 离海几格以内 */ SEA = new Uint8Array(N * N);
 /** 水下的点把流向和急缓塞进沟脊那一路：8 + 方向（一圈 256 份，从地块的 u 轴起算）+ 256 × 急缓（0–6），半宽不到 22 米的溪流再加 1792。着色器逐格取出来再插值 */
 const flowCode = (F: ArrayLike<number>, d: V3, f: { x: number; y: number; z: number; fall: number; hw: number }) => { const k = F[0] * d[0] + F[1] * d[1] + F[2] * d[2], x = F[0] - d[0] * k, y = F[1] - d[1] * k, z = F[2] - d[2] * k, bx = d[1] * z - d[2] * y, by = d[2] * x - d[0] * z, bz = d[0] * y - d[1] * x; return 8 + (Math.round(Math.atan2(f.x * bx + f.y * by + f.z * bz, f.x * x + f.y * y + f.z * z) * 128 / Math.PI) + 256) % 256 + 256 * Math.min(6, Math.round(f.fall * 130)) + (f.hw < 22 ? 1792 : 0); };
 export const tasks: Tasks = {
@@ -68,20 +68,22 @@ export const tasks: Tasks = {
     const c = t.sample(cd, q.chapter, sel, g, det).h, center: V3 = [cd[0] * (R + c), cd[1] * (R + c), cd[2] * (R + c)]; let minH = 1e9, maxH = -1e9, maxW = -1e9, water = false, dry = false;
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
       faceDir(q.face, u0 + (i - 1) * st, v0 + (j - 1) * st, d); g.ridge = 0; g.wet = .5; fl.fall = -1; fl.d = 1e9; t.sample(d, q.chapter, sel, g, det); const h = g.h; H[k] = h; P[k * 3] = d[0]; P[k * 3 + 1] = d[1]; P[k * 3 + 2] = d[2];
-      WAT[k] = waterTop(g); if (WAT[k] > h) { water = true; if (WAT[k] > maxW) maxW = WAT[k]; } else dry = true; if (h < minH) minH = h; if (h > maxH) maxH = h;
+      WAT[k] = waterTop(g); SEA[k] = WAT[k] > h && g.water < -1e8 ? 1 : 0; if (WAT[k] > h) { water = true; if (WAT[k] > maxW) maxW = WAT[k]; } else dry = true; if (h < minH) minH = h; if (h > maxH) maxH = h;
       if (fl.fall >= 0 && fl.d < 1e8) { const x = Math.max(0, Math.min(1, (step / fl.hw - .35) / .35)); SK[k] = x; SD[k] = Math.max(-30, Math.min(1.7 + fl.hw * .03, -fl.d / (8 + fl.hw * .035))); } else SK[k] = SD[k] = 0;
       a[k * 4 + 2] = half(WAT[k] > h && fl.fall >= 0 && Math.abs(WAT[k] - fl.lv) < .8 ? flowCode(AX[q.face], d, fl) : g.ridge!); b[k * 4] = g.surf; b[k * 4 + 1] = Math.max(0, Math.min(1, g.surfW)) * 255; b[k * 4 + 2] = Math.max(0, Math.min(1, g.veg)) * 255; b[k * 4 + 3] = Math.max(0, Math.min(1, g.wet!)) * 255;
     }
     // 远处的格子比河宽：旁边一格的地面可能高出几十米，按真实水深插值岸线会缩到河心，河变成一串菱形
-    // 水面向岸里延伸两格，岸线才能由水面和地面的交线决定，而不是锯齿状的格子边
-    if (water && dry) for (let r = 0; r < 3; r++) { const W2 = WAT.slice(); for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) if (W2[k] < -1e8) { let s = 0, n = 0; for (const e of [i > 0 ? k - 1 : -1, i < N - 1 ? k + 1 : -1, j > 0 ? k - N : -1, j < N - 1 ? k + N : -1]) if (e >= 0 && W2[e] > -1e8) { s += W2[e]; n++; } if (n) WAT[k] = Math.min(s / n, H[k]); } }
+    // 水面向岸里延伸八格，岸线才能由水面和地面的交线决定，而不是锯齿状的格子边。远处的粗网格四格才有一个顶点，斜着数是八格；少了的话岸里的顶点沉到地下，海岸露出一排尖角
+    if (water && dry) for (let r = 0; r < 8; r++) { const W2 = WAT.slice(); for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) if (W2[k] < -1e8) { let s = 0, n = 0; for (const e of [i > 0 ? k - 1 : -1, i < N - 1 ? k + 1 : -1, j > 0 ? k - N : -1, j < N - 1 ? k + N : -1]) if (e >= 0 && W2[e] > -1e8) { s += W2[e]; n++; } if (n) WAT[k] = Math.min(s / n, H[k] - (r > 2 ? .01 : 0)); } }
+    // 海边的小溪：岸上的格子按离溪边多远算水深会低到三十米，旁边海面的网格被拖进海床，露出一块块三角。离海八格以内的取两种算法里高的
+    if (water && dry) for (let r = 0; r < 8; r++) { const o = SEA.slice(); for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) if (!o[k] && (i > 0 && o[k - 1] || i < N - 1 && o[k + 1] || j > 0 && o[k - N] || j < N - 1 && o[k + N])) SEA[k] = 1; }
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
       const l = i ? k - 1 : k, r = i < N - 1 ? k + 1 : k, e = j ? k - N : k, o = j < N - 1 ? k + N : k;
       const A = R + H[l], Bb = R + H[r], C = R + H[e], D = R + H[o], ax = P[r * 3] * Bb - P[l * 3] * A, ay = P[r * 3 + 1] * Bb - P[l * 3 + 1] * A, az = P[r * 3 + 2] * Bb - P[l * 3 + 2] * A, bx = P[o * 3] * D - P[e * 3] * C, by = P[o * 3 + 1] * D - P[e * 3 + 1] * C, bz = P[o * 3 + 2] * D - P[e * 3 + 2] * C;
       let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const s = Math.sqrt(x * x + y * y + z * z) || 1; x /= s; y /= s; z /= s; NX[k] = x; NY[k] = y; NZ[k] = z;
     }
     // 法线存成相对当地竖直方向的 u/v 分量；基底由着色器按同一公式还原，父子两级在同一点用同一基底
-    const F = AX[q.face]; for (let k = 0; k < N * N; k++) { const X = P[k * 3], Y = P[k * 3 + 1], Z = P[k * 3 + 2], dt = F[0] * X + F[1] * Y + F[2] * Z; let tx = F[0] - X * dt, ty = F[1] - Y * dt, tz = F[2] - Z * dt; const l = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz); tx *= l; ty *= l; tz *= l; const bx = Y * tz - Z * ty, by = Z * tx - X * tz, bz = X * ty - Y * tx; a[k * 4] = half(NX[k] * tx + NY[k] * ty + NZ[k] * tz); a[k * 4 + 1] = half(NX[k] * bx + NY[k] * by + NZ[k] * bz); a[k * 4 + 3] = half(SK[k] >= 1 ? SD[k] : (WAT[k] > -1e8 ? WAT[k] - H[k] : -50) * (1 - SK[k]) + SD[k] * SK[k]); }
+    const F = AX[q.face]; for (let k = 0; k < N * N; k++) { const X = P[k * 3], Y = P[k * 3 + 1], Z = P[k * 3 + 2], dt = F[0] * X + F[1] * Y + F[2] * Z; let tx = F[0] - X * dt, ty = F[1] - Y * dt, tz = F[2] - Z * dt; const l = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz); tx *= l; ty *= l; tz *= l; const bx = Y * tz - Z * ty, by = Z * tx - X * tz, bz = X * ty - Y * tx; a[k * 4] = half(NX[k] * tx + NY[k] * ty + NZ[k] * tz); a[k * 4 + 1] = half(NX[k] * bx + NY[k] * by + NZ[k] * bz); const w = WAT[k] > -1e8 ? WAT[k] - H[k] : -50, e = SK[k] >= 1 ? SD[k] : w * (1 - SK[k]) + SD[k] * SK[k]; a[k * 4 + 3] = half(SEA[k] ? Math.max(e, w) : e); }
     const M = MESH + 1, pos = new Float32Array(M * M * 4); for (let j = 0, k = 0; j < M; j++) for (let i = 0; i < M; i++, k += 4) { const e = (j * 2 + 1) * N + i * 2 + 1, r = R + H[e]; pos[k] = P[e * 3] * r - center[0]; pos[k + 1] = P[e * 3 + 1] * r - center[1]; pos[k + 2] = P[e * 3 + 2] * r - center[2]; pos[k + 3] = H[e]; }
     // 网格隔一个点取一次时，最多偏离多少米（含地球曲率）。偏得少的地块画粗网格
     let err = 0; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = i & 1, y = j & 1; if (!x && !y) continue; const k = (j * M + i) * 4, d = (x ? -4 : 0) + (y ? M * 4 : 0), e = Math.hypot((pos[k + d] + pos[k - d]) / 2 - pos[k], (pos[k + d + 1] + pos[k - d + 1]) / 2 - pos[k + 1], (pos[k + d + 2] + pos[k - d + 2]) / 2 - pos[k + 2]); if (e > err) err = e; }
