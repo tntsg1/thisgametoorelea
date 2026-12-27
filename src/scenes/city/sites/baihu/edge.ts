@@ -1,0 +1,32 @@
+// 城外：捡红土的山坡、庄园、三个村子。
+// 写到的：粮价跟着涨，荒地上捡红土的人又多了；处在上游的农场主和庄园里的贵族受的冲击最小（785）；大片的田改种棉花（840）。
+// 推测：山坡、庄园、村子的位置和样子。
+import { place, type Place } from '../../kit.ts';
+import { RoadCls } from '../../site.ts';
+import { cow2 } from '../jinjialun/beasts.ts';
+import { sentry, wall } from '../jinjialun/kit.ts';
+import { BRICK, COTTON, DIRT, GRASS, LATER, LATER2, M, MC, MUD, PI, SLAB, Site, TILE, WASH, YARD, bale, cos, folk, goods, gy, hash, heapOf, jig, laundry, mass, mix, mx, near2, person, rect, rng, sin, spot, tree, truck, wagon, well, type Era, type P, type RGB } from './kit.ts';
+import { T, lotPoly } from './plan.ts';
+
+const THATCH: RGB[] = [mx(MC.straw, MC.soil, .35, .9), mx(MC.straw, MC.graphite, .25, .85), mx(MC.straw, MC.canvas, .3, .95)], LEAF: RGB = mx(MC.olive, MC.soil, .3, .92);
+/** 棉田：一垄一垄，收花的时候白花花的 */
+const cotton = (S: Site, p: P[]): void => { S.area(p, LEAF, .92, { u: [1, 0], s: 1.1, c: mx(COTTON, LEAF, .55) }); };
+
+const clay: Place = place('bh:clay', lotPoly('clay'), [T.boom, T.calm, T.cotton], (ch, e) => {
+  const { S, a, b } = spot(e, 'clay'), hard = ch >= T.boom && ch < T.calm, n = hard ? 210 : ch < T.boom ? 60 : ch < T.cotton ? 40 : 12, r = rng(61); for (let i = 0; i < 16; i++) { const s = (r() * 2 - 1) * (a - 40), t = (r() * 2 - 1) * (b - 34); S.spot(s, t, 16 + r() * 22, i % 3 ? LATER : LATER2, .85, .45, i, .7); } for (let i = 0; i < 26; i++) { const s = (r() * 2 - 1) * (a - 30), t = (r() * 2 - 1) * (b - 24); S.put(s, t, r() * 6, 5, 1, p => heapOf(p, 1.6 + hash(i, 1) * 2.4, 1.3 + hash(i, 2) * 1.6, .5 + hash(i, 3) * 1, i % 2 ? LATER : LATER2, i)); S.spot(s + 4, t + 2, 2.6 + r() * 2, jig(LATER, .62), .85, .4, i + 40); }
+  near2(e, () => { const q = rng(62); for (let i = 0; i < n; i++) { const g = hash(i % 17, 4), s = (g * 2 - 1) * (a - 40) + (q() - .5) * 34, t = (hash(i % 17, 5) * 2 - 1) * (b - 34) + (q() - .5) * 26; S.put(s, t, q() * 6, .8, 2, p => person(p, { seed: 8000 + i, pose: q() < .5 ? 'carry' : 'talk' })); if (i % 3 === 0) S.put(s + .8, t + .5, q() * 6, .7, 2, p => { const m = p.f(); m.mat('plain', 'plaster', mx(MC.canvas, MC.soil, .3), { seed: i, wear: .7 }); m.limb([[0, 0, 0], [0, .3, 0], [0, .52, 0]], [.24, .27, .1], 8, true); }); } }); for (let i = 0; i < 9; i++) { const q = S.w((hash(i, 8) * 2 - 1) * a * .95, (hash(i, 9) < .5 ? -1 : 1) * (b - 8)); tree(e, q[0], q[1], 5 + i % 3, i + 340); }
+});
+
+const estate: Place = place('bh:estate', lotPoly('estate'), [T.trade, T.cotton], (ch, e) => {
+  const { S, a, b, y } = spot(e, 'estate'); S.area(rect(-a, -b, a, b), GRASS, .6); for (const f of [-1, 1]) cotton(S, rect(f > 0 ? 76 : -a, -b, f > 0 ? a : -76, 40)); wall(S, [[-68, -78], [68, -78], [68, 46], [-68, 46]], 2.6, .4, WASH[1], 89, { closed: true, gaps: [[2, 68, 5]], mat: 'plaster', cap: TILE[2] }); S.area(rect(-66, -76, 66, 44), mx(YARD, GRASS, .5), .9); S.area(rect(-4, -20, 4, b), DIRT, .95); mass(S, 0, -48, 34, 10, { fl: 2, seed: 570, pal: true, c: WASH[0], y, tile: TILE[2] }, PI); for (const f of [-1, 1]) mass(S, f * 52, -18, 22, 7, { fl: 1, seed: 571 + f, c: WASH[1], y, tile: TILE[2] }, f > 0 ? PI / 2 : -PI / 2); for (const f of [-1, 1]) S.put(f * 7, 42, PI, 1.6, 1, p => sentry(p, WASH[1]));
+  for (let i = 0; i < 12; i++) S.bld(-112 + i % 6 * 38 + hash(i, 2) * 26, 58 + (i / 6 | 0) * 22 + hash(i, 5) * 14, 4.6 + hash(i, 6) * 1.6, 3.2 + hash(i, 7) * .6, 2.5, M.House, 'shack', 'plaster', MUD[i % 4], { roof: 'grass', rtint: THATCH[i % 3], wear: .7, green: 0, lit: .1, seed: 580 + i }, hash(i, 3) * 1.6); for (let i = 0; i < 12; i++) { const q = S.w(-58 + i * 10.4, -68); tree(e, q[0], q[1], 8 + i % 3 * 2, i + 360); } near2(e, () => { for (let i = 0; i < 6; i++) S.put(-40 + i * 13, 22, i % 2, 4, 1, p => ch >= T.road && i % 3 === 0 ? truck(p, { seed: i, load: 'canvas' }) : wagon(p, i + 80, true)); for (let i = 0; i < 16; i++) S.put(24 + i % 8 * 4, 4 + (i / 8 | 0) * 6, i, 2, 1, p => bale(p, i + 300, 3)); for (let i = 0; i < 80; i++) { const f = i % 2 ? 1 : -1; S.put(f * mix(82, a - 6, hash(i, 6)), mix(-b + 6, 34, hash(i, 7)), i, .8, 2, p => person(p, { seed: 8300 + i, pose: 'carry' })); } }); folk(S, 40, [-60, -4, 60, b - 6], 8500, 'worker', undefined, .6); void ch;
+});
+
+/** 村子：泥墙草顶的小房，中间一口井，四周是棉田 */
+const hamlet = (id: string, k: number): Place => place(id, lotPoly(id.slice(3)), [T.cotton], (ch, e) => {
+  const { S, a, b } = spot(e, id.slice(3)), r = rng(k * 77 + 5), good = ch >= T.cotton; const way = (s: number): number => 9 * sin(s / 41 + k); S.area(Array.from({ length: 26 }, (_, i): P => { const g = i / 26 * 6.283, q = .92 + .1 * sin(g * 3 + k) + .06 * sin(g * 7 + k * 2); return [cos(g) * (a - 6) * q, sin(g) * (b - 5) * q]; }), mx(YARD, GRASS, .62), .95); { const N = 20, A = Array.from({ length: N + 1 }, (_, i) => -a + i / N * 2 * a); S.area([...A.map((s): P => [s, way(s) - 2.4]), ...[...A].reverse().map((s): P => [s, way(s) + 2.4])], DIRT, .95); } for (const [s, t, u, v] of [[-a * .6, -b * .72, 34, 16], [a * .6, b * .74, 36, 15]]) cotton(S, rect(s - u, t - v, s + u, t + v));
+  for (let i = 0; i < 34; i++) { const g = r() * 6.283, q = Math.sqrt(r()), s = cos(g) * q * (a - 16), t0 = sin(g) * q * (b - 14), t = t0 + (Math.abs(t0) < 9 ? Math.sign(t0 || 1) * 9 : 0) + way(s) * .5; if (i % 3 === 0) S.spot(s, t, 11, jig(DIRT, .95), .6, .45, i); const nice = good && r() < .35; S.bld(s, t, 4.4 + r() * 2, 3 + r() * .9, nice ? 3 : 2.4, M.House, nice ? 'house' : 'shack', nice ? 'brick' : 'plaster', nice ? BRICK[i % 3] : MUD[i % 4], { roof: nice ? 'roof_tile' : 'grass', rtint: nice ? TILE[i % 5] : THATCH[i % 3], wear: .65, green: 0, lit: nice ? .3 : .08, seed: 600 + k * 40 + i }, r() * 1.4); }
+  S.put(6, way(6) - 7, 0, 2, 1, p => well(p)); for (let i = 0; i < 7; i++) { const q = S.w((r() * 2 - 1) * a * .8, (r() * 2 - 1) * b * .8); tree(e, q[0], q[1], 7 + r() * 5, k * 20 + i); } near2(e, () => { for (let i = 0; i < 5; i++) S.put(-a * .5 + i * a * .25, way(-a * .5 + i * a * .25) + 6, r() * 6, 1.6, 1, p => cow2(p, k * 9 + i)); for (let i = 0; i < 4; i++) S.put(-a * .6 + i * 30, way(-a * .6 + i * 30) + 4.6, 0, 3, 1, p => wagon(p, k * 5 + i, true)); for (let i = 0; i < 6; i++) S.put(20 + i * 2, way(20) + 9, i, 1.4, 1, p => goods(p, 'sack', i)); S.put(-30, -20, .4, 4, 1, p => laundry(p, 6, k)); }); folk(S, 34, [-a + 10, -b + 10, a - 10, b - 10], 8600 + k * 100, 'civ', undefined, .5);
+});
+export const EDGE_PLACES: Place[] = [clay, estate, hamlet('bh:v1', 1), hamlet('bh:v2', 2), hamlet('bh:v3', 3)];
+void [LEAF, PI, SLAB, RoadCls.Dirt, gy] as unknown as Era[];

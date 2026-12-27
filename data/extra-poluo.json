@@ -3273,6 +3273,689 @@
   ]
  },
  {
+  "id": "bh_market",
+  "name": "白虎城布市",
+  "aliases": [
+   "布市",
+   "布匹市场"
+  ],
+  "kind": "landmark",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 224
+  },
+  "facts": [
+   {
+    "type": "scale",
+    "text": "虎州最大的布匹市场。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "有一天早上，一个摊位空了，前面挤满了人，都冲着黑板上的价钱发火；摊主只派了个伙计来，旁边站着两个壮汉。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "能在这里摆摊的，多半和猛虎军沾点关系。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "中间一座木棚大厅、三面布庄和一座挂满布的大门，是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_bank",
+  "name": "白虎城钱庄",
+  "aliases": [
+   "白虎城银行"
+  ],
+  "kind": "building",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 740,
+  "last_ch": 1036,
+  "in": [
+   785,
+   849
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 104
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "外地赚来的加仑要先在这里换成本地能用的钱。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "钱庄是虎州的军官开的。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "银币被换空以后，小店主和作坊老板都取不出钱。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "各州声援西帆港的那几天，年轻工人、军官和学生上了街。画在钱庄前的广场上是推测。",
+    "ch": 849,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_tiger",
+  "name": "白虎石像",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 30
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "立在全城最大的路口。书里没有写过这座石像，按城名推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_inn",
+  "name": "白虎城行商客栈",
+  "aliases": [],
+  "kind": "building",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 124
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从金加仑港来进布的商人住在这里，院子里停马车，修了公路以后停卡车。整座院子是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_dye",
+  "name": "白虎城染坊",
+  "aliases": [
+   "染坊"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785,
+   786
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "河边的一排作坊，一缸一缸地染布，染完在河里漂干净，再挂起来晾。",
+    "ch": 785,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "布价乱涨的那段时间，关掉了一半。",
+    "ch": 786,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_dock",
+  "name": "白虎城河码头",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   840
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "粮食从内陆坐船运来，棉布坐船运走。码头的位置和样子是推测。",
+    "ch": 840,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_bridge",
+  "name": "白虎城老砖桥",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 64
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "三个桥洞的砖桥，连着河两岸，是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_farhan",
+  "name": "法尔罕制衣厂",
+  "aliases": [
+   "法尔罕工厂",
+   "制衣厂"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 713,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "虎州的第一座工厂，也是白虎城最大的一座，名字就是老板的名字。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "厂房占地十来亩，几百台脚踏缝纫机一台挨着一台。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "猛虎军的将军杰哈花很少的钱买下它，又添了一批新机器。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "做毛巾、窗帘、床单和衬衫，运到金加仑港去卖。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "物价飞涨以后，工人堵着账房要工钱，账房对着账本没有办法。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四面敞开的锯齿顶厂房是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_mill1",
+  "name": "白虎城老织布厂",
+  "aliases": [
+   "织布厂"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 740,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 256
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "金加仑港的商人出高价，把虎州织布厂仓库里的布全买走了。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四层砖楼、水塔和烟囱是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_mill2",
+  "name": "白虎城新织布厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 783,
+  "last_ch": 1036,
+  "in": [
+   840
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "金加仑港换下来的旧机器，有一部分运到虎州接着用。",
+    "ch": 840,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "厂房的样子和位置是推测。",
+    "ch": 840,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_gin",
+  "name": "白虎城轧棉厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 740,
+  "last_ch": 1036,
+  "in": [
+   840
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "种豆子的地大片改种棉花，收来的棉花越来越多。",
+    "ch": 840,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "露天的棉花堆和四面敞开的工棚是推测。",
+    "ch": 840,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_sugar",
+  "name": "白虎城糖厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 750,
+  "last_ch": 1036,
+  "in": [
+   840
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "把甘蔗榨成糖，整座厂是推测。",
+    "ch": 840,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_hq",
+  "name": "猛虎军司令部",
+  "aliases": [
+   "杰哈将军的司令部"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   771,
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "猛虎军的最高指挥官是杰哈，军衔是万夫长。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "虎州和罗威尔州北边的地盘都归这支军队管。",
+    "ch": 771,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "灰狼军散了以后，有一批军官被它收了进来。",
+    "ch": 771,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城西的山脚下、操场和营房的排法是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_villa",
+  "name": "杰哈将军的宅子",
+  "aliases": [],
+  "kind": "building",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 783,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 168
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "白墙圆顶、带水池和车库的大院子，是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_tanks",
+  "name": "猛虎军坦克营",
+  "aliases": [
+   "猛虎军炮兵营"
+  ],
+  "kind": "facility",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 740,
+  "last_ch": 1036,
+  "in": [
+   813,
+   820,
+   868
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "从死亡海岸买回十二辆征服者十号、三十六辆征服者五号和四十八门 100 毫米火炮。",
+    "ch": 813,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "后来和金加仑港的第一机步师一起上了前线。",
+    "ch": 868,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "营地的位置和车库的样子是推测。",
+    "ch": 820,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_toll",
+  "name": "白虎城公路卡口",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 783,
+  "last_ch": 1036,
+  "in": [
+   836
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 110
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "去金加仑港的公路只有几条，都是虎州和豹州的军阀出钱修的。",
+    "ch": 836,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "岗楼、道闸和顶棚是推测。",
+    "ch": 836,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_clay",
+  "name": "白虎城外的红土坡",
+  "aliases": [
+   "红土坡"
+  ],
+  "kind": "landmark",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 340
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "粮价一涨，到荒地上捡红土的人又多了起来。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "画在城西的这面坡上是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "bh_estate",
+  "name": "白虎城东的庄园",
+  "aliases": [],
+  "kind": "building",
+  "parent": "baihu",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "baihu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "布价和粮价乱涨的时候，有地的贵族受的影响最小。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "院墙、主屋和佃户的草房是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
   "add": "tasang_dam",
   "aliases": [
    "塔桑河新坝"
@@ -3330,6 +4013,38 @@
     "type": "location",
     "text": "放在塔桑河口的西岸，是按“东海岸”和“在河的下游”推测的。",
     "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "baihu",
+  "aliases": [
+   "虎州首府"
+  ],
+  "facts": [
+   {
+    "type": "history",
+    "text": "全城的粮食和日用品一天之内都涨了价，只有红土没涨。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "虎州跟着金加仑港做起了纺织，比别的州都早。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "打南方军团的那几年，虎州并进了婆罗国。",
+    "ch": 1032,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在婆罗海西岸的一条河边、城的大小和街道是推测。",
+    "ch": 785,
     "basis": "推测"
    }
   ]
