@@ -7,7 +7,7 @@ import { Z, type Site, type SiteDef } from '../../site.ts';
 import { H, R, dam, polar } from './dam.ts';
 import { MODERN, RICH, land } from './land.ts';
 import { paint } from './paint.ts';
-import { CW, WD, WW, canalD, clamp, lotAt, mix, planeAt, roadD, smooth, village, weightOf, wn, type Oasis } from './plan.ts';
+import { CW, WD, WW, canalD, canalDry, clamp, lotAt, mix, planeAt, roadD, smooth, village, weightOf, wn, type Oasis } from './plan.ts';
 
 export interface City { id: string; siteKey: string; top: number; changesAt: number[]; /** 城里、城外的手工场地 */ places(): Place[]; patches?: TerrainPatch[]; smoke?: Fire[]; /** 堤外手工压平的地方（机场、站场），改 g.h */ shape?(x: number, z: number, g: Ground): void; /** 城区的地面 */ town?(x: number, z: number, g: Ground): void; lit?(id: string, ch: number): boolean; /** 从哪一章起堤上、村里夜里有灯，默认一直有 */ plain?(x: number, z: number): number | undefined }
 const { hypot } = Math, circle = (r: number, n = 96): P[] => Array.from({ length: n }, (_, i) => polar(i / n * Math.PI * 2, r));
@@ -23,7 +23,7 @@ export function oasis(o: Oasis, c: City): SiteDef {
   /** 种了东西的地方不长野草；干渠挖下去，放水 */
   const till: TerrainPatch = { id: `scenes:${o.id}-till`, siteKey: c.siteKey, bounds: [-E, -E, E, E], order: 1, changesAt: [], apply(x, z, _ch, g) {
     const r = hypot(x, z); if (r > E) return; if (r > R + 60 || r > o.hub + 150 && r < R - 60) { const l = lotAt(o, x, z); if (l) { g.veg *= 1 - Math.min(1, l.rich * 1.4); g.surf = Surf.Dirt; g.surfW = Math.max(g.surf === Surf.Dirt ? g.surfW : 0, .9 * l.rich); } } if (r > o.hub && roadD(o, x, z) < 14) { g.veg = 0; g.surf = Surf.Dirt; g.surfW = .9; }
-    const d = canalD(o, x, z); if (d < CW + 7 && Math.abs(r - R) > 47) { const h = g.h, lift = .7 * smooth(CW + 7, CW + 1.5, d); if (roadD(o, x, z) > 2 || r > R) { g.h = d < CW ? h + .7 - (.7 + 2.5) * smooth(CW, WW - 1.4, d) : h + lift; if (d < CW) { g.water = h - WD; g.surf = Surf.Concrete; g.surfW = .9; } g.veg = 0; } }
+    const d = canalD(o, x, z); if (d < CW + 7 && Math.abs(r - R) > 47) { const h = g.h, lift = .7 * smooth(CW + 7, CW + 1.5, d), none = canalDry(o, x, z); if (roadD(o, x, z) > 2 || r > R) { g.h = d < CW ? h + .7 - (.7 + (none ? .9 : 2.5)) * smooth(CW, WW - 1.4, d) : h + lift; if (d < CW) { if (!none) g.water = h - WD; g.surf = none && d < WW ? Surf.Sand : Surf.Concrete; g.surfW = .9; } g.veg = 0; } }
   }, /* 镜头站在堤顶上，不钻进坝里；门洞里照旧走地面 */ deck(x, z) { const r = hypot(x, z); return Math.abs(r - R) < 32 && roadD(o, x, z) > -1 ? planeAt(o, x, z) + H : undefined; } };
   const open = (): Site => ({ center: [0, 0], weight, ground, plain, region, lines: [], zone: () => Z.Wild, split: () => [{ p: region, e: [0, 0, 0, 0] }], sizes: { [Z.Wild]: [4e8, 4e8], [Z.Place]: [4e8, 4e8] }, dense: none, wild: () => .1, ruin: none, worn: none, marks: () => .8, farm: () => 'none', under: (g, v) => paint(g, v, o),
     places: [...c.places(), { ...place(o.id + ':dam', circle(R + 90), [], (_ch, e) => dam(e, o.dam)), poly: [] /* 远看不把整圆涂成水泥灰 */ }, ...land(o)], place: (x, z, m) => hypot(x, z) < o.hub + m ? 'town' : undefined, lit: c.lit ?? (() => true) });

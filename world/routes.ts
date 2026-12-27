@@ -26,7 +26,10 @@ import { patches as riftP } from '../src/scenes/rift/terrain.ts';
 import { D2R, llToDir, R, site } from '../src/shared/geo.ts';
 import { smooth } from '../src/shared/noise.ts';
 import { drafts as before, loose } from '../src/scenes/land/links.ts';
-import { STOPS as HYS } from '../src/scenes/land/data.haiya.ts';
+import { STOPS as S_baiyue } from '../src/scenes/land/data.baiyue.ts';
+import { STOPS as S_haiya } from '../src/scenes/land/data.haiya.ts';
+import { STOPS as S_jinchuan } from '../src/scenes/land/data.jinchuan.ts';
+import { STOPS as S_luoxia } from '../src/scenes/land/data.luoxia.ts';
 import { decodeHeights, decodePlanes, prominence, PROVINCES, riverSpans, Terrain, type GroundX } from '../src/shared/terrain.ts';
 import { buildRivers, decodeStreams, fineRivers, Rivers } from '../src/shared/water.ts';
 import { png } from '../tools/png.ts';
@@ -52,6 +55,7 @@ const ll = (q: (string | number)[]): P => { if (q[0] === 'll' || q[0] === 'tun' 
 const TOWNS: Record<string, number[][]> = { haiya: [[107.985, 24.035, 4.2], [108.1, 22.6, 8.5], [107.99, 23.555, 5], [108.4, 21.66, 8], [112.3, 21.53, 4], [107.585, 23.29, 8.5], [108.3845, 21.704, 2], [112.2, 22.45, 8], [112.32, 21.70, 1.6], [109.15, 21.42, 3], [109.62, 21.58, 3], [110.48, 20.995, 3], [110.86, 21.392, 3], [111.23, 21.485, 3], [111.55, 21.452, 3], [111.83, 21.548, 3], [112.11, 21.568, 3], [108.1604, 22.6432, 2], [115.7, 24.4, 3]], jinchuan: [[107.48, 26.8, 4], [107.78, 26.8, 4], [107.6, 26.35, 16], [107.85, 26.35, 7], [108, 25, 4.5], [107.978, 24.047, 6]], luoxia: [[102, 38.9, 19], [100.23, 39.12, 19], [94.9, 40.17, 18], [91.4, 40.7, 7], [101.2, 31.5, 19], [100.3, 30.5, 8], [92.3, 21.3, 9]] };
 /** 没有人住的省：沿线不挑地方 */ const EMPTY = new Set(['baiyue']);
 /** 沿线自己要占地的地方：哨站（铁路）和种植园（公路）。逐处量过地面，挑两边都平、不沾水的；正数在线路前进方向右手边。只给单独的省做，河谷的村落在 plan.ts 里挑 */
+/** 各省旧线路上的哨站，--keep 时没动的地方照抄 */ const HYS = { ...S_baiyue, ...S_haiya, ...S_jinchuan, ...S_luoxia };
 const stops: Record<string, [string, number][]> = {}, farms: P[] = [];
 function places(l: Link, p: P[], z: Float32Array, T: Uint8Array, G: Float32Array, mile: (i: number) => number): void {
   if (EMPTY.has(args.p) || (args.p === 'jinchuan' || args.p === 'luoxia') && l.kind !== 'rail' /* 锦川、落霞的路边没写过种植园 */ || l.kind !== 'rail' && l.kind !== 'exp' && l.kind !== 'road' || l.kind === 'road' && /_(sf|bg|ls)$/.test(l.id)) return; const n = p.length, rail = l.kind === 'rail', out: [string, number][] = stops[l.id] = [], [A, B, off] = rail ? [36, 28, 5] : [125, 118, l.kind === 'exp' ? 17 : 7];
