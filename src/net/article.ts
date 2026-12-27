@@ -1,11 +1,12 @@
 // 百科的文章：把散在各处的记录（条目正文、方面、大事、地点事实）合成一篇。每一句都带着出处，也就是写到它的那几章。
 import { byId, entries, KIND, ownerOf, PLACES, primary, type Place } from '../atlas/data.ts';
+import type { Block, Long } from './long.ts';
 import { briefAt, ALL, ASPECTS, aliasAt, deeds, get, known, nameAt, seek, since, type Entry, type Full, type Kind, told, placeAl, placeNm, LAST } from './db.ts';
 
 /** 一句话：文字、出自哪几章、0 原文 1 传闻 2 推测 */
 export interface Sen { t: string; ch: number[]; b: number; /** 句子前面的条目名，点了过去 */ go?: Entry | Place }
-export interface Sec { t: string; p: Sen[][]; sub: Sec[]; /** 逐条列，不连成段 */ list?: boolean }
-export interface Art { id: string; name: string; also: string[]; kind: string; cls: string; lead: Sen[]; secs: Sec[]; e?: Entry; q?: Place }
+export interface Sec { t: string; p: Sen[][]; sub: Sec[]; /** 逐条列，不连成段 */ list?: boolean; /** 插在第几段前面的图、表格和“主条目” */ ex?: [number, Exclude<Block, ['p', unknown]>][] }
+export interface Art { id: string; name: string; also: string[]; kind: string; cls: string; lead: Sen[]; /** 开头段后面还有几段 */ more?: Sen[][]; /** 开头段是手写的，直接接在条目名后面 */ own?: boolean; secs: Sec[]; e?: Entry; q?: Place }
 
 const flat = (s: string) => s.replace(/[\s“”"'‘’·]/g, '').toLowerCase(), bare = (s: string) => s.replace(/[（(].*$/, '').split(/\s*\/\s*|／/)[0].trim(), stop = (s: string) => /[。！？…”）]$/.test(s) ? s : s.replace(/[，；、]$/, '') + '。', last = (c: number[]) => c.length ? Math.max(...c) : 0;
 export const kindName = (k: string) => KIND[k] ?? ({ landmark: '地标', ruin: '遗迹', site: '遗址' } as Record<string, string>)[k] ?? '其他地点';
@@ -41,7 +42,11 @@ const OWN = /^(在|和|带|被|把|给|向|跟|对|用|说(?!话)|看|认为|以
 export const subject = (name: string, t: string) => { if (t.startsWith(name) || NOUN.test(t) || ALL.some(e => e.n.length > 1 && t.startsWith(e.n))) return t; return OWN.test(t) ? /，[他她它](?!的)/.test(t) ? t : name + t : /[他她它]/.test(t) ? t : name + t; };
 const GROUP: [string, string[]][] = [['政治', ['治理', '团结', '外交', '情报']], ['军事', ['军事', '扩张']], ['经济', ['生产', '贸易', '能源', '交通']], ['社会', ['人口', '民生', '教育', '医疗', '文化']], ['科技', ['创新']]];
 /** 一个条目的文章。f 是正文，没读好时传 undefined，只出开头一段 */
-export function compose(x: Entry | Place, f: Full | undefined, ch: number): Art {
+/** 长条目里的一节：段落照原来分好的，图和表格记着插在哪一段前面 */
+const longSec = (t: string, B: Block[], ch: number, done: Set<string>): Sec => { const s: Sec = { t, p: [], sub: [], ex: [] }; for (const b of B) { if (b[0] === 'p') { const L = b[1].filter(l => last(l[0]) <= ch).map((l): Sen => { done.add(l[2]); return { t: l[2], ch: l[0], b: l[1] }; }); if (L.length) s.p.push(L); } else if (b[0] === 't') { const R = b[3].filter(r => r[0] <= ch); if (R.length) s.ex!.push([s.p.length, ['t', b[1], b[2], R]]); } else if (b[0] === 'm') { const M = b[1].filter(m => { const e = get(m), p = e ? undefined : byId.get(m); return e ? known(e, ch) : p && told(p, ch); }); if (M.length) s.ex!.push([s.p.length, ['m', M]]); } else if (b[1] <= ch) s.ex!.push([s.p.length, b]); } return s; };
+const longSecs = (X: Long, ch: number, done: Set<string>): Sec[] => { const out: Sec[] = []; for (const [t, lv, B] of X.s) { const s = longSec(t, B, ch, done); if (lv === 2) out.push(s); else out.at(-1)!.sub.push(s); } const full = (s: Sec) => s.p.length > 0 || !!s.ex?.some(q => q[1][0] === 't'); for (const s of out) s.sub = s.sub.filter(full); return out.filter(s => full(s) || s.sub.length); };
+/** 长条目里已经有同名的一节时，自动生成的那几句接在它后面 */ const join = (secs: Sec[], s: Sec) => { const old = secs.find(y => y.t === s.t); if (!old) { secs.push(s); return; } if (s.sub.length) old.sub.push(...s.sub.filter(y => !old.sub.some(o => o.t === y.t))); else if (s.p.length) old.sub.push({ ...s, t: '其他记载', sub: [] }); };
+export function compose(x: Entry | Place, f: Full | undefined, ch: number, X?: Long): Art {
   if (isPlace(x)) {
     const up = x.parent && byId.get(primary(x.parent)), own = ownerOf(x.id, ch), o = own ? get(own) : undefined, name = placeName(x, ch), [one, what] = (NEAR[x.kind] ?? '处|地方').split('|'), use = factSen(x, ch, ['function']).slice(0, 2), first = use.length ? use : factSen(x, ch, ['location', 'appearance', 'scale', 'history']).slice(0, 1);
     const lead: Sen[] = [{ t: `是${up ? placeName(up, ch) + '的' : ''}一${one}${what}${o && known(o, ch) && nameAt(o, ch) !== name ? `，由${nameAt(o, ch)}控制` : ''}。`, ch: [Math.max(1, x.ch[0])], b: 0 }, ...first], par = /[（(](.+)[）)]/.exec(x.name)?.[1];
@@ -49,13 +54,15 @@ export function compose(x: Entry | Place, f: Full | undefined, ch: number): Art 
   }
   const e = x, q = HOME.get(e.i), done = new Set<string>(), L = (r: [number[], number, string][]): Sen[] => r.filter(l => last(l[0]) <= ch).map(l => { done.add(l[2]); return { t: stop(l[2]), ch: l[0], b: l[1] }; }), own = (f?.h ?? []).map(([t, r]) => [t, L(r)] as const).filter(s => s[1].length), secs: Sec[] = [];
   const events = deeds(e.i, ch).map((d): Sen => ({ t: d.d, ch: d.e && d.e !== d.b ? [d.b, d.e] : [d.b], b: 0, go: d }));
+  if (X) { secs.push(...longSecs(X, ch, done)); own.length = 0; }
   if (e.k === 'faction') {
-    const S = own.map(([t, s]) => sec(t, s)); secs.push(...some([own.length > 1 ? sec('历史', [], some(S)) : own[0] && sec('历史', own[0][1])]));
-    for (const [t, A] of GROUP) { const sub = A.map(a => sec(a, (f?.a ?? []).filter(r => r[0] === ASPECTS.indexOf(a) && last(r[1]) <= ch && !done.has(r[4])).map(r => { done.add(r[4]); return { t: stop(r[4]), ch: r[1], b: r[2] }; }))), s = some(sub); if (!s.length) continue; const few = s.reduce((n, y) => n + y.p.flat().length, 0) < 5 || s.length < 2; secs.push(...some([few ? sec(t, s.flatMap(y => y.p.flat())) : sec(t, [], s)])); }
+    const S = own.map(([t, s]) => sec(t, s)); if (!X) secs.push(...some([own.length > 1 ? sec('历史', [], some(S)) : own[0] && sec('历史', own[0][1])]));
+    for (const [t, A] of GROUP) { const sub = A.map(a => sec(a, (f?.a ?? []).filter(r => r[0] === ASPECTS.indexOf(a) && last(r[1]) <= ch && !done.has(r[4])).map(r => { done.add(r[4]); return { t: stop(r[4]), ch: r[1], b: r[2] }; }))), s = some(sub); if (!s.length) continue; const few = s.reduce((n, y) => n + y.p.flat().length, 0) < 5 || s.length < 2; join(secs, (few ? sec(t, s.flatMap(y => y.p.flat())) : sec(t, [], s))!); }
     if (q) for (const s of placeSecs(q, ch)) { const old = secs.find(y => y.t === s.t); if (old) old.sub.push({ ...s, t: '城区的变化', sub: [] }); else secs.push(s); }
   } else { for (const [t, s] of own) { const S = sec(t === '介绍' ? '概况' : t, s)!; if (e.k === 'person') for (const p of S.p) p[0] = { ...p[0], t: subject(nameAt(e, ch), p[0].t) }; secs.push(S); } if (q) secs.push(...placeSecs(q, ch)); }
   if (events.length && e.k !== 'event') secs.push(sec('参与的大事', events, [], true)!);
-  return { id: e.i, name: nameAt(e, ch), also: aliasAt(e, ch).filter(a => flat(a) !== flat(nameAt(e, ch))), kind: ({ faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' } as Record<Kind, string>)[e.k], cls: e.c, lead: [{ t: stop(briefAt(e, ch)), ch: [], b: 0 }, ...(f?.i ?? []).filter(l => last(l[0]) <= ch).map((l): Sen => ({ t: stop(l[1]), ch: l[0], b: 0 }))], secs, e, q };
+  const more = X ? longSec('', X.i, ch, done).p : [], nm = nameAt(e, ch), first = more[0]?.[0].t.startsWith(nm) ? more.shift()! : undefined; /* 手写的开头段从条目名说起时，就不用自动生成的那句 */
+  return { ...(more.length && { more }), ...(first && { own: true }), id: e.i, name: nameAt(e, ch), also: aliasAt(e, ch).filter(a => flat(a) !== flat(nameAt(e, ch))), kind: ({ faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' } as Record<Kind, string>)[e.k], cls: e.c, lead: first ? [{ ...first[0], t: first[0].t.slice(nm.length) }, ...first.slice(1)] : [{ t: stop(briefAt(e, ch)), ch: [], b: 0 }, ...(more.length ? [] : f?.i ?? []).filter(l => last(l[0]) <= ch).map((l): Sen => ({ t: stop(l[1]), ch: l[0], b: 0 }))], secs, e, q };
 }
 /** 两句话说的是不是同一件事：短的那句，一半以上的两字词在另一句里也有 */
 const echo = (a: string, b: string) => { const G = (s: string) => new Set([...s.replace(/[，。：、；“”\s]/g, '')].map((x, i, l) => x + (l[i + 1] ?? '')).slice(0, -1)), p = G(a), q = G(b), n = [...p].filter(x => q.has(x)).length; return n / Math.max(1, Math.min(p.size, q.size)) > .5; };
