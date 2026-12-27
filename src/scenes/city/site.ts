@@ -65,7 +65,7 @@ export interface Site {
   /** 菌毯覆盖程度 0–1 */ hive?(x: number, z: number): number;
   /** 菌毯 [枯死, 清干净] 的章号，默认是清泉市的 [640, 660] */ hiveEnd?: [number, number];
   /** 草木全部枯死的章段（“天国”盖住的地方）：树只剩枝干，灌木和草不画。可以写几段：[起, 止, 起, 止]，岩山市挨过核弹以后又是一段 */ gloom?: number[]; /** 从这一章起草木是烧死的：铺地发炭黑，不是“天国”那层黑绿 */ ash?: number;
-  /** 每种用地的目标面积（平方米）：[大街区, 街坊] */ sizes?: Partial<Record<Z, [number, number]>>;
+  /** 每种用地的目标面积（平方米）：[大街区, 街坊] */ sizes?: Partial<Record<Z, [number, number]>>; /** 这一处街坊的目标面积，比 sizes 优先；返回 undefined 就按 sizes。街全由手工画好的地方给大一点，就不会再自动切出巷子 */ parcel?(x: number, z: number): number | undefined;
   /** 这里从哪一章起才有路缘石和铺装，之前是裸地和土巷（窝棚区后来翻建成廉租楼）。用到的章号要列进 changesAt。手工的 St、Lane 级小街跟着变，干道不变 */ pave?(x: number, z: number): number;
   /** 自动切出来的巷子的半宽（米）；返回 undefined 就按用地的默认值。挤成一片的窝棚区用它收窄 */ alley?(x: number, z: number, area: number): number | undefined;
   /** 自动切街坊时切歪的程度，默认 1（几乎垂直）；写 6 左右街坊就成了歪斜的四边形 */ wry?: number;

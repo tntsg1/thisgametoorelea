@@ -448,5 +448,834 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "xf_docks",
+  "name": "西帆港码头",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 715,
+  "last_ch": 1034,
+  "in": [
+   715,
+   815,
+   849
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "混凝土码头刚浇好，第一批巨型货轮就靠上来了，后面还是一大片窝棚。",
+    "ch": 715,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "扩军的那阵子，每条码头都停满了船。",
+    "ch": 815,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "没有电气化的装卸设备，货全靠劳工一袋一袋地扛。",
+    "ch": 815,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "三十支万人队的增援从这里上岸。",
+    "ch": 849,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "十五根码头、三公里长的前沿，是按能同时停下这么多船推测的。",
+    "ch": 815,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_stores",
+  "name": "西帆港仓库区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 715,
+  "last_ch": 1034,
+  "in": [
+   822,
+   823
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 740
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "暴动从这里开始：先是一声巨响，接着冒烟起火，怎么救都压不下去。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "当地人趁总督和卫队不在，抢走了仓库里的军火。",
+    "ch": 823,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在港口区北头是推测。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_market",
+  "name": "西帆港集市",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 716,
+  "last_ch": 1034,
+  "in": [
+   759
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 310
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "外来的商人在这里租货摊，摊子上搭着棚，把样品摆出来标价卖。",
+    "ch": 759,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "有杂货摊，也有卖书的。",
+    "ch": 759,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "紧挨着码头是推测。",
+    "ch": 759,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_office",
+  "name": "港务办公室和警卫局",
+  "aliases": [
+   "警卫局",
+   "港务办公室"
+  ],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 716,
+  "last_ch": 1034,
+  "in": [
+   818,
+   819,
+   823
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 170
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "船靠岸以后，手续和资料都在港务办公室办。",
+    "ch": 819,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "警卫局有专线电报。",
+    "ch": 818,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "暴动那天，警卫局和总督府同时向外求救。",
+    "ch": 823,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "两处放在同一个院子里是推测。",
+    "ch": 818,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_palace",
+  "name": "西帆港总督府",
+  "aliases": [
+   "总督府"
+  ],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 716,
+  "last_ch": 1034,
+  "in": [
+   716,
+   819,
+   822,
+   824
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "军团接手西帆港以后，派了一位总督过来。",
+    "ch": 716,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "暴动的人约好，谁先打进总督府、摘下楼顶的旗，谁就当狮国的王。旗后来真的被扯下来了。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "城破以后，楼顶只剩一根烧黑的旗杆。",
+    "ch": 824,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "白色大理石、三层柱廊和蓝穹顶是推测；书里只写过这一带有许多大理石的楼。",
+    "ch": 819,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_hall",
+  "name": "市政厅、银行和邮局",
+  "aliases": [
+   "市政厅",
+   "银行",
+   "邮局"
+  ],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   818,
+   955
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 240
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "市政厅、银行、邮局都开在港口区。",
+    "ch": 818,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "战后谈判时，联盟要求把市政厅和法院还给当地人。",
+    "ch": 955,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "三座楼围着总督府前的广场，是推测。",
+    "ch": 818,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_court",
+  "name": "西帆港港口区法院",
+  "aliases": [
+   "港口区法院"
+  ],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 736,
+  "last_ch": 1034,
+  "in": [
+   846,
+   847
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "一场轰动全城的审判在这里开庭，法院连陪审席的门票都拿出来卖。",
+    "ch": 846,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "天都来的皇子在法院休息室外等着见古里昂将军。",
+    "ch": 847,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "台阶和柱廊的样子是推测。",
+    "ch": 846,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_night",
+  "name": "夜莺街",
+  "aliases": [],
+  "kind": "street",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 736,
+  "last_ch": 1034,
+  "in": [
+   822
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "港口区通往城里的出口之一，街口有警卫把守。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "暴动时，住在港口区的玛格丽和丈夫约好在街口碰头。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "是哪一条街、怎么走，书里没写，位置是推测。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_hotel",
+  "name": "西帆港旅馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "xifan_portdist",
+  "region": "r06",
+  "first_ch": 739,
+  "last_ch": 831,
+  "in": [
+   831
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 160
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "港口区挨了三百八十毫米舰炮以后，附近一家能住的旅馆都没有了。",
+    "ch": 831,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "炮击以前的样子和位置是推测。",
+    "ch": 831,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_steel",
+  "name": "西帆港钢铁厂",
+  "aliases": [
+   "钢铁厂"
+  ],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   818,
+   822
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1280
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "码头涨了工钱以后，这里的劳工也停工要涨薪，工头带打手来压了下去。",
+    "ch": 818,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "暴动的队伍里有这里的工人。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "厂子离港口有一段路；放在城北铁路边是推测。",
+    "ch": 818,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_cement",
+  "name": "西帆港水泥厂",
+  "aliases": [
+   "水泥厂"
+  ],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   818
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "和钢铁厂同一天闹停工，同一天被打手压下去。",
+    "ch": 818,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "位置是推测。",
+    "ch": 818,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_cotton",
+  "name": "西帆港棉纺厂",
+  "aliases": [
+   "棉纺厂"
+  ],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   822
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "厂里的劳工也加入了暴动。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "位置和厂房的样子是推测。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_sugar",
+  "name": "西帆港制糖厂",
+  "aliases": [
+   "制糖厂"
+  ],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   822
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "厂里的劳工也加入了暴动。",
+    "ch": 822,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "靠着北郊的甘蔗地是推测。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_station",
+  "name": "西帆港火车站",
+  "aliases": [
+   "火车站"
+  ],
+  "kind": "infrastructure",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 1034,
+  "in": [
+   851,
+   852,
+   955
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 600
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "车站和铁路在港口的北边。",
+    "ch": 851,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟的飞机避开城里，专打停在站里的火车头。",
+    "ch": 852,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "战争结束后，罗斯和几名军官在月台上接收被看押的吉普森。",
+    "ch": 955,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "具体的站址和股道是推测。",
+    "ch": 851,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_air",
+  "name": "西帆港机场",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 841,
+  "last_ch": 1034,
+  "in": [
+   851,
+   870
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2100
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "南方军团的战斗机从这里起飞。",
+    "ch": 851,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "四艘钢铁飞艇来增援，到了西帆港上空。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城北郊外是推测。",
+    "ch": 851,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_gate",
+  "name": "西帆港北哨卡",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 736,
+  "last_ch": 955,
+  "in": [
+   844
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 150
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "罗斯在这里接回了失散的妻子和女儿。",
+    "ch": 844,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "平时有十来个哨兵值勤。",
+    "ch": 844,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "岗楼和检查棚的样子是推测。",
+    "ch": 844,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_fort",
+  "name": "西帆港城防军驻地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 736,
+  "last_ch": 1034,
+  "in": [
+   824
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "城破以后千夫长先跑了，南方来的人进营缴了兵丁的械，再把他们打散编进自己的队伍。",
+    "ch": 824,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在南端的岬角上是推测。",
+    "ch": 824,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "xf_slum",
+  "name": "西帆港贫民窟",
+  "aliases": [],
+  "kind": "district",
+  "parent": "xifan",
+  "region": "r06",
+  "first_ch": 715,
+  "last_ch": 1034,
+  "in": [
+   715,
+   822,
+   843
+  ],
+  "coord": {
+   "from": "xifan",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 5200
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "巷子很窄，两边全是窝棚，住的多是码头和工厂的工人。",
+    "ch": 843,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "从永流河那边逃过来的灾民也挤在这里，总督府要求逐户登记。",
+    "ch": 715,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "铺满半岛中间的大部分地方，是按一百多万人口推测的。",
+    "ch": 822,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "xifan",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "location",
+    "text": "军团沿着西海岸挑了很久，才选中这个港。",
+    "ch": 826,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四五米宽的砖石街，两边是成排的红砖洋房。",
+    "ch": 759,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "舰炮把港口区打成废墟，几年以后废墟上又长出了窝棚。",
+    "ch": 843,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "半岛的轮廓和高低是真实地形；街网、各处的位置和房子哪一年盖起来是推测。",
+    "ch": 770,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "xifan_prison",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "location",
+    "text": "在港口区里的位置、围墙和角楼的样子是推测。",
+    "ch": 845,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "xifan_church",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "砖墙、尖塔和塔顶的银月是推测。",
+    "ch": 761,
+    "basis": "推测"
+   }
+  ]
  }
 ]

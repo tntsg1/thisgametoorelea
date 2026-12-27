@@ -73,8 +73,8 @@ export const tasks: Tasks = {
       a[k * 4 + 2] = half(WAT[k] > h && fl.fall >= 0 && Math.abs(WAT[k] - fl.lv) < .8 ? flowCode(AX[q.face], d, fl) : g.ridge!); b[k * 4] = g.surf; b[k * 4 + 1] = Math.max(0, Math.min(1, g.surfW)) * 255; b[k * 4 + 2] = Math.max(0, Math.min(1, g.veg)) * 255; b[k * 4 + 3] = Math.max(0, Math.min(1, g.wet!)) * 255;
     }
     // 远处的格子比河宽：旁边一格的地面可能高出几十米，按真实水深插值岸线会缩到河心，河变成一串菱形
-    // 水面向岸里延伸两格，岸线才能由水面和地面的交线决定，而不是锯齿状的格子边
-    if (water && dry) for (let r = 0; r < 3; r++) { const W2 = WAT.slice(); for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) if (W2[k] < -1e8) { let s = 0, n = 0; for (const e of [i > 0 ? k - 1 : -1, i < N - 1 ? k + 1 : -1, j > 0 ? k - N : -1, j < N - 1 ? k + N : -1]) if (e >= 0 && W2[e] > -1e8) { s += W2[e]; n++; } if (n) WAT[k] = Math.min(s / n, H[k]); } }
+    // 水面向岸里延伸八格，岸线才能由水面和地面的交线决定，而不是锯齿状的格子边。远处的粗网格四格才有一个顶点，斜着数是八格；少了的话岸里的顶点沉到地下，海岸露出一排尖角
+    if (water && dry) for (let r = 0; r < 8; r++) { const W2 = WAT.slice(); for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) if (W2[k] < -1e8) { let s = 0, n = 0; for (const e of [i > 0 ? k - 1 : -1, i < N - 1 ? k + 1 : -1, j > 0 ? k - N : -1, j < N - 1 ? k + N : -1]) if (e >= 0 && W2[e] > -1e8) { s += W2[e]; n++; } if (n) WAT[k] = Math.min(s / n, H[k] - (r > 2 ? .01 : 0)); } }
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
       const l = i ? k - 1 : k, r = i < N - 1 ? k + 1 : k, e = j ? k - N : k, o = j < N - 1 ? k + N : k;
       const A = R + H[l], Bb = R + H[r], C = R + H[e], D = R + H[o], ax = P[r * 3] * Bb - P[l * 3] * A, ay = P[r * 3 + 1] * Bb - P[l * 3 + 1] * A, az = P[r * 3 + 2] * Bb - P[l * 3 + 2] * A, bx = P[o * 3] * D - P[e * 3] * C, by = P[o * 3 + 1] * D - P[e * 3 + 1] * C, bz = P[o * 3 + 2] * D - P[e * 3 + 2] * C;

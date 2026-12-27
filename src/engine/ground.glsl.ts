@@ -36,7 +36,7 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
  vec3 up=normalize(iA.xyz+uCam);
 #ifdef WATER
  // 水深是半精度的，五千米深处差两米，相邻地块的海面会错开一道缝。海（和里海）的水面高度是已知的，直接拉平；深水要沿自己脚下的竖直方向抬
- {float e=.05+abs(wl)*.0012;if(abs(h+wl)<e)wl=-h;else if(abs(h+wl+28.)<e)wl=-28.-h;}
+ float open=0.;/* 开阔的海：水深两米到七米之间从 0 变到 1 */{float e=.05+abs(wl)*.0012;if(abs(h+wl)<e){wl=-h;open=smoothstep(2.,7.,wl);}else if(abs(h+wl+28.)<e)wl=-28.-h;}
  r+=normalize(r+uCam)*wl;vD=wl;
 #endif
  float sk=g.z;
@@ -52,7 +52,7 @@ void main(){vec2 uv=g.xy/${MESH}.;vec4 p=at(ivec2(g.xy),iA.w);vec3 r=p.xyz+iA.xy
  vec2 du=uv*iC.z,w=RE*atan(du/(1.+iC.xy*(iC.xy+du)));vW=vec4(iD.xy+w,iD.zw+w);
 #ifdef WATER
  // 远处一格比河还宽，网格把谷底抹平，地面反而高过水面，河会断成一截一截。岸线由贴图逐像素裁，所以把水面朝镜头挪一点就行，画面上的位置不变
- {float c=iC.z*RE/${MESH}.,D=length(r),top=mix(${LIFT[0]}.,${LIFT[1]}.,smoothstep(5e4,3e5,length(uCam)-RE));/* 不能挪到云的上面去，否则从太空看海上没有云 */if(uDive.x<.5)r*=1.-min(c*(.4*smoothstep(8.,24.,c)+.3*smoothstep(30.,90.,c)),min(D*.03,top))/D;/* 平原上的小支流在格子十几米宽时就开始断，所以起点放得早；挪的距离折合屏幕上两三个像素 */}
+ {float c=iC.z*RE/${MESH}.,D=length(r),top=mix(${LIFT[0]}.,${LIFT[1]}.,smoothstep(5e4,3e5,length(uCam)-RE));/* 不能挪到云的上面去，否则从太空看海上没有云 */if(uDive.x<.5)r*=1.-min(c*(.4*smoothstep(8.,24.,c)+.3*smoothstep(30.,90.,c)),min(D*.03,top))*(1.-open)/D;/* 深水的海面留在原位，不然几公里外会盖住码头、船身和栈桥 */ /* 平原上的小支流在格子十几米宽时就开始断，所以起点放得早；挪的距离折合屏幕上两三个像素 */}
 #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(r,1.);}`;
 
