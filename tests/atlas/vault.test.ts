@@ -50,6 +50,8 @@ import { JBUILD } from '../../src/vaults/jc/build.ts';
 import { LUOXIA } from '../../src/vaults/lxs/index.ts';
 import { JUNTUAN } from '../../src/vaults/jt/index.ts';
 import { JTBUILD } from '../../src/vaults/jt/build.ts';
+import { HUANGMO } from '../../src/vaults/ws/index.ts';
+import { HMBUILD } from '../../src/vaults/ws/build.ts';
 import { LBUILD } from '../../src/vaults/lxs/build.ts';
 import { YBUILD } from '../../src/vaults/yun/build.ts';
 import { heap, mawAt } from '../../src/shared/maw.ts';
@@ -154,6 +156,10 @@ for (const s of LUOXIA) test(`落霞行省地下：${s.id} 几何有效、不超
 for (const s of JUNTUAN) test(`军团行省剖面：${s.id} 几何有效、不超预算，每个时期都算，每层有说明，房间在开挖范围里，字都在字库里`, () => {
   for (const c of [630, 924, 927, 935]) check(s, JTBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
   for (const l of s.levels) { assert.ok(s.about[l.k], `${l.k}`); assert.ok(s.rooms[l.k].length >= (s.tower ? 3 : 4), `${l.k}`); const [x0, z0, x1, z1] = s.hole(l.k); for (const [n, x, z] of s.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
+});
+for (const s of HUANGMO) test(`大荒漠剖面：${s.id} 几何有效、不超预算，战前和战后都算，每层有说明，房间在开挖范围里，字都在字库里`, () => {
+  for (const c of [-2, 300]) check(s, HMBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
+  for (const l of s.levels) { assert.ok(s.about[l.k], `${l.k}`); assert.ok(s.rooms[l.k].length >= 6, `${l.k}`); const [x0, z0, x1, z1] = s.hole(l.k); for (const [n, x, z] of s.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
 });
 for (const s of HAIYA) test(`海涯行省地下：${s.id} 几何有效、不超预算，教会和联盟两个时期都算，每层有说明，房间在开挖范围里，字都在字库里`, () => {
   for (const c of [630, 800]) check(s, HBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);

@@ -1,0 +1,507 @@
+[
+ {
+  "id": "el_core",
+  "name": "太空电梯锚井和发车井",
+  "aliases": [
+   "太空电梯基座",
+   "锚井",
+   "发车井"
+  ],
+  "kind": "facility",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   389,
+   502
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 560
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "主缆在井底锚住。电梯是吊着的，不是立着的：同步轨道外面的配重往外甩，基座负责往下拽。这是按太空电梯的公开工程资料推测的。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "scale",
+    "text": "锚井直径五百二十四米、深三百米，主缆外壳直径三百米，里面四十八股缆束互不相连，断一股不连累别的。尺寸是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "interior",
+    "text": "从下往上是锚室、张力层、指挥室、动力层、货运厅、发车井、旅客厅、交易所、议事厅。图鉴里可以剖开看，战前和战后各有一个样子。分层是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "interior",
+    "text": "爬升车六节一列，一百四十四米长，沿主缆外面的八道轨上下。编组照公开的方案，是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "主缆断了以后，剩下的一截还插在井里，外壳一块块剥落。",
+    "ch": 389,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_tower",
+  "name": "太空电梯倒下的塔身",
+  "aliases": [
+   "倒下的塔"
+  ],
+  "kind": "ruin",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 389,
+  "last_ch": 1050,
+  "in": [
+   389,
+   502
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1900
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "塔有六条腿，原来高三千两百米，主缆往东倒的时候一起拽塌，塔冠滚在东边三公里多的地方，朝西的几条腿还剩半截。高度和倒法是推测。",
+    "ch": 389,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "塔往下压，缆往上拔，两样分开受力。塔只管挡风、挡雷、挡沙，也是装车的架子。这是按工程资料推测的。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_cable",
+  "name": "落地的主缆",
+  "aliases": [
+   "太空电梯电缆",
+   "电梯残骸"
+  ],
+  "kind": "ruin",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 389,
+  "last_ch": 1050,
+  "in": [
+   389,
+   505
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 40000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "电梯倒塌以后，碎片散在整片荒漠，最远的到了东海岸。",
+    "ch": 389,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "断下来的主缆像甩出去的鞭子，一圈套一圈往东铺，最近的一圈直径八十多公里，一直断断续续铺到海边。圈的大小和走向是推测。",
+    "ch": 389,
+    "basis": "推测"
+   },
+   {
+    "type": "scale",
+    "text": "主缆外壳直径三百米，躺在地上像一道看不到头的山梁，两边被砸出土埂，朝风的一面埋了沙。尺寸是推测。",
+    "ch": 389,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "外壳一片一片剥下来，一片就有机库的棚顶那么大。",
+    "ch": 505,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "el_north",
+  "name": "太空电梯北物流区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 7600
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "电梯的货都在北边转运，是整座基座交通最密的地方，写字楼也最多。",
+    "ch": 502,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "编组站、龙门吊、堆场和一片高楼。布置是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_east",
+  "name": "太空电梯东总装区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   985
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 6400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "零件在东边拼成整机，再从基座送上去。",
+    "ch": 502,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "造飞行器的厂房后来也搬到电梯边上。",
+    "ch": 985,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两排两百米高的总装厂房，机坞里还架着没有装完的船。主缆正好朝这边倒，毁得最厉害。样子是推测。",
+    "ch": 985,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_south",
+  "name": "太空电梯南能源区",
+  "aliases": [
+   "受能场"
+  ],
+  "kind": "district",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 7000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从太空送下来的能源在南边接收，海水淡化和污水处理也在这一边。",
+    "ch": 502,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一大片接收天线、变电站、反应堆和冷却塔。布置是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_west",
+  "name": "太空电梯西原料区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 6400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "原料从西边进来。",
+    "ch": 502,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "筒仓、冶炼厂、矿堆和皮带廊。布置是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_forum",
+  "name": "太空电梯议事厅",
+  "aliases": [
+   "太空电梯管理会议"
+  ],
+  "kind": "facility",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1500
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "各个用户在这里商量谁先上货、过路费多少、出了事谁负责。原文没有写到基座有这样的机构，是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "圆形议事厅、长广场、一根纪念柱，后面是秘书处和使馆的楼。是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_exch",
+  "name": "太空电梯商务区",
+  "aliases": [
+   "货运交易所旧址"
+  ],
+  "kind": "district",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2600
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "舱位、原料和轨道租约在交易所里定价，旁边是写字楼和旅馆。原文没有写到，是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "电梯占过人联六七成的产出。",
+    "ch": 502,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "el_term",
+  "name": "太空电梯旅客大厅",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 702,
+  "last_ch": 1050,
+  "in": [
+   702
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 700
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "磁悬浮列车把一车车移民送到电梯。",
+    "ch": 702,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "拱顶大厅横跨在四条磁悬浮线上。样子是推测。",
+    "ch": 702,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_guard",
+  "name": "太空电梯驻军区",
+  "aliases": [
+   "地下指挥所"
+  ],
+  "kind": "facility",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3600
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "一根通到太空的缆经不起一枚导弹、一片掉下来的卫星，所以有雷达、防空激光、发射井、营房和跑道，指挥所埋在地下。原文没有写到，是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "el_home",
+  "name": "太空电梯职工城",
+  "aliases": [],
+  "kind": "district",
+  "parent": "old_elevator",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   702
+  ],
+  "coord": {
+   "from": "old_elevator",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3200
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "在电梯上班的人住在这里，有医院、体育场和水厂。是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "围着电梯长出过一片特别大的城市群。",
+    "ch": 702,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "old_elevator",
+  "coord": {
+   "at": [
+    25.25,
+    0.55
+   ]
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "基座的位置放在赤道北边一点、荒漠正中，按原文说的方位推测。",
+    "ch": 389,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "v13",
+  "coord": {
+   "from": "old_elevator",
+   "e": -10.5,
+   "n": 10.5
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "放在基座围墙的西北角外面，避开主缆倒下的方向，是推测。",
+    "ch": 983,
+    "basis": "推测"
+   }
+  ]
+ }
+]

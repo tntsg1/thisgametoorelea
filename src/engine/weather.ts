@@ -27,6 +27,7 @@ export function autoKind(c: number, day: number, hour: number, lon: number, lat:
 export const TALE: { ch: [number, number]; lon: number; lat: number; km: number; kind: Kind }[] = [
   /* 马州和猛犸州的州界，暴雨和雷声 */ { ch: [848, 848], lon: 87.09, lat: 22.33, km: 60, kind: 'storm' },
   /* 雄狮城：大火那天乌云压得很低，接着下了很久的暴雨，一直下到天都 */ { ch: [862, 862], lon: 74.197, lat: 19.902, km: 40, kind: 'overcast' }, { ch: [863, 863], lon: 74.197, lat: 19.902, km: 280, kind: 'rain' },
+  /* 大荒漠中间常年刮黄沙暴，沙里混着铁锈，挡无线电（805）。放在电梯基座西北边一千公里，是推测 */ { ch: [1, 1079], lon: 18.6, lat: 7.6, km: 330, kind: 'dust' },
 ];
 export const tale = (lon: number, lat: number, ch: number): Kind | undefined => TALE.find(q => ch >= q.ch[0] && ch <= q.ch[1] && Math.hypot((lon - q.lon) * Math.cos(lat * Math.PI / 180), lat - q.lat) * 111.2 < q.km)?.kind;
 /** 云图一天往东移十四度，返回移了几圈（0–1） */

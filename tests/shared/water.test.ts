@@ -1,3 +1,4 @@
+import { wasteAt } from '../../src/shared/waste.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -21,11 +22,11 @@ test('登记的方框没有碰到开阔海洋：框边不会把海切成陆地',
   const kx = g.w / (g.lon1 - g.lon0), ky = g.h / (g.lat1 - g.lat0);
   for (const [w, e, s, n, , name] of LOWLAND) { let c = 0; for (let y = Math.ceil((g.lat1 - n) * ky); y < (g.lat1 - s) * ky; y++) for (let x = Math.ceil((w - g.lon0) * kx); x < (e - g.lon0) * kx; x++) if (seen[y * g.w + x]) c++; assert.equal(c, 0, name); }
 });
-test('河道水位顺流基本不升，河道处处有水', () => {
+test('河道水位顺流基本不升，河道处处有水，只有大荒漠里的河是干的', () => {
   // 河道和海岸线一样被扭曲过，所以在垂直于河道的一条线上找水面
-  let hit = 0, tot = 0; const miss: string[] = []; for (let r = 0; r < src.length; r++) for (let i = q.off[r]; i + 1 < q.off[r + 1]; i += 9) { const o = i * ST, a = [0, 1, 2].map(k => q.p[o + k] / R), e = [0, 1, 2].map(k => q.p[o + ST + k] - q.p[o + k]), l = Math.hypot(...e) || 1, n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l), g = G(); tot++; let ok = false;
-    for (let k = 0; k <= 70 && !ok; k++) for (const s of [k, -k]) { const v = a.map((c, j) => c + n[j] * s * 22 / R), m = Math.hypot(...v); t.sample(v.map(c => c / m), 700, [], g); if (waterTop(g) > g.h) { ok = true; break; } } if (ok) hit++; else miss.push(`${src[r].id}:${i - q.off[r]}`); }
-  assert.ok(hit / tot > .97, `有水的比例 ${hit / tot} ${miss.slice(0, 12)}`);
+  let hit = 0, tot = 0, dry = 0, arid = 0; const miss: string[] = [], wet: string[] = []; for (let r = 0; r < src.length; r++) for (let i = q.off[r]; i + 1 < q.off[r + 1]; i += 9) { const o = i * ST, a = [0, 1, 2].map(k => q.p[o + k] / R), e = [0, 1, 2].map(k => q.p[o + ST + k] - q.p[o + k]), l = Math.hypot(...e) || 1, n = [a[1] * e[2] - a[2] * e[1], a[2] * e[0] - a[0] * e[2], a[0] * e[1] - a[1] * e[0]].map(v => v / l), g = G(), W = wasteAt(Math.atan2(a[0], a[2]) * 180 / Math.PI, Math.asin(a[1]) * 180 / Math.PI)[0], la = Math.asin(a[1]) * 180 / Math.PI; if (W > .05 && W < .75 || W >= .75 && Math.abs(la + 27) < 1) continue; /* 荒漠的边上，水慢慢没了 */ const sere = W >= .75 && la > -27; /* 南边那条还有水，拉文卡和永夜港靠它 */ let ok = false;
+    for (let k = 0; k <= 70 && !ok; k++) for (const s of [k, -k]) { const v = a.map((c, j) => c + n[j] * s * 22 / R), m = Math.hypot(...v); t.sample(v.map(c => c / m), 700, [], g); if (waterTop(g) > g.h) { ok = true; break; } } if (sere) { arid++; if (!ok) dry++; else wet.push(`${src[r].id}:${i - q.off[r]}`); continue; } tot++; if (ok) hit++; else miss.push(`${src[r].id}:${i - q.off[r]}`); }
+  assert.ok(hit / tot > .97, `有水的比例 ${hit / tot} ${miss.slice(0, 12)}`); assert.ok(arid > 10 && dry / arid > .97, `荒漠里干的比例 ${dry}/${arid} ${wet}`);
   for (let r = 0; r < src.length; r++) { const a = q.p[q.off[r] * ST + 3], b = q.p[(q.off[r + 1] - 1) * ST + 3]; assert.ok(b <= a + 1, src[r].id); }
 });
 test('河边地面连续，走 1 米高差不超过 3 米', () => {
