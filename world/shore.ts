@@ -12,6 +12,7 @@ const SETS: Set[] = [
   /* 三座港口。半岛东岸对着外海，多是长沙滩 */ { id: 'baiyue', lon: [99, 107.6], lat: [-2.6, 6.6], from: '下上左右', beach: [[SHUTIAO[0], SHUTIAO[1], 4.6, .66], [103.853, 1.279, 2.4, .62], [YOUTIAO[0], YOUTIAO[1], 3.6, .66], [MANTOU[0], MANTOU[1], 3.2, .62]], swamp: (lon, lat) => lon > 103.35 && lat > 1.45 || lat > 5.9 ? .3 : 1 },
   /* 银月湾有自己的细层，这里管两边的外海岸 */ { id: 'tuofeng', lon: [90.7, 94.1], lat: [20, 23.2], from: '下左', beach: [] },
   /* 婆罗中部：西岸和东岸都对着外海，港湾里是滩涂 */ { id: 'poluo', lon: [72.3, 83.4], lat: [15.6, 21.2], from: '下左右', beach: [] },
+  /* 塔桑河口：西岸是对着外海的沙岸，东边全是红树林 */ { id: 'mengma', lon: [84.3, 89.8], lat: [19, 23.2], from: '下左右', beach: [], swamp: (lon) => lon > 88.05 ? 1 : 0 },
 ];
 const K = 40, DEG = D2R * R, FAR = 24000, N = 36, out: string[] = [];
 for (const C of SETS) {

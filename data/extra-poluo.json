@@ -2100,5 +2100,1238 @@
     "basis": "原文"
    }
   ]
+ },
+ {
+  "id": "mm_port",
+  "name": "猛犸城深水港",
+  "aliases": [
+   "猛犸城港口"
+  ],
+  "kind": "infrastructure",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 785,
+  "last_ch": 1036,
+  "in": [
+   785,
+   807,
+   953
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1900
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "抵抗军自己修起来的，铁路一直接到码头。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "照着银月湾最热闹的那一段修，修得比原来的还整齐。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "码头正中立着一座长猫耳的雕像，和银月湾那座一样。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "去外地做工的人坐船回来，都在这里下船。",
+    "ch": 953,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四根突堤、岸吊和货仓的排法是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_wharf",
+  "name": "猛犸城老码头",
+  "aliases": [
+   "码头区广场",
+   "渔船码头"
+  ],
+  "kind": "landmark",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 779,
+  "last_ch": 1036,
+  "in": [
+   779,
+   780
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 390
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "码头边的教堂没有被洪水冲垮，进城的抵抗军专门派了一个连来守。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "前州长在这里的广场上受审，当众认了罪。",
+    "ch": 780,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在小河口上是推测。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_parish",
+  "name": "猛犸城教区",
+  "aliases": [
+   "银月教区"
+  ],
+  "kind": "district",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 781,
+  "last_ch": 1036,
+  "in": [
+   780,
+   807,
+   808,
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1100
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "洪水以后，城边的一块荒地租给了银月教会。",
+    "ch": 780,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "整片街区是事先规划好的，不像银月湾那样一点点拼起来。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "这里的东西比城里其他地方贵。",
+    "ch": 808,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "街上有巡逻的人，到了晚上路灯是亮的。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "每条街怎么走、院子里种什么是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_customs",
+  "name": "猛犸城海关",
+  "aliases": [
+   "海关办事处"
+  ],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 807,
+  "last_ch": 1036,
+  "in": [
+   807
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "管进出口的货单和手续，里面有一间招待客人的休息室。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两层楼加一座钟塔，样子是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_food",
+  "name": "教区小吃街",
+  "aliases": [
+   "小吃街"
+  ],
+  "kind": "street",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 808,
+  "last_ch": 1036,
+  "in": [
+   808
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 244
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "卖吃的店一家挨着一家，老板是从银月湾搬来的人。",
+    "ch": 808,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "走在里面，会想起曙光城的北街。",
+    "ch": 808,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "mm_post",
+  "name": "猛犸城邮局",
+  "aliases": [
+   "邮局"
+  ],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 809,
+  "last_ch": 1036,
+  "in": [
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "门口有电话亭，可以打长途电话。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "拱廊和两层楼的样子是推测。",
+    "ch": 809,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_church",
+  "name": "猛犸城大教堂",
+  "aliases": [
+   "猛犸城教堂"
+  ],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 807,
+  "last_ch": 1036,
+  "in": [
+   807
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 256
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从海上过来，老远就能看见它。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "银灰色的圆顶顶着一弯新月，前面的广场和喷泉是推测。",
+    "ch": 807,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_bank",
+  "name": "教区的银行",
+  "aliases": [],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 785,
+  "last_ch": 1036,
+  "in": [
+   785
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "银月教会除了传教，也在教区里开银行。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "柱廊的样子是推测。",
+    "ch": 785,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_hall",
+  "name": "猛犸城市政厅",
+  "aliases": [
+   "猛犸城城主府",
+   "抵抗军司令部"
+  ],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   779,
+   954
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 434
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "原来是城主府，洪水以后成了抵抗军的司令部。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "大批市民围在门口讨说法，士兵拦着不让人冲进去。",
+    "ch": 954,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "院墙、柱廊、钟楼和后面的园子是推测。",
+    "ch": 954,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_jail",
+  "name": "猛犸城监狱",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 779,
+  "last_ch": 1036,
+  "in": [
+   779
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "被抓的贵族和军官关在这里。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "牢门有一指厚。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "高墙和角楼是推测。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_court",
+  "name": "猛犸城法院",
+  "aliases": [],
+  "kind": "building",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 973,
+  "last_ch": 1036,
+  "in": [
+   973
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 232
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "南方军团的一名高级军官从金加仑港押到这里受审。",
+    "ch": 973,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "柱廊和两层楼的外形是推测。",
+    "ch": 973,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_relief",
+  "name": "猛犸城救济点",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 806,
+  "last_ch": 847,
+  "in": [
+   809,
+   848
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 134
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "留在家里的老人和孩子等着这里开饭，领一碗粥。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "旁边立着一排木板，写着动员各家出人的标语。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "什么时候撤掉是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_slum",
+  "name": "猛犸城排屋区",
+  "aliases": [
+   "贫民窟"
+  ],
+  "kind": "district",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   779,
+   809,
+   953,
+   1035
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3000
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "洪水把盖在泥地上的棚子和砖房冲垮了一大片。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "土路两边只有敞着口的排水沟。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "后来大多换成了红白两色的水泥房。",
+    "ch": 953,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "到后来成了一排排挤在一起的混凝土楼。",
+    "ch": 1035,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "mm_station",
+  "name": "猛犸城火车站",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 785,
+  "last_ch": 1036,
+  "in": [
+   785,
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "铁路把港口、工厂和内陆连在一起。",
+    "ch": 785,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城西南是推测。",
+    "ch": 809,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_plant",
+  "name": "李斯特的工厂",
+  "aliases": [
+   "猛犸城工业区"
+  ],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 803,
+  "last_ch": 1036,
+  "in": [
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1060
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "建在靠海的高地上，旁边有水泥路和铁路。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "有钢铁厂和铝材厂，还给出口的货做加工。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "院子里停着一辆断了履带的大型坦克，两个穿外骨骼的修理工在琢磨怎么修。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "厂房的排法是推测。",
+    "ch": 809,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_power",
+  "name": "猛犸城煤炭发电站",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 809,
+  "last_ch": 1036,
+  "in": [
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 500
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城里的第一座发电站，烧煤。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "烟囱和冷却塔的样子是推测。",
+    "ch": 809,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_dorms",
+  "name": "猛犸城玉米楼",
+  "aliases": [
+   "工人宿舍"
+  ],
+  "kind": "district",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 807,
+  "last_ch": 1036,
+  "in": [
+   807,
+   809
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 920
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "用从联盟买来的设备浇出预制板，再吊起来拼成楼。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "照着巨石城工业区的宿舍修，给工厂的工人住。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "每隔几栋就有锅炉房、澡堂、食堂和识字的学校；没有暖气，锅炉只烧洗澡水。",
+    "ch": 809,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "mm_uni",
+  "name": "猛犸大学",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 862,
+  "last_ch": 1036,
+  "in": [
+   866,
+   957,
+   962
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 840
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "尼扬自己出钱办的，不靠当局拨款。",
+    "ch": 957,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "接收从天都来的几百名学生。",
+    "ch": 866,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "城里乱起来的时候，校长只好先停课。",
+    "ch": 957,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "有一天晚上，带枪的士兵围住了留学生住的楼。",
+    "ch": 962,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "校园的布置和校长的小楼是推测。",
+    "ch": 957,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_air",
+  "name": "猛犸城机场",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 862,
+  "last_ch": 1036,
+  "in": [
+   958,
+   959
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2100
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "拉西坐车赶来这里，在半路上遇刺。",
+    "ch": 959,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城西、跑道的方向是推测。",
+    "ch": 958,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_base",
+  "name": "猛犸城军营",
+  "aliases": [
+   "抵抗军营地"
+  ],
+  "kind": "facility",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 778,
+  "last_ch": 1036,
+  "in": [
+   778,
+   779
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 540
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "抵抗军进城的时候有六千人。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "在城西扎营是推测。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_canal",
+  "name": "安置村和灌溉渠",
+  "aliases": [],
+  "kind": "settlement",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 848,
+  "last_ch": 1036,
+  "in": [
+   848
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 880
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "新的堤坝修好以后，水渠一直挖到安置流民的村子。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "画在城北的这一处是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_mam",
+  "name": "猛犸象围场",
+  "aliases": [
+   "猛犸象"
+  ],
+  "kind": "landmark",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 811,
+  "last_ch": 1036,
+  "in": [
+   809,
+   811
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 340
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "民兵团接到命令，去塔桑河北岸捉两头回来，一公一母。",
+    "ch": 809,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "书里没写捉到以后养在哪里，围场是推测。",
+    "ch": 811,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "mm_fence",
+  "name": "猛犸城栅栏墙",
+  "aliases": [
+   "栅栏"
+  ],
+  "kind": "landmark",
+  "parent": "mengma_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 779,
+  "in": [
+   779
+  ],
+  "coord": {
+   "from": "mengma_city",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 7000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "只用来挡野猪、狼和鳄鱼。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "洪水一来，最先垮的就是它，紧挨着的村子也没了。",
+    "ch": 779,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "ts_old",
+  "name": "塔桑河旧河堤",
+  "aliases": [
+   "塔桑河河堤"
+  ],
+  "kind": "infrastructure",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 770,
+  "last_ch": 847,
+  "in": [
+   778,
+   807
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 620
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "沿河的贵族合起来修的，水引去浇自家庄园的地。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "汛期里被人炸开，下游的平原整片泡在水里。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "堤修得不高。",
+    "ch": 807,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "横在河上、隔一段一道木闸门的样子是推测。",
+    "ch": 778,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ts_hill",
+  "name": "抵抗军的高地",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 776,
+  "last_ch": 795,
+  "in": [
+   778
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "抵抗军在河边的这处高地上挖了壕沟，被数万地方军围住。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "洪水漫过来的时候，只有这里还露在水面上。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在旧河堤的东南方，因为爆炸声是从西北边的河面传来的。",
+    "ch": 778,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ts_manor",
+  "name": "塔桑河边的庄园",
+  "aliases": [],
+  "kind": "building",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   779,
+   783
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "贵族的庄园都沿着河建，地由农奴来种。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "洪水以后，河两岸贵族的地被收走，留着安置流民。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "院墙、粮仓和两层主屋的样子是推测。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ts_basin",
+  "name": "塔桑河蓄洪区",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 848,
+  "last_ch": 1036,
+  "in": [
+   848
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "水太大的时候，把河水放到这片低地里存着。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "请联盟懂水文的专家帮忙定的位置。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "画在大坝上游的东岸是推测。",
+    "ch": 848,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ts_new",
+  "name": "塔桑河边的安置村",
+  "aliases": [],
+  "kind": "settlement",
+  "parent": "tasang",
+  "region": "r06",
+  "first_ch": 848,
+  "last_ch": 1036,
+  "in": [
+   848,
+   953
+  ],
+  "coord": {
+   "from": "tasang_dam",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 380
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "水渠修到这些村子，原先没有地的人也能种上地。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "红白两色的水泥房照着猛犸城的样子画，是推测。",
+    "ch": 953,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "tasang_dam",
+  "aliases": [
+   "塔桑河新坝"
+  ],
+  "facts": [
+   {
+    "type": "history",
+    "text": "修坝用的水泥从西帆港买来。",
+    "ch": 848,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "内战的最后一仗，婆罗国想炸掉它，守军拼命守住了。",
+    "ch": 1032,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "仗打完以后，回乡的工程师在坝上测量，打算再装几台发电机。",
+    "ch": 1032,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在猛犸城上游一百一十公里左右，河道最直的一段，是推测。",
+    "ch": 848,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "二十三孔闸门、西岸的厂房和坝顶公路是推测。",
+    "ch": 1032,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "mengma_city",
+  "aliases": [],
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "洪水以前像一个特别大的农村。",
+    "ch": 779,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "洪水从上游一百多公里外的河堤冲下来，城外十几公里成了沼泽。",
+    "ch": 778,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在塔桑河口的西岸，是按“东海岸”和“在河的下游”推测的。",
+    "ch": 779,
+    "basis": "推测"
+   }
+  ]
  }
 ]
