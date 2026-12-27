@@ -2,6 +2,8 @@
 import { RAIN_GLSL } from '../shared/rain.ts';
 import { AT, CROPS_GLSL } from '../shared/crops.ts';
 import { sandsGLSL } from '../shared/sands.ts';
+import { BX, BY } from '../shared/cable.ts';
+import { wasteGLSL } from '../shared/waste.ts';
 import { HV } from '../shared/heaven.data.ts';
 import { MAP, MAPW, MESH, OVL, GUT } from './cube.ts';
 import { COMMON, LIFT } from './shared.ts';
@@ -119,6 +121,7 @@ float northWood(vec2 p,vec4 n1,vec4 n2,vec4 n3){vec2 q=(p*57.2957795-vec2(107.48
 float plainF(vec2 b,vec4 n0,vec4 n1,vec4 n2,float h,float slope,float far){if(b.x<.004)return 0.;/* 边上不是一条线：草地和林子一片一片地互相穿插，几十公里才换完 */float w=.09+.12*far,c=1.-b.x,e=(n1.x-.5)*2.+(n1.w-.5)*1.3+(n0.y-.5)*.5+(n2.y-.5)*.8;return smoothstep(-w,w,b.x*1.36-.60+e)*smoothstep(80.+200.*c,22.+110.*c,h-b.y*637.5+(n2.x-.5)*34.)*smoothstep(.34,.12,slope+(n2.w-.5)*.10);}
 ${CROPS_GLSL}
 ${sandsGLSL(AT.lx, AT.w, AT.h)}
+${wasteGLSL(AT.ws, AT.w, AT.h)}
 // 一根菌丝：噪声过中线的地方，粗细随另一路噪声变；w 是相对周期的半宽，像素比它粗时按平均值淡进去
 float vein(float v,float t,float w,float px){float r=w*(.35+1.5*t),e=max(r,px);return smoothstep(r+e*.6+.002,r*.25,abs(v-.5))*min(1.,r*1.6/e);}
 // 取一种材质，累加到结果。k 是低频噪声，用来在两组随机偏移之间切换，去掉重复图案；第二个大尺度让中距离也有纹理
@@ -138,7 +141,7 @@ void main(){
  vec2 p=vW.xy,m=vW.zw,dx=dFdx(p),dy=dFdy(p);float fp=max(length(dx),length(dy)),fpm=max(1e-3,sqrt(abs(dx.x*dy.y-dx.y*dy.x)));
  // 多尺度噪声：周期都能整除坐标周期，跨地块连续
  float lf=log2(max(fp*.7,1e-4));vec4 n0=.5+(nq(m/262144.,lf-9.)-.5)*1.2,n1=nr(m,16384.,lf),n2=nr(m,2048.,lf),n3=nr(p,256.,lf);
- LL l=llOf(up,dFdx(up),dFdy(up));vec2 wob=mix((n1.xy-.5)*2600.+(n2.xy-.5)*500.,(n1.xy-.5)*420.+(n2.xy-.5)*380.,pvW(l))/RE;l.p+=wob*vec2(1./max(.05,cos(l.p.y)),1.);
+ LL l=llOf(up,dFdx(up),dFdy(up));vec2 lq=l.p,wob=mix((n1.xy-.5)*2600.+(n2.xy-.5)*500.,(n1.xy-.5)*420.+(n2.xy-.5)*380.,pvW(l))/RE;l.p+=wob*vec2(1./max(.05,cos(l.p.y)),1.);
  vec3 base=llTex(tCLo,tCHi,l).rgb;base*=1.75/(1.+1.55*lum(base));
  float far=smoothstep(350.,1600.,fp);
  float slope=1.-nl.z,h=vH;
@@ -159,6 +162,20 @@ void main(){
   {float lh=smoothstep(.75,.95,oH),hi=lh*smoothstep(120.,700.,fp);/* 山脉南面：高处看还是卫星图的颜色，只把偏黄的草甸染绿一点，不然是平平的一片 */lu=mix(lu,mix(base,lu*clamp(.45+L0*6.,.6,2.1),.55),hi);base=mix(base,mix(yl,lu,lh),oF*(1.-sn)*mix(.92,.92-.6*smoothstep(.03,.10,g0),hi));}dF*=1.-oF;
   /* 彷徨沼泽：外沿是灰黄的荒原，往里是发黑的泥炭地，一片片水洼 */if(bg>.01){float q=bg*(1.-bg)*4.,b=smoothstep(.28-.12*far,.62+.25*far,bg+((n1.x-.5)*.7+(n2.y-.5)*.5*(1.-.7*far)+(n0.x-.5)*.6)*max(q,.25)),fl=smoothstep(.10,.03,slope);vec3 wa=mix(vec3(.178,.150,.090),vec3(.128,.118,.066),smoothstep(.35,.65,n1.y*.5+n2.z*.5)),pe=mix(vec3(.062,.064,.034),vec3(.098,.090,.046),smoothstep(.35,.65,n2.x*.5+n1.w*.3+n3.z*.2));/* 高处看得出一片片的深浅：苇草滩黄一些，泥炭地黑一些 */pe=mix(pe,mix(vec3(.050,.056,.034),vec3(.150,.140,.072),smoothstep(.30,.70,n0.y*.5+n1.x*.3+n1.w*.2)),.65*far);
    base=mix(base,wa,smoothstep(.02,.30,bg)*(1.-sn)*.9);base=mix(base,pe,b*fl*(1.-sn)*.9);float pw=.015+.05*far;bp=smoothstep(.565-pw,.585+pw,n2.x*.44+n1.z*.40+n3.y*.16+.05*(bg-.6))*b*fl*(1.-sn);bp=mix(bp,.26*b*fl*(1.-sn),smoothstep(70.,260.,fp));base=mix(base,vec3(.016,.023,.024),bp*.94);dF*=1.-smoothstep(.02,.3,bg);}}
+ // 大荒漠：绿地换成戈壁和红沙，湖换成盐碱滩；原来就是沙漠的地方多半照用底图的颜色。上面叠着废城的路和楼顶，还有主缆压出来的那道黑线
+ vec4 ws=wasteT(l.p);if(ws.r>.004){float w=.07+.12*far,e=(n1.x-.5)*.9+(n2.y-.5)*.45+(n0.x-.5)*.6,e2=(n1.w-.5)*1.+(n2.x-.5)*.5+(n0.z-.5)*.5;vec4 k=ws*(1.-ws)*4.;
+  /* 顺着东北风拉长的沙带：几百公里长、几十公里宽，从太空看是一道一道的，不是一团一团的 */vec2 wg=vec2(dot(lq,vec2(.819,.573)),dot(lq,vec2(-.573,.819)))*RE;vec4 st=nq(wg/vec2(1700000.,330000.),lf-9.4),su=nq(wg/vec2(420000.,90000.)+.37,lf-7.5);float sk=(st.x-.5)*1.5+(su.y-.5)*.9;
+  float dW=smoothstep(.5-w,.5+w,ws.r+e*k.r),dQ=smoothstep(mix(.10,-.25,far),mix(.62,1.25,far),ws.g+(e2*mix(.55,.20,far))*k.g+sk*mix(.25,.75,far)*(.3+.7*k.g))*smoothstep(.24,.12,slope)*dW*(1.-.75*uFm.w);
+  float L0=lum(base),s0=base.r+base.g+base.b+1e-4,g0=(base.g-.5*(base.r+base.b))/s0,/* 真实世界里本来就是沙漠的地方：北边、东北角、西南角。中间的底色是林子和补过的湖面，有方块，不能照用 */was=max(smoothstep(.19,.26,lq.y),max(smoothstep(.654,.698,lq.x),smoothstep(-.26,-.32,lq.y))),nat=smoothstep(.030,.004,g0)*smoothstep(.15,.30,L0)*was,bl=smoothstep(.0,.06,(base.b-base.r)/s0),tn=mix(1.,clamp(.80+L0*2.2,.82,1.2),was*(1.-bl));bl*=was;
+  /* 离电梯越近，沙子里的铁锈越多 */float rs=smoothstep(.0,.6,ws.b+(n0.y-.5)*.3);vec3 gb=mix(mix(vec3(.250,.176,.114),vec3(.158,.118,.088),smoothstep(.32,.68,n1.y*.45+n0.w*.30+n2.z*.25)),mix(vec3(.232,.140,.088),vec3(.140,.096,.072),smoothstep(.32,.68,n1.y*.45+n0.w*.30+n2.z*.25)),rs)*tn;
+  vec3 sw1=mix(mix(vec3(.430,.302,.176),vec3(.388,.250,.138),smoothstep(.3,.7,n0.y*.6+n1.z*.4)),vec3(.345,.196,.108),rs*.75);sw1=mix(sw1,mix(sw1,gb,.35)*mix(1.,tn,.6),smoothstep(60.,400.,fp));sw1*=mix(1.,.86+.28*st.z,far);gb=mix(gb,mix(gb,sw1,.42)*(.80+.40*su.w),smoothstep(200.,1200.,fp));sd=mix(sd,sw1,dW);
+  base=mix(base,gb,dW*(1.-.82*nat));base=mix(base,mix(gb,vec3(.315,.275,.215),.35+.5*n0.x),bl*dW);float dK=dQ*mix(smoothstep(.45,.8,ws.g),1.,smoothstep(120.,300.,fp));base=mix(base,sw1,dK*.92*(1.-.6*nat));
+  if(vL.z==4&&ws.r>.3){float cx=dot(up,vec3(0.,0.,1.));vec2 Pa=RE*atan(vec2(up.x,up.y)/cx),P=m+${(4194304).toFixed(1)}*round((Pa-m)/${(4194304).toFixed(1)});
+   float old=1.-uFm.w;vec4 ct=wastes(P,p,wasteT(lq).b,fp,uFm.w);float by=clamp(.30+.75*dQ+(n2.w-.5)*1.3+(n3.y-.5)*.7,0.,1.)*old;/* 沙子埋住的路 */vec3 rf=ct.z>1.?mix(mix(vec3(.170,.088,.052),vec3(.260,.245,.215),smoothstep(1.35,1.7,ct.z)),vec3(.120,.082,.062),.35):mix(vec3(.088,.080,.072),vec3(.205,.182,.156),ct.z);rf=mix(rf,mix(vec3(.24,.245,.245),vec3(.40,.40,.385),fract(ct.z*1.7)),.8*uFm.w);base=mix(base,mix(vec3(.118,.106,.094),gb*.8,.25),ct.x*(1.-.8*by));base=mix(base,rf*mix(1.,.9+.2*n3.x,.6),ct.y*(1.-.35*by));
+   if(old>.5){vec3 sc=scrapD(P,step(.9,wasteT(lq).r));if(sc.x<3.4){float v=(n3.x-.5)*.5+(n3.y-.5)*.4,ry=wvn(vec2(sc.y*4.+20.,sc.x*.7),63),vi=min(1.,sc.z/(fp*1.2)),in0=smoothstep(1.12,.86,sc.x+v*.3),ej=smoothstep(3.2,1.,sc.x+v+(ry-.5)*1.9);base=mix(base,vec3(.120,.076,.052)*(.8+.4*n3.z),ej*.55*vi);base=mix(base,vec3(.070,.054,.044),in0*.62*vi);}}
+   if(ws.a>.02&&old>.5){/* 坠落带：翻出来的新土颜色浅，绳圈压过的正中颜色深，两千公里高也看得见 */{float bx=P.x-${BX.toFixed(1)},by=abs(P.y-${BY.toFixed(1)}),q=smoothstep(250.,1100.,fp),jag=(n0.x-.5)*15000.+(n1.y-.5)*9000.,bw=smoothstep(33000.,17000.,by+jag)*smoothstep(-9000.,9000.,bx)*smoothstep(2.1e6,1.5e6,bx+jag*9.);base=mix(base,base*1.13+vec3(.022,.021,.019),bw*.55*(.35+.65*q));base=mix(base,vec3(.085,.074,.064),smoothstep(15500.,8500.,by+jag*.5)*bw*q*(.34+.16*n1.w));}
+    vec2 cb=cableD(P);if(cb.y>.0){float a=abs(cb.x),v=(n2.x-.5)*.5+(n1.z-.5)*.4,be=wln(a,1250.*(1.+v),fp)*smoothstep(1500.,700.,a*(1.-.6*far))+.0,bo=wln(a,150.,fp);base=mix(base,vec3(.128,.086,.062)*(.8+.4*n3.x),min(1.,be)*.62*cb.y);base=mix(base,vec3(.030,.030,.032),bo*.9*cb.y);}}}
+  dF=max(dF,dW);dS=max(dS,dQ);sx.rg=max(sx.rg,ws.rg*step(.5,ws.r));}
  float L=lum(base),sum=base.r+base.g+base.b+1e-4,gr=(base.g-.5*(base.r+base.b))/sum;
  // 从底图颜色读出植被、森林、雪
  float vegF=smoothstep(.02,.17,gr),forF=vegF*smoothstep(.17,.035,L),snowF=smoothstep(.45,.75,L)*smoothstep(.12,.03,(max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b)))/max(L,.01)*.5);
@@ -241,7 +258,7 @@ void main(){
   addMat(4,(1.-rk0)*(1.-rb)*o,sd,pm,k,dxm,dym,fpq);addMat(8,(1.-rk0)*rb*o,mix(sd,vec3(.330,.300,.260),.5)*.9,pm,k,dxm,dym,fpq);{float rq=.85*smoothstep(.40,.56,n5.z*.5+n4.y*.5);addMat(slope>.3?6:15,rk0*o*(1.-rq),rc,pm,k,dxm,dym,fpq);addMat(10,rk0*o*rq,rc*1.15,pm,k,dxm,dym,fpq);}wR+=rk0;
   // 沙纹：水流推出来的一道道细脊，三十来厘米一道；大一级的两三米一道
   {float a=(1.-rk0)*(1.-rb*.7)*o,f1=1.-smoothstep(.03,.10,fp),f2=1.-smoothstep(.25,.9,fp);if(a>.02&&f2>0.){vec2 w=(n4.xy-.5)*9.+(n5.xy-.5)*2.5,g1=vec2(13.,6.)*.19635,g2=vec2(5.,3.)*.39270;float s1=dot(p,g1)+w.x*.8,s2=dot(p,g2)+w.y,h1=sin(s1),h2=sin(s2);gNrm.xy-=a*(normalize(g1)*cos(s1)*(.75+.25*h1)*.42*f1*smoothstep(.35,.6,n4.z)+normalize(g2)*cos(s2)*.16*f2);gAlb*=1.+a*(.10*h1*f1*smoothstep(.35,.6,n4.z)+.05*h2*f2);}}}
- else if(sw>0.){int id=SL[min(sf,16)];if(id>=0){vec3 c=uAvg[id].rgb;c=mix(c,c*(.6+.8*(n2.x*.5+n3.x*.5)),.8);if(sf==7&&sx.g>.02)c=sd*mix(1.,.90+.20*n3.x,.7)*mix(1.,.93,smoothstep(.04,.13,slope))/* 沙海的沙丘 */;if(id<4||id==9)c=mix(c,base*1.1,.35+.6*smoothstep(60.,320.,fp)*min(1.,sx.r+sx.b)/* 沙漠里的城从几百公里高看，土地融进四周 */);addMat(id,sw*(1.-oa*.999),c,pm,k,dxm,dym,fpq);}}
+ else if(sw>0.){int id=SL[min(sf,16)];if(id>=0){vec3 c=uAvg[id].rgb;c=mix(c,c*(.6+.8*(n2.x*.5+n3.x*.5)),.8);if(sf==7&&sx.g>.02)c=sd*mix(1.,.90+.20*n3.x,.7)*mix(1.,.93,smoothstep(.04,.13,slope))/* 沙海的沙丘 */;if(sf==7&&ws.r>.02)c=mix(c,base*1.05,smoothstep(5.,30.,fp)*smoothstep(.02,.3,ws.r))/* 大荒漠里离远了就用底色，不然沙子会把主缆和公路盖住 */;if(id<4||id==9)c=mix(c,base*1.1,.35+.6*smoothstep(60.,320.,fp)*min(1.,sx.r+sx.b)/* 沙漠里的城从几百公里高看，土地融进四周 */);addMat(id,sw*(1.-oa*.999),c,pm,k,dxm,dym,fpq);}}
  }
  // 道路、屋顶、农田：颜色来自贴图层，细节按颜色归到沥青、混凝土、泥土或草
  float oh=0.;if(oa>.004){vec3 oc=ov.rgb/oa;float ol=lum(oc),og=oc.g-.5*(oc.r+oc.b),ob=(oc.r-oc.b)/(ol+.01);int id=og>.012?0:ob>.45?3:ol<.09?11:12;if(id>10)oh=oa;addMat(id,oa*.999,oc,pm,k,dxm,dym,fpq);}

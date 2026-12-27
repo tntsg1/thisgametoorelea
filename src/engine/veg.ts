@@ -4,6 +4,7 @@
 // 六十米内有实体的石头、倒木、蕨、落枝和高草，巨石画到几百米。
 // 树种由每一块地的海拔、纬度、干湿决定：主线程算好随实例送去，着色器和主线程用同一个公式选种。
 import { sandsAt } from '../shared/sands.ts';
+import { wasteAt } from '../shared/waste.ts';
 import * as THREE from 'three';
 import type { Assets } from '../../contracts/world.ts';
 import { D2R, dirToLL, llToDir, R, type V3 } from '../shared/geo.ts';
@@ -311,7 +312,7 @@ export class Veg {
     const key = (i + 8192) * 65536 + (j + 8192) * 4 + (w > 200 ? 1 : 0), old = this.env.get(key); if (old !== undefined) return old; if (this.env.size > 6000) this.env.clear();
     const { A, E, N } = this, x = (i + .5) * w / R, z = (j + .5) * w / R, d: V3 = [A[0] + E[0] * x + N[0] * z, A[1] + E[1] * x + N[1] * z, A[2] + E[2] * x + N[2] * z], l = Math.hypot(...d), e = this.ground.terrain.site(d[0] / l, d[1] / l, d[2] / l), y = Math.abs(e.lat), up = e.h + (y - 33) * 115, sm = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     const rn = rainAt(e.lon, e.lat); if (rn > 0 && rn > ((Math.imul(i, 374761393) ^ Math.imul(j, 668265263)) >>> 8 & 255) / 256) { const op = e.h < 4 ? e.op : -1, o = rainEnv(Math.round(255 * sm(16, 5, e.h)), op < 0 ? 0 : Math.round(255 * sm(.38, .22, op) * sm(2.8, 1.5, e.h))); this.env.set(key, o); return o; }
-    const /* 落霞行省的荒漠和绿洲：没有针叶树，绿洲以外多半是梭梭、红柳 */ sq = e.lon > 73 && e.lon < 105 && e.lat > 20 && e.lat < 46 ? sandsAt(e.lon, e.lat) : undefined, arid = sq ? sq[0] : 0; const dry = sm(34.2, 36, y) * (1 - sm(46, 50, y)) * (1 - .6 * sm(.62, .85, e.wet)), con = (.13 + .20 * dry + .82 * sm(1150, 2300, up)) * (1 - .97 * arid), shr = .17 + .42 * dry + .45 * arid * (1 - .8 * (sq?.[2] ?? 0)) + .25 * sm(2700, 3300, up) + /* 锦川的荒原上灌丛多 */ .38 * plainAt(e.lon, e.lat) * (.3 + .7 * sm(25.55, 24.9, e.lat)), wet = Math.min(1, e.wet * (1 - .55 * dry)); const B = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255), o = B(con) | B(shr) << 8 | B(wet) << 16; this.env.set(key, o); return o;
+    const /* 落霞行省的荒漠和绿洲：没有针叶树，绿洲以外多半是梭梭、红柳 */ sq = e.lon > 73 && e.lon < 105 && e.lat > 20 && e.lat < 46 ? sandsAt(e.lon, e.lat) : undefined, arid = sq ? sq[0] : /* 大荒漠只有梭梭、沙棘 */ e.lon > -21 && e.lon < 61 && Math.abs(e.lat) < 37 ? wasteAt(e.lon, e.lat)[0] : 0; const dry = sm(34.2, 36, y) * (1 - sm(46, 50, y)) * (1 - .6 * sm(.62, .85, e.wet)), con = (.13 + .20 * dry + .82 * sm(1150, 2300, up)) * (1 - .97 * arid), shr = .17 + .42 * dry + .45 * arid * (1 - .8 * (sq?.[2] ?? 0)) + .25 * sm(2700, 3300, up) + /* 锦川的荒原上灌丛多 */ .38 * plainAt(e.lon, e.lat) * (.3 + .7 * sm(25.55, 24.9, e.lat)), wet = Math.min(1, e.wet * (1 - .55 * dry)); const B = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255), o = B(con) | B(shr) << 8 | B(wet) << 16; this.env.set(key, o); return o;
   }
   /** 每帧：更新坐标系、植被图和要画的块 */
   private agl = 0; /** 最高的树比脚下高多少 */ private top = 40; private giants: [number, number][] = [];

@@ -2,6 +2,7 @@
 // 写到的：升降舱来回穿梭；走的不是直线，在大气层上面划一道弧，到同步轨道上的空间站；飞到圆环正中停住，圆环内侧两条折叠的悬臂伸过来接住（1023）。
 // 推测的：八艘舱、一趟三分钟、停多久。基座在北纬 7.8 度，同步轨道只能在赤道上空，所以弧线往南弯；上行偏东、下行偏西，两股不相撞。
 import { clamp, smooth } from '../shared/noise.ts';
+import { BASE } from '../shared/cable.ts';
 import { D2R, R, llToDir, type V3 } from '../shared/geo.ts';
 
 export const LON = 111.4, LAT = 7.8, /** 同步轨道的高度（米） */ GEO = 35_786_000, /** 圆环正中 */ HUB: V3 = llToDir(LON, 0).map(v => v * (R + GEO)) as V3;
@@ -39,4 +40,5 @@ export function basisAt(w: V3): number[] { const l = Math.hypot(...w), u = w.map
 /** 升降舱和圆环从第几章起有 */ export const RUN = 1023;
 /** 升降舱走的弧线，画在标注层上。只在镜头够高时看得见 */
 export const TRACK: V3[][] = ([1, -1] as const).map(e => Array.from({ length: 97 }, (_, i) => { const h = 1500 + (GEO - 1500) * (i / 96) ** 2.4, [lo, la] = arc(h, e); return llToDir(lo, la).map(v => v * (R + h)) as V3; }));
-export const track = (ch: number) => ch >= RUN ? TRACK : [];
+/** 老电梯的主缆，从塔冠直上到九万公里高的配重。只有繁荣纪元才有 */ export const OLD: V3[][] = [Array.from({ length: 65 }, (_, i) => llToDir(BASE.lon, BASE.lat).map(v => v * (R + 3000 + 9e7 * (i / 64) ** 3)) as V3)];
+export const track = (ch: number) => ch >= RUN ? TRACK : ch < -1 ? OLD : [];

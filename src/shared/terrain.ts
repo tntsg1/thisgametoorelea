@@ -3,6 +3,8 @@
 // 高程有三层：全球 4 角分、亚洲 1 角分、各省 12 角秒（world/province.ts 离线算好的山脊和谷网，清单是下面的 PROVINCES）。省里几百米以上的起伏由第三层给出，程序只补更细的。
 import { DU, dunes } from './dunes.ts';
 import { bogAt, sandAt } from './sands.ts';
+import { CABLE, CB, crater, faceXY, furrow, onFace, standing, wasteAt } from './waste.ts';
+import { fromBase, LEVEL, level, rise } from './anchor.ts';
 import type { Ground, TerrainPatch } from '../../contracts/world.ts';
 import { AB, abyss } from './abyss.ts';
 import { basin, open as plainAt } from './basin.ts';
@@ -94,7 +96,7 @@ function stripes(x: number, y: number, z: number, sx: number, sy: number, sz: nu
 }
 
 /** 岛的网格几十米一格，已经有了大的沟，这里只补细的两级 */ const IG = [1, 1, .55, .1, 0];
-const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7, GROVE = 3, MUD = 6, ROCK = 9, SEABED = 18; // PWN：省级高程已经包含的山体噪声比例；后面几个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
+const PWN = [1, .92, .35], GRAVEL = 8, SAND = 7, GROVE = 3, MUD = 6, ROCK = 9, RUBBLE = 15, ASPHALT = 12, SEABED = 18; // PWN：省级高程已经包含的山体噪声比例；后面几个是 Surf 的编号（contracts 里是 const enum，Worker 之外直接写数）
 export interface Box { lon0: number; lon1: number; lat0: number; lat1: number }
 /** 有精细地形的省。范围、文件名和 world/province.ts 一致；除了锦川和它两头的海涯、河谷，彼此不重叠。keep：从启动起常驻内存，别的省镜头靠近了才加载（src/engine/provinces.ts） */
 export interface Province extends Box { id: string; /** assets/earth 里的文件名，不带 .bin：高程、河网 */ height: string; streams: string; keep?: boolean }
@@ -261,6 +263,10 @@ export class Terrain {
     if (sea && SL === 0 && abyss(lonT, latT, h, detail)) { h += (AB.h - h) * AB.w; SH.surf = SEABED; SH.w = .02 + .98 * AB.rock; /* 海床材质的权重存礁石的程度，着色器里换算 */ SH.veg = 0; }
     // 沙海：沙丘压在原来的地面上，沙厚的地方盖掉小沟小坎（dunes.ts、sands.ts）
     if (lonT > 73 && lonT < 105 && latT > 27 && latT < 54 && !sea) { const w = sandAt(lonT, latT); if (w > .1) { dunes(lonT, latT, w, detail); const k = 1 - .85 * smooth(.15, .7, w); h = h0 + (h - h0) * k + DU.h; ridge *= k; SH.surf = SAND; SH.w = DU.cover; SH.veg = 1 - .97 * DU.cover; } else if (latT > 44) { const b = bogAt(lonT, latT); if (b > .02) { const k = 1 - .88 * smooth(.05, .5, b) * smooth(90, 40, rel); h = h0 + (h - h0) * k; ridge *= k; } } }
+    // 大荒漠：沙丘；主缆砸出来的沟和两边翻起的沙石（waste.ts）
+    let arid = 0; if (lonT > -20.8 && lonT < 60.8 && latT > -36.3 && latT < 37.3 && !sea) { const q = wasteAt(lonT, latT), D = q[0], S = q[1], U = q[2], C = q[3]; arid = D; if (D > .3) { let w = S * smooth(.3, .8, D) * smooth(170, 60, rel), f = 0; const old = chapter > -2; if (U > .04 && onFace(lonT)) { const [x, y] = faceXY(lonT, latT); w *= 1 - .7 * standing(x, y, U); }
+      if (old && detail < 2200 && onFace(lonT)) { /* 用没扭曲的经纬度，和网格、着色器对得上 */ if (C > .02) { f = furrow(lonT, latT); if (f) w *= smooth(CABLE.berm * .8, CABLE.wide, CB.d); } const c = crater(lonT, latT, D > .9 ? 1 : 0); if (c) { w *= .35; f += c; } f *= 1 - smooth(700, 2200, detail); }
+      if (w > .1) { dunes(lonT, latT, w, detail); const k = 1 - .85 * smooth(.15, .7, w); h = h0 + (h - h0) * k + DU.h; ridge *= k; SH.surf = SAND; SH.w = DU.cover; SH.veg = 1 - .97 * DU.cover; } h += f; /* 旧电梯的基座：地面抹平，中间挖下去一口锚井。荒废以后沙子漫进来 */ const p = fromBase(lonT, latT); if (p) { const k = level(p[0], p[1]); if (k > 0) { const y = rise(p[0], p[1], chapter > -2); h += (LEVEL + y - h) * k; ridge *= 1 - k; SH.surf = y > 1.1 ? SAND : chapter > -2 ? RUBBLE : ASPHALT; SH.w = Math.max(SH.w * (1 - k), k * (y > 1.1 ? .9 : chapter > -2 ? .42 : .6)); SH.veg = 1 - k; } } } }
     h += SL; g.h = h; g.sea = SL; g.rd = 1e9; g.rl = 0; g.nd = 1e9; g.nl = 0; g.water = -Infinity; g.veg = SH.veg; g.surf = SH.w > 0 ? SH.surf : 0; g.surfW = SH.w; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const tp = this.cur?.tp, t = tp && pw > 0 ? bilinear(tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
     // 海堤：堤顶几米宽，两面缓坡，年久失修，有的地方塌成缺口。河道在它后面算，所以河口自然断开
@@ -270,6 +276,8 @@ export class Terrain {
     if (!sea && detail < (pw > 0 || seam(lon, lat) ? 6500 : 1100) /* 省里的大河有一两公里宽，两百公里高也看得见；按河宽淡出，在 river() 里 */ && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { const w = g.flow; if (w) { w.x = RV.tx; w.y = RV.ty; w.z = RV.tz; w.fall = RV.fall; w.lv = RV.lv; w.hw = RV.hw; w.d = RV.d; } if (RV.wf > 0) { g.nd = Math.max(0, RV.d); g.nl = RV.lv; if (RV.wf !== MAIN_WF) { g.rd = Math.max(0, RV.d); g.rl = RV.lv; }
       this.river(g, h, detail, RV); const band = 70 + RV.hw, gap = RV2.d - RV.d;
       if (RV2.wf > 0 && RV2.d < 1e8) { const b = .5 * (1 - smooth(0, band, gap)), e1 = reach(RV.hw, RV.wf), e2 = reach(RV2.hw, RV2.wf), a1 = 1 - smooth(e1 * .5, e1, RV.d), a2 = 1 - smooth(e2 * .5, e2, RV2.d), n = (1 - b) * a1, m = b * a2 + (1 - a1) * a2 * (1 - 2 * b), k = m > 0 ? m / (n + m) * smooth(-RV.hw * .3 - 2, 0, RV.d) : 0; if (k > .002) { const o = J; o.water = -Infinity; o.wet = g.wet; o.veg = 1; o.surf = 0; o.surfW = 0; o.h = h; this.river(o, h, detail, RV2); g.h += (o.h - g.h) * k; g.veg += (o.veg - g.veg) * k; } } // 两条河之间：两边的河岸按远近混合；近的那条快到影响范围的边上时，让给还管得着的那条
+    } else if (arid > .4 && lat > -27) { // 大荒漠里的大河早就干了：只剩一条宽浅的沙河床
+      const f = (1 - smooth(500, 1100, detail)) * smooth(.4, .7, arid), d = RV.d, lv = RV.lv, top = lv + 1.5 + Math.max(0, d) * .05 + Math.max(0, d) ** 2 * .0004; if (h > top) h += (top - h) * (1 - smooth(300, 2200, d)) * f; g.h = h; const k = smooth(40, -20, d) * f; if (k > .02 && k > g.surfW) { g.surf = SAND; g.surfW = k * .9; g.veg *= 1 - k; }
     } else if (detail < 1100) {
       const f = 1 - smooth(500, 1100, detail), d = RV.d - Math.max(0, detail * .4 - RV.hw), lv = RV.lv; if (w) w.d = d;
       if (d < 0) { g.h = Math.min(h, lv - (.5 + Math.min(9, -d / 14)) * f); g.water = lv; g.surfW = 0; g.veg = 0; g.ridge = 0; }
