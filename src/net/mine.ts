@@ -1,9 +1,9 @@
 // 个人主页记的东西：看过哪些条目、收藏了哪些页面、在地图上点开过哪些地方。只存在这台电脑上。
 import { me, save } from './core.ts';
-import { ALL, SITE, known, nameAt, seek, type Entry } from './db.ts';
+import { ALL, SITE, airy, known, nameAt, seek, type Entry } from './db.ts';
 import { PLACES, primary } from '../atlas/data.ts';
 
-const sites = new Set(Object.values(SITE)), names = new Map(PLACES.map(p => [p.id, p.name]));
+const sites = new Set(Object.values(SITE)), names = new Map(PLACES.map(p => [p.id, airy(p.name)]));
 /** 地址对应的条目 */ export const entryOf = (url: string, ch: number): Entry | undefined => { const [s, ...r] = url.split('/').filter(Boolean); return sites.has(s) && r.length ? seek(s, r.join('/'), ch) : undefined; };
 /** 打开了一页 */ export const note = (url: string, ch: number) => { const e = entryOf(url, ch), p = url.split('/'), id = e?.i ?? (p[0] === '百科' && names.has(p[1]) ? '@' + primary(p[1]) : ''); if (!id) return; (me.read ??= {})[id] = Date.now(); save(); };
 export const went = (id?: string) => { if (!id) return; const k = primary(id); if (!names.has(k)) return; (me.went ??= {})[k] = Date.now(); save(); };

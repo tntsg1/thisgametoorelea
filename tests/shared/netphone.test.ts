@@ -25,6 +25,7 @@ test('地点：书里还没写到的不出现，别名不早于第一次出现�
   for (const ch of [1, 60, 300, 629, 928, LAST]) for (const p of PLACES) if (told(p, ch)) { assert.ok(Math.max(1, p.ch[0]) <= ch, p.name); for (const a of placeAl(p, ch)) assert.ok(((aliasCh as Record<string, Record<string, number>>)[p.id]?.[a] ?? 0) <= ch, a); }
   for (const [id, T] of Object.entries(aliasCh as Record<string, Record<string, number>>)) for (const [a, c] of Object.entries(T)) { const p = byId.get(id)!; assert.ok(p.alias!.includes(a), a); assert.ok(c > p.ch[0] && c <= LAST, a); }
 });
+test('地名：数字和“号”之间空一格；写不写空格都能找到', () => { const p = byId.get('v182')!; assert.equal(placeName(p), '182 号避难所'); for (const q of PLACES) assert.ok(!/\d号/.test(placeNm(q, LAST)), q.name); for (const s of ['182号避难所', '182 号避难所']) assert.ok(seekArt(s, LAST), s); });
 test('地名：军团解体以前，领地不带后来的国号', () => {
   const E = byId.get('dongfang')!, N = byId.get('beifang')!; assert.equal(placeNm(E, 928), '东方军团领地'); assert.equal(placeName(N, 900), '北方军团领地'); assert.ok(placeNm(E, 929).includes('东帝国'));
   assert.ok(!placeAl(E, 928).includes('东帝国')); assert.ok(placeAl(E, 929).includes('东帝国')); assert.equal(seekArt('东帝国', 300), undefined); assert.ok(seekArt('东帝国', LAST));

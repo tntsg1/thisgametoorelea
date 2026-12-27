@@ -50,6 +50,10 @@ test('句首的数字：后面是“号”或度量单位的，留在正文里�
   const bad = Object.values(B).flatMap(x => [x.i, ...x.s.map(s => s[2])].flat()).flatMap(b => b[0] === 'p' ? b[1].map(s => s[2]) : []).filter(s => /^(号(?!角|称|召|令)|毫米|厘米|公里|公斤|吨|兆)/.test(s)); assert.deepEqual(bad, []);
   const at = (i: string) => { const e = E.find(e => e.i === i)!; return compose(e, DB[e.k][i], LAST, B[i]); }; assert.equal(at('w_bolter').own, '“咆哮者”'); assert.deepEqual(at('m_silver').also, []); assert.deepEqual(at('f_qiqi').also, []);
 });
+test('“又称”里的名字不重复，只差空格、引号的算同一个，也不和标题相同', () => {
+  const P: Record<string, Long> = J('assets/net/db/long-place.json'), fl = (s: string) => s.replace(/[\s“”"'‘’·]/g, '').toLowerCase(), bad: string[] = [];
+  for (const ch of [335, 629, LAST]) for (const A of [...E.filter(e => known(e, ch)).map(e => compose(e, DB[e.k][e.i], ch, B[e.i])), ...Object.keys(P).map(id => compose(byId.get(id)!, undefined, ch, P[id]))]) { const L = A.also.map(fl); if (new Set(L).size !== L.length || L.includes(fl(A.name))) bad.push(`${A.name}：${A.also}`); } assert.deepEqual(bad, []);
+});
 test('长条目：地点单独存一份；只给单独成篇的地点写；开头和正文用手写的，地图上的零散记录不再重复', () => {
   const P: Record<string, Long> = J('assets/net/db/long-place.json'), ids = Object.keys(P); assert.ok(ids.length > 0); for (const id of ids) { const p = byId.get(id)!; assert.ok(p, id); assert.equal(primary(id), id, `${p.name} 要写在 ${primary(id)} 那里`); assert.ok(!twin(p), `${p.name} 和势力或物品是同一篇`); assert.ok(!minor(p), `${p.name} 太小，不单独成篇`); }
   for (const id of ids) { const p = byId.get(id)!, X = P[id], S = [...X.i, ...X.s.flatMap(s => s[2])].flatMap(b => b[0] === 'p' ? b[1] : []); assert.ok(X.i.length && X.s.length, p.name);
