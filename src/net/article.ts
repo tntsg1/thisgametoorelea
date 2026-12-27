@@ -16,6 +16,7 @@ const LEAD = PLACES.filter(p => primary(p.id) === p.id), times = new Map<string,
 export const placeName = (p: Place, ch = LAST) => placeNm(p, ch) !== p.name ? placeNm(p, ch) : times.get(bare(p.name)) === 1 ? bare(p.name) : p.name;
 const TWIN = new Map<string, Entry>(), HOME = new Map<string, Place>(), named = new Map(LEAD.map(p => [flat(bare(p.name)), p]));
 for (const e of ALL) if (e.k === 'faction' || e.k === 'item') { const p = [e.n, ...(e.a ?? []).map(a => typeof a === 'string' ? a : a[0])].map(n => named.get(flat(n))).find(Boolean); if (p && !TWIN.has(p.id)) { TWIN.set(p.id, e); HOME.set(e.i, p); } }
+for (const [p, i] of [['orion', 'orion'], ['gemini_wreck', 'gemini'], ['gangtiezhixin', 'heart']]) { const e = get(i); if (e) TWIN.set(p, e); } // 名字对不上、其实是同一艘船的
 /** 和这个地点是同一样东西的条目：巨石城既是势力也是地点，只写一篇 */ export const twin = (p: Place) => TWIN.get(p.id);
 /** 只有一两句话的小地方不单独成篇，写在它所在的那个地方的文章里 */
 export const minor = (p: Place) => !!p.parent && p.n < 8 && entries(p.id).reduce((n, x) => n + x.facts.length, 0) <= 2 && !twin(p);
@@ -78,3 +79,6 @@ export const digest = (A: Art, most = 210): Sen[] => { const out: Sen[] = []; le
 export const allArts = (ch: number): (Entry | Place)[] => [...ALL.filter(e => known(e, ch)), ...LEAD.filter(p => told(p, ch) && !minor(p) && !(twin(p) && known(twin(p)!, ch)))];
 /** 后来才出现的东西：名字和开始的章 */
 export const seekLater = (site: string, s: string): [string, number] | undefined => { const e = site === '百科' ? seekArt(s, 1e4) : seek(site, s, 1e4); return !e ? undefined : isPlace(e) ? [placeName(e, e.ch[0]), Math.max(1, e.ch[0])] : [e.n, since(e)]; };
+
+/** 坐标写成“南纬 33.89，西经 6.80”，不出现负数。 */
+export const latLon = (lat: number, lon: number): string => { const o = ((lon + 540) % 360) - 180; return `${lat < 0 ? '南' : '北'}纬 ${Math.abs(lat).toFixed(2)}，${o < 0 ? '西' : '东'}经 ${Math.abs(o).toFixed(2)}`; };

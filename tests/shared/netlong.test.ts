@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { check, dump, lists, merge, parse, rated, read, split } from '../../tools/net_long.mjs';
 import { ALL, get, known, LAST, type Full } from '../../src/net/db.ts';
-import { bolded, compose, minor, placeName, twin, type Sec, type Sen } from '../../src/net/article.ts';
+import { bolded, compose, latLon, minor, placeName, twin, type Sec, type Sen } from '../../src/net/article.ts';
 import { cardOf, gradeOf, GRADES, GROUPS, guessed, isLeader, leaders, MARKS, MEAN, places, points, worth, type Long } from '../../src/net/long.ts';
 import saved from '../../data/net-leaders.json';
 import { perch } from '../../src/net/fx/perch.ts';
@@ -55,4 +55,14 @@ test('长条目：地点单独存一份；只给单独成篇的地点写；开�
   for (const id of ids) { const p = byId.get(id)!, X = P[id], S = [...X.i, ...X.s.flatMap(s => s[2])].flatMap(b => b[0] === 'p' ? b[1] : []); assert.ok(X.i.length && X.s.length, p.name);
     for (const ch of [...CH, Math.max(1, p.ch[0])]) { const A = compose(p, undefined, ch, X); assert.ok(A.lead.length && A.lead[0].t.length > 4, `${p.name} 第 ${ch} 章没有开头`); for (const s of [...A.lead, ...(A.more ?? []).flat(), ...flat(A.secs)]) if (s.ch.length) assert.ok(Math.min(...s.ch) <= Math.max(ch, p.ch[0]), `${p.name} 第 ${ch} 章提前说出：${s.t}`); }
     const A = compose(p, undefined, LAST, X); assert.ok(A.own === undefined || placeName(p, LAST).startsWith(A.own) || A.own.startsWith(placeName(p, LAST)) || A.own === '', p.name); const all = [...A.lead, ...(A.more ?? []).flat(), ...flat(A.secs)].map(s => s.t); for (const [i, q] of S.entries()) assert.ok(all.some(t => t.includes(q[2]) || !i && q[2].endsWith(t)), `${p.name} 少了：${q[2]}`); assert.ok(!A.secs.some(s => s.t === '面貌'), p.name); }
+});
+
+test('坐标：南半球写南纬，西半球写西经，没有负号', () => {
+  assert.equal(latLon(-33.89, 18.7), '南纬 33.89，东经 18.70'); assert.equal(latLon(32.83, 109.61), '北纬 32.83，东经 109.61'); assert.equal(latLon(38.7, -9.1), '北纬 38.70，西经 9.10'); assert.equal(latLon(10, 200), '北纬 10.00，西经 160.00');
+});
+
+test('地点和条目编号相同时分开存：百越行省不接到百越公司后面', () => {
+  const D = parse('@ baiyue\n1 公司的开头段落。\n\n@ 地点 baiyue\n2 行省的开头段落。', 'x.md'), [A, B] = split(D, [{ i: 'baiyue' }] as never); assert.deepEqual(Object.keys(A), ['baiyue']); assert.deepEqual(Object.keys(B), ['baiyue']);
+  assert.match(JSON.stringify(A), /公司/); assert.doesNotMatch(JSON.stringify(A), /行省/); assert.match(JSON.stringify(B), /行省/);
+  const E = J('assets/net/db/long.json'), P = J('assets/net/db/long-place.json'); assert.doesNotMatch(JSON.stringify(E.baiyue.i), /行省在大陆/); assert.match(JSON.stringify(P.baiyue.i), /百越行省在大陆/); assert.equal(twin(byId.get('gangtiezhixin')!)?.i, 'heart');
 });
