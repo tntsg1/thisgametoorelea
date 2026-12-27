@@ -13,6 +13,7 @@ import { Shelter, SPECS, type Mode } from '../vaults/view.ts';
 import { HAIYA } from '../vaults/hy/index.ts';
 import { JIN } from '../vaults/jc/index.ts';
 import { LUOXIA } from '../vaults/lxs/index.ts';
+import { JUNTUAN } from '../vaults/jt/index.ts';
 import { YUN } from '../vaults/yun/index.ts';
 import { AO, BL } from './stage.ts';
 
@@ -105,8 +106,8 @@ export class Hall implements Stage {
 }
 
 /** 图鉴目录“建筑内部”的分组 */
-const own = new Set([...TOWERS, ...YUN, ...HAIYA, ...JIN, ...LUOXIA].map(s => s.id)), XT = new Set(XTOWERS.map(s => s.id)), LX = new Set([...TOWERS.map(s => s.id).filter(i => !XT.has(i)), '6']);
-export const ROOMS: readonly (readonly [string, readonly Spec[]])[] = [['理想城', SPECS.filter(s => LX.has(s.id))], ['云间行省', YUN.filter(s => !LX.has(s.id))], ['海涯行省', HAIYA], ['锦川行省', JIN], ['落霞行省', [...LUOXIA, ...XTOWERS]], ['河谷行省', SPECS.filter(s => !own.has(s.id) && !LX.has(s.id))]];
+const own = new Set([...TOWERS, ...YUN, ...HAIYA, ...JIN, ...LUOXIA, ...JUNTUAN].map(s => s.id)), XT = new Set(XTOWERS.map(s => s.id)), LX = new Set([...TOWERS.map(s => s.id).filter(i => !XT.has(i)), '6']);
+export const ROOMS: readonly (readonly [string, readonly Spec[]])[] = [['理想城', SPECS.filter(s => LX.has(s.id))], ['云间行省', YUN.filter(s => !LX.has(s.id))], ['海涯行省', HAIYA], ['锦川行省', JIN], ['落霞行省', [...LUOXIA, ...XTOWERS]], ['军团行省', JUNTUAN], ['河谷行省', SPECS.filter(s => !own.has(s.id) && !LX.has(s.id))]];
 /** “117:2”“kangmao:all”，只写楼层就是 404 号 */
 export const parse = (arg: string): { id: string; mode: Mode } => { const [a, b] = arg.split(':'), id = b === undefined ? '404' : a, q = b ?? a, n = SPECS.find(v => v.id === id); return { id, mode: q === 'all' || q === 'off' || !q ? 'all' : Math.max(1, Math.min(n?.levels.length ?? 1, +q || 1)) }; };
 
