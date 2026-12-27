@@ -14,6 +14,7 @@ import { City, SITES3, type Look, type Mark } from './fx/city.ts';
 import { earth } from './fx/earth.ts';
 import { spot, spotLL } from '../atlas/places.ts';
 import { calm, Cursor, fold, Motion, reveal, type Way } from './fx/motion.ts';
+import { setCalm } from '../ui/motion.ts';
 import { Clock } from './clock.ts';
 import { Peek } from './fx/peek.ts';
 import { Rail } from './fx/rail.ts';
@@ -41,7 +42,8 @@ export function shell(world: World, sites: Site[], play: (id: string) => void): 
   // ── 主导航：最常用的几个站一直在这一行，其余的在“更多”里；右边是现在的时间
   const main = h('nav', { 'aria-label': '主要站点' }), line = new Cursor(main), more = h('div', { class: 'more drop', hidden: true }), clock = new Clock(ch => setCh(ch)), clockB = h('button', { class: 'when', title: '换一章：端点云和地图一起变', 'aria-expanded': 'false', onclick: () => drops(clock.el) }, clock.now), moreB = h('button', { 'aria-expanded': 'false', onclick: () => drops(more) }, '更多');
   const drops = (e?: HTMLElement) => { for (const [d, b] of [[more, moreB], [clock.el, clockB]] as const) { const to: boolean = d === e && !!d.hidden; if (to && d === more) fill(); if (to === d.hidden) fold(d, to); b.setAttribute('aria-expanded', String(to)); } };
-  const fill = () => more.replaceChildren(...(['资讯', '社区', '娱乐', '生活', '公共', '企业'] as const).flatMap(g => { const L = sites.filter(s => s.group === g && !MAIN.includes(s.name) && open0(s)); return L.length ? [h('div', null, h('h3', null, g), ...L.map(s => h('a', { class: 'lk tx', 'data-u': s.name, title: s.desc, href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); go(s.name); } }, s.name)))] : []; }), PHONE ? h('div', { class: 'mine' }, who) : h('div', null, h('h3', null, '看全部'), h('a', { class: 'lk tx', href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); drops(); pull(); } }, '在地球上看各站')));
+  /** 动画开关：默认开，不看系统的设置 */ const moving = () => h('button', { type: 'button', class: 'lk tx', 'aria-pressed': String(!calm()), onclick: () => { setCalm(!calm()); fill(); toast(calm() ? '动画关了' : '动画开了'); } }, calm() ? '打开动画' : '关闭动画');
+  const fill = () => more.replaceChildren(...(['资讯', '社区', '娱乐', '生活', '公共', '企业'] as const).flatMap(g => { const L = sites.filter(s => s.group === g && !MAIN.includes(s.name) && open0(s)); return L.length ? [h('div', null, h('h3', null, g), ...L.map(s => h('a', { class: 'lk tx', 'data-u': s.name, title: s.desc, href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); go(s.name); } }, s.name)))] : []; }), PHONE ? h('div', { class: 'mine' }, who, moving()) : h('div', null, h('h3', null, '看全部'), h('a', { class: 'lk tx', href: 'javascript:void 0', onclick: (e: MouseEvent) => { e.preventDefault(); drops(); pull(); } }, '在地球上看各站'), moving()));
   const mark = () => { const s = find(url().split('/')[0]); for (const b of main.querySelectorAll('button')) b.classList.toggle('on', b.textContent === s?.name); const b = main.querySelector<HTMLElement>('.on'); moreB.classList.toggle('on', !b); line.to(b ?? moreB); };
   main.append(...MAIN.map(n => h('button', { onclick: () => go(n) }, n)), moreB);
   /* 手机上只留一行：返回、搜索、章节；四个常用的站和“更多”在屏幕底下 */

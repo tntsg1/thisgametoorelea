@@ -49,5 +49,5 @@ export const CSS = `
 .toast{position:absolute;pointer-events:none;left:50%;bottom:112px;transform:translateX(-50%);background:var(--ink);padding:9px 20px;opacity:0;transition:opacity .2s}.toast.on{opacity:1}
 .hint{position:absolute;left:64px;display:flex;align-items:center;gap:4px;height:34px;text-shadow:0 0 5px rgba(8,9,10,.8);${cast}}.hint button:first-child{font-size:14px;border-bottom:1px solid var(--fg);padding:3px 0}.hint .x{width:30px;height:30px;display:grid;place-items:center}.hint .x svg{width:16px}
 #ui.bare>*:not(.atlas-labels):not(.toast){visibility:hidden}#ui.bare.nolabel>.atlas-labels{visibility:hidden}
-@media(max-width:1180px){#ui.has-side{--l:392px}#ui.has-card{--r:340px}.side{width:320px}.card{width:340px}.pos .xy{font-size:32px}.time .now{display:none}}@media(prefers-reduced-motion:reduce){#ui *{transition:none!important;animation:none!important}}
+@media(max-width:1180px){#ui.has-side{--l:392px}#ui.has-card{--r:340px}.side{width:320px}.card{width:340px}.pos .xy{font-size:32px}.time .now{display:none}}.still #ui *{transition:none!important;animation:none!important}
 `;

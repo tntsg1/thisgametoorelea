@@ -1,6 +1,7 @@
 // 端点云的动画。规矩只有一条：动的东西要说明白“从哪来、到哪去、什么变了”，说完就停，不挡着看。
 // 换页：点的那个名字飞到新页标题的位置；返回时标题缩回原来那一行。列表换了次序，每一行滑到新位置。链接的下划线从鼠标进来的一侧画过去。
-export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { calm } from '../../ui/motion.ts';
+export { calm };
 /** 快出慢停；两头都慢 */ export const OUT = 'cubic-bezier(.16,.84,.24,1)', IO = 'cubic-bezier(.5,0,.14,1)';
 const NAME = '.nm,b,h3,.hd1,.hd2', squash = (s: string) => s.replace(/[\s“”"'‘’·]/g, '');
 /** 链接里写着名字的那一块 */
