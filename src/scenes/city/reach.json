@@ -271,5 +271,8 @@
 },
 "kaixuan": {
  "kaixuan:air": [[-26,-3,-2]]
+},
+"liuxi": {
+ "lx:market": [[0,0,0]]
 }
 }

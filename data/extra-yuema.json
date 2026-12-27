@@ -165,12 +165,12 @@
   ],
   "coord": {
    "at": [
-    118.75,
-    24.62
+    118.918,
+    24.546
    ]
   },
   "layout": {
-   "size_m": 900
+   "size_m": 1500
   },
   "facts": [
    {
@@ -180,9 +180,21 @@
     "basis": "原文"
    },
    {
-    "type": "history",
-    "text": "镇上有个打鱼的老人从收音机里听到联盟的广播，去十号定居点看了一趟，就把家搬了过去。",
+    "type": "function",
+    "text": "镇上的人靠打鱼过日子，打回来的鱼要分一份给镇长家。",
     "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "有个老渔夫出海时从收音机里听到联盟的广播，去十号定居点看了一趟，就把家搬了过去。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "跃马行省的幸存者先是零零星星地搬，后来一个聚居地一个聚居地地搬空。",
+    "ch": 918,
     "basis": "原文"
    },
    {
@@ -190,8 +202,353 @@
     "text": "书里没有写在哪一段海岸，放在跃马行省的东南角是推测。",
     "ch": 919,
     "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "镇名里有“溪”，所以画成一条种着柳树的小溪穿过镇子入海，溪口是停船躲风的小湾。",
+    "ch": 919,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "条石墙、红瓦上压石头、平石屋顶和嵌蚵壳的墙，照这片海岸真实的老渔镇来。",
+    "ch": 919,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "哪一章开始有人搬走、哪一章搬空，书里没有写准。地图上 905 章起走了一半，918 章起全空。",
+    "ch": 918,
+    "basis": "推测"
    }
   ],
   "parent": "yuema"
+ },
+ {
+  "id": "sb_dam",
+  "name": "水坝城大坝",
+  "aliases": [
+   "水坝"
+  ],
+  "kind": "landmark",
+  "parent": "shuibacheng",
+  "region": "r07",
+  "first_ch": 528,
+  "last_ch": 956,
+  "in": [
+   528
+  ],
+  "coord": {
+   "from": "shuibacheng",
+   "e": -1855,
+   "n": 2320
+  },
+  "layout": {
+   "size_m": 860
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "书里只有“水坝”两个字的城名。这里按战前的混凝土重力拱坝画，坝顶长八百多米，五孔闸门。",
+    "ch": 528,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "坝脚的厂房里四台机组还转着两台，给全城供电。",
+    "ch": 528,
+    "basis": "推测"
+   },
+   {
+    "type": "interior",
+    "text": "坝面上一块块颜色不一样的地方，是两百年里补上去的混凝土。",
+    "ch": 528,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sb_lord",
+  "name": "水坝城城主府",
+  "aliases": [
+   "水坝联盟议事厅"
+  ],
+  "kind": "building",
+  "parent": "shuibacheng",
+  "region": "r07",
+  "first_ch": 528,
+  "last_ch": 956,
+  "in": [
+   528,
+   950
+  ],
+  "coord": {
+   "from": "shuibacheng",
+   "e": -2190,
+   "n": 1872
+  },
+  "layout": {
+   "size_m": 150
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "城主周长晓一家的住处。大儿子留在他身边，小儿子周贤霖被派去联盟学经验。",
+    "ch": 950,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "周贤霖夺了位子以后，自称水坝联盟的盟主。",
+    "ch": 950,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "书里没写城主住在哪里。放在坝头的山坡上、能看见水库和全城的地方，是推测。",
+    "ch": 528,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "夺位的时间书里没有写明。九百一十七章时逃走的掠夺者已经到了海涯行省，所以按九百一十章算；房子烧过、后来改成议事厅，也是推测。",
+    "ch": 910,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sb_scav",
+  "name": "拾荒者棚区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "shuibacheng",
+  "region": "r07",
+  "first_ch": 528,
+  "last_ch": 956,
+  "in": [
+   950
+  ],
+  "coord": {
+   "from": "shuibacheng",
+   "e": 1080,
+   "n": -2980
+  },
+  "layout": {
+   "size_m": 1200
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "周贤霖靠城里城外的拾荒者夺下了水坝城。",
+    "ch": 950,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "棚区在新城的南头，紧挨着废料场，位置是推测。",
+    "ch": 528,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sb_camp",
+  "name": "城外的掠夺者营地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "shuibacheng",
+  "region": "r07",
+  "first_ch": 528,
+  "last_ch": 950,
+  "in": [
+   528,
+   950
+  ],
+  "coord": {
+   "from": "shuibacheng",
+   "e": -2180,
+   "n": -2720
+  },
+  "layout": {
+   "size_m": 300
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "城主在城外养着一伙掠夺者。他倒台以后，这些人四处逃散，有不少去了海涯行省。",
+    "ch": 950,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "营地在城西南的荒地里，位置和样子是推测。",
+    "ch": 528,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "sb_farm",
+  "name": "奴隶主的农场",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "shuibacheng",
+  "region": "r07",
+  "first_ch": 528,
+  "last_ch": 956,
+  "in": [
+   918
+  ],
+  "coord": {
+   "from": "shuibacheng",
+   "e": 3560,
+   "n": -780
+  },
+  "layout": {
+   "size_m": 320
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "附近的聚居地一个接一个搬走，农场渐渐开不下去了。",
+    "ch": 918,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "书里只说跃马行省有这样的农场，没有写在哪里；画在水坝城东边是推测。",
+    "ch": 918,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lx_mayor",
+  "name": "镇长家",
+  "aliases": [],
+  "kind": "building",
+  "region": "r07",
+  "first_ch": 919,
+  "last_ch": 919,
+  "in": [
+   919
+  ],
+  "coord": {
+   "from": "liuxi",
+   "e": -98,
+   "n": 384
+  },
+  "layout": {
+   "size_m": 70
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "镇上打来的鱼要给镇长家分一份。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "红砖大院、白石墙裙、翘起来的屋脊，在溪的北岸，是推测。",
+    "ch": 919,
+    "basis": "推测"
+   }
+  ],
+  "parent": "liuxi"
+ },
+ {
+  "id": "lx_shed",
+  "name": "柳溪镇鱼棚",
+  "aliases": [],
+  "kind": "building",
+  "region": "r07",
+  "first_ch": 919,
+  "last_ch": 919,
+  "in": [
+   919
+  ],
+  "coord": {
+   "from": "liuxi",
+   "e": 214,
+   "n": 222
+  },
+  "layout": {
+   "size_m": 30
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "船靠岸先在这里过秤，再分出镇长家的一份。书里只写了要分鱼，在哪儿分是推测。",
+    "ch": 919,
+    "basis": "推测"
+   }
+  ],
+  "parent": "liuxi"
+ },
+ {
+  "id": "lx_oldman",
+  "name": "老渔夫的旧屋",
+  "aliases": [],
+  "kind": "building",
+  "region": "r07",
+  "first_ch": 919,
+  "last_ch": 919,
+  "in": [
+   919
+  ],
+  "coord": {
+   "from": "liuxi",
+   "e": 282,
+   "n": 222
+  },
+  "layout": {
+   "size_m": 25
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "老渔夫在十号定居点说，那里打到的鱼都是自己的，集市上定期有卡车来收。",
+    "ch": 919,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "屋子放在溪口北边是推测；880 章起画成关着门的空屋。",
+    "ch": 919,
+    "basis": "推测"
+   }
+  ],
+  "parent": "liuxi"
+ },
+ {
+  "id": "lx_bridge",
+  "name": "柳溪石板桥",
+  "aliases": [],
+  "kind": "infrastructure",
+  "region": "r07",
+  "first_ch": 919,
+  "last_ch": 919,
+  "in": [
+   919
+  ],
+  "coord": {
+   "from": "liuxi",
+   "e": -2,
+   "n": 210
+  },
+  "layout": {
+   "size_m": 25
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "船形石墩、整根的石梁，照这片海岸真实的老石桥来，书里没有写到。",
+    "ch": 919,
+    "basis": "推测"
+   }
+  ],
+  "parent": "liuxi"
  }
 ]
