@@ -18,7 +18,7 @@ export function parse(text, file) {
     if (q = /^(?:职|首) (\d+)(?:-(\d+))? ([^|]+?)(?:\s*\|\s*([^|]*?))?(?:\s*\|\s*([^|]*?))?(?:\s*\|\s*(.*))?$/.exec(line)) { (line[0] === '职' ? e.o ??= [] : e.h ??= []).push([+q[1], +(q[2] ?? 0), q[3], q[4] ?? '', q[5] ?? '', q[6] ?? '']); return; }
     if (q = /^领 (\S+) (\d+|起) (\S+) (.+)$/.exec(line)) { const d = MARKS.indexOf(q[1]), g = GRADES.indexOf(q[3]); if (d < 0 || g < 0) bad(n, '评分写成 领 维度 章号 等级 依据'); const [b, t] = basis(q[4]); if (q[2] === '起' && b !== 2) bad(n, '“起”只用在推测上，有依据的要写章号'); (e.g ??= []).push([d, q[2] === '起' ? 0 : +q[2], g, b, stop(t)]); return; }
     // 一行可以写好几句，每句前面都有自己的章号
-    for (const one of line.split(/(?<=[。！？”])\s*(?=[?~]?\d+(?:[-,]\d+)* \S)/)) { const [b, rest] = basis(one); if (!(q = /^(\d+(?:[-,]\d+)*) (.+)$/.exec(rest))) bad(n, '看不懂：' + one.slice(0, 40)); const C = chs(q[1]), t = q[2].replace(/([，；：])(\d{2,4}) (?!号)/g, (_, p, d) => (C.push(+d), p)); /* 逗号后面也可以换章号：整句等最后那一章才显示 */ if (!para) box.push(['p', para = []]); para.push([[...new Set(C)].sort((a, b) => a - b), b, stop(t)]); }
+    for (const one of line.split(CUT)) { const [b, rest] = basis(one); if (!(q = /^(\d+(?:[-,]\d+)*) (.+)$/.exec(rest))) bad(n, '看不懂：' + one.slice(0, 40)); const C = chs(q[1]), t = q[2].replace(/([，；：])(\d{2,4}) (?!号)/g, (_, p, d) => (C.push(+d), p)); /* 逗号后面也可以换章号：整句等最后那一章才显示 */ if (!para) box.push(['p', para = []]); para.push([[...new Set(C)].sort((a, b) => a - b), b, stop(t)]); }
   }); for (const x of Object.values(out)) x.g?.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return out;
 }
 /** 同一个条目可以分几个文件写：按文件名的顺序接起来，标题相同的节并到一处 */
@@ -29,13 +29,15 @@ export function merge(a, b) {
   return a;
 }
 export const read = () => { const D = {}; for (const f of readdirSync(DIR).filter(f => f.endsWith('.md') && f !== 'README.md').sort()) for (const [k, v] of Object.entries(parse(readFileSync(DIR + f, 'utf8'), f))) D[k] = D[k] ? merge(D[k], v) : v; const R = rated(D); /* “起”是上榜那一章；同一章里，有依据的排在推测后面，算数的是它 */ for (const [k, v] of Object.entries(D)) if (v.g) { for (const g of v.g) g[1] ||= R[k] ?? 0; v.g.sort((p, q) => p[0] - q[0] || p[1] - q[1] || +(q[3] === 2) - +(p[3] === 2)); } return D; };
+/** 句首的数字后面跟着“号”和度量单位时，是正文，不是章号：“70 号避难所扛住了”“20 毫米的钢板” */
+const UNIT = '号(?!角|称|召|令)|毫米|厘米|公里|公斤|吨|兆', CUT = new RegExp(`(?<=[。！？”])\\s*(?=[?~]?\\d+(?:[-,]\\d+)* (?!${UNIT})\\S)`), LOST = new RegExp(`^(?:${UNIT})`);
 /** 查错：章号、编号、图、互相重复的句子 */
 export const check = (D, I, places, models) => {
   const err = [], id = new Map(I.map(e => [e.i, e])), seen = new Map(), name = x => !x || /[\u4e00-\u9fff]/.test(x) || id.has(x);
   for (const [k, x] of Object.entries(D)) {
     const e = id.get(k); if (!e) { err.push(k + ' 没有这个条目'); continue; } const at = (c, w) => { for (const y of [c].flat()) if (!(y >= 1 && y <= LAST)) err.push(`${e.n} ${w} 章号 ${y}`); };
     for (const [t, B] of [['开头段', x.i], ...x.s.map(s => [s[0], s[2]])]) { if (!B.length && t !== '开头段' && !x.s.some((s, i) => s[2] === B && x.s[i + 1]?.[1] === 3)) err.push(`${e.n} “${t}”是空的`);
-      for (const b of B) if (b[0] === 'p') for (const [c, , s] of b[1]) { at(c, t); if (s.length < 5) err.push(`${e.n} 太短：${s}`); if (/[，；：。]\d{2,4} (?!号|\d)[^年月日个人名台座吨米公万亿岁毫支辆架艘天小分度条平多]/.test(s)) err.push(`${e.n} 章号混进了正文：${s}`); if (/第 ?\d+ ?章/.test(s)) err.push(`${e.n} 正文里不写章号：${s}`); const o = seen.get(s); if (o) err.push(`${e.n} 和 ${o} 有同一句：${s}`); seen.set(s, e.n); }
+      for (const b of B) if (b[0] === 'p') for (const [c, , s] of b[1]) { at(c, t); if (s.length < 5) err.push(`${e.n} 太短：${s}`); if (LOST.test(s)) err.push(`${e.n} 句首的数字当成了章号：${s}`); if (/[，；：。]\d{2,4} (?!号|\d)[^年月日个人名台座吨米公万亿岁毫支辆架艘天小分度条平多]/.test(s)) err.push(`${e.n} 章号混进了正文：${s}`); if (/第 ?\d+ ?章/.test(s)) err.push(`${e.n} 正文里不写章号：${s}`); const o = seen.get(s); if (o) err.push(`${e.n} 和 ${o} 有同一句：${s}`); seen.set(s, e.n); }
         else if (b[0] === 'f') { at(b[1], t); const L = b[3].split(','); if (b[2] === '照片' && !existsSync(`assets/net/${b[3]}.webp`)) err.push(`${e.n} 没有照片 ${b[3]}`); if (b[2] === '模型' && !(models.has(b[3]) && existsSync(`assets/net/m/${b[3]}.webp`))) err.push(`${e.n} 没有模型图 ${b[3]}`); if (b[2] === '地点') for (const p of L) if (!places.has(p)) err.push(`${e.n} 没有地点 ${p}`); if (b[2] === '疆域') for (const p of L) if (id.get(p)?.k !== 'faction') err.push(`${e.n} 疆域 ${p}`); }
         else if (b[0] === 't') { for (const r of b[3]) at(r[0], t); } else for (const m of b[1]) if (!id.has(m) && !places.has(m)) err.push(`${e.n} 主条目 ${m}`); }
     for (const [a, b, t, p, q] of [...x.o ?? [], ...x.h ?? []]) { at(b ? [a, b] : a, t); if (!name(p) || !name(q)) err.push(`${e.n} ${t} 前任或后任 ${p} ${q}`); } if (x.h) for (const h of x.h) if (!id.has(h[2]) && !/[\u4e00-\u9fff]/.test(h[2])) err.push(`${e.n} 历任 ${h[2]}`);

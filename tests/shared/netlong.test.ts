@@ -46,3 +46,7 @@ test('开头段：从条目名说起就把名字加粗；人物和势力对不�
   assert.equal(bolded('血山和“天国”', '血山和“天国”是最难打的一段。', true), '血山和“天国”'); assert.equal(bolded('老鼠与蟑螂', '老鼠和蟑螂到处都是。', true), '老鼠和蟑螂'); assert.equal(bolded('《废土OL》', '玩家把它当成游戏。', true), '');
   for (const e of E) if (e.k === 'event') { const A = compose(e, DB[e.k][e.i], LAST, B[e.i]); assert.ok(A.lead.length && A.secs.length >= 2, `${e.n} 的长文太短`); }
 });
+test('句首的数字：后面是“号”或度量单位的，留在正文里；条目名里已经有的字，不再写“又称”', () => {
+  const bad = Object.values(B).flatMap(x => [x.i, ...x.s.map(s => s[2])].flat()).flatMap(b => b[0] === 'p' ? b[1].map(s => s[2]) : []).filter(s => /^(号(?!角|称|召|令)|毫米|厘米|公里|公斤|吨|兆)/.test(s)); assert.deepEqual(bad, []);
+  const at = (i: string) => { const e = E.find(e => e.i === i)!; return compose(e, DB[e.k][i], LAST, B[i]); }; assert.equal(at('w_bolter').own, '“咆哮者”'); assert.deepEqual(at('m_silver').also, []); assert.deepEqual(at('f_qiqi').also, []);
+});
