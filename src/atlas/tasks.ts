@@ -4,7 +4,7 @@ import { R, llToDir, type V3 } from '../shared/geo.ts';
 import { noise3 } from '../shared/noise.ts';
 import { decodeHeights, sampleGrid } from '../shared/terrain.ts';
 
-export interface BorderReq { lo: ArrayBuffer; /** 每个种子：方向 xyz、半径（米）、行省、州 */ seeds: Float64Array; box: [number, number, number, number]; step: number; reach: number; /** 坐标表给出的行省多边形，有就优先 */ polys?: { p: number; pts: [number, number][] }[] }
+export interface BorderReq { lo: ArrayBuffer; /** 每个种子：方向 xyz、半径（米）、行省、州 */ seeds: Float64Array; box: [number, number, number, number]; step: number; reach: number; /** 坐标表给出的行省多边形，有就优先 */ polys?: { p: number; pts: [number, number][] }[]; /** 州的多边形：z 是州的编号，in 是所在行省 */ zones?: { z: number; in: number; pts: [number, number][] }[] }
 export interface BorderRes { w: number; h: number; box: [number, number, number, number]; /** 每格最近的种子，-1 为海或无归属 */ cell: Int16Array; /** 每点 4 个数：xyz + 种类；NaN 分隔折线 */ lines: Float32Array }
 
 export const tasks: Tasks = {
@@ -13,16 +13,17 @@ export const tasks: Tasks = {
     const cell = new Int16Array(w * h).fill(-1), prov = new Int16Array(w * h).fill(-1), zhou = new Int16Array(w * h).fill(-1), d: V3 = [0, 0, 0];
     // 有行省多边形时逐行扫描填充，并且只在同一行省的种子里找最近的
     const pre = q.polys && new Int16Array(w * h).fill(-1), all = Array.from({ length: n }, (_, i) => i), by = new Map<number, number[]>(); if (q.polys) for (const i of all) (by.get(S[i * 6 + 4]) ?? by.set(S[i * 6 + 4], []).get(S[i * 6 + 4])!).push(i);
-    for (const y of q.polys ?? []) for (let j = 0; j < h; j++) {
-      const lat = lat0 + (j + .5) * q.step, xs: number[] = [], P = y.pts; for (let i = 0, k = P.length - 1; i < P.length; k = i++) if ((P[i][1] > lat) !== (P[k][1] > lat)) xs.push((P[k][0] - P[i][0]) * (lat - P[i][1]) / (P[k][1] - P[i][1]) + P[i][0]);
-      xs.sort((a, b) => a - b); for (let e = 0; e + 1 < xs.length; e += 2) for (let i = Math.max(0, Math.ceil((xs[e] - lon0) / q.step - .5)); i < w && lon0 + (i + .5) * q.step < xs[e + 1]; i++) if (pre![j * w + i] < 0) pre![j * w + i] = y.p;
-    }
+    const scan = (P: [number, number][], hit: (at: number) => void) => { for (let j = 0; j < h; j++) {
+      const lat = lat0 + (j + .5) * q.step, xs: number[] = []; for (let i = 0, k = P.length - 1; i < P.length; k = i++) if ((P[i][1] > lat) !== (P[k][1] > lat)) xs.push((P[k][0] - P[i][0]) * (lat - P[i][1]) / (P[k][1] - P[i][1]) + P[i][0]);
+      xs.sort((a, b) => a - b); for (let e = 0; e + 1 < xs.length; e += 2) for (let i = Math.max(0, Math.ceil((xs[e] - lon0) / q.step - .5)); i < w && lon0 + (i + .5) * q.step < xs[e + 1]; i++) hit(j * w + i);
+    } };
+    for (const y of q.polys ?? []) scan(y.pts, at => { if (pre![at] < 0) pre![at] = y.p; }); const zone = new Int16Array(w * h).fill(-1), zs = new Map<number, number[]>(), free = new Map<number, number[]>(); for (const y of q.zones ?? []) { scan(y.pts, at => { if (zone[at] < 0 && pre![at] === y.in) zone[at] = y.z; }); zs.set(y.z, all.filter(s => S[s * 6 + 5] === y.z)); }
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const at = j * w + i, want = pre ? pre[at] : -2; if (want === -1) continue; const lon = lon0 + (i + .5) * q.step, lat = lat0 + (j + .5) * q.step; if (sampleGrid(g, lon, lat) <= 0) continue; llToDir(lon, lat, d);
       if (!pre) { for (let o = 0, k = 9, a = .028; o < 3; o++, k *= 2.3, a *= .5) { const x = noise3(d[0] * k, d[1] * k, d[2] * k + 3.7), y = noise3(d[0] * k + 11.3, d[1] * k, d[2] * k), z = noise3(d[0] * k, d[1] * k + 7.9, d[2] * k); d[0] += x * a; d[1] += y * a; d[2] += z * a; } const l = Math.hypot(d[0], d[1], d[2]); d[0] /= l; d[1] /= l; d[2] /= l; }
       let best = -1, bd = pre ? 1e9 : q.reach; if (pre) prov[at] = want;
-      for (const s of pre ? by.get(want) ?? [] : all) { const e = s * 6, c = d[0] * S[e] + d[1] * S[e + 1] + d[2] * S[e + 2]; if (!pre && c < .9) continue; const m = Math.acos(c > 1 ? 1 : c) * R - S[e + 3]; if (m < bd) { bd = m; best = s; } }
-      if (best >= 0) { cell[at] = best; if (!pre) prov[at] = S[best * 6 + 4]; zhou[at] = S[best * 6 + 5]; }
+      const z = zone[at]; /* 归了州的种子只管自己那一州，不往外铺 */ for (const s of z >= 0 && zs.get(z)?.length ? zs.get(z)! : pre ? (free.get(want) ?? free.set(want, (by.get(want) ?? []).filter(s => !zs.has(S[s * 6 + 5]))).get(want)!) : all) { const e = s * 6, c = d[0] * S[e] + d[1] * S[e + 1] + d[2] * S[e + 2]; if (!pre && c < .9) continue; const m = Math.acos(c > 1 ? 1 : c) * R - S[e + 3]; if (m < bd) { bd = m; best = s; } }
+      if (best >= 0) { cell[at] = best; if (!pre) prov[at] = S[best * 6 + 4]; zhou[at] = z >= 0 ? z : S[best * 6 + 5]; }
     }
     // 沿格子边收集两侧归属不同的线段，再首尾相接成折线
     const W = w + 1, adj = new Map<number, number[]>(), kind = new Map<number, number>();

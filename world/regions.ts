@@ -4,6 +4,7 @@ import { holdBaiyue, shapeBaiyue } from './baiyue.ts';
 import { holdPoluo, shapePoluo } from './poluo.ts';
 import { holdMengma, shapeMengma } from './mengma.ts';
 import { gobi, holdPetra, shapeZhuobaer } from './petra.ts';
+import { holdYuema, shapeYuema } from './yuema.ts';
 import { holdBay, shapeTuofeng } from './yinyue.ts';
 import { bank, basin } from '../src/shared/basin.ts';
 import { smooth } from '../src/shared/noise.ts';
@@ -101,6 +102,10 @@ export const REGIONS: Record<string, Region> = {
         return { s: 4200, loop: .05, bend: 1, min: 14 };
       },
     }, views: [['city', 87.7, 88.15, 21.62, 22.0], ['mouth', 87.3, 88.9, 21.3, 22.8], ['mid', 87.4, 89.2, 22.6, 24.4], ['north', 87.2, 89.4, 24.4, 26.4], ['west', 84.3, 87.3, 19, 22.8]] },
+  // 跃马行省中间一段：水坝城、它的水库和南北两片平原，夹在河谷和云间两份中间，两边都不重叠
+  yuema: { id: 'yuema', box: [114.75, 116.75, 29.4, 32.6], k: 240, dem: 'dem15_yuema.bin', height: 'yuema', streams: 'yuema_rivers', pad: .4, shape: shapeYuema, wind: true, hold: holdYuema,
+    plain: { inflow: [], canals: [], isle: 450, wild: true, zone: () => ({ s: 4000, loop: .08, bend: .9, min: 10 }) },
+    views: [['dam', 116, 116.5, 30.25, 30.65], ['south', 115.4, 116.75, 29.6, 30.8], ['north', 115, 116.75, 31, 32.6]] },
   // 卓巴尔山脉和卓巴尔河：东边一份是佩特拉、山北的高原戈壁和穿山的峡谷，西边一份是山外的谷地，往南接驼峰王国。两份一起算
   zhuobaer: { id: 'zhuobaer', box: [97.2, 102.3, 27, 32.4], calc: [92.2, 102.3, 24.15, 32.4], also: [{ id: 'zhuoxia', high: true, box: [92.2, 97.95, 24.15, 28], height: 'zhuoxia', streams: 'zhuoxia_rivers' }], k: 240, dem: 'dem15_zhuobaer.bin', height: 'zhuobaer', streams: 'zhuobaer_rivers', pad: .4, shape: shapeZhuobaer, wind: true, hold: holdPetra, high: true, gorge: true, dry: gobi,
     plain: { inflow: [], canals: [], isle: 450, wild: true, zone: () => ({ s: 3000, loop: .06, bend: .9, min: 14 }) },

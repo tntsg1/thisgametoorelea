@@ -103,6 +103,7 @@ export const PROVINCES: readonly Province[] = [
   { id: 'yunjian', lon0: 116.8, lon1: 123.6, lat0: 28.9, lat1: 37.7, height: 'yunjian', streams: 'yunjian_rivers' },
   { id: 'haiya', lon0: 104.8, lon1: 117.4, lat0: 20, lat1: 25.3, height: 'haiya', streams: 'haiya_rivers' },
   { id: 'jinchuan', lon0: 105.6, lon1: 110, lat0: 24.85, lat1: 29.55, height: 'jinchuan', streams: 'jinchuan_rivers' }, // 南边和海涯叠着 0.45 度，两份是同一次算出来的，叠着的地方一样；北边和河谷叠着 0.45 度，两份分开算的，按比例混合
+  { id: 'yuema', lon0: 114.75, lon1: 116.75, lat0: 29.4, lat1: 32.6, height: 'yuema', streams: 'yuema_rivers' }, // 跃马行省中间一段，水坝城在里面
   { id: 'baiyue', lon0: 99, lon1: 107.6, lat0: -2.6, lat1: 6.6, height: 'baiyue', streams: 'baiyue_rivers' },
   { id: 'poluo', lon0: 72.3, lon1: 83.4, lat0: 15.6, lat1: 21.2, height: 'poluo', streams: 'poluo_rivers' }, // 婆罗行省中间一条，永流河全程在里面
   { id: 'mengma', lon0: 84.3, lon1: 89.8, lat0: 19, lat1: 26.4, height: 'mengma', streams: 'mengma_rivers' }, // 婆罗行省东北角，塔桑河在里面
@@ -113,6 +114,8 @@ export const PROVINCES: readonly Province[] = [
 /** 省内取样位置的扭曲是外面的 WARP_IN 倍，场景里复制了扭曲算法的地方（西洲的 river.ts）也用它。不管精细高程加载了没有，扭曲都按省的范围算 */
 export const PV: Box = PROVINCES[0], WARP_IN = .5;
 const inside = (p: Box, lon: number, lat: number): number => smooth(.03, .4, Math.min(lon - p.lon0, p.lon1 - lon, lat - p.lat0, p.lat1 - lat));
+/** 两个省的边界挨着的窄条：两边的高程都淡到 0 了，大江还得接着画 */
+const seam = (lon: number, lat: number): boolean => lat > 29.4 && lat < 32.6 && (lon > 114.65 && lon < 114.8 || lon > 116.7 && lon < 116.85);
 /** 一处在哪个省里、多深：0 省外或省界上 – 1 省界以内约四十公里 */
 export const depthIn = (lon: number, lat: number): number => { let k = 0; for (const p of PROVINCES) if (lon > p.lon0 && lon < p.lon1 && lat > p.lat0 && lat < p.lat1) k += inside(p, lon, lat); return k > 1 ? 1 : k; };
 /** 各省河网文件的范围，比省界宽 .1 度。粗河道在里面（再缩 .13 度）让给精细河网，见 buildRivers 的 skip */
@@ -264,7 +267,7 @@ export class Terrain {
     let dyke = 0; if (pw > 0 && detail < 150 && this.rivers?.diked && this.rivers.dike(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { gnoise3(RV.s / 700, 3.3, 7.1); const f = 1 - smooth(40, 150, detail), gap = smooth(.3, .42, G.v), e = Math.max(0, RV.d); gnoise3(RV.s / 60, RV.l / 60, 9.3); const top = RV.lv - gap * 3.4 + G.v * .5 - e * .3; if (top > h) { dyke = f * clamp((top - h) * 2); h += (top - h) * f; g.h = h; g.ridge = 0; } }
     RN = lat < 19 ? rainAt(lon, lat) : 0; QO = lon; QA = lat;
     // 6 河道：和海岸线用同一套扭曲，所以河弯和山谷对得上。远处按格距加宽到能看见，格距超过一公里就不画
-    if (!sea && detail < (pw > .5 ? 6500 : 1100) /* 省里的大河有一两公里宽，两百公里高也看得见；按河宽淡出，在 river() 里 */ && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { const w = g.flow; if (w) { w.x = RV.tx; w.y = RV.ty; w.z = RV.tz; w.fall = RV.fall; w.lv = RV.lv; w.hw = RV.hw; w.d = RV.d; } if (RV.wf > 0) { g.nd = Math.max(0, RV.d); g.nl = RV.lv; if (RV.wf !== MAIN_WF) { g.rd = Math.max(0, RV.d); g.rl = RV.lv; }
+    if (!sea && detail < (pw > 0 || seam(lon, lat) ? 6500 : 1100) /* 省里的大河有一两公里宽，两百公里高也看得见；按河宽淡出，在 river() 里 */ && this.rivers?.near(lon, lat, qx / ql * R, qy / ql * R, qz / ql * R)) { const w = g.flow; if (w) { w.x = RV.tx; w.y = RV.ty; w.z = RV.tz; w.fall = RV.fall; w.lv = RV.lv; w.hw = RV.hw; w.d = RV.d; } if (RV.wf > 0) { g.nd = Math.max(0, RV.d); g.nl = RV.lv; if (RV.wf !== MAIN_WF) { g.rd = Math.max(0, RV.d); g.rl = RV.lv; }
       this.river(g, h, detail, RV); const band = 70 + RV.hw, gap = RV2.d - RV.d;
       if (RV2.wf > 0 && RV2.d < 1e8) { const b = .5 * (1 - smooth(0, band, gap)), e1 = reach(RV.hw, RV.wf), e2 = reach(RV2.hw, RV2.wf), a1 = 1 - smooth(e1 * .5, e1, RV.d), a2 = 1 - smooth(e2 * .5, e2, RV2.d), n = (1 - b) * a1, m = b * a2 + (1 - a1) * a2 * (1 - 2 * b), k = m > 0 ? m / (n + m) * smooth(-RV.hw * .3 - 2, 0, RV.d) : 0; if (k > .002) { const o = J; o.water = -Infinity; o.wet = g.wet; o.veg = 1; o.surf = 0; o.surfW = 0; o.h = h; this.river(o, h, detail, RV2); g.h += (o.h - g.h) * k; g.veg += (o.veg - g.veg) * k; } } // 两条河之间：两边的河岸按远近混合；近的那条快到影响范围的边上时，让给还管得着的那条
     } else if (detail < 1100) {

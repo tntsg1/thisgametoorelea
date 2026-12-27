@@ -15,7 +15,7 @@ export interface GalleryItem { id: string; name: string; cat: string; sub?: stri
 export type Relation = [a: string, rel: string, b: string, value: string, ch: number, basis: number];
 interface Db { regions: [string, string][]; places: Place[]; relations: Relation[]; resolved: Resolved[]; terms: [string, number, string][]; coverage: number[][] }
 interface Meta {
-  eras: { ch: number; name: string; year: string; desc: string }[]; factions: Record<string, { name: string; color: string; desc: string }>; own: Record<string, [number, string][]>;
+  eras: { ch: number; name: string; year: string; desc: string }[]; factions: Record<string, { name: string; color: string; desc: string; /** 改名的那一章，以及改名以前的名称和介绍 */ was?: [number, string, string] }>; own: Record<string, [number, string][]>;
   provinces: string[]; inProvince: Record<string, string>; areas: Record<string, [span: number, angle: number, kind: string, lon?: number, lat?: number]>; born: Record<string, number>; /** 到第几章为止不再单独标出，以及后来并进了哪里 */ gone: Record<string, [number, string]>; offEarth: string[]; same: Record<string, string>;
 }
 export const DB = raw as unknown as Db, META = metaRaw as unknown as Meta, GALLERY = galleryRaw as unknown as GalleryItem[];
@@ -35,6 +35,8 @@ export const ownerOf = (id: string, ch: number): string | undefined => {
   const at = (c: string) => META.own[c]?.filter(r => r[0] <= ch).at(-1)?.[1]; const own = up(id, at); if (own !== undefined) return own || undefined;
   const p = provinceOf(id); return (p && at(p)) || undefined;
 };
+/** 势力在这一章的名称和介绍：军团解体以后，三个军团都改了名 */
+export const factionAt = (id: string, ch: number): { name: string; color: string; desc: string } => { const f = META.factions[id], w = f.was; return w && ch < w[0] ? { name: w[1], color: f.color, desc: w[2] } : f; };
 /** 这一章地图上有没有这个地方。战前只留城市、避难所和自然地理。 */
 export const existsAt = (p: Place, ch: number) => ch >= 1 ? ch >= (META.born[p.id] ?? -9) && ch < (META.gone[p.id]?.[0] ?? 1e9) && !p.states?.some(s => /消失|拆除/.test(s[0]) && s[1] <= ch && (s[2] ?? 1e9) >= ch) : META.born[p.id] === undefined && ['city', 'vault', 'region', 'water', 'mountain', 'district', 'facility'].includes(p.kind);
 export const eraAt = (ch: number) => META.eras.filter(e => e.ch <= ch).at(-1) ?? META.eras[0];

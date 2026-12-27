@@ -8,7 +8,8 @@
   ],
   "factions": {
     "union": { "name": "联盟", "color": "#3f7fd9", "desc": "以曙光城为首都，由 404 号避难所的管理者建立。第 287 章成立，第 548 章巨石城加入。" },
-    "legion": { "name": "军团", "color": "#c8483d", "desc": "威兰特人的军事帝国，名义首都是凯旋城，实际由四大军团分治。" },
+    "legion": { "name": "军团（凯旋城）", "color": "#c8483d", "desc": "威兰特人的军事帝国，名义上的首都是凯旋城，由元帅和文官管着；其余地方由东、南、西、北四大军团分治。" },
+    "southleg": { "name": "南方军团", "color": "#c03f86", "desc": "四大军团之一，核心在巴托亚行省，殖民地沿着大荒漠的西岸和南岸铺开。第 843 章在西帆港登陆，第 967 章战败。" },
     "corp": { "name": "企业", "color": "#8fa3b8", "desc": "位于云间行省，直接管理的聚居地只有理想城，影响力靠贸易延伸到各地。" },
     "academy": { "name": "学院", "color": "#3fa574", "desc": "总部在彷徨沼泽中央，前身是战建委的科研系统。" },
     "rift": { "name": "大裂谷", "color": "#c99a2e", "desc": "战后重建委员会的总部所在地，首府是起源城。" },
@@ -26,9 +27,9 @@
     "southsea": { "name": "南海联盟", "color": "#38a89d", "desc": "第 726 章前后由南部海域各岛组成。" },
     "v70": { "name": "70 号避难所", "color": "#3e8fb0", "desc": "海底的珊瑚城，第 688 章加入联盟。" },
     "wunion": { "name": "威兰特联盟", "color": "#c8483d", "desc": "凯旋城文官集团改组后的国家。" },
-    "eastemp": { "name": "东帝国", "color": "#b5713a", "desc": "由东方军团演变而来。" },
-    "northemp": { "name": "北帝国", "color": "#7289b5", "desc": "由北方军团演变而来。" },
-    "newfed": { "name": "新联合邦", "color": "#cf7d5d", "desc": "由新大陆上的西方军团改组而来。" }
+    "eastemp": { "name": "东帝国", "color": "#7a62c4", "desc": "由东方军团演变而来，萨伦自立为皇帝。", "was": [929, "东方军团", "四大军团之一，占着威兰特行省以东的广阔平原，首府是诺顿城。"] },
+    "northemp": { "name": "北帝国", "color": "#8fbcd6", "desc": "由北方军团演变而来。", "was": [929, "北方军团", "四大军团之一，地盘在北方，一直到北极附近。"] },
+    "newfed": { "name": "新联合邦", "color": "#e39a4e", "desc": "由新大陆上的西方军团改组而来。", "was": [929, "西方军团", "四大军团之一，在西海对岸的新大陆，海军最强。"] }
   },
   "own": {
     "hegu": [[-2, ""], [655, "union"]], "linghu_park": [[-2, ""], [287, "union"]], "shuguang": [[-2, ""], [287, "union"]], "qingquan": [[-2, ""], [548, "union"]],
@@ -38,12 +39,15 @@
     "luoxia": [[-2, ""], [1, "oasis"]], "oasis2": [[-2, ""], [1, "falcon"]], "oasis8": [[-2, ""], [1, "lizard"]],
     "jinchuan": [[-2, ""], [614, "union"]], "haiya": [[-2, ""], [1, "torch"], [803, "union"]], "baiyue": [[-2, ""], [669, "union"]],
     "poluo": [[-2, ""], [1, "xilan"], [839, "boluo"]], "jinjialun":[[-2,""],[1,"xilan"],[697,"union"]],"rowell_camp":[[-2,""],[1,"xilan"],[699,"union"]],"klappa":[[-2,""],[1,"xilan"],[709,"union"]],"jjl_north":[[-2,""],[1,"xilan"],[709,"union"]],"jjl_redearth":[[-2,""],[1,"xilan"],[709,"union"]], "mengma_zhou": [[-2, ""], [1, "xilan"], [843, "mammoth"]],
-    "weilante": [[-2, ""], [1, "legion"], [928, "wunion"]], "kaixuan": [[-2, ""], [1, "legion"], [928, "wunion"]], "batuoya": [[-2, ""], [1, "legion"], [970, "wunion"]],
-    "dongfang": [[-2, ""], [1, "legion"], [929, "eastemp"]], "nuodun": [[-2, ""], [1, "legion"], [929, "eastemp"]], "beifang": [[-2, ""], [1, "legion"], [933, "northemp"]], "xinda": [[-2, ""], [1, "legion"], [938, "newfed"]],
-    "ind_west": [[-2, ""], [1, "legion"], [970, ""]], "ind_south": [[-2, ""], [1, "legion"], [970, ""]], "kaituo": [[-2, ""], [900, "union"]],
+    "rowell_zhou": [[-2, ""], [1, "xilan"], [836, "union"]], "shi_zhou": [[-2, ""], [1, "xilan"], [839, "boluo"], [863, "southleg"], [955, "boluo"]], "xifan": [[-2, ""], [1, "xilan"], [716, "legion"], [843, "southleg"], [955, "boluo"]], "suolake": [[-2, ""], [1, "xilan"], [839, "boluo"], [853, "southleg"], [955, "boluo"]],
+    "lang_zhou": [[-2, ""], [1, "xilan"], [839, "boluo"], [899, "southleg"], [956, "boluo"]], "akale": [[-2, ""], [1, "xilan"], [839, "boluo"], [876, "southleg"], [955, "boluo"]],
+    "gou_zhou": [[-2, ""], [1, "xilan"], [848, "mammoth"], [876, "southleg"], [955, "boluo"]], "yang_zhou": [[-2, ""], [1, "xilan"], [848, "mammoth"]], "niao_zhou": [[-2, ""], [1, "xilan"], [848, "mammoth"]],
+    "weilante": [[-2, ""], [1, "legion"], [928, "wunion"]], "kaixuan": [[-2, ""], [1, "legion"], [928, "wunion"]], "batuoya": [[-2, ""], [1, "southleg"], [970, "wunion"]],
+    "dongfang": [[-2, ""], [1, "eastemp"]], "nuodun": [[-2, ""], [1, "eastemp"]], "beifang": [[-2, ""], [1, "northemp"]], "xinda": [[-2, ""], [1, "newfed"]],
+    "ind_west": [[-2, ""], [1, "southleg"], [970, ""]], "ind_south": [[-2, ""], [1, "southleg"], [949, "union"], [970, ""]], "yongye": [[-2, ""], [1, "southleg"], [932, "union"]], "lawenka": [[-2, ""], [1, "southleg"], [944, "union"], [970, ""]], "kaituo": [[-2, ""], [900, "union"]],
     "nanbu_haiyu": [[-2, ""], [1, "southfed"], [726, "southsea"]], "shanhu": [[-2, ""], [1, "v70"], [688, "union"]]
   },
-  "provinces": ["hegu", "yunjian_province", "daliegu", "huangzhao", "luoxia", "jinchuan", "haiya", "baiyue", "poluo", "weilante", "batuoya", "dongfang", "dahuangmo"],
+  "provinces": ["hegu", "yunjian_province", "daliegu", "huangzhao", "luoxia", "jinchuan", "haiya", "baiyue", "poluo", "weilante", "batuoya", "dongfang", "dahuangmo", "yuema", "beifang", "xinda"],
   "inProvince": {
     "xizhou_city": "hegu", "lake": "hegu", "tianshui": "", "songlinyu": "hegu", "qingquan": "hegu", "linghu_park": "hegu", "tire": "hegu", "shuguang": "hegu", "nuodun": "dongfang", "kaixuan": "weilante",
     "black_soil": "hegu", "qingshi": "hegu", "yuanxi": "hegu", "snake_hq": "hegu", "xizhou_rail": "", "linghu": "hegu", "beite": "hegu", "brown": "hegu", "gonglu": "hegu", "dongliu": "hegu", "luoye": "hegu", "bugela": "hegu", "battery": "hegu", "newunion": "hegu",
@@ -82,6 +86,8 @@
     "baiyue_strait": [260,0,"water"],
     "yinyue_bay": [260,0,"water"],
     "deathcoast": [420,8,"land"],
+    "yuema": [360,0,"land",115.1,33.4], "beifang": [900,0,"land",40,66.5], "xinda": [900,0,"land",-80,42.5],
+    "shi_zhou": [230,0,"state",72.1,22.6], "niu_zhou": [210,0,"state",76.75,23.0], "lang_zhou": [210,0,"state",75.1,15.6], "she_zhou": [230,0,"state",77.6,10.9], "bao_zhou": [200,0,"state",77.6,15.0], "rowell_zhou": [230,0,"state",80.6,16.2], "xiang_zhou": [230,0,"state",80.3,23.0], "hu_zhou": [210,0,"state",84.6,19.9], "ma_zhou": [210,0,"state",84.9,23.1], "mengma_zhou": [240,0,"state",87.6,25.0], "niao_zhou": [230,0,"state",83.2,26.2], "yang_zhou": [230,0,"state",78.6,27.2], "gou_zhou": [260,0,"state",72.2,28.4],
     "ind_west": [420,0,"land"],
     "ind_north": [420,0,"land"],
     "ind_south": [420,0,"land"],
