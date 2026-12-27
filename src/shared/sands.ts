@@ -27,7 +27,9 @@ export const bogAt = (lon: number, lat: number): number => lat > 43.5 && lat < S
 /** 离绿洲边多少公里（里面为正，最多三十来公里），和归几号绿洲。离得远都算 −32 */
 export function oasisAt(lon: number, lat: number): [number, number] {
   const x = (lon - OZ.lon0) / (OZ.lon1 - OZ.lon0) * OZ.w - .5, y = (OZ.lat1 - lat) / (OZ.lat1 - OZ.lat0) * OZ.h - .5; if (!(x > 0 && y > 0 && x < OZ.w - 1 && y < OZ.h - 1)) return [-32, 0];
-  sd ??= open(OZ.sd, OZ.w, 1); oid ??= open(OZ.id, OZ.w, 0); const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * OZ.w + i, a = (sd[k] * (1 - u) + sd[k + 1] * u) * (1 - v) + (sd[k + OZ.w] * (1 - u) + sd[k + OZ.w + 1] * u) * v; return [(a - 128) * .25, oid[(y + .5 | 0) * OZ.w + (x + .5 | 0)]];
+  sd ??= open(OZ.sd, OZ.w, 1); oid ??= open(OZ.id, OZ.w, 0); const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * OZ.w + i, a = (sd[k] * (1 - u) + sd[k + 1] * u) * (1 - v) + (sd[k + OZ.w] * (1 - u) + sd[k + OZ.w + 1] * u) * v, id = oid[(y + .5 | 0) * OZ.w + (x + .5 | 0)], d = (a - 128) * .25;
+  /* 两军对峙的那一线是戈壁滩（460、467），9 号绿洲的西北边收在它东面三十来公里 */ if (id === 9 && lon < 99.2 && lat > 39.6) return [Math.max(-32, Math.min(d, (lon - 98.55) * 85.3 + 9 * n3(lon * 4.1, lat * 5, 77.3) + 120 * smooth(39.78, 39.6, lat))), id];
+  return [d, id];
 }
 /** 几号绿洲长得多满、有多润。9 号正是丰收的粮仓（431），2 号最缺水（439、492），1 号只剩沙里一点痕迹（431） */
 const LUSH: Record<number, readonly [number, number]> = { 9: [1, .62], 3: [.96, .55], 8: [.92, .45], 2: [.80, .20], 1: [.30, 0] };

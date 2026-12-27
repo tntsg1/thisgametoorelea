@@ -1,0 +1,50 @@
+// 联盟的前线营地：3 号绿洲和 9 号绿洲之间，一片沙丘脚下，联盟和两个绿洲王国的军队一起驻扎（460）。
+// 写到的：物资用卡车和运输机从后方送来；帐篷；新兵的训练场，八辆电动卡车开进来，一个连的人领了枪坐车去 53 号阵地（460）；155 毫米炮（464、465）；骷髅兵团招坦克手（460），上百辆坦克 465 章从这边的后方出发。
+// 推测：具体位置、帐篷数目、跑道、炮位；465 章主力走了以后只留后勤，487 章收复 3 号绿洲以后拆掉。
+import { Surf } from '../../../../../contracts/world.ts';
+import { smooth } from '../../../../shared/noise.ts';
+import { place, type Era, type Place } from '../../kit.ts';
+import { distLine, type P } from '../../poly.ts';
+import { RoadCls, wn, type SiteDef } from '../../site.ts';
+import { DUG, MC, PI, STEEL, Site, T as TT, abs, container, flag, floodMast, gunPit, hash3, iron, jig, junk, lattice, max, mx, near2, nest, paint, person, plane, sin, slim, tankVeh, tent, truck } from '../bisite/kit.ts';
+import { bushes } from '../../north/kit.ts';
+import { trench } from '../xizhou/war.ts';
+import { curve, fill, net, power, quonset } from '../_small/bits.ts';
+import { small } from '../_small/frame.ts';
+import { ALLY, ROYAL, ammo, pot, ward } from './kit.ts';
+import { dem } from './dem_camp.ts';
+
+const { hypot } = Math;
+const SITE = 'll:98.23,40.17', E = 1600, T = { open: 455, go: 465, left: 487, sand: 600 } as const, AIR = { x0: -260, x1: 1060, z: 470 } as const, YARD = { x: 190, z: -250, a: 88, b: 62 } as const;
+const ROAD: P[] = curve([[1580, 210], [1100, 170], [620, 60], [240, 20], [-120, 30], [-330, 120], [-470, 420], [-700, 560], [-1100, 520], [-1580, 440]]), SPUR: P[] = curve([[240, 20], [262, -70], [200, -186]]), APRON: P[] = curve([[620, 60], [560, 200], [520, 380], [520, 440]]);
+/** 营地西边挡着前线的大沙丘 */ const crestX = (z: number): number => -560 + 70 * sin(z / 390 + 1) + 26 * sin(z / 140);
+const dune = (x: number, z: number): number => { const d = x - crestX(z), k = smooth(400, 180, z) * smooth(-1200, -760, z); return 31 * k * (d < 0 ? smooth(-270, 0, d) ** 1.5 : smooth(82, 0, d) ** 1.25) + 9 * k * smooth(130, 0, abs(d + 330)) ** 1.6; };
+const flat = (x: number, z: number): number => max(smooth(.98, .8, max(abs(x - 90) / 520, abs(z + 60) / 400)), smooth(1.25, 1, max(abs(x - (AIR.x0 + AIR.x1) / 2) / 690, abs(z - AIR.z) / 46)));
+function height(x: number, z: number): number { return dem(x, z) + (1 - .85 * flat(x, z)) * (3.4 * wn(x, z, 260, 11) + 1.3 * wn(x, z, 80, 12)) + .14 * wn(x, z, 19, 13) + dune(x, z); }
+const paintAt = (x: number, z: number, ch: number): Surf | undefined => { const n = wn(x, z, 60, 21) + .5 * wn(x, z, 19, 22), live = ch >= T.open && ch < T.sand; if (distLine(ROAD, x, z) + 2.5 * n < 5) return Surf.Dirt; if (live) { if (distLine(SPUR, x, z) < 4 || distLine(APRON, x, z) < 4 || abs(z - AIR.z) < 17 + n && x > AIR.x0 && x < AIR.x1 || abs(x - YARD.x) < YARD.a + 3 * n && abs(z - YARD.z) < YARD.b + 3 * n) return Surf.Dirt; if (x > -330 && x < 300 && z > -430 && z < 330 && n > -.55 || x > 300 && x < 640 && z > -330 && z < 0 && n > .05) return Surf.Dirt; } return dune(x, z) < 2 && wn(x, z, 210, 23) + .5 * n > .5 ? Surf.Gravel : undefined; };
+
+function camp(ch: number, e: Era): void {
+  if (ch < T.open) return; const S = new Site(e, [0, 0], 0), live = ch < T.left, full = ch < T.go, old = ch >= T.sand ? .95 : live ? 0 : .5;
+  e.streets.push({ p: ROAD, hw: 4, h0: 0, h1: 0, cls: RoadCls.Dirt, seed: 5, ruin: ch >= T.sand ? .35 : 0, lamps: false } as never); if (live) e.streets.push({ p: SPUR, hw: 2.8, h0: 0, h1: 0, cls: RoadCls.Dirt, seed: 6, ruin: 0, lamps: false } as never, { p: APRON, hw: 2.8, h0: 0, h1: 0, cls: RoadCls.Dirt, seed: 7, ruin: 0, lamps: false } as never);
+  /* 沙丘顶上的前沿工事 */ const top = Array.from({ length: 62 }, (_, i): P => { const z = -640 + i * 12; return [crestX(z) - 26 + (i & 1) * 5, z]; }); trench(S, top, 1, 140, old); for (let i = 0; i < 5; i++) { const z = -580 + i * 150; S.put(crestX(z) - 36, z, PI, 3.4, 1, p => nest(p, i + 20, !live)); }
+  if (!live) { near2(e, () => { for (let i = 0; i < 18; i++) S.put(-280 + hash3(i, 1, 2) * 520, -380 + hash3(i, 2, 2) * 620, i, 2, 2, p => junk(p, 1.6, i)); }); return; }
+  /* 帐篷：西北边是联盟的，南边是两个王国的 */ for (let i = 0; i < 77; i++) { const x = -300 + (i % 11) * 28, z = -400 + (i / 11 | 0) * 38 + (i % 2) * 4; if (!full && hash3(i, 3, 2) < .45) continue; S.put(x, z, .05 * (i % 3 - 1), 5, 1, p => tent(p, { w: 4.8, d: 3.1, h: 3.1, wallH: 1.5, c: i % 4 ? ALLY : TT.khaki, seed: i, lit: .3 })); }
+  for (let i = 0; i < 40; i++) { const x = -250 + (i % 8) * 25, z = 120 + (i / 8 | 0) * 34; if (distLine(ROAD, x, z) < 12 || !full && hash3(i, 4, 2) < .5) continue; S.put(x, z, PI / 2 + .05 * (i % 3), 5, 1, p => tent(p, { w: 4.2, d: 2.8, h: 3.2, wallH: 1.3, c: i % 3 ? ROYAL : mx(MC.canvas, MC.sand, .3), seed: i + 90, lit: .25 })); }
+  /* 指挥部 */ for (const [i, [x, z]] of ([[-110, -52], [-78, -52], [-94, -26]] as P[]).entries()) S.put(x, z, i === 2 ? 0 : PI / 2, 9, 0, p => quonset(p, 9, 3.6, i, true, ALLY)); S.put(-52, -36, 0, 7, 0, p => { const m = p.f(); lattice(m, p.lod, [0, -.3, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1], 24, .6, 14, .06, .26); if (p.lod > 0) for (let i = 0; i < 4; i++) m.bar([0, 21, 0], [Math.cos(i * 1.571) * 12, 0, sin(i * 1.571) * 12], .03); m.mat('glow', 'concrete', [1, .2, .12], { lit: .9 }); m.box(0, 24, 0, .14, 24.3, .14); }); S.put(-128, -22, 0, 1.4, 1, p => flag(p, 11, mx(MC.vaultBlue, MC.ceramic, .25))); S.put(-120, -14, 0, 1.4, 1, p => flag(p, 9, mx(MC.hazard, MC.rust, .25))); S.put(-20, -44, 0, 4.4, 1, p => power(p, true));
+  /* 伤员帐篷、伙房、水罐 */ for (let i = 0; i < 3; i++) S.put(40 + i * 21, -40, PI / 2, 8, 0, p => ward(p, i + 3, true, 7)); for (let i = 0; i < 4; i++) S.put(-40 + i * 8, 62, i, 3.4, 1, p => pot(p, false)); for (let i = 0; i < 3; i++) S.put(4 + i * 7, 92, 0, 3, 0, p => { const m = p.f(); iron(m, STEEL, .5); for (const x of [-1.4, 1.4]) for (const z of [-1, 1]) m.bar([x, 0, z], [x, 2, z], .08); paint(m, jig(TT.white, .8), .7, i); m.limb([[-1.9, 3, 0], [1.9, 3, 0]], [1.05, 1.05], p.lod > 1 ? 16 : 8, true); });
+  /* 训练场：两排靶子、领枪的桌子、八辆卡车；460–464 章站着一个连的新兵 */ const Y = YARD; for (let i = 0; i < 16; i++) S.put(Y.x - 75 + i * 10, Y.z - 56, 0, .9, 1, p => { const m = p.f(); m.mat('plain', 'bark', TT.plank, { seed: i, wear: .8 }); m.bar([0, 0, 0], [0, 1.9, 0], .08); m.box(0, 1, .06, .32, 1.95, .04, { bottom: true }); m.mat('plain', 'plaster', MC.scarlet, { wear: .5 }); m.box(0, 1.35, .11, .1, 1.55, .01, { bottom: true }); });
+  if (full) for (let i = 0; i < 8; i++) S.put(Y.x - 62 + i * 15, Y.z + 50, PI / 2, 4.4, 1, p => truck(p, { c: jig(ALLY, .95 + i % 3 * .05), load: i > 5 ? 'crates' : 'canvas', seed: i + 60 })); near2(e, () => { for (let i = 0; i < 10; i++) S.put(Y.x + 74, Y.z - 30 + i * 6, PI / 2, 2, 2, p => ammo(p, i)); const n = full ? 128 : 24; for (let i = 0; i < n; i++) S.put(Y.x - 40 + (i % 16) * 5 + hash3(i, 5, 2) * 1.4, Y.z - 8 + (i / 16 | 0) * 4.4 + hash3(i, 6, 2), PI * hash3(i, 7, 2), .7, 2, p => person(p, { seed: i + 1000, kit: i % 3 ? 'civ' : 'worker', pose: i % 6 === 0 ? 'talk' : 'stand' })); });
+  /* 坦克停在伪装网下，465 章开走了 */ for (let i = 0; i < 45; i++) { const x = 330 + (i % 9) * 34, z = -300 + (i / 9 | 0) * 56; if (full) S.put(x, z, PI, 5, 0, p => tankVeh(p, { c: jig(ALLY, .82 + hash3(i, 8, 2) * .2), seed: i })); if (i % 3 === 0 && (full || i % 2)) S.put(x, z, 0, 7, 1, p => net(p, i)); }
+  /* 155 毫米炮 */ for (let i = 0; i < 6; i++) gunPit(S, -372 + (i & 1) * 16, -250 + i * 46, PI + .04 * (i % 3 - 1), i + 31, true);
+  /* 物资堆场 */ for (let i = 0; i < 14; i++) S.put(120 + (i % 7) * 17, 80 + (i / 7 | 0) * 15, .02, 4, 0, p => container(p, { seed: i + 5 })); near2(e, () => { for (let i = 0; i < 48; i++) S.put(118 + (i % 12) * 8, 116 + (i / 12 | 0) * 9, 0, 2, 2, p => ammo(p, i)); }); for (let i = 0; i < 9; i++) S.put(300 + i * 19, 34 + i * 2.4, PI + .12, 4.4, 1, p => truck(p, { c: i % 2 ? ALLY : ROYAL, load: i % 3 ? 'canvas' : 'crates', seed: i + 80 }));
+  /* 跑道和运输机 */ for (const [i, [x, z, a]] of ([[430, 430, PI / 2], [590, 428, PI / 2], [260, 470, 0]] as [number, number, number][]).entries()) if (full || i < 1) S.put(x, z, a, 22, 0, p => plane(p, { big: true, c: mx(MC.alloy, MC.olive, .3), seed: i + 2 })); for (let i = 0; i < 22; i++) for (const f of [-1, 1]) S.put(AIR.x0 + 20 + i * 61, AIR.z + f * 19, 0, .4, 1, p => { const m = p.f(); m.mat('glow', 'concrete', [1, .8, .45], { lit: .6 }); m.box(0, .1, 0, .12, .34, .12); }); for (const x of [380, 660]) floodMast(S, x, 404, 14); S.put(700, 420, 0, 11, 0, p => quonset(p, 10, 4.4, 8, true, ALLY));
+  for (const [i, [x, z]] of ([[-150, 74], [150, -160], [330, -20], [-320, -430]] as P[]).entries()) floodMast(S, x, z, 11 + i % 2);
+  near2(e, () => { for (let i = 0; i < 80; i++) { if (!full && i % 3) continue; S.put(-300 + hash3(i, 9, 2) * 560, -410 + hash3(i, 10, 2) * 700, i * 1.7, .7, 2, p => person(p, { seed: i + 1300, kit: i % 2 ? 'worker' : 'civ', pose: (['walk', 'stand', 'carry'] as const)[i % 3] })); } });
+  fill(e, { box: [-330, -430, 320, 330], step: 25, seed: 13, k: full ? .55 : .3, kind: 'army', lit: .3, kinds: [6, 8, 9, 10, 11, 3], ground: mx(DUG, MC.sand, .55, 1.12), ok: (x, z) => (abs(x - Y.x) > Y.a + 8 || abs(z - Y.z) > Y.b + 8) && distLine(ROAD, x, z) > 9 && distLine(SPUR, x, z) > 8 && dune(x, z) < 1 });
+}
+const scrub = (e: Era): void => { const S = new Site(e, [0, 0], 0); slim(e, () => { for (let i = 0; i < 480; i++) { const x = (hash3(i, 1, 55) - .5) * 3100, z = (hash3(i, 2, 55) - .5) * 3100; if (x > -420 && x < 680 && z > -470 && z < 360 || abs(z - AIR.z) < 60 && x > AIR.x0 - 40 && x < AIR.x1 + 40 || distLine(ROAD, x, z) < 9 || dune(x, z) > 4 || wn(x, z, 190, 31) < .02) continue; bushes(S, x, z, 2.5 + hash3(i, 3, 55) * 5, 4, i, .3, 1.1); } }, 1); };
+
+const poly: P[] = [[-900, -800], [1100, -800], [1100, 700], [-900, 700]];
+const places: Place[] = [place('fgc:camp', poly, [T.open, T.go, T.left, T.sand], camp), place('fgc:scrub', poly, [], (_c, e) => scrub(e))];
+export const fgcamp: SiteDef = small({ id: 'fgcamp', siteKey: SITE, E, top: 60, places, base: T.open, at: [T.open, T.sand], veg: .12, height, paint: paintAt, lit: (_i, ch) => ch >= T.open && ch < T.left, town: (x, z, m) => x > -420 - m && x < 680 + m && z > -470 - m && z < 520 + m,
+  smoke: [{ at: [[-36, 62, 12, .5, 1], [-20, 62, 12, .5, 1]], from: T.open, to: T.left }] });
