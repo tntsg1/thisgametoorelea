@@ -5,13 +5,13 @@ import { PHONE, SEE } from '../env.ts';
 import { spot, spotLL } from '../../atlas/places.ts';
 import { REL, inside } from '../../ui/card.ts';
 import { ago, link, num, page, pic, rnd, seen, yearOf, type Ctx, type Kid, type Page, type Site } from '../core.ts';
-import { catAt, crew, boss, ALL, both, count, get, kindOf, known, KINDS, loaded, nameAt, need, ranking, rated, rich, since, sides, total, score, urlOf, type Entry, type Full, type Kind, told } from '../db.ts';
+import { ALL, boss, both, catAt, count, crew, get, kindOf, KINDS, known, landed, loaded, nameAt, need, ranking, rated, rich, score, sides, since, told, total, urlOf, type Entry, type Full, type Kind } from '../db.ts';
 import { digest, allArts, artUrl, compose, isPlace, kindName, minor, placeName, seekArt, twin, type Art, type Sec, type Sen } from '../article.ts';
 import { dated } from '../feed.ts';
 import { reading, TAG, values } from '../parts.ts';
 import { cardOf, GRADES, GROUPS, leaders, MARKS, nameOr, needLong, type Block, type Long, type Office } from '../long.ts';
 import { Laurel } from '../fx/laurel.ts';
-import { landed, realm, spots } from '../fx/where.ts';
+import { realm, spots } from '../fx/where.ts';
 import { face } from '../fx/people.ts';
 import { glide } from '../fx/rail.ts';
 import { NEWS } from '../text/news.ts';
@@ -74,7 +74,7 @@ const ibox = (c: Ctx, x: Entry | Place, A: Art, f: Full | undefined, N?: ReturnT
   const card = e && cardOf(e, X, ch); if (card) row('领袖评分', GRADES[card.g], '，', link(c, '势力/领袖', '看领袖榜'));
   if (N?.up.length) row('所在', ...join(N.up.map(p => twinOr(p, ch)))); if (q) { const o = ownerOf(q.id, ch), w = o ? get(o) : undefined; if (w && w !== e && known(w, ch)) row('归属', go(c, w)); } if (N?.a) row('坐标', `北纬 ${N.a.lat.toFixed(2)}，东经 ${N.a.lon.toFixed(2)}`);
   const b = e ? since(e) : Math.max(1, q!.ch[0]), n = e ? count(e, ch) : q!.n; if (e?.k !== 'event') row('首次出现', `第 ${b} 章`); if (n > 1) row('提到的章数', num(n)); if (e?.e !== undefined && e.e < ch && e.k !== 'event') row('结束', `第 ${e.e} 章`);
-  return h('aside', { class: 'ibox' }, h('b', { class: 'hd' }, A.name), im ? pic(im, '', '4/3') : '', e?.k === 'faction' && landed(e.i) ? h('figure', { class: 'realm' }, realm(c, [e.i], Math.min(ch, e.e ?? ch)), h('figcaption', null, e.e !== undefined && e.e < ch ? '最后的地盘' : '现在的地盘')) : im ? '' : e?.k === 'person' ? h('div', { class: 'fc' }, face(e, ch, 128)) : '', ...posts(c, X, ch), X && (X.o || X.h) ? h('b', { class: 'hd2' }, e?.k === 'person' ? '个人资料' : '概况') : '', h('dl', null, ...R.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, ...v)])));
+  return h('aside', { class: 'ibox' }, h('b', { class: 'hd' }, A.name), im ? pic(im, '', '4/3') : '', e?.k === 'faction' && landed(e.i, Math.min(ch, e.e ?? ch)) ? h('figure', { class: 'realm' }, realm(c, [e.i], Math.min(ch, e.e ?? ch)), h('figcaption', null, e.e !== undefined && e.e < ch ? '最后的地盘' : '现在的地盘')) : im ? '' : e?.k === 'person' ? h('div', { class: 'fc' }, face(e, ch, 128)) : '', ...posts(c, X, ch), X && (X.o || X.h) ? h('b', { class: 'hd2' }, e?.k === 'person' ? '个人资料' : '概况') : '', h('dl', null, ...R.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, ...v)])));
 };
 
 /** 长条目里的配图：照片、模型、疆域图、地点图 */

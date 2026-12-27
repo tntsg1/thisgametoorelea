@@ -1,7 +1,7 @@
 // 端点云的资料：条目的索引随程序打包，正文按大类放在 assets/net/db/ 下，用到时才读。源文件在 data/net/*.md，由 tools/net_data.mjs 编出来。
 import raw from '../../data/net-index.json';
 import aliasCh from '../../data/net-alias.json';
-import { META, PLACES, existsAt, primary, type Place } from '../atlas/data.ts';
+import { META, PLACES, existsAt, ownerOf, primary, type Place } from '../atlas/data.ts';
 import { h } from '../ui/dom.ts';
 import { link, type Ctx, type Kid } from './core.ts';
 
@@ -83,3 +83,5 @@ export const factionOf = (own?: string) => own && META.factions[own] ? get(own) 
 export const placeNm = (p: Place, ch: number) => ch < (RENAMED[p.id]?.[0] ?? 0) ? RENAMED[p.id][1] : p.name;
 /** 地点在那一章已经有的别名；data/net-alias.json 记着比地点自己晚出现的别名从哪一章起 */ export const placeAl = (p: Place, ch: number) => (p.alias ?? []).filter(a => ((aliasCh as Record<string, Record<string, number>>)[p.id]?.[a] ?? 0) <= ch);
 export const placeOk = (id: string | undefined, ch: number) => { const p = id && PLACES.find(q => q.id === id); return p && told(p, ch) ? p : undefined; };
+/** 这块地归 ids 里的第几个，附属势力的地也算；都不是就是 0 */ export const held = (g: string, ids: string[], ch: number) => { let o = ownerOf(g, ch); for (let n = 0; o && n < 4; n++) { if (ids.includes(o)) return ids.indexOf(o) + 1; const e = get(o); o = e && boss(e, ch)?.i || ''; } return 0; };
+/** 这一章有没有画得出来的地盘。没有就不留位置，免得先空一块再收掉 */ export const landed = (id: string, ch: number) => Object.keys(META.own).some(g => held(g, [id], ch) > 0);

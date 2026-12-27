@@ -1,17 +1,17 @@
 // 百科里的位置图：一个势力占着哪些地方，或者几处地点在哪里。平时是画好不动的一张图，数据和首页的地球用同一份。
 import { h } from '../../ui/dom.ts';
-import { byId, META, ownerOf, primary } from '../../atlas/data.ts';
+import { byId, primary } from '../../atlas/data.ts';
 import { spot, spotLL } from '../../atlas/places.ts';
 import { NET as C } from '../look.ts';
 import type { Ctx } from '../core.ts';
-import { boss, get, placeNm } from '../db.ts';
+import { held, placeNm } from '../db.ts';
 import { COLS, decodeEarth, LAT0, ROWS, STEP, type EarthData } from './earthdata.ts';
 import { font } from './pane.ts';
 import { perch } from './perch.ts';
 
 let data: Promise<EarthData> | undefined; const D2 = Math.PI / 180, rgb = (s: string) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
 /** 这一章里，每一片是不是归 ids 里的某一家（归它管的也算） */
-const mine = (D: EarthData, ids: string[], ch: number) => D.groups.map(g => { let o = ownerOf(g, ch); for (let n = 0; o && n < 4; n++) { if (ids.includes(o)) return ids.indexOf(o) + 1; const e = get(o); o = e && boss(e, ch)?.i || ''; } return 0; });
+const mine = (D: EarthData, ids: string[], ch: number) => D.groups.map(g => held(g, ids, ch));
 interface Dot { lon: number; lat: number; name: string }
 /** 画一张。lon、lat 是正对着人的地方；zoom 是放大几倍，1 就是整个球 */
 const paint = (cv: HTMLCanvasElement, D: EarthData, own: number[], lon: number, lat: number, zoom: number, dots: Dot[]) => {
@@ -34,7 +34,6 @@ const dotOf = (id: string, ch: number): Dot[] => { const p = byId.get(primary(id
 /** 把几处地方框进来要对着哪里、放大几倍 */ const fit = (P: Dot[]): [number, number, number] => { const lo = P.map(p => p.lon), la = P.map(p => p.lat), a = (Math.min(...lo) + Math.max(...lo)) / 2, b = (Math.min(...la) + Math.max(...la)) / 2, half = Math.max(3.2, (Math.max(...lo) - Math.min(...lo)) * Math.cos(b * D2) * .8, (Math.max(...la) - Math.min(...la)) * .95); return [a, b, Math.min(18, 1 / Math.sin(Math.min(80, half) * D2))]; };
 const frame = (w: number, hh: number) => { const r = Math.min(2, devicePixelRatio || 1), cv = h('canvas', { class: 'where', width: w * r, height: hh * r }); return cv; };
 const load = (c: Ctx) => data ??= c.world.assets.bytes('assets/net/earth.bin').then(decodeEarth);
-/** 有没有画得出来的地盘 */ export const landed = (id: string) => Object.values(META.own).some(L => L.some(o => o[1] === id));
 /** 疆域图 */
 export const realm = (c: Ctx, ids: string[], ch: number, w = 268, hh = 268) => { const cv = frame(w, hh); void load(c).then(D => { const own = mine(D, ids, ch); let x = 0, y = 0, z = 0; const S: [number, number, number][] = [], big = new Set(own.flatMap((o, i) => o ? [i] : [])); /* 大片的地隔几格取一个点，小块的地每格都取 */
   for (let k = 0; k < D.A.length; k++) { const a = D.A[k]; if (a > 250 || !big.has(a)) continue; const lo = (k % COLS * STEP - 180) * D2, la = (Math.floor(k / COLS) * STEP + LAT0) * D2, q = Math.cos(la), v: [number, number, number] = [q * Math.sin(lo), Math.sin(la), q * Math.cos(lo)]; x += v[0] * q; y += v[1] * q; z += v[2] * q; if (S.length < 400 || k % 11 === 0) S.push(v); }
