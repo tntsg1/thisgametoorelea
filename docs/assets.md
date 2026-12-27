@@ -13,6 +13,7 @@
 | `earth/tuofeng.bin`、`earth/tuofeng_rivers.bin` | 落霞行省南部（驼峰王国），东经 90.7–94.1°、北纬 20–24.6°，每度 240 格，和同一范围的河网 | NOAA ETOPO 2022 15 角秒，公有领域；海湾和下游河谷由 `world/yinyue.ts` 改过，经 `world/province.ts` 加河流侵蚀 |
 | `earth/yinyue.bin` | 银月湾一带 32 米一格的地形：小岛、水道、航道 | 由 `world/bay.ts` 在上一份高程上生成 |
 | `earth/zhuobaer.bin`、`earth/zhuoxia.bin` 和各自的 `_rivers.bin` | 卓巴尔山脉和佩特拉（东经 97.2–102.3°、北纬 27–32.4°），出山以后的河谷（东经 92.2–97.95°、北纬 24.15–28°），每度 240 格，和同一范围的河网 | NOAA ETOPO 2022 15 角秒，公有领域；山口、戈壁、河谷由 `world/petra.ts` 改过，经 `world/province.ts` 加河流侵蚀 |
+| `earth/poluo.bin`、`earth/poluo_rivers.bin` | 婆罗行省中部和永流河三角洲，东经 72.3–83.4°、北纬 15.6–21.2°，每度 240 格，和同一范围的河网 | NOAA ETOPO 2022 15 角秒，公有领域；三角洲岔流、金加仑港和蕉头湾的岸线由 `world/poluo.ts` 改 |
 | `src/shared/oases.data.ts` | 落霞几片绿洲的范围，东经 83.5–105.5°、北纬 37.5–43.5°，每度 16 格 | 由 `world/oases.py` 从 NOAA ETOPO 2022（公有领域）的地形铺出来 |
 | `src/shared/sands.data.ts` | 沙海的厚薄、彷徨沼泽的干湿，东经 73–105°、北纬 20–54°，每度 16 格，60 KB | 由 `world/sands.py` 从 `height_hi.bin`（同样来自 ETOPO 2022）的平坦程度算出来 |
 | `earth/color_pv.webp` | 同一范围的地表颜色，15 角秒（约 500 米），2760×3984 | NASA Blue Marble Next Generation 2004-07，公有领域；南部平原带由 `world/corridor_color.py` 换成真实平原的纹理 |

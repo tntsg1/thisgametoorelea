@@ -31,7 +31,8 @@ export const REACH: P[] = [[-7300, 2100], [-7600, 0], [-7300, -3000], [-6900, -6
 let land: Field | undefined, reach: Field | undefined;
 export const landAt = (x: number, z: number): number => (land ??= new Field(BOX[0], BOX[1], BOX[2], BOX[3], 90, (a, b) => sdPoly(LAND, a, b))).at(x, z);
 export const reachAt = (x: number, z: number): number => (reach ??= new Field(BOX[0], BOX[1], BOX[2], BOX[3], 100, (a, b) => sdPoly(REACH, a, b))).at(x, z);
-export const weightAt = (x: number, z: number): number => { const e = Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z); return e <= 6 ? 0 : (1 - smooth(-650, 60, reachAt(x, z) + 160 * wn(x, z, 900, 21) + 60 * wn(x, z, 260, 22))) * smooth(6, 220, e); };
+/** 到真实地形那条过渡带的距离，−650 开始过渡 */ export const brimAt = (x: number, z: number): number => reachAt(x, z) + 160 * wn(x, z, 900, 21) + 60 * wn(x, z, 260, 22);
+export const weightAt = (x: number, z: number): number => { const e = Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z); return e <= 6 ? 0 : (1 - smooth(-650, 60, brimAt(x, z))) * smooth(6, 220, e); };
 /** 城缘往外为正；后来往外长了一圈（829） */
 export const outAt = (x: number, z: number): number => landAt(x, z) + 260 * wn(x, z, 900, 23) + 190 * wn(x, z, 330, 24);
 
@@ -41,7 +42,7 @@ export const box = (x: number, z: number, a: number, b: number, r = 0): P[] => (
 /** 骑士一路：围着郁金香街的环线马路（699、715） */
 export const RING: P[] = [[-1480, -400], [-1580, -760], [-1500, -1230], [-1180, -1500], [-560, -1580], [100, -1600], [760, -1570], [1290, -1470], [1580, -1180], [1640, -740], [1540, -400], [760, -372], [0, -372], [-760, -372]];
 export const GOV = { x: -2230, z: -1960, a: 118, b: 104, r: .1, h: 15 }, CAMP = { x: 2720, z: -2290, a: 236, b: 182, r: -.05 }, KLAPPA = { x: -1690, z: -6815, a: 292, b: 196, r: .03 };
-export const DYE = { x: 3560, z: -3640, a: 176, b: 128, r: .08 }, STEEL = { x: -5980, z: -760, a: 760, b: 480, r: .24 }, CEMENT = { x: -6350, z: -2250, a: 380, b: 300, r: .2 }, POW = { x: -5650, z: -6050, a: 190, b: 150, r: .3 }, AIR = { x: 6350, z: -4550, a: 1420, b: 520, r: -.42 }, STATION = { x: 420, z: -1905, a: 170, b: 62, r: .02 };
+export const DYE = { x: 3560, z: -3640, a: 176, b: 128, r: .08 }, STEEL = { x: -5980, z: -760, a: 760, b: 480, r: .24 }, CEMENT = { x: -6350, z: -2250, a: 372, b: 252, r: .2 }, POW = { x: -5650, z: -6050, a: 190, b: 150, r: .3 }, AIR = { x: 6350, z: -4550, a: 1420, b: 520, r: -.42 }, STATION = { x: 420, z: -1905, a: 170, b: 62, r: .02 };
 export const LOTS: [string, P[]][] = [['port', [[-2160, -330], [2360, -330], [2360, 860], [-2160, 860]]], ['tulip', [[-1390, -470], [1430, -470], [1500, -760], [1450, -1130], [1200, -1370], [740, -1470], [100, -1500], [-540, -1480], [-1120, -1400], [-1400, -1180], [-1470, -760]]], ['gov', box(GOV.x, GOV.z, GOV.a + 26, GOV.b + 26, GOV.r)], ['camp', box(CAMP.x, CAMP.z, CAMP.a + 34, CAMP.b + 34, CAMP.r)], ['klappa', box(KLAPPA.x, KLAPPA.z, KLAPPA.a, KLAPPA.b, KLAPPA.r)],
   ['dye', box(DYE.x, DYE.z, DYE.a, DYE.b, DYE.r)], ['steel', box(STEEL.x, STEEL.z, STEEL.a, STEEL.b, STEEL.r)], ['cement', box(CEMENT.x, CEMENT.z, CEMENT.a, CEMENT.b, CEMENT.r)], ['pow', box(POW.x, POW.z, POW.a, POW.b, POW.r)], ['air', box(AIR.x, AIR.z, AIR.a, AIR.b, AIR.r)], ['station', box(STATION.x, STATION.z, STATION.a, STATION.b, STATION.r)]];
 export const lot = (id: string): P[] => LOTS.find(q => q[0] === id)![1];
@@ -54,12 +55,12 @@ export const warAt = (x: number, z: number): number => { const t = clamp((z - GO
 // ───────── 分区 ─────────
 export type Ward = 'old' | 'maze' | 'square' | 'mill' | 'edge' | 'field' | 'none';
 export function ward(x: number, z: number): Ward {
-  const d = dry(x, z), o = outAt(x, z), n = wn(x, z, 640, 25), m = wn(x, z, 230, 26); if (d < 14) return 'none'; if (o > 260 + 120 * n) return 'field'; if (o > -160 + 150 * n) return 'edge';
+  const d = dry(x, z), o = outAt(x, z), n = wn(x, z, 640, 25), m = wn(x, z, 230, 26); if (d < 14) return 'none'; if (o > 260 + 120 * n || o > -160 + 150 * n && brimAt(x, z) > -800) return 'field'; if (o > -160 + 150 * n) return 'edge';
   const ring = -sdPoly(RING, x, z); if (ring > -190 - 110 * n && z < -330) return 'old'; if (x > 3700 + 260 * n && z < -700 && z > -4300) return 'mill'; if (x < -4150 + 220 * n && z < -400 && z > -3300) return 'mill';
   if (Math.hypot((x - KLAPPA.x) / 1.35, z - KLAPPA.z) < 980 + 260 * n + 90 * m) return 'square'; return 'maze';
 }
 /** 829 章以后往外长的方块楼：靠近工厂和车站 */
-export const grownAt = (x: number, z: number): boolean => { const o = outAt(x, z); return o < 900 + 260 * wn(x, z, 700, 27) && z < -900 && dry(x, z) > 260; };
+export const grownAt = (x: number, z: number): boolean => { const o = outAt(x, z); return o < 900 + 260 * wn(x, z, 700, 27) && brimAt(x, z) < -800 && z < -900 && dry(x, z) > 260; };
 
 // ───────── 街道 ─────────
 const A = RoadCls.Art, S = RoadCls.St, L = RoadCls.Lane, D = RoadCls.Dirt;
