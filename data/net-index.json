@@ -112,7 +112,7 @@
 {"i":"e_newage","k":"event","n":"新纪元庆典","c":"庆典","s":"全世界","b":1057,"e":1061,"d":"各地的首领同时宣布废土纪元结束，人们在纪念碑前庆祝。","p":"xjyqd","l":"shuguang","x":"union,corp,academy,eastemp,boluo,p_chu,p_maclen,p_salen","m":"ztd1111"},
 {"i":"e_wedding","k":"event","n":"两场婚礼","c":"庆典","s":"河谷行省","b":1063,"e":1064,"d":"战地佬和潘妮、方长和多莉先后结婚。","p":"lchl","x":"p_zhandi,p_panni,p_bennot,p_fangchang,p_duoli","m":"ztj1"},
 {"i":"e_public","k":"event","n":"游戏公测","c":"变革","s":"另一个世界","b":1068,"e":1072,"d":"楚光向老玩家说明真相，游戏对所有人开放，新玩家从零开始。","p":"yxgc","x":"p_chu,p_laobai,p_fangchang","m":"zto1111"},
-{"i":"e_depart","k":"event","n":"真理号出发","c":"发现","s":"太空","b":1074,"d":"联盟的殖民舰离开地球，飞向更远的地方。故事到此结束。","p":"zlhcf","x":"x_truth,p_yeshi,p_jiang,p_xiaoyu","m":"ztu"},
+{"i":"e_depart","k":"event","n":"真理号出发","c":"发现","s":"太空","b":1074,"d":"联盟替学院造的殖民舰离开地球，飞向更远的地方。故事到此结束。","p":"zlhcf","x":"x_truth,p_yeshi,p_jiang,p_xiaoyu","m":"ztu"},
 {"i":"e_p_dalie","k":"event","n":"委员会在大裂谷成立","c":"建立","s":"河谷行省","b":176,"e":176,"d":"战争结束后，活下来的军队、工程师和科学家在大裂谷会合，成立战后重建委员会。","p":"wyhzdlgcl","x":"pwrc,prewar","m":"z4wz7kz3vz10"},
 {"i":"e_p_wilant","k":"event","n":"“威兰特人计划”获批","c":"变革","s":"河谷行省","b":448,"e":448,"d":"清泉市的仗打得太惨，防务部逼着技术部造出一批不怕死的士兵。","p":"wltrjhhp","x":"pwrc,legion","m":"zcgz58z2pz3lz1s"},
 {"i":"e_p_sanfang","k":"event","n":"三方会议","c":"会议","s":"河谷行省","b":448,"e":448,"d":"防务部要更便宜的克隆兵，技术部坚决不干，生产部两头劝。会没有开出结果，三家从此离心。","p":"sfhy","x":"legion,academy,corp","m":"zcg"},

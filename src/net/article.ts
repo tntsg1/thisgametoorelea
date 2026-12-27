@@ -6,7 +6,7 @@ import { briefAt, ALL, ASPECTS, aliasAt, deeds, get, known, nameAt, seek, since,
 /** 一句话：文字、出自哪几章、0 原文 1 传闻 2 推测 */
 export interface Sen { t: string; ch: number[]; b: number; /** 句子前面的条目名，点了过去 */ go?: Entry | Place }
 export interface Sec { t: string; p: Sen[][]; sub: Sec[]; /** 逐条列，不连成段 */ list?: boolean; /** 插在第几段前面的图、表格和“主条目” */ ex?: [number, Exclude<Block, ['p', unknown]>][] }
-export interface Art { id: string; name: string; also: string[]; kind: string; cls: string; lead: Sen[]; /** 开头段后面还有几段 */ more?: Sen[][]; /** 开头段是手写的，直接接在条目名后面 */ own?: boolean; secs: Sec[]; e?: Entry; q?: Place }
+export interface Art { id: string; name: string; also: string[]; kind: string; cls: string; lead: Sen[]; /** 开头段后面还有几段 */ more?: Sen[][]; /** 开头段是手写的：要加粗的那几个字，后面直接接正文；空的就不加粗 */ own?: string; secs: Sec[]; e?: Entry; q?: Place }
 
 const flat = (s: string) => s.replace(/[\s“”"'‘’·]/g, '').toLowerCase(), bare = (s: string) => s.replace(/[（(].*$/, '').split(/\s*\/\s*|／/)[0].trim(), stop = (s: string) => /[。！？…”）]$/.test(s) ? s : s.replace(/[，；、]$/, '') + '。', last = (c: number[]) => c.length ? Math.max(...c) : 0;
 export const kindName = (k: string) => KIND[k] ?? ({ landmark: '地标', ruin: '遗迹', site: '遗址' } as Record<string, string>)[k] ?? '其他地点';
@@ -64,9 +64,11 @@ export function compose(x: Entry | Place, f: Full | undefined, ch: number, X?: L
     if (q) for (const s of placeSecs(q, ch)) { const old = secs.find(y => y.t === s.t); if (old) old.sub.push({ ...s, t: '城区的变化', sub: [] }); else secs.push(s); }
   } else { for (const [t, s] of own) { const S = sec(t === '介绍' ? '概况' : t, s)!; if (e.k === 'person') for (const p of S.p) p[0] = { ...p[0], t: subject(nameAt(e, ch), p[0].t) }; secs.push(S); } if (q) secs.push(...placeSecs(q, ch)); }
   if (events.length && e.k !== 'event') secs.push(sec('参与的大事', events, [], true)!);
-  const more = X ? longSec('', X.i, ch, done).p : [], nm = nameAt(e, ch), first = more[0]?.[0].t.startsWith(nm) ? more.shift()! : undefined; /* 手写的开头段从条目名说起时，就不用自动生成的那句 */
-  return { ...(more.length && { more }), ...(first && { own: true }), id: e.i, name: nameAt(e, ch), also: aliasAt(e, ch).filter(a => flat(a) !== flat(nameAt(e, ch))), kind: ({ faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' } as Record<Kind, string>)[e.k], cls: e.c, lead: first ? [{ ...first[0], t: first[0].t.slice(nm.length) }, ...first.slice(1)] : [{ t: stop(briefAt(e, ch)), ch: [], b: 0 }, ...(more.length ? [] : f?.i ?? []).filter(l => last(l[0]) <= ch).map((l): Sen => ({ t: stop(l[1]), ch: l[0], b: 0 }))], secs, e, q };
+  const more = X ? longSec('', X.i, ch, done).p : [], nm = nameAt(e, ch), own1 = more[0] && bolded(nm, more[0][0].t, e.k !== 'person' && e.k !== 'faction'), first = own1 !== undefined ? more.shift()! : undefined; /* 手写的开头段从条目名说起时，就不用自动生成的那句；生物、物品、大事、概念一律用手写的 */
+  return { ...(more.length && { more }), ...(first && { own: own1 }), id: e.i, name: nameAt(e, ch), also: aliasAt(e, ch).filter(a => flat(a) !== flat(nameAt(e, ch))), kind: ({ faction: '势力', item: '物品', being: '生物', person: '人物', event: '大事', topic: '概念' } as Record<Kind, string>)[e.k], cls: e.c, lead: first ? [{ ...first[0], t: first[0].t.slice(own1!.length) }, ...first.slice(1)] : [{ t: stop(briefAt(e, ch)), ch: [], b: 0 }, ...(more.length ? [] : f?.i ?? []).filter(l => last(l[0]) <= ch).map((l): Sen => ({ t: stop(l[1]), ch: l[0], b: 0 }))], secs, e, q };
 }
+/** 开头一句里要加粗的字：整个条目名；条目名太长时，是开头连着出现的几部分（“变异棕熊、灰熊、雪狼和驯鹿”）。always：对不上也用手写的开头，只是不加粗 */
+export const bolded = (name: string, t: string, always: boolean): string | undefined => { if (t.startsWith(name)) return name; if (!always) return; const P = name.replace(/[（(].*/, '').split(/[、与：·]\s*|\s·\s/).map(p => p.trim()).filter(p => p.length > 1).sort((a, b) => b.length - a.length); let n = 0; for (;;) { const s = t.slice(n), j = n ? /^[、和与]/.exec(s)?.[0] ?? '' : '', p = (n && !j) ? undefined : P.find(p => s.startsWith(p, j.length)); if (!p) return t.slice(0, n); n += j.length + p.length; } };
 /** 首页上的摘要：开头段，不够长再接正文；正文里和前面说重了的跳过 */
 export const digest = (A: Art, most = 210): Sen[] => { const out: Sen[] = []; let n = 0; for (const s of [...A.lead, ...A.secs.filter(s => !s.list).flatMap(s => [...s.p.flat(), ...s.sub.flatMap(y => y.p.flat())])]) { if (n > most) break; if (out.some(o => echo(o.t, s.t))) continue; out.push(s); n += s.t.length; } return out; };
 /** 这一章能看到的全部文章；很小的地点不算 */

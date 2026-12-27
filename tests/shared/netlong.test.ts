@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { check, dump, lists, merge, parse, rated, read } from '../../tools/net_long.mjs';
 import { ALL, get, known, LAST, type Full } from '../../src/net/db.ts';
-import { compose, type Sec, type Sen } from '../../src/net/article.ts';
+import { bolded, compose, type Sec, type Sen } from '../../src/net/article.ts';
 import { cardOf, gradeOf, GRADES, GROUPS, guessed, isLeader, leaders, MARKS, MEAN, places, points, worth, type Long } from '../../src/net/long.ts';
 import saved from '../../data/net-leaders.json';
 import { perch } from '../../src/net/fx/perch.ts';
@@ -40,4 +40,9 @@ test('位置图：几处地方挤在一起，名字也不压圆点、不互相�
   let bad = 0, all = 0; for (let t = 0; t < 200; t++) { const n = 2 + t % 4, cx = 40 + rnd() * (W - 80), cy = 40 + rnd() * (H - 80), P = Array.from({ length: n }, () => ({ x: cx + (rnd() - .5) * 50, y: cy + (rnd() - .5) * 50, w: 26 + Math.floor(rnd() * 4) * 12.5 })), S = perch(P, W, H);
     S.forEach((q, i) => { all++; const w = P[i].w, on = (a: number, b: number, c: number, d: number) => Math.min(q[0] + w, c) - Math.max(q[0], a) > 1 && Math.min(q[1] + h, d) - Math.max(q[1] - h, b) > 1; if (q[0] < 0 || q[0] + w > W || q[1] < 7 || q[1] > H - 7 || P.some(o => on(o.x - 3.4, o.y - 3.4, o.x + 3.4, o.y + 3.4)) || S.some((o, j) => j !== i && on(o[0], o[1] - h, o[0] + P[j].w, o[1] + h))) bad++; }); }
   assert.ok(bad / all < .02, `${all} 个名字里有 ${bad} 个压住了东西`);
+});
+test('开头段：从条目名说起就把名字加粗；人物和势力对不上就换自动那句，别的条目用原句、不加粗', () => {
+  assert.equal(bolded('巨石城', '巨石城是一座大城。', false), '巨石城'); assert.equal(bolded('楚光', '他是管理者。', false), undefined); assert.equal(bolded('废土上的货币', '人们用筹码买东西。', true), '');
+  assert.equal(bolded('血山和“天国”', '血山和“天国”是最难打的一段。', true), '血山和“天国”'); assert.equal(bolded('老鼠与蟑螂', '老鼠和蟑螂到处都是。', true), '老鼠和蟑螂'); assert.equal(bolded('《废土OL》', '玩家把它当成游戏。', true), '');
+  for (const e of E) if (e.k === 'event') { const A = compose(e, DB[e.k][e.i], LAST, B[e.i]); assert.ok(A.lead.length && A.secs.length >= 2, `${e.n} 的长文太短`); }
 });

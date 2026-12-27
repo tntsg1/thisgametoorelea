@@ -43,6 +43,9 @@ export const crew = (f: Entry, ch: number) => kindOf('person', ch).flatMap(e => 
 /** 和一个人、一个势力或一件东西有关的大事，按先后排 */
 export const deeds = (id: string, ch: number) => kindOf('event', ch).filter(e => (e.x ?? '').split(',').includes(id)).sort((a, b) => a.b - b.b);
 
+/** 大事的双方：叫法、势力、人数。只有一边的叫“参与方” */
+export const fronts = (f: Full | undefined, ch: number): [string, Entry[], Force[]][] => { const Q = [1, 2].map(s => [(f?.l ?? []).filter(r => r[0] === (s === 1 ? '一方' : '另一方') && r[1] <= ch).map(r => get(r[3])!).filter((o, i, A) => o && known(o, ch) && A.indexOf(o) === i), (f?.f ?? []).filter(r => r[0] === s)] as [Entry[], Force[]]), full = Q.map(q => q[0].length + q[1].length > 0); return Q.flatMap((q, i) => full[i] ? [[full[1 - i] ? i ? '另一方' : '一方' : i ? '对方' : '参与方', ...q] as [string, Entry[], Force[]]] : []); };
+
 // ── 评分
 export const rated = (e: Entry) => !!e.r?.length; const RATED = ALL.filter(e => e.k === 'faction' && rated(e));
 export const score = (e: Entry, ch: number): number[] => DIMS.map((_, d) => { let v = 0, first = true; for (const r of e.r ?? []) if (r[0] === d && (first || r[1] <= ch)) { v = r[2]; first = false; } return v; });
