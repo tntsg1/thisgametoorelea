@@ -43,7 +43,7 @@ const centre = (p: [number, number][]) => [(p[0][0] + p[2][0]) / 2, (p[0][1] + p
 const PARTS: Record<string, Record<string, unknown>> = { duandian, yinyi, ideal, mansions, cells, chicken, cafe, industry: works, cliff };
 
 /** 通高的大厅、整片的场地：别的房间本来就在它们里面。端点集团的塔芯和外环同高并排，不查 */
-const NEST: Record<string, string[]> = { fusion: ['堆厅', '厂区'], intake: ['厂区'], uni: ['大厅'], ruyue: ['大厅'], airport: ['机位'], industry: ['厂区', '管廊'] }; const nest = (id: string, a: string, b: string) => id === 'duandian' || !!NEST[id]?.some(t => t === a || t === b);
+const NEST: Record<string, string[]> = { fusion: ['堆厅', '厂区'], intake: ['厂区'], uni: ['大厅'], ruyue: ['大厅'], airport: ['机位'], industry: ['厂区', '管廊'], /* 东边大厅高 16 米，住处和主塔叠在旁边 */ ptchengbao: ['宴会厅'] }; const nest = (id: string, a: string, b: string) => id === 'duandian' || !!NEST[id]?.some(t => t === a || t === b);
 test('每座楼的楼层表自洽：同一处的楼层不重叠，房间标注落在自己那一层里', () => {
   for (const s of TOWERS) {
     assert.ok(TBUILD[s.id], `${s.id} 没有登记画法`); const R = s.levels.map(l => { const q = s.regions.filter(r => r.level === l.k), x0 = Math.min(...q.map(r => r.x0)), z0 = Math.min(...q.map(r => r.z0)); return { x0, z0, w: Math.max(...q.map(r => r.x0 + r.w)) - x0, d: Math.max(...q.map(r => r.z0 + r.d)) - z0 }; });
