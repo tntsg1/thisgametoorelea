@@ -16,7 +16,7 @@ export function parse(text, file) {
     if (q = /^表 (.+)$/.exec(line)) { const [t, ...c] = q[1].split(/\s*\|\s*/); tab = ['t', t, c, []]; box.push(tab); para = undefined; return; }
     if (q = /^\| (\d+) (.+)$/.exec(line)) { if (!tab) bad(n, '表格的行前面要有“表”'); const c = q[2].split(/\s*\|\s*/); if (c.length !== tab[2].length) bad(n, `这一行有 ${c.length} 格，表头有 ${tab[2].length} 格`); tab[3].push([+q[1], ...c]); return; }
     if (q = /^(?:职|首) (\d+)(?:-(\d+))? ([^|]+?)(?:\s*\|\s*([^|]*?))?(?:\s*\|\s*([^|]*?))?(?:\s*\|\s*(.*))?$/.exec(line)) { (line[0] === '职' ? e.o ??= [] : e.h ??= []).push([+q[1], +(q[2] ?? 0), q[3], q[4] ?? '', q[5] ?? '', q[6] ?? '']); return; }
-    if (q = /^领 (\S+) (\d+) (\S+) (.+)$/.exec(line)) { const d = MARKS.indexOf(q[1]), g = GRADES.indexOf(q[3]); if (d < 0 || g < 0) bad(n, '评分写成 领 维度 章号 等级 依据'); const [b, t] = basis(q[4]); (e.g ??= []).push([d, +q[2], g, b, stop(t)]); return; }
+    if (q = /^领 (\S+) (\d+|起) (\S+) (.+)$/.exec(line)) { const d = MARKS.indexOf(q[1]), g = GRADES.indexOf(q[3]); if (d < 0 || g < 0) bad(n, '评分写成 领 维度 章号 等级 依据'); const [b, t] = basis(q[4]); if (q[2] === '起' && b !== 2) bad(n, '“起”只用在推测上，有依据的要写章号'); (e.g ??= []).push([d, q[2] === '起' ? 0 : +q[2], g, b, stop(t)]); return; }
     // 一行可以写好几句，每句前面都有自己的章号
     for (const one of line.split(/(?<=[。！？”])\s*(?=[?~]?\d+(?:[-,]\d+)* \S)/)) { const [b, rest] = basis(one); if (!(q = /^(\d+(?:[-,]\d+)*) (.+)$/.exec(rest))) bad(n, '看不懂：' + one.slice(0, 40)); const C = chs(q[1]), t = q[2].replace(/([，；：])(\d{2,4}) (?!号)/g, (_, p, d) => (C.push(+d), p)); /* 逗号后面也可以换章号：整句等最后那一章才显示 */ if (!para) box.push(['p', para = []]); para.push([[...new Set(C)].sort((a, b) => a - b), b, stop(t)]); }
   }); for (const x of Object.values(out)) x.g?.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return out;
@@ -26,9 +26,9 @@ export function merge(a, b) {
   a.i.push(...b.i); for (const k of ['o', 'h', 'g']) if (b[k]) a[k] = [...a[k] ?? [], ...b[k]]; let top = '';
   for (const s of b.s) { if (s[1] === 2) { top = s[0]; const o = a.s.find(x => x[1] === 2 && x[0] === top); if (o) o[2].push(...s[2]); else a.s.push(s); continue; }
     const i = a.s.findIndex(x => x[1] === 2 && x[0] === top); let j = i + 1; while (a.s[j]?.[1] === 3 && a.s[j][0] !== s[0]) j++; if (a.s[j]?.[1] === 3) a.s[j][2].push(...s[2]); else a.s.splice(j, 0, s); }
-  a.g?.sort((p, q) => p[0] - q[0] || p[1] - q[1]); return a;
+  return a;
 }
-export const read = () => { const D = {}; for (const f of readdirSync(DIR).filter(f => f.endsWith('.md') && f !== 'README.md').sort()) for (const [k, v] of Object.entries(parse(readFileSync(DIR + f, 'utf8'), f))) D[k] = D[k] ? merge(D[k], v) : v; return D; };
+export const read = () => { const D = {}; for (const f of readdirSync(DIR).filter(f => f.endsWith('.md') && f !== 'README.md').sort()) for (const [k, v] of Object.entries(parse(readFileSync(DIR + f, 'utf8'), f))) D[k] = D[k] ? merge(D[k], v) : v; const R = rated(D); /* “起”是上榜那一章；同一章里，有依据的排在推测后面，算数的是它 */ for (const [k, v] of Object.entries(D)) if (v.g) { for (const g of v.g) g[1] ||= R[k] ?? 0; v.g.sort((p, q) => p[0] - q[0] || p[1] - q[1] || +(q[3] === 2) - +(p[3] === 2)); } return D; };
 /** 查错：章号、编号、图、互相重复的句子 */
 export const check = (D, I, places, models) => {
   const err = [], id = new Map(I.map(e => [e.i, e])), seen = new Map(), name = x => !x || /[\u4e00-\u9fff]/.test(x) || id.has(x);
@@ -39,10 +39,10 @@ export const check = (D, I, places, models) => {
         else if (b[0] === 'f') { at(b[1], t); const L = b[3].split(','); if (b[2] === '照片' && !existsSync(`assets/net/${b[3]}.webp`)) err.push(`${e.n} 没有照片 ${b[3]}`); if (b[2] === '模型' && !(models.has(b[3]) && existsSync(`assets/net/m/${b[3]}.webp`))) err.push(`${e.n} 没有模型图 ${b[3]}`); if (b[2] === '地点') for (const p of L) if (!places.has(p)) err.push(`${e.n} 没有地点 ${p}`); if (b[2] === '疆域') for (const p of L) if (id.get(p)?.k !== 'faction') err.push(`${e.n} 疆域 ${p}`); }
         else if (b[0] === 't') { for (const r of b[3]) at(r[0], t); } else for (const m of b[1]) if (!id.has(m) && !places.has(m)) err.push(`${e.n} 主条目 ${m}`); }
     for (const [a, b, t, p, q] of [...x.o ?? [], ...x.h ?? []]) { at(b ? [a, b] : a, t); if (!name(p) || !name(q)) err.push(`${e.n} ${t} 前任或后任 ${p} ${q}`); } if (x.h) for (const h of x.h) if (!id.has(h[2]) && !/[\u4e00-\u9fff]/.test(h[2])) err.push(`${e.n} 历任 ${h[2]}`);
-    for (const g of x.g ?? []) { at(g[1], '评分'); if (e.k !== 'person') err.push(e.n + ' 只有人物有领袖评分'); }
+    for (const g of x.g ?? []) { at(g[1], '评分'); if (e.k !== 'person') err.push(e.n + ' 只有人物有领袖评分'); } const up = rated(D)[k]; if (up) for (let d = 0; d < 20; d++) { const L = x.g.filter(g => g[0] === d && g[1] <= up); if (!L.length) err.push(`${e.n} 上榜时（第 ${up} 章）缺“${MARKS[d]}”`); else if (L.length > 1 && L[0][3] === 2) err.push(`${e.n} “${MARKS[d]}”上榜前已有依据，不用推测`); }
   } return err;
 };
 export const lists = () => [R('data/net-index.json'), new Set(R('data/atlas.json').places.map(p => p.id)), new Set(R('data/gallery.json').map(g => g.id))];
-/** 谁有领袖评分、从哪一章起够六项：人物页先占好那一行的位置，不用等长条目读完 */ export const rated = D => Object.fromEntries(Object.entries(D).flatMap(([k, v]) => { const f = [...Array(20).keys()].flatMap(d => { const c = (v.g ?? []).filter(g => g[0] === d).map(g => g[1]); return c.length ? [Math.min(...c)] : []; }).sort((a, b) => a - b); return f.length >= 6 ? [[k, f[5]]] : []; }));
+/** 谁有领袖评分、从哪一章起有六项写得出依据（推测的不算）：人物页先占好那一行的位置，不用等长条目读完 */ export const rated = D => Object.fromEntries(Object.entries(D).flatMap(([k, v]) => { const f = [...Array(20).keys()].flatMap(d => { const c = (v.g ?? []).filter(g => g[0] === d && g[3] !== 2).map(g => g[1]); return c.length ? [Math.min(...c)] : []; }).sort((a, b) => a - b); return f.length >= 6 ? [[k, f[5]]] : []; }));
 export const dump = D => '{\n' + Object.entries(D).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n') + '\n}\n';
 if (/net_long\.mjs$/.test(process.argv[1] ?? '')) { const D = read(), err = check(D, ...lists()); if (err.length) { console.log(err.slice(0, 60).join('\n')); console.log('错误', err.length); process.exit(1); } writeFileSync(OUT, dump(D)); writeFileSync('data/net-leaders.json', JSON.stringify(rated(D)) + '\n'); const len = x => [x.i, ...x.s.map(s => s[2])].flat().reduce((n, b) => n + (b[0] === 'p' ? b[1].reduce((m, s) => m + s[2].length, 0) : 0), 0), I = new Map(R('data/net-index.json').map(e => [e.i, e.n])); console.log('长条目', Object.keys(D).length, '评过分的领袖', Object.values(D).filter(x => x.g).length, '\n' + Object.entries(D).map(([k, x]) => `${I.get(k)} ${len(x)} 字 ${x.s.length} 节${x.g ? ` 评分 ${new Set(x.g.map(g => g[0])).size} 项` : ''}`).join('；')); }

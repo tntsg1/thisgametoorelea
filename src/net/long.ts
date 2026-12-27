@@ -21,10 +21,12 @@ export const needLong = (c: Ctx): Record<string, Long> | undefined => { if (book
 /** 到这一章有没有领袖评分，不用读长条目就知道 */ export const isLeader = (e: Entry, ch: number) => ((rated as Record<string, number>)[e.i] ?? 1e4) <= ch && known(e, ch);
 /** 只给测试用 */ export const setLong = (b: Record<string, Long>) => { book = b; };
 
-export interface Card { e: Entry; /** 每个维度现在的一条；没有记载的是 undefined */ m: (Mark | undefined)[]; /** 有记载的维度数 */ n: number; /** 平均分和等级 */ v: number; g: number }
-/** 一个人到这一章为止的评分。没有记载的维度按 C 算，免得资料少的人排得太高 */
-export const cardOf = (e: Entry, x: Long | undefined, ch: number): Card | undefined => { if (!x?.g || !known(e, ch)) return undefined; const m = MARKS.map((_, d) => x.g!.filter(g => g[0] === d && g[1] <= ch).at(-1)), n = m.filter(Boolean).length; if (n < 6) return undefined; const v = m.reduce((a, q) => a + points(q ? q[2] : 6), 0) / MARKS.length; return { e, m, n, v, g: gradeOf(v) }; };
+export interface Card { e: Entry; /** 每个维度现在的一条；没有评的是 undefined */ m: (Mark | undefined)[]; /** 有依据的维度数，推测的不算 */ n: number; /** 平均分和等级 */ v: number; g: number }
+/** 书里没写、按处境推测的 */ export const guessed = (m?: Mark) => m?.[3] === 2;
+/** 一项算多少分。推测的往中间（C）靠一半，免得猜出来的比写明的还管用；没有评的按 C 算 */ export const worth = (m?: Mark) => m ? guessed(m) ? (points(m[2]) + points(6)) / 2 : points(m[2]) : points(6);
+/** 一个人到这一章为止的评分。有六项写得出依据才上榜，上榜时其余的用推测补满 */
+export const cardOf = (e: Entry, x: Long | undefined, ch: number): Card | undefined => { if (!x?.g || !known(e, ch)) return undefined; const m = MARKS.map((_, d) => x.g!.filter(g => g[0] === d && g[1] <= ch).at(-1)), n = m.filter(q => q && !guessed(q)).length; if (n < 6) return undefined; const v = m.reduce((a, q) => a + worth(q), 0) / MARKS.length; return { e, m, n, v, g: gradeOf(v) }; };
 /** 领袖榜：按总评，或者按某一个维度 */
-export const leaders = (B: Record<string, Long>, ch: number, dim = -1): Card[] => ALL.filter(e => e.k === 'person').flatMap(e => cardOf(e, B[e.i], ch) ?? []).filter(c => dim < 0 || c.m[dim]).sort((a, b) => (dim < 0 ? 0 : a.m[dim]![2] - b.m[dim]![2]) || b.v - a.v || (a.e.i < b.e.i ? -1 : 1));
+export const leaders = (B: Record<string, Long>, ch: number, dim = -1): Card[] => ALL.filter(e => e.k === 'person').flatMap(e => cardOf(e, B[e.i], ch) ?? []).filter(c => dim < 0 || c.m[dim]).sort((a, b) => (dim < 0 ? 0 : a.m[dim]![2] - b.m[dim]![2] || +guessed(a.m[dim]) - +guessed(b.m[dim])) || b.v - a.v || (a.e.i < b.e.i ? -1 : 1));
 /** 前任、后任写的可以是编号，也可以直接是字 */ export const nameOr = (s: string, ch: number): Entry | string => { const e = get(s); return e ? known(e, ch) ? e : '' : s; };
 /** 名次：并列的人名次相同 */ export const places = (L: Card[], dim: number): number[] => { const v = (q: Card) => dim < 0 ? q.v : q.m[dim]![2]; let k = 0; return L.map((q, i) => { if (!i || v(q) !== v(L[i - 1])) k = i + 1; return k; }); };
