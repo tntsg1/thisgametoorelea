@@ -51,9 +51,12 @@ const longSecs = (X: Long, ch: number, done: Set<string>): Sec[] => { const out:
 /** 长条目里已经有同名的一节时，自动生成的那几句接在它后面 */ const join = (secs: Sec[], s: Sec) => { const old = secs.find(y => y.t === s.t); if (!old) { secs.push(s); return; } if (s.sub.length) old.sub.push(...s.sub.filter(y => !old.sub.some(o => o.t === y.t))); else if (s.p.length) old.sub.push({ ...s, t: '其他记载', sub: [] }); };
 export function compose(x: Entry | Place, f: Full | undefined, ch: number, X?: Long): Art {
   if (isPlace(x)) {
-    const up = x.parent && byId.get(primary(x.parent)), own = ownerOf(x.id, ch), o = own ? get(own) : undefined, name = placeName(x, ch), [one, what] = (NEAR[x.kind] ?? '处|地方').split('|'), use = factSen(x, ch, ['function']).slice(0, 2), first = use.length ? use : factSen(x, ch, ['location', 'appearance', 'scale', 'history']).slice(0, 1);
+    const up = x.parent && byId.get(primary(x.parent)), own = ownerOf(x.id, ch), o = own ? get(own) : undefined, name = placeName(x, ch), [one, what] = (NEAR[x.kind] ?? '处|地方').split('|'), done = new Set<string>(), use = factSen(x, ch, ['function']).slice(0, 2), first = use.length ? use : factSen(x, ch, ['location', 'appearance', 'scale', 'history']).slice(0, 1);
     const lead: Sen[] = [{ t: `是${up ? placeName(up, ch) + '的' : ''}一${one}${what}${o && known(o, ch) && nameAt(o, ch) !== name ? `，由${nameAt(o, ch)}控制` : ''}。`, ch: [Math.max(1, x.ch[0])], b: 0 }, ...first], par = /[（(](.+)[）)]/.exec(x.name)?.[1];
-    return { id: x.id, name, also: [...new Set([...(x.name !== name && par && par.length < 14 ? [par] : []), ...placeAl(x, ch)])].filter(a => a !== name), kind: '地点', cls: kindName(x.kind), lead, secs: placeSecs(x, ch, new Set(first.map(s => s.t))), q: x };
+    /* 有长条目的地点：开头段和正文都用手写的，地图上的零散记录已经写进去了，只留下“境内”的名单 */
+    const intro = X ? longSec('', X.i, ch, done).p : [], own1 = intro[0] && bolded(name, intro[0][0].t, true), base = { id: x.id, name, also: [...new Set([...(x.name !== name && par && par.length < 14 ? [par] : []), ...placeAl(x, ch)])].filter(a => a !== name), kind: '地点', cls: kindName(x.kind), q: x };
+    if (X && intro[0]) return { ...base, lead: [{ ...intro[0][0], t: intro[0][0].t.slice(own1!.length) }, ...intro[0].slice(1)], ...(intro.length > 1 && { more: intro.slice(1) }), own: own1, secs: [...longSecs(X, ch, done), ...placeSecs(x, ch).filter(s => s.list)] };
+    return { ...base, lead, secs: placeSecs(x, ch, new Set(first.map(s => s.t))) };
   }
   const e = x, q = HOME.get(e.i), done = new Set<string>(), L = (r: [number[], number, string][]): Sen[] => r.filter(l => last(l[0]) <= ch).map(l => { done.add(l[2]); return { t: stop(l[2]), ch: l[0], b: l[1] }; }), own = (f?.h ?? []).map(([t, r]) => [t, L(r)] as const).filter(s => s[1].length), secs: Sec[] = [];
   const events = deeds(e.i, ch).map((d): Sen => ({ t: d.d, ch: d.e && d.e !== d.b ? [d.b, d.e] : [d.b], b: 0, go: d }));

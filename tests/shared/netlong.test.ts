@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { check, dump, lists, merge, parse, rated, read } from '../../tools/net_long.mjs';
+import { check, dump, lists, merge, parse, rated, read, split } from '../../tools/net_long.mjs';
 import { ALL, get, known, LAST, type Full } from '../../src/net/db.ts';
-import { bolded, compose, type Sec, type Sen } from '../../src/net/article.ts';
+import { bolded, compose, minor, placeName, twin, type Sec, type Sen } from '../../src/net/article.ts';
 import { cardOf, gradeOf, GRADES, GROUPS, guessed, isLeader, leaders, MARKS, MEAN, places, points, worth, type Long } from '../../src/net/long.ts';
 import saved from '../../data/net-leaders.json';
 import { perch } from '../../src/net/fx/perch.ts';
@@ -12,7 +12,7 @@ import { byId, primary } from '../../src/atlas/data.ts';
 import { spot } from '../../src/atlas/places.ts';
 const PA = parse as (t: string, f: string) => Record<string, Long>, J = (p: string) => JSON.parse(readFileSync(p, 'utf8')), D = read() as Record<string, Long>, B: Record<string, Long> = J('assets/net/db/long.json'), DB: Record<string, Record<string, Full>> = Object.fromEntries([...new Set(ALL.map(e => e.k))].map(k => [k, J(`assets/net/db/${k}.json`)])), E = Object.keys(B).map(i => get(i)!);
 const CH = [1, 211, 448, 629, 850, 928, 1010, LAST], flat = (S: Sec[]): Sen[] => S.flatMap(s => [...s.p.flat(), ...flat(s.sub)]), say = (e: string) => [...B[e].i, ...B[e].s.flatMap(s => s[2])].flatMap(b => b[0] === 'p' ? b[1] : []);
-test('长条目：源文件没有错，编译出来的两个文件是最新的', () => { assert.deepEqual(check(D, ...(lists() as [never, never, never])), []); assert.equal(readFileSync('assets/net/db/long.json', 'utf8'), dump(D)); assert.deepEqual(saved, rated(D)); });
+test('长条目：源文件没有错，编译出来的两个文件是最新的', () => { assert.deepEqual(check(D, ...(lists() as [never, never, never])), []); const [D1, D2] = split(D, lists()[0]); assert.equal(readFileSync('assets/net/db/long.json', 'utf8'), dump(D1)); assert.equal(readFileSync('assets/net/db/long-place.json', 'utf8'), dump(D2)); assert.deepEqual(saved, rated(D)); });
 test('长条目：每句话前面写章号；逗号后面换了章号，整句等到后面那一章才显示', () => { const P = PA('@ union\n\n# 历史\n5 第一句。15 第二句，29 后半句。?12 推测的一句。~3,7 传闻的一句。\n', 'x.md').union; assert.deepEqual(P.s[0][2][0][1], [[[5], 0, '第一句。'], [[15, 29], 0, '第二句，后半句。'], [[12], 2, '推测的一句。'], [[3, 7], 1, '传闻的一句。']]); assert.throws(() => PA('@ union\n没有章号的一句。\n', 'x.md'), /看不懂/); });
 test('长条目：同一条目分几个文件写，合起来不丢小节', () => { const a = PA('@ union\n# 甲\n5 一。\n# 乙\n6 二。\n', 'a.md').union, b = PA('@ union\n# 乙\n7 三。\n# 丙\n8 四。\n', 'b.md').union, m = merge(a, b) as Long; assert.deepEqual(new Set(m.s.map(s => s[0])), new Set(['甲', '乙', '丙'])); assert.equal(m.s.flatMap(s => s[2]).length, 4); });
 test('长条目：长文说过的事，后面接的方面记录不再说一遍；没说过的照样在', () => { const has = (id: string, X: boolean, t: string) => { const e = E.find(x => x.i === id)!; return flat(compose(e, DB[e.k][e.i], LAST, X ? B[id] : undefined).secs).some(s => s.t.includes(t)); }; const R = DB.faction.academy.a!.map(r => r[4]), t = R.find(q => q.includes('航天铝材'))!; assert.ok(t); assert.ok(has('academy', false, t.slice(0, 12))); assert.ok(!has('academy', true, t.slice(0, 12))); const left = R.filter(q => has('academy', true, q.replace(/。$/, ''))); assert.ok(left.length > 3 && left.length < R.length, `${left.length} / ${R.length}`); });
@@ -49,4 +49,10 @@ test('开头段：从条目名说起就把名字加粗；人物和势力对不�
 test('句首的数字：后面是“号”或度量单位的，留在正文里；条目名里已经有的字，不再写“又称”', () => {
   const bad = Object.values(B).flatMap(x => [x.i, ...x.s.map(s => s[2])].flat()).flatMap(b => b[0] === 'p' ? b[1].map(s => s[2]) : []).filter(s => /^(号(?!角|称|召|令)|毫米|厘米|公里|公斤|吨|兆)/.test(s)); assert.deepEqual(bad, []);
   const at = (i: string) => { const e = E.find(e => e.i === i)!; return compose(e, DB[e.k][i], LAST, B[i]); }; assert.equal(at('w_bolter').own, '“咆哮者”'); assert.deepEqual(at('m_silver').also, []); assert.deepEqual(at('f_qiqi').also, []);
+});
+test('长条目：地点单独存一份；只给单独成篇的地点写；开头和正文用手写的，地图上的零散记录不再重复', () => {
+  const P: Record<string, Long> = J('assets/net/db/long-place.json'), ids = Object.keys(P); assert.ok(ids.length > 0); for (const id of ids) { const p = byId.get(id)!; assert.ok(p, id); assert.equal(primary(id), id, `${p.name} 要写在 ${primary(id)} 那里`); assert.ok(!twin(p), `${p.name} 和势力或物品是同一篇`); assert.ok(!minor(p), `${p.name} 太小，不单独成篇`); }
+  for (const id of ids) { const p = byId.get(id)!, X = P[id], S = [...X.i, ...X.s.flatMap(s => s[2])].flatMap(b => b[0] === 'p' ? b[1] : []); assert.ok(X.i.length && X.s.length, p.name);
+    for (const ch of [...CH, Math.max(1, p.ch[0])]) { const A = compose(p, undefined, ch, X); assert.ok(A.lead.length && A.lead[0].t.length > 4, `${p.name} 第 ${ch} 章没有开头`); for (const s of [...A.lead, ...(A.more ?? []).flat(), ...flat(A.secs)]) if (s.ch.length) assert.ok(Math.min(...s.ch) <= Math.max(ch, p.ch[0]), `${p.name} 第 ${ch} 章提前说出：${s.t}`); }
+    const A = compose(p, undefined, LAST, X); assert.ok(A.own === undefined || placeName(p, LAST).startsWith(A.own) || A.own.startsWith(placeName(p, LAST)) || A.own === '', p.name); const all = [...A.lead, ...(A.more ?? []).flat(), ...flat(A.secs)].map(s => s.t); for (const [i, q] of S.entries()) assert.ok(all.some(t => t.includes(q[2]) || !i && q[2].endsWith(t)), `${p.name} 少了：${q[2]}`); assert.ok(!A.secs.some(s => s.t === '面貌'), p.name); }
 });
