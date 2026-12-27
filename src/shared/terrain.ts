@@ -235,7 +235,7 @@ export class Terrain {
     const qx = X + wx / R, qy = Y + wy / R, qz = Z + wz / R, ql = Math.sqrt(qx * qx + qy * qy + qz * qz), sl = qy / ql;
     const lon = Math.atan2(qx, qz) / D2R, lat = Math.asin(sl < -1 ? -1 : sl > 1 ? 1 : sl) / D2R; this.base(lon, lat); const pw = this.pw, bc = pw > 0 ? B.c : 0, soil = pw > 0 ? loess(lon, lat) * pw : 0, kst = pw > 0 ? karst(lon, lat) * pw : 0;
     // h0 是相对当地水面的高度。高程为 0 的平地是太湖一类的湖面，压低约两米当水底
-    const isl = this.isl, lk = this.cur?.lk, SL = lk && pw > 0 ? bilinear(lk, lon, lat) * pw : seaLevel(lon, lat), h1 = B.h - SL, h0 = h1 - (h1 > -7 && h1 < .9 && isl <= 0 ? SL === 0 && pw > 0 && lon < 84 && lat < 21.5 /* 婆罗两岸的海湾在底图里几乎是零米，只压两米会露出一块块海底 */ ? 5 * pw * (1 - smooth(0, .9, h1)) * smooth(-7, -1, h1) : h1 > -2 ? 2 * (1 - smooth(0, .9, h1)) * smooth(-2, 0, h1) : 0 : 0), rel = B.r, cl = Math.sqrt(X * X + Z * Z), ci = 1 / Math.max(1e-9, cl), Ex = cl < 1e-9 ? 1 : Z * ci, Ez = cl < 1e-9 ? 0 : -X * ci, Nx = -Y * X * ci, Nz = -Y * Z * ci, sea = h0 < 0;
+    const isl = this.isl, lk = this.cur?.lk, SL = lk && pw > 0 ? bilinear(lk, lon, lat) * /* 离省界近的湖也要画到头，只在贴着边的一窄条里淡出 */ smooth(0, .2, pw) : seaLevel(lon, lat), h1 = B.h - SL, h0 = h1 - (h1 > -7 && h1 < .9 && isl <= 0 ? SL === 0 && pw > 0 && lon < 84 && lat < 21.5 /* 婆罗两岸的海湾在底图里几乎是零米，只压两米会露出一块块海底 */ ? 5 * pw * (1 - smooth(0, .9, h1)) * smooth(-7, -1, h1) : h1 > -2 ? 2 * (1 - smooth(0, .9, h1)) * smooth(-2, 0, h1) : 0 : 0), rel = B.r, cl = Math.sqrt(X * X + Z * Z), ci = 1 / Math.max(1e-9, cl), Ex = cl < 1e-9 ? 1 : Z * ci, Ez = cl < 1e-9 ? 0 : -X * ci, Nx = -Y * X * ci, Nz = -Y * Z * ci, sea = h0 < 0;
     // 上坡方向的坡度向量（三维，切于地面）
     let sx = Ex * B.e + Nx * B.n, sy = cl * B.n, sz = Ez * B.e + Nz * B.n, h = 0, ridge = 0;
     // 2 山体起伏：幅度由局部起伏决定，平原只有一两米。省级高程已经有的波长不再叠加

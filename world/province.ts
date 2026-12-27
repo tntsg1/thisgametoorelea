@@ -106,13 +106,13 @@ function drain(s: State): void { const { g, A, rec, order } = s; for (let c = 0;
 const CREEP = +arg('creep', dem ? '.15' : '.6'), LP = +arg('lp', dem ? '380' : '1800'), TAL = +arg('tal', dem ? '1.1' : '.45'), NOI = +arg('noi', '.5'), GAIN = +arg('gain', dem ? '.6' : '.2'), ADP = +arg('adp', '.01'), JIT = +arg('jit', '.9'), KS = +arg('ks', '1');
 function erode(s: State, iters: number, dt: number, lpR: number): void {
   const { g, z, base, ks, fix, fz, A, rec, order } = s, { w, h, n } = g, wk = { rank: new Int32Array(n), next: new Int32Array(n), head: new Int32Array(32000), tail: new Int32Array(32000), seen: new Uint8Array(n) }, LB = blur(base, w, h, lpR);
-  const AC = 7e5, T = new Float32Array(w * 2); // 汇水不到 0.7 平方公里的是坡面，不下切
+  const AC = 7e5, T = new Float32Array(w * 2); const H = RG.firm && RG.hold ? Float32Array.from({ length: n }, (_, c) => fix[c] ? 0 : RG.hold!(g.lon(c % w), g.lat(c / w | 0))) : undefined; // 汇水不到 0.7 平方公里的是坡面，不下切
   for (let it = 0; it < iters; it++) {
     const last = it === iters - 1; if (last || !(it & 1)) { route(s, wk); drain(s); }
     for (let i = 0; i < n; i++) {
       const c = order[i], r = rec[c]; if (r === c) { if (fix[c]) z[c] = fz[c]; continue; }
       const y = c / w | 0, dx = c % w - r % w, dy = y - (r / w | 0), dist = dx ? dy ? Math.hypot(g.dx[y], g.dy) : g.dx[y] : g.dy, a = A[c], F = dt * Math.pow(a, .45) * (a < AC * 3 ? a * a / (a * a + AC * AC) : 1) / dist, u = z[c] + (last ? 0 : dt * ks[c]);
-      let v = (u + F * z[r]) / (1 + F); if (v < z[r] + .02) v = z[r] + .02 + (c * 7919 & 63) * .004; const m = z[r] + TAL * dist; z[c] = v > m ? m : v;
+      let v = (u + F * z[r]) / (1 + F); if (v < z[r] + .02) v = z[r] + .02 + (c * 7919 & 63) * .004; const m = z[r] + TAL * dist; z[c] = v > m ? m : v; if (H && H[c] > 0) z[c] += (base[c] - z[c]) * H[c];
     }
     if (!last) { const LZ = blur(z, w, h, lpR); let e = 0; for (let c = 0; c < n; c++) { const d = LB[c] - LZ[c]; e += Math.abs(d); if (!fix[c]) { z[c] += d * GAIN; const q = ks[c] + clamp(d, -120, 120) * ADP; ks[c] = q < .4 ? .4 : q > 110 ? 110 : q; } } if (it % 10 === 9) log(`  k=${g.k} 第 ${it + 1} 轮，低频偏差 ${(e / n).toFixed(1)} 米`); }
     // 坡面蠕动：坡面磨圆，沟床不动

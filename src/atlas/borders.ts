@@ -23,7 +23,7 @@ export class Borders {
     let a = 180, b = -180, c = 90, e = -90; for (const id of this.seeds) { const l = spotLL(spot(id, 630)!); a = Math.min(a, l.lon); b = Math.max(b, l.lon); c = Math.min(c, l.lat); e = Math.max(e, l.lat); }
     const polys = polygons().map((q, i) => ({ p: q.id && META.provinces.includes(q.id) ? META.provinces.indexOf(q.id) : 100 + i, pts: q.p })); for (const q of polys) for (const [x, y] of q.pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); }
     const box: BorderReq['box'] = [Math.max(-180, Math.floor(a - 9)), Math.max(-80, Math.floor(c - 8)), Math.min(180, Math.ceil(b + 9)), Math.min(82, Math.ceil(e + 6))];
-    this.res = await w.jobs.run<BorderRes>('atlas:borders', { lo, seeds, box, step: .15, reach: 6.5e5, polys, zones: states().map((z, i) => ({ z: i, in: META.provinces.indexOf(z.in), pts: z.p })) } satisfies BorderReq, { priority: 1, transfer: [lo] });
+    this.res = await w.jobs.run<BorderRes>('atlas:borders', { lo, seeds, box, step: .15, reach: 6.5e5, polys, wild: META.provinces.flatMap((id, i) => META.own[id] ? [] : [i]), zones: states().map((z, i) => ({ z: i, in: META.provinces.indexOf(z.in), pts: z.p })) } satisfies BorderReq, { priority: 1, transfer: [lo] });
     this.info.ms = Math.round(performance.now() - t); w.jobs.upload(() => { this.buildLines(); this.buildFill(); this.buildGrid(); });
   }
   private buildLines() {
