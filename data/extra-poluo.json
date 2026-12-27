@@ -3956,6 +3956,428 @@
   ]
  },
  {
+  "id": "lm_wharf",
+  "name": "烈马城客运码头",
+  "aliases": [
+   "客船码头"
+  ],
+  "kind": "infrastructure",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 200
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从这里坐船可以一直走到天都。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "婆罗国招考的消息传来以后，码头上贴出告示，城里人拿不定主意，商量该不该跑这一趟。人群画在告示牌前是推测。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "石头河岸、三道下水的台阶和烧煤的明轮客船，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_fair",
+  "name": "烈马城马市",
+  "aliases": [
+   "马市"
+  ],
+  "kind": "landmark",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   780,
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 356
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "河滩上十六个马圈，中间一座八角棚拍卖牲口。书里没有写过，是按城名和马州的穷困推测的。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "灰狼军在北边打仗的那些年，好马都被军队买走，圈里空了一半。是推测。",
+    "ch": 780,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_horse",
+  "name": "烈马像",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "立在两条河汇合处的岬角上，坐船来的人先看见它。书里没有写过，按城名推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_race",
+  "name": "烈马城赛马场",
+  "aliases": [
+   "赛马场"
+  ],
+  "kind": "landmark",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 690
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "河滩上一圈沙土跑道，南边是木头看台。书里没有写过，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_inn",
+  "name": "烈马城大客栈",
+  "aliases": [],
+  "kind": "building",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "三层木楼围着一个能停车拴马的院子，等船的人住在这里。是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_gov",
+  "name": "马州州府",
+  "aliases": [
+   "马州府"
+  ],
+  "kind": "building",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   780,
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 132
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "帝国的亲王来过州府，让当地贵族管好灰狼军的补给。",
+    "ch": 780,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "马州归了婆罗国，但是这里离得远，又挨着几股军阀，新当局管不了多少事。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "把州府放在这座城里、大殿的样子，是推测。",
+    "ch": 780,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_depot",
+  "name": "烈马城粮草站",
+  "aliases": [
+   "灰狼军补给站"
+  ],
+  "kind": "facility",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 780,
+  "last_ch": 1036,
+  "in": [
+   780,
+   785
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 124
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "马州的贵族往北给灰狼军送粮草，车队从河边的这座仓库出发。仓库的位置是推测。",
+    "ch": 780,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "抵抗军专挑运粮的队伍打，车队夜里不敢上路，皇室的旗也收了起来。",
+    "ch": 785,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "lm_fort",
+  "name": "烈马城民兵寨",
+  "aliases": [
+   "民兵寨"
+  ],
+  "kind": "facility",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "马州几座城外的民兵，要防着躲在山里的灰狼军残部。",
+    "ch": 870,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "圆木墙、四座望楼和操场是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_camp",
+  "name": "烈马城逃难营地",
+  "aliases": [
+   "难民营"
+  ],
+  "kind": "facility",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 783,
+  "last_ch": 1036,
+  "in": [
+   783,
+   802
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "灰狼军烧掉了州界北边的一百多个村子，活下来的人往南逃，先到的就是马州。",
+    "ch": 783,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城西的路口，是推测。",
+    "ch": 783,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "留下来的人后来用草房换掉了布棚，是推测。",
+    "ch": 802,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_bridge",
+  "name": "烈马城木桥",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 143
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "架在支流上的长木桥，两头是缓坡，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_ferry",
+  "name": "烈马城渡口",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 250
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "大河上没有桥，马车和人靠平底船拉着铁索过河。是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lm_stud",
+  "name": "烈马城养马场",
+  "aliases": [
+   "马场"
+  ],
+  "kind": "facility",
+  "parent": "lima_city",
+  "region": "r06",
+  "first_ch": 697,
+  "last_ch": 1036,
+  "in": [
+   870
+  ],
+  "coord": {
+   "from": "ma_zhou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 280
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "北岸的草场，四块围栏地，养马驹和种马。是推测。",
+    "ch": 870,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
   "add": "tasang_dam",
   "aliases": [
    "塔桑河新坝"
@@ -4014,6 +4436,32 @@
     "text": "放在塔桑河口的西岸，是按“东海岸”和“在河的下游”推测的。",
     "ch": 779,
     "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "lima_city",
+  "aliases": [
+   "烈马"
+  ],
+  "facts": [
+   {
+    "type": "location",
+    "text": "马州有几个十万人以上的大聚居地，这座城画成其中的一个，放在大河和支流汇合的地方，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "木架瓦房沿着南岸排成四公里多的长条，是推测。",
+    "ch": 870,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "村里的年轻人要么进城找活干，要么投了附近的军阀。",
+    "ch": 870,
+    "basis": "原文"
    }
   ]
  },
