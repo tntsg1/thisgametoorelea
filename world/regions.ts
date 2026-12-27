@@ -1,6 +1,7 @@
 // 各省精细地形的生成配置。引擎读的清单在 src/shared/terrain.ts 的 PROVINCES，范围和文件名两边要一致。
 import { shapeHaiya } from './haiya.ts';
 import { holdBaiyue, shapeBaiyue } from './baiyue.ts';
+import { holdPoluo, shapePoluo } from './poluo.ts';
 import { gobi, holdPetra, shapeZhuobaer } from './petra.ts';
 import { holdBay, shapeTuofeng } from './yinyue.ts';
 import { bank, basin } from '../src/shared/basin.ts';
@@ -81,6 +82,15 @@ export const REGIONS: Record<string, Region> = {
         return { s: 2400, loop: .06, bend: .9, min: 12 };
       },
     }, views: [['bay', 91.95, 92.45, 21.05, 21.55], ['lower', 91.6, 92.8, 21, 22.6]] },
+  // 婆罗行省：永流河从西边的高原到东海岸的一整条带子。东岸是大三角洲，种水稻、甘蔗和棉花；西岸窄，背后是一道陡崖
+  poluo: { id: 'poluo', box: [72.3, 83.4, 15.6, 21.2], k: 240, dem: 'dem15_poluo.bin', height: 'poluo', streams: 'poluo_rivers', pad: .4, shape: shapePoluo, wind: true, hold: holdPoluo,
+    plain: { inflow: [], canals: [], mud: .7, isle: 450, wild: true,
+      zone(lon, lat, z, sea) {
+        if (sea < 9 && z < 4) return { s: 1700, loop: .07, bend: .9, min: 5 }; // 海边的红树林和潮沟
+        if (lon > 80.4 && lat < 17.1 && z < 14) return { s: 2700, loop: .14, bend: .55, min: 6 }; // 三角洲上的灌渠和老河道
+        return { s: 4200, loop: .05, bend: 1, min: 12 };
+      },
+    }, views: [['delta', 80.9, 82.6, 15.9, 17.3], ['jjl', 81.95, 82.4, 16.36, 16.72], ['jiaotou', 81.05, 81.45, 16.0, 16.4], ['xifan', 72.6, 73.4, 18.7, 19.4], ['tiandu', 76, 77.2, 18.7, 19.6], ['shizhou', 73.2, 74.8, 19.4, 20.6], ['qianzhu', 80.7, 81.7, 17.1, 18]] },
   // 卓巴尔山脉和卓巴尔河：东边一份是佩特拉、山北的高原戈壁和穿山的峡谷，西边一份是山外的谷地，往南接驼峰王国。两份一起算
   zhuobaer: { id: 'zhuobaer', box: [97.2, 102.3, 27, 32.4], calc: [92.2, 102.3, 24.15, 32.4], also: [{ id: 'zhuoxia', high: true, box: [92.2, 97.95, 24.15, 28], height: 'zhuoxia', streams: 'zhuoxia_rivers' }], k: 240, dem: 'dem15_zhuobaer.bin', height: 'zhuobaer', streams: 'zhuobaer_rivers', pad: .4, shape: shapeZhuobaer, wind: true, hold: holdPetra, high: true, gorge: true, dry: gobi,
     plain: { inflow: [], canals: [], isle: 450, wild: true, zone: () => ({ s: 3000, loop: .06, bend: .9, min: 14 }) },

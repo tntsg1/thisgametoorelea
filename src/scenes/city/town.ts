@@ -48,6 +48,8 @@ export class Town {
   /** 地面海拔，与 world.groundAt 相同（weight 为 1 的地方） */ readonly y = (x: number, z: number): number => { this.s.ground(x, z, this.g); return this.g.h; };
   /** 菌毯清干净以后（Site.hiveEnd 的第二个章号起）地面、路面不再带菌色。chunk.ts 和 overlay.ts 开工前按章号设好 */ clean = false; /** 这一章草木是不是枯死的（Site.gloom） */ dead = false; ash = false; at(ch: number): this { this.ash = ch >= (this.s.ash ?? 1e9); this.dead = !!this.s.gloom?.some((a, i, g) => i % 2 === 0 && ch >= a && ch < g[i + 1]); this.clean = ch >= (this.s.hiveEnd ?? [640, 660])[1]; return this; }
   /** 这一章里地面的菌毯，0 没有，1 盖满 */ readonly carpet = (x: number, z: number): number => this.clean ? 0 : this.s.hive(x, z);
+  /** 还没铺过路的地方，见 Site.pave */ raw(x: number, z: number, ch: number): boolean { const k = this.s.pave?.(x, z); return k !== undefined && ch < k; }
+  /** 没铺过的街按土路画 */ worn(s: Street, ch: number): Street { if (!this.s.pave || s.cls === RoadCls.Dirt || s.id && s.cls === RoadCls.Art) return s; const q = s.p[s.p.length >> 1]; return this.raw(q[0], q[1], ch) ? { ...s, cls: RoadCls.Dirt, lamps: false } : s; }
   /** 有没有积水 */ drowned(x: number, z: number) { this.s.ground(x, z, this.g); return this.g.water > this.g.h + .15; }
 
   // ───────── 第一级：手工干道切分 ─────────
@@ -87,7 +89,7 @@ export class Town {
     const s = this.s, rnd = rng(c.i * 7919 + 17), cuts: Cut[] = [], out: Block[] = [], streets: Street[] = [];
     const tz = (q: P) => s.zone(q[0], q[1]), // 荒野的格子很大。中心是荒野、边角已经进了城的，继续切到街坊大小，否则城区边界会沿着大格子的直边走
       sized = (z: Z) => s.sizes?.[z]?.[1] ?? T_BLOCK[z], edge = (p: P[]) => { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; for (const k of [0, .33, .67]) { const z = tz([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); if (isBuilt(z)) return sized(z); } } },
-      parts = subdivide(c.poly, (q, p) => sized(tz(q)) ?? (s.belt(q[0], q[1]) < 6 ? 6e4 : edge(p) ?? 9e5), A => { const z = c.z; return z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts);
+      parts = subdivide(c.poly, (q, p) => sized(tz(q)) ?? (s.belt(q[0], q[1]) < 6 ? 6e4 : edge(p) ?? 9e5), (A, q) => { const z = c.z, own = s.alley?.(q[0], q[1], A); return own !== undefined ? own : z === Z.Field ? A > 2e5 ? 3 : 1.6 : z === Z.OldRes || z === Z.Village ? A > 1e5 ? 7 : 4.5 : A > 3e5 ? 13 : A > 1.6e5 ? 10.5 : 8; }, rnd, cuts, 0, s.wry);
     const skip = (x: number, z: number) => !!s.place(x, z, 2) || s.lake(x, z) < 10 || s.river(x, z) < 16 || s.creek(x, z) < 1 || s.keepOut(x, z, 240);
     for (const k of cuts) { const m = k.p[0], n = k.p[k.p.length - 1], z = tz([(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); const dn = z === Z.Field || z === Z.Village ? 1 : s.dense((m[0] + n[0]) / 2, (m[1] + n[1]) / 2); if (z === Z.Wild || dn < .12 + .3 * hash(m[0], m[1])) continue; for (const p of clip(k.p, skip)) streets.push({ p, h0: near(p[0], m) ? k.h0 : 0, h1: near(p[p.length - 1], n) ? k.h1 : 0, hw: k.hw, cls: z === Z.Field || z === Z.Village || dn < .5 ? RoadCls.Dirt : k.hw > 7.5 ? RoadCls.St : RoadCls.Lane, seed: c.i * 131 + streets.length, ruin: upkeep(s, (m[0] + n[0]) / 2, (m[1] + n[1]) / 2), lume: s.solid?.((m[0] + n[0]) / 2, (m[1] + n[1]) / 2) || undefined }); }
     const trims = s.places.filter(e => e.trim), todo = [...parts], cut = parts.length; for (let k = 0; k < todo.length; k++) { const q = todo[k];

@@ -37,7 +37,7 @@
     "yunjian_province": [[-2, ""], [1, "corp"]], "huangzhao": [[-2, ""], [1, "academy"]], "binghaicheng": [[-2, ""], [1, "academy"], [1066, "union"]],
     "luoxia": [[-2, ""], [1, "oasis"]], "oasis2": [[-2, ""], [1, "falcon"]], "oasis8": [[-2, ""], [1, "lizard"]],
     "jinchuan": [[-2, ""], [614, "union"]], "haiya": [[-2, ""], [1, "torch"], [803, "union"]], "baiyue": [[-2, ""], [669, "union"]],
-    "poluo": [[-2, ""], [1, "xilan"], [839, "boluo"]], "jinjialun": [[-2, ""], [1, "legion"], [713, "union"]], "mengma_zhou": [[-2, ""], [1, "xilan"], [843, "mammoth"]],
+    "poluo": [[-2, ""], [1, "xilan"], [839, "boluo"]], "jinjialun":[[-2,""],[1,"xilan"],[697,"union"]],"rowell_camp":[[-2,""],[1,"xilan"],[699,"union"]],"klappa":[[-2,""],[1,"xilan"],[709,"union"]],"jjl_north":[[-2,""],[1,"xilan"],[709,"union"]],"jjl_redearth":[[-2,""],[1,"xilan"],[709,"union"]], "mengma_zhou": [[-2, ""], [1, "xilan"], [843, "mammoth"]],
     "weilante": [[-2, ""], [1, "legion"], [928, "wunion"]], "kaixuan": [[-2, ""], [1, "legion"], [928, "wunion"]], "batuoya": [[-2, ""], [1, "legion"], [970, "wunion"]],
     "dongfang": [[-2, ""], [1, "legion"], [929, "eastemp"]], "nuodun": [[-2, ""], [1, "legion"], [929, "eastemp"]], "beifang": [[-2, ""], [1, "legion"], [933, "northemp"]], "xinda": [[-2, ""], [1, "legion"], [938, "newfed"]],
     "ind_west": [[-2, ""], [1, "legion"], [970, ""]], "ind_south": [[-2, ""], [1, "legion"], [970, ""]], "kaituo": [[-2, ""], [900, "union"]],

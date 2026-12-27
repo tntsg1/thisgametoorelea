@@ -1,0 +1,50 @@
+// 金加仑港共用的零件：围墙、钟楼、岗亭、棕榈行道树、伤兵帐篷旁边的杂物。样子是推测。
+import type { Era } from '../../kit.ts';
+import { crate, flag, lampPost, sandbags } from '../../north/kit.ts';
+import { palm } from '../shutiao/flora.ts';
+import { slim } from '../luoye/lib.ts';
+import { person } from '../xizhou/folk.ts';
+import { arcade, DARK, IRON, MC, PI, Pen, Site, T as TT, TILES, WOOD, abs, arch, balustrade, column, cornice, cos, dome, face, floor, hip, hypot, iron, jig, max, min, mix, mx, parapet, rng, round, sin, type Mesh, type P, type RGB } from '../yinyue/kit.ts';
+import { fix, near2 } from '../yinyue/town.ts';
+import { LIME } from './build.ts';
+import { plain } from './land.ts';
+
+export { arcade, DARK, IRON, LIME, MC, PI, Pen, Site, TILES, TT, WOOD, abs, arch, balustrade, column, cornice, cos, crate, dome, face, fix, flag, floor, hip, hypot, iron, jig, lampPost, max, min, mix, mx, near2, palm, parapet, person, plain, rng, round, sandbags, sin, slim, type Era, type Mesh, type P, type RGB };
+/** 晚上亮灯的程度 */ export const LIT = .72;
+/** 联盟蓝；帝国的朱红和金黄（旗、门窗） */ export const UNION: RGB = mx(MC.vaultBlue, MC.ceramic, .12), VERM: RGB = mx(MC.scarlet, MC.rust, .25, .95), GOLD: RGB = mx(MC.hazard, MC.sand, .3, .95);
+export const COBBLE: RGB = mx(MC.concrete, MC.sand, .38, .82), EARTH: RGB = mx(MC.soil, MC.sand, .5, .98), GREY: RGB = mx(MC.concrete, MC.graphite, .22, .9), BRICKS: RGB[] = [mx(MC.rust, MC.concrete, .3, .92), mx(MC.rust, MC.graphite, .22, .95), mx(MC.rust, MC.sand, .35, .92)], ROOFS: RGB[] = [mx(MC.rust, MC.concrete, .3, .85), mx(MC.rust, MC.soil, .35, .85), mx(MC.rust, MC.sand, .25, .9)];
+export const hash = (a: number, b: number): number => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - floor(s); };
+export const rect = (s0: number, t0: number, s1: number, t1: number): P[] => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+/** 世界坐标里的场地；at 是这一点的地面海拔 */
+export const at = (S: Site, s: number, t: number): number => { const q = S.w(s, t); return plain(q[0], q[1]); };
+/** 沿折线砌一道墙：每段随地面，帽石、扶壁。gaps 是门口：[第几段, 离起点多远, 半宽] */
+export function wall(S: Site, pts: P[], h: number, th: number, c: RGB, seed: number, o: { gaps?: [number, number, number][]; cap?: RGB; closed?: boolean; mat?: 'plaster' | 'concrete_worn' | 'brick'; min?: number } = {}): void {
+  const q = o.closed ? [...pts, pts[0]] : pts; for (let i = 0; i + 1 < q.length; i++) { const [a, b] = [q[i], q[i + 1]], L = hypot(b[0] - a[0], b[1] - a[1]), g = Math.atan2(b[1] - a[1], b[0] - a[0]), cut = (o.gaps ?? []).filter(k => k[0] === i).sort((x, y) => x[1] - y[1]), seg: [number, number][] = []; let u = 0; for (const [, d, w] of cut) { seg.push([u, d - w]); u = d + w; } seg.push([u, L]);
+    for (const [u0, u1] of seg) { if (u1 - u0 < .5) continue; const n = max(1, round((u1 - u0) / 24)), l = (u1 - u0) / n; for (let k = 0; k < n; k++) { const d = u0 + (k + .5) * l; S.put(a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L, g, l / 2 + .3, o.min ?? 1, p => { const m = p.f(); m.mat('plain', o.mat ?? 'plaster', jig(c, .97 + (k * 3 + seed) % 4 * .02), { seed: seed + k, wear: .5 }); m.box(0, -1.2, 0, l / 2 + .02, h, th / 2); if (p.lod < 1) return; m.mat('plain', 'concrete_worn', o.cap ?? GREY, { wear: .5 }); m.box(0, h, 0, l / 2 + .02, h + .18, th / 2 + .09, { bottom: true }); if (p.lod > 1) for (let j = 0; j < 4; j++) { const s = -l / 2 + (j + .5) * l / 4; m.mat('plain', o.mat ?? 'plaster', jig(c, .92), { seed: seed + j, wear: .5 }); for (const f of [-1, 1]) m.box(s, -.8, f * (th / 2 + .12), .28, h - .25, .14); } }); } } }
+}
+/** 一行行道树：棕榈，间隔 step */
+export const palms = (S: Site, a: P, b: P, step: number, seed: number, H = 9): void => { const L = hypot(b[0] - a[0], b[1] - a[1]), n = floor(L / step); near2(S.e, () => { for (let i = 0; i <= n; i++) S.put(mix(a[0], b[0], i / max(1, n)), mix(a[1], b[1], i / max(1, n)), hash(seed, i) * 6.28, 4, 1, p => palm(p, H * (.8 + .4 * hash(i, seed)), seed * 31 + i)); }, 1); };
+/** 岗亭，挂一盏灯 */
+export const sentry = (p: Pen, c: RGB): void => { const m = p.f(); m.mat('plain', 'plaster', c, { wear: .3 }); m.box(0, 0, 0, .9, 2.3, .9); m.mat('plain', 'concrete', DARK); m.box(0, .1, -.91, .4, 1.95, .02); for (const f of [-1, 1]) m.box(f * .91, 1.1, 0, .02, 1.9, .45); hip(m, 0, 2.3, 0, .9, .9, .5, .25, ROOFS[0], 3); if (p.lod > 1) { m.mat('lamp', 'concrete', TT.warm, { lit: .5 }); m.box(0, 2, -.98, .12, 2.24, .08, { bottom: true }); } };
+/** 方身钟楼：四面钟、敞开的钟室、小穹顶。站在上面看得见半个港口（696） */
+export function belfry(p: Pen, H: number, c: RGB, lit: number): void {
+  const m = p.f(), L = p.lod, A = 4.2, Y = H * .68; m.mat('plain', 'plaster', c, { seed: 5, wear: .4 }); m.box(0, -1.5, 0, A + .5, 5, A + .5); m.box(0, 5, 0, A, Y, A); const trim = jig(MC.ceramic, .92); for (const y of [5, Y * .55, Y - .3]) { m.mat('plain', 'concrete_worn', trim, { wear: .4 }); m.box(0, y, 0, A + .32, y + .4, A + .32, { bottom: true }); }
+  if (L > 1) for (const [i, y] of [8, 13, 18.5].entries()) for (let j = 0; j < 4; j++) { if (y + 2.4 > Y - 7) continue; const b = m.sub(0, 0, 0, cos(j * PI / 2), sin(j * PI / 2)); m.mat('plain', 'concrete_worn', trim); m.box(0, y - .2, -A - .06, .75, y + 2.4, .08, { bottom: true }); m.mat(lit && (i + j) % 3 === 0 ? 'lamp' : 'plain', 'concrete', lit && (i + j) % 3 === 0 ? TT.warm : DARK, { lit: .35 }); m.box(0, y, -A - .15, .5, y + 2.1, .02); b(); }
+  /* 钟面 */ for (let j = 0; j < 4; j++) { const b = m.sub(0, 0, 0, cos(j * PI / 2), sin(j * PI / 2)), n = L > 1 ? 28 : 12, y = Y - 4.4, z = -A - .1, disc = (R: number, q: number): void => { const v = Array.from({ length: n }, (_, i): number[] => [cos(i / n * 2 * PI) * R, y + sin(i / n * 2 * PI) * R, z - q]); face(m, v.reverse(), [0, 0, -1]); }; m.mat('plain', 'concrete_worn', trim); disc(2.75, 0); m.mat(lit ? 'lamp' : 'plain', 'concrete', lit ? mx(MC.ceramic, MC.hazard, .15) : jig(MC.ceramic, .95), { lit: .3 }); disc(2.4, .05); if (L > 1) { m.mat('metal', 'concrete', mx(MC.graphite, MC.rust, .1), { wear: .2 }); for (let i = 0; i < 12; i++) { const w = i / 12 * 2 * PI; m.bar([cos(w) * 1.9, y + sin(w) * 1.9, z - .1], [cos(w) * 2.2, y + sin(w) * 2.2, z - .1], .1); } m.bar([0, y, z - .13], [.95, y + .85, z - .13], .16); m.bar([0, y, z - .13], [-.3, y + 1.85, z - .13], .1); } b(); }
+  /* 钟室 */ const R = Y + 6.2; m.mat('plain', 'plaster', c, { seed: 6, wear: .4 }); m.box(0, Y, 0, A * .86, Y + .5, A * .86); for (const f of [-1, 1]) for (const g of [-1, 1]) m.box(f * A * .72, Y + .5, g * A * .72, .62, R, .62); m.box(0, R - 1.1, 0, A * .87, R, A * .87, { bottom: true }); m.mat('metal', 'rust', mx(MC.hazard, MC.rust, .45, .8), { wear: .3 }); if (L > 0) { m.tube(0, Y + 1.9, 0, 1.25, Y + 2.2, 1.1, L > 1 ? 14 : 8); m.tube(0, Y + 2.2, 0, 1.05, Y + 3.6, .55, L > 1 ? 14 : 8); m.bar([-A * .7, Y + 3.8, 0], [A * .7, Y + 3.8, 0], .22); }
+  dome(m, 0, R, 0, A * .74, .9, L, ROOFS[1], c, { rib: true, seed: 3 });
+}
+/** 三三两两的人 */
+export function folk(S: Site, n: number, b: [number, number, number, number], seed: number, kit: 'civ' | 'worker' | 'corp' = 'civ', no: (s: number, t: number) => boolean = () => false): void { near2(S.e, () => { const r = rng(seed * 71 + 5); for (let i = 0; i < n; i++) { const s = mix(b[0], b[2], r()), t = mix(b[1], b[3], r()), g = r() * 6.28, two = r() < .4; if (no(s, t)) continue; S.put(s, t, g, .7, 2, p => person(p, { seed: seed + i, kit, pose: two ? 'talk' : r() < .25 ? 'carry' : 'walk' } as never)); if (two) S.put(s + sin(-g) * -.95, t - cos(g) * .95, g + PI, .7, 2, p => person(p, { seed: seed + i + 500, kit, pose: 'talk' } as never)); } }); }
+
+/** 门廊：一排柱子托着檐部和三角山花，朝 −t。h 是柱高 */
+export function portico(p: Pen, a: number, d: number, h: number, n: number, c: RGB, o: { ped?: boolean; y?: number } = {}): void {
+  const m = p.f(o.y ?? 0), L = p.lod, trim = jig(c, 1.04); for (let i = 0; i < 4; i++) { m.mat('plain', 'concrete_worn', jig(c, .86), { wear: .35 }); m.box(0, -1.4, -d / 2 - .4 * (3 - i), a + .4 * (3 - i), .2 * (i + 1), d / 2 + .4 * (3 - i)); }
+  m.mat('plain', 'plaster', trim, { wear: .2 }); for (let i = 0; i < n; i++) { const s = -a + .7 + i * (2 * a - 1.4) / (n - 1); if (L > 1) column(m, s, .8, -d + .7, .42, h - .8, L); else m.tube(s, .8, -d + .7, .45, h, .38, 6, false); } m.mat('plain', 'plaster', trim, { wear: .2 }); m.box(0, h, -d / 2, a, h + 1.15, d / 2, { bottom: true }); m.box(0, h + 1.15, -d / 2 - .1, a + .3, h + 1.45, d / 2 + .3, { bottom: true });
+  if (o.ped !== false) { const y = h + 1.45, k = a * .3; for (const z of [-d - .3]) { face(m, [[-a - .3, y, z], [0, y + k, z], [a + .3, y, z]], [0, 0, -1]); m.mat('plain', 'plaster', jig(c, .8), { wear: .3 }); face(m, [[-a * .82, y + .28, z - .03], [0, y + k * .84, z - .03], [a * .82, y + .28, z - .03]], [0, 0, -1]); } m.mat('plain', 'roof_tile', ROOFS[1], { wear: .3 }); for (const f of [-1, 1]) m.quad([[f * (a + .4), y - .05, -d - .5], [0, y + k + .08, -d - .5], [0, y + k + .08, 0], [f * (a + .4), y - .05, 0]], [f * .29, .95, 0], [[0, 0], [a, 0], [a, d], [0, d]]); }
+}
+/** 两层的外廊：柱子、栏杆、廊顶，贴在一面朝 −t 的墙外 */
+export function veranda(p: Pen, a: number, d: number, fl: number, fh: number, c: RGB, seed: number): void {
+  const m = p.f(), L = p.lod, n = max(3, round(a * 2 / 2.7)); for (let k = 0; k < fl; k++) { const y = k * fh; m.mat('plain', 'concrete_worn', jig(c, .92), { wear: .3, seed }); if (k) m.box(0, y - .2, -d / 2, a, y, d / 2, { bottom: true }); else m.box(0, -1, -d / 2, a, .25, d / 2); if (L > 1) for (let i = 0; i <= n; i++) { const s = -a + .2 + i * (2 * a - .4) / n; m.mat('plain', 'plaster', c, { wear: .2 }); m.box(s, y + (k ? 0 : .25), -d + .2, .15, y + fh - .2, .15); if (i < n) { arch(m, s + .15, s + (2 * a - .4) / n - .15, y + fh * .66, y + fh - .2, -d + .2, .24, L); if (k && L > 2) balustrade(m, L, [s, y, -d + .2], [s + (2 * a - .4) / n, y, -d + .2], .9); } } else { m.mat('plain', 'plaster', c, { wear: .2 }); m.box(0, y + fh * .8, -d + .2, a, y + fh, .15, { bottom: true }); } }
+  m.mat('plain', 'roof_tile', ROOFS[seed % 3], { wear: .3 }); m.quad([[-a - .2, fl * fh, -d - .3], [a + .2, fl * fh, -d - .3], [a + .2, fl * fh + .7, .1], [-a - .2, fl * fh + .7, .1]], [0, .96, -.28], [[0, 0], [a * 2, 0], [a * 2, d], [0, d]]);
+}

@@ -116,12 +116,12 @@ export function splitLoop(poly: Poly, loop: P[], hw: number, cuts?: Cut[]): Poly
 }
 
 /** 沿最长方向递归切分，直到面积小于 target(中心点)。相邻街坊自然大小不一、方向随边界走。 */
-export function subdivide(poly: Poly, target: (c: P, poly: P[]) => number, hw: (area: number) => number, rnd: () => number, cuts: Cut[], depth = 0): Poly[] {
+export function subdivide(poly: Poly, target: (c: P, poly: P[]) => number, hw: (area: number, c: P) => number, rnd: () => number, cuts: Cut[], depth = 0, wry = 1): Poly[] {
   const A = areaOf(poly.p), c = centroid(poly.p), T = target(c, poly.p); if (A < T * (.75 + rnd() * .55) || depth > 12) return only(poly);
   const o = obb(poly.p); if (o.b < 9) return only(poly);
-  const t = (rnd() - .5) * .34 * o.a, skew = o.a > o.b * 1.25 ? (rnd() - .5) * .05 : (rnd() - .5) * .02, vx = -o.uz + o.ux * skew, vz = o.ux + o.uz * skew, r = o.b * 2.2, q: P = [o.cx + o.ux * t, o.cz + o.uz * t], w = hw(A);
+  const t = (rnd() - .5) * .34 * o.a, skew = o.a > o.b * 1.25 ? (rnd() - .5) * .05 * wry : (rnd() - .5) * .02 * wry, vx = -o.uz + o.ux * skew, vz = o.ux + o.uz * skew, r = o.b * 2.2, q: P = [o.cx + o.ux * t, o.cz + o.uz * t], w = hw(A, c);
   const line = only(pt(q[0] - vx * r, q[1] - vz * r)); line.push(pt(q[0] + vx * r, q[1] + vz * r)); const parts = split(poly, line, w, cuts); if (parts.length < 2) return only(poly);
-  return parts.flatMap(k => subdivide(k, target, hw, rnd, cuts, depth + 1));
+  return parts.flatMap(k => subdivide(k, target, hw, rnd, cuts, depth + 1, wry));
 }
 
 /** 按边内缩。缩没了返回 undefined。 */
