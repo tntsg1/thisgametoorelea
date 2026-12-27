@@ -1,0 +1,452 @@
+[
+ {
+  "id": "jt_village",
+  "name": "蕉头村",
+  "aliases": [
+   "渔村"
+  ],
+  "kind": "town",
+  "parent": "jiaotou",
+  "region": "r06",
+  "first_ch": 714,
+  "last_ch": 960,
+  "in": [
+   714
+  ],
+  "coord": {
+   "from": "jiaotou",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "村子在海湾里地势低的一段，两边半岛都比它高。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "停火线两边驻军以后渔民都躲走了，海滩上只有那艘旅馆船还亮灯。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "换了旅馆老板以后，来往的货先存在村里，走私口岸就这么开了张。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "圆形土墙、尖顶茅草的屋子，街道和码头的走向，都照这一带海岸的渔村推测。",
+    "ch": 714,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "jt_south",
+  "name": "蕉头湾南边半岛",
+  "aliases": [
+   "香蕉半岛"
+  ],
+  "kind": "landmark",
+  "parent": "jiaotou",
+  "region": "r06",
+  "first_ch": 714,
+  "last_ch": 770,
+  "in": [
+   714
+  ],
+  "coord": {
+   "from": "jiaotou",
+   "e": 2.3,
+   "n": -6.3
+  },
+  "layout": {
+   "size_m": 5000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "地图上看像半截香蕉，海湾因为它得名。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "帝国的千人队砍掉山上的树，挖了壕沟，机枪对着下面的村子。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "壕沟的走向和营地的大小是推测。",
+    "ch": 714,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "jt_north",
+  "name": "蕉头湾北边半岛",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "jiaotou",
+  "region": "r06",
+  "first_ch": 714,
+  "last_ch": 770,
+  "in": [
+   714
+  ],
+  "coord": {
+   "from": "jiaotou",
+   "e": 6.4,
+   "n": 3.7
+  },
+  "layout": {
+   "size_m": 4000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "停火以后联盟在这边高处插了一面旗就撤走，没有留人。",
+    "ch": 714,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "qichuan_inn",
+  "facts": [
+   {
+    "type": "location",
+    "text": "船搁在海滩正当中，夜里整个村子只有它亮灯。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "最下层甲板是吃饭喝酒的大堂，摆着方木桌；顺舷梯上去才是客房。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "船舱走廊边上有一间包房，原先是船长或大副的卧室，三张旧沙发围着一张木茶几。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "千夫长格尔吉特把旅馆送给了来谈粮食生意的阿辛，阿辛打算翻修。",
+    "ch": 714,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "走私的货款在这里交割；玩家跟酒保搭话，能接到走私的活。",
+    "ch": 715,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "船的大小、客舱怎么排、船楼里做什么用是推测。",
+    "ch": 714,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "jiaotou",
+  "facts": [
+   {
+    "type": "function",
+    "text": "帝国东部大半的货从这个影子口岸卖到金加仑港。",
+    "ch": 754,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "光这一带收的税就够当地的将军养兵。",
+    "ch": 770,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "qz_ox",
+  "name": "驮日神牛图腾柱",
+  "aliases": [
+   "神牛柱"
+  ],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 702,
+  "last_ch": 839,
+  "in": [
+   702
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 150
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "驮日神牛是千族千神里排第一的，婆罗人赌咒发誓都提它。",
+    "ch": 702,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "有人考证，更早的时候排第一的是月神，月族也是那以后才跌到最底层。",
+    "ch": 708,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "柱子立在丘顶正中、高六十六米，外面三层石台和一圈石廊，都是推测。",
+    "ch": 711,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_wolf",
+  "name": "狼神图腾柱",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 706,
+  "last_ch": 706,
+  "in": [
+   706
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 12
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "狼群曾是这片行省的大患，人们打赢以后佩服它们的勇武，在城里替狼神立了一根柱子。",
+    "ch": 706,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "位置在神牛柱旁边是推测。",
+    "ch": 706,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_rat",
+  "name": "鼠族图腾柱",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 764,
+  "last_ch": 764,
+  "in": [
+   764
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 8
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "鼠族在这里也有自己的一根，有鼠族人盼着谁来把它砸了。",
+    "ch": 764,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "又矮又细、立在城的西北边是推测。",
+    "ch": 764,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_moon",
+  "name": "月神柱",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 708,
+  "last_ch": 708,
+  "in": [
+   708
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 120
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "月神失势以后，信它的月族成了谁也不愿碰的一族。",
+    "ch": 708,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "柱子在城缘、四周是月族人的窝棚，是推测。",
+    "ch": 708,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_east",
+  "name": "千柱之城东郊战壕",
+  "aliases": [
+   "东线阵地"
+  ],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 709,
+  "last_ch": 839,
+  "in": [
+   709
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3600
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "灰狼军在永流河畔大败以后，奉命后撤一百公里，在城东的山林里重新挖壕布防。",
+    "ch": 709,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "战壕有十几公里宽，地图上做了中间的三公里半。",
+    "ch": 711,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "交战区里的房子全拆了，田也平了，站在壕里一眼望到河边。",
+    "ch": 711,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "沿着台地边沿走、正对河滩，是照真实地形推测的。",
+    "ch": 711,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "qz_flag",
+  "name": "永流河边的联盟旗",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "qianzhu",
+  "region": "r06",
+  "first_ch": 711,
+  "last_ch": 711,
+  "in": [
+   711
+  ],
+  "coord": {
+   "from": "qianzhu",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 20
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "联盟的一辆越野车开过来，用外骨骼把旗杆插进河边的土里，掉头就走，壕里没有一个人开枪。",
+    "ch": 711,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "旗杆有三个人高，离战壕一公里左右。",
+    "ch": 711,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "add": "qianzhu",
+  "aliases": [
+   "塔桑",
+   "圣城"
+  ],
+  "facts": [
+   {
+    "type": "other",
+    "text": "城名叫塔桑，千柱之城是它的别称。",
+    "ch": 658,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "每年有大批信徒来朝拜，求个心安。",
+    "ch": 711,
+    "basis": "原文"
+   },
+   {
+    "type": "other",
+    "text": "柱子上拴着铁索，有人说是祝福，也有人说锁住的是动物背后的神。",
+    "ch": 770,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "城里的柱子一直没有倒。",
+    "ch": 957,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "一千根柱子怎么排、环路和民房的样子是推测。",
+    "ch": 711,
+    "basis": "推测"
+   }
+  ]
+ }
+]

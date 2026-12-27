@@ -71,6 +71,7 @@ export interface Site {
   /** 自动切街坊时切歪的程度，默认 1（几乎垂直）；写 6 左右街坊就成了歪斜的四边形 */ wry?: number;
   /** 850 米以内，沿街坊边再摆些零碎（摊子、板车、行人）：直接画进网格，不占楼的记录。lod：2 是 250 米外，2.5 是 150 米外，3 是跟前；here 判断是不是归这一块画 */ fringe?(m: Mesh, bl: Block, y: (x: number, z: number) => number, lod: number, here: (q: { x: number; z: number }) => boolean, /** 附近的街坊 */ all: Block[], /** 这一点周围 r 米内有没有楼 */ hit: (x: number, z: number, r: number) => boolean): void;
   /** 写 false：瓦砾街坊不铺通用的大瓦砾堆，也交给 build */ debris?: boolean;
+  /** 写 false：院子里不摆通用的停车位、自行车棚、垃圾房和配电箱（没有汽车的城） */ yards?: boolean;
   /** 自己盖某些街坊：往 c.out 里加楼（add、fit、lots 等见 city.ts），盖了返回 true；返回 false 就交给通用生成器 */ build?(c: Ctx): boolean;
   /** 这里的街坊全部盖满、有人打扫：没有公园和瓦砾场，也不摆杂草、杂物（理想城） */ solid?(x: number, z: number): boolean;
   /** 巨楼之间架通道的概率 0–1，写了就都是完好的，一栋最多接四条（理想城，420）。不写按废城算 */ webs?: number;
