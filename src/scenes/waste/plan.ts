@@ -5,7 +5,7 @@ import { EDGE, fromBase, LEVEL, own } from '../../shared/anchor.ts';
 import { BASE_LV, bound } from './base.ts';
 import { smooth } from '../../shared/noise.ts';
 import { CELL, TURN } from '../../shared/cable.ts';
-import { BASE, BLOCK, CB, cableAt, faceLL, kindOf, rot, SCRAP, scrapAt, SEC, splitOf, standing, STRANDS, turnOf, unrot, wasteAt, wh } from '../../shared/waste.ts';
+import { BASE, BLOCK, CB, cableAt, faceLL, held, kindOf, rot, SCRAP, scrapAt, SEC, splitOf, standing, STRANDS, turnOf, unrot, wasteAt, wh } from '../../shared/waste.ts';
 
 /** 一块要做的东西。city：k 是街道朝向，i、j 是第几个街区，n 是边长几个街区；cable：k 是第几圈，a、b 是里程 */
 export type WasteJob = { kind: 'city'; k: number; i: number; j: number; n: number; lod: number } | { kind: 'cable'; k: number; a: number; b: number; lod: number } | { kind: 'way'; k: number; n: number; a: number; b: number; lod: number } | { kind: 'base'; /** 第几级、第几格 */ lv: number; i: number; j: number; lod: number; /** 繁荣纪元，电梯还完好 */ whole: boolean } | { kind: 'scrap'; i: number; j: number; lod: number } | { kind: 'mast'; /** 离基座地面多高 */ a: number; b: number; lod: number } | { kind: 'climb'; lod: number };
@@ -44,7 +44,7 @@ export interface Ruin { x: number; y: number; a: number; b: number; kind: number
 const IN = BLOCK - 44;
 /** 一个街区里的楼。和着色器里 wastes 的画法一条一条对应 */
 export function ruins(k: number, i: number, j: number, out: Ruin[], whole = false): void {
-  const [x, y] = cityMid(k, i, j, 1); if (!mine(k, x, y)) return; const e = Math.min(Math.abs(x - SEC * Math.round(x / SEC)), Math.abs(y - SEC * Math.round(y / SEC))); if (e < 150) return;
+  const [x, y] = cityMid(k, i, j, 1); if (!mine(k, x, y) || held(k, i, j, whole)) return; const e = Math.min(Math.abs(x - SEC * Math.round(x / SEC)), Math.abs(y - SEC * Math.round(y / SEC))); if (e < 150) return;
   if (under(x, y, 200)) return; const st = standing(x, y, wasteAt(...faceLL(x, y))[2], whole); if (wh(i, j, 40 + k) >= st * .94) return; const kind = kindOf(wh(i, j, 43)), [nx, ny] = splitOf(kind, wh(i, j, 44));
   for (let p = 0; p < nx; p++) for (let q = 0; q < ny; q++) {
     const I = i * 4 + p, J = j * 4 + q; if (wh(I, J, 50 + k) >= (kind === 4 ? .55 : .86)) continue; const h1 = wh(I, J, 53), h2 = wh(I, J, 54), h3 = wh(I, J, 55), w = kind === 1 ? [.40, .36] : kind === 2 ? [.24 + .12 * h1, .22 + .12 * h2] : kind === 3 ? [.40, .34] : [.25 + .16 * h2, .22 + .16 * h1];

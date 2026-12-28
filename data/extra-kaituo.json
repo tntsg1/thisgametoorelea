@@ -1,0 +1,691 @@
+[
+ {
+  "id": "kt_camp",
+  "name": "联盟营地（开拓城老营区）",
+  "aliases": [
+   "大荒漠营地",
+   "老营区"
+  ],
+  "kind": "facility",
+  "parent": "kaituo",
+  "region": "r05",
+  "first_ch": 504,
+  "last_ch": 1051,
+  "in": [
+   504,
+   506,
+   510,
+   514,
+   515
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -0.0163,
+   "n": 0.023
+  },
+  "layout": {
+   "size_m": 116
+  },
+  "facts": [
+   {
+    "type": "scale",
+    "text": "三个小时搭起来，占地二十亩，差不多两个足球场。",
+    "ch": 504,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "墙是一寸来厚的泡沫金属板，也有在板框里灌沙子的。五辆工程车停在当中，里面就是工坊。",
+    "ch": 504,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "有营房、病房和一间带窗的厕所，军团的代表单独住一处。",
+    "ch": 504,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "后来添了温室和更深的井，还养虫子补蛋白质。布局照海外基地的图纸来。",
+    "ch": 506,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "两艘飞艇被打下来以后，三百来个活下来的人聚在这里。",
+    "ch": 514,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "营区放在城的南半边，靠近大厦和坠落点，是推测。",
+    "ch": 504,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_monument",
+  "name": "开拓者号纪念碑",
+  "aliases": [
+   "混凝土石碑"
+  ],
+  "kind": "landmark",
+  "parent": "ind_tower",
+  "region": "r05",
+  "first_ch": 514,
+  "last_ch": 1051,
+  "in": [
+   514
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -0.7878,
+   "n": -0.4609
+  },
+  "layout": {
+   "size_m": 12
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "一整块棱角分明的混凝土，立在工业大厦正门的台阶上，刻着开拓者号船员的名字。",
+    "ch": 514,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "营地在碑前改名叫开拓城。",
+    "ch": 514,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "高十米左右、分成几个大斜面，是推测。",
+    "ch": 514,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_fallen",
+  "name": "倒成十字的两栋楼",
+  "aliases": [
+   "两栋斜楼"
+  ],
+  "kind": "ruin",
+  "parent": "heishi_tribe",
+  "region": "r05",
+  "first_ch": 503,
+  "last_ch": 1051,
+  "in": [
+   503
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -0.605,
+   "n": 0.2579
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "原来就斜着，被炮火打倒，断成几截，一栋压着另一栋。",
+    "ch": 503,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "断楼像一堵墙，把战场切成两半，部落的援兵过不来。",
+    "ch": 503,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "楼高两百多米，是推测。",
+    "ch": 503,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_altar",
+  "name": "黑石部落的祭坛厅",
+  "aliases": [
+   "火炬祭坛"
+  ],
+  "kind": "building",
+  "parent": "heishi_tribe",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1051,
+  "in": [
+   503
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -1.1784,
+   "n": 0.1049
+  },
+  "layout": {
+   "size_m": 40
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在部落正中的旧厂房里面。",
+    "ch": 503,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "用碎混凝土块垒起来，石头上凿着火炬。",
+    "ch": 503,
+    "basis": "原文"
+   },
+   {
+    "type": "connection",
+    "text": "火炬是启蒙会的记号，这支部落替他们办事。",
+    "ch": 508,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "备用发电机靠核电池供电。",
+    "ch": 503,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "kt_vats",
+  "name": "黑石部落的培养罐侧厅",
+  "aliases": [
+   "十二根培养罐"
+  ],
+  "kind": "building",
+  "parent": "heishi_tribe",
+  "region": "r05",
+  "first_ch": 503,
+  "last_ch": 1051,
+  "in": [
+   503
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -1.106,
+   "n": 0.1335
+  },
+  "layout": {
+   "size_m": 26
+  },
+  "facts": [
+   {
+    "type": "interior",
+    "text": "十二根圆柱形的罐子立成两排，里面是墨绿色的液体。",
+    "ch": 503,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "打完仗以后罐子大多碎了，是推测。",
+    "ch": 504,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_den",
+  "name": "黑石部落的地洞",
+  "aliases": [
+   "部落地下洞穴"
+  ],
+  "kind": "underground",
+  "parent": "heishi_tribe",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1051,
+  "in": [
+   503
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -1.4371,
+   "n": 0.0524
+  },
+  "layout": {
+   "size_m": 26
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "往下很深，养着幼崽，还种蘑菇、养虫子。",
+    "ch": 503,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "洞口在部落西边，是推测。",
+    "ch": 503,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_crash",
+  "name": "裁决者号坠落点",
+  "aliases": [
+   "裁决者号残骸",
+   "裁决者号营地"
+  ],
+  "kind": "ruin",
+  "parent": "kaituo",
+  "region": "r05",
+  "first_ch": 510,
+  "last_ch": 1051,
+  "in": [
+   510,
+   512,
+   514,
+   516,
+   593
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -0.8389,
+   "n": -0.2378
+  },
+  "layout": {
+   "size_m": 480
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "被相位炮打中，掉在部落这一边。",
+    "ch": 510,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "落点正好压在0号避难所的动力室上面。反应堆那一层炸掉以后，地面跟着塌了下去。",
+    "ch": 512,
+    "basis": "原文"
+   },
+   {
+    "type": "population",
+    "text": "艇上一千来人只好在大荒漠过冬。",
+    "ch": 516,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "等到零件，过了大半年才修好飞走。",
+    "ch": 593,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "塌陷坑的大小、艇身在坑上折断的样子和营地的摆法是推测。",
+    "ch": 512,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_deep",
+  "name": "营地边的深坑",
+  "aliases": [
+   "无底弹坑"
+  ],
+  "kind": "landmark",
+  "parent": "kaituo",
+  "region": "r05",
+  "first_ch": 511,
+  "last_ch": 1051,
+  "in": [
+   511
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": 0.0977,
+   "n": -0.3492
+  },
+  "layout": {
+   "size_m": 100
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "坑很深，从边上往下看不到底，把两边的人隔开。",
+    "ch": 511,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "宽九十多米、深四十米，是推测。",
+    "ch": 511,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_nuke",
+  "name": "开拓者号的核弹坑",
+  "kind": "landmark",
+  "parent": "pioneer_wreck",
+  "region": "r05",
+  "first_ch": 504,
+  "last_ch": 1051,
+  "in": [
+   504
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": 2.855,
+   "n": -0.045
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "开拓者号的船员在这附近用过核弹。",
+    "ch": 504,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "坑底和坑沿烤成一层硬壳，周围的楼都往外倒。样子和大小是推测。",
+    "ch": 504,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_gun",
+  "name": "启蒙会的中继塔和相位炮",
+  "aliases": [
+   "相位炮阵地",
+   "中继塔"
+  ],
+  "kind": "facility",
+  "parent": "kaituo",
+  "region": "r05",
+  "first_ch": 510,
+  "last_ch": 512,
+  "in": [
+   510,
+   511
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -0.6413,
+   "n": 1.0084
+  },
+  "layout": {
+   "size_m": 110
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "炮架在全地形履带车上，像一根五米长的粗油管。塔上盖着和混凝土同色的伪装网。",
+    "ch": 511,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "塔用有线电缆连到很远的地方，信号从这里中转，测向仪找不到人。",
+    "ch": 511,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "两艘飞艇都是在这里被打下来的。",
+    "ch": 510,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城北一公里的楼群里，是推测。",
+    "ch": 511,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_port",
+  "name": "开拓城飞艇场",
+  "aliases": [
+   "开拓城空港"
+  ],
+  "kind": "facility",
+  "parent": "kaituo",
+  "region": "r05",
+  "first_ch": 532,
+  "last_ch": 1051,
+  "in": [
+   532,
+   618
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": 0.2957,
+   "n": 0.3544
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "起初每个月来一班民用飞艇。",
+    "ch": 532,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "后来东边的货运飞艇也停在这里。",
+    "ch": 618,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "系留塔、停机坪和仓库是推测。",
+    "ch": 618,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_yard",
+  "name": "开拓城大车场",
+  "aliases": [
+   "商队车场"
+  ],
+  "kind": "facility",
+  "parent": "kaituo",
+  "region": "r05",
+  "first_ch": 618,
+  "last_ch": 1051,
+  "in": [
+   618
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": 0.266,
+   "n": -0.0365
+  },
+  "layout": {
+   "size_m": 196
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "从比斯特镇过来的商队在这里卸货、过夜。",
+    "ch": 618,
+    "basis": "原文"
+   },
+   {
+    "type": "connection",
+    "text": "再往前走要穿过东部和南部的工业区。",
+    "ch": 618,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城的东南角，是推测。",
+    "ch": 618,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_hub",
+  "name": "开拓城信号中继站",
+  "aliases": [
+   "中继塔"
+  ],
+  "kind": "infrastructure",
+  "parent": "kaituo",
+  "region": "r05",
+  "first_ch": 849,
+  "last_ch": 1051,
+  "in": [
+   515,
+   849
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -0.1613,
+   "n": 0.3861
+  },
+  "layout": {
+   "size_m": 62
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "联盟隔着大区通信，信号要在这里转一道。",
+    "ch": 849,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "刚起名的时候只打算先架一根中继天线。",
+    "ch": 515,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "塔高一百二十八米，旁边三面抛物面天线，是推测。",
+    "ch": 849,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "kt_field",
+  "name": "开拓城南车场",
+  "aliases": [
+   "北路军集结地"
+  ],
+  "kind": "facility",
+  "parent": "kaituo",
+  "region": "r05",
+  "first_ch": 618,
+  "last_ch": 1051,
+  "in": [
+   1045
+  ],
+  "coord": {
+   "from": "kaituo",
+   "e": -0.2363,
+   "n": -0.3098
+  },
+  "layout": {
+   "size_m": 320
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "打13号避难所的北路装甲部队从开拓城出发。",
+    "ch": 1045,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "平时停货车，出发前停满军车，是推测。",
+    "ch": 1045,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "x",
+  "name": "x",
+  "add": "pioneer_wreck",
+  "facts": [
+   {
+    "type": "scale",
+    "text": "厂房按一千一百多米宽、一千五百多米长来做，合两千六百多亩，是推测。",
+    "ch": 504,
+    "basis": "推测"
+   },
+   {
+    "type": "location",
+    "text": "放在营地东边不到两公里，是推测。",
+    "ch": 504,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "x",
+  "name": "x",
+  "add": "ind_tower",
+  "facts": [
+   {
+    "type": "scale",
+    "text": "底座六百四十米长、五百四十米宽；塔身战前高九百米，现在断在五百米上下，是推测。",
+    "ch": 505,
+    "basis": "推测"
+   },
+   {
+    "type": "interior",
+    "text": "流水线从底座一层层往塔里走，成品从顶上吊走，是推测。",
+    "ch": 505,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "x",
+  "name": "x",
+  "add": "v0_shell",
+  "facts": [
+   {
+    "type": "scale",
+    "text": "这一片长二百三十多米、跨度一百七十多米，厚三米多，是推测。",
+    "ch": 505,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "x",
+  "name": "x",
+  "add": "v288",
+  "facts": [
+   {
+    "type": "location",
+    "text": "放在开拓城东南一公里多，是推测。",
+    "ch": 766,
+    "basis": "推测"
+   }
+  ]
+ }
+]

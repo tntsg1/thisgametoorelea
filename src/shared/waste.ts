@@ -3,6 +3,7 @@
 // 沙子夹着铁锈（805）；取水要打百米深的井（516）；三年战争时电梯塌了，碎片遍布大荒漠（389、766）。四区的边界、网格的大小、主缆怎么落的是推测。
 import { BASE, BX, BY, CABLE, cableAt, CB, cableGLSL, liftAt, SCRAP, scrapAt, STRANDS, wh } from './cable.ts';
 import { R } from './geo.ts';
+import { held, heldGLSL } from './kaituo.ts';
 import { inflateSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { clamp, G, gnoise3, smooth } from './noise.ts';
 import { WD } from './waste.data.ts';
@@ -10,7 +11,7 @@ type P = readonly [number, number];
 /** 小图的范围和大小，每格约二十四公里：荒漠、沙有多厚、废城多密、离主缆近不近 */
 export const WS = { w: 384, h: 352, lon0: -21, lon1: 61, lat0: -36.5, lat1: 37.5 } as const;
 const n3 = (x: number, y: number, k: number) => { gnoise3(x, y, k); return G.v; };
-export { BASE, CABLE, cableAt, CB, liftAt, SCRAP, scrapAt, STRANDS, wh };
+export { BASE, CABLE, cableAt, CB, held, liftAt, SCRAP, scrapAt, STRANDS, wh };
 /** 四大工业区的中心、大小（度）和基座连着的走廊 */
 export const ZONES: readonly { id: string; at: P; r: P }[] = [{ id: 'ind_west', at: [4, 10.4], r: [6.2, 3.4] }, { id: 'ind_north', at: [22, 14.4], r: [5.4, 3.6] }, { id: 'ind_south', at: [26, -13], r: [5.4, 4.2] }, { id: 'ind_east', at: [35.8, 6], r: [4.8, 3.4] }];
 let map: Uint8Array | undefined;
@@ -69,6 +70,8 @@ float wvn(vec2 p,int k){vec2 f=floor(p);ivec2 i=ivec2(f);f=p-f;f=f*f*(3.-2.*f);r
 vec2 wrot(int k,vec2 p){return k==0?p:k==1?vec2(.8*p.x-.6*p.y,.6*p.x+.8*p.y):vec2(.8*p.x+.6*p.y,-.6*p.x+.8*p.y);}
 /* 一条线在这个像素里占几成：d 离中线，w 半宽 */
 float wln(float d,float w,float fp){float a=.6+fp*.6;return smoothstep(w+a,w-a,d)*min(1.,w*2.2/fp);}
+/* 开拓城一带单独画的街区 */
+${heldGLSL}
 /* 主缆、残段 */
 ${cableGLSL}
 /* 到最近一条网格线的距离：S 是 819.2 的整数倍。u 是完整坐标（几十厘米的误差），p 是取过余的，拿它修准 */
@@ -80,8 +83,8 @@ vec4 wastes(vec2 P,vec2 p,float U,float fp,float E){
  {vec2 r=vec2(wh(ivec2(int(r0.x),S.y),22),wh(ivec2(S.x,int(r0.y)),23)),on=step(vec2(.10),r)*smoothstep(.02,.16,U);o.x=max(max(wln(e.x,55.,fp)*on.x,wln(e.y,55.,fp)*on.y),.55*max(wln(abs(e.x-150.),14.,fp)*on.x,wln(abs(e.y-150.),14.,fp)*on.y));}
  float h0=wh(ivec2(floor(s/2.)),21);int k=h0<.4?0:h0<.7?1:2;vec2 q=wrot(k,p),u=wrot(k,P);float near=smoothstep(330.,190.,min(e.x,e.y));
  {vec2 a=wnear(u,q,${F(TILE)});o.x=max(o.x,max(wln(a.x,21.,fp),wln(a.y,21.,fp))*smoothstep(.03,.3,b)*(1.-near));}
- float vis=1.-smoothstep(90.,240.,fp);if(vis>0.&&b>0.){vec2 lc=mod(q,${F(BLOCK)}),id=floor((u-lc)/${F(BLOCK)}+.5),c=min(lc,${F(BLOCK)}-lc);ivec2 I=ivec2(id);float hb=wh(I,40+k);o.x=max(o.x,wln(min(c.x,c.y),8.,fp)*smoothstep(.08,.4,b)*(1.-near)*vis);
-  if(hb<b*.94&&near<.5){float hk=wh(I,43),hn=wh(I,44);int kd=hk<.30?1:hk<.56?2:hk<.84?3:4;vec2 n=kd==1?(hn<.5?vec2(1,1):vec2(2,1)):kd==2?(hn<.4?vec2(2,2):hn<.7?vec2(3,2):vec2(3,3)):kd==3?(hn<.5?vec2(2,3):vec2(4,1)):vec2(3,3);
+ float vis=1.-smoothstep(90.,240.,fp);if(vis>0.&&b>0.){vec2 lc=mod(q,${F(BLOCK)}),id=floor((u-lc)/${F(BLOCK)}+.5),c=min(lc,${F(BLOCK)}-lc);ivec2 I=ivec2(id);bool hd=k==0&&held(I,E);if(hd){/* 单独画的地方，两格之间的小街也归它画 */if(held(I+ivec2(lc.x<${F(BLOCK / 2)}?-1:1,0),E))c.x=1e3;if(held(I+ivec2(0,lc.y<${F(BLOCK / 2)}?-1:1),E))c.y=1e3;}float hb=wh(I,40+k);o.x=max(o.x,wln(min(c.x,c.y),8.,fp)*smoothstep(.08,.4,b)*(1.-near)*vis);
+  if(hb<b*.94&&near<.5&&!hd){float hk=wh(I,43),hn=wh(I,44);int kd=hk<.30?1:hk<.56?2:hk<.84?3:4;vec2 n=kd==1?(hn<.5?vec2(1,1):vec2(2,1)):kd==2?(hn<.4?vec2(2,2):hn<.7?vec2(3,2):vec2(3,3)):kd==3?(hn<.5?vec2(2,3):vec2(4,1)):vec2(3,3);
    vec2 g=(lc-22.)/${F(BLOCK - 44)}*n,gi=floor(g),f=fract(g);if(g.x>0.&&g.y>0.&&g.x<n.x&&g.y<n.y){ivec2 J=I*4+ivec2(gi);float a=wh(J,50+k),h1=wh(J,53),h2=wh(J,54);if(a<(kd==4?.55:.86)){vec2 sz=kd==1?vec2(.40,.36):kd==2?vec2(.24,.22)+.12*vec2(h1,h2):kd==3?vec2(.40,.34):vec2(.25,.22)+.16*vec2(h2,h1),dd=(sz-abs(f-.5))*${F(BLOCK - 44)}/n;o.y=smoothstep(-.6*fp-.4,.6*fp+.4,min(dd.x,dd.y));o.z=kd==4?.2+.3*h1:kd==1&&h1<.74||kd==3&&h1<.46?1.+h2:.35+.6*h1;}}}}
  o.y=mix(.30*b*(1.-near),o.y,vis);o.z=mix(.62,o.z,vis);
  return o;}`;
