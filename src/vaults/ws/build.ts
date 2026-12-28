@@ -9,7 +9,11 @@ import { S0 } from './v0.ts';
 import { b2, front } from './v0a.ts';
 import { middle } from './v0b.ts';
 import { deepEnd } from './v0c.ts';
+import { YY } from './yy.ts';
+import { cellarYY, west } from './yya.ts';
+import { station } from './yyb.ts';
 export const HMBUILD: Record<string, ReturnType<typeof raise>> = {
   jizuo: raise(JIZUO, { 锚室: anchor, 张力层: tension, 指挥室: command, 动力层: power, 货运厅: freight, 发车井: launch, 旅客厅: passenger, 交易所: exchange, 议事厅: council }, 502, { tidy: layers }),
   v0: raise(S0, { B2: b2, 主层: k => { k.cell = 48; k.parted = true; front(k); middle(k); deepEnd(k); } }, 506, { tidy: layers }),
+  yydi: raise(YY, { B1: cellarYY, 站: k => { k.cell = 48; k.parted = true; west(k); station(k); } }, 898, { tidy: layers }),
 };

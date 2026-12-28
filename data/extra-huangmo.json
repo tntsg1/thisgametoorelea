@@ -503,5 +503,839 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "yy_piers",
+  "name": "永夜港码头",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "yy_port",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   817,
+   883,
+   904,
+   930
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 4600
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "十根狭长的码头伸进海湾，开战以后两边停满军舰和水上飞机。",
+    "ch": 883,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "货都是散装的，靠传送带和便宜的劳力搬，见不到集装箱吊车。",
+    "ch": 904,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟从这里登陆，不到两小时就拿下了港口一带。",
+    "ch": 930,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "近岸水浅，码头要伸出去六七百米大船才靠得上。根数和长度是推测。",
+    "ch": 883,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_bulk",
+  "name": "永夜港散货码头",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yy_port",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   904
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "矿石、煤和粮食在这里堆成一座座小山，走传送带装船。",
+    "ch": 904,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在码头东头，离发电厂近，是推测。",
+    "ch": 904,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_mole",
+  "name": "永夜港防波堤",
+  "aliases": [
+   "永夜港灯塔"
+  ],
+  "kind": "infrastructure",
+  "parent": "yy_port",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   883
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3000
+  },
+  "facts": [
+   {
+    "type": "environment",
+    "text": "海湾口朝南，冬天的浪直接打进来，所以修了两道抛石堤，迎浪的一面压着四脚的消浪块。防波堤和两座灯塔都是推测。",
+    "ch": 883,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_ticket",
+  "name": "永夜港客运售票处",
+  "aliases": [],
+  "kind": "building",
+  "parent": "yy_port",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   817
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "往婆罗去的客轮在这里买票，窗口前总挤满人。",
+    "ch": 817,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "花岗岩的大厅和钟楼是推测。",
+    "ch": 817,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_post",
+  "name": "永夜港邮局",
+  "aliases": [],
+  "kind": "building",
+  "parent": "yy_port",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   817
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "码头边上的邮局，寄信寄包裹都在这里。",
+    "ch": 817,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "两层石楼、门口停着送信的三轮车，是推测。",
+    "ch": 817,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_barrel",
+  "name": "橡木桶旅馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "yy_port",
+  "region": "r05",
+  "first_ch": 884,
+  "last_ch": 986,
+  "in": [
+   884
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 110
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "招牌是一只啤酒桶，一眼就能认出来。",
+    "ch": 884,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "楼下是酒馆，楼上住人；院子里堆着空桶。院子和楼的样子是推测。",
+    "ch": 884,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_seaplane",
+  "name": "永夜港水上飞机基地",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yy_port",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   883
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 500
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "水上飞机从这里飞往婆罗前线，码头边也停着不少。",
+    "ch": 883,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "三座拱形机库和一条下水的坡道是推测。",
+    "ch": 883,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_gov",
+  "name": "永夜港总督府",
+  "aliases": [],
+  "kind": "building",
+  "parent": "yongye",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   892,
+   931
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 400
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "南方军团派来的总督在这里办公。",
+    "ch": 892,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟进城以后，这里和旁边的医院都换了主人。",
+    "ch": 931,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四层正楼、两翼、前院的花池和喷泉是推测。",
+    "ch": 892,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_hospital",
+  "name": "永夜港医院",
+  "aliases": [],
+  "kind": "building",
+  "parent": "yongye",
+  "region": "r05",
+  "first_ch": 883,
+  "last_ch": 986,
+  "in": [
+   931
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 340
+  },
+  "facts": [
+   {
+    "type": "interior",
+    "text": "医院底下连着一座掩体。",
+    "ch": 931,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "工字形白楼，南角有一道斜坡通到地下，是推测。",
+    "ch": 931,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_garrison",
+  "name": "永夜港卫戍队大楼",
+  "aliases": [],
+  "kind": "building",
+  "parent": "yongye",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   893
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 260
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城里的守军从这里调动。",
+    "ch": 893,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "六层方楼围着一个内院，是推测。",
+    "ch": 893,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_radio",
+  "name": "永夜港广播站",
+  "aliases": [],
+  "kind": "building",
+  "parent": "yy_northwest",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   893,
+   894,
+   895,
+   931
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 250
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "铁栅栏大门正对着一栋方正的五层楼，旁边是车库。",
+    "ch": 893,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "有人占了广播站，门外聚起两三万市民，双方对峙了两个多小时。",
+    "ch": 895,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟进城以后，栅栏门前摆满了郁金香。",
+    "ch": 931,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "楼后的铁塔和楼顶的四只大喇叭是推测。",
+    "ch": 893,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_tulip",
+  "name": "永夜港公园",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "yy_northwest",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   931
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 340
+  },
+  "facts": [
+   {
+    "type": "environment",
+    "text": "威兰特人爱种郁金香，城里摆出来的花总得有地方种，所以在他们住的街区里放了一座公园。整座公园是推测。",
+    "ch": 931,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_glory",
+  "name": "光荣街",
+  "aliases": [],
+  "kind": "road",
+  "parent": "yy_north",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   932
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1900
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "守军退到北部城区，最后一仗在这条街上打完。",
+    "ch": 932,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "在北部城区里南北走向、两头各设一道街垒，是推测。",
+    "ch": 932,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_horseshoe",
+  "name": "马蹄铁酒馆",
+  "aliases": [],
+  "kind": "building",
+  "parent": "yy_north",
+  "region": "r05",
+  "first_ch": 884,
+  "last_ch": 986,
+  "in": [
+   884
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 54
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "开在去黑水巷路上的一个十字路口。",
+    "ch": 884,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "拐角的两层楼，门上挂一只大马蹄铁，是推测。",
+    "ch": 884,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_marshal",
+  "name": "“元帅的军火库”旅馆",
+  "aliases": [
+   "元帅的军火库",
+   "4.5楼"
+  ],
+  "kind": "building",
+  "parent": "yy_north",
+  "region": "r05",
+  "first_ch": 888,
+  "last_ch": 986,
+  "in": [
+   888,
+   889,
+   891,
+   892,
+   893
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 50
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "南方军团情报科为了套话，用一天时间在黑水巷附近搭起来的假据点，对外装成一家旅馆。",
+    "ch": 888,
+    "basis": "原文"
+   },
+   {
+    "type": "interior",
+    "text": "从后厨的暗格上楼，能走到藏在四楼和五楼中间的一层，里面坐着三十个假扮成启蒙会的情报员。",
+    "ch": 888,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "事情败露前几分钟，门口挂出了歇业的牌子。",
+    "ch": 892,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "五层的灰泥楼、四楼上面那截没有窗的墙、门楣上架着一门老炮的招牌，都是推测。",
+    "ch": 888,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_bazaar",
+  "name": "黑水巷集市",
+  "aliases": [],
+  "kind": "landmark",
+  "parent": "yy_heishui",
+  "region": "r05",
+  "first_ch": 884,
+  "last_ch": 986,
+  "in": [
+   885
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 190
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "油布棚子一个挨一个，卖什么的都有。",
+    "ch": 885,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在黑水巷南头是推测。",
+    "ch": 885,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_mill",
+  "name": "黑水巷废弃工厂",
+  "aliases": [],
+  "kind": "ruin",
+  "parent": "yy_heishui",
+  "region": "r05",
+  "first_ch": 884,
+  "last_ch": 986,
+  "in": [
+   884
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 180
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "楼高，站在上面能把整条黑水巷看清楚。",
+    "ch": 884,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "砖厂房和两根烟囱是推测。",
+    "ch": 884,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_outfall",
+  "name": "永夜港排污口",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "yy_heishui",
+  "region": "r05",
+  "first_ch": 884,
+  "last_ch": 986,
+  "in": [
+   892
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 60
+  },
+  "facts": [
+   {
+    "type": "environment",
+    "text": "全城的污水从这里流出来，黑水巷就长在它下面。",
+    "ch": 892,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "三个大管口和一条往西流进海里的明渠是推测。",
+    "ch": 892,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_airbase",
+  "name": "永夜港机场",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongye",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   880,
+   930
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 2480
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "南方军团在大荒漠南端的空军基地。",
+    "ch": 880,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "登陆那天，联盟的轰炸机先把这里炸了一遍。",
+    "ch": 930,
+    "basis": "原文"
+   },
+   {
+    "type": "location",
+    "text": "放在城东的平地上，跑道两千四百米，是推测。",
+    "ch": 880,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_drill",
+  "name": "永夜港训练场",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongye",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   823
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 1040
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "开往婆罗的新兵上船以前在永夜港整训。场地的位置和样子是推测。",
+    "ch": 823,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_power",
+  "name": "永夜港发电厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongye",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   894
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 660
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "夜里港口灯火通明，得有电厂供电。烧煤，取海水冷却，所以没有冷却塔。整座厂是推测。",
+    "ch": 894,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_desal",
+  "name": "永夜港海水淡化厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongye",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   894
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 420
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "城北就是沙漠，几十万人喝的水只能从海里来。整座厂是推测。",
+    "ch": 894,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "yy_battery",
+  "name": "永夜港海岸炮台",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "yongye",
+  "region": "r05",
+  "first_ch": 817,
+  "last_ch": 986,
+  "in": [
+   930
+  ],
+  "coord": {
+   "from": "yongye",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 460
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "四座双联重炮守着海湾西口，联盟登陆时被炸毁两座。整座炮台是推测。",
+    "ch": 930,
+    "basis": "推测"
+   }
+  ]
  }
 ]

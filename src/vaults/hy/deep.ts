@@ -12,6 +12,7 @@ export interface Storey {
   /** 单看这一层的取景 */ look: Partial<Frame> & { d: number };
   /** 开挖的范围，不给就按 A、B 各让出几米 */ pit?: [number, number, number, number];
   say?: string; /** 坑底比这一层地面低多少，默认 2.1 */ base?: number; open?: number; era?: [number, number]; lit?: [number, number][];
+  /** 天幕、城市和窗里的灯，见 Level */ sky?: Level['sky']; city?: Level['city']; lamps?: Level['lamps']; dusk?: Level['dusk'];
 }
 export interface Deep {
   id: string; anchor: string; at?: Spec['at']; when?: number; title: string; sub: string; note: string; /** 入口相对避难所中心的位置 */ entry: [number, number]; turn?: number; since?: number;
@@ -23,7 +24,7 @@ export const eras = (taken: number) => ({ TORCH: [-1e9, taken - 1] as [number, n
 
 export function deep(o: Deep): Spec {
   const fs = o.floors.slice(0, o.done), bed = Math.min(...fs.map(f => f.y)) - 2.1, idx = (m?: Record<string, string[]>) => m && Object.fromEntries(fs.flatMap((f, i) => m[f.tag] ? [[i + 1, m[f.tag].map(t => fs.findIndex(q => q.tag === t) + 1)]] : [])), by = <T>(g: (f: Storey) => T) => Object.fromEntries(fs.map((f, i) => [i + 1, g(f)])) as Record<number, T>;
-  const levels: Level[] = fs.map((f, i) => ({ k: i + 1, y: f.y, h: f.h, r: f.A, tag: f.tag, name: f.name, open: f.open ?? -1e9, on: [1, 1], dado: [0, 0, 0, 0], say: f.say ?? `入口下面 ${Math.round(-f.y)} 米（推测）`, ...f.lit && { lit: f.lit }, ...f.era && { era: f.era } }));
+  const levels: Level[] = fs.map((f, i) => ({ k: i + 1, y: f.y, h: f.h, r: f.A, tag: f.tag, name: f.name, open: f.open ?? -1e9, on: [1, 1], dado: [0, 0, 0, 0], say: f.say ?? `入口下面 ${Math.round(-f.y)} 米（推测）`, ...f.lit && { lit: f.lit }, ...f.era && { era: f.era }, ...f.sky && { sky: f.sky }, ...f.city && { city: f.city }, ...f.lamps && { lamps: f.lamps }, ...f.dusk && { dusk: f.dusk } }));
   const regions: Region[] = fs.flatMap((f, i) => { const v = f.amb ?? .034, amb: [number, number, number] = [v * .97, v, v * 1.04]; return (f.zones ?? [{ x0: -f.A - 1, z0: -f.B - 1, w: f.A * 2 + 2, d: f.B * 2 + 2 }]).map(z => ({ level: i + 1, amb, x0: z.x0, z0: z.z0, w: z.w, d: z.d, h: z.h ?? f.h, ...z.y && { y: z.y }, n: z.n ?? f.n ?? Math.round(Math.max(z.w, z.d) * 8), ...(z.cv ?? f.cv) && { cv: z.cv ?? f.cv } })); });
   const [X0, Z0, X1, Z1] = o.pit, h = Math.max(-X0, -Z0) + 4;
   return {

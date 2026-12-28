@@ -11,8 +11,8 @@ export type Lod = 0 | 1 | 2;
 export interface Chunk { key: string; lod: Lod; /** 只在这些章号之间存在 */ when?: [number, number]; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; /** 遮蔽、是否朝向岩体、动画种类、动画相位 */ ext: Uint8Array; idx: Uint32Array; /** 索引的前 base 个是主体，后面是只在近处画的倒角，再往后是很远时代替主体的几级简形，见 far */ base: number; /** 各级简形：[索引个数, 单件半径小于多少像素时用]，从最粗的开始 */ far: [number, number][]; centre: [number, number, number]; radius: number; /** 用哪一份光照 */ region: number; /** 透明的面：玻璃和全息影像 */ glass?: boolean; /** 重复摆放的设备：每件一个 4×4 矩阵（列主序）；几何以设备自己为原点 */ inst?: Float32Array; /** 单件的半径，远处按它决定画不画 */ size: number; /** 几何内容的指纹：指纹相同的实例，不管在哪一层都共用一份显存 */ same?: string }
 interface Buf { p: number[]; n: number[]; u: number[]; c: number[]; f: number[]; i: number[]; j: number[]; /** 远处的简形和它的第一个顶点 */ q?: number[]; q0?: number; when?: [number, number]; lod: Lod; key: string; glass?: boolean }
 interface Proto { bufs: Map<string, Buf>; occ: number[]; lights: Light[]; glow: number[]; tally: [string, number][] }
-/** 动画种类：1 状态灯慢闪，2 数据灯乱闪，3 缓慢起伏的辉光，4 传送带，5 炉火，6 滚动的屏幕，7 扫描线，8 流动的液体，9 竖井里各层各间的灯（亮不亮由 Level.lamps 定），10 虫壳的虹彩，11 电弧焊，12 地下城市的窗（窗后画出一间屋子），13 标本罐里发光的培养液，只画朝里的一面，14 触须蠕动（贴图纵坐标是离根部的米数，根部不动），15 菌壁一起一伏，16 心跳（冠军研究所的伪母巢）。14–16 移动的是顶点，菌体枯死后停下 */
-export type Anim = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
+/** 动画种类：1 状态灯慢闪，2 数据灯乱闪，3 缓慢起伏的辉光，4 传送带，5 炉火，6 滚动的屏幕，7 扫描线，8 流动的液体，9 竖井里各层各间的灯（亮不亮由 Level.lamps 定），10 虫壳的虹彩，11 电弧焊，12 地下城市的窗（窗后画出一间屋子），13 标本罐里发光的培养液，只画朝里的一面，14 触须蠕动（贴图纵坐标是离根部的米数，根部不动），15 菌壁一起一伏，16 心跳（冠军研究所的伪母巢）。14–16 移动的是顶点，菌体枯死后停下，17 乐土的天幕，18 乐土管道里的车（只能用在实例上，相位小于一半往东开） */
+export type Anim = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
 /** 简形的级别：[单件半径分成几格, 半径小于多少像素时用]。一格约合一个像素，换上去看不出来 */
 const FAR = [[7, 8], [16, 18], [34, 38]] as const;
 /** 把落在同一格里的顶点并成一个，去掉缩没了的、翻了面的和重复的三角形。只换索引，不加顶点；朝向、材质、颜色不同的不并 */

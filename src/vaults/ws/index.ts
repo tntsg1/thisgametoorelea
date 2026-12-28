@@ -2,4 +2,5 @@
 import type { Spec } from '../spec.ts';
 import { JIZUO } from './base.spec.ts';
 import { S0 } from './v0.ts';
-export const HUANGMO: Spec[] = [JIZUO, S0];
+import { YY } from './yy.ts';
+export const HUANGMO: Spec[] = [JIZUO, S0, YY];
