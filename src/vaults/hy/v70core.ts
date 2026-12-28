@@ -49,14 +49,19 @@ export function host(k: Kit, l: Level): void {
 }
 
 // ───────── B9 动力 ─────────
-export function power(k: Kit, l: Level): void {
-  const D = deck(k, l, 'power', { floor: [.42, .46, .48], core: false, mat: M.Metal }); const Ro = 7.4, ro = 2.9, cy = 6.2;
+/** 托卡马克：真空室、十六只磁体、中心螺线管、低温恒温器的下半截，朝镜头的一段切开。on 是里面有等离子体的章 */
+export function tokamak(k: Kit, on?: [number, number]): void {
+  const Ro = 7.4, ro = 2.9, cy = 6.2;
   // 反应堆：托卡马克。真空室是一只圆环，外面十六只 D 形超导磁体，正中是中心螺线管，再外面是低温恒温器的下半截
   k.at('room'); k.m(M.Metal, [.3, .34, .37]); k.cyl(0, 0, 0, 12.6, 1.1, { n: 48 }); k.m(M.Metal, DARK); k.cyl(0, 1.1, 0, 2.7, 10.6, { n: 28 }); k.m(M.Metal, [.62, .42, .26]); for (let i = 0; i < 9; i++) k.cyl(0, 1.7 + i * 1.08, 0, 2.95, .74, { n: 28 });
   { const n = 72, m = 22, cutA = (i: number) => { const a = i / n * TAU; return a > H2 - .62 && a < H2 + .62; }; /* 朝镜头的一段切开，看得见里面的等离子体 */ const P = (i: number, j: number, q: number): number[] => { const a = i / n * TAU, b = j / m * TAU, rr = Ro + cos(b) * q; return [cos(a) * rr, cy + sin(b) * q * 1.32, sin(a) * rr]; }; const runs: [number, number][] = [[Math.ceil((H2 + .62) / TAU * n), n + Math.floor((H2 - .62) / TAU * n)]]; k.at('room'); for (const [a, b] of runs) for (const [q, c, flip] of [[ro, [.56, .6, .62], false], [ro - .5, [.36, .32, .3], true]] as [number, RGB, boolean][]) { k.m(M.Metal, c); k.grid(Array.from({ length: b - a + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => P(a + i, j, q))), { flip }); /* 切口：两层壳之间的一圈端面 */ if (!flip) for (const [i, f] of [[a, true], [b, false]] as const) k.grid([ro - .5, ro].map(e => Array.from({ length: m + 1 }, (_, j) => P(i, j, e))), { flip: f }); } void cutA;
-    k.live(3, () => { k.clear(() => { k.m(M.Plain, [1, .56, .86], .75); k.grid(Array.from({ length: n + 1 }, (_, i) => Array.from({ length: 13 }, (_, j) => P(i, j / 12 * m, ro * .5))), {}); }); k.m(M.Plain, [1, .82, .94], 1); k.pipe(Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU; return [cos(a) * Ro, cy, sin(a) * Ro]; }), .3, 8); }); }
+    k.at('room', 0, on); k.live(3, () => { k.clear(() => { k.m(M.Plain, [1, .56, .86], .75); k.grid(Array.from({ length: n + 1 }, (_, i) => Array.from({ length: 13 }, (_, j) => P(i, j / 12 * m, ro * .5))), {}); }); k.m(M.Plain, [1, .82, .94], 1); k.pipe(Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU; return [cos(a) * Ro, cy, sin(a) * Ro]; }), .3, 8); }); }
   k.at('room', 1); for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * TAU, cut = a > H2 - .55 && a < H2 + .55; if (cut) continue; k.put(0, 0, 0, -a, () => { k.m(M.Metal, BLUE); const p = Array.from({ length: 25 }, (_, j) => { const b = j / 24 * TAU; return [Ro + cos(b) * (ro + .62 + (cos(b) > 0 ? .5 : 0)), cy + sin(b) * (ro * 1.32 + .7), 0]; }); k.pipe(p, .42, 8); k.m(M.Metal, STEEL); k.box(Ro + ro + 1.7, 1.1, 0, .5, 7.6, .7, { b: 0 }); }); }
-  for (const [y, q] of [[1.9, 11.4], [10.6, 11.4], [4.2, 13], [8.3, 13]]) { k.m(M.Metal, TRIM); k.pipe(Array.from({ length: 53 }, (_, i) => { const a = H2 + .66 + i / 52 * (TAU - 1.32); return [cos(a) * q, y, sin(a) * q]; }), .26, 8); } for (const a of [0, .8, 1.57, 2.4, 3.2, 4, 4.8, 5.6]) { const [x, z] = pol(Ro, a); k.shine(x * 1.3, cy, z * 1.3, [1, .62, .86], 26, 17); }
+  for (const [y, q] of [[1.9, 11.4], [10.6, 11.4], [4.2, 13], [8.3, 13]]) { k.m(M.Metal, TRIM); k.pipe(Array.from({ length: 53 }, (_, i) => { const a = H2 + .66 + i / 52 * (TAU - 1.32); return [cos(a) * q, y, sin(a) * q]; }), .26, 8); } k.at('room', 1, on); for (const a of [0, .8, 1.57, 2.4, 3.2, 4, 4.8, 5.6]) { const [x, z] = pol(Ro, a); k.shine(x * 1.3, cy, z * 1.3, [1, .62, .86], 26, 17); }
+}
+export function power(k: Kit, l: Level): void {
+  const D = deck(k, l, 'power', { floor: [.42, .46, .48], core: false, mat: M.Metal }); const Ro = 7.4, ro = 2.9, cy = 6.2;
+  tokamak(k);
   // 中性束加热、冷却主管、检修平台
   for (const a of [-.5, -2.6]) at(k, 18, a, () => { k.at('room', 1); k.m(M.Metal, WHITE); k.pose([0, cy, 0], [H2, 0, 0], () => k.lathe([[.02, -3.4], [1.3, -3.2], [1.5, -2.8], [1.5, 1.6], [.9, 2.4], [.7, 5]], 20, { foot: false })); k.m(M.Metal, DARK); for (const z of [-2, .8]) k.box(0, 0, z, 2, cy - 1.3, .5, { b: 0 }); T.leds(k, -.4, cy + .4, -3.36, 5, .16); });
   quiet(k, () => { k.at('room', 1); for (const [a, c] of [[-1.2, PIPEC.warm], [-1.45, PIPEC.cold], [-1.75, PIPEC.warm], [-2, PIPEC.cold]] as [number, RGB][]) { const [x, z] = pol(1, a); k.m(M.Metal, c); k.sweep([[x * 11.6, 9.4, z * 11.6], [x * 16, 11.4, z * 16], [x * 22, 11.4, z * 22], [x * 26, 8, z * 26], [x * 26, 2, z * 26]], .52, 12, { smooth: 3 }); } });
