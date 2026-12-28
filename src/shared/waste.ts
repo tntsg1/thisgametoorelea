@@ -4,6 +4,7 @@
 import { BASE, BX, BY, CABLE, cableAt, CB, cableGLSL, liftAt, SCRAP, scrapAt, STRANDS, wh } from './cable.ts';
 import { R } from './geo.ts';
 import { held, heldGLSL } from './kaituo.ts';
+import { ltDense, ltDenseGLSL } from './letu.ts';
 import { inflateSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { clamp, G, gnoise3, smooth } from './noise.ts';
 import { WD } from './waste.data.ts';
@@ -39,7 +40,7 @@ export const SEC = 26214.4, TILE = 3276.8, BLOCK = 409.6;
 /** 平滑的格点噪声，0–1 */
 function vn(x: number, y: number, k: number): number { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (wh(i, j, k) * (1 - u) + wh(i + 1, j, k) * u) * (1 - v) + (wh(i, j + 1, k) * (1 - u) + wh(i + 1, j + 1, k) * u) * v; }
 /** 一处还立着几成的楼：U 是小图里的废城程度 */
-export const standing = (x: number, y: number, U: number, whole = false): number => U < .04 ? 0 : whole ? smooth(.07, .42, U + /* 繁荣纪元，挨着电梯的城最密 */ .42 * smooth(46000, 9000, Math.hypot(x - BX, y - BY)) + (vn(x / 13107.2, y / 13107.2, 11) - .5) * .16) : smooth(.42, .86, U * 1.12 + (vn(x / 13107.2, y / 13107.2, 11) - .5) * .85 + (vn(x / 52428.8, y / 52428.8, 12) - .5) * .7);
+export const standing = (x: number, y: number, U: number, whole = false): number => U < .04 ? 0 : whole ? smooth(.07, .42, U + /* 繁荣纪元，挨着电梯的城最密 */ .42 * smooth(46000, 9000, Math.hypot(x - BX, y - BY)) + (vn(x / 13107.2, y / 13107.2, 11) - .5) * .16) : Math.max(ltDense(x, y), smooth(.42, .86, U * 1.12 + (vn(x / 13107.2, y / 13107.2, 11) - .5) * .85 + (vn(x / 52428.8, y / 52428.8, 12) - .5) * .7));
 /** 大区里的街道朝哪边：0 正，1、2 斜（3∶4） */
 export const turnOf = (si: number, sj: number): number => { const h = wh(Math.floor(si / 2), Math.floor(sj / 2), 21); return h < .4 ? 0 : h < .7 ? 1 : 2; };
 export const rot = (k: number, x: number, y: number): [number, number] => k === 0 ? [x, y] : k === 1 ? [.8 * x - .6 * y, .6 * x + .8 * y] : [.8 * x + .6 * y, -.6 * x + .8 * y];
@@ -72,13 +73,14 @@ vec2 wrot(int k,vec2 p){return k==0?p:k==1?vec2(.8*p.x-.6*p.y,.6*p.x+.8*p.y):vec
 float wln(float d,float w,float fp){float a=.6+fp*.6;return smoothstep(w+a,w-a,d)*min(1.,w*2.2/fp);}
 /* 开拓城一带单独画的街区 */
 ${heldGLSL}
+${ltDenseGLSL}
 /* 主缆、残段 */
 ${cableGLSL}
 /* 到最近一条网格线的距离：S 是 819.2 的整数倍。u 是完整坐标（几十厘米的误差），p 是取过余的，拿它修准 */
 vec2 wnear(vec2 u,vec2 p,float S){vec2 a=u-S*round(u/S);return abs(p-819.2*round((p-a)/819.2));}
 /* 废城：x 路面，y 楼顶，z 楼的明暗，w 这一带有几成是城。P 是完整的面内坐标，p 是取过余的 */
 vec4 wastes(vec2 P,vec2 p,float U,float fp,float E){
- vec4 o=vec4(0);if(U<.02)return o;/* 电梯基座围墙里另有布局 */vec2 bd=abs((P-vec2(${F(BX)},${F(BY)}))*vec2(${F(Math.cos(BASE.lat * Math.PI / 180))},${F(Math.cos(BASE.lon * Math.PI / 180))}));float bo=max(max(bd.x-9800.,bd.y-9800.),(bd.x+bd.y-14200.)*.7071),bp=(bd.x+bd.y)*.7071,bq=abs(bd.x-bd.y)*.7071,bm=max(bd.x,bd.y),bn=min(bd.x,bd.y);if(bm<9900.&&(bm<2900.||bn<1420.||bp<6800.&&bq<1850.||P.y<${F(BY)}&&bd.x<2320.&&bd.y>5200.&&bd.y<9100.||P.y<${F(BY)}&&P.x>${F(BX)}&&bd.x>1800.&&bd.x<6700.&&bd.y>8200.&&bd.y<8800.)||bo>-260.&&bo<330.)return o;float b=E>.5?smoothstep(.07,.42,U+.42*smoothstep(46000.,9000.,length(P-vec2(${F(BX)},${F(BY)})))+(wvn(P/13107.2,11)-.5)*.16)*step(.04,U):smoothstep(.42,.86,U*1.12+(wvn(P/13107.2,11)-.5)*.85+(wvn(P/52428.8,12)-.5)*.7)*step(.04,U);o.w=b;
+ vec4 o=vec4(0);if(U<.02)return o;/* 电梯基座围墙里另有布局 */vec2 bd=abs((P-vec2(${F(BX)},${F(BY)}))*vec2(${F(Math.cos(BASE.lat * Math.PI / 180))},${F(Math.cos(BASE.lon * Math.PI / 180))}));float bo=max(max(bd.x-9800.,bd.y-9800.),(bd.x+bd.y-14200.)*.7071),bp=(bd.x+bd.y)*.7071,bq=abs(bd.x-bd.y)*.7071,bm=max(bd.x,bd.y),bn=min(bd.x,bd.y);if(bm<9900.&&(bm<2900.||bn<1420.||bp<6800.&&bq<1850.||P.y<${F(BY)}&&bd.x<2320.&&bd.y>5200.&&bd.y<9100.||P.y<${F(BY)}&&P.x>${F(BX)}&&bd.x>1800.&&bd.x<6700.&&bd.y>8200.&&bd.y<8800.)||bo>-260.&&bo<330.)return o;float b=E>.5?smoothstep(.07,.42,U+.42*smoothstep(46000.,9000.,length(P-vec2(${F(BX)},${F(BY)})))+(wvn(P/13107.2,11)-.5)*.16)*step(.04,U):max(ltDense(P),smoothstep(.42,.86,U*1.12+(wvn(P/13107.2,11)-.5)*.85+(wvn(P/52428.8,12)-.5)*.7))*step(.04,U);o.w=b;
  /* 大区之间百米宽的公路，两边各一条高架轨道 */vec2 s=floor(P/${F(SEC)}),e=wnear(P,p,${F(SEC)}),r0=round(P/${F(SEC)});ivec2 S=ivec2(s);
  {vec2 r=vec2(wh(ivec2(int(r0.x),S.y),22),wh(ivec2(S.x,int(r0.y)),23)),on=step(vec2(.10),r)*smoothstep(.02,.16,U);o.x=max(max(wln(e.x,55.,fp)*on.x,wln(e.y,55.,fp)*on.y),.55*max(wln(abs(e.x-150.),14.,fp)*on.x,wln(abs(e.y-150.),14.,fp)*on.y));}
  float h0=wh(ivec2(floor(s/2.)),21);int k=h0<.4?0:h0<.7?1:2;vec2 q=wrot(k,p),u=wrot(k,P);float near=smoothstep(330.,190.,min(e.x,e.y));

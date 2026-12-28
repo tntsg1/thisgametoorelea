@@ -73,7 +73,7 @@ bool block(vec2 p,out vec2 g){g=floor(p/uCityB.x+.5);vec2 a=abs(g),q=abs(p-g*uCi
 float ceil3(vec3 l,vec3 n,float on){float q=dot(l,l);return on*(max(0.,dot(n,l)+.35)/sqrt(q+.1)*7./(q+3.)+.045)+.034;}
 /* 13 号避难所：峡谷一样的城。uCity 是 [楼顶高度, 太阳灯, 灯带, 3]，uSkyL 是太阳灯的位置，uCityB.x 是顶上的半宽 */
 vec3 canyonE(vec3 p,vec3 n){float d=max(0.,uCity.x-p.y),W=uCityB.x;vec3 l=normalize(uSkyL-p);float v=1.-abs(n.y);
- return uSkyC.rgb*(max(0.,n.y)*.9*W/sqrt(d*d+W*W)+v*.42*(1.-.74*d/sqrt(d*d+4.*W*W))+max(0.,-n.y)*.07+.045)+vec3(1.,.92,.78)*uCity.y*max(0.,dot(n,l))*(.5+.5*exp(-d/420.))+vec3(.78,.91,1.)*uCity.z*smoothstep(30.,430.,d)*(.55+.45*v);}
+ return uSkyC.rgb*(max(0.,n.y)*.9*W/sqrt(d*d+W*W)+v*.42*(1.-.74*d/sqrt(d*d+4.*W*W))+max(0.,-n.y)*.07+.045)*(.55+.45*exp(-d/300.))+vec3(1.,.9,.72)*uCity.y*max(0.,dot(n,l))*(.35+.65*exp(-d/320.))+vec3(.78,.91,1.)*uCity.z*smoothstep(30.,430.,d)*(.55+.45*v);}
 /* 天幕：离地七百多米的发光板，颜色和云都是画出来的 */
 float vn3(vec3 p);
 vec3 screenSky(vec3 p){float t=clamp((p.y-uCity.x-22.)/88.,0.,1.);vec3 b=mix(vec3(.6,.79,.96),vec3(.12,.35,.85),pow(t,.75)),w=vec3(p.x*.0085+uT*.006,p.z*.012,uT*.003+4.);float a=vn3(w)*.52+vn3(w*2.3+3.1)*.26+vn3(w*5.1+7.7)*.14+vn3(w*11.+1.3)*.08,k=smoothstep(.5,.74,a),q=length(p.xz-uSkyL.xz);
@@ -200,7 +200,7 @@ void main(){
   #ifdef GLASS
   /* 玻璃：正看几乎透明，斜看映出室内；全息影像只加亮，带细扫描线 */float holo=step(.01,vC.a),fg=.04+.96*pow(1.-max(.02,abs(dot(N,V))),5.);vec3 r=(A2*(.34+.16*dot(R,D2))+uFill*uSkyC.w*.02)*on*fg*2.2+spec*.6*on;gl_FragColor=mix(vec4((r+base*E*.25)*uGain,clamp(.05+.55*fg,0.,.7)),vec4(g*e*uGain*(int(vF.y+.5)==6?holoUI(vU,ph,uT)*1.5:int(vF.y+.5)==14?holoGlobe(vU,uT):1.)*(.8+.2*sin(vP.y*180.+uT*2.)*(1.-smoothstep(.002,.012,fwidth(vP.y)))),holo>.5&&int(vF.y+.5)==6?.2:.06),holo);return;
   #endif
-  c+=g*e;/* 城里的空气有水汽，几百米外发蓝，越往下越暗。剖开从外面看时淡得多 */if(uCity.w>2.5&&!outer){float d=max(0.,uCity.x-vP.y);c=mix(c,uSkyC.rgb*uSky.w*mix(vec3(.09,.13,.18),vec3(.3,.36,.42),exp(-d/230.)),(int(vF.y+.5)==17?.35:1.)*(1.-exp(-dist*(uMode>.5?.00012:.00085))));}gl_FragColor=vec4(c*uGain,1.);}`;
+  c+=g*e;/* 城里的空气有水汽，几百米外发蓝，越往下越暗。剖开从外面看时淡得多 */if(uCity.w>2.5&&!outer){float d=max(0.,uCity.x-vP.y);c=mix(c,uSkyC.rgb*uSky.w*mix(vec3(.09,.13,.18),vec3(.3,.36,.42),exp(-d/230.)),(int(vF.y+.5)==17?.35:1.)*(1.-exp(-dist*(uMode>.5?.00005:.00085))));}gl_FragColor=vec4(c*uGain,1.);}`;
 
 /** 噪声表：64³ 个格点的随机数，每个像素存 (x, y)、(x+1, y)、(x, y+1)、(x+1, y+1) 四个 */
 const grain = () => { const N = 64, v = new Uint8Array(N ** 3), d = new Uint8Array(N ** 3 * 4); let h = 20240607; for (let i = 0; i < v.length; i++) { h = Math.imul(h ^ h >>> 15, 2246822519) + 1640531527 | 0; v[i] = (h ^ h >>> 13) >>> 24; } for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = (z * N + y) * N, u = (z * N + (y + 1) % N) * N, x1 = (x + 1) % N; d.set([v[o + x], v[o + x1], v[u + x], v[u + x1]], (o + x) * 4); } const t = new THREE.Data3DTexture(d, N, N, N); t.format = THREE.RGBAFormat; t.unpackAlignment = 1; t.needsUpdate = true; return t; };

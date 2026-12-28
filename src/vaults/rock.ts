@@ -7,7 +7,7 @@ const noise2 = (x: number, y: number, seed: number) => clamp(raw(x, y, seed) * .
 export interface Dig { /** 西、北、南三侧离中心多远 */ h: number; /** 南侧另算时的距离 */ south?: number; east: number; extra: number; deep: number; /** 全貌坑底的高度 */ bed: number; /** 坑壁和坑底的格距，坑很大时放宽，默认按深度定 */ du?: number; s?: number }
 export const REACH: Dig = { h: 94, east: 184, extra: 165, deep: 132, bed: -114.5 };
 /** 分段：贴图名、上下界（米） */
-export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean; /** 很高的岩台单独成一块，镜头转到这个 x 以东时不画，免得挡住后面的竖井 */ ledge?: number; /** 三角形按方块分组，画不到的组不提交。每组十个数：起点、个数、球心三个、半径、x 和 z 的范围 */ tiles: Float32Array }
+export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean; /** 很高的岩台单独成一块，镜头转到这个 x 以东时不画，免得挡住后面的竖井 */ ledge?: number; /** 岩台在西边：崖面朝东，规则反过来 */ west?: boolean; /** 三角形按方块分组，画不到的组不提交。每组十个数：起点、个数、球心三个、半径、x 和 z 的范围 */ tiles: Float32Array }
 const SOIL = 11, WEATH = 27, BENCHES = [11.5, 36, 63, 90, 131, 175, 222, 270, 318, 366, 414, 462];
 type C3 = [number, number, number]; const lerp = (a: C3, b: C3, t: number): C3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** 基岩的层序：厚薄不一，硬层突出，软层凹进 */
@@ -57,16 +57,18 @@ export function rockWall(side: number, dig = REACH): Part[] {
 /** 坑底：凿过的岩面。朝镜头放宽的那一侧按台阶逐级升高，和真的开挖面一样；全貌时伸出去的翼和隧道坐在岩台上（bench）。
  *  all 为真时 y 是相对入口地面的高度，坑底在 dig.bed；否则坑底为 0，由显示端放到所看楼层下面 */
 export const BED = REACH.bed;
-/** 岩台：[x0, z0, x1, z1, 高出坑底多少米] */
+/** 岩台：[x0, z0, x1, z1, 高出坑底多少米]。几百米高、又在西边的，x0 写成比 x1 大：崖在 x0，台面往西 */
 export type Bench = [number, number, number, number, number];
 /** 很高的岩台：西侧是一面和坑壁同样层理的崖，顶上是凿平的岩面。坑底的高度网格画不了几百米高的陡壁，所以单独做 */
-function ledge([a, , , , H]: Bench, dig: Dig): Part {
+function ledge([a0, , a1, , H]: Bench, dig: Dig): Part {
+  const west = a0 > a1, a = west ? -a0 : a0;
   const w = rockWall(2, dig).find(p => p.tex === 'cliff')!, top = dig.bed + H, r = parts(), n = w.pos.length / 3, map = new Int32Array(n).fill(-1); let rim: number[] = [];
   for (let i = 0; i < n; i++) { const y = w.pos[i * 3 + 1]; if (y > top - .4) continue; map[i] = r.pos.length / 3; r.pos.push(a + 10 + w.pos[i * 3] + (top - y) * .035, y, w.pos[i * 3 + 2]); for (let e = 0; e < 3; e++) r.nor.push(w.nor[i * 4 + e] / 127); r.nor.push(0); r.uv.push(w.uv[i * 2], w.uv[i * 2 + 1]); for (let e = 0; e < 3; e++) r.col.push(w.col[i * 4 + e] / 510); r.col.push(.5); }
   for (let i = 0; i < w.idx.length; i += 3) { const q = [0, 1, 2].map(e => map[w.idx[i + e]]); if (q.every(v => v >= 0)) r.idx.push(...q); }
   const y1 = r.pos[1]; for (let i = 0; i < r.pos.length / 3 && r.pos[i * 3 + 1] === y1; i++) rim.push(i);
   let last = rim; for (const [e, dx] of [0, .8, 3, 6, 10, 15, 21, 28, 36, 46, 60, 80, 120, 200, 700].entries()) { const row = rim.map(i => { const x = r.pos[i * 3] + dx, z = r.pos[i * 3 + 2], q = noise2(x / 21, z / 21, 61), b = noise2(Math.floor(x / 5 + q * 2) * 3.1, Math.floor(z / 6 + q) * 4.3, 62), d = [.195, .176, .15].map((v, j) => (v + ([.15, .14, .127][j] - v) * q) * (e ? 1 : .8)), o = r.pos.length / 3; r.pos.push(x, e ? top + (q - .5) * .5 + (b - .5) * .9 - .4 : y1, z); r.nor.push(e ? 0 : -.6, e ? 1 : .8, 0, 0); r.uv.push(x / 13, z / 13); r.col.push(d[0], d[1], d[2], .5); return o; }); if (e) for (let i = 0; i + 1 < row.length; i++) r.idx.push(last[i], last[i + 1], row[i], row[i], last[i + 1], row[i + 1]); last = row; }
-  return { ...pack('cliff', r), ledge: a };
+  if (west) { for (let i = 0; i < r.pos.length; i += 3) r.pos[i] *= -1; for (let i = 0; i < r.nor.length; i += 4) r.nor[i] *= -1; for (let i = 0; i < r.idx.length; i += 3) { const t = r.idx[i]; r.idx[i] = r.idx[i + 1]; r.idx[i + 1] = t; } }
+  return { ...pack('cliff', r), ledge: a0, ...west && { west } };
 }
 export function rockFloor(all: boolean, benches: Bench[] = [], clear = 0, dig = REACH): Part[] {
   const bench = benches.filter(b => b[4] <= 200);
