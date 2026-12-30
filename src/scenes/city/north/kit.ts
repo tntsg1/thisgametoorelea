@@ -161,10 +161,10 @@ export function pile(p: Pen, R: number, H: number, layer: Layer, c: RGB, seed = 
   m.mat('plain', layer, c, { seed, wear: .6 }); for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const a = at(i, j), b = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1), w = (i + .5) / n * 6.28318, nn = [Math.cos(w) * H, R, Math.sin(w) * H], l = Math.hypot(...nn); m.quad([a, b, d, e], nn.map(v => v / l), [a, b, d, e].map(v => [v[0], v[2]]), j ? .9 : 1); }
 }
 /** 弹坑：翻起的坑沿和散落的土块，坑里地面发黑。fresh 0–1 表示新旧 */
-export function crater(S: Site, s: number, t: number, R: number, seed: number, fresh = .4) {
+export function crater(S: Site, s: number, t: number, R: number, seed: number, fresh = .4, /** 翻出来的土石是什么颜色，不写是黄泥 */ c0: RGB = mx(T.mud, soil, .4)) {
   S.spot(s, t, R * 1.75, mx(T.mud, sand, .15), .55, .5, seed); S.spot(s, t, R * .9, jig(T.mud, .72), .9, .18, seed + 3);
   S.put(s, t, seed, R * 2, 2, p => {
-    const m = p.f(), n = p.lod > 2 ? 20 : 10, r = rng(seed * 13 + 5); m.mat('plain', 'dirt', jig(mx(T.mud, soil, .4), 1 + fresh * .1), { seed, wear: .8, soot: fresh, green: .3 * (1 - fresh) });
+    const m = p.f(), n = p.lod > 2 ? 20 : 10, r = rng(seed * 13 + 5); m.mat('plain', 'dirt', jig(c0, 1 + fresh * .1), { seed, wear: .8, soot: fresh, green: .3 * (1 - fresh) });
     const at = (i: number, q: number, h: number) => { const w = i / n * 6.28318, e = R * q * (1 + .14 * noise2(Math.cos(w) * 2 + seed, Math.sin(w) * 2, 35)), a = Math.cos(w) * e, b = Math.sin(w) * e; return [a, p.h(a, b) + h * (1 + .5 * noise2(Math.cos(w) * 3 + seed, Math.sin(w) * 3, 36)), b]; };
     for (let i = 0; i < n; i++) { const w = (i + .5) / n * 6.283, c = Math.cos(w), d = Math.sin(w), uv = [[0, 0], [1, 0], [1, 1], [0, 1]]; m.quad([at(i, .82, -.05), at(i + 1, .82, -.05), at(i + 1, 1.05, R * .12), at(i, 1.05, R * .12)], [-c * .5, .86, -d * .5], uv, [.6, .6, 1, 1]); m.quad([at(i, 1.05, R * .12), at(i + 1, 1.05, R * .12), at(i + 1, 1.5, -.08), at(i, 1.5, -.08)], [c * .25, .96, d * .25], uv); }
     if (p.lod > 2) for (let i = 0; i < 16; i++) { const w = r() * 6.283, q = R * (1 + r() * 1.2), a = Math.cos(w) * q, b = Math.sin(w) * q, z = .08 + r() * .22, g = p.h(a, b); m.tube(a, g - .05, b, z, g + z * .9, z * .5, 5); }
