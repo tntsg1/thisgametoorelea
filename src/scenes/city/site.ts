@@ -4,7 +4,7 @@ import type { Ground, TerrainPatch } from '../../../contracts/world.ts';
 import { noise2 } from '../../shared/noise.ts';
 import type { Bld, Block, Ctx } from './city.ts';
 import type { Mesh } from './mesh.ts';
-import type { Fire } from './fx.ts';
+import type { Fire, Ticker } from './fx.ts';
 import type { Pic, View } from './paper.ts';
 import type { Place } from './kit.ts';
 import { bbox, curve, distLine, inside, split, splitLoop, type Box, type P, type Poly } from './poly.ts';
@@ -102,7 +102,7 @@ export interface SiteDef {
   /** 整片场地都在海面以下：镜头在水上时不画，水里一公里多以外也不画，不投影 */ sunk?: boolean;
   /** region 以外的地形改动：城外河谷、随章节出现的坑 */ patches?: TerrainPatch[];
   /** 场景自己画远处的光点（布格拉有霓虹），引擎不再画一遍；街道被路灯照亮的部分仍由引擎画 */ ownLights?: boolean;
-  /** 着火、冒烟的地方。只有写到的那几章才画 */ smoke?: Fire[];
+  /** 着火、冒烟的地方。只有写到的那几章才画 */ smoke?: Fire[]; /** 外墙上滚动的字幕屏 */ tickers?: Ticker[];
   open(): Site;
 }
 

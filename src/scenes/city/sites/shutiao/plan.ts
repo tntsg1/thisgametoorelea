@@ -55,7 +55,7 @@ export const haiD = dist(ph), yanD = dist(py), junD = dist(pj), beiD = dist(pb),
 export const LINES: Line[] = [
   /* 717 以前和 717–753 都是泥路 */ road('hai0', HAI.slice(10, 42), 2.6, RoadCls.Dirt, { from: T.moon, to: T.city, ruin: 0, through: true, lamps: false }), road('ave0', AVE, 2.8, RoadCls.Dirt, { from: T.pier, to: T.city, ruin: 0, through: true, lamps: false }), road('jun0', JUN, 2.8, RoadCls.Dirt, { from: T.base, to: T.city, ruin: 0, through: true, lamps: false }), road('yan0', [HAI[9], ...YAN], 3.8, RoadCls.Dirt, { from: T.town, to: T.city, ruin: 0, through: true, lamps: false }),
   road('hai', HAI, HAIW, RoadCls.Art, { from: T.city, ruin: 0, through: true, lamps: false }), road('ave', AVE, 7, RoadCls.St, { from: T.city, ruin: 0, through: true, lamps: false }), road('jun', JUN, 4.2, RoadCls.New, { from: T.city, ruin: 0, through: true, lamps: false }),
-  road('yan', YAN, YANW, RoadCls.Art, { from: T.city, ruin: 0, through: true, lamps: false }), road('bei', BEI, 5, RoadCls.St, { from: T.city, ruin: 0, through: true, lamps: false }), road('way', RUNWAY_ROAD, 3.6, RoadCls.New, { from: T.strip, ruin: 0, through: true, lamps: false }),
+  road('yan', YAN, YANW, RoadCls.Art, { from: T.city, ruin: 0, through: true, lamps: false }), road('bei', BEI.filter(q => q[1] > -2280), 5, RoadCls.St, { from: T.city, ruin: 0, through: true, lamps: false }), /* 农田北头起是水泥路（1026） */ road('bei2', BEI.filter(q => q[1] < -2200), 4.6, RoadCls.New, { from: T.city, ruin: 0, through: true, lamps: false }), road('way', RUNWAY_ROAD, 3.6, RoadCls.New, { from: T.strip, ruin: 0, through: true, lamps: false }),
 ];
 
 // ───────── 手工场地 ─────────

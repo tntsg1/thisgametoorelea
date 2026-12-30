@@ -5,13 +5,14 @@ import { place, type Era, type Place } from '../../kit.ts';
 import type { P } from '../../poly.ts';
 import type { Fire } from '../../fx.ts';
 import { crate, crater, flag, sandbags, tent, truck } from '../../north/kit.ts';
+import { airship } from '../luoye/airship.ts';
 import { nomad, slim, wagon, wire } from '../luoye/lib.ts';
 import { GW, H, N, R, STEP, polar } from '../oasis/dam.ts';
 import { lift } from '../oasis/land.ts';
 import { dugout, gun, trench, wreck } from '../xizhou/war.ts';
 import { rank } from '../xiongshi/quarter.ts';
 import { IRON, MC, PI, RED, Site, T as TT, abs, balls, cannon, cos, floor, hypot, max, min, mortar, mx, pennant, rng, round, sin } from './kit.ts';
-import { GATE, T, TAU } from './plan.ts';
+import { GATE, T, TAU, level } from './plan.ts';
 
 const near2 = (e: Era, f: () => void) => slim(e, f, 2), wrap = (a: number) => ((a + PI) % TAU + TAU) % TAU - PI;
 const ring = (r0: number, r1: number, a0: number, a1: number, n = 24): P[] => [...Array.from({ length: n + 1 }, (_, i) => polar(a0 + (a1 - a0) * i / n, r1)), ...Array.from({ length: n + 1 }, (_, i) => polar(a1 + (a0 - a1) * i / n, r0))];
@@ -47,4 +48,6 @@ export const smoke: Fire[] = [
   ...SIDES.slice(0, 2).map(([am, half]): Fire => ({ at: Array.from({ length: 8 }, (_, i): [number, number, number, number, number] => { const q = polar(am + half * (i / 3.5 - 1) * 1.25 + (i % 3) * .013, R + (i % 2 ? 14 : -12)); return [q[0], q[1], 230 + i % 3 * 90, .95, 101]; }), from: T.storm, to: T.win, black: true, R: 6500 })),
   ...SIDES.slice(0, 2).map(([am, half]): Fire => ({ at: Array.from({ length: 9 }, (_, i): [number, number, number, number, number] => { const q = polar(am + half * (i / 4 - 1), 10500 + (i * 577) % 2300); return [q[0], q[1], 150 + i % 4 * 50, .7, 2]; }), from: T.storm, to: T.calm, black: true, R: 6500 })),
 ];
-export const wars: Place[] = [guns, lines];
+/** 442：钢铁之心号在云层底下巡航，压着城西的围城阵线。高度和航向是推测 */
+const ship: Place = place('fr:ship', [[-2700, -1000], [-1500, -1000], [-1500, 200], [-2700, 200]], [T.win, T.calm], (ch, e) => { if (ch >= T.win && ch < T.calm) airship(e, 400, level(-2100, -420), { x: -2100, z: -420, a: .42, H: 860, ours: true, fly: true }); });
+export const wars: Place[] = [guns, lines, ship];
