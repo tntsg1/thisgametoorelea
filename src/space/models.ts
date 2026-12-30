@@ -7,6 +7,7 @@ import { C as MC, mx } from '../scenes/city/pal.ts';
 import type { RGB } from '../scenes/city/city.ts';
 import type { P } from '../scenes/city/poly.ts';
 import { face } from '../scenes/city/north/kit.ts';
+import { PARTS as YARD, hull, partX, station, vessel, type Brush, type Era, type Glow, type Tone as Coat } from './lagrange.ts';
 
 const WHITE = mx(MC.ceramic, MC.alloy, .16, .98), PALE = mx(MC.ceramic, MC.alloy, .4, .92), GREY = mx(MC.alloy, MC.ceramic, .2, .86), DARK = mx(MC.graphite, MC.alloy, .34, .7), DEEP = mx(MC.graphite, MC.asphalt, .5, .45), CELL = mx(MC.vaultBlue, MC.graphite, .62, .5);
 const HULL = [WHITE, PALE, mx(MC.ceramic, MC.alloy, .28, .95), GREY], WARM: RGB = [1, .84, .6], COOL: RGB = [.72, .88, 1], RED: RGB = [1, .2, .12];
@@ -141,4 +142,25 @@ function module3(m: Mesh, seed: number, lod: number): void {
   else if (t === 2) { /* 住人的舱：几节粗圆柱并排，成片的舷窗 */ for (const [y, z] of [[0, -16], [0, 16], [27, 0]]) { paint(m, 'hull', 0, .06); can(m, -58 * k, 58 * k, y * k, z * k, 15 * k, 15 * k, 12); can(m, 58 * k, 68 * k, y * k, z * k, 15 * k, 8 * k, 12); can(m, -68 * k, -58 * k, y * k, z * k, 8 * k, 15 * k, 12); if (lod > 0) for (const e of [-1, 1]) for (let i = 0; i < 14; i++) { if (r() < .22) continue; pane(m, r() < .8 ? WARM : COOL, .35 + r() * .5); m.box((i - 6.5) * 8 * k, y * k - 2, z * k + e * 14.6 * k, 2.6 * k, y * k + 2, .3, { bottom: true }); } } pane(m, COOL, .8); m.box(0, 40 * k, 0, 24 * k, 41.6 * k, 8 * k); }
   else if (t === 3) { /* 实验室：主舱、天线、一对太阳翼 */ paint(m, 'hull', 1); can(m, -40 * k, 34 * k, 0, 0, 13 * k, 13 * k); can(m, 34 * k, 50 * k, 0, 0, 13 * k, 19 * k); pane(m, COOL, .6); can(m, 50 * k, 51 * k, 0, 0, 16 * k, 16 * k); paint(m, 'dark'); m.box(-20 * k, 12 * k, 0, 1.4 * k, 44 * k, 1.4 * k); paint(m, 'hull', 0); m.tube(-20 * k, 44 * k, 0, 4 * k, 50 * k, 17 * k, 12, false); for (const e of [-1, 1]) wing(m, [-10 * k, 0, e * 13 * k], [0, 0, e], [1, 0, 0], 130 * k, 34 * k, true, lod); }
   else { /* 货场：框架里一格一格的集装箱，靠着一艘船 */ paint(m, 'dark'); truss(m, [-66 * k, 0, 0], [66 * k, 0, 0], 12 * k, lod); for (let i = 0; i < 10; i++) for (const e of [-1, 1]) for (const h of [0, 1]) { if (r() < .2) continue; const q = r(); m.mat('metal', 'concrete', q < .5 ? HULL[i & 3] : q < .75 ? mx(MC.vaultBlue, MC.alloy, .35, .85) : mx(MC.hazard, MC.rust, .3, .85), { wear: .25, seed: i }); m.box((i - 4.5) * 13 * k, -8 * k + h * 9 * k, e * 14 * k, 6 * k, h * 9 * k, 6.6 * k, { bottom: true }); } m.sub(0, 16 * k, 0, 1, 0); hauler(m, -30 * k, lod, seed % 7); }
+}
+
+/** 拉格朗日点空间站的画笔：把 lagrange.ts 的方块和杆件画成这里的材质。x0 是这一段的中心 */
+const BLACK = [mx(MC.graphite, MC.alloy, .06, .74), mx(MC.graphite, MC.asphalt, .4, .66), mx(MC.graphite, MC.alloy, .14, .84), mx(MC.graphite, MC.asphalt, .15, .58)], OCHRE: RGB = [.4, .235, .03], LAMP: Record<Glow, RGB> = { warm: WARM, cool: COOL, red: RED, hot: [1, .34, .08], blue: [.25, .55, 1] };
+const brush = (m: Mesh, x0: number): Brush => ({
+  tone(t: Coat, i = 0) { const q = i & 3; if (t === 'armor') m.mat('armor', 'concrete_panel', BLACK[q], { seed: i * 13 & 255, wear: .1, soot: .05 }); else if (t === 'plate') m.mat('armor', 'concrete_panel', mx(BLACK[q], MC.alloy, .2 + q * .06, .95), { seed: i * 29 & 255, wear: .12, soot: .04 }); else if (t === 'steel') m.mat('metal', 'concrete', mx(MC.alloy, MC.graphite, .34 + q * .05, .74), { seed: i * 7 & 255, wear: .15 }); else if (t === 'dark') paint(m, 'dark', i); else if (t === 'deep') paint(m, 'deep', i); else if (t === 'warn') m.mat('metal', 'concrete', OCHRE, { seed: i * 11 & 255, wear: .3 }); else paint(m, 'hull', i, .12); },
+  box(x, y, z, a, b, c) { m.box(x - x0, y - b, z, a, y + b, c, { bottom: true }); },
+  bar(p, q, w) { m.bar([p[0] - x0, p[1], p[2]], [q[0] - x0, q[1], q[2]], w); },
+  face(p, n) { face(m, p.map(v => [v[0] - x0, v[1], v[2]]), n); },
+  glow(p, n, g, k) { if (k < .02) return; if (g === 'warm' || g === 'cool') pane(m, LAMP[g], k); else m.mat('glow', 'concrete', LAMP[g], { lit: k }); face(m, p.map(v => [v[0] - x0, v[1], v[2]]), n); },
+  lamp(x, y, z, a, b, c, g, k = .7) { if (k < .02) return; if (g === 'warm' || g === 'cool') pane(m, LAMP[g], k); else m.mat('glow', 'concrete', LAMP[g], { lit: k }); m.box(x - x0, y - b, z, a, y + b, c, { bottom: true }); },
+});
+export { YARD, partX };
+export function yardModel(i: number, lod: number, era: Era): Mesh { const m = new Mesh(0, 0); m.frame(0, 0, 0); m.aoLo = .8; station(brush(m, partX(i)), i, lod, era); return m; }
+/** U 型港里的“真理”号。grow 0–1 是造了多少 */
+export function arkModel(lod: number, grow: number): Mesh { const m = new Mesh(0, 0); m.frame(0, 0, 0); m.aoLo = .85; hull(brush(m, 7500), lod, grow); return m; }
+/** 停在港里和港外的船。0 战前和战时：快完工的猎户号；1 刚重新开工：来送货的猎户号和第一艘货船；2 造着“真理”号的那几年：几艘货船来来回回；3 “真理”号走了以后：并排造着军舰和货船 */
+export function fleetModel(lod: number, set: number): Mesh {
+  const m = new Mesh(0, 0); m.frame(0, 0, 0); m.aoLo = .85; const b = brush(m, 7500); if (set === 0) { vessel(b, [6200, 0, 0], 2200, 3, lod, true); vessel(b, [9800, 260, 420], 1100, 5, lod, false); } if (set === 1) { vessel(b, [6400, 0, 1880], 2200, 3, lod, true); vessel(b, [5600, -60, -200], 900, 7, lod, false); }
+  if (set === 2) for (const [x, y, z, L, k] of [[5400, -120, 1900, 900, 7], [8800, 180, 1960, 900, 11], [7200, 0, -1920, 1200, 12]]) vessel(b, [x, y, z], L, k, lod, false); if (set === 3) { for (const [x, y, z, L, k] of [[4900, 160, -480, 1500, 21], [4900, 160, 480, 1500, 22], [6900, -120, 0, 2200, 23], [9300, 120, -460, 1300, 24]]) vessel(b, [x, y, z], L, k, lod, true); for (const [x, y, z, L, k] of [[9400, -100, 480, 1200, 31], [7400, 60, 1920, 900, 32], [5600, 60, -1940, 900, 33]]) vessel(b, [x, y, z], L, k, lod, false); }
+  return m;
 }

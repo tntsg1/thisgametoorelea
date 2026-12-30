@@ -124,7 +124,7 @@ export class Labels {
   private gap(i: Item) { return i.id === this.selected ? 24 : 7; }
 }
 /** 天上的东西和它们最远多远还标着（米） */
-const SKY: [string, number][] = [['geo_ring_station', 4e8], ['leo_defense_platform', 3e7]];
+const SKY: [string, number][] = [['geo_ring_station', 4e8], ['leo_defense_platform', 3e7], ['lagrange_port', 2e9], ['lagrange_uport', 9e4], ['lagrange_shipyard', 3e4]];
 /** 升降舱的弧线：看不见的轨，只在地图上画一道细线。镜头升到两百公里以上才出现 */
 function arcs(g: CanvasRenderingContext2D, D: number, c: { p: V3; f: V3; u: V3; W: number; H: number; k: number }, T: V3[][]) {
   const { p, f, u } = c, L = Math.hypot(...p), a = clamp((L - R - 2e5) / 6e5, 0, 1) * .42; if (a <= .01 || !T.length) return; const X = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]], P = new Path2D();

@@ -72,6 +72,7 @@ import { corpkit } from './corpkit.ts';
 import { shield } from './shield.ts';
 import { rifles2 } from './rifles2.ts';
 import { truth } from './truth.ts';
+import { lagrange } from './lagrange.ts';
 import { heavylift } from './heavylift.ts';
 import { crabs } from './crabtank.ts';
 import { conchs } from './conch.ts';
@@ -177,7 +178,7 @@ export const MODELS: Record<string, Model> = {
   ...limbs2,
   ...corpkit, ...shield,
   ...rifles2,
-  ...truth,
+  ...truth, ...lagrange,
   ...heavylift,
   ...crabs,
   ...conchs,

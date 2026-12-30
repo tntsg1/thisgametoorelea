@@ -42,3 +42,5 @@ export function basisAt(w: V3): number[] { const l = Math.hypot(...w), u = w.map
 export const TRACK: V3[][] = ([1, -1] as const).map(e => Array.from({ length: 97 }, (_, i) => { const h = 1500 + (GEO - 1500) * (i / 96) ** 2.4, [lo, la] = arc(h, e); return llToDir(lo, la).map(v => v * (R + h)) as V3; }));
 /** 老电梯的主缆，从塔冠直上到九万公里高的配重。只有繁荣纪元才有 */ export const OLD: V3[][] = [Array.from({ length: 65 }, (_, i) => llToDir(BASE.lon, BASE.lat).map(v => v * (R + 3000 + 9e7 * (i / 64) ** 3)) as V3)];
 export const track = (ch: number) => ch >= RUN ? TRACK : ch < -1 ? OLD : [];
+/** 拉格朗日点空间站：离地球约 150 万公里，方长猜在 L1 或 L2 附近（798）。放在 L1（地球和太阳之间）是推测；要改到 L2，把 SIDE 改成 -1 */ export const SIDE: 1 | -1 = 1, LAG = 1.5e9;
+export const yardAt = (sun: V3): V3 => sun.map(v => v * SIDE * LAG) as V3;
