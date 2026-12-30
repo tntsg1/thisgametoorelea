@@ -18,6 +18,8 @@ const VERSION = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).v
 
 const base = { bundle: true, format: 'iife', target: 'chrome120', charset: 'ascii', /* 纯 ASCII 的脚本在浏览器里按单字节存，内存减半 */ loader: { '.glsl': 'text', '.css': 'text' }, logLevel: 'silent' };
 
+/** 打包工具不转义正则和注释里的汉字。整份脚本只要有一个汉字，浏览器就按双字节存：每个 Worker 各留一份源码，六个线程要多占一百多兆。这里把剩下的也写成 \\uXXXX */
+const ascii = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 /** Worker 先单独打包成文本，再以 import workerText from 'virtual:worker' 的方式内联进主程序，file:// 下也能启动。 */
 async function bundle({ minify = false, sourcemap = false } = {}) {
   // 图鉴模型的版本：把它们连同用到的文件打包取摘要。本地存着的成品按这个版本认，改了模型自动作废
@@ -28,10 +30,10 @@ async function bundle({ minify = false, sourcemap = false } = {}) {
     define: { __WORKER__: 'false', __VERSION__: JSON.stringify(VERSION) },
     plugins: [{ name: 'worker', setup(b) {
       b.onResolve({ filter: /^virtual:worker$/ }, a => ({ path: a.path, namespace: 'w' }));
-      b.onLoad({ filter: /.*/, namespace: 'w' }, () => ({ contents: worker.outputFiles[0].text, loader: 'text' }));
+      b.onLoad({ filter: /.*/, namespace: 'w' }, () => ({ contents: ascii(worker.outputFiles[0].text), loader: 'text' }));
     } }],
   });
-  const f = e => main.outputFiles.find(x => x.path.endsWith(e))?.text; return sourcemap ? { js: f('.js') + '\n//# sourceMappingURL=/bundle.js.map', map: f('.map') } : f('.js');
+  const f = e => main.outputFiles.find(x => x.path.endsWith(e))?.text; return sourcemap ? { js: ascii(f('.js')) + '\n//# sourceMappingURL=/bundle.js.map', map: f('.map') } : ascii(f('.js'));
 }
 
 async function walk(dir) {

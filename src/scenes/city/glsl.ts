@@ -78,7 +78,7 @@ export const FRAG = /* glsl */`
  vec4 LI=uLay[L];vec2 tuv=vM/LI.w;vec3 det=vec3(1.);
  float wall=1.-smoothstep(.3,.7,abs(up));vec2 mg=wall>.5?vec2(vM.x+seed*7.3,vM.y):vO.xz;
  // 窗户：先算这个像素有多少被窗户盖住（M）、近处能不能看到窗洞侧壁，再决定墙面要不要算
- bool win=K>=1&&K<=4,sec=K==4,shop=false,side=false,skin=K!=7&&K!=8&&K!=10&&K!=12&&K!=13;float fh=T0.y,bay=T0.z,M=0.,nr=0.,mech=0.,rec=0.;vec2 q=vec2(0.),w=vec2(1.),id=vec2(0.),a=vec2(0.),b=vec2(1.);vec3 dt=vec3(0.,0.,1.);
+ bool win=K>=1&&K<=4,sec=K==4,shop=false,side=false,skin=K!=7&&K!=8&&K!=10&&K!=12&&K!=13;float fh=T0.y,bay=T0.z,flow=0.,seamL=0.,M=0.,nr=0.,mech=0.,rec=0.;vec2 q=vec2(0.),w=vec2(1.),id=vec2(0.),a=vec2(0.),b=vec2(1.);vec3 dt=vec3(0.,0.,1.);
  if(win){T1=ST(1);T4=ST(4);
   float gf=floor(T0.w/fh+.5);q=vM/vec2(bay,fh);w=max(vec2(length(vec2(dx.x,dy.x))/bay,length(vec2(dx.y,dy.y))/fh),vec2(.002));id=floor(q);
   shop=id.y>=0.&&id.y<gf;float ww=T1.x,wh=T1.y,wy=T1.z;rec=T1.w;if(shop&&!sec){ww=.88;wh=.76;wy=.5;rec=.5;}
@@ -87,9 +87,10 @@ export const FRAG = /* glsl */`
   if(T4.x<-2.5&&T4.x>-3.5){float f=vn(vec2(vM.x*.017+seed,id.y*.16+seed*2.3))*.75+vn(vec2(vM.x*.041,id.y*.31+seed))*.25;wh=.1+.84*smoothstep(.22,.78,f);wy=.5+.12*(vn(vec2(vM.x*.02+7.,id.y*.2+seed))-.5);}
   a=vec2(.5-ww*.5,wy-wh*.5);b=vec2(.5+ww*.5,min(wy+wh*.5,.985));if(sec){a=vec2(.045,.02);b=vec2(.955,.9);}
   M=pul(q.x,a.x,b.x,w.x)*pul(q.y,a.y,b.y,w.y)*(sec?1.:step(0.,vM.y))*(1.-mech);if(T4.x<-1.5&&T4.x>-2.5){vec2 g=vec2(vM.x/38.4,vM.y/57.6);float wd=max(w.x*bay/38.4,w.y*fh/57.6);M*=(1.-ln(fract(g.x+g.y),.5,.034,wd))*(1.-ln(fract(g.x-g.y),.5,.034,wd));}nr=1.-smoothstep(.10,.34,max(w.x,w.y));
+  /* 清泉市的流线陶瓷带，和 core/form.ts 的 wave、rib 是同一个式子 */if(T0.w<-.5){float qy=(vM.y+16.*sin(vM.x*.0165+seed)+7.*sin(vM.x*.041-vM.y*.006+seed*2.))/58.,kq=floor(qy),wd=.1+.05*sin(vM.x*.012+kq*1.7+seed),aw=max(length(vec2(dFdx(qy),dFdy(qy))),1e-4)*2.;flow=clamp((wd-abs(fract(qy)-.5)*2.)/aw+.5,0.,1.);float dl=(fract(qy)-.5)*2.+wd;seamL=(clamp(dl/aw+.5,0.,1.)-clamp((dl-.03)/aw+.5,0.,1.))*step(T4.x,0.)*(1.-uDay);/* 夜里每条陶瓷带的下沿有一道细灯 */M*=1.-flow;}
   dt=vec3(dot(-V,Tg),dot(-V,Bg),max(dot(V,N),.06));dt.xy/=max(length(Tg),.2);
 #ifndef CITY_FAR
-  if(nr>0.&&M>.01&&!sec){vec2 sz=vec2(bay,fh),e=fract(q)*sz+dt.xy/dt.z*rec,i=step(a*sz,e)*step(e,b*sz);side=i.x*i.y<.5;}
+  if(nr>0.&&M>.01&&!sec){vec2 sz=vec2(bay,fh),e=fract(q)*sz+dt.xy/dt.z*rec,i=step(a*sz,e)*step(e,b*sz);if(T0.w<-.5)i.x=1.;side=i.x*i.y<.5;}
 #endif
   skin=M<.998||side||sec||wall<.3;
  }
@@ -113,9 +114,10 @@ export const FRAG = /* glsl */`
   float cell=h1(vec3(id,seed)),grp=h1(vec3(floor(id/vec2(3.,2.)),seed+9.));float wv=1.-smoothstep(.25,1.4,max(w.x,w.y));
   // 立面分格：巨楼有竖肋和水平接缝；预制板有板缝
   if(K==3&&T4.x<-.5){col*=1.-.3*pul(q.y,.0,.012,w.y)*(1.-smoothstep(.2,.8,w.y))-.22*pul(vM.x/9.6,.0,.006,w.x*bay/9.6);}else if(K==3){float rib=pul(q.x*.25,.0,.11,w.x*.25);col*=mix(1.,.78,rib);col*=1.-.4*pul(q.y,.0,.05,w.y)*(1.-smoothstep(.2,.8,w.y));}
+  if(T0.w<-.5)col*=mix(.6,1.,flow);/* 楼板的边比陶瓷带暗 */
   if(!sec&&S==SI_PANEL)col*=1.-.45*(1.-(1.-pul(q.x,.0,.012,w.x))*(1.-pul(q.y,.0,.014,w.y)));
   // 理想城的灯幕：嵌在外壳里的彩色光，夜里才亮。四成是一层层向上走的横线，一成是整面会动的画面，两成是竖线，其余只有窗灯（420、421）
-  if(T4.x<-.5&&uDay<1.&&lit>.1&&vM.y>0.){float h=h1(vec3(seed,11.,2.)),t=uCityT,hy=w.y*fh,hx=w.x*bay,nt=(1.-uDay);vec3 c1=neo(h1(vec3(seed,5.,8.))),c2=neo(h1(vec3(seed,9.,4.))),e=vec3(0.);
+  if(T4.x<-.5&&T0.w>-.5&&uDay<1.&&lit>.1&&vM.y>0.){float h=h1(vec3(seed,11.,2.)),t=uCityT,hy=w.y*fh,hx=w.x*bay,nt=(1.-uDay);vec3 c1=neo(h1(vec3(seed,5.,8.))),c2=neo(h1(vec3(seed,9.,4.))),e=vec3(0.);
    bool lan=abs(fh-4.75)<.01;/* 尖顶玻璃罩：灯装在底下，光往上渐渐暗下去，窗格挡出细线 */
    if(lan){float g=exp(-vM.y/26.),gx=pul(q.x,.035,.965,w.x),gy=pul(q.y,.03,.97,w.y);e=mix(vec3(.72,.88,1.),vec3(1.,.74,.48),step(.86,h1(vec3(seed,8.,1.))))*(.0012+.034*g)*(.35+.65*gx*gy)*(.82+.36*cell);}
    else if(h<.4){float s=24.*floor(1.+2.*h1(vec3(seed,2.,6.)));float up=fract(vM.y/300.-t*.09+seed*3.);e=mix(c1,c2,step(.5,h1(vec3(floor(vM.y/s/6.),seed,1.))))*ln(mod(vM.y,s),s*.5,.4,hy)*(.3+1.5*smoothstep(.0,.5,up)*(1.-smoothstep(.5,.55,up)))*.5;}
@@ -127,18 +129,18 @@ export const FRAG = /* glsl */`
    else if(h<.72){float dn=fract(vM.y/220.+t*.12+h1(vec3(floor(vM.x/19.2),seed,3.)));e=c1*ln(mod(vM.x,19.2),9.6,.3,hx)*(.35+1.6*smoothstep(.0,.04,dn)*(1.-smoothstep(.04,.3,dn)))*.5;}
    cEm+=e*nt;}
   if(mech>0.){col=mix(col,tint*.34*(.7+.5*pul(vM.y*2.,.0,.5,w.y*fh*2.)),.85);if(lit>0.){float wq=max(length(vec2(dx.x,dy.x))/5.,.002);cEm+=TECH*lit*(1.-uDay)*step(h1(vec3(floor(vM.x/5.),id.y,seed)),lit*.22)*pul(vM.x/5.,.3,.62,wq)*pul(q.y,.36,.52,w.y)*NG*2.4;}}
-  float f0=T4.x<-.5?.34:K==2||K==3?.19:.05,fres=f0+(1.-f0)*pow(1.-clamp(dot(V,N),0.,1.),5.);float brkP=T4.x*clamp(wear*1.5-.1,wear<.08?0.:.02,1.6)*mix(1.,.05,smoothstep(.12,.3,lit));/* 磨损不到 .08 的是新楼，没有破窗；亮灯多的楼有人住，窗户会补上，墙面可以旧 */
+  float f0=T0.w<-.5?.10:T4.x<-.5?.34:K==2||K==3?.19:.05,fres=f0+(1.-f0)*pow(1.-clamp(dot(V,N),0.,1.),5.);float brkP=T4.x*clamp(wear*1.5-.1,wear<.08?0.:.02,1.6)*mix(1.,.05,smoothstep(.12,.3,lit));/* 磨损不到 .08 的是新楼，没有破窗；亮灯多的楼有人住，窗户会补上，墙面可以旧 */
   // 远处：平均玻璃色
   vec3 cIn=vec3(0.),eIn=vec3(0.),nIn=N;float roIn=.35,aoIn=1.;if(M>0.){T2=ST(2);T3=ST(3);
-  float bAvg=clamp(brkP*(.6+.8*grp),0.,.95);vec3 Rf=reflect(-V,N);vec3 dark=mix(vec3(.035,.04,.045),T2.rgb*.25,.25)*(sec?1.3:1.);vec3 farC=mix(dark,vec3(.02),bAvg*.5)+T2.rgb*.03;float gr=(1.-bAvg)*T3.w*(sec?0.:1.);
-  vec3 farE=vec3(0.),lampC=vec3(0.);float on=0.;if(M>.002){if(nr<1.)farE=sky(Rf)*fres*gr*.8;if(uDay<1.&&lit>0.&&!sec){float bv=h1(vec3(seed,3.,7.)),nightP=(abs(fh-4.75)<.01?.15:1.)*T4.y*lit*(1.-uDay)*(wear<.08?.62+.6*bv:bv<.28?.06:K==1?.45+.8*bv:.25+.95*bv)/* 有的楼早早熄灯，有的几乎全亮 */;float lf=step(h1(vec3(floor(id.x/6.),id.y,seed+41.)),nightP*(K==1?1.3:.9));on=lf*step(cell,K==1?.75:.7);float wv2=1.-smoothstep(.5,1.6,max(w.x/6.,w.y));lampC=(T4.x<-.5?mix(TECH*.5+.02,mix(LIFE,TECH,.35)*.5+.02,step(.62,h1(vec3(id.y,floor(id.x/6.),seed+7.)))):K==2||K==3?TECH*1.5+.05:LIFE*1.35+.05)*(.6+.8*h1(vec3(id.yx,seed+3.)));float lq=exp2(max(0.,floor(log2(max(w.x/6.,w.y)*1.7)))),farL=mix(step(h1(vec3(floor(id.x/6./lq),floor(id.y/lq),seed+43.+lq)),nightP*.5)*.74,nightP*.13,smoothstep(5.,20.,px));farE+=lampC*mix(mix(farL,lf*.7,wv2),on,wv)*(K==1?.22:.11);}farC*=.8+.5*cell*wv;}
+  float bAvg=clamp(brkP*(.6+.8*grp),0.,.95);vec3 Rf=reflect(-V,N);vec3 dark=mix(vec3(.035,.04,.045),T2.rgb*.25,.25)*(sec?1.3:1.);vec3 farC=T0.w<-.5?mix(T3.rgb*.42,vec3(.016),bAvg)*(.72+.56*grp):mix(dark,vec3(.02),bAvg*.5)+T2.rgb*.03;float gr=(1.-bAvg)*T3.w*(sec?0.:1.);
+  vec3 farE=vec3(0.),lampC=vec3(0.);float on=0.;if(M>.002){if(nr<1.)farE=(T0.w<-.5?skyB(Rf):sky(Rf))*fres*gr*.8;if(uDay<1.&&lit>0.&&!sec){float bv=h1(vec3(seed,3.,7.)),nightP=(abs(fh-4.75)<.01?.15:1.)*T4.y*lit*(1.-uDay)*(wear<.08?.62+.6*bv:bv<.28?.06:K==1?.45+.8*bv:.25+.95*bv)/* 有的楼早早熄灯，有的几乎全亮 */;float lf=step(h1(vec3(floor(id.x/6.),id.y,seed+41.)),nightP*(K==1?1.3:.9));on=lf*step(cell,K==1?.75:.7);float wv2=1.-smoothstep(.5,1.6,max(w.x/6.,w.y));lampC=(T4.x<-.5?mix(TECH*.5+.02,mix(LIFE,TECH,.35)*.5+.02,step(.62,h1(vec3(id.y,floor(id.x/6.),seed+7.)))):K==2||K==3?TECH*1.5+.05:LIFE*1.35+.05)*(.6+.8*h1(vec3(id.yx,seed+3.)));float lq=exp2(max(0.,floor(log2(max(w.x/6.,w.y)*1.7)))),farL=mix(step(h1(vec3(floor(id.x/6./lq),floor(id.y/lq),seed+43.+lq)),nightP*.5)*.74,nightP*.13,smoothstep(5.,20.,px));if(T0.w<-.5){/* 灯是一段段顺着楼身的长带，两头慢慢暗下去；离远了取平均 */on=smoothstep(.60,.78,vn(vec2(vM.x*.034+seed*3.,id.y*7.37+seed)))*lit*(1.-uDay)*step(T4.x,0.);lf=on/.7;farL=.075*(.3+1.4*h1(vec3(id.y,seed,5.)))*lit*(1.-uDay)*step(T4.x,0.);wv2=1.-smoothstep(.06,.26,w.y);on=mix(farL,on,wv2);lampC=mix(LIFE*.9,mix(LIFE,TECH,.4)*.7,step(.8,h1(vec3(floor(id.y/3.),seed,7.))))*(.55+.45*vn(vec2(vM.x*.11,id.y*3.1)));}farE+=lampC*mix(mix(farL,lf*.7,wv2),on,wv)*(K==1?.22:.11);}farC*=.8+.5*cell*wv;}
   cIn=farC;eIn=farE;
   #ifndef CITY_FAR
   if(nr>0.&&M>.01){ // 近处：窗洞进深 → 窗框 → 玻璃或破洞 → 室内
-   vec2 sz=vec2(bay,fh),m=fract(q)*sz,A=a*sz,B=b*sz;if(sec)rec=0.;vec2 p=m+dt.xy/dt.z*rec;vec3 cN2=N,c2,e2=vec3(0.);float ro=.8,ao=1.;
+   vec2 sz=vec2(bay,fh),m=fract(q)*sz,A=a*sz,B=b*sz;if(sec)rec=0.;vec2 p=m+dt.xy/dt.z*rec;if(T0.w<-.5)p.x=mod(p.x,bay);vec3 cN2=N,c2,e2=vec3(0.);float ro=.8,ao=1.;
    if(side){float vx=1.-step(A.x,p.x)*step(p.x,B.x);c2=col*(vx>.5?.62:(p.y>B.y?.36:.8));cN2=normalize(N*.35+(vx>.5?Tg*sign(-dt.x):Bg*sign(-dt.y))*.8);ao=.62;}
    else{
-    vec2 ps=clamp((p-A)/(B-A),0.,.999);float nm=T2.w+1.;if(shop)nm=3.;float ix=floor(ps.x*nm);float ph=h1(vec3(id*vec2(3.,1.)+ix,seed+17.));vec2 e=min(p-A,B-p);float mx=abs(fract(ps.x*nm+.5)-.5)/nm*(B.x-A.x);float fw=sec?0.:.055;float fr=sec?0.:max(1.-smoothstep(fw,fw+w.x*bay+.005,min(e.x,e.y)),nm>1.5?1.-smoothstep(fw*.5,fw*.5+w.x*bay+.005,mx):0.);if(K==1&&T2.w>.5&&!shop){float tr=abs(ps.y-.68)*(B.y-A.y);fr=max(fr,1.-smoothstep(.025,.03+w.y*fh,tr));}
+    vec2 ps=clamp((p-A)/(B-A),0.,.999);float nm=T2.w+1.;if(shop)nm=3.;float ix=floor(ps.x*nm);float ph=h1(vec3(id*vec2(3.,1.)+ix,seed+17.));vec2 e=min(p-A,B-p);float mx=abs(fract(ps.x*nm+.5)-.5)/nm*(B.x-A.x);float fw=sec?0.:.055;float fr=sec?0.:max(1.-smoothstep(fw,fw+w.x*bay+.005,T0.w<-.5&&T4.x<0.?e.y:min(e.x,e.y)),nm>1.5?1.-smoothstep(fw*.5,fw*.5+w.x*bay+.005,mx):0.);if(K==1&&T2.w>.5&&!shop){float tr=abs(ps.y-.68)*(B.y-A.y);fr=max(fr,1.-smoothstep(.025,.03+w.y*fh,tr));}
     bool bro=sec||ph<brkP;
     // 室内盒子
     float D=sec?T1.w:3.6+3.*cell;vec3 ro3=vec3(p,0.);vec2 lo=vec2(0.,sec?.02*fh:.0),hi=vec2(bay,fh*(sec?.9:.94));vec2 tt=vec2(dt.x>0.?hi.x-p.x:p.x-lo.x,dt.y>0.?hi.y-p.y:p.y-lo.y)/max(abs(dt.xy),1e-4);float tz=D/dt.z,t=max(min(min(tt.x,tt.y),tz),0.);vec3 H=vec3(p+dt.xy*t,dt.z*t);vec3 rc=mix(vec3(.42,.40,.37),mix(vec3(.38,.42,.40),vec3(.46,.42,.36),h1(vec3(id,seed+5.))),.7);
@@ -149,9 +151,9 @@ export const FRAG = /* glsl */`
     vec3 inn=mix(ic*(T4.x<-.5?.95:.55),cc*.55,cv);il=mix(il,il*cc,cv);
     if(bro){ // 残留的玻璃尖角
      c2=inn;e2=il;float sh=vn(vec2(atan(ps.y-.5,ps.x-.5)*3.5+ph*40.,1.))*.5+.05;float ed=min(min(ps.x*nm-ix,1.-(ps.x*nm-ix)),min(ps.y,1.-ps.y)*1.4);if(!sec&&ed<sh*(T4.x>1.2?.13:.42)/* 样式里 brk 大于 1.2 的是全空的窗，框边只剩一点渣 */){vec3 Rg=reflect(-V,N);c2=mix(c2,vec3(.12),.3);e2+=sky(Rg)*(fres+.05)*.8;ro=.12;}ao=sec?.75:.8;}
-    else{vec3 Ng=normalize(N+(Tg*(h1(vec3(id,ix+seed))-.5)+Bg*(h1(vec3(id.yx,ix+seed+4.))-.5))*.035+Tg*(vn(p*1.7+ph*9.)-.5)*.006*smoothstep(.065,.14,wear)/* 再大的话，映出的楼影会扭成破洞的样子 */);vec3 Rg=reflect(-V,Ng);float dirt=clamp(wear*.75*(.25+vn(vec2(p.x*3.+ph*31.,p.y*.8))),0.,.8);c2=mix(inn*(.45+T3.rgb*4.),vec3(.30,.29,.26),dirt*.55);e2=il*(1.-dirt*.4)+sky(Rg)*min(1.,fres+.06)*T3.w*(1.-dirt*.7);cN2=Ng;ro=.08+.4*dirt;glassy=1.;}
+    else{vec3 Ng=normalize(N+(Tg*(h1(vec3(id,ix+seed))-.5)+Bg*(h1(vec3(id.yx,ix+seed+4.))-.5))*.035+Tg*(vn(p*1.7+ph*9.)-.5)*.006*smoothstep(.065,.14,wear)/* 再大的话，映出的楼影会扭成破洞的样子 */);vec3 Rg=reflect(-V,Ng);float dirt=clamp(wear*.75*(.25+vn(vec2(p.x*3.+ph*31.,p.y*.8))),0.,.8);c2=mix(inn*(T0.w<-.5?.05+T3.rgb*1.5:.45+T3.rgb*4.),vec3(.30,.29,.26),dirt*.55);e2=il*(1.-dirt*.4)+(T0.w<-.5?skyB(Rg):sky(Rg))*min(1.,fres+(T0.w<-.5?0.:.06))*T3.w*(1.-dirt*.7);cN2=Ng;ro=.08+.4*dirt;glassy=1.;}
     if(fr>0.){c2=mix(c2,T2.rgb*.7*(.7+.4*md(mg*.43+seed*1.7,px)),fr);e2*=1.-fr;ro=mix(ro,.6,fr);cN2=normalize(mix(cN2,N,fr));}
-    ao*=.55+.45*smoothstep(0.,rec*1.2+.02,min(e.x,e.y)+(B.y-p.y)*.3);
+    ao*=.55+.45*smoothstep(0.,rec*1.2+.02,(T0.w<-.5?e.y:min(e.x,e.y))+(B.y-p.y)*.3);
    }
    cIn=mix(farC,c2,nr);eIn=mix(farE,e2,nr);nIn=cN2;roIn=mix(.35,ro,nr);aoIn=mix(1.,ao,nr);
   }
@@ -163,7 +165,7 @@ export const FRAG = /* glsl */`
   if(sec)col=mix(tint*.95,tint*.6,md(mg*.43+seed*1.7,px))*det; // 楼板断面
   // 破窗上方熏黑
   float bs=step(grp,soot*.55)*wv;col*=1.-.72*bs*(1.-smoothstep(.0,.55,fract(q.y)));
-  col=mix(col,cIn,M);cEm+=eIn*M;cRough=mix(cRough,roIn,M);cN=normalize(mix(N,nIn,M*nr));cAO*=mix(1.,aoIn,M);vines=1.-M*.55;
+  col=mix(col,cIn,M);cEm+=eIn*M;cEm+=LIFE*1.5*seamL;cRough=mix(cRough,roIn,M);cN=normalize(mix(N,nIn,M*nr));cAO*=mix(1.,aoIn,M);vines=1.-M*.55;
  }
  else if(K==5){ // 路面：u 为到中线的距离，v 沿路
   float lw=T0.y,n=T0.z,st=T0.w,u=vM.x,v=vM.y,au=abs(u),wu=max(length(vec2(dx.x,dy.x)),.01),wv=max(length(vec2(dx.y,dy.y)),.01);float hw=lw*n;vec3 wh=vec3(.62,.61,.57),ye=vec3(.55,.40,.10);
