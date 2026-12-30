@@ -48,8 +48,8 @@ export class Pit {
   }
   private at = [0, 0, 0, 0]; hide() { this.mount!.visible = false; }
   /** 坑没有移动的帧调用：背对镜头的岩壁不画 */
-  still(eye: THREE.Vector3) { this.settle(); this.face(eye); }
-  private face(eye: THREE.Vector3) { this.cull(eye); this.sides.forEach((S, i) => { const e = i % 2 ? eye.z : eye.x; S.g.visible = i < 2 ? e > this.at[i] - 2 : e < this.at[i] + 2; }); }
+  still(eye: THREE.Vector3) { /* 坑先停住、岩壁后备好时，这里才把它交给引擎；不交就永远编译不完 */ this.mount!.visible = this.can; this.settle(); this.face(eye); }
+  private face(eye: THREE.Vector3) { this.cull(eye); this.sides.forEach((S, i) => { const e = i % 2 ? eye.z : eye.x; S.g.visible = i !== this.dig.bare && (i < 2 ? e > this.at[i] - 2 : e < this.at[i] + 2); }); }
   /** 每一块岩壁只提交看得见的部分：坑界以外的（藏在没挖开的土里，或者着色时会被裁掉）和镜头外的都不画 */
   private cull(eye: THREE.Vector3) {
     const c = this.w.camera, f = site(this.key), b = f.basis(this.cx, this.cz), o = f.toWorld(this.cx, this.base, this.cz), L = (v: ArrayLike<number>) => [0, 3, 6].map(i => b[i] * v[0] + b[i + 1] * v[1] + b[i + 2] * v[2]), F = L(c.forward), U = L(c.up), X = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]], P = L([c.pos[0] - o[0], c.pos[1] - o[1], c.pos[2] - o[2]]), v = Math.tan(c.fovY / 2) * 1.01, h = v * c.viewW / c.viewH, kv = 1 / Math.hypot(1, v), kh = 1 / Math.hypot(1, h), [x0, z0, x1, z1] = this.at;

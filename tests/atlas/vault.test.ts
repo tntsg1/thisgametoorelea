@@ -150,8 +150,8 @@ for (const s of JIN) test(`锦川行省地下：${s.id} 几何有效、不超预
   for (const c of [600, 625, 800]) check(s, JBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
 });
 for (const s of LUOXIA) test(`落霞行省地下：${s.id} 几何有效、不超预算，每个时期都算，每层有说明，房间在开挖范围里，字都在字库里`, () => {
-  for (const c of [420, 440, 448, 452, 497, 520]) check(s, LBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
-  for (const l of s.levels) { assert.ok(s.about[l.k], `${l.k}`); assert.ok(s.rooms[l.k].length >= 4, `${l.k}`); const [x0, z0, x1, z1] = s.hole(l.k); for (const [n, x, z] of s.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
+  for (const c of [...s.id === 'yangliu' ? [-2] : [], 420, 440, 448, 452, 497, 520]) check(s, LBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
+  for (const l of s.levels) { assert.ok(s.about[l.k], `${l.k}`); assert.ok(s.rooms[l.k].length >= 4, `${l.k}`); const [x0, z0, x1, z1] = s.span ? [-60, s.span[0], 60, s.span[1]] : s.hole(l.k); for (const [n, x, z] of s.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
 });
 for (const s of JUNTUAN) test(`军团行省剖面：${s.id} 几何有效、不超预算，每个时期都算，每层有说明，房间在开挖范围里，字都在字库里`, () => {
   for (const c of [630, 924, 927, 935]) check(s, JTBUILD[s.id], { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);

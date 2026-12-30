@@ -112,7 +112,7 @@ export async function createWorld(canvas: HTMLCanvasElement, modules: WorldModul
   const world: World = {
     camera, scene, overlay, renderer, assets, jobs: pool, sun, get night() { return night; }, get hour() { return hour; }, get weatherNow() { return weather.now; }, settings, get chapter() { return chapter; }, get time() { return time; }, get quality() { return settings.quality; }, site,
     set(p) { const q = settings.quality; Object.assign(settings, p); if ('hour' in p && p.hour !== undefined) settings.hour = ((p.hour % 24) + 24) % 24; applySettings(); if (q !== settings.quality) emit('quality', settings.quality); emit('settings', settings); }, stats: () => stats(),
-    groundAt: (key, x, z) => { const f = site(key); return Math.max(terrain.heightAt(f, x, z, chapter), terrain.deck(f.dir(x, z))); },
+    groundAt: (key, x, z, soil) => { const f = site(key), h = terrain.heightAt(f, x, z, chapter); return soil ? h : Math.max(h, terrain.deck(f.dir(x, z))); },
     groundGrid: (key, x0, z0, dx, dz, nx, nz) => { const go = () => ground.grid({ key, x0, z0, dx, dz, nx, nz, chapter, detail: 4 }), wait = provs.at(site(key).dir(x0 + dx * nx / 2, z0 + dz * nz / 2)); return wait ? wait.then(go) : go(); },
     groundReady: async (key, x, z) => { await provs.at(site(key).dir(x, z)); },
     mount(o, key, x, y, z, opt: MountOptions) { const f = site(key), m: M = { o, w: f.toWorld(x, y, z), r: opt.radius, minPx: opt.minPx ?? 1.5, vis: true, rot: f.basis(x, z), cast: opt.castShadow !== false, show: false, at: -1, n: o.children.length, cut: opt.cut !== false }; o.matrixAutoUpdate = false; root.add(o); mounts.add(m); mountList.push(m); uploader.add(o); tag(m); if (!m.cut || pit.cut) mark(m);

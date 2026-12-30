@@ -4,7 +4,7 @@ import { clamp, noise2 as raw, rng, smooth } from '../shared/noise.ts';
 /** 共享噪声的范围是 -1 到 1，这里换成 0 到 1，中值 0.5 */
 const noise2 = (x: number, y: number, seed: number) => clamp(raw(x, y, seed) * .8 + .5);
 /** 坑壁一侧能覆盖的范围：避难所两侧的余量加上朝镜头放宽的最大值 */
-export interface Dig { /** 西、北、南三侧离中心多远 */ h: number; /** 南侧另算时的距离 */ south?: number; east: number; extra: number; deep: number; /** 全貌坑底的高度 */ bed: number; /** 坑壁和坑底的格距，坑很大时放宽，默认按深度定 */ du?: number; s?: number }
+export interface Dig { /** 西、北、南三侧离中心多远 */ h: number; /** 南侧另算时的距离 */ south?: number; east: number; extra: number; deep: number; /** 全貌坑底的高度 */ bed: number; /** 不要这一侧的岩壁（0 西 1 北 2 东 3 南）：剖面自己画土层 */ bare?: number; /** 坑壁和坑底的格距，坑很大时放宽，默认按深度定 */ du?: number; s?: number }
 export const REACH: Dig = { h: 94, east: 184, extra: 165, deep: 132, bed: -114.5 };
 /** 分段：贴图名、上下界（米） */
 export interface Part { tex: 'dirt' | 'gravel' | 'cliff' | 'steel'; pos: Float32Array; nor: Int8Array; uv: Float32Array; col: Uint8Array; idx: Uint32Array; /** 坑沿跟随地面：每个顶点受地面起伏影响的比例按深度算，只有土层需要 */ rim: boolean; /** 很高的岩台单独成一块，镜头转到这个 x 以东时不画，免得挡住后面的竖井 */ ledge?: number; /** 岩台在西边：崖面朝东，规则反过来 */ west?: boolean; /** 三角形按方块分组，画不到的组不提交。每组十个数：起点、个数、球心三个、半径、x 和 z 的范围 */ tiles: Float32Array }
