@@ -19,7 +19,7 @@ void main(){vec3 N=normalize(vNn);bool aq=dot(vNn,vNn)>2.;bool fl=dot(N,normaliz
  else if(w<.55)c=lay(${m('dirt')},q,vec3(.075,.052,.034),r);else if(w<4.)c=lay(${m('dirt')},q,vec3(.190,.140,.092),r)*(.8+.4*n2.x);else if(w<11.)c=lay(${m('mud')},q,vec3(.235,.172,.112),r)*(.85+.3*n2.y);
  else if(w<24.)c=lay(${m('gravel')},q,mix(vec3(.225,.180,.130),vec3(.17,.155,.14),smoothstep(11.,24.,w)),r)*(.75+.5*n2.x);else{float b=sin(w*1.9+n.y*7.)*.5+.5;c=lay(${m('cliff')},q,mix(vec3(.135,.130,.125),vec3(.185,.170,.150),b),r);}
  if(!fl&&!aq){float e=min(min(abs(w-.55),abs(w-4.)),min(abs(w-11.),abs(w-24.)));c*=mix(.62,1.,smoothstep(0.,.10+.02*d,e));}
- vec3 up=normalize(vR+uCam);oC=vec4(air(shade(c,N,up,-normalize(vR),max(.75,r),.04,1.,vR),vR),1.);}`;
+ if(uCutT<-.5)c*=mix(1.,.3,smoothstep(.5,4.,d)); /* 整块剖开的山和土：侧壁压暗，只让剖面说话 */vec3 up=normalize(vR+uCam);oC=vec4(air(shade(c,N,up,-normalize(vR),max(.75,r),.04,1.,vR),vR),1.);}`;
 export class CutAway {
   cut?: Cut; readonly mesh: THREE.Mesh; private f?: SiteFrame; private c: V3 = [0, 0, 0]; private h: V3 = [1, 1, 1]; private b: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1]; private w: V3 = [0, 0, 0]; private surf = 0;
   constructor(u: Record<string, THREE.IUniform>, private heightAt: (f: SiteFrame, x: number, z: number) => number) {

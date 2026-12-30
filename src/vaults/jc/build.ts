@@ -15,5 +15,7 @@ import { S4 } from './s4.ts';
 import { b1 as q1 } from './q1.ts';
 import { b2 as q2 } from './q2.ts';
 import { b3 as q3 } from './q3.ts';
+import { XUESHAN } from './xs.ts';
+import { altar, court, nest, statues } from './xs1.ts';
 const up = (s: Parameters<typeof raise>[0], parts: Record<string, Draw>, seed: number) => raise(s, parts, seed, { tidy: layers });
-export const JBUILD: Record<string, ReturnType<typeof raise>> = { guanjun: up(S1, { B1: b1, B2: b2, B3: b3, B4: b4 }, 561), bieguan: up(S2, { B1: m1, B2: m2 }, 578), jiaotang: up(S3, { B1: c1, B2: c2 }, 583), qichao: up(S4, { B1: q1, B2: q2, B3: q3 }, 604) };
+export const JBUILD: Record<string, ReturnType<typeof raise>> = { guanjun: up(S1, { B1: b1, B2: b2, B3: b3, B4: b4 }, 561), bieguan: up(S2, { B1: m1, B2: m2 }, 578), jiaotang: up(S3, { B1: c1, B2: c2 }, 583), qichao: up(S4, { B1: q1, B2: q2, B3: q3 }, 604), xueshan: up(XUESHAN, { 宫殿: court, 洞窟: statues, 祭坛: altar, 母巢: nest }, 748) };

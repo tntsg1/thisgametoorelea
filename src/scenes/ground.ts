@@ -9,7 +9,6 @@ import { cliffPaint } from './rift/paint.ts';
 import { patches as lakeP } from './land/lakes.ts';
 import { overlays as landO, patches as landP } from './land/terrain.ts';
 import { ash } from './city/sites/duanren/land.ts';
-import { land as xueshan } from './city/sites/xueshan/land.ts';
 import { trackOverlay } from './rift/track.ts';
-export const patches: TerrainPatch[] = [...city, ...rift, ...lakeP, xueshan, ...landP];
+export const patches: TerrainPatch[] = [...city, ...rift, ...lakeP, ...landP];
 export const overlays: GroundOverlay[] = [...cityOverlays, ash, scorch, cliffPaint, trackOverlay, ...landO];

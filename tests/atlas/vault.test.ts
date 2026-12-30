@@ -38,6 +38,7 @@ import { CASTLE } from '../../src/vaults/lxs/ying.spec.ts';
 import { CHURCH } from '../../src/vaults/lxs/jiao.spec.ts';
 import { HOTEL, JAIL, PETRA } from '../../src/vaults/lxs/pt.spec.ts';
 import { QICHUAN } from '../../src/vaults/pl/qichuan.spec.ts';
+import { JIUGUAN } from '../../src/vaults/jc/jg.spec.ts';
 import { CLIFF } from '../../src/vaults/lx/cliff.spec.ts';
 import { POWERSTATION } from '../../src/vaults/lx/fusion.spec.ts';
 import { WATERWORKS } from '../../src/vaults/lx/intake.spec.ts';
@@ -184,6 +185,10 @@ for (const s of [PETRA, JAIL, HOTEL]) test(`佩特拉要塞内部：${s.title}�
 test('弃船之乡旅馆内部：帝国的兵喝酒、换老板、生意最好、没人管四个时期都不超预算，每层有说明，房间在楼层范围里，字都在字库里', () => {
   for (const c of [714, 720, 760, 1000]) check(QICHUAN, TBUILD.qichuan, { tri: 3.4e6, n: 600, mb: 190 }, c); assert.deepEqual([...MISSING], []);
   for (const l of QICHUAN.levels) { assert.ok(QICHUAN.about[l.k]); assert.ok(QICHUAN.rooms[l.k].length >= 3); const [x0, z0, x1, z1] = QICHUAN.hole(l.k); for (const [n, x, z] of QICHUAN.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
+});
+test('昆镇酒馆内部：打牌那天、满座、空店、重开、有电视五个时期都不超预算，有说明，房间在楼层范围里，字都在字库里', () => {
+  for (const c of [736, 740, 750, 800, 915]) check(JIUGUAN, TBUILD.jiuguan, { tri: 1.5e6, n: 400, mb: 90 }, c); assert.deepEqual([...MISSING], []);
+  for (const l of JIUGUAN.levels) { assert.ok(JIUGUAN.about[l.k]); assert.ok(JIUGUAN.rooms[l.k].length >= 6); const [x0, z0, x1, z1] = JIUGUAN.hole(l.k); for (const [n, x, z] of JIUGUAN.rooms[l.k]) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, n); }
 });
 test('坐标表里的锚点随章节挪动时，避难所的位置不跟着动', () => { for (const s of [S404, S101, S100, S117, S79, S401, S6, SHIVE, SXW, SWS, M1, M2, M3, M4, ...CELLARS, ...YUN, ...HAIYA, ...JIN, ...LUOXIA, ...JUNTUAN]) { const p = [1, 340, 630, 984, 985, 1046, 1070].map(c => anchorAt(s.anchor, s.when ?? c) ?? spot(s.anchor, s.when ?? c)).filter(a => a); assert.ok(p.length); for (const a of p) assert.deepEqual([a!.site.key, a!.x, a!.z], [p[0]!.site.key, p[0]!.x, p[0]!.z], s.id); } });
 test('字牌用到的字都在字库里', () => { for (const l of S117.levels) for (const [, c] of lits(l)) V117.plan(l.k, c); for (const l of LEVELS) plan(l.k); for (const l of S101.levels) for (const [, c] of lits(l)) V101.plan(l.k, c); for (const l of S100.levels) V100.plan(l.k, 0); for (const l of S79.levels) V79.plan(l.k); for (const l of S401.levels) V401.plan(l.k); for (const l of S6.levels) V6.plan(l.k); for (const l of SHIVE.levels) Vhive.plan(l.k); for (const l of SWS.levels) Vws.plan(l.k); for (const x of CELLARS) for (const l of x.levels) for (const [, c] of lits(l)) Vc.plan(x.id, l.k, c); for (const s of [M1, M2, M3, M4]) for (const l of s.levels) for (const c of [550, 620, 637, 1061]) Vm.plan(s.id, l.k, c); assert.deepEqual([...MISSING], []); });
