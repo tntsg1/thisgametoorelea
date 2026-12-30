@@ -6,6 +6,7 @@ import { quiet, rng, shade } from '../hy/frame.ts';
 import { person } from '../people.ts';
 import * as T from '../tech.ts';
 import { ground } from './yl.ground.ts';
+import { intake } from './yl2.ts';
 import { AFTER, BAY, BED, BEFORE, DK0, DK1, LA, LW, PI, PX, R, RD, RH, RO, RR, SALT, TAU, WL, Y3, YC, YD, Z0, Z1, alive, abs, cos, floor, max, min, mix, rings, round, sin, sqrt } from './yl.plan.ts';
 /** 管壁、环肋、深色机件、栏杆 */ const ALLOY: RGB = [.6, .62, .635], RIB: RGB = [.4, .42, .435], DARK: RGB = [.24, .255, .27], DECK: RGB = [.36, .375, .385], SAFE: RGB = [.93, .52, .12], COOL: RGB = [.93, .98, 1], WARM: RGB = [1, .84, .6], RING: RGB = [.6, .91, 1], INK: RGB = [.9, .92, .93];
 /** 相对管底的高度 */ const W = WL - Y3, D = YD - Y3;
@@ -96,10 +97,10 @@ export function mainPipe(k: Kit, l: Level): void {
     rings.forEach((z, i) => { k.at('c'); k.inst('净化环', 0, 0, z, 0, () => ring(k)); k.lod(1); const y = R + 34.3; k.text(`第 ${i + 1} 道净化环`, 0, y + 1.75, z + RH + 2.68, 2.7, INK); k.text(`盐度 ${SALT[i]}% → ${SALT[i + 1]}%`, 0, y - 1.6, z + RH + 2.68, 1.9, RING); k.text(`第 ${i + 1} 道净化环`, 0, y, z - RH - 2.68, 2.9, INK, PI); for (const [dz, w, h, e] of [[-10, 84, 9, .5], [-16, 84, 13, .42], [-25, 80, 15, .3], [-38, 78, 12, .2], [11, 84, 6, .34]]) { k.lod(0); sheet(k, 0, W - .2, z + dz, w, h, e, dz < 0 ? -4 : 2); } });
     for (let z = -60, i = 0; z > Z0 + 40; z -= 240, i++) if (rings.every(r => abs(r - z) > 26)) { k.at('c'); door(k, i % 2 ? 1 : -1, z, `主管 ${String(i + 1).padStart(2, '0')}`); }
     /* 检修车 */ k.at('c'); for (let i = 0; i < 7; i++) car(k, -140 - i * 780, i % 2);
-    /* 人：巡检的、在净化环脚下干活的 */ const r = rng(502); k.lod(1); for (const [z, n] of [[-34, 3], [-96, 2], [-168, 5], [-300, 2], [-470, 3], [-768, 5], [-1010, 2], [-1366, 4], [-1520, 3], [-1700, 2], [-1966, 4], [-2300, 3], [-2570, 4]]) for (let i = 0; i < n; i++) { const s = i % 4 === 3 ? 1 : -1; person(k, s * (s < 0 ? 44.6 + r() * 3 : 49 - r() * .5), z + (r() - .5) * 14, r() * TAU, r() < .5 ? 'walk' : 'stand', r() * 5 | 0, D); }
+    /* 人：巡检的、在净化环脚下干活的 */ const r = rng(502); k.lod(1); for (const [z, n] of [[-34, 3], [-96, 2], [-168, 5], [-300, 2], [-470, 3], [-768, 5], [-1010, 2], [-1366, 4], [-1520, 3], [-1700, 2], [-1966, 4], [-2300, 3], [-2570, 4]]) for (let i = 0; i < n; i++) { const s = i % 4 === 3 ? 1 : -1; k.at('c', 1, BEFORE), person(k, s * (s < 0 ? 44.6 + r() * 3 : 49 - r() * .5), z + (r() - .5) * 14, r() * TAU, r() < .5 ? 'walk' : 'stand', r() * 5 | 0, D); }
   });
   /* 灯光只烘一节，前后各五节的灯都算进来 */ k.at('c'); for (let b = -5; b <= 5; b++) for (const s of [-1, 1]) { for (const z of [4, 12, 20]) { const p = at(R - 1.4, s * LA, b * BAY + z); k.shine(p[0], p[1], p[2], [.86, .95, 1], 112, 170); if (abs(b) < 3) k.shine(s * (DK0 - .3), D - 1.3, b * BAY + z, [.8, .93, 1], 11, 44); } if (abs(b) < 3) k.shine(s * 47.6, D + 3.9, b * BAY + 12, WARM, 17, 26, 1); }
-  section(k);
+  k.at('c'); quiet(k, () => intake(k)); section(k);
 }
 /** 剖面：土层、管片的断口、水的断面 */
 function section(k: Kit): void {
@@ -107,4 +108,4 @@ function section(k: Kit): void {
     k.live(26, () => { k.m(M.Plain, .5); const n = 24; k.grid(Array.from({ length: n + 1 }, (_, j) => { const y = W * (1 - cos(j / n * PI / 2)) + .001, h = half(y); return Array.from({ length: 17 }, (_, i) => [mix(-h, h, i / 16), y, z - .02]); }), { crease: 90 }); }, 0);
     k.live(22, () => { k.m(M.Rock, .5); const X = PX + 70, n = round(X * 2 / 5), h = ground(), y0 = BED - 3 - Y3, m = 12, top = Array.from({ length: n + 1 }, (_, i) => h(mix(-X, X, i / n), 0) - Y3); k.grid(Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => [mix(-X, X, i / n), mix(y0, top[i], j / m), -.01])), { crease: 90 }); }, 0); });
 }
-void AFTER; void BEFORE; void alive; void RD; void YC; void floor; void T;
+void AFTER; void alive; void RD; void YC; void floor; void T;

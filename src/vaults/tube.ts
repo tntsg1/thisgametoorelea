@@ -1,6 +1,6 @@
 // 洋流管道专用的着色：管片、水面、净化环、雾。只在规格写了 tube 的剖面里编译（宏 TUBE），别的避难所不受影响。
 // 反光不用屏幕空间的办法：管壁是标准圆筒，从水面或管壁反射出去的视线直接和圆筒求交点，再按交点的位置算出那里有没有灯带、环肋、净化环，所以画面外的灯也照样有倒影。
-import { alive, BAY, DK0, LA, LW, R, RD, RH, RN, RR, RZ, UL, WL, YC, YD } from './lxs/yl.plan.ts';
+import { alive, BAY, DK0, LA, LW, R, RD, RH, RN, RR, RZ, UL, WL, YC, YD, HA, HC, HT, HX, HY, SW, SX, TW } from './lxs/yl.plan.ts';
 const f = (v: number): string => { const s = String(+v.toFixed(5)); return /[.e]/.test(s) ? s : s + '.'; };
 /** 大一点的浪，顶点和法线共用：[高, 横向波数, 纵向波数, 角速度]。水往 -z 流，相位跟着 z + 流速·t 走 */
 const WAVES = [[.15, .06, .19, 1.62], [.11, -.24, .33, 2.95], [.08, .43, .14, 1.45], [.04, .31, .71, 6.1], [.03, -.52, .93, 7.7]];
@@ -17,6 +17,7 @@ export const TUBE_HEAD = `uniform vec4 uTube; /* x 废土时期 y 流速 z 雾�
 const float TR=${f(R)},TY=${f(YC)},TWL=${f(WL)};
 /* 每一节的灯查一张小表：r、g 是左右两排亮不亮，b 是附近几节一共还亮着多少。表由 yl.plan.ts 的 alive 算出来 */uniform sampler2D uTubeL;
 float tOn(float b,float s){vec4 q=texelFetch(uTubeL,ivec2(clamp(b+232.,0.,255.),0),0);return uTube.x<.5?1.:step(.5,mix(q.r,q.g,s));}
+/* 剖面的土要给大厅、取水井和堤脚让开 */bool tHole(vec2 u){float x=abs(u.x),y=u.y;if(y<${f(HA)})return x<${f(HX + HC - .5)}&&y>${f(HY - HC + .5)}||abs(x-${f(SX)})<${f(SW + .6)}&&y<${f(HY)}&&y>${f(YC)};vec2 e=vec2(x/${f(HX + HC - .5)},(y-(${f(HA)}))/${f(HT - HA + HC * 1.2 - .4)});return dot(e,e)<1.||y>-16.2&&x<mix(46.,41.,(y+16.)/21.)-.3;}
 float tGlow(float z){return uTube.x<.5?1.:textureLod(uTubeL,vec2((z/${f(BAY)}+232.)/256.,.5),0.).b;}
 float tRing(float z){return ${f(RZ)}-${f(RD)}*clamp(floor((${f(RZ)}-z)/${f(RD)}+.5),0.,${f(RN - 1)});}
 float ringOn(float z){float i=floor((${f(RZ)}-z)/${f(RD)}+.5);return uTube.x>.5&&mod(i,4.)>1.5&&mod(i,4.)<2.5?.1:1.;}
@@ -48,11 +49,12 @@ vec3 tWater(vec3 P,vec3 V,vec2 fw){float t=uT,v=uTube.y*t,px=max(length(fw),1e-4
  float fo=smoothstep(1.02-am,1.30-am,fn+.2)*min(1.,am*2.4)*smoothstep(.3,.8,lace+am*.3);c=mix(c,vec3(.72,.77,.78)*(sky*.95+.01),fo*.82);return c;}
 `;
 /** 水面、剖面上的土、断口、水的断面、管子两头：单独一个小着色器，见 view.ts 的 FRAGW。和管壁的分开编译，首次打开快得多 */
-export const TUBE_CUT = ` vec2 tfw=fwidth(vP.xz);if((tk==21||tk==22||tk==26)&&uMode<.5)discard;
+export const TUBE_CUT = ` vec2 tfw=fwidth(vP.xz);if((tk==21||tk==22||tk==26||tk==30)&&uMode<.5)discard;
  if(tk==19&&uBox.w>.5){vec3 V=normalize(uEye-vP),c=tWater(vP,V,tfw);float d=length(uEye-vP);if(uEye.z>0.&&uMode>.5)d*=clamp(-vP.z/max(uEye.z-vP.z,1.),0.,1.);c=mix(c,tHaze(vP.z),1.-exp(-d/uTube.z));gl_FragColor=vec4(c*uGain,1.);return;}
  if(tk==29){gl_FragColor=vec4(tHaze(vP.z)*uGain,1.);return;}
  if(tk==26){vec3 V=normalize(uEye-vP),T=refract(-V,vec3(0.,0.,1.),.752),A,D;vol(vec3(0.,TWL+1.5,vP.z),A,D);float s=TWL-vP.y;vec3 c=tBody(vP,T,A*.5*tGlow(vP.z))*1.3+mix(vec3(.5,.75,.85),vec3(.62,.58,.38),tMurk(vP))*.22*exp(-s*1.6)+mix(vec3(.004,.03,.04),vec3(.085,.078,.044),tMurk(vP))*tGlow(vP.z)*exp(-s*.05);float gl=.02+.98*pow(max(0.,1.-abs(V.z)),5.);c=c*(1.-gl)+uFill*.35*gl+vec3(.004,.012,.016);gl_FragColor=vec4(c*uGain,1.);return;}
- if(tk==21||tk==22){vec2 u=vP.xy;float px=length(fwidth(u)),lit=.55+.75*max(0.,uSun.z)*step(.02,uSun.y);vec3 c;if(tk==22){float a=length(vec2(u.x,u.y-TY));if(a<53.6)discard;c=strata(vP,smoothstep(.1,.6,px),1.,0.)*1.25;c*=mix(.5,1.,smoothstep(53.6,60.,a));c*=mix(vec3(1.),vec3(.62,.70,.74),smoothstep(.45,.75,vn3(vec3(u*.05,3.)))*smoothstep(-60.,-120.,u.y)*.6);}else{c=vC.rgb*vC.rgb*.8;float h=abs(fract((u.x+u.y)*.9)-.5)*2.;c*=mix(1.,.8+.35*smoothstep(.35,.6,h),1.-smoothstep(.15,.5,px));}
+ if(tk==30){float s=${f(TW)}-vP.y;vec3 w=vec3(vP.x*.5+vP.y*.16,uT*.35,vP.y*.05);float ray=pow(max(0.,1.-abs(2.*vn3(w)-1.)),3.);vec3 c=mix(vec3(.10,.44,.52),vec3(.008,.085,.13),1.-exp(-s*.075))*(.75+.5*uOn)+vec3(.35,.7,.75)*(ray*.16*exp(-s*.07)+.5*exp(-s*3.));gl_FragColor=vec4(c*.55*uGain,1.);return;}
+ if(tk==21||tk==22){vec2 u=vP.xy;float px=length(fwidth(u)),lit=.55+.75*max(0.,uSun.z)*step(.02,uSun.y);vec3 c;if(tk==22){float a=length(vec2(u.x,u.y-TY));if(a<53.6||tHole(u))discard;c=strata(vP,smoothstep(.1,.6,px),1.,0.)*1.25;c*=mix(.5,1.,smoothstep(53.6,60.,a));c*=mix(vec3(1.),vec3(.62,.70,.74),smoothstep(.45,.75,vn3(vec3(u*.05,3.)))*smoothstep(-60.,-120.,u.y)*.6);}else{c=vC.rgb*vC.rgb*.8;float h=abs(fract((u.x+u.y)*.9)-.5)*2.;c*=mix(1.,.8+.35*smoothstep(.35,.6,h),1.-smoothstep(.15,.5,px));}
   c*=uFill*lit*mix(1.,.42,smoothstep(0.,-190.,vP.y))+vec3(.016,.017,.018);gl_FragColor=vec4(c*uGain,1.);return;}
 discard;`;
 /** 管片：缝、螺栓、水线、锈。改 base、n、ro、cav */

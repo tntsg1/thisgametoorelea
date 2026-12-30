@@ -28,3 +28,13 @@ export const alive = (b: number, s: number): boolean => { const c = floor(b / 3)
 /** 剖面中心在丰饶之都坐标里的位置，和 x 轴转过的角度 */ export const AT = { x: cos(ANG) * RDAM, z: sin(ANG) * RDAM }, TURN = ANG - PI;
 /** 局部坐标换成丰饶之都的坐标 */ export const toSite = (x: number, z: number): [number, number] => { const c = cos(TURN), s = sin(TURN); return [AT.x + x * c - z * s, AT.z + x * s + z * c]; };
 /** 在主管的空腔里 */ export const inPipe = (x: number, y: number, z: number, m = 0): boolean => z > Z0 + m && z < Z1 - m && hypot(x, y - YC) < R - m;
+// ───────── 净化大厅、取水井和河堤里面 ─────────
+/** 净化大厅：半宽、地面、起拱的高度、拱顶、往里多深 */ export const HX = 90, HY = -66, HA = -32, HT = -22, HD = 118, HC = 5;
+/** 取水井：中心离中线多远、半宽、往里多深 */ export const SX = 23, SW = 6, SD = 10;
+/** 水泵和上水管：离中线多远、各在哪里 */ export const PMX = 12, PMZ = [-18, -52, -86];
+/** 河堤里的三间：[半宽, 地面, 顶]；蓄水仓的水面；往里多深 */ export const PUMP: [number, number, number] = [31, 1.5, 29], VALVE: [number, number, number] = [27, 33, 49], TANK: [number, number, number] = [24, 54, 92], TW = 84, DD = 108;
+/** 河堤断面的外轮廓（见 oasis/dam.ts 的 FULL）：高多少米处，外侧和城一侧各离中线多远 */
+const OUT = [[-16, 46], [5, 41], [62, 32], [63.5, 28.5], [90, 27.5], [94, 31], [101.5, 31]], INN = [[-16, 46], [5, 41], [50, 31], [53.4, 38], [55.6, 38], [57, 28.5], [90, 27.5], [94, 31], [101.5, 31]];
+const poly = (p: number[][], y: number): number => { for (let i = 1; i < p.length; i++) if (y <= p[i][0]) return mix(p[i - 1][1], p[i][1], max(0, (y - p[i - 1][0]) / (p[i][0] - p[i - 1][0]))); return p[p.length - 1][1]; };
+export const damAt = (y: number): [number, number] => [-poly(OUT, y), poly(INN, y)], damYs = [...new Set([...OUT, ...INN].map(p => p[0]))].sort((a, b) => a - b);
+/** 大厅在这个高度的半宽；t 往外加厚多少 */ export const hallAt = (y: number, t = 0): number => y <= HA ? HX + t : (HX + t) * sqrt(max(0, 1 - ((y - HA) / (HT - HA + t * 1.2)) ** 2));

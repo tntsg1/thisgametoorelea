@@ -24,8 +24,8 @@ const mod: WorldModule & { readonly shelter?: Shelter; readonly shelters: Shelte
   id: 'vaults', show, get shelter() { return s; }, get shelters() { return all; },
   init(w) {
     setTimeout(() => void prime(w), 9000); world = w; all = SPECS.filter(q => !building(q.id)).map(q => open(w, q.id)); panel = new Panel(m => { if (s) show(s.spec.id, m); }); panel.attach(w); turn(all[0]);
-    // arg：楼层、all 或 off；前面可以带避难所编号，例如 “117:2”，不带就是 404
-    w.on('open', o => { if (o.panel !== 'vault') return; const [a, b, c] = (o.arg ?? '').split(':'), id = b === undefined ? '404' : a, q = b ?? a, n = SPECS.find(v => v.id === id); if (n && !building(id)) show(id, q === 'all' || !q ? 'all' : q === 'off' ? 'off' : Math.max(1, Math.min(n.levels.length, +q || 1)), true, c === undefined ? undefined : +c); });
+    // arg：第几层或楼层名（如 主管）、all 或 off；前面可以带避难所编号，例如 “117:2”，不带就是 404
+    w.on('open', o => { if (o.panel !== 'vault') return; const [a, b, c] = (o.arg ?? '').split(':'), id = b === undefined ? '404' : a, q = b ?? a, n = SPECS.find(v => v.id === id); if (n && !building(id)) show(id, q === 'all' || !q ? 'all' : q === 'off' ? 'off' : n.levels.find(l => l.tag === q)?.k ?? Math.max(1, Math.min(n.levels.length, +q || 1)), true, c === undefined ? undefined : +c); });
   },
   setChapter() { for (const q of all) q.locate(); },
   update(w, dt) {

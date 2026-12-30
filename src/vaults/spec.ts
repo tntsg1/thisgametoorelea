@@ -19,7 +19,7 @@ export interface Spec {
   levels: Level[]; regions: Region[]; /** 全貌里各层保留到朝镜头方向多少米；不给就不剖 */ step: number[]; /** 楼板以上（吊顶和层间管廊）按多少米剖，默认跟上一层一样 */ up?: Record<number, number>;
   /** 不参与阶梯剖切、但在全貌里揭掉顶板的分区 */ open: string[]; /** 只在走进去时才画的分区 */ hidden: string[]; /** 只在全貌或室内才画、单层时不画的分区 */ tall: string[]; /** 只在单层显示的分区 */ apron: string[]; /** 从不剖切的分区 */ core: string[];
   /** 镜头在不在第 k 层的室内 */ within(k: number, x: number, y: number, z: number): boolean;
-  view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number]; /** 坑口上方清空到多高。上面是城市时写高一些，不然高楼的上半截会悬在坑上，默认 40 米 */ over?: number; /** 城里的楼被切开时断面填什么颜色，见 contracts 的 Cut */ tone?: 'white';
+  view(k: number): Frame; /** 要挖开的范围 [x0, z0, x1, z1, 坑底]；k 为 0 是全貌 */ hole(k: number): [number, number, number, number, number]; /** 坑口上方清空到多高。上面是城市时写高一些，不然高楼的上半截会悬在坑上，默认 40 米 */ over?: number; /** 城里的楼被切开时断面填什么颜色，见 contracts 的 Cut */ tone?: 'white' | 'solid';
   /** 全貌坑底留着没挖的岩台：[x0, z0, x1, z1, 高出坑底多少米]，伸出去的翼和隧道坐在上面 */ bench?: Bench[]; /** 坑底中央这个半径内不起岩台 */ clear?: number;
   /** 开挖面的尺寸，默认够深一百三十米 */ dig?: Dig; /** 镜头和剖面之间的建筑整个让开 */ front?: boolean; /** 平面很长：全貌的剖切面垂直于视线方向，不跟着镜头的左右位置转 */ long?: boolean; /** 比 404 号大几倍：加载、测光和关闭剖面的距离按它放宽 */ big?: number; /** 走进某一层时还要画出哪几层 */ see?: Record<number, number[]>; /** 单独看某一层时，下面哪几层也一起画（通高的大厅、楼板开口） */ under?: Record<number, number[]>;
   /** 地面上真的能看下去的楼梯口：没打开剖面时，透过这个洞画出 level 层在洞口附近的部分。rect 是洞口 [x0, z0, x1, z1]，y 是洞口高出入口地面多少，near 离多近才画（米） */
@@ -44,12 +44,13 @@ export function sees(s: Spec, k: number, v: ReturnType<Spec['view']>, ground: (x
 }
 /** 在山坡上时换一个看得见的角度：先试更陡的俯角，再试左右转动，改得最少的优先 */
 export function around(s: Spec, k: number, side: number, fovY: number, ground: (x: number, z: number) => number): ReturnType<Spec['view']> {
+  if (s.lock) return aimed(s, k, side, fovY); /* 只能从一侧看的剖面不换角度 */
   const v0 = s.view(k), try1 = (dt: number, dh: number) => { const q: Spec = { ...s, view: j => j === k ? { ...v0, tilt: v0.tilt - dt, heading: v0.heading + dh } : s.view(j) }, v = aimed(q, k, side, fovY); return clear(q, k, v) && sees(q, k, v, ground) ? v : undefined; };
   const list: [number, number, number][] = []; for (let dt = 0; dt < v0.tilt - 12; dt += 6) for (const dh of [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]) list.push([dt + Math.abs(dh) * .32, dt, dh]); list.sort((a, b) => a[0] - b[0]); for (const [, dt, dh] of list) { const v = try1(dt, dh); if (v) return v; } return aimed(s, k, side, fovY);
 }
 /** 从这个机位看过去，视线会不会被土挡住：镜头在挖开的范围里，或者在地面以上、视线从坑口穿过去。挖开的范围和 view.ts 的 cut() 一致；at 是要看的点，不给就是画面中心 */
 export function clear(s: Spec, k: number, v: ReturnType<Spec['view']>, at: { x: number; z: number } = v): boolean {
-  const { x, y, z, B } = pitOf(s, k, v), inside = (a: number, b: number, m: number) => a > B[0] + m && b > B[1] + m && a < B[2] - m && b < B[3] - m; if (y < 4) return inside(x, z, 6); const t = -v.y / (y - v.y); return inside(at.x + (x - at.x) * t, at.z + (z - at.z) * t, 4);
+  const { x, y, z, B } = pitOf(s, k, v), inside = (a: number, b: number, m: number) => a > B[0] + m && b > B[1] + m && a < B[2] - m && b < B[3] - m; if (y < 4) return inside(x, z, 6); if (v.y >= 0) return true; /* 镜头和要看的点都在地面以上，土挡不到 */ const t = -v.y / (y - v.y); return inside(at.x + (x - at.x) * t, at.z + (z - at.z) * t, 4);
 }
 /** 某一层的取景。side：左侧面板盖住的宽度占画面高度的几分之几；取景往左让开一半，避难所落在没被盖住的那一块正中。让多了会看到坑外的土，就少让一点 */
 export function aimed(s: Spec, k: number, side: number, fovY: number): ReturnType<Spec['view']> {
