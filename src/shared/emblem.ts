@@ -1,15 +1,11 @@
-// 徽记：24×24 画布上的 SVG 路径。界面、地图标注、旗帜和喷漆共用一套图形。齿轮门有原文依据（避难所齿轮状合金巨门，第 183、369 章），其余为推测。
+// 徽记：24×24 画布上的 SVG 路径。界面、地图标注、旗帜和喷漆共用一套图形。gear 是联盟的徽章，图在 data/crests.json，端点云也用它；有原文依据（第 211、413 章），齿数和门栓是推测。其余为推测。
+import CRESTS from '../../data/crests.json' with { type: 'json' };
 import type { Shape } from './style.ts';
 const f = (v: number) => +v.toFixed(2);
-/** 齿轮外轮廓。teeth 齿数，d 齿深，w 齿顶占一个齿距的比例 */
-export const gearPath = (cx: number, cy: number, r: number, teeth: number, d: number, w = .42): string => {
-  const P: string[] = [], s = Math.PI * 2 / teeth; for (let i = 0; i < teeth; i++) for (const [a, q] of [[-.5 + .06, r - d], [-w / 2 - .06, r - d], [-w / 2, r], [w / 2, r], [w / 2 + .06, r - d], [.5 - .06, r - d]]) { const t = (i + a) * s - Math.PI / 2; P.push(f(cx + Math.cos(t) * q) + ' ' + f(cy + Math.sin(t) * q)); }
-  return 'M' + P.join('L') + 'Z';
-};
 export const ringPath = (cx: number, cy: number, r: number) => `M${f(cx - r)} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 /** 每个徽记分成填充和描线两部分 */
 export const EMBLEM: Record<Shape, { fill?: string; line?: string }> = {
-  gear: { fill: gearPath(12, 12, 10.6, 10, 2.3) + ringPath(12, 12, 5.4), line: 'M12 9.2v5.6M9.6 12h4.8' },
+  gear: { fill: CRESTS.union[0] },
   spear: { fill: 'M12 1.5 15 10l-1.6 1.3V22h-2.8V11.3L9 10ZM3.5 7.5 8 12.5v3.2L3.5 13ZM20.5 7.5 16 12.5v3.2l4.5-2.7Z' },
   hex: { fill: 'M12 1.8 20.8 7v10L12 22.2 3.2 17V7ZM12 6.6 7.4 9.3v5.4L12 17.4l4.6-2.7V9.3Z' },
   orbit: { fill: ringPath(12, 12, 2.9), line: 'M2.4 12a9.6 3.9 0 1 0 19.2 0a9.6 3.9 0 1 0-19.2 0M7.2 3.7a9.6 3.9 60 1 0 9.6 16.6a9.6 3.9 60 1 0-9.6-16.6' },

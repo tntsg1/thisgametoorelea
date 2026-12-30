@@ -1,6 +1,7 @@
 // 资料站共用的零件：分节正文、参数表、关系、出场章节、长列表
 import { h } from '../ui/dom.ts';
 import { ep, link, type Ctx, type Kid } from './core.ts';
+import { named } from './crest.ts';
 import { get, known, nameAt, rich, urlOf, type Entry, type Full, type Line } from './db.ts';
 
 export const TAG = ['', '传闻', '推测'];
@@ -12,7 +13,7 @@ export const sections = (c: Ctx, f: Full, self = '', skip: string[] = []) => (f.
 /** 参数：同一个名称有几行时，取已经发生的最后一行 */
 export const values = (c: Ctx, f: Full, self = ''): [string, Kid[]][] => { const M = new Map<string, Kid[]>(); for (const [k, ch, b, v] of f.v ?? []) if (ch <= c.ch) M.set(k, [...rich(c, v, self), b ? h('em', null, TAG[b]) : '']); return [...M]; };
 export const table = (R: [string, Kid[]][]) => R.length ? h('dl', { class: 'kv2 spec2' }, ...R.flatMap(([a, b]) => [h('dt', null, a), h('dd', null, ...b)])) : '';
-export const relations = (c: Ctx, f: Full, order: string[], word: Record<string, string> = {}, tail?: (e: Entry) => string, /** 用哪一章时的名字 */ at = c.ch) => { const L = (f.l ?? []).filter(r => r[1] <= c.ch && get(r[3]) && known(get(r[3])!, c.ch)); if (!L.length) return []; const G = new Map<string, typeof L>(); for (const r of L) G.set(r[0], [...G.get(r[0]) ?? [], r]); const K = [...G.keys()].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99); return [h('div', { class: 'rels' }, ...K.flatMap(k => G.get(k)!.map((r, i) => { const e = get(r[3])!, past = r[2] > 0 && r[2] < c.ch; return h('div', { class: 'rel' + (past ? ' past' : '') }, h('span', null, i ? '' : word[k] ?? k), link(c, urlOf(e), h('b', null, nameAt(e, at))), h('p', null, r[4], h('small', { class: r[4] ? 'n' : 'n bare' }, (past ? `${r[1]}–${r[2]} 章` : `${r[1]} 章起`) + (tail?.(e) ? '，' + tail(e) : '')))); })))]; };
+export const relations = (c: Ctx, f: Full, order: string[], word: Record<string, string> = {}, tail?: (e: Entry) => string, /** 用哪一章时的名字 */ at = c.ch) => { const L = (f.l ?? []).filter(r => r[1] <= c.ch && get(r[3]) && known(get(r[3])!, c.ch)); if (!L.length) return []; const G = new Map<string, typeof L>(); for (const r of L) G.set(r[0], [...G.get(r[0]) ?? [], r]); const K = [...G.keys()].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99); return [h('div', { class: 'rels' }, ...K.flatMap(k => G.get(k)!.map((r, i) => { const e = get(r[3])!, past = r[2] > 0 && r[2] < c.ch; return h('div', { class: 'rel' + (past ? ' past' : '') }, h('span', null, i ? '' : word[k] ?? k), link(c, urlOf(e), h('b', null, ...named(e, at))), h('p', null, r[4], h('small', { class: r[4] ? 'n' : 'n bare' }, (past ? `${r[1]}–${r[2]} 章` : `${r[1]} 章起`) + (tail?.(e) ? '，' + tail(e) : '')))); })))]; };
 export const reading = () => h('p', { class: 'g', style: 'padding:30px 0' }, '正在读取…');
 export const crumb = (c: Ctx, ...L: [string, string][]) => h('div', { class: 'g s' }, ...L.flatMap(([t, u], i) => [i ? ' / ' : '', link(c, u, t)]));
 export const opts = <T extends string>(list: [T, string][], now: T, fn: (v: T) => void) => { const box = h('div', { class: 'opt' }); const draw = (v: T) => box.replaceChildren(...list.map(([k, t]) => h('button', { type: 'button', class: k === v ? 'on' : '', 'aria-pressed': String(k === v), onclick: () => { if (k !== now) { now = k; draw(k); fn(k); } } }, t))); draw(now); return box; };
