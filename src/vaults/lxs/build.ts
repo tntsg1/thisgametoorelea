@@ -19,6 +19,8 @@ import { S3 } from './s3.ts';
 import { S4 } from './s4.ts';
 import { S5 } from './s5.ts';
 import { YANGLIU } from './yl.ts';
+import { SHACHAO } from './dk.ts';
+import { brokenPipe, breach } from './dk1.ts';
 import { mainPipe } from './yl1.ts';
 import { damIn, hall } from './yl2.ts';
 const up = (s: Parameters<typeof raise>[0], parts: Record<string, Draw>, seed: number) => raise(s, parts, seed, { tidy: layers });
@@ -27,4 +29,5 @@ export const LBUILD: Record<string, ReturnType<typeof raise>> = { haojiaobao: up
   luodong: up(S3, { 洞穴: d1 }, 449),
   yingbao: up(S4, { B1: f1, B2: f2 }, 492),
   xsdong: up(S5, { B1: g1, B2: g2 }, 452),
-  yangliu: up(YANGLIU, { 河堤: damIn, 净化大厅: hall, 主管: mainPipe }, 502) };
+  yangliu: up(YANGLIU, { 河堤: damIn, 净化大厅: hall, 主管: mainPipe }, 502),
+  shachao: up(SHACHAO, { 断口: breach, 主管: brokenPipe }, 529) };

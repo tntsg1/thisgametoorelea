@@ -27,7 +27,7 @@ export class CutAway {
   }
   set(c: Cut | undefined) {
     this.cut = c; EU.uCutOn.value = c ? 1 : 0; EU.uCutT.value = c?.tone === 'white' ? 1 : c?.tone === 'solid' ? -1 : 0; this.mesh.visible = false; if (!c?.see) EU.uSee.value.w = 1e9; if (!c) return; const [x0, y0, z0, x1, y1, z1] = c.box, f = this.f = site(c.siteKey), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; this.c = [cx, cy, cz]; this.h = [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2]; this.b = f.basis(cx, cz); this.w = f.toWorld(cx, cy, cz);
-    this.surf = Math.min(this.h[1], this.heightAt(f, cx, cz) - cy); EU.uCutS.value.set(this.h[0], this.h[1], this.h[2], this.surf / this.h[1]); if (c.walls !== false) this.build();
+    this.surf = Math.min(this.h[1], this.heightAt(f, cx, cz) - cy); EU.uCutS.value.set(this.h[0], this.h[1], this.h[2], this.surf / this.h[1]); { const b = c.bore; b ? EU.uBore.value.set(b[0] - cx, b[1] - cz, b[2], b[3] - cy) : EU.uBore.value.set(0, 0, 0, 0); } if (c.walls !== false) this.build();
   }
   private build() {
     const [hx, hy, hz] = this.h, [cx, cy, cz] = this.c, wet = (this.cut?.wet ?? -1e9) - cy, P: number[] = [], T: number[] = [], N: number[] = [], I: number[] = [], top = (x: number, z: number) => Math.min(hy, this.heightAt(this.f!, cx + x, cz + z) - cy + .04), /* 只是把高出来的地面铲平时，铲到盒底以下一点：楼里的地面和盒底差不多高，铲得一样平会盖住它 */ bot = -hy - (this.surf + hy < 3 ? .35 : 0);

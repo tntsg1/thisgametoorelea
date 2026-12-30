@@ -499,6 +499,7 @@
 "fg_hospital":{"from":"g53","e":-0.9,"n":-0.26},
 "fg_tubes":{"from":"g53","e":1.04,"n":0},
 "lm_front":{"at":[98.23,40.17]},
+"shachao":{"at":[100.7,40]},
 "yangliu":{"from":"fengrao","e":-9.91445,"n":1.30526},
 "luoye_ridge":{"from":"luoye","e":-0.05,"n":0.62},
 "luoye_stele":{"from":"luoye","e":-0.04,"n":0.66},

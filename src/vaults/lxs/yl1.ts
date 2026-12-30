@@ -8,32 +8,32 @@ import * as T from '../tech.ts';
 import { ground } from './yl.ground.ts';
 import { intake } from './yl2.ts';
 import { AFTER, BAY, BED, BEFORE, DK0, DK1, LA, LW, PI, PX, R, RD, RH, RO, RR, SALT, TAU, WL, Y3, YC, YD, Z0, Z1, alive, abs, cos, floor, max, min, mix, rings, round, sin, sqrt } from './yl.plan.ts';
-/** 管壁、环肋、深色机件、栏杆 */ const ALLOY: RGB = [.6, .62, .635], RIB: RGB = [.4, .42, .435], DARK: RGB = [.24, .255, .27], DECK: RGB = [.36, .375, .385], SAFE: RGB = [.93, .52, .12], COOL: RGB = [.93, .98, 1], WARM: RGB = [1, .84, .6], RING: RGB = [.6, .91, 1], INK: RGB = [.9, .92, .93];
+/** 管壁、环肋、深色机件、栏杆 */ export const ALLOY: RGB = [.6, .62, .635], RIB: RGB = [.4, .42, .435], DARK: RGB = [.24, .255, .27], DECK: RGB = [.36, .375, .385], SAFE: RGB = [.93, .52, .12], COOL: RGB = [.93, .98, 1], WARM: RGB = [1, .84, .6], RING: RGB = [.6, .91, 1], INK: RGB = [.9, .92, .93];
 /** 相对管底的高度 */ const W = WL - Y3, D = YD - Y3;
-/** 管壁在离管心多高处的半宽 */ const half = (y: number, r = R): number => sqrt(max(0, r * r - (y - R) ** 2));
-const at = (r: number, a: number, z: number): number[] => [sin(a) * r, R + cos(a) * r, z];
+/** 管壁在离管心多高处的半宽 */ export const half = (y: number, r = R): number => sqrt(max(0, r * r - (y - R) ** 2));
+export const at = (r: number, a: number, z: number): number[] => [sin(a) * r, R + cos(a) * r, z];
 /** 绕管子一段弧的面：prof 是 [半径, z]，先从 -z 一侧往里，再沿 +z，最后回到外面 */
-const arc = (k: Kit, prof: number[][], a0: number, a1: number, n: number, crease = 30): void => k.grid(prof.map(([r, z]) => Array.from({ length: n + 1 }, (_, i) => at(r, mix(a0, a1, i / n), z))), { crease });
+export const arc = (k: Kit, prof: number[][], a0: number, a1: number, n: number, crease = 30): void => k.grid(prof.map(([r, z]) => Array.from({ length: n + 1 }, (_, i) => at(r, mix(a0, a1, i / n), z))), { crease });
 /** 贴着管壁转过去画：局部 y 朝管心反方向，原点在半径 r 处 */
-const hang = (k: Kit, r: number, a: number, z: number, fn: () => void): void => k.pose(at(r, a, z), [0, 0, -a], fn);
+export const hang = (k: Kit, r: number, a: number, z: number, fn: () => void): void => k.pose(at(r, a, z), [0, 0, -a], fn);
 /** 沿 z 的长条：只有朝管心的一面和两侧 */
 const beam = (k: Kit, r: number, a: number, z0: number, z1: number, w: number, h: number): void => hang(k, r, a, 0, () => { k.quad([-w / 2, -h, z0], [w, 0, 0], [0, 0, z1 - z0]); k.quad([-w / 2, -h, z1], [0, 0, z0 - z1], [0, h, 0]); k.quad([w / 2, -h, z0], [0, 0, z1 - z0], [0, h, 0]); });
 const boxz = (k: Kit, x: number, y: number, z0: number, z1: number, w: number, h: number): void => k.box(x, y, (z0 + z1) / 2, w, h, abs(z1 - z0), { bottom: true, b: 0 });
 
-function bay(k: Kit): void {
+export function bay(k: Kit): void {
   // 管片内面
   k.lod(0); k.live(20, () => { k.m(M.Panel, ALLOY); k.grid([0, BAY].map(z => Array.from({ length: 96 }, (_, i) => at(R, i / 96 * TAU, z))), { close: true, crease: 60 }); }, 0);
 }
 /** 每节两道环肋。近看是工字形，里面有加劲板 */
-function ribs(k: Kit): void {
+export function ribs(k: Kit): void {
   const A = 1.98; k.lod(0); for (const z of [0, 12]) { k.m(M.Metal, RIB); arc(k, [[R, z - .34], [49.15, z - .34], [49.15, z - .82], [48.72, z - .82], [48.72, z + .82], [49.15, z + .82], [49.15, z + .34], [R, z + .34]], -A, A, 84); }
   k.far(() => { for (const z of [0, 12]) { k.m(M.Metal, RIB); arc(k, [[R, z - .8], [48.75, z - .8], [48.75, z + .8], [R, z + .8]], -A, A, 40); } });
 }
-function ribsNear(k: Kit): void {
+export function ribsNear(k: Kit): void {
   k.lod(2); for (const z of [0, 12]) for (let i = -54; i <= 54; i++) { const a = i * .036; k.m(M.Metal, shade(RIB, .86)); for (const s of [-1, 1]) hang(k, R, a, z + s * .56, () => k.box(0, -.86, 0, .07, .86, .42, { bottom: true, b: 0 })); if (i % 3 === 0) { k.m(M.Metal, [.62, .63, .63]); for (const s of [-.55, .55]) for (const e of [-.3, .3]) hang(k, 48.72, a, z + s, () => k.pose([e, 0, 0], [PI, 0, 0], () => k.cyl(0, 0, 0, .085, .07, { n: 6 }))); } }
 }
 /** 管顶：两条灯带、检修吊车的两根轨道、两侧的管线 */
-function crown(k: Kit): void {
+export function crown(k: Kit): void {
   k.lod(0); for (const s of [-1, 1]) for (const [z0, z1] of [[1, 11], [13, 23]]) {
     k.m(M.Metal, DARK); beam(k, R - .1, s * LA, z0, z1, LW * 2 + .5, .62); k.live(27, () => { k.m(M.Plain, COOL, 1); hang(k, R - .74, s * LA, 0, () => k.quad([-LW, 0, z0 + .2], [LW * 2, 0, 0], [0, 0, z1 - z0 - .4])); }, s > 0 ? 1 : 0);
   }
@@ -41,23 +41,23 @@ function crown(k: Kit): void {
   /* 三根冷却水管和一层电缆架，挂在环肋上 */ for (const s of [-1, 1]) { for (const [a, r, c] of [[.78, .62, [.5, .53, .55]], [.815, .4, [.42, .5, .54]], [.842, .4, [.55, .42, .34]]] as [number, number, RGB][]) { k.m(M.Metal, c); const p = at(48.72 - r, s * a, 0); k.pipe([[p[0], p[1], 0], [p[0], p[1], BAY]], r, 10); } k.m(M.Metal, DARK); beam(k, 48.7, s * .66, 0, BAY, 1.7, .3); }
   k.far(() => { for (const s of [-1, 1]) { k.live(27, () => { k.m(M.Plain, COOL, .92); hang(k, R - .74, s * LA, 0, () => k.quad([-LW, 0, 1], [LW * 2, 0, 0], [0, 0, 22])); }, s > 0 ? 1 : 0); k.m(M.Metal, DARK); beam(k, 48.7, s * .8, 0, BAY, 3.4, .9); } });
 }
-function crownNear(k: Kit): void {
+export function crownNear(k: Kit): void {
   k.lod(2); for (const s of [-1, 1]) for (const z of [0, 12]) { k.m(M.Metal, SAFE); for (const a of [.78, .815, .842]) hang(k, 48.72, s * a, z, () => { for (const x of [-.7, .7]) k.box(x * (a === .78 ? 1 : .66), -1.3 * (a === .78 ? 1 : .66), 0, .08, 1.3 * (a === .78 ? 1 : .66), .3, { bottom: true, b: 0 }); }); k.m(M.Metal, [.5, .51, .52]); for (const q of [3, 6, 9]) for (const a of [.78, .815, .842]) { const r = a === .78 ? .62 : .4, p = at(48.72 - r, s * a, z + q); k.pose(p, [PI / 2, 0, 0], () => k.cyl(0, -.08, 0, r * 1.12, .16, { n: 14, bottom: true })); }
     /* 电缆 */ for (let i = 0; i < 7; i++) { k.m(M.Plain, [[.1, .1, .11], [.16, .14, .1], [.4, .22, .1]][i % 3] as RGB); const p = at(48.2, s * .66 + (i - 3) * .0046, z); k.pipe([[p[0], p[1], z], [p[0], p[1] - .04, z + 6], [p[0], p[1], z + 12]], .06, 5); } }
 }
 /** 两侧的检修道：左边走人，右边走检修车 */
-function decks(k: Kit): void {
-  const w = DK1 - DK0; k.lod(0); for (const s of [-1, 1]) {
+export function decks(k: Kit, sides = [-1, 1]): void {
+  const w = DK1 - DK0; k.lod(0); for (const s of sides) {
     k.m(M.Metal, DECK); boxz(k, s * (DK0 + w / 2), D - .32, 0, BAY, w, .32); k.m(M.Metal, RIB); boxz(k, s * (DK0 + .16), D - .86, 0, BAY, .3, .56); boxz(k, s * 46.8, D - .74, 0, BAY, .26, .44);
     /* 牛腿：每道环肋上一个 */ for (const z of [0, 12]) { k.m(M.Metal, RIB); for (const e of [-.22, .22]) { const p = [[s * (DK0 + .2), D - .86], [s * 49.6, D - .86], [s * half(D - 6.5), D - 6.5]]; const q = p.map(([x, y]) => [x, y, z + e]); (s * e > 0) ? k.tri(q[0], q[2], q[1]) : k.tri(q[0], q[1], q[2]); } k.quad([s * (DK0 + .2), D - .88, z + s * .3], [0, 0, -s * .6], [s * (half(D - 6.5) - DK0 - .2), -5.62, 0]); }
     /* 外沿往水面打的一条细灯 */ k.live(27, () => { k.m(M.Plain, COOL, .9); k.quad([s * (DK0 + .1) - .09, D - .87, .5], [.18, 0, 0], [0, 0, BAY - 1]); k.quad([s * DK0, D - .8, s > 0 ? .5 : BAY - .5], [0, 0, s * (BAY - 1)], [0, .12, 0]); }, s > 0 ? 1 : 0);
   }
-  /* 车道的两根钢轨 */ k.m(M.Metal, [.7, .71, .71]); for (const x of [45.5, 47.1]) boxz(k, x, D, 0, BAY, .12, .16);
-  k.lod(1); for (const s of [-1, 1]) { const x = s * (DK0 + .12); k.m(M.Metal, SAFE); for (const h of [.38, .74, 1.12]) boxz(k, x, D + h, 0, BAY, .055, .055); for (let i = 0; i < 12; i++) k.box(x, D, i * 2 + 1, .07, 1.12, .07, { b: 0 }); k.m(M.Metal, DARK); boxz(k, x, D, 0, BAY, .03, .16);
+  /* 车道的两根钢轨 */ k.m(M.Metal, [.7, .71, .71]); if (sides.includes(1)) for (const x of [45.5, 47.1]) boxz(k, x, D, 0, BAY, .12, .16);
+  k.lod(1); for (const s of sides) { const x = s * (DK0 + .12); k.m(M.Metal, SAFE); for (const h of [.38, .74, 1.12]) boxz(k, x, D + h, 0, BAY, .055, .055); for (let i = 0; i < 12; i++) k.box(x, D, i * 2 + 1, .07, 1.12, .07, { b: 0 }); k.m(M.Metal, DARK); boxz(k, x, D, 0, BAY, .03, .16);
     /* 壁灯 */ k.m(M.Metal, DARK); const wx = half(D + 4.2) - .1; k.box(s * (wx - .55), D + 4.4, 12, 1.1, .12, .3, { bottom: true, b: 0 }); k.box(s * (wx - 1.15), D + 4.28, 12, .5, .2, 1.9, { bottom: true, b: .02 }); k.live(27, () => { k.m(M.Plain, WARM, 1); k.quad([s * (wx - 1.15) - .2, D + 4.27, 11.15], [.4, 0, 0], [0, 0, 1.7]); }, s > 0 ? 1 : 0); }
-  k.far(() => { k.m(M.Metal, shade(SAFE, .8)); for (const s of [-1, 1]) boxz(k, s * (DK0 + .12), D + .98, 0, BAY, .14, .14); });
+  k.far(() => { k.m(M.Metal, shade(SAFE, .8)); for (const s of sides) boxz(k, s * (DK0 + .12), D + .98, 0, BAY, .14, .14); });
 }
-function decksNear(k: Kit): void {
+export function decksNear(k: Kit): void {
   const r = rng(5); k.lod(2); for (const s of [-1, 1]) {
     /* 走道面是一块块格栅，接缝、压条 */ k.m(M.Metal, shade(DECK, .72)); for (let i = 0; i < 12; i++) for (let j = 0; j < 13; j++) k.quad([s * (DK0 + .5 + j * .5) - .02, D + .012, i * 2 + 1.94], [.04, 0, 0], [0, 0, -1.88]); k.m(M.Metal, shade(DECK, 1.3)); for (let i = 0; i <= 12; i++) k.box(s * 46.9, D, i * 2, 6.6, .03, .1, { b: 0 });
     /* 沿墙的水管、阀门、线盒 */ k.m(M.Metal, [.45, .53, .57]); const x = s * (half(D + 1.4) - .42); for (const [y, q] of [[.7, .2], [1.4, .14], [1.8, .1]]) k.pipe([[x, D + y, 0], [x, D + y, BAY]], q, 10); k.m(M.Metal, DARK); for (const z of [2, 6, 10, 14, 18, 22]) k.box(x + s * .15, D, z, .5, 2.05, .1, { b: 0 }); k.m(M.Metal, [.5, .52, .5]); k.box(x - s * .05, D + 2.3, 17, .4, 1.1, .8, { bottom: true, b: .02 }); k.live(2, () => { k.m(M.Plain, [.45, 1, .62], .8); k.box(x - s * .26, D + 3.05, 17.2, .02, .06, .16, { bottom: true, b: 0 }); }, r());
@@ -70,7 +70,7 @@ const door = (k: Kit, s: number, z: number, no: string): void => { k.lod(1); k.p
 const sheet = (k: Kit, x: number, y: number, z: number, w: number, h: number, e: number, tilt = 0): void => k.clear(() => k.live(25, () => { k.m(M.Plain, [.8, .9, .95], e); const q = [[-.5, 0], [.5, 0], [.5, 1], [-.5, 1]].map(([a, b]) => k.v(x + a * w, y + b * h, z + b * tilt, 0, 0, 1, a + .5, b)); k.tris(q[0], q[1], q[2], q[0], q[2], q[3]); }, 0));
 
 /** 净化环：一圈深色的壳，内沿两道冷光，两脚立在水里，检修道从脚边的门洞穿过去 */
-function ring(k: Kit): void {
+export function ring(k: Kit): void {
   const A = 1.29, H = RH; k.lod(0); k.m(M.Metal, DARK); arc(k, [[R, -H], [RR + 1.1, -H], [RR, -H + 1.1], [RR, -5.3], [RR + .5, -5.1], [RR + .5, -3.9], [RR, -3.7], [RR, 3.7], [RR + .5, 3.9], [RR + .5, 5.1], [RR, 5.3], [RR, H - 1.1], [RR + 1.1, H], [R, H]], -A, A, 90, 24);
   k.live(28, () => { k.m(M.Plain, RING, 1); for (const z of [-4.5, 4.5]) arc(k, [[RR + .46, z - .55], [RR + .46, z + .55]], -A, A, 90); }, 0);
   /* 内沿的喷口和传感器，一格一格 */ k.lod(1); for (let i = -34; i <= 34; i++) { const a = i * .037; k.m(M.Metal, i % 4 ? [.33, .35, .365] : [.5, .52, .53]); hang(k, RR, a, 0, () => { k.box(0, -.28, 0, 1.18, .28, 6.6, { bottom: true, b: .04 }); if (i % 4 === 0) k.box(0, -.7, 0, .5, .5, 4.6, { bottom: true, b: .04 }); }); if (i % 2 === 0) k.live(28, () => { k.m(M.Plain, RING, .8); hang(k, RR - .29, a, 0, () => k.quad([-.2, 0, -2.6], [.4, 0, 0], [0, 0, 5.2])); }, 0); }
@@ -82,11 +82,13 @@ function ring(k: Kit): void {
   /* 管顶横过去的检修桥和字牌的架子：字牌一直画，不然远处会透出背面那行字的底 */ k.lod(0); const yb = R + 30.5; k.m(M.Metal, DARK); k.box(0, yb, H + 2.4, 33, 7.4, .5, { bottom: true, b: 0 }); k.box(0, yb, -H - 2.4, 33, 7.4, .5, { bottom: true, b: 0 }); k.lod(1); k.m(M.Metal, RIB); for (const x of [-14, -5, 5, 14]) k.box(x, yb + 7.4, H + 2.2, .4, R + sqrt(RR * RR - x * x) - yb - 7, .4, { bottom: true, b: 0 }); k.live(28, () => { k.m(M.Plain, RING, .9); for (const y of [-.2, 7.4]) k.box(0, yb + y, H + 2.5, 33, .2, .3, { bottom: true, b: 0 }); }, 0);
   k.lod(2); k.m(M.Metal, [.6, .61, .61]); for (const s of [-1, 1]) for (let i = -40; i <= 40; i++) hang(k, 45.6, i * .0318, s * (H + .02), () => k.pose([0, 0, 0], [s * PI / 2, 0, 0], () => k.cyl(0, 0, 0, .12, .12, { n: 6 })));
 }
-/** 检修车：在右侧检修道的轨道上来回跑 */
-const car = (k: Kit, z: number, v: number): void => { k.lod(1); quiet(k, () => k.inst(`行检修车${v}`, 46.3, D + .16, z, 0, () => k.live(24, () => {
+/** 检修车的车身。on 为 false 是没电的 */
+export function carBody(k: Kit, v: number, on = true): void {
   const L = 7.4, body: number[][] = [[-1.15, .5], [1.15, .5], [1.28, 1.2], [1.2, 2.5], [.85, 3.05], [-.85, 3.05], [-1.2, 2.5], [-1.28, 1.2]]; k.lod(0); k.m(M.Panel, v ? [.82, .84, .84] : [.9, .55, .16]); k.extrude(body, -L, L, { b: .1, crease: 50 }); k.m(M.Metal, DARK); k.box(0, .1, 0, 1.9, .42, L * 2 - 1, { bottom: true, b: 0 }); for (const e of [-L + 1.4, -L + 2.6, L - 2.6, L - 1.4]) for (const s of [-.8, .8]) k.pose([s, .3, e], [0, 0, PI / 2], () => k.cyl(0, -.07, 0, .3, .14, { n: 12, bottom: true }));
-  k.m(M.Plain, WARM, .55); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const e = -L + 1.5 + i * 2.05; k.quad([s * 1.262, 1.55, s > 0 ? e + 1.6 : e], [0, 0, s > 0 ? -1.6 : 1.6], [-s * .045, .85, 0]); } k.m(M.Plain, COOL, 1); for (const s of [-.75, .75]) { k.quad([s + .22, .95, -L - .02], [-.44, 0, 0], [0, .22, 0]); } k.m(M.Plain, [1, .16, .1], .8); for (const s of [-.75, .75]) k.quad([s - .2, .95, L + .02], [.4, 0, 0], [0, .16, 0]); k.m(M.Plain, [.05, .06, .07]); k.quad([1, 1.6, -L - .03], [-2, 0, 0], [0, 1, 0]); k.quad([-1, 1.6, L + .03], [2, 0, 0], [0, 1, 0]);
-}, 0))); };
+  on ? k.m(M.Plain, WARM, .55) : k.m(M.Plain, [.05, .06, .07]); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const e = -L + 1.5 + i * 2.05; k.quad([s * 1.262, 1.55, s > 0 ? e + 1.6 : e], [0, 0, s > 0 ? -1.6 : 1.6], [-s * .045, .85, 0]); } k.m(M.Plain, COOL, +on); for (const s of [-.75, .75]) { k.quad([s + .22, .95, -L - .02], [-.44, 0, 0], [0, .22, 0]); } k.m(M.Plain, [1, .16, .1], on ? .8 : 0); for (const s of [-.75, .75]) k.quad([s - .2, .95, L + .02], [.4, 0, 0], [0, .16, 0]); k.m(M.Plain, [.05, .06, .07]); k.quad([1, 1.6, -L - .03], [-2, 0, 0], [0, 1, 0]); k.quad([-1, 1.6, L + .03], [2, 0, 0], [0, 1, 0]);
+}
+/** 检修车：在右侧检修道的轨道上来回跑 */
+const car = (k: Kit, z: number, v: number): void => { k.lod(1); quiet(k, () => k.inst(`行检修车${v}`, 46.3, D + .16, z, 0, () => k.live(24, () => carBody(k, v), 0))); };
 
 export function mainPipe(k: Kit, l: Level): void {
   void l; k.cell = 96; k.long = 384; k.apart.push('c水'); const b0 = round(Z0 / BAY), b1 = round(Z1 / BAY), zone = (z: number): string => z < 0 ? 'c' : 'back';
