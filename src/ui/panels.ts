@@ -5,6 +5,7 @@ import { DB, GALLERY, META, PLACES, factionAt } from '../atlas/data.ts';
 import { unplaced } from '../atlas/places.ts';
 import { KINDS } from '../atlas/traffic.ts';
 import { h, store } from './dom.ts';
+import { badge } from './badge.ts';
 import { audio } from '../audio/index.ts';
 import * as gallery from '../gallery/index.ts';
 import { ROOMS } from '../gallery/hall.ts';
@@ -23,7 +24,7 @@ export function applyLayers() { atlas.labels.show = layers.labels; atlas.labels.
 
 export const PANELS: Record<string, { title: string; icon: string; build(c: PanelCtx): { el: Node[]; tick?(): void } }> = {
   layers: { title: '图层', icon: 'layers', build(c) {
-    const leg = h('div', { class: 'legend' }), paint = () => leg.replaceChildren(...(layers.fill ? atlas.borders.legend(c.world.chapter).map(f => factionAt(f, c.world.chapter)).map(f => h('div', { class: 'own' }, h('i', { class: 'sw', style: 'background:' + f.color }), f.name)) : [])); paint();
+    const leg = h('div', { class: 'legend' }), paint = () => leg.replaceChildren(...(layers.fill ? atlas.borders.legend(c.world.chapter).map(i => ({ i, f: factionAt(i, c.world.chapter) })).map(({ i, f }) => h('div', { class: 'own' }, badge(i, 22, f.color) || h('i', { class: 'sw', style: 'background:' + f.color }), f.name)) : [])); paint();
     const set = (k: keyof typeof layers) => (v: boolean) => { layers[k] = v; if (k !== 'fill') store.set(k, v); applyLayers(); paint(); };
     return { el: [toggle('地名', layers.labels, set('labels')), toggle('行省、山脉和海域名称', layers.areas, set('areas')), toggle('行省边界', layers.lines, set('lines'), '走向为推测'), toggle('经纬网', layers.grid, set('grid'), '只在高空显示'), toggle('势力范围', layers.fill, set('fill'), '随时间轴变化，范围为推测'), leg, h('h3', null, '交通'), kindOf('rail', '铁路', layers.rail, set('rail'), '虚线：荒废，或走向为推测'), kindOf('metro', '地铁', layers.metro, set('metro'), '走向为推测'), kindOf('road', '公路', layers.road, set('road'), '虚线：战前留下的旧路'), kindOf('route', '航线', layers.route, set('route'), '海运和飞艇，中途走向为推测')], tick: () => { const k = String(c.world.chapter); if (leg.dataset.k !== k) { leg.dataset.k = k; paint(); } } };
   } },

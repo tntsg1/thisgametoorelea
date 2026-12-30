@@ -71,3 +71,9 @@ test('地点位置与定稿的布局表一致', () => { // 骆驼城在两张表
   const off = LAYOUT.places.filter(p => { const s = spot(p.id, 630); if (!s) return false; const a = s.site.dir(s.x, s.z), b = llToDir(p.lon, p.lat); return Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 6371 > 12; }).map(p => p.id);
   assert.deepEqual(off.filter(id => id !== 'luotuo'), []);
 });
+
+test('徽章：地图上的每个势力都有徽章，图形不出画布', () => {
+  const J = JSON.parse(readFileSync('data/emblems.json', 'utf8')) as Record<string, { d: string; why: string }>, M = JSON.parse(readFileSync('data/meta.json', 'utf8')) as { factions: Record<string, unknown> };
+  for (const id of Object.keys(M.factions)) assert.ok(J[id], id + ' 没有徽章');
+  for (const [id, e] of Object.entries(J)) { const n = e.d.match(/-?\d+(\.\d+)?/g)!.map(Number); assert.ok(n.every(v => v > -.3 && v < 24.3), id + ' 出了画布'); assert.ok(e.why.length > 4 && /^M[^a-z]*Z$/.test(e.d), id); }
+});
