@@ -7,9 +7,14 @@ import { garageHole } from '../../home/cut_g.ts';
 import { ECO_O } from '../../north/polys.ts';
 import { places } from '../../places.ts';
 import { CENTER, LINES, RAIL, REGION, REGION_BOUNDS, SITE, beltAt, dense, farmed, placeAt, wildness, zoneAt } from '../../plan.ts';
-import type { P } from '../../poly.ts';
+import { C as MC, mx } from '../../pal.ts';
+import { css, strokes } from '../../paper.ts';
+import { offsetLine, type P } from '../../poly.ts';
 import { RoadCls, cutBy, type Site, type SiteDef } from '../../site.ts';
 import { craterR, creekD, extra, ground, groundOld, lakeD, plain, regionW, riverD } from '../../terrain.ts';
+import './new/forms.ts';
+import { canals, landmark } from './new/landmark.ts';
+import { kindAt, quarter } from './new/plan.ts';
 import { basin, carpet, crater, water } from './paint.ts';
 
 const away = (x: number, z: number) => Math.hypot(x - CENTER[0], z - CENTER[1]);
@@ -37,5 +42,8 @@ const site: Site = {
   places: all, place: placeAt, pits: [garageHole()], under: crater, water, over(g, v) { basin(g, v); carpet(g, v); }, far: carpet,
 };
 /** 战争开始以前的城。同一套环线、干道和街区，没有弹坑、菌毯、积水和后来的场地，楼都是好的、亮着灯。街面和周围楼的样子照现在的规划往回推，是推测 */
-const PAST = -1, past: Site = { ...site, lines: LINES.map(l => ({ ...l, ruin: 0 })), rail: RAIL.map(l => ({ ...l, ruin: 0 })), ground: groundOld, zone: (x, z) => zoneAt(x, z, true), wild: () => .04, hive: () => 0, ruin: () => 0, worn: () => 0, marks: () => 1, creek: () => 999, buried: undefined, cutLine: undefined, keepOut: () => false, turn: undefined, fresh: true, farm: () => 'crop', places: [alive], place: (x, z, m = 0) => placeAt(x, z, m) === 'qq_core' ? 'qq_core' : undefined, pits: [], under: undefined, over: undefined, far: undefined };
+/** 战前五条绿谷：草坡、两道白堤、当中一条运河 */
+let cut: P[][] | undefined;
+const valleys = (g: Parameters<NonNullable<Site['over']>>[0]): void => { cut ??= canals(); for (const l of cut) { strokes(g, [l], 330, css(mx(MC.olive, MC.straw, .16, .95))); strokes(g, [l], 96, css(MC.ceramic)); strokes(g, [l], 80, css(mx(MC.vaultBlue, MC.graphite, .35, .8))); for (const e of [-118, 118]) strokes(g, [offsetLine(l, e)], 7, css(MC.ceramic)); } };
+const PAST = -1, past: Site = { ...site,  lines: LINES.map(l => ({ ...l, ruin: 0 })), rail: RAIL.map(l => ({ ...l, ruin: 0 })), ground: groundOld, zone: (x, z) => zoneAt(x, z, true), wild: () => .04, hive: () => 0, ruin: () => 0, worn: () => 0, marks: () => 1, creek: () => 999, buried: undefined, cutLine: undefined, keepOut: () => false, turn: undefined, fresh: true, farm: () => 'crop', mono: (x, z) => !!kindAt(x, z), quarter, places: [alive, landmark], place: (x, z, m = 0) => placeAt(x, z, m) === 'qq_core' ? 'qq_core' : undefined, pits: [], under: undefined, over: g => valleys(g), far: g => valleys(g) };
 export const qingquan: SiteDef = { id: 'qingquan', siteKey: SITE, bounds: REGION_BOUNDS, top: 1700, changesAt: [...new Set([200, 213, 242, 286, 415, 640, 660, ...places.flatMap(p => p.changesAt), PAST])].sort((a, b) => a - b), patches: extra, open: () => site, past: { until: PAST, open: () => past } };

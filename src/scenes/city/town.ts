@@ -87,7 +87,9 @@ export class Town {
   /** 还原街坊、街道。给了范围就只还原碰得到的街坊 */
   blocks(c: Cell, v?: Box): Block[] { return [...this.net(c).blocks(v)]; }
   streets(c: Cell, v?: Box, m = 0): Street[] { return [...this.net(c).streets(v, m)]; }
+  /** 整块交给场地盖的大街区，见 Site.mono */ private mono(c: Cell): boolean { return isBuilt(c.z) && !!this.s.mono?.(c.c[0], c.c[1]); }
   private makeNet(c: Cell): { blocks: Block[]; streets: Street[] } {
+    if (this.mono(c)) return { streets: [], blocks: subdivide(c.poly, () => 1.4e5, () => 0, rng(c.i * 7919 + 17), []).map((q, i) => { const ct = centroid(q.p); return { curb: q.p, lot: q.p, c: ct, b: bbox(q.p), z: c.z, seed: c.i * 1013 + i * 37 | 0, wild: .3, belt: this.s.belt(ct[0], ct[1]), use: Use.Park }; }).filter(b => this.s.river(b.c[0], b.c[1]) > 0 && this.s.lake(b.c[0], b.c[1]) > 0 && !this.s.place(b.c[0], b.c[1], 0)) };
     const s = this.s, rnd = rng(c.i * 7919 + 17), cuts: Cut[] = [], out: Block[] = [], streets: Street[] = [];
     const tz = (q: P) => s.zone(q[0], q[1]), // 荒野的格子很大。中心是荒野、边角已经进了城的，继续切到街坊大小，否则城区边界会沿着大格子的直边走
       sized = (z: Z) => s.sizes?.[z]?.[1] ?? T_BLOCK[z], edge = (p: P[]) => { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; for (const k of [0, .33, .67]) { const z = tz([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); if (isBuilt(z)) return sized(z); } } },
@@ -118,7 +120,7 @@ export class Town {
   buildings(c: Cell): Bld[] { return this.records(c).all(); }
   /** 记录先写进这里，量好大小再抄出去 */ private work = new Recs([], 64);
   /** 逐个街坊生成，交出一批就丢：整格攒着会熬过小回收，在老生代里越堆越多 */
-  private *makeBlds(c: Cell): Generator<Bld> { for (const bl of this.net(c).blocks()) yield* this.finish(this.blockBlds(bl), bl.z === Z.Village && this.s.dense(bl.c[0], bl.c[1]) <= 0); }
+  private *makeBlds(c: Cell): Generator<Bld> { if (this.mono(c)) { const q = c.poly; yield* this.s.quarter!(q.p, q.e, c.c, c.i); return; } for (const bl of this.net(c).blocks()) yield* this.finish(this.blockBlds(bl), bl.z === Z.Village && this.s.dense(bl.c[0], bl.c[1]) <= 0); }
   private blockBlds(bl: Block): Bld[] {
     const s = this.s; if (bl.use === Use.Built || bl.use === Use.Rubble) {
       const r = rng(bl.seed ^ 0x5bd1), hv = s.hive(bl.c[0], bl.c[1]), ruin = s.ruin(bl.c[0], bl.c[1], bl.wild), x: Ctx = { s, r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : bl.z === Z.Village && s.dense(bl.c[0], bl.c[1]) <= 0 ? Math.max(ruin, .85) : ruin, hive: hv };
