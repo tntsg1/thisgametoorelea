@@ -11,7 +11,7 @@ import { dated } from '../feed.ts';
 import { reading, TAG, values } from '../parts.ts';
 import { cardOf, GRADES, GROUPS, leaders, MARKS, nameOr, needLong, type Block, type Long, type Office } from '../long.ts';
 import { Laurel } from '../fx/laurel.ts';
-import { beside, crest, crestSay, crested } from '../crest.ts';
+import { beside, crest, crestSay, crestText, crested } from '../crest.ts';
 import { realm, spots } from '../fx/where.ts';
 import { face } from '../fx/people.ts';
 import { glide } from '../fx/rail.ts';
@@ -45,6 +45,7 @@ const article = (c: Ctx, x: Entry | Place, to = ''): Page => {
   const flow = (s: Sec): Kid[] => s.p.flatMap((p, i) => [...(s.ex ?? []).filter(q => q[0] === i).map(q => extra(q[1])), para(p)]).concat((s.ex ?? []).filter(q => q[0] >= s.p.length).map(q => extra(q[1])));
   const draw = (s: Sec, lv: 2 | 3): Kid[] => [head(s.t, lv), ...(s.list ? [h('ul', { class: 'wl' }, ...s.p.map(p => item(p[0])))] : flow(s)), ...s.sub.flatMap(y => draw(y, 3))];
   const lead = [...leadOf(c, A, text), ...(A.more ?? []).map(para)], body: Kid[] = A.secs.flatMap(s => draw(s, 2)), N = A.q && near(A.q, ch);
+  /* 徽章：依据的几章各编一个号 */ const sg = e && crestText(e, ch); if (sg) body.push(head('徽章', 2), h('p', null, ...rich(c, sg.t, used), '\u2060', ...sg.ch.flatMap(n => cite({ t: '', ch: [n], b: 0 })), ...(sg.guess ? cite({ t: '', ch: [], b: 2 }) : [])));
   // 领袖评分
   const card = e && LB && cardOf(e, X, ch), wheel = card ? rating(c, card, LB!, k => head(k, 2), cite) : undefined; if (wheel) body.push(...wheel.kids);
   // 关系、参见
