@@ -67,7 +67,7 @@ for (const r of d.relations) {
   relations.push([a, r.rel, b, clean(r.value), r.ch, r.basis === '原文' ? 0 : r.basis === '传闻' ? 1 : 2]);
 }
 const terms = {}; for (const [t, id] of Object.entries(d.terms)) if (ids.has(id) && !meta.dropAlias.some(x => t.startsWith(x))) terms[t] = id;
-for (const p of places) if (!terms[p.name]) terms[p.name] = p.id;
+for (const p of places) if (!terms[p.name]) terms[p.name] = p.id; /* 后补的地点，别名也要能搜到；名字已经有主的不抢 */ for (const p of places) for (const t of p.alias ?? []) if (!terms[t] && !meta.dropAlias.some(x => t.startsWith(x))) terms[t] = p.id;
 const idx = new Map(places.map((p, i) => [p.id, i])), coverage = {};
 // 数组下标就是章号；字段 c 是该章的条目数，不是章号
 d.coverage.forEach((c, ch) => { if (ch < 1) return; coverage[ch] = new Set(c.m.filter(id => idx.has(id)).map(id => idx.get(id))); });
