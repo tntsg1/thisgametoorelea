@@ -18,7 +18,7 @@ export class Gate {
     gl.getProgramParameter = (p: WebGLProgram, k: number) => { if (k === UNIFORMS) check(p); return get(p, k); }; gl.getProgramInfoLog = (p: WebGLProgram) => { check(p); return info(p); };
     const draw = r.renderBufferDirect.bind(r), one = (c: THREE.Camera, s: any, g: THREE.BufferGeometry, m: THREE.Material, o: any, q: any) => { this.now = m.name || o.name || m.type; try { draw(c, s, g, m, o, q); return true; } catch (e) { if (e !== WAIT) throw e; return false; } };
     this.get = get; const props = this.props = (r as any).properties, fresh = (m: THREE.Material) => { const p = props.get(m); return !p.currentProgram || p.__version !== m.version; };
-    r.renderBufferDirect = (c, s, g, m, o, q) => { if (!this.on) return draw(c, s, g, m, o, q); this.poll(get); if (!(this.asked.size >= MAX && fresh(m)) && one(c, s, g, m, o, q)) return; this.skipped++; const f = fallback.get(m); if (f) one(c, s, g, f, o, q); };
+    r.renderBufferDirect = (c, s, g, m, o, q) => { if (!this.on) return draw(c, s, g, m, o, q); this.poll(get); if (!(this.asked.size >= MAX && fresh(m)) && one(c, s, g, m, o, q)) return; /* 只画一次的图（设计图纸）靠它知道这次画漏了，要再画 */ (r as { skips?: number }).skips = ++this.skipped; const f = fallback.get(m); if (f) one(c, s, g, f, o, q); };
   }
   /** 每帧问一次排队的着色器好了没有。物体可能已经不在画面里，不能只等它被画到时才问 */
   private polled = -1; private poll(get: (p: WebGLProgram, k: number) => unknown) { if (this.polled === this.frame) return; this.polled = this.frame; for (const [p, a] of this.asked) if (get(p, DONE)) { this.asked.delete(p); this.ok.add(p); this.log.push({ name: a.name, ms: Math.round(performance.now() - a.t) }); } }
