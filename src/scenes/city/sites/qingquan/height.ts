@@ -1,6 +1,7 @@
 // 清泉市的楼高和菌毯分布
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { CENTER, sdRing4 } from '../../plan.ts';
+import { rootAt } from './roots.ts';
 
 /** 战前楼高（米）。第 85、264、382 章：四环内最矮的也基本在六百米以上，往市中心普遍过千米；外围数百米。
  *  节奏：大多数楼贴着本地基准，七分之一左右是成簇的超高楼，簇与簇之间留出低谷 */
@@ -13,4 +14,5 @@ export function heightAt(x: number, z: number, belt: number, r: () => number): n
   const o = clamp(1 - (d - 14300) / 5200); return 34 + 62 * u + 150 * o * clamp(.35 + n + m * .5) + (t > .93 ? 190 * o : 0);
 }
 /** 菌毯覆盖程度：以市中心为根，沿西北、东北、南三个方向伸出，不越过二环太多（633、635） */
-export function hiveAt(x: number, z: number): number { const dx = x - CENTER[0], dz = z - CENTER[1], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx), L = 4300 + 1500 * Math.cos(a + 2.2) + 900 * Math.cos(3 * a + .8) + 1100 * noise2(x / 1300, z / 1300, 81); return r > L ? 0 : smooth(0, .42, 1 - r / L) * smooth(1450, 1900, r); }
+export const hiveAt = (x: number, z: number): number => Math.max(mat(x, z), rootAt(x, z));
+function mat(x: number, z: number): number { const dx = x - CENTER[0], dz = z - CENTER[1], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx), L = 5000 + 1300 * Math.cos(a + 2.2) + 900 * Math.cos(3 * a + .8) + 1100 * noise2(x / 1300, z / 1300, 81); return r > L ? 0 : smooth(0, .42, 1 - r / L); }

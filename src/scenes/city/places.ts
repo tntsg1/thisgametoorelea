@@ -25,6 +25,7 @@ import { farm } from './farm.ts';
 import { bunker, bx, ell, fill, lampRow, place, street, wallLine, CONC, DIRT, GRASS, PAINT, PLOT, TILE, TIN, YARD, type Item, type Kind, type Opt, type Place } from './kit.ts';
 import type { Mesh } from './mesh.ts';
 import { HIVE } from './hive.ts';
+import { BODY } from './sites/qingquan/body.ts';
 import { north } from './north/index.ts';
 import { airfield } from './home/airfield.ts';
 import { out } from './out/index.ts';
@@ -119,7 +120,7 @@ const park = place('park', PARK, [16, 21, 47, 57, 83, 106, 117, 170, 208, 215, 2
 const factory = place('factory', FACTORY, [52, 101, 114, 193, 200, 213, 215, 230, 242, 249, 251, 263, 272, 274, 275, 277, 287, 297, 300, 302, 317], steel);
 const beite1: Place = { ...place('beite', BEITE, [124, 129, 221], beite), trim: true }; // 四周街坊伸进围墙的部分切掉
 /** 菱湖沿岸：芦苇、栈道、鸟粪石；236 劳改营，260 水渠，415 村子，551 养殖场 */
-const rim: Place = { ...place('baoxin', RIM, [], baoxin), poly: [] }; // 坑沿一圈，远看不画底色
+const rim: Place = { ...place('baoxin', RIM, [660], baoxin), poly: [] }; // 坑沿一圈，远看不画底色
 const lake: Place = { ...place('linghu', LINGHU, [60, 236, 260, 300, 415, 551], linghu), poly: [] }; // 只有岸边一圈，远看不画底色
 /** 布朗农庄：第 288 章归新联盟，第 526 章起有拖拉机 */
 const brown = place('brown', BROWN, [288, 526], farm);
@@ -127,5 +128,5 @@ const brown = place('brown', BROWN, [288, 526], farm);
 const airport = place('airport', AIRPORT, [286, 300, 322, 406, 411, 500, 559, 640, 662], airfield);
 const yuanxi1 = place('yuanxi', YUANXI, [217, 240, 260, 300], yuanxi);
 const gonglu1 = place('gonglu', GONGLU, [201, 213, 1053], gonglu);
-export const places: Place[] = [HIVE, { ...jushi, whole: true }, shuguang, park, factory, beite1, lake, rim, brown, airport, yuanxi1, gonglu1, ...out.map(q => place(...q)), ...ruins.map(q => place(...q)), ...north.map(q => q[0] === 'huayuan' || q[0] === 'baohuyuan' ? { ...place(...q), trim: true } : place(...q))];
+export const places: Place[] = [HIVE, BODY, { ...jushi, whole: true }, shuguang, park, factory, beite1, lake, rim, brown, airport, yuanxi1, gonglu1, ...out.map(q => place(...q)), ...ruins.map(q => place(...q)), ...north.map(q => q[0] === 'huayuan' || q[0] === 'baohuyuan' ? { ...place(...q), trim: true } : place(...q))];
 export { offsetLine };

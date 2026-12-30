@@ -91,7 +91,7 @@ export interface Site {
 
   // ── 贴图 ──
   /** 自己往地面贴图上画。under 在最底下，water 在街坊和道路之间，over 在道路之上、屋顶之下 */
-  under?(g: Pic, v: View): void; water?(g: Pic, v: View): void; over?(g: Pic, v: View): void;
+  under?(g: Pic, v: View): void; water?(g: Pic, v: View): void; over?(g: Pic, v: View): void; /** 从太空看（一格贴图一百三十米以上）时画在街道之上的 */ far?(g: Pic, v: View): void;
 }
 /** 登记用的牌子，写在 sites/index.ts 里。所有页面都会加载它，所以要轻：规划本身放进 open()，镜头到了附近才算，离开一会儿就整个丢掉 */
 export interface SiteDef {

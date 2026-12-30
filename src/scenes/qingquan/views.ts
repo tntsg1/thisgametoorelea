@@ -1,5 +1,6 @@
 // 清泉市市中心样板的机位：资料卡里一排按钮，点一下切到对应的年代和时刻，飞到那里。
 import type { World } from '../../../contracts/world.ts';
+import { CENTER } from '../city/plan.ts';
 import { bow, place } from '../city/sites/qingquan/core/form.ts';
 
 /** 沿街的位置、离中线多远、离地多高；先是镜头，后是看的地方。中线跟着楼一起弯 */
@@ -18,3 +19,12 @@ export function target(v: View) {
   return { siteKey: 'qingquan:', x: b[0], z: b[1], y: v.to[2], distance: Math.hypot(w, h), tilt: Math.atan2(w, h) * 57.29578, heading: Math.atan2(dx, -dz) * 57.29578 };
 }
 export const look = (w: World, v: View) => { w.setChapter(v.ch); w.set({ hour: v.hour, weather: 'clear' }); void w.flyTo(target(v)); };
+/** 市中心母巢的机位：看的地方离市中心多远（东、南，米）、离地多高，镜头多远、俯角、朝向 */
+const NEST: { name: string; at: [number, number, number]; d: number; tilt: number; head: number; ch: number }[] = [
+  { name: '太空', at: [430, -40, 0], d: 160000, tilt: 5, head: 0, ch: 630 }, { name: '高空', at: [430, -40, 0], d: 26000, tilt: 42, head: 0, ch: 630 }, { name: '全景', at: [430, -40, 300], d: 3600, tilt: 72, head: 60, ch: 630 }, { name: '近看', at: [1000, 900, 120], d: 700, tilt: 80, head: -30, ch: 630 },
+  { name: '坑底', at: [500, -1700, 25], d: 260, tilt: 86, head: 150, ch: 630 }, { name: '巨口破土', at: [-360, 80, 10] /* 镜头 350 米以外，才不会自动进地下剖面 */, d: 385, tilt: 48, head: 20, ch: 637 }, { name: '陨落以后', at: [430, -40, 200], d: 3600, tilt: 70, head: 60, ch: 641 },
+];
+const shot = (v: typeof NEST[number]) => ({ siteKey: 'qingquan:', x: CENTER[0] + v.at[0], z: CENTER[1] + v.at[1], y: v.at[2], distance: v.d, tilt: v.tilt, heading: v.head });
+export const nest = NEST.map(v => ({ name: v.name, go(w: World) { w.setChapter(v.ch); w.set({ hour: 14, weather: 'clear' }); void w.flyTo(shot(v)); } }));
+/** 从搜索、列表进来：不改章号，先看地面上的全景，地下另有按钮。自动天气碰上下雨什么都看不清，所以换成晴天的下午 */
+export const toNest = (w: World) => { w.set({ hour: 14, weather: 'clear' }); void w.flyTo(shot(NEST[2])); };

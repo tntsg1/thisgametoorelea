@@ -26,7 +26,7 @@ export class Mesh {
   n = 0; ni = 0; private P: Float32Array[] = []; private A: Att[] = []; private I: Uint32Array[] = []; private p!: Float32Array; private t!: Att; private x!: Uint32Array;
   // 当前局部坐标系：原点 + 三个基向量（s 沿建筑长边，y 向上，t 沿短边）
   private o = [0, 0, 0]; private X = [1, 0, 0]; private Y = [0, 1, 0]; private Z = [0, 0, 1];
-  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6; /** 这一块只在 250 米以外看：木箱、油桶、麻袋、车轮、圆木用最省的形状，见 north/kit.ts */ far = false; /** 这一块在 125–250 米看：街道级里远的一圈，楼可以少做小零件 */ mid = false;
+  private L = 0; private S = 0; private seed = 0; private c = [128, 128, 128]; private w = 0; private g = 0; private k = 0; private l = 0; private m = 0; sty: StyName = 'plain'; aoLo = .6; /** 没写 hive 的材质按这么厚的菌毯算 */ film = 0; /** 这一块只在 250 米以外看：木箱、油桶、麻袋、车轮、圆木用最省的形状，见 north/kit.ts */ far = false; /** 这一块在 125–250 米看：街道级里远的一圈，楼可以少做小零件 */ mid = false;
   /** 区块中心：按地球曲率把离中心远的顶点压低。bare：只要外形，不记颜色和贴图坐标 */ constructor(readonly cx: number, readonly cz: number, readonly cy = 0, private bare = false) {}
   private lamp?: { n: number; c: RGB | number[]; J: number; warm: boolean }; /** 画进来的发光构件折算成的灯：x、y、z、光强、红、绿、蓝 */ readonly lamps: number[] = [];
   /** 一段发光构件画完了：每 5 米以内的归成一盏灯，放在正中，光强按表面积算 */
@@ -49,7 +49,7 @@ export class Mesh {
   axes(o: number[], X: number[], Y: number[], Z: number[]): this { this.o = [o[0] - this.cx, o[1] - this.cy, o[2] - this.cz]; this.X = X; this.Y = Y; this.Z = Z; return this; }
   mat(sty: StyName, layer: Layer, tint: RGB | number[], o: { seed?: number; wear?: number; green?: number; soot?: number; lit?: number; hive?: number } = {}): this {
     if (!this.bare) { this.shut(); if ((sty === 'lamp' || sty === 'glow' && !((o.green ?? 0) > .4)) && (o.lit ?? 0) > .05) this.lamp = { n: this.n, c: tint, J: (sty === 'lamp' ? 34 : 14) * o.lit! ** 1.6, warm: sty === 'lamp' }; }
-    this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.stale = true; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(o.lit ?? 0); this.m = b8(o.hive ?? 0); if (this.snag) { /* 草木枯死的地方：没有绿苔和路缝里的草，路面发黑 */ this.g = this.g * .1 | 0; if (sty.startsWith('road')) this.c = this.c.map((v, i) => v * .5 + [6, 7, 5][i]) as [number, number, number]; } return this;
+    this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.stale = true; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8(o.wear ?? .5); this.g = b8(o.green ?? 0); this.k = b8(o.soot ?? 0); this.l = b8(o.lit ?? 0); this.m = b8(o.hive ?? this.film); if (this.snag) { /* 草木枯死的地方：没有绿苔和路缝里的草，路面发黑 */ this.g = this.g * .1 | 0; if (sty.startsWith('road')) this.c = this.c.map((v, i) => v * .5 + [6, 7, 5][i]) as [number, number, number]; } return this;
   }
   /** 材质表，nk 是一共几种；stale：换过材质，还没记进表里 */ private K: Uint8Array[] = []; private nk = 0; private stale = true;
   private entry() { const i = this.nk++, o = (i & (1 << TBIT) - 1) * TB; if (!o) this.K.push(TABS.pop() ?? new Uint8Array(TB << TBIT)); const k = this.K[i >> TBIT], c = this.c; k[o] = this.L; k[o + 1] = this.S; k[o + 2] = this.seed; k[o + 3] = c[0]; k[o + 4] = c[1]; k[o + 5] = c[2]; k[o + 6] = this.w; k[o + 7] = this.g; k[o + 8] = this.k; k[o + 9] = this.l; k[o + 10] = this.m; this.stale = false; }

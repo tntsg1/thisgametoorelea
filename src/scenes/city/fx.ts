@@ -6,23 +6,28 @@ import { COMMON } from '../../engine/shared.ts';
 import { rng, noise2, smooth } from '../../shared/noise.ts';
 import { EMIT } from '../../shared/style.ts';
 import { CENTER, SITE } from './plan.ts';
+import { HEART } from './sites/qingquan/roots.ts';
 import { PIT, craterR } from './terrain.ts';
 
 /** 一团：中心 xyz（相对挂载点）、半径、密度、颜色、自转、随风摆动幅度 */
 export interface Puff { x: number; y: number; z: number; r: number; d: number; c: number; s: number; sway: number }
 const TAU = Math.PI * 2;
 
-/** 母巢上空的孢子云：形状像一棵巨树（第 636 章），根部是贴地的灰雾（第 635 章），孢子从坑里偏西的一口井喷出。高度和冠幅原文没有数字，按“数十公里外可见、罩住市中心”推测 */
+/** 母巢上空的孢子云：形状像一棵巨树（第 636 章），根部是贴地的灰雾（第 635 章）。树干从肉球顶上的大口喷出来，另一股从坑里偏西的井里冒出来，贴着肉球往上并进树干。高度和冠幅原文没有数字，按“数十公里外看得见、罩住市中心”推测。
+ * 树冠被风吹向东北，从高处往下还看得见底下的母巢 */
+export const TREE = { trunk: 4600, crown: 6100 };
 export function sporeTree(): Puff[] {
-  const r = rng(0x5e0e), o: Puff[] = [], add = (x: number, y: number, z: number, R: number, d: number, c: number, sway = 1) => o.push({ x, y, z, r: R, d, c, s: r(), sway }), bx = PIT.x - CENTER[0], bz = PIT.z - CENTER[1], H = 2750, axis = (t: number): [number, number] => [bx + 210 * Math.sin(t * 2.6) + 380 * t * t, bz + 160 * Math.sin(t * 3.4 + 1) - 240 * t * t];
+  const r = rng(0x5e0e), o: Puff[] = [], add = (x: number, y: number, z: number, R: number, d: number, c: number, sway = 1) => o.push({ x, y, z, r: R, d, c, s: r(), sway }), bx = HEART.x - CENTER[0] + 70, bz = HEART.z - CENTER[1] - 90, y0 = HEART.y + HEART.h - 160, H = TREE.trunk, axis = (t: number): [number, number] => [bx + 260 * Math.sin(t * 2.6) + 1500 * t * t, bz + 220 * Math.sin(t * 3.4 + 1) - 185 - 1900 * t * t], Y = (t: number) => y0 + t * (H - y0);
   // 树干：下细上粗，几股拧在一起
-  for (let i = 0; i < 74; i++) { const t = (i + r()) / 74, y = 18 + t * H, w = 34 + 300 * t ** 1.5 + 90 * Math.exp(-t * 22), [ax, az] = axis(t), k = i % 3 / 3 * TAU + t * 5.5; add(ax + Math.cos(k) * w * .62, y, az + Math.sin(k) * w * .62, w * (1.25 + r() * .6) + 34, .5, .14 + .26 * t); }
+  for (let i = 0; i < 96; i++) { const t = (i + r()) / 96, w = 105 + 420 * t ** 1.5, [ax, az] = axis(t), k = i % 3 / 3 * TAU + t * 6; add(ax + Math.cos(k) * w * .62, Y(t), az + Math.sin(k) * w * .62, w * (1.2 + r() * .6) + 40, .42, .5 + .3 * t + .2 * r()); }
+  // 井里冒出来的一股
+  for (let i = 0; i < 34; i++) { const t = (i + r()) / 34, e = smooth(.2, 1, t), [ax, az] = axis(.18), wx = PIT.x - CENTER[0], wz = PIT.z - CENTER[1], w = 26 + 90 * t; add(wx + (ax - wx) * e ** 1.6 - 120 * Math.sin(t * 3), 14 + t * (Y(.18) - 14), wz + (az - wz) * e ** 1.6, w * (1.2 + r() * .6), .5, .15 + .15 * t); }
   // 枝：从树干上半段斜着伸向冠底，粗细不等，方向不均匀
-  for (let b = 0; b < 11; b++) { const a = b / 11 * TAU + (r() - .5) * .8, t0 = .5 + r() * .38, L = 1500 + r() * 1700, up = .42 + r() * .5, [ax, az] = axis(t0); for (let i = 0; i < 9; i++) { const q = (i + .5) / 9, e = q ** .85; add(ax + Math.cos(a + q * .5) * L * e, 18 + t0 * H + L * up * q ** 1.35, az + Math.sin(a + q * .5) * L * e, 230 + 300 * q + r() * 110, .4, .25 + .25 * q); } }
-  // 冠：许多大小不一的团块堆成不规则的伞盖，底面较平，顶部隆起
-  const [tx, tz] = axis(1); for (let i = 0; i < 300; i++) { const a = r() * TAU, q = Math.sqrt(r()), lobe = 1 + .28 * Math.sin(a * 2 + .6) + .2 * Math.sin(a * 3 + 2) + .14 * Math.sin(a * 5 + 1), R = 3650 * lobe, d = q * R, dome = Math.sqrt(Math.max(0, 1 - q * q)), v = r(), y = H + 420 + 260 * q * q + (1550 * dome + 160) * v ** .8 + 230 * noise2(a * 1.3, q * 4, 91); add(tx + Math.cos(a) * d, y, tz + Math.sin(a) * d, (520 + 520 * r()) * (1 - .3 * q), .42 * (1 - .55 * q * q), .3 + .6 * v * (1 - .3 * q)); }
-  // 根部的灰雾：贴着坑底和内环街道，浓淡不均
-  for (let i = 0; i < 150; i++) { const a = r() * TAU, q = r() ** .7, R = craterR(a) * (.1 + 1.95 * q), n = noise2(Math.cos(a) * R / 700, Math.sin(a) * R / 700, 92); if (n < -.25) continue; add(Math.cos(a) * R, 20 + 70 * r() + 70 * smooth(.8, 0, q), Math.sin(a) * R, 170 + 190 * r(), .2 * smooth(-.25, .3, n) * (1 - .5 * q), .1 + .15 * r(), .5); }
+  for (let b = 0; b < 12; b++) { const a = b / 12 * TAU + (r() - .5) * .8, t0 = .52 + r() * .36, L = 2500 + r() * 2700, up = .34 + r() * .36, [ax, az] = axis(t0); for (let i = 0; i < 9; i++) { const q = (i + .5) / 9, e = q ** .85; add(ax + Math.cos(a + q * .5) * L * e, Y(t0) + L * up * q ** 1.35, az + Math.sin(a + q * .5) * L * e, 330 + 420 * q + r() * 150, .38, .25 + .25 * q); } }
+  // 冠：大小不一的团块堆成几瓣的伞盖，底面较平，顶部隆起
+  const [tx, tz] = axis(1); for (let i = 0; i < 330; i++) { const a = r() * TAU, q = Math.sqrt(.05 + .95 * r()), lobe = 1 + .3 * Math.sin(a * 2 + .6) + .2 * Math.sin(a * 3 + 2) + .2 * Math.sin(a * 5 + 1), R = TREE.crown * lobe, d = q * R, dome = Math.sqrt(Math.max(0, 1 - q * q)), v = r(), gap = noise2(Math.cos(a) * q * 2.6, Math.sin(a) * q * 2.6, 93); if (gap < -.4) continue; add(tx + Math.cos(a) * d, H + 650 + 420 * q * q + (2300 * dome + 260) * v ** .8 + 340 * noise2(a * 1.3, q * 4, 91), tz + Math.sin(a) * d, (780 + 760 * r()) * (1 - .3 * q), .42 * (1 - .55 * q * q), .3 + .6 * v * (1 - .3 * q)); }
+  // 根部的灰雾：贴着坑底和内环街道，一团一团，中间留出空档看得到肉球和地上的组织
+  for (let i = 0; i < 130; i++) { const a = r() * TAU, q = r() ** .7, R = craterR(a) * (.55 + 1.9 * q), n = noise2(Math.cos(a) * R / 700, Math.sin(a) * R / 700, 92); if (n < -.05) continue; add(Math.cos(a) * R, 14 + 60 * r(), Math.sin(a) * R, 150 + 170 * r(), .15 * smooth(-.05, .35, n) * (1 - .5 * q), .1 + .15 * r(), .5); }
   return o;
 }
 /** 场地里冒烟的地方：每处 [x, z, 烟柱高, 浓淡, 从离地多高冒出来（烟囱口，不写是地面）]，第 from 章起、第 to 章以前。同一条里的几处共用一次绘制，彼此别超过 R 米 */
@@ -40,7 +45,7 @@ void main(){
  vec3 p=aP.xyz;float r=aP.w,d=aQ.x,t=uTime2;vQ=position.xy;
  if(uPlume>.5){float a=fract(t*aQ.w+aQ.z);float H=aP.w;vec3 w=vec3(.82,0.,.34);p+=vec3(0.,1.,0.)*H*(1.-exp(-a*2.2))+w*H*1.5*a*a+vec3(sin(aQ.z*40.+a*7.),0.,cos(aQ.z*57.+a*6.))*H*.05*a;r=H*(.045+.34*pow(a,.8));d=aQ.x*smoothstep(0.,.05,a)*pow(1.-a,1.6);}
  else{float s=aQ.w*r;p+=vec3(sin(t*.021+aQ.z*31.),.5*sin(t*.017+aQ.z*53.),cos(t*.019+aQ.z*47.))*s*.16;}
- r*=uGrow;vec4 mv=modelViewMatrix*vec4(p,1.);float D=-mv.z;float an=aQ.z*6.283+t*.006*(aQ.z-.5);vec2 q=position.xy;vY=p.y;float cr=smoothstep(2300.,3400.,p.y);vG=mat3(modelMatrix)*normalize(vec3(p.x*mix(3.,.55,cr),mix(120.,p.y-2700.,cr),p.z*mix(3.,.55,cr)));
+ r*=uGrow;vec4 mv=modelViewMatrix*vec4(p,1.);float D=-mv.z;float an=aQ.z*6.283+t*.006*(aQ.z-.5);vec2 q=position.xy;vY=p.y;float cr=smoothstep(4000.,5600.,p.y);vG=mat3(modelMatrix)*normalize(vec3(p.x*mix(3.,.55,cr),mix(120.,p.y-4700.,cr),p.z*mix(3.,.55,cr)));
  vS=vec4(d*smoothstep(r*.15,r*1.1,D),aQ.y,aQ.z,r);vN=an;if(uSq<1.){vec3 U=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);float e=abs(dot(normalize(mv.xyz),U));vG=mat3(modelMatrix)*vec3(0.,1.,0.);q.y*=mix(uSq,1.,e);vec2 w=normalize(U.xy+vec2(0.,1e-4));q=q.x*vec2(w.y,-w.x)+q.y*w;}mv.xy+=q*r;mv.z+=min(r*.35,D*.4);eRel=(mv.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);gl_Position=projectionMatrix*mv;}`;
 const FS = /* glsl */`
 uniform sampler2D uPuff;uniform vec3 uColA,uColB;uniform float uTime2,uPlume;varying vec3 vG;varying float vY;varying vec2 vQ;varying vec4 vS;varying float vN;varying highp vec3 eRel;

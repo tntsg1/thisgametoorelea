@@ -7,8 +7,9 @@ import type { RGB } from '../../city.ts';
 import type { P } from '../../poly.ts';
 import { craterR } from '../../terrain.ts';
 import { hiveAt } from './height.ts';
+import { HEART, ROOTS } from './roots.ts';
 
-const { concrete, soil, graphite, flesh, fleshDark } = MC, mix3 = blend;
+const { concrete, soil, graphite, flesh, fleshDark, fleshPale, scarlet } = MC, mix3 = blend;
 /** 弹坑和爆心周围：沙土底色与放射状冲击痕迹 */
 export function crater(g: Pic, v: View) {
   const R = 3500; if (v.maxX < -R || v.minX > R || v.maxZ < CENTER[1] - R || v.minZ > CENTER[1] + R) return; const q = g.createRadialGradient(CENTER[0], CENTER[1], 300, CENTER[0], CENTER[1], R); q.addColorStop(0, css(blend(MC.soil, MC.alloy, .45, .9))); q.addColorStop(.38, css(blend(MC.soil, MC.alloy, .4, .99))); q.addColorStop(.5, css(blend(MC.asphalt, MC.sand, .2, 1.22), .95)); q.addColorStop(.72, css(blend(MC.soil, MC.alloy, .45, .83), .55)); q.addColorStop(1, css(blend(MC.asphalt, MC.sand, .4, 1.02), 0)); g.fillStyle = q; g.fillRect(-R, CENTER[1] - R, R * 2, R * 2);
@@ -33,9 +34,25 @@ export function basin(g: Pic, v: View) {
   const mud = (s: number, w: number, al: number, lim: number) => { const h = s * .92, u = s * .56, x0 = Math.floor(v.minX / u) - 1, x1 = Math.ceil(v.maxX / u) + 1, z0 = Math.floor(v.minZ / h) - 1, z1 = Math.ceil(v.maxZ / h) + 1; if ((x1 - x0) * (z1 - z0) > 40000) return; const J = (i: number, j: number): P => { const q = rng((i * 73856093 ^ j * 19349663 ^ s * 977) >>> 0); return [(i + (q() - .5) * .7) * u, (j + (i + j & 1 ? .16 : -.16) + (q() - .5) * .46) * h]; }, L: P[][] = []; for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) { const p = J(i, j), d = Math.hypot(p[0] - X, p[1] - Z), a = Math.atan2(p[1] - Z, p[0] - X); if (d > craterR(a) * .97 || noise2(p[0] / 150, p[1] / 150, 58) + .4 * noise2(p[0] / 40, p[1] / 40, 59) < lim) continue; L.push([p, J(i + 1, j)]); if (i + j & 1) L.push([p, J(i, j + 1)]); } strokes(g, L, w, css(dark, al)); };
   if (px > .12) mud(15, .42, .5, -.12); if (px > .7) mud(3.6, .12, .46, .02);
 }
-/** 菌毯：沿街铺开的深色菌丝网 */
-export const carpet = (g: Pic, v: View) => spread(g, v, hiveAt, CENTER, 6500, [640, 660]);
-/** c 是中心，R 是最远伸到哪里，end 是枯死和清干净的章号 */
+/** 菌毯的外沿，一圈 200 个点 */
+let edge: P[] | undefined; const reach = (): P[] => edge ??= Array.from({ length: 200 }, (_, i): P => { const w = i / 200 * 6.28318, c = Math.cos(w), q = Math.sin(w); let r = 7400; while (r > 1500 && hiveAt(CENTER[0] + c * r, CENTER[1] + q * r) < .16) r -= 60; return [CENTER[0] + c * r, CENTER[1] + q * r]; });
+/** 菌毯：弹坑里和周围几公里的街道全被一层暗红色的肉膜盖住，膜上满是粗细脉络和一摊摊亮些的组织。640 章枯死，660 章清干净 */
+export function carpet(g: Pic, v: View) {
+  const px = v.pxPerM, [X, Z] = CENTER, FAR = 7600; if (v.chapter >= 660 || v.maxX < X - FAR || v.minX > X + FAR || v.maxZ < Z - FAR || v.minZ > Z + FAR) return; const dead = v.chapter >= 640, B = new Batch();
+  const deep = (c: RGB): RGB => [c[0], c[1] * .74, c[2] * .74] as RGB, lo = dead ? blend(soil, graphite, .5, .8) : deep(blend(fleshDark, scarlet, .34, .72)), mid = dead ? blend(soil, graphite, .3, .9) : deep(blend(flesh, scarlet, .5, .68)), hi = dead ? blend(concrete, soil, .5, .8) : deep(blend(scarlet, flesh, .05, 1.08)), pale = dead ? blend(concrete, soil, .3, .9) : deep(blend(fleshPale, scarlet, .72, .95));
+  // 太空和高空：一格贴图几百米，直接铺整片，边缘跟着伸出去的方向参差
+  if (px < .02) { const hi = dead ? mid : deep(blend(scarlet, flesh, .3, .8)); for (const [t, a] of [[1, .5], [.88, .55], [.74, .6], [.52, .7]]) { g.fillStyle = css(t > .9 ? lo : t > .8 ? mid : hi, a); g.beginPath(); line(g, reach().map(([x, z]) => [X + (x - X) * t, Z + (z - Z) * t] as P)); g.closePath(); g.fill(); } g.lineCap = 'round'; for (const q of ROOTS) if (q.p.length > 20 || px > .008) strokes(g, [q.p], Math.max(q.w[q.w.length >> 1] * 2, 1.1 / px), css(hi, .9)); g.fillStyle = css(hi, 1); g.beginPath(); g.arc(HEART.x, HEART.z, Math.max(HEART.r, 1.4 / px), 0, 6.2832); g.fill(); return; }
+  const step = clamp(5 / px, 7, 90), x0 = Math.max(v.minX, X - FAR), x1 = Math.min(v.maxX, X + FAR), z0 = Math.max(v.minZ, Z - FAR), z1 = Math.min(v.maxZ, Z + FAR);
+  for (let i = Math.floor(x0 / step) - 1; i <= x1 / step + 1; i++) for (let j = Math.floor(z0 / step) - 1; j <= z1 / step + 1; j++) { const x = (i + .5) * step, z = (j + .5) * step, h = hiveAt(x, z); if (h <= .02) continue; const n = noise2(x / 60, z / 60, 7) * .5 + noise2(x / 210, z / 210, 8) * .6; if (n > h * 2 - .5) continue; const t = clamp(.5 + .45 * noise2(x / 47, z / 47, 9) + .35 * noise2(x / 190, z / 190, 11)), q: P[] = []; for (let k = 0; k < 7; k++) { const a = k * .8976 + i, d = step * (.78 + .34 * noise2(i + k * 1.7, j, 10)); q.push([x + Math.cos(a) * d, z + Math.sin(a) * d]); } B.poly(q, mix3(lo, mid, t), .8); }
+  B.flush(g); g.lineCap = 'round';
+  // 脉络和一摊摊组织：按格子撒，换一张贴图也接得上
+  const C = 130, big: P[][] = [], thin: P[][] = [], hair: P[][] = []; if (px > .035) for (let i = Math.floor(x0 / C) - 1; i <= x1 / C + 1; i++) for (let j = Math.floor(z0 / C) - 1; j <= z1 / C + 1; j++) { const cx = (i + .5) * C, cz = (j + .5) * C, h = hiveAt(cx, cz); if (h < .08) continue; const r = rng((i * 92837111 ^ j * 689287499) >>> 0), run = (L: number, n: number, bend: number): P[] => { let x = cx + (r() - .5) * C, z = cz + (r() - .5) * C, a = Math.atan2(z - HEART.z, x - HEART.x) + (r() - .5) * 1.5; const o: P[] = [[x, z]]; for (let k = 0; k < n; k++) { a += (r() - .5) * bend; x += Math.cos(a) * L / n; z += Math.sin(a) * L / n; o.push([x, z]); } return o; };
+    big.push(run(190, 9, .8)); for (let k = 0; k < 5; k++) thin.push(run(70 + r() * 60, 8, 1.1)); if (px > .25) for (let k = 0; k < 26; k++) hair.push(run(14 + r() * 26, 6, 1.5));
+    for (let k = 0, n = Math.round(9 * h); k < n; k++) { const x = cx + (r() - .5) * C, z = cz + (r() - .5) * C, R = 1.5 + r() ** 2.5 * 15, t = r(); if (R * px < .7) continue; const o: P[] = []; for (let e = 0; e < 14; e++) { const w = e * .4488; const d = R * (1 + .4 * noise2(Math.cos(w) * 1.4 + k, Math.sin(w) * 1.4 + i, 12)); o.push([x + Math.cos(w) * d, z + Math.sin(w) * d]); } B.poly(o, t < .45 ? lo : t < .85 ? hi : pale, t < .45 ? .55 : .5); } }
+  B.flush(g); if (hair.length) strokes(g, hair, Math.max(.16, .7 / px), css(hi, .5)); strokes(g, thin, Math.max(1.3, .9 / px), css(hi, .7)); strokes(g, big, Math.max(3.6, .8 / px), css(lo, .7)); strokes(g, big, Math.max(2.6, .9 / px), css(hi, .9));
+}
+
+/** 别处较小的母巢用的菌毯（云霞行省）：沿街铺开的深色菌丝网。c 是中心，R 是最远伸到哪里，end 是枯死和清干净的章号 */
 export function spread(g: Pic, v: View, hiveAt: (x: number, z: number) => number, c: P, R: number, end: [number, number]) {
   if (v.chapter >= end[1] || v.pxPerM < .004) return; const step = clamp(5 / v.pxPerM, 9, 170), x0 = Math.max(v.minX, c[0] - R), x1 = Math.min(v.maxX, c[0] + R), z0 = Math.max(v.minZ, c[1] - R), z1 = Math.min(v.maxZ, c[1] + R); if (x0 > x1 || z0 > z1) return; const dead = v.chapter >= end[0], B = new Batch();
   for (let i = Math.floor(x0 / step); i <= x1 / step; i++) for (let j = Math.floor(z0 / step); j <= z1 / step; j++) { const x = (i + .5) * step, z = (j + .5) * step, h = hiveAt(x, z); if (h <= .02) continue; const n = noise2(x / 60, z / 60, 7) * .5 + noise2(x / 210, z / 210, 8) * .6; if (n > h * 1.5 - .55) continue; const t = noise2(x / 35, z / 35, 9) * .5 + .5, q: P[] = []; for (let k = 0; k < 6; k++) { const a = k * 1.047 + i, d = step * (.62 + .3 * noise2(i + k, j, 10)); q.push([x + Math.cos(a) * d, z + Math.sin(a) * d]); } B.poly(q, dead ? mix3(blend(concrete, soil, .5, .7), blend(soil, graphite, .4), t) : mix3(blend(fleshDark, graphite, .2, .85), blend(fleshDark, flesh, .5), t * t), .67); }

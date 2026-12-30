@@ -36,7 +36,7 @@ export const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
 uniform sampler2D uSty,uNz,uFb;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT;uniform vec3 uSunV;
-const vec3 TECH=${v3(EMIT.tech)},LIFE=${v3(EMIT.life)},FLESH=${v3(lin(MAT.flesh))},FLESHD=${v3(lin(MAT.fleshDark))},GRAPH=${v3(lin(MAT.graphite))},RUST=${v3(lin(MAT.rust))},OLIVE=${v3(lin(MAT.olive))},STRAW=${v3(lin(MAT.straw))},SOIL=${v3(EARTH.map(v => v ** 2.2))};
+const vec3 TECH=${v3(EMIT.tech)},LIFE=${v3(EMIT.life)},FLESH=${v3(lin(MAT.flesh))},FLESHD=${v3(lin(MAT.fleshDark))},SCARLET=${v3(lin(MAT.scarlet))},GRAPH=${v3(lin(MAT.graphite))},RUST=${v3(lin(MAT.rust))},OLIVE=${v3(lin(MAT.olive))},STRAW=${v3(lin(MAT.straw))},SOIL=${v3(EARTH.map(v => v ** 2.2))};
 float cRough,cMetal,cAO;vec3 cN,cEm;
 float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -231,6 +231,7 @@ export const FRAG = /* glsl */`
   float f1=1.-smoothstep(4.,16.,px),f2=1.-smoothstep(.8,3.5,px),f3=1.-smoothstep(.12,.6,px);vec2 wq=vec2(0.);float v0=.5,v1=0.,v2=0.,v3=0.;
   if(f1>0.){wq=mg*.045+vec2(fb(mg*.05+4.),fb(mg*.05+19.))*1.5;v0=vn(wq);v1=1.-smoothstep(.0,.055+px*.01,abs(v0-.5));if(f2>0.||v1>0.)v2=1.-smoothstep(.0,.07,abs(vn(wq*3.1+7.)-.5));if(f3>0.)v3=1.-smoothstep(.0,.09,abs(vn(wq*9.7+3.)-.5));}float vein=mix(.16,v1,f1)+mix(.10,v2*.55,f2)+v3*.25*f3;
   vec2 mr=mat2(.8,.6,-.6,.8)*mg;/* 转一个角度，噪声网格不和墙面、路面平行 */float lump=fb(mr*.35+seed),w3=.5,w1=.5;if(f3>0.)w3=mix(.5,fb(mr*.9+5.),f3);if(f1>0.)w1=mix(.5,fb(mr*.11+seed),f1);float wet=w3*.45+w1*.55;vec3 fc=mix(FLB*.75,FLA*.36+.010,clamp(.06+.62*mix(.4,lump*lump*1.6,f2)*n+.22*vein,0.,1.));fc*=.7+.6*mix(.5,wet,f3);fc=mix(fc,FLA*1.25+.012,clamp(vein-.5,0.,1.)*.7);
+  /* 母巢露在地面上的身体：soot 这一路改记“比埋在地下的亮多少”，并且像心脏一样鼓动，一阵一阵往上推 */if(K==10){float bt=fract(uCityT*.19-vO.y*.0007),pu=exp(-7.*bt)+.55*exp(-9.*fract(bt+.78));fc*=1.+soot*(1.5+.45*pu);fc.gb*=1.-.3*soot;}else fc=fc*1.7+SCARLET*.10*(.4+n);
   float rim=h*(1.-h)*4.;fc=mix(fc,FLB*.6,rim*.5);
   fc*=1.-.35*v1*f1*(1.-v2);col=mix(col,fc,h);vec3 sR=sky(reflect(-V,N));float sF=pow(1.-clamp(dot(V,N),0.,1.),4.);cEm=mix(cEm,sR*(.005+.06*sF)*smoothstep(.42,.75,wet),h);
   cRough=mix(cRough,mix(.72,.46,smoothstep(.45,.75,wet)),h);cAO*=1.-.25*h*(1.-lump);float fm=1.-smoothstep(.25,.9,px);vec3 bn=vec3(0.);if(fm>0.){bn=Tg*(fb(mr*.4+3.)-.5)+Bg*(fb(mr*.4+31.)-.5);if(f3>0.)bn+=(Tg*(fb(mr*1.7)-.5)+Bg*(fb(mr*1.7+20.)-.5))*.6*f3;}

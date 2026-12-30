@@ -34,8 +34,8 @@ const site: Site = {
   // 没人管的街，标线只剩断续的残痕。曙光城的路是新修的，或损毁写 0，不受影响
   marks: (x, z) => clamp(.34 + .24 * noise2(x / 640, z / 640, 93)),
   farm: (x, z, ch) => z < -1500 && x < 0 && ch < 200 ? 'none' : farmed(x, z) ? 'crop' : 'idle',
-  places: all, place: placeAt, pits: [garageHole()], under: crater, water, over(g, v) { basin(g, v); carpet(g, v); },
+  places: all, place: placeAt, pits: [garageHole()], under: crater, water, over(g, v) { basin(g, v); carpet(g, v); }, far: carpet,
 };
 /** 战争开始以前的城。同一套环线、干道和街区，没有弹坑、菌毯、积水和后来的场地，楼都是好的、亮着灯。街面和周围楼的样子照现在的规划往回推，是推测 */
-const PAST = -1, past: Site = { ...site, lines: LINES.map(l => ({ ...l, ruin: 0 })), rail: RAIL.map(l => ({ ...l, ruin: 0 })), ground: groundOld, zone: (x, z) => zoneAt(x, z, true), wild: () => .04, hive: () => 0, ruin: () => 0, worn: () => 0, marks: () => 1, creek: () => 999, buried: undefined, cutLine: undefined, keepOut: () => false, turn: undefined, fresh: true, farm: () => 'crop', places: [alive], place: (x, z, m = 0) => placeAt(x, z, m) === 'qq_core' ? 'qq_core' : undefined, pits: [], under: undefined, over: undefined };
+const PAST = -1, past: Site = { ...site, lines: LINES.map(l => ({ ...l, ruin: 0 })), rail: RAIL.map(l => ({ ...l, ruin: 0 })), ground: groundOld, zone: (x, z) => zoneAt(x, z, true), wild: () => .04, hive: () => 0, ruin: () => 0, worn: () => 0, marks: () => 1, creek: () => 999, buried: undefined, cutLine: undefined, keepOut: () => false, turn: undefined, fresh: true, farm: () => 'crop', places: [alive], place: (x, z, m = 0) => placeAt(x, z, m) === 'qq_core' ? 'qq_core' : undefined, pits: [], under: undefined, over: undefined, far: undefined };
 export const qingquan: SiteDef = { id: 'qingquan', siteKey: SITE, bounds: REGION_BOUNDS, top: 1700, changesAt: [...new Set([200, 213, 242, 286, 415, 640, 660, ...places.flatMap(p => p.changesAt), PAST])].sort((a, b) => a - b), patches: extra, open: () => site, past: { until: PAST, open: () => past } };
