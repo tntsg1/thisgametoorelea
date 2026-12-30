@@ -1425,5 +1425,46 @@
     "basis": "原文"
    }
   ]
+ },
+ {
+  "add": "ding1_weilante",
+  "coord": {
+   "from": "ding1",
+   "e": 2.84,
+   "n": 1.05
+  },
+  "layout": {
+   "size_m": 840
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在一号定居点东边的平原上，离水源远，原先住的人不多。",
+    "ch": 907,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四栋板楼沿大街排开，后面是活动板房；楼的样子和层数是推测。",
+    "ch": 916,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "add": "ding1_feilibank",
+  "coord": {
+   "from": "ding1",
+   "e": 0.5,
+   "n": 0.67
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在市政厅附近的街上，具体位置是推测。",
+    "ch": 908,
+    "basis": "推测"
+   }
+  ]
  }
 ]

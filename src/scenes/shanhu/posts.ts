@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Mount, SeaGroup, SeaLamp, World } from '../../../contracts/world.ts';
 import type { CityMaterial } from '../city/material.ts';
-import { F, LAMPS, SITE as BY, T as BT, WATER } from '../city/sites/beiyong/plan.ts';
+import { F, LAMPS, PLAZA, SITE as BY, T as BT, WATER, X } from '../city/sites/beiyong/plan.ts';
 import { GATE } from '../city/sites/shanhu/gate70.ts';
 import { SITE as SH, bed as sbed } from '../city/sites/shanhu/plan.ts';
 import { CAMP, CUT, DEEP, MASTS, SHIP, SITE as TT, T as TS, bed } from '../city/sites/tianting/plan.ts';
@@ -18,7 +18,7 @@ export class Posts {
     const put = (s: string, q: SeaLamp, x: number, y: number, z: number, from: number, to = 1e9): Lit => ({ g: w.seaLights([q], s, x, y, z), from, to }), W: [number, number, number] = [1, .95, .86];
     this.posts = [
       { site: TT, on: [], list: () => [...MASTS.map(([x, z, a]) => put(TT, { x: 0, y: 0, z: 0, r: .6, I: 7600, c: W, dir: [Math.cos(a) * .97, .24, Math.sin(a) * .97], half: 34 }, x, bed(x, z) + 14.4, z, TS.survey)), put(TT, { x: 0, y: 8, z: 0, r: 3, I: 420, c: [1, .84, .62] }, CAMP[0], bed(...CAMP), CAMP[1], TS.survey), put(TT, { x: 0, y: 0, z: 0, r: 2, I: 1300, c: W }, CUT[0] + 6, DEEP + 84, CUT[1] + 14, TS.works)] },
-      { site: BY, on: [], list: () => [...LAMPS.map(([x, y, z, I]) => put(BY, { x: 0, y: 0, z: 0, r: 1.4, I, c: W }, x, F + y, z, BT.open)), /* 海豚号围壳上的探照灯，照着码头 */ put(BY, { x: 0, y: 0, z: 0, r: .7, I: 5200, c: W, dir: [.985, .02, 0], half: 40 }, 1534, F + WATER + 11, 9, BT.visit, BT.open)] },
+      { site: BY, on: [], list: () => [...LAMPS.map(([x, y, z, I]) => put(BY, { x: 0, y: 0, z: 0, r: 1.4, I, c: W }, x, F + y, z, BT.open)), /* 海豚号围壳上的探照灯，越过码头照到三百米外的门 */ put(BY, { x: 0, y: 0, z: 0, r: .7, I: 16000, c: W, dir: [.985, .02, 0], half: 40 }, 1534, F + WATER + 11, 9, BT.visit, BT.open), /* 上岸的人在门前架的工作灯（723、724，推测） */ ...[-1, 1].map(g => put(BY, { x: 0, y: 0, z: 0, r: .5, I: 900, c: W }, X.door - 30, F + PLAZA + 5, g * 21, BT.visit, BT.open - 1))] },
       { site: SH, on: [], list: () => [put(SH, { x: 0, y: 0, z: 0, r: 1, I: 620, c: W }, GATE.x + Math.cos(GATE.a) * 52, sbed(GATE.x, GATE.z) + 13, GATE.z + Math.sin(GATE.a) * 52, 725)] },
     ];
   }

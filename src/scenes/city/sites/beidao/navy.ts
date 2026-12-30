@@ -1,5 +1,5 @@
 // 军用港：海湾东岸两公里直岸壁，北头是装卸区，南头三条军舰用的长码头；后面是仓库、司令部、油库，再往后是军营。
-// 依据：港湾中央停着近四百米、近七万吨的战列舰（726）；晚上宵禁（722）；从这里到城边被舰炮犁平（774）；码头上有龙门吊和自动装卸设备（777）；781 起大批外来的工人和物资。哪一条码头停什么舰、军营怎么排是推测。
+// 依据：军港里停着近四百米、近七万吨的战列舰（722–726），726 晚上开出去三五百米开炮，之后一直到 773 才被引出港；晚上宵禁（722）；从这里到城边被舰炮犁平（774）；码头上有龙门吊和自动装卸设备（777）；781 起大批外来的工人和物资。哪一条码头停什么舰、军营怎么排是推测。
 import { M } from '../../city.ts';
 import { place, type Place } from '../../kit.ts';
 import { RoadCls } from '../../site.ts';
@@ -18,8 +18,8 @@ import { GREY, HAIYA, battleship, destroyer, sub } from './ships.ts';
 const Y = NAVY.y, LEN = navyF.len, O: P = [navyF.x, navyF.z], BLUE: RGB = mx(MC.vaultBlue, MC.graphite, .35, .9), WALL: RGB = mx(MC.ceramic, MC.concrete, .35, .95);
 /** 三条长码头：沿岸壁的位置、长、半宽 */
 export const PIERS: [number, number, number][] = [[880, 300, 11], [1290, 330, 12], [1700, 280, 11]];
-/** 战列舰停的地方：港湾正中 */
-export const BERTH = { x: 120, z: 3760, a: 1.46 } as const;
+/** 战列舰停的地方（navyF 的坐标）：726 以前靠在二号码头北边，726 那天晚上开出去三五百米，停到港湾里 */
+export const BERTH = { dock: [1254, 210], bay: [1290, 652] } as const;
 const poly: P[] = [[LEN - 10, 380], [-10, 380], [-10, -1290], [LEN - 10, -1290]].map(q => { const c = Math.cos(navyF.a), d = Math.sin(navyF.a); return [O[0] + c * q[0] - d * q[1], O[1] + d * q[0] + c * q[1]] as P; });
 
 /** 后场的八块地和里面已经有东西的地方 */
@@ -64,16 +64,17 @@ export const navy: Place = place('bd:navy', poly, [T.night, T.ship, T.war, T.rui
   for (let i = 0; i < 8; i++) tank(S, 1760 + (i % 4) * 58, -300 - (i >> 2) * 62, 17 - (i % 3) * 2, 13, i); for (let i = 0; i < 5; i++) hall(S, 140 + i * 118, -300, 48, 19, 10, { seed: i + 20, lit }); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) S.bld(110 + i * 150, -410 - j * 70, 34, 7, late ? 16 : 10, M.Slab, 'flatBay', 'plaster', jig(WALL, .92 + i * .03), { lit: lit * .9, wear: .3, green: 0, soot: 0, seed: 60 + i * 3 + j }); for (let i = 0; i < 3; i++) hall(S, 820 + i * 130, -380, 54, 22, 9, { seed: i + 30, lit, saw: true }); for (let i = 0; i < 2; i++) S.bld(1300, -330 - i * 90, 60, 9, 12.4, M.Slab, 'panel', 'plaster', WALL, { lit, wear: .3, green: 0, soot: 0, seed: 70 + i });
   for (const [a, b, c, d, k, busy] of BLOCKS) fill(S, [a, b, c, d], k + 40, { lit, late, car: CAR, busy, dens: raw ? .7 : 1 });
   // ── 南头：军舰 ── 十三艘里总有一半在港（722）
-  const n = late ? 5 : raw ? 2 : night ? 7 : 5, slots: [number, 1 | -1, boolean][] = [[1, 1, true], [0, 1, false], [0, -1, false], [1, -1, false], [2, 1, false], [2, -1, false], [0, 1, true]]; slots.slice(0, Math.min(6, n)).forEach(([i, k, big], j) => berth(W, i, k, big, j + 2, night ? .25 : .5)); if (n > 6) W.put(1010, 11, 0, 60, 0, p => destroyer(p, 9, { lit: .2 })); if (!raw) { W.put(1480, 8.5, 0, 40, 0, p => sub(p, 3)); W.put(1572, 8.5, 0, 40, 0, p => sub(p, 4)); }
+  const n = late ? 5 : raw ? 2 : night ? 7 : 5, slots: [number, 1 | -1, boolean][] = [[1, 1, true], [0, 1, false], [0, -1, false], [1, -1, false], [2, 1, false], [2, -1, false], [0, 1, true]]; slots.slice(0, Math.min(6, n)).forEach(([i, k, big], j) => ch < T.ship && i === 1 && k < 0 ? undefined : berth(W, i, k, big, j + 2, night ? .25 : .5)); if (n > 6) W.put(1010, 11, 0, 60, 0, p => destroyer(p, 9, { lit: .2 })); if (!raw) { W.put(1480, 8.5, 0, 40, 0, p => sub(p, 3)); W.put(1572, 8.5, 0, 40, 0, p => sub(p, 4)); }
+  /* “海涯”号 */ if (ch < T.ship) W.put(BERTH.dock[0], BERTH.dock[1], -Math.PI / 2, HAIYA.L / 2 + 12, 0, p => battleship(p, 726, { lit: .4 })); else if (ch < T.war) { const [s, t] = BERTH.bay; W.put(s, t, .05, HAIYA.L / 2 + 12, 0, p => battleship(p, 726, { lit: .5 })); for (const [x, z, a] of [[60, 44, 1.3], [-90, -38, 1.7], [-130, 60, .4]]) W.put(s + x, t + z, a, 9, 1, p => boat(p, Math.abs(x), { L: 14, lit: .3 })); }
   for (const s of [880, 1290, 1700]) for (const k of [-1, 1]) F.put(s + k * 62, -14, 0, 24, 0, p => portal(p, s + k, { slew: 1.3 + k * .5, c: STEEL, lit: night ? 0 : 1 })); for (let i = 0; i < 3; i++) bustle(F, PIERS[i][0] - 5, 10, PIERS[i][0] + 5, PIERS[i][1] - 12, 20 + i, 5); bustle(F, 760, -44, LEN - 60, -34, 9, night ? 8 : 16);
   for (let i = 0; i < 20; i++) W.put(LEN - 180 + (i % 5) * 9, 9 + (i / 5 | 0) * 12, .1 * (i % 3), 8, 1, p => boat(p, i, { L: 13, lit: 0 })); W.put(760, 60, .5, 16, 1, p => boat(p, 2, { L: 27, tug: true, lit: .5 }));
   // ── 围墙、大门、岗哨 ──
   const gate = (s: number, t: number, a: number) => { for (const k of [-1, 1]) S.put(s + Math.cos(a) * k * 6, t + Math.sin(a) * k * 6, a, 3, 1, p => { booth(p, { lit: true, seed: 3 + k }); boom(p.at(0, 2.4), 5.4, !night && k > 0); }); for (let i = 0; i < (night ? 8 : 4); i++) guard(S, s + Math.cos(a) * (i * 2.6 - 9), t + Math.sin(a) * (i * 2.6 - 9) + 3, a, i + 60); if (night) S.put(s + Math.cos(a) * 15, t + Math.sin(a) * 15, a, 5, 1, p => tankVeh(p, { c: BLUE, seed: 4 })); }; gate(4, -48, Math.PI / 2); gate(4, -240, Math.PI / 2); fence(S, [[2, -40], [2, -538], [LEN - 4, -538], [LEN - 4, -40]], { h: 3, wire: true, seed: 3 }); for (let i = 0; i < 8; i++) floodMast(F, 60 + i * 270, -62, 24, true, [.95, .975, 1]); for (let i = 0; i < 4; i++) floodMast(F, 180 + i * 500, -270, 18, true);
   slim(e, () => { S.put(700, -200, 0, 8, 2, p => junk(p, 6, 3)); }); camp(e, ch);
 });
-/** 海湾里：停在正中的战列舰、来往的船 */
+/** 海湾里来往的船 */
 export const bay: Place = place('bd:bay', [[-1000, 2900], [1500, 2900], [1700, 5200], [900, 8800], [-900, 8800], [-1500, 5200]], [T.night, T.ship, T.war, T.ruin, T.build, T.done, T.big], (ch, e) => {
-  const W = new At(e, [0, 0], 0, sea), night = ch >= T.night && ch < T.war, hot = ch >= T.war && ch < T.ruin; if (ch >= T.ship && ch < T.war) { W.put(BERTH.x, BERTH.z, BERTH.a, HAIYA.L / 2 + 12, 0, p => battleship(p, 726, { lit: .5 })); for (const [s, t, a] of [[44, -60, 1.3], [-38, 90, 1.7], [60, 130, .4]]) W.put(BERTH.x + s, BERTH.z + t, a, 9, 1, p => boat(p, Math.abs(s), { L: 14, lit: .3 })); }
+  const W = new At(e, [0, 0], 0, sea), night = ch >= T.night && ch < T.war, hot = ch >= T.war && ch < T.ruin;
   if (hot) { for (const [x, z, a, k] of [[-300, 6900, -1.7, 1], [350, 7600, -1.5, 2], [-100, 8300, -1.6, 3]]) W.put(x, z, a, 96, 0, p => destroyer(p, k, { big: k === 2 })); for (let i = 0; i < 7; i++) W.put(700 + (i % 3) * 170, 4100 + i * 210, -.5 - i * .06, 56, 0, p => lst(p, i + 9, { open: false, cargo: .4, lit: 0 })); return; }
   const S0: [number, number, number, 'd' | 'c' | 'f' | 'b' | 't' | 'x'][] = night ? [[-250, 6100, 1.6, 'd'], [420, 7300, 1.5, 'c'], [300, 5000, -1.4, 'd'], [-420, 4300, .8, 't']] : ch < T.night ? [[-250, 6100, 1.6, 'd'], [420, 7300, -1.5, 'f'], [-600, 4600, .8, 'f'], [500, 4500, 2, 't']] : ch < T.build ? [[100, 5200, -1.5, 'f'], [-300, 6900, -1.6, 'f']] : [[-380, 4300, .5, 'f'], [260, 4900, 1.2, 'x'], [-200, 5900, -1.5, 'f'], [420, 6800, 1.5, 'x'], [-420, 7700, -1.6, 'f'], [560, 5500, .2, 'd'], [-650, 3700, 2.2, 'f']];
   for (const [i, [x, z, a, k]] of S0.entries()) W.put(x, z, a, k === 'x' ? 90 : 90, 0, p => k === 'd' ? destroyer(p, i, { lit: night ? .2 : .5 }) : k === 'c' ? destroyer(p, i, { big: true, lit: .2 }) : k === 't' ? boat(p, i, { L: 27, tug: true, lit: .5 }) : k === 'x' ? boxship(p, i, { L: 160, lit: .5, load: .8 }) : freighter(p, i, { L: 112 + i * 4, lit: .5 })); const n = night || ch < T.build && ch >= T.war ? 8 : 34; for (let i = 0; i < n; i++) { const a = i * 2.4, d = 260 + i * 28; W.put(-120 + Math.cos(a) * d * .9, 3300 + Math.sin(a) * d * .55 + i * 34, i * 1.3, 9, 1, p => boat(p, i + 50, { lit: i % 3 ? .4 : 0 })); }

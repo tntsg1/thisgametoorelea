@@ -88,7 +88,7 @@ void main(){vec3 f=mat3(uCamM)*vec3((v*2.-1.)*uTan,-1.);float ln=length(f),z=tex
  if(Y<110.&&di>.02){float e=min(s,75.),k=0.;for(int i=0;i<9;i++){float t=e*(float(i)+J)/9.;vec3 q=d*t;float a=max(0.,seaD(q));k+=(shaft(plan(q)+sl*a)-1.)*exp(-a/26.)*exp(-.012*t)*smoothstep(0.,5.,t);}float cs=max(0.,dot(d,Lw));A+=SEA_A*(SEA_C+SEA_K)*E*di*k*e/9.*exp(-SEA_K*Y*.6)*(.9+3.*cs*cs*cs);}
  // 灯的光晕和光束：沿视线取几个点，按离灯的远近分配
  for(int i=0;i<${SEA_N};i++){if(i>=uSeaN)break;vec3 C=uSeaP[i].xyz;float R=uSeaP[i].w,tc=dot(C,d),h=sqrt(max(0.,dot(C,C)-tc*tc)+R*R*.35+.03),a=atan(-tc/h),b=atan((s-tc)/h);vec3 q=vec3(0),L;float r;
-  /* 四面发光的灯沿视线变化平缓，取固定的点；只有光束要抖动 */float j=uSeaI[i].w>-1.?J:.5;for(int k=0;k<5;k++){float t=tc+h*tan(mix(a,b,(float(k)+j)/5.));vec3 g=seaRay(i,d*t,L,r)*smoothstep(0.,R+.02,r);/* 穹顶里面没有水 */float cs=max(0.,dot(L,d));q+=g*((t-tc)*(t-tc)+h*h)*exp(-SEA_C*max(0.,t))*(1.+1.6*cs*cs*cs);}A+=q*(b-a)/(5.*h)*vec3(.00055,.00068,.00064)*(1.-.93*uDive.w)*(1.-.97*uSeaC);}
+  /* 四面发光的灯沿视线变化平缓，取固定的点；只有光束要抖动 */float j=uSeaI[i].w>-1.?J:.5;for(int k=0;k<5;k++){float t=tc+h*tan(mix(a,b,(float(k)+j)/5.));vec3 g=seaRay(i,d*t,L,r)*smoothstep(0.,R+.02,r);/* 穹顶里面没有水 */float cs=max(0.,dot(L,d));q+=g*((t-tc)*(t-tc)+h*h)*exp(-SEA_C*max(0.,t))*(1.+1.6*cs*cs*cs);}A+=q*(b-a)/(5.*h)*vec3(.00055,.00068,.00064)*(1.-.93*abs(uDive.w))/* 岩洞的空气里、火山带的水里，光晕都很淡 */*(1.-.97*uSeaC);}
  oC=vec4(max(A,vec3(-.5)),M);}`;
 /** 悬浮在水里的碎屑：镜头四周一个会循环的方块，慢慢往下沉，跟着水轻轻晃 */
 const BOX = 14, MOTES = 2600;

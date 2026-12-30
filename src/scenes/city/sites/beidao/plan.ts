@@ -8,7 +8,7 @@ import { RoadCls, road, wn, type Line } from '../../site.ts';
 import { INNER, isleH, shore } from './isle.ts';
 
 export const SITE = 'shanhu:beidao', BOX: [number, number, number, number] = [-5000, -9400, 5200, 10600];
-/** 章号：故事开始时就有这座城；宵禁、战列舰进港、登陆战、停战、大酒店重新开张、五万劳工来重建、演习场、修好、路灯、更大（推测）、工业区 */
+/** 章号：故事开始时就有这座城；宵禁、战列舰离开码头、登陆战、停战、大酒店重新开张、五万劳工来重建、演习场、修好、路灯、更大（推测）、工业区 */
 export const T = { night: 722, ship: 726, air: 761, war: 774, ruin: 776, inn: 782, build: 781, drill: 784, done: 804, lamps: 820, big: 904, heavy: 1043 } as const;
 /** 城的朝向：轴线偏东六度 */
 export const A = .11; const CA = Math.cos(A), SA = Math.sin(A);

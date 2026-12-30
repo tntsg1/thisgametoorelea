@@ -8,7 +8,8 @@ import { wn } from '../../site.ts';
 import { dem } from './dem.ts';
 
 export const SITE = 'll:103.434,-0.566';
-export const T = { land: 922, build: 923, town: 942, liner: 943, after: 944, mill: 948, late: 1000 } as const;
+/** pier：船到之前码头和龙门吊已经装好等着（922 章的说法），所以提前一章出现 */
+export const T = { pier: 921, land: 922, build: 923, town: 942, liner: 943, after: 944, mill: 948, late: 1000 } as const;
 export const ALL = Object.values(T) as number[];
 export const BOX: [number, number, number, number] = [-1990, -1790, 1790, 1940];
 /** 岸线：真实地形里海拔为零的地方 */

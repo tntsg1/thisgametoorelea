@@ -70,5 +70,5 @@ function yard(S: At, ch: number): void {
   for (let i = 0; i < 3; i++) put(250 + i * 7, 116, 0, 5, 1, p => pile(p, 4.4, 2.3, 'gravel', M.gravel, i)); people(S as never, G, 9421); poles(S as never, along(-960, 1040, COAST + 6, 200), 7, 38);
 }
 export const port: Place = place('mt:port', /* 外轮廓决定区块里找不找得到这些件，要把海上的桥头和拦网都圈进来 */ W([[-1150, -1420], [1180, -1420], [1180, 700], [-1150, 700]]), ALL, (ch, e) => {
-  if (ch < T.land) return; const { S, O, D, Q } = frames(e); trestle(D, Q, ch); if (ch < T.build) { arrival(S, O, D, Q); return; } harbour(D, Q, ch); shoreline(S, O, ch); yard(S, ch);
+  if (ch < T.pier) return; const { S, O, D, Q } = frames(e); trestle(D, Q, ch); if (ch < T.land) return; if (ch < T.build) { arrival(S, O, D, Q); return; } harbour(D, Q, ch); shoreline(S, O, ch); yard(S, ch);
 });
