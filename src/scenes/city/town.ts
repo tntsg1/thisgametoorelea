@@ -7,6 +7,7 @@ import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block,
 import { form } from './mega.ts';
 import { areaOf, bbox, centroid, distLine, hitBox, inset, inside, sdPoly, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Links, Net, Recs, blank, keepBld } from './recs.ts';
+import type { StyName } from './styles.ts';
 import { reach, RoadCls, Z, cutBy, drawn, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
 
@@ -38,11 +39,12 @@ function hot(m: Map<number, Cell>, max: number, c: Cell, drop: (c: Cell) => void
 const far = () => 1e4, no = () => 0;
 /** 街道的破损度：场地写明完好（0）的城区有人维护，路灯、电线杆齐全；其余按两百年没人管 */
 const upkeep = (s: Full, x: number, z: number) => s.worn?.(x, z) ?? (s.ruin(x, z, s.wild(x, z)) < .05 ? .07 : .5);
+/** 整座城是新的时候，巨楼换成夜里亮灯的样式 */ const LIVE: Partial<Record<StyName, StyName>> = { mega: 'megaL', megaB: 'megaBL', curtain: 'curtainL', curtainG: 'curtainGL' };
 export class Town {
   readonly s: Full; used = 0; /** 高架的桥跨，roads.ts 用 */ spans?: unknown;
   private list?: Cell[]; private arts: Street[] = []; private grid = new Map<number, number[]>(); private mains?: (Street & { b: Box })[]; private recs = new Map<number, Cell>(); private g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 };
-  constructor(readonly def: SiteDef) {
-    const s = def.open(); this.s = { ...s, lake: s.lake ?? far, river: s.river ?? far, creek: s.creek ?? far, keepOut: s.keepOut ?? (() => false), dense: s.dense ?? (() => 1), wild: s.wild ?? (() => .3), belt: s.belt ?? (() => 6), height: s.height ?? lowrise, hive: s.hive ?? no, place: s.place ?? (() => undefined), farm: s.farm ?? (() => 'idle'),
+  constructor(readonly def: SiteDef, /** 是不是更早的那一份规划，见 SiteDef.past */ readonly old = false) {
+    const s = old ? def.past!.open() : def.open(); this.s = { ...s, lake: s.lake ?? far, river: s.river ?? far, creek: s.creek ?? far, keepOut: s.keepOut ?? (() => false), dense: s.dense ?? (() => 1), wild: s.wild ?? (() => .3), belt: s.belt ?? (() => 6), height: s.height ?? lowrise, hive: s.hive ?? no, place: s.place ?? (() => undefined), farm: s.farm ?? (() => 'idle'),
       ruin: s.ruin ?? ((x, z, w) => clamp(.2 + w * .35 + noise2(x / 700, z / 700, 91) * .2, 0, 1)) };
   }
   /** 地面海拔，与 world.groundAt 相同（weight 为 1 的地方） */ readonly y = (x: number, z: number): number => { this.s.ground(x, z, this.g); return this.g.h; };
@@ -101,7 +103,7 @@ export class Town {
       const w = s.wild(ct[0], ct[1]), t = r(); let use = Use.Built;
       if (z === Z.Field) use = Use.Field; else if (z === Z.Wild) use = belt < 6 ? Use.Wood : Use.Wild;
       else if (z !== Z.Village && s.dense(ct[0], ct[1]) < .04 + .34 * hash(ct[1], ct[0])) use = Use.Wild;
-      else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (s.solid?.(ct[0], ct[1]) || s.full?.(ct[0], ct[1])) use = Use.Built; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if ((z !== Z.OldRes || s.neat) && t < .1 + w * .05) use = Use.Plaza; else if (z === Z.Blast ? t < .5 : t < .1 + w * .09) use = Use.Rubble;
+      else if (!lot || areaOf(lot.p) < 500) use = Use.Plaza; else if (s.solid?.(ct[0], ct[1]) || s.full?.(ct[0], ct[1])) use = Use.Built; else if (z !== Z.Industry && t < .05 + w * .05) use = Use.Park; else if ((z !== Z.OldRes || s.neat) && t < .1 + w * .05) use = Use.Plaza; else if (!s.fresh && (z === Z.Blast ? t < .5 : t < .1 + w * .09)) use = Use.Rubble;
       out.push({ curb: curb.p, lot: lot?.p ?? curb.p, c: ct, b: bbox(curb.p), z, seed, wild: w, belt, use });
     }
     return { blocks: out, streets };
@@ -121,7 +123,7 @@ export class Town {
     const s = this.s; if (bl.use === Use.Built || bl.use === Use.Rubble) {
       const r = rng(bl.seed ^ 0x5bd1), hv = s.hive(bl.c[0], bl.c[1]), ruin = s.ruin(bl.c[0], bl.c[1], bl.wild), x: Ctx = { s, r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : bl.z === Z.Village && s.dense(bl.c[0], bl.c[1]) <= 0 ? Math.max(ruin, .85) : ruin, hive: hv };
       if (bl.use === Use.Rubble && s.debris !== false && r() < .55) { rubble(x); return x.out; }
-      raise(x); return x.out;
+      raise(x); if (s.fresh) for (const b of x.out) { const k = (b.seed * 7919 & 1023) / 1023; b.keep = 1; b.fallen = false; b.lean = b.green = b.soot = b.hive = 0; b.wear = .05; b.lit = .35 + .5 * k; b.sty = LIVE[b.sty] ?? b.sty; } return x.out;
     } if (bl.use === Use.Wood) { // 被森林吞没的街坊：只剩零星残楼
       const r = rng(bl.seed ^ 0x77), x: Ctx = { s, r, bl, out: [], ruin: 1.3, hive: 0 }; urbanBlock({ ...x, bl: { ...bl, wild: 1 } }); return x.out.filter(() => r() < .16);
     } return [];
@@ -139,7 +141,7 @@ export class Town {
     if (c.links) return c.links.all(); const B: Bld[] = [], R = this.records(c), no = new Map<Bld, number>(); let at = -1; for (const b of R.each(blank())) { at++; if (!b.fallen && b.lean < .02 && (b.m === M.Mega && b.h * b.keep > 200 || b.m === M.Tower && b.h * b.keep > 260)) { const q = keepBld(b); no.set(q, at); B.push(q); } } const out: Link[] = [], r = rng(c.i * 547 + 29), web = this.s.webs ?? 0, most = web ? 3 : 1, deg = new Map<Bld, number>(), pr: [number, Bld, Bld][] = [];
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const d = Math.hypot(B[i].x - B[j].x, B[i].z - B[j].z); if (d < 260) pr.push([d, B[i], B[j]]); } pr.sort((p, q) => p[0] - q[0]);
     for (const [d, a, b] of pr) {
-      const hv = Math.min(a.hive, b.hive), t = r(), k = r(), e = r(), g = r(); if ((deg.get(a) ?? 0) > most || (deg.get(b) ?? 0) > most || t > Math.max(web, hv > .3 ? .62 : .3)) continue; const dx = (b.x - a.x) / d, dz = (b.z - a.z) / d, top = Math.min(a.h * a.keep, b.h * b.keep) * .86, ya = Math.round(top * (.3 + .62 * k) / 4.6) * 4.6, torn = !web && hv <= .3 && e < .27, ea = exit(a, ya, dx, dz); if (!ea) continue;
+      const hv = Math.min(a.hive, b.hive), t = r(), k = r(), e = r(), g = r(); if ((deg.get(a) ?? 0) > most || (deg.get(b) ?? 0) > most || t > Math.max(web, hv > .3 ? .62 : .3)) continue; const dx = (b.x - a.x) / d, dz = (b.z - a.z) / d, top = Math.min(a.h * a.keep, b.h * b.keep) * .86, ya = Math.round(top * (.3 + .62 * k) / 4.6) * 4.6, torn = !web && !this.s.fresh && hv <= .3 && e < .27, ea = exit(a, ya, dx, dz); if (!ea) continue;
       const g0 = d - ea - exit(b, ya, -dx, -dz), yb = torn ? Math.max(30, ya - g0 * (.45 + .7 * g)) : ya, eb = exit(b, yb, -dx, -dz), L = d - ea - eb; if (!eb || L < 11 || L > (hv > .3 || web ? 190 : 130)) continue; const p: P = [a.x + dx * ea, a.z + dz * ea], q: P = [b.x - dx * eb, b.z - dz * eb];
       if (B.some(o => { if (o === a || o === b) return false; for (const u of [.2, .5, .8]) { const x = p[0] + (q[0] - p[0]) * u - o.x, z = p[1] + (q[1] - p[1]) * u - o.z; if (Math.abs(x * o.ux + z * o.uz) < o.a + 9 && Math.abs(-x * o.uz + z * o.ux) < o.b + 9) return true; } return false; })) continue;
       const w = 9 + 8 * g, base: Link = { a, b, p, q, ya, yb, w, h: 7 + 6 * k, lit: torn ? 0 : Math.max(a.lit, b.lit), hive: hv, torn, seed: Math.floor(e * 65535), neat: web > 0 || undefined }; out.push(base); deg.set(a, (deg.get(a) ?? 0) + 1); deg.set(b, (deg.get(b) ?? 0) + 1);
@@ -156,16 +158,16 @@ function exit(b: Bld, y: number, dx: number, dz: number): number {
 }
 
 // ───────── 名册 ─────────
-const TOWNS = new Map<string, Town>(), IDLE = 45e3; let last: Town | undefined, calls = 0;
+const TOWNS = new Map<string, Town>(), PAST = new Map(SITES.flatMap(d => d.past ? [[d.id, d.past.until] as const] : [])), IDLE = 45e3; let last: Town | undefined, calls = 0;
 /** 取一座城市，第一次用到才算规划。别的城市超过 45 秒没用到就丢掉 */
-export function town(id: string): Town {
-  if (last?.def.id === id && ++calls & 63) return last; let t = TOWNS.get(id); if (!t) { const d = SITES.find(q => q.id === id); if (!d) throw new Error('没有登记的场地 ' + id); TOWNS.set(id, t = new Town(d)); }
+export function town(id: string, /** 不写就是平常那一份规划 */ ch = 1): Town {
+  const old = ch < (PAST.get(id) ?? -99); if (last?.def.id === id && last.old === old && ++calls & 63) return last; const key = old ? id + '~' : id; let t = TOWNS.get(key); if (!t) { const d = SITES.find(q => q.id === id); if (!d) throw new Error('没有登记的场地 ' + id); TOWNS.set(key, t = new Town(d, old)); }
   const now = performance.now(); if (last) last.used = now; t.used = now; last = t; for (const [k, o] of TOWNS) if (now - o.used > IDLE) { TOWNS.delete(k); for (const p of o.s.places) p.free?.(); } return t;
 }
 reach.town = town;
 /** 场地对地形的改动：region 内按 Site.ground，边缘按 Site.weight 接回底图 */
-export const region = (d: SiteDef): TerrainPatch => { const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; return { id: d.id === 'qingquan' ? 'scenes:region' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 0, apply(x, z, _ch, g) {
-  const s = town(d.id).s, nd = s.wetland?.(x, z) ? (g as GroundX).nd ?? 1e9 : 1e9, w = s.weight(x, z) * (nd < 130 ? smooth(10, 130, nd) : 1); if (w <= 0) return; s.ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
+export const region = (d: SiteDef): TerrainPatch => { const tmp: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }; return { id: d.id === 'qingquan' ? 'scenes:region' : 'scenes:' + d.id, siteKey: d.siteKey, bounds: d.bounds, order: 0, changesAt: d.past ? [d.past.until] : undefined, apply(x, z, ch, g) {
+  const s = town(d.id, ch).s, nd = s.wetland?.(x, z) ? (g as GroundX).nd ?? 1e9 : 1e9, w = s.weight(x, z) * (nd < 130 ? smooth(10, 130, nd) : 1); if (w <= 0) return; s.ground(x, z, tmp); if (w >= 1) { Object.assign(g, tmp); return; }
   const sea = (g as GroundX).sea ?? 0, water = g.water < -1e8 && sea > 1 && g.h < sea ? sea /* 天然的湖把水位记在基准水面里，接过来时当成有水，不然接口处会露出一条地 */ : g.water; g.h = mix(g.h, tmp.h, w); g.water = tmp.water > -1e8 && water > -1e8 ? mix(water, tmp.water, w) /* 同一条河接过来，两边都有水 */ : tmp.water > -1e8 && w > .15 ? mix(g.h - .5, tmp.water, smooth(.15, 1, w)) : water > -1e8 ? mix(water, tmp.h - 1, w) /* 天然的河流进场地、场地里没有它：水面跟着地面过渡，越来越浅，到里面就干了；停在原来的高度会竖成一面水墙 */ : water; g.veg = mix(g.veg, tmp.veg, w); if (w > .45) { g.surf = tmp.surf; g.surfW = tmp.surfW * smooth(.45, 1, w); }
 } }; };
 export const patches: TerrainPatch[] = SITES.flatMap(d => [region(d), ...d.patches ?? []]);

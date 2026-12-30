@@ -45,6 +45,10 @@ export const STY = {
   bigwall: s({ k: K.Plain, fh: 3, bay: 6, band: 1 }), panelwall: s({ k: K.Plain, fh: 3, bay: 3, band: 1 }),
   // 战前科幻构件：合金件、装甲板、磁轨翼缘、肉质、发光面。band 是着色器里的花纹编号
   metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), /** 磨得照出人影的钢板（天都的天宫，697） */ mirror: s({ k: K.Plain, fh: 6, bay: 9, band: 5 }), glow: s({ k: K.Glow }),
+  // 清泉市市中心的板楼（85）：层高五米，和外墙上的车道一一对应。laneW 朝车流峡谷，homeW 朝花园峡谷，窗洞深；nestW 是楼头的停车格
+  laneW: s({ k: K.Window, fh: 5, bay: 5.25, ww: .93, wh: .54, wy: .58, rec: .35, frame: [.3, .31, .33], mull: 1, glass: [.035, .05, .062], refl: 1, brk: .5, lit: .3, cur: .05 }), homeW: s({ k: K.Window, fh: 5, bay: 5.25, ww: .88, wh: .72, wy: .5, rec: 1.5, frame: [.5, .5, .48], mull: 2, brk: .55, lit: .62, cur: .4 }), nestW: s({ k: K.Window, fh: 2.5, bay: 4.25, ww: .84, wh: .7, wy: .5, rec: 1.8, frame: [.3, .31, .33], mull: 0, brk: 1.3, lit: .12, cur: 0 }),
+  // 战前的巨楼：和 mega、megaB、curtain、curtainG 一样，只是夜里亮着
+  megaL: s({ k: K.Mega, fh: 4.6, bay: 4.6, gf: 14, ww: .82, wh: .64, wy: .54, rec: .7, frame: [.2, .2, .21], mull: 1, glass: [.03, .045, .055], refl: .95, brk: .3, lit: .42, band: 13 }), megaBL: s({ k: K.Mega, fh: 4.8, bay: 3.2, gf: 16, ww: .66, wh: .74, wy: .52, rec: .9, frame: [.3, .3, .29], mull: 0, brk: .32, lit: .42, band: 16 }), curtainL: s({ k: K.Curtain, fh: 4, bay: 1.8, gf: 6, ww: .95, wh: .72, wy: .56, rec: .08, frame: [.36, .37, .38], mull: 0, glass: [.035, .055, .07], refl: 1, brk: .22, lit: .4, band: 15 }), curtainGL: s({ k: K.Curtain, fh: 4.1, bay: 2.1, gf: 7, ww: .96, wh: .76, wy: .55, rec: .08, frame: [.2, .22, .22], mull: 0, glass: [.03, .06, .055], refl: 1, brk: .22, lit: .4, band: 18 }),
   // 商业与低层
   shop: s({ k: K.Window, fh: 3.4, bay: 3.9, gf: 4, ww: .6, wh: .5, rec: .22, frame: [.35, .33, .3], mull: 2, brk: .5 }),
   house: s({ k: K.Window, fh: 3, bay: 3.2, ww: .38, wh: .45, wy: .55, rec: .14, frame: [.42, .3, .2], mull: 1, brk: .02, lit: .75, cur: .5 }),

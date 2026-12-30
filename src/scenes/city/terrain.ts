@@ -5,6 +5,7 @@ import type { Ground, Surf, TerrainPatch } from '../../../contracts/world.ts';
 import { mix, noise2, smooth } from '../../shared/noise.ts';
 import { DROP, WELL, WRECK, drop, heap } from '../../shared/maw.ts';
 import { Path, bbox, distLine, inside, sdPoly } from './poly.ts';
+import { O as CORE, depth as cored } from './sites/qingquan/core/form.ts';
 import { KILN_ROAD, northAt, northIn } from './north/polys.ts';
 import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, NORTH_FIELD, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
 
@@ -48,10 +49,13 @@ export function zoneCell(x: number, z: number): Z { const i = Math.floor(x / ZG)
 /** 菱湖岸边湿地有多宽：有的地方田一直种到水边，有的地方泥滩和苇荡伸出去一百多米 */
 export const marsh = (x: number, z: number) => 9 + 125 * smooth(-.1, .62, noise2(x / 230, z / 230, 61) + .5 * noise2(x / 71, z / 71, 62));
 /** 区域内（regionW = 1）的地面。结果写进 g。 */
+let OLD = false;
+/** 繁荣纪元的地面：没有弹坑、积水和两百年间冲出来的小河，也没有后来挖的坑 */
+export function groundOld(x: number, z: number, g: Ground): void { OLD = true; try { ground(x, z, g); } finally { OLD = false; } if (g.surf === S.Rubble) g.surfW = 0; g.veg *= .55; }
 export function ground(x: number, z: number, g: Ground): void {
   const base = plain(x, z); let h = base; g.water = -Infinity; g.veg = 0; g.surf = S.Auto; g.surfW = 0;
   const dx = x - CENTER[0], dz = z - CENTER[1], r = Math.hypot(dx, dz);
-  if (r < 4200) {
+  if (r < 4200 && !OLD) {
     const R = craterR(Math.atan2(dz, dx)), t = r / R; // 坑底平坦如湖床，坑沿翻起，外圈是半埋在沙里的混凝土堆
     if (t < 1) h = base - 58 * (1 - smooth(.18, 1.02, t)) + 15 * smooth(.72, 1, t); else h += 15 * (1 - smooth(1, 1.34, t));
     h += noise2(x / 210, z / 210, 41) * 5 * smooth(.35, .9, t) * (1 - smooth(1.7, 2.6, t)); const m = Math.max(0, noise2(x / 95, z / 95, 42) + .15) * 15 * smooth(.86, 1.05, t) * (1 - smooth(1.5, 2.3, t)); h += m;
@@ -59,13 +63,13 @@ export function ground(x: number, z: number, g: Ground): void {
   } else {
     // 查分区时把坐标扰动一下，分区边界就不是 220 米的方块。城区不指定材质：街道和地块由图层来画，漏出来的缝跟着底图走
     const zn = zoneCell(x + wn(x, z, 300, 45) * 170, z + wn(x, z, 300, 46) * 170); g.veg = .5 + .5 * treeD(x, z);
-    const ns = northAt(x, z); if (ns) { g.veg = Math.max(0, ns.veg(x, z)); if (ns.dig) h += ns.dig(x, z) * smooth(0, 24, northIn(ns, x, z)); }
+    const ns = OLD ? undefined : northAt(x, z); if (ns) { g.veg = Math.max(0, ns.veg(x, z)); if (ns.dig) h += ns.dig(x, z) * smooth(0, 24, northIn(ns, x, z)); }
     else if (farmed(x, z)) { g.surf = S.Farmland; g.surfW = smooth(-6, 60, -sdPoly(NORTH_FIELD, x, z) + 34 * noise2(x / 58, z / 58, 47) + 10 * noise2(x / 17, z / 17, 48)); g.veg = 0; } // 田的外沿慢慢退成荒地，不是一条直边
     else if (zn === Z.Place && inside(BROWN, x, z)) { g.surf = S.Farmland; g.surfW = 1; g.veg = 0; } else if (zn === Z.Field) g.veg *= .72; else if (zn === Z.Wild) { /* 引擎按底图长森林和草地 */ } else if (zn === Z.Village) g.veg *= .6;
     else if (inside(PARK, x, z)) g.veg = parkVeg(x, z); else if (inside(AIRPORT, x, z)) { const k = smooth(0, 150, -sdPoly(AIRPORT, x, z) + 70 * noise2(x / 90, z / 90, 49) + 22 * noise2(x / 24, z / 24, 50)); g.surf = S.Grass; g.surfW = Math.min(1, k * 1.6); g.veg = .75 * (1 - k); } else if (zn === Z.Place) g.veg = .12;
     else g.veg = Math.min(1, .1 + Math.max(0, wildness(x, z) - .3) * 1.3 + .8 * (1 - dense(x, z)));
     if (!ns && Math.abs(x - 9480) < 500 && Math.abs(z + 10940) < 200) g.veg = mix(g.veg, .92 * smooth(38, 74, distLine(HIGHWAY, x, z) + 9 * noise2(x / 31, z / 31, 63)), smooth(0, 60, Math.min(500 - Math.abs(x - 9480), 200 - Math.abs(z + 10940)))); // 公路镇：路和房子占着的一条没有树，坡上是松柏林（208）
-    const f = flood(x, z); if (f > 0) { h -= f * 1.7; if (f > .25) g.water = base - .75; }
+    const f = OLD ? 0 : flood(x, z); if (f > 0) { h -= f * 1.7; if (f > .25) g.water = base - .75; }
   }
   const lk = lakeD(x, z);
   if (lk < 240) { // 南岸和东岸是浅滩（73、110）
@@ -75,9 +79,12 @@ export function ground(x: number, z: number, g: Ground): void {
   if (x > -470 && x < 30 && z > -740 && z < -210) g.veg *= smooth(13, 30, distLine(KILN_ROAD, x, z) + 5 * noise2(x / 17, z / 17, 92)); // 砖厂到北门的路和两边的铺面
   if (x > -2560 && x < -780 && z > -2000 && z < -1040) g.veg *= mix(.08, 1, smooth(-20, 50, sdPoly(SHORE_N, x, z) + 24 * noise2(x / 40, z / 40, 29))); // 菱湖北岸的村子、承包田、养殖塘：树由场地自己种
   const rv = river.near(x, z); if (rv && rv.d < 420) { const d = rv.d - RHW(x, z) + wn(x, z, 340, 26) * 22, lv = LEVEL + rv.v; if (d < 200) { if (d < 0) { h = lv - .8 - Math.min(6, -d / 11); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else h = mix(lv - .7, h, smooth(-2, 60, d)); if (d < 14) g.water = lv; if (d > 0 && d < 46) { g.surf = S.Grass; g.surfW = .8; } } }
-  const cr = creek.near(x, z); if (cr) { const w = CREEK_W(z), d = cr.d - w + noise2(x / 21, z / 21, 23) * 1.8; if (d < 30) { if (d < 0) { h = cr.v - Math.min(1.1, .1 - d * .16); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else h = Math.min(h, mix(cr.v - .02, h, smooth(-.5, 14, d))); if (d < 3) g.water = cr.v; } }
+  const cr = OLD ? undefined : creek.near(x, z); if (cr) { const w = CREEK_W(z), d = cr.d - w + noise2(x / 21, z / 21, 23) * 1.8; if (d < 30) { if (d < 0) { h = cr.v - Math.min(1.1, .1 - d * .16); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else h = Math.min(h, mix(cr.v - .02, h, smooth(-.5, 14, d))); if (d < 3) g.water = cr.v; } }
+  const cq = cored(x, z); if (cq > -90) { const k = smooth(-90, -12, cq); h = mix(h, CORE_Y, k); if (g.water > -1e8 && k > .1) g.water = -Infinity; if (cq > 0) { g.veg = 0; g.surf = S.Auto; g.surfW = 0; } }
   g.h = h;
 }
+/** 市中心样板的地面是平的：一层层街和车道要对得上 */
+const CORE_Y = plain(CORE[0], CORE[1]);
 const SHORE_N: [number, number][] = [[-900, -1060], [-840, -1690], [-1290, -1930], [-1560, -1960], [-2480, -1930], [-2460, -1480], [-2100, -1500], [-1500, -1580], [-1150, -1300]];
 const HIGHWAY: [number, number][] = [[9940, -10999], [9000, -10888]];
 /** 公园里的树：前哨基地和周围的砍伐区空出来（242：砍掉三分之一以上）。南门外的街、西门外的田、东门外两座村子、北门集市都没有树；树的疏密不随章节变，早期也是空地 */

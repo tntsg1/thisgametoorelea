@@ -5,6 +5,7 @@
 import { noise2, smooth } from '../../shared/noise.ts';
 import { Field, Path, bbox, curve, distLine, inside, sdPoly, thin, type Box, type P } from './poly.ts';
 import { NORTH } from './north/polys.ts';
+import { POLY as CORE } from './sites/qingquan/core/form.ts';
 import { RoadCls, Z, road as L, wn, type Line } from './site.ts';
 export { RoadCls, Z, wn, type Line };
 
@@ -101,7 +102,7 @@ export const AIRPORT: P[] = [[2500, -13900], [2700, -12500], [5200, -11500], [56
 /** 公路镇：沿省际公路狭长的一条，西头接复原区东边的哨所 */
 export const GONGLU: P[] = [[9010, -10790], [9450, -10845], [9905, -10900], [9890, -11095], [9430, -11040], [8995, -10985]];
 export const YUANXI: P[] = [[-4500, -27700], [-4550, -26650], [-3600, -26350], [-3000, -26900], [-3150, -27700]];
-const POLYS: { id: string; p: P[]; b: Box }[] = ([['park', PARK], ['jushi', JUSHI_AREA], ['shuguang', SHUGUANG], ['factory', FACTORY], ['beite', BEITE], ['brown', BROWN], ['airport', AIRPORT], ['yuanxi', YUANXI], ['gonglu', GONGLU], ...NORTH.map(s => [s.id, s.p])] as [string, P[]][]).map(([id, p]) => ({ id, p, b: bbox(p) }));
+const POLYS: { id: string; p: P[]; b: Box }[] = ([['park', PARK], ['jushi', JUSHI_AREA], ['shuguang', SHUGUANG], ['factory', FACTORY], ['beite', BEITE], ['brown', BROWN], ['airport', AIRPORT], ['yuanxi', YUANXI], ['gonglu', GONGLU], ['qq_core', CORE], ...NORTH.map(s => [s.id, s.p])] as [string, P[]][]).map(([id, p]) => ({ id, p, b: bbox(p) }));
 /** 是否落在手工场地里（m 为外扩距离） */
 export function placeAt(x: number, z: number, m = 0): string | undefined { for (const q of POLYS) { const b = q.b; if (x < b.x0 - m || x > b.x1 + m || z < b.z0 - m || z > b.z1 + m) continue; if (inside(q.p, x, z) || m > 0 && distLine(q.p, x, z, true) < m) return q.id; } return undefined; }
 
@@ -147,9 +148,9 @@ export const farmed = (x: number, z: number) => z > -12000 && z < -1500 && insid
 function sprawl(x: number, z: number, out: number, green: number, m: number): number {
   let k = 1.55 - out / (1700 + 1500 * wn(x, z, 5200, 18)) + .5 * m - Math.max(0, green - .1) * 2.2; for (const q of subs) if (x > q.b.x0 - 900 && x < q.b.x1 + 900 && z > q.b.z0 - 900 && z < q.b.z1 + 900) { const e = sdPoly(q.p, x, z) + 620 * wn(x, z, 1900, 19) + 260 * noise2(x / 600, z / 600, 20); if (e < 900) k = Math.max(k, q.d + .5 - smooth(-900, 900, e) * 1.1 + m * .35 - Math.max(0, green - .35)); } return k;
 }
-export function zoneAt(x: number, z: number): Z {
-  if (placeAt(x, z)) return Z.Place; const b = beltAt(x, z), r = Math.hypot(x - CENTER[0], z - CENTER[1]), n = wn(x, z, 2600, 11), m = wn(x, z, 1100, 12);
-  if (r < 1720) return Z.Crater; if (b <= 1 && r < 3300) return Z.Blast;
+export function zoneAt(x: number, z: number, /** 繁荣纪元：没有弹坑，也没有后来的场地 */ old = false): Z {
+  const at = placeAt(x, z); if (at && (!old || at === 'qq_core')) return Z.Place; const b = beltAt(x, z), r = Math.hypot(x - CENTER[0], z - CENTER[1]), n = wn(x, z, 2600, 11), m = wn(x, z, 1100, 12);
+  if (!old) { if (r < 1720) return Z.Crater; if (b <= 1 && r < 3300) return Z.Blast; }
   if (b <= 2) return Z.Core; if (inside(SE_FAN, x, z) && m > -.55) return Z.Industry; if (b === 3) return Z.Mega; if (b === 4) return Z.Mega4;
   const out = sdRing5(x, z), green = wn(x, z, 3700, 14) + .35 * noise2(x / 900, z / 900, 16); // 森林从五环外楔进城区
   if (b === 5) return green > .5 && out > -4200 ? Z.Wild : m < -.62 ? Z.OldRes : n < -.3 && m > .1 ? Z.Estate : Z.Urban;

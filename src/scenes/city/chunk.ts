@@ -31,7 +31,7 @@ class Grid implements Occ { private m = new Map<number, Bld[]>(); constructor(bs
   hit(x: number, z: number, r: number) { for (const b of this.m.get(Math.floor(x / 40) * 8192 + Math.floor(z / 40)) ?? []) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.ux + dz * b.uz) < b.a + r && Math.abs(-dx * b.uz + dz * b.ux) < b.b + r) return true; } return false; } }
 
 export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): ChunkRes {
-  sweep(); const t0 = performance.now(), T = town(site).at(ch), { places, weight: regionW, rail = [] } = T.s, groundY = T.y, footY = foot(groundY), S = SIZE[level], lv = LOD[level], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = T.cellsIn(b), at = new Set<number>(), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
+  sweep(); const t0 = performance.now(), T = town(site, ch).at(ch), { places, weight: regionW, rail = [] } = T.s, groundY = T.y, footY = foot(groundY), S = SIZE[level], lv = LOD[level], b: Box = { x0: i * S, z0: j * S, x1: (i + 1) * S, z1: (j + 1) * S }, cx = b.x0 + S / 2, cz = b.z0 + S / 2, cy = groundY(cx, cz), cs = T.cellsIn(b), at = new Set<number>(T.def.past ? [T.def.past.until] : []), here = (q: { x: number; z: number }) => q.x >= b.x0 && q.x < b.x1 && q.z >= b.z0 && q.z < b.z1;
   const live = (q: Bld) => { if (q.from) at.add(q.from); if (q.to) at.add(q.to); return (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to); }, P = places.filter(p => hitBox(p.b, b, 60) || reaches(site, p.id, b)); for (const p of P) for (const c of p.changesAt) at.add(c);
   const eras = P.map(p => p.era(ch)), its = (e: Built) => e.within?.(b, lv) ?? e.items; let count = 0, hive = false; const [dead, gone] = T.s.hiveEnd ?? [640, 660]; for (const c of T.s.gloom ?? []) at.add(c); if (T.s.scorch) at.add(T.s.scorch.from).add(T.s.scorch.to);
   const turn = T.s.turn && hitBox(T.s.turn.b, b) ? T.s.turn : undefined; if (turn) at.add(turn.from);
@@ -63,7 +63,7 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
 
 export const cityTasks: Tasks = {
   /** 先把一处场地的布局排好留着，镜头到了就能直接用。i 是第几处，返回一共几处；i 小于 0 只切路网 */
-  'scenes:plan'({ site, i, ch }: { site: string; i: number; ch: number }) { sweep(); const T = town(site), P = T.s.places; if (i < 0) { T.cells(); return [P.map(p => [p.id, p.b.x0, p.b.z0, p.b.x1, p.b.z1]), []]; } P[i]?.era(ch); return [0, []]; },
+  'scenes:plan'({ site, i, ch }: { site: string; i: number; ch: number }) { sweep(); const T = town(site, ch), P = T.s.places; if (i < 0) { T.cells(); return [P.map(p => [p.id, p.b.x0, p.b.z0, p.b.x1, p.b.z1]), []]; } P[i]?.era(ch); return [0, []]; },
   'scenes:chunk'(q: ChunkReq) { const r = chunk(q); return [r, [...(r.geo ? buffers(r.geo) : []), ...(r.leaf ? buffers(r.leaf) : []), ...(r.sh ? buffers(r.sh) : []), ...(r.box ? buffers(r.box) : []), ...(r.occ ? [r.occ.buffer as ArrayBuffer] : []), ...(r.lamps ? [r.lamps.buffer as ArrayBuffer] : []), ...(r.lights ? [r.lights.p.buffer, r.lights.c.buffer, r.lights.o.buffer] as ArrayBuffer[] : [])]]; },
   /** 解码并缩放一张贴图；叶片拼成枝叶簇 */
   async 'scenes:tex'({ buf, cut, size }: { buf: ArrayBuffer; cut: string; size: number }) {
