@@ -14,6 +14,7 @@ import { mass } from '../yinyue/marks.ts';
 import { floodMast } from '../xizhou/lib.ts';
 import { ASH, BRICKWAY, DARK, GOLD, GREY, KERB, LEGION, LIONS, LIT, M, MARB, MARBS, MC, PI, Pen, REDB, ROOFS, Site, TIN, TT, WOOD, YELLOW, abs, banner, barricade, crate, derrick, flag, folk, hash, jig, junk, lamp3, lampPost, lvl, max, min, mix, monitor, mx, near2, port, rect, rng, round, rubble, sandbags, slim, wreck, type Era, type RGB } from './kit.ts';
 import { HS, RAIL, T, YQ, plain, pr } from './plan.ts';
+import { gantry } from './marks.ts';
 
 /** 十五根码头：在前沿的位置、半宽、长度 */ export const PIERS = Array.from({ length: 15 }, (_, i) => ({ s: -1400 + i * 200, hw: i % 4 === 1 ? 15 : 12, L: 300 + (i * 7 % 10) * 20 }));
 /** 码头、货仓现在是什么样 */ export const ruined = (ch: number): boolean => ch >= T.shell && ch < T.reopen, war = (ch: number): boolean => ch >= T.fire && ch < T.reopen;
@@ -32,12 +33,14 @@ function front(ch: number, e: Era): void {
     if (hit) { near2(e, () => { for (let k = 0; k < 9; k++) w.put(q.s + (g() - .5) * 40, L * .5 + g() * L * .5, g() * 6, 6, 1, p => { const m = p.f(-1); m.mat('panelwall', 'concrete_worn', jig(GREY, .7 + g() * .1), { wear: 1, seed: k }); const a = [[-5, -1.5, -3], [5, 1.8, -3], [5, 1.8, 3], [-5, -1.5, 3]]; m.quad(a.slice().reverse(), [-.3, .95, 0], [[0, 0], [10, 0], [10, 6], [0, 6]]); m.quad(a, [.3, -.95, 0], [[0, 0], [10, 0], [10, 6], [0, 6]]); }); }, 1); if (i % 6 === 0) w.put(side(1, 9), L * .55, PI / 2, 60, 0, p => { const b = p.f(); void b; freighter(new Pen(p.m, p.lf, p.lod, () => -5.4, p.x, p.z, p.a, -5.4), i + 3, { L: 104, lit: 0 }); }); continue; }
     const kinds = old ? [0, 4] : early ? [0, 1, 0, 0] : ch < T.fire ? [1, 0, 1, i % 5 === 0 ? 2 : 1] : ch < T.reopen ? [i % 3 ? 4 : 1, 0] : tr ? [i % 4 === 2 ? 2 : 1, 3, 1, 2] : [1, i % 3 === 0 ? 3 : 1, 0, 1], N = floorL(L, 128); for (let k = 0; k < N; k++) for (const f of [-1, 1]) { const u = hash(i * 9 + k, f + 5); if (u > (busy ? .97 : early ? .42 : bad ? .2 : .68)) continue; ship(f, 74 + k * 128, kinds[(k * 2 + (f > 0 ? 1 : 0) + i) % kinds.length], i * 7 + k * 3 + (f > 0 ? 40 : 1)); }
     if (busy && !tr) for (const f of [-1, 1]) ship(f, L - 24, 4, i * 5 + f + 60);
-    // 码头面上：人力吊杆、跳板、货、苦力
+    // 码头面上：跨码头的人力门吊、人力吊杆、跳板、货、苦力
+    if (!early) for (const [k, u] of [.3, .72].entries()) d.put(q.s, L * u, (i + k) % 2 ? PI : 0, q.hw + 20, 0, p => gantry(p, q.hw, i * 3 + k));
     if (!old) slim(e, () => { for (let k = 0; k < L / 64 - 1; k++) { const f = k % 2 ? 1 : -1; d.put(q.s + f * (q.hw - 2.6), 40 + k * 64, f > 0 ? -PI / 2 : PI / 2, 11, 1, p => derrick(p, k + i * 5, k % 3 > 0)); } });
     near2(e, () => { const M0 = (old ? 6 : bad ? 5 : busy ? 34 : 20); for (let k = 0; k < M0; k++) { const s = q.s + (g() - .5) * q.hw * 1.5, t = 14 + g() * (L - 26), v = k % 8; if (v === 0) d.put(s, t, PI / 2, 3, 2, p => wagon(p, k)); else if (v === 1) d.put(s, t, g() * 6, 1.4, 2, p => barrow(p, k)); else if (v === 2) d.put(s, t, g() < .5 ? 0 : PI / 2, 4.6, 1, p => bales(p, k)); else if (v === 3 && tr) d.put(s, t, PI / 2, 4.6, 2, p => truck(p, { seed: k, load: k % 2 ? 'men' : 'crates' } as never)); else d.put(s, t, g() * 6, 1.4, 2, p => goods(p, v % 2 ? 'sack' : 'box', k)); } });
     folk(d, old ? 5 : bad ? 4 : busy ? 44 : 22, [q.s - q.hw * .8, 12, q.s + q.hw * .8, L - 10], 9400 + i * 90, 'worker', undefined, .62);
     w.put(q.s, L - 4, 0, 3, 0, p => { const m = p.f(), n = p.lod > 1 ? 12 : 6; m.mat('plain', 'concrete_worn', MC.ceramic, { wear: .4 }); m.tube(0, YQ, 0, .9, YQ + 5, .7, n); m.mat('lamp', 'concrete', i % 2 ? mx(MC.scarlet, MC.hazard, .2) : mx(MC.olive, MC.ceramic, .3), { lit: .8 }); m.tube(0, YQ + 5, 0, .45, YQ + 5.8, .45, n); });
   }
+  if (ch >= T.works && !bad) slim(e, () => { for (let s = -HS + 30, k = 0; s < HS; s += 44, k++) if (hash(k, 91) < .75) d.put(s, -13.5 + (k % 2) * 4, k % 5 ? 0 : PI, 4, 1, p => truck(p, { seed: k + 300, load: (['crates', 'canvas', 'logs'] as const)[k % 3], lights: true })); });
   // 老码头：南头的木栈桥和小船（715 章以前就有）
   for (const [k, s] of [-1486, -1300].entries()) { slim(e, () => d.put(s, 40, PI / 2, 44, 0, p => planks(p, 40, 3, 26, k + 3))); near2(e, () => { const g = rng(9450 + k); for (let i = 0; i < 16; i++) w.put(s + (i % 2 ? 1 : -1) * (5 + g() * 5), 8 + (i >> 1) * 9, PI / 2 + (g() - .5) * .4, 6, 1, p => skiff(p, i + k * 9, 5 + g() * 3)); }, 1); }
   // 前沿：货堆、灯、近岸的驳船、海鸥
