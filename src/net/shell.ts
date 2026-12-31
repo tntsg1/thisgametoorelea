@@ -24,13 +24,16 @@ import { briefAt, lookup, nameAt, SITE, urlOf } from './db.ts';
 import { named } from './crest.ts';
 import { seekLater } from './article.ts';
 import { kept, note, toggle } from './mine.ts';
+import { PLAZA_CSS } from './fx/plazastyle.ts';
+import { avatar } from './faces.ts';
+import { greet, login, onSelf, real, who as self } from './plaza.ts';
 
 interface Tab { hist: string[]; i: number; top: number[]; el?: HTMLButtonElement; title: string }
 export interface Shell { open(url?: string): void; hide(): void; readonly on: boolean; tick(t: number): void; /** 每帧一次：特效 */ frame(dt: number): void; redraw(): void; /** 地图那边换了章 */ time(ch: number): void; url(): string; /** 手机网页：每打开一页告诉外面一声，用来接上手机自己的返回手势 */ then?: (url: string, i: number, title: string) => void; /** 退回或前进到这一条历史 */ jump(i: number): void }
 const HOME = '首页', SCHEME = '端点://', MAIN = PHONE ? ['首页', '百科', '头条', '势力'] : ['首页', '百科', '势力', '人物', '图鉴', '编年', '头条', '致远报'];
 
 export function shell(world: World, sites: Site[], play: (id: string) => void): Shell {
-  const root = document.getElementById('ui')!; document.head.append(h('style', null, CSS + FX_CSS + FOOD_CSS + DB_CSS + WIKI_CSS)); let on = false, full = false, page: Page | undefined, t0 = 0;
+  const root = document.getElementById('ui')!; document.head.append(h('style', null, CSS + FX_CSS + FOOD_CSS + DB_CSS + WIKI_CSS + (real() ? PLAZA_CSS : ''))); let on = false, full = false, page: Page | undefined, t0 = 0;
   const tabs: Tab[] = [{ hist: [HOME], i: 0, top: [0], title: HOME }]; let cur = tabs[0], ch0 = Math.max(1, Math.floor(world.chapter)); const open0 = (s: Site) => s.from === undefined || s.from <= ch0;
   /** 地址栏里写什么：手机上窄，只写最后一段 */ const shown = (p: string[]) => PHONE ? page?.title === '首页' ? '' : page?.title ?? '' : [find(p[0])?.name ?? p[0], ...p.slice(1)].join('/');
   const find = (s: string) => { const k = s.trim().toLowerCase(); return sites.find(x => x.id === k || x.name === s.trim() || x.alias?.some(a => a.toLowerCase() === k)); };
@@ -71,7 +74,7 @@ export function shell(world: World, sites: Site[], play: (id: string) => void): 
   box.addEventListener('wheel', e => { if (far) { e.preventDefault(); e.deltaY < 0 ? push() : aim = 1; } else if (e.ctrlKey) { e.preventDefault(); if (e.deltaY > 0) pull(); } }, { passive: false });
   // 在窗口里打字时，不触发地图的快捷键
   box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (!sug.hidden) { sug.hidden = true; input.blur(); } else if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) (document.activeElement as HTMLElement).blur(); else if (!more.hidden || !clock.el.hidden) drops(); else if (far) push(); else hide(); } else if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); });
-  const badge = () => { const n = me.mails.filter(m => !m.read).length; const u = url(), have = kept(u); who.replaceChildren(u === HOME ? '' : h('button', { class: have ? 'in' : '', 'aria-pressed': String(have), onclick: () => { toast(toggle(url(), page?.title ?? cur.title) ? '已收藏，在“我的主页”里看' : '已取消收藏'); } }, have ? '已收藏' : '收藏'), h('button', { onclick: () => go('信箱') }, '信箱', n ? h('span', { class: 'dot' }, String(n)) : ''), h('button', { title: '我的主页', onclick: () => go('我的主页') }, h('b', null, num(me.cr)), ' Cr')); }; onMe(() => { if (on) badge(); });
+  const badge = () => { const n = me.mails.filter(m => !m.read).length; const u = url(), have = kept(u); who.replaceChildren(u === HOME ? '' : h('button', { class: have ? 'in' : '', 'aria-pressed': String(have), onclick: () => { toast(toggle(url(), page?.title ?? cur.title) ? '已收藏，在“我的主页”里看' : '已取消收藏'); } }, have ? '已收藏' : '收藏'), h('button', { onclick: () => go('信箱') }, '信箱', n ? h('span', { class: 'dot' }, String(n)) : ''), real() && self() === null ? h('button', { onclick: () => void login().then(bad => bad && toast(bad)) }, '登录') : '', h('button', { title: self() ? '我的主页：' + self()!.name : '我的主页', onclick: () => go('我的主页') }, self() ? avatar(self()!.name, self()!.face, self()!.tint, 26) : '', h('b', null, num(me.cr)), ' Cr')); }; onMe(() => { if (on) badge(); }); onSelf(() => { if (on) badge(); });
   const width = () => PHONE ? innerWidth : Math.max(700, Math.min(innerWidth - 60, Math.round(innerWidth * .6))), fit = () => document.documentElement.style.setProperty('--nw', (on ? width() : 72) + 'px'); addEventListener('resize', () => { fit(); line.to(main.querySelector<HTMLElement>('.on')); });
   const size = (f: boolean) => { full = f ||= PHONE; root.classList.toggle('net-full', on && f); wide.title = f ? '缩小到左侧' : '铺满'; wide.setAttribute('aria-label', wide.title); wide.replaceChildren(icon(f ? 'side' : 'full')); if (on) requestAnimationFrame(mark); };
 
@@ -108,7 +111,7 @@ export function shell(world: World, sites: Site[], play: (id: string) => void): 
   const add = (u: string, front = true) => { const t: Tab = { hist: [u], i: 0, top: [0], title: u.split('/').slice(-1)[0] }; if (tabs.length > 7) tabs.splice(tabs.findIndex(x => x !== cur), 1); tabs.push(t); if (front) { keep(); cur = t; show(); } else paint(); };
   const shut = (t: Tab) => { const i = tabs.indexOf(t); tabs.splice(i, 1); if (t === cur) { cur = tabs[Math.max(0, i - 1)]; show(); } else paint(); };
   const hide = () => { if (!on || PHONE) return; if (far) drop(); keep(); page?.leave?.(); page = undefined; city?.unmount(); photo.drop(); fx.stop(); view = blank(); stage.replaceChildren(view, rail.el); rail.el.hidden = true; peek.off(); on = false; box.remove(); root.classList.remove('has-net', 'net-full'); fit(); root.dispatchEvent(new CustomEvent('net-shut')); };
-  const open = (u?: string) => { if (!on) { on = true; root.append(box); root.classList.add('has-net'); ch0 = Math.max(1, Math.floor(world.chapter)); clock.set(ch0); fit(); size(full); if (!u) return show(); } if (u) { if (u === url()) show(true); else go(u); } };
+  const open = (u?: string) => { greet(); if (!on) { on = true; root.append(box); root.classList.add('has-net'); ch0 = Math.max(1, Math.floor(world.chapter)); clock.set(ch0); fit(); size(full); if (!u) return show(); } if (u) { if (u === url()) show(true); else go(u); } };
   let last = 0; size(false); root.addEventListener('net-hide', () => hide());
   const api: Shell = { open, hide, jump: i => { if (i !== cur.i) step(i - cur.i); }, get on() { return on; }, url, redraw: () => show(true), time: ch => turn(Math.max(1, Math.floor(ch))), tick(t) { if (on && page?.tick && t - last > .1) { last = t; page.tick(t); } }, frame(dt) { if (!on) return; if (city?.mounted && !far) { const H = city.mounted.clientHeight || 1; city.scroll = page?.stick ? 0 : view.scrollTop / H; city.frame(dt); } if (far) { E().frame(dt); zoom(dt); } else page?.frame?.(dt); photo.frame(dt); clock.frame(dt); } };
   return api;

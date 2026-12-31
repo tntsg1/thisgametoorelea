@@ -1,4 +1,5 @@
-// 广场：论坛。用户可以发帖和回帖，几秒到二十秒以后会有别人回复。
+// 广场：论坛。网站版分两个页签：“玩家”是真人发言（plaza.ts），“理想城”是下面这些帖子。离线版只有理想城。
+// 在理想城的帖子里回话只存在本机，几秒到二十秒以后会有虚构的网友回复。
 import { tap } from '../env.ts';
 import { h } from '../../ui/dom.ts';
 import { ago, big, btn, ep, link, me, page, pic, rnd, save, type Ctx, type Page, type Site } from '../core.ts';
@@ -6,6 +7,8 @@ import { BOARDS, ECHO, THREADS, USERS, type Thread } from '../text/forum.ts';
 import { NET } from '../look.ts';
 import { Knot } from '../fx/knot.ts';
 import { load } from '../feed.ts';
+import { real } from '../plaza.ts';
+import { compose, players, tabs, topic } from './plaza.ts';
 
 /** 后来补上的楼层写在 data/net/feed/say-square.md，第一次打开广场时接到原帖后面。关系图仍然只画原来那些常客 */
 const FIRST = THREADS.map(t => ({ ...t, floors: [...t.floors] })); let joined = false;
@@ -27,13 +30,14 @@ const thread = (c: Ctx, t: Thread): Page => {
     for (; shown < S.length; shown++) list.append(floor(c, t.id, t.floors.length + shown + 1, S[shown].by, S[shown].text, 0, '', undefined, true, S[shown].by === t.by)); };
   fill(); timers.set(key, fill);
   const send = () => { const s = box.value.trim(); if (!s) return; (me.says[key] ??= []).push({ by: me.name, text: s, ch: c.ch, at: Date.now() }); save(); box.value = ''; fill(); echo(key, s, c.ch); };
-  return { ...page(t.title, '', h('div', { class: 'g s' }, link(c, '广场', '广场'), ' / ', link(c, '广场/' + t.board, t.board)), h('h1', { style: 'font-size:29px;font-weight:500;margin:6px 0 18px' }, t.title), list, h('div', { style: 'margin-top:26px' }, box, h('div', { class: 'row', style: 'margin-top:10px' }, btn('回复', send, 'p'), h('span', { class: 'g s' }, '发言会留在这台设备上。')))), leave: () => timers.delete(key) };
+  return { ...page(t.title, '', h('div', { class: 'g s' }, link(c, '广场', '广场'), ' / ', real() ? [link(c, '广场/理想城', '理想城'), ' / '] : '', link(c, '广场/' + t.board, t.board)), h('h1', { style: 'font-size:29px;font-weight:500;margin:6px 0 18px' }, t.title), list, h('div', { style: 'margin-top:26px' }, box, h('div', { class: 'row', style: 'margin-top:10px' }, btn('回复', send, 'p'), h('span', { class: 'g s' }, real() ? '这是小说里的论坛。您写的话只存在这台设备上，别人看不到，来回复的也是虚构的网友。想和真人说话，请到“玩家”。' : '发言会留在这台设备上。')))), leave: () => timers.delete(key) };
 };
-export const forum: Site = { id: 'square', name: '广场', alias: ['论坛', '社区', '贴吧'], desc: '全城的人都在这里吵架', group: '社区', page: (p, c) => {
+export const forum: Site = { id: 'square', name: '广场', alias: ['论坛', '社区', '贴吧'], desc: real() ? '真人发言的论坛，也能看理想城的人吵架' : '全城的人都在这里吵架', group: '社区', page: (p, c) => {
+  if (real()) { const n = (s?: string) => Math.max(1, Math.floor(Number(s)) || 1); if (p[0] === '发帖') return compose(c); if (!p[0] || p[0] === '玩家') return /^\d+$/.test(p[1] ?? '') ? topic(c, +p[1], n(p[2])) : players(c, p[1] === '页' ? n(p[2]) : 1); if (p[0] === '理想城') p = p.slice(1); }
   join(c); const L = all(c.ch), t = L.find(x => x.id === p[0]); if (t) return thread(c, t);
   if (p[0] === '发帖') { const title = h('input', { class: 'f', type: 'text', maxLength: 60, placeholder: '标题', 'aria-label': '标题', style: 'font-size:22px' }), board = h('select', { class: 'f', 'aria-label': '版块' }, ...BOARDS.map(b => h('option', { value: b[0], selected: b[0] === p[1] }, b[0]))), body = h('textarea', { class: 'f', placeholder: '说点什么', 'aria-label': '正文', style: 'min-height:200px' }); return page('发帖', '', h('h1', null, '发帖'), h('div', { style: 'display:grid;gap:18px;margin-top:26px;max-width:760px' }, title, board, body, h('div', { class: 'row' }, btn('发布', () => { const s = title.value.trim(); if (!s) { c.toast('标题不能空着'); title.focus(); return; } const id = 'my' + Date.now().toString(36); me.posts.unshift({ id, board: board.value, title: s, body: body.value.trim() || s, ch: c.ch, at: Date.now() }); save(); echo('t-' + id, s + body.value, c.ch); c.go('广场/' + id); }, 'p')))); }
   const b = BOARDS.find(x => x[0] === p[0]), M = L.filter(x => !b || x.board === b[0]).sort((x, y) => (y.id.startsWith('my') && y.ch === c.ch ? 1e9 : heat(y, c.ch)) - (x.id.startsWith('my') && x.ch === c.ch ? 1e9 : heat(x, c.ch)));
-  const cnt = h('div', { class: 'nav2' }, link(c, '广场', h('span', { class: 'lk' + (b ? '' : ' on') }, '全部')), ...BOARDS.map(x => link(c, '广场/' + x[0], h('span', { class: 'lk' + (x === b ? ' on' : '') }, x[0]))));
+  const cnt = h('div', { class: 'nav2' }, link(c, real() ? '广场/理想城' : '广场', h('span', { class: 'lk' + (b ? '' : ' on') }, '全部')), ...BOARDS.map(x => link(c, '广场/' + x[0], h('span', { class: 'lk' + (x === b ? ' on' : '') }, x[0]))));
   const knot = b || FIRST.filter(t => t.ch <= c.ch).length < 3 ? undefined : new Knot(FIRST.filter(t => t.ch <= c.ch), u => c.go(u));
-  return { ...page(b ? '广场 ' + b[0] : '广场', '', h('div', { class: 'row', style: 'margin-bottom:12px' }, h('h1', null, '广场'), h('span', { class: 'g' }, b ? b[1] : '数字是热度，隔一阵子就会凉'), h('span', { class: 'sp' }), link(c, '头条', h('span', { class: 'in' }, '头条：两百年的话题')), btn('发帖', () => c.go('广场/发帖' + (b ? '/' + b[0] : '')), 'p')), knot ? knot.el : '', knot ? h('p', { class: 'g s', style: 'margin:4px 0 20px' }, tap('一个点是一个人，一条线是一句回复。指到谁，就看到他最出名的一句话。', '一个点是一个人，一条线是一句回复。点一个人，看他最出名的一句话。')) : '', cnt, ...M.map(x => row(c, x)), M.length ? '' : h('p', { class: 'g' }, '这个版块还没有人说话。'), ep('常来的人'), h('div', { class: 'dirs' }, ...Object.entries(USERS).filter(([u]) => L.some(x => x.by === u || x.floors.some(f => f[0] === u))).slice(0, 12).map(([u, s]) => link(c, '搜索/' + u, h('div', { style: 'display:flex;gap:12px;align-items:center' }, face(u), h('div', null, h('b', null, u), h('span', null, s[0]))))))), frame: knot && (dt => knot.frame(dt)) };
+  return { ...page(b ? '广场 ' + b[0] : '广场', '', h('div', { class: 'row', style: 'margin-bottom:12px' }, h('h1', null, '广场'), h('span', { class: 'g' }, b ? b[1] : real() ? '理想城的居民在这里说话，是按小说写的。数字是热度' : '数字是热度，隔一阵子就会凉'), h('span', { class: 'sp' }), link(c, '头条', h('span', { class: 'in' }, '头条：两百年的话题')), real() ? '' : btn('发帖', () => c.go('广场/发帖' + (b ? '/' + b[0] : '')), 'p')), real() ? tabs(c, 1) : '', knot ? knot.el : '', knot ? h('p', { class: 'g s', style: 'margin:4px 0 20px' }, tap('一个点是一个人，一条线是一句回复。指到谁，就看到他最出名的一句话。', '一个点是一个人，一条线是一句回复。点一个人，看他最出名的一句话。')) : '', cnt, ...M.map(x => row(c, x)), M.length ? '' : h('p', { class: 'g' }, '这个版块还没有人说话。'), ep('常来的人'), h('div', { class: 'dirs' }, ...Object.entries(USERS).filter(([u]) => L.some(x => x.by === u || x.floors.some(f => f[0] === u))).slice(0, 12).map(([u, s]) => link(c, '搜索/' + u, h('div', { style: 'display:flex;gap:12px;align-items:center' }, face(u), h('div', null, h('b', null, u), h('span', null, s[0]))))))), frame: knot && (dt => knot.frame(dt)) };
 } };
