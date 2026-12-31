@@ -154,7 +154,7 @@ export function zoneAt(x: number, z: number, /** 繁荣纪元：没有弹坑，�
   if (!old) { if (r < 1720) return Z.Crater; if (b <= 1 && r < 3300) return Z.Blast; }
   if (b <= 2) return Z.Core; if (inside(SE_FAN, x, z) && m > -.55) return Z.Industry; if (b === 3) return Z.Mega; if (b === 4) return Z.Mega4;
   const out = sdRing5(x, z), green = wn(x, z, 3700, 14) + .35 * noise2(x / 900, z / 900, 16); // 森林从五环外楔进城区
-  if (b === 5) return green > .5 && out > -4200 ? Z.Wild : m < -.62 ? Z.OldRes : n < -.3 && m > .1 ? Z.Estate : Z.Urban;
+  if (b === 5) return !old && green > .5 && out > -4200 ? Z.Wild : m < -.62 ? Z.OldRes : n < -.3 && m > .1 ? Z.Estate : Z.Urban;
   if (z > -12000 && z < -1500 && inside(NORTH_FIELD, x, z)) return Z.Field;
   const k = sprawl(x, z, out, green, m);
   const hw = hwyDist(x, z);

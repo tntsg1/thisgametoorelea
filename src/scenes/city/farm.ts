@@ -26,7 +26,8 @@ const jig = (c: RGB, v: number): RGB => [c[0] * v, c[1] * v, c[2] * v];
 // ───────── 作物 ─────────
 type Kind = 'wheat' | 'ripe' | 'yam' | 'beet' | 'leaf' | 'corn' | 'bed' | 'tent' | 'kam' | 'rest';
 interface Crop { /** 地面颜色、垄沟颜色 */ c: RGB; d: RGB; /** 垄距 */ s: number; /** 植株高、宽，贴图重复一次的长度 */ h: number; w: number; p: number; tex: Layer; tint: RGB; /** 起垄高度 */ ridge?: number }
-const earth: RGB = mx(MC.soil, MC.asphalt, .3, .94), CROPS: Record<Exclude<Kind, 'tent' | 'kam' | 'rest'>, Crop> = {
+const earth: RGB = mx(MC.soil, MC.asphalt, .3, .94);
+export const CROPS: Record<Exclude<Kind, 'tent' | 'kam' | 'rest'>, Crop> = {
   /* 青麦，撒播，两三个月一茬（76） */ wheat: { c: mx(MC.olive, MC.alloy, .04, 1.1), d: mx(MC.olive, MC.soil, .35, .8), s: 1, h: .62, w: .9, p: .8, tex: 'foliage', tint: mx(MC.olive, MC.straw, .12, 1.3) },
   /* 快收割的青麦 */ ripe: { c: mx(MC.straw, MC.olive, .25, .98), d: mx(MC.straw, MC.soil, .4, .78), s: 1, h: .72, w: .95, p: .8, tex: 'foliage', tint: mx(MC.straw, MC.olive, .18, 1.25) },
   /* 羊角薯，起垄 */ yam: { c: mx(MC.olive, MC.soil, .42, .95), d: jig(earth, .82), s: .95, h: .34, w: .62, p: .55, tex: 'leaf_a', tint: mx(MC.olive, MC.alloy, 0, 1.12), ridge: .2 },
@@ -36,7 +37,7 @@ const earth: RGB = mx(MC.soil, MC.asphalt, .3, .94), CROPS: Record<Exclude<Kind,
   /* 菜畦：白菜一类 */ bed: { c: mx(MC.olive, MC.alloy, .12, 1.12), d: jig(earth, .84), s: .8, h: .26, w: .66, p: .58, tex: 'leaf_a', tint: mx(MC.olive, MC.ceramic, .2, 1.22), ridge: .08 },
 };
 /** 一小块庄稼：每垄是两片张开的长条，从斜上方看不会露出整片空地 */
-function strips(m: Mesh, lf: Mesh | undefined, q: Crop, s0: number, t0: number, s1: number, t1: number, lod: number, gy: GY, seed: number) {
+export function strips(m: Mesh, lf: Mesh | undefined, q: Crop, s0: number, t0: number, s1: number, t1: number, lod: number, gy: GY, seed: number) {
   const near = lod > 2, r = rng(seed), step = near ? q.s : q.s * 3, len = near ? 10 : 20, n = Math.round((s1 - s0) / len); m.frame(C[0], 0, C[1], U[0], U[1]); lf?.frame(C[0], 0, C[1], U[0], U[1]);
   for (let t = Math.ceil((t0 + step * .3) / step) * step; t < t1 - step * .3; t += step) {
     const ys = Array.from({ length: n + 1 }, (_, i) => { const p = at(s0 + (s1 - s0) * i / n, t); return gy(p[0], p[1]); });

@@ -34,7 +34,7 @@ const hashy = (s: number, t: number) => Math.abs(Math.sin(s * 12.9 + t * 78.2) *
 
 /** 街坊里零散的东西 */
 export function yard(T: Town, m: Mesh, lf: Mesh | undefined, bl: Block, b: Box, lod: number, occ: Occ) {
-  if (bl.use !== Use.Built && bl.use !== Use.Plaza && bl.use !== Use.Lot || bl.z === Z.Village || bl.z === Z.Blast || bl.wild > .92) return; const r = rng(bl.seed ^ 0x7a31), A = Math.abs(area2(bl.lot)) , ind = bl.z === Z.Industry, home = bl.z === Z.Estate || bl.z === Z.OldRes || bl.z === Z.Unfinished, n = Math.min(40, Math.round(A / (ind ? 700 : 620) * (1.1 - bl.wild * .6)));
+  if (T.s.fresh || bl.use !== Use.Built && bl.use !== Use.Plaza && bl.use !== Use.Lot || bl.z === Z.Village || bl.z === Z.Blast || bl.wild > .92) return; const r = rng(bl.seed ^ 0x7a31), A = Math.abs(area2(bl.lot)) , ind = bl.z === Z.Industry, home = bl.z === Z.Estate || bl.z === Z.OldRes || bl.z === Z.Unfinished, n = Math.min(40, Math.round(A / (ind ? 700 : 620) * (1.1 - bl.wild * .6)));
   let e = 0, el = 0; for (let i = 0; i < bl.lot.length; i++) { const p = bl.lot[i], q = bl.lot[(i + 1) % bl.lot.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > el) el = l, e = Math.atan2(q[1] - p[1], q[0] - p[0]); }
   const free = (x: number, z: number, R: number) => inside(bl.lot, x, z) && !occ.hit(x, z, R);
   for (let i = 0; i < n; i++) { const x = mix(bl.b.x0, bl.b.x1, r()), z = mix(bl.b.z0, bl.b.z1, r()), k = r(), a = e + (r() < .5 ? 0 : Math.PI / 2), sd = r() * 1e6 | 0; if (!inBox(b, x, z) || !free(x, z, 3.2) || T.drowned(x, z)) continue; const y = T.y(x, z) + UP, C0 = Math.cos(a), S0 = Math.sin(a), put = (f: (m: Mesh, s: number) => void) => { m.frame(x, y, z, C0, S0); m.aoLo = .75; f(m, sd); }, pen = () => new Pen(m, lf, lod, (u, v) => T.y(u, v) + UP, x, z, a);

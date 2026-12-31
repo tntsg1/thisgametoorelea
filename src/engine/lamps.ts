@@ -22,7 +22,7 @@ export function heads(s: Street): [number, number][] {
 }
 /** 一座城市在这一章亮着的灯，每个聚落一份；清泉市以外的城市再加上有人维护的干道，按三公里一格分开 */
 export function lampsAt(ch: number, city = 'qingquan'): Lamps[] {
-  if (ch < 1) return []; const T = town(city), /** 理想城的灯是冷白的，照到地上也是 */ R = T.s.webs ? -LAMP.R : LAMP.R, dim = T.s.webs ? LAMP.WHITE : 1, home = city === 'qingquan', on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to);
+  const era = ch < -1 && city === 'qingquan'; /* 战前只有清泉市的北郊排了灯，三年战争时到处都是黑的 */ if (ch < 1 && !era) return []; const T = era ? town(city, ch).at(ch) : town(city), /** 理想城的灯是冷白的，照到地上也是 */ R = T.s.webs ? -LAMP.R : LAMP.R, dim = T.s.webs ? LAMP.WHITE : 1, home = city === 'qingquan', on = (q: { from?: number; to?: number }) => (q.from === undefined || ch >= q.from) && (q.to === undefined || ch < q.to);
   // 地面要算上随章节出现的坑和坝，灯才不会悬空
   const g: Ground = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, ps = home ? [] : T.def.patches ?? [], gy = (x: number, z: number) => { const h = T.y(x, z); if (!ps.length) return h; T.s.ground(x, z, g); for (const p of ps) if (x > p.bounds[0] && x < p.bounds[2] && z > p.bounds[1] && z < p.bounds[3]) p.apply(x, z, ch, g); return g.h; };
   type Post = [x: number, z: number, /** 灯头海拔；没有就按地面加灯杆高 */ y?: number]; const pack = (id: string, x: number, z: number, posts: Post[], blds: Bld[], items: Item[]): Lamps => {
@@ -37,7 +37,7 @@ export function lampsAt(ch: number, city = 'qingquan'): Lamps[] {
     m.free();
     return { id, x, y, z, r: r + 60, data: new Float32Array(a) };
   };
-  const out = T.s.places.filter(p => !T.s.lit || T.s.lit(p.id, ch)).map(p => { const e = p.era(ch); return pack(p.id, (p.b.x0 + p.b.x1) / 2, (p.b.z0 + p.b.z1) / 2, e.streets.filter(on).flatMap(heads), e.blds, e.items); });
+  const out = T.s.places.filter(p => !era || p.id.startsWith('old_')).filter(p => !T.s.lit || T.s.lit(p.id, ch)).map(p => { const e = p.era(ch); return pack(p.id, (p.b.x0 + p.b.x1) / 2, (p.b.z0 + p.b.z1) / 2, e.streets.filter(on).flatMap(heads), e.blds, e.items); });
   if (!home) {
     const G = 3000, at = new Map<string, Post[]>(); for (const q of [...T.mainRoads({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6 }).filter(on).flatMap(heads), ...deckHeads(T)] as Post[]) { if (T.s.weight(q[0], q[1]) < 1) continue; const k = Math.floor(q[0] / G) + ',' + Math.floor(q[1] / G); let l = at.get(k); if (!l) at.set(k, l = []); l.push(q); }
     for (const [k, l] of at) { const [i, j] = k.split(','); out.push(pack(`${city}:road:${k}`, (+i + .5) * G, (+j + .5) * G, l, [], [])); }

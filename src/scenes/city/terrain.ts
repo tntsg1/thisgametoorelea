@@ -7,6 +7,7 @@ import { DROP, WELL, WRECK, drop, heap } from '../../shared/maw.ts';
 import { Path, bbox, distLine, inside, sdPoly } from './poly.ts';
 import { O as CORE, depth as cored } from './sites/qingquan/core/form.ts';
 import { KILN_ROAD, northAt, northIn } from './north/polys.ts';
+import { BROOK_END, stnCut } from './sites/qingquan/old/plan.ts';
 import { AIRPORT, BROWN, CENTER, CREEK, CREEK_W, LAKE, LAKE_LV, NORTH_FIELD, PARK, REGION_BOUNDS, RIVER, RIVER_V, SITE, Z, beltAt, sdRing5, dense, farmed, flatD, placeAt, rimD, treeD, wildness, wn, zoneAt } from './plan.ts';
 
 /** 平原基准海拔，城区约 LEVEL + 105 = 330 米。和 world/corridor.ts 的平原面一致：南部平原带从西端约 520 米缓缓降到东端约 150 米 */
@@ -79,8 +80,9 @@ export function ground(x: number, z: number, g: Ground): void {
   if (x > -470 && x < 30 && z > -740 && z < -210) g.veg *= smooth(13, 30, distLine(KILN_ROAD, x, z) + 5 * noise2(x / 17, z / 17, 92)); // 砖厂到北门的路和两边的铺面
   if (x > -2560 && x < -780 && z > -2000 && z < -1040) g.veg *= mix(.08, 1, smooth(-20, 50, sdPoly(SHORE_N, x, z) + 24 * noise2(x / 40, z / 40, 29))); // 菱湖北岸的村子、承包田、养殖塘：树由场地自己种
   const rv = river.near(x, z); if (rv && rv.d < 420) { const d = rv.d - RHW(x, z) + wn(x, z, 340, 26) * 22, lv = LEVEL + rv.v; if (d < 200) { if (d < 0) { h = lv - .8 - Math.min(6, -d / 11); g.surf = S.Mud; g.surfW = 1; g.veg = 0; } else h = mix(lv - .7, h, smooth(-2, 60, d)); if (d < 14) g.water = lv; if (d > 0 && d < 46) { g.surf = S.Grass; g.surfW = .8; } } }
-  const cr = OLD ? undefined : creek.near(x, z); if (cr) { const w = CREEK_W(z), d = cr.d - w + noise2(x / 21, z / 21, 23) * 1.8; if (d < 30) { if (d < 0) { h = cr.v - Math.min(1.1, .1 - d * .16); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else h = Math.min(h, mix(cr.v - .02, h, smooth(-.5, 14, d))); if (d < 3) g.water = cr.v; } }
+  const cr = OLD && z > BROOK_END ? undefined : creek.near(x, z); if (cr) { const w = CREEK_W(z), d = cr.d - w + noise2(x / 21, z / 21, 23) * 1.8; if (d < 30) { if (d < 0) { h = cr.v - Math.min(1.1, .1 - d * .16); g.surf = S.Gravel; g.surfW = 1; g.veg = 0; } else h = Math.min(h, mix(cr.v - .02, h, smooth(-.5, 14, d))); if (d < 3) g.water = cr.v; } }
   const cq = cored(x, z); if (cq > -90) { const k = smooth(-90, -12, cq); h = mix(h, CORE_Y, k); if (g.water > -1e8 && k > .1) g.water = -Infinity; if (cq > 0) { g.veg = 0; g.surf = S.Auto; g.surfW = 0; } }
+  if (OLD) { const d = stnCut(x, z); if (d > 0) { h -= d; g.veg = 0; } }
   g.h = h;
 }
 /** 市中心样板的地面是平的：一层层街和车道要对得上 */

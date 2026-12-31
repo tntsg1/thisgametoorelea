@@ -12,7 +12,7 @@ import { SITES } from '../../src/scenes/city/sites/index.ts';
 const lineDist = (l: [number, number][], x: number, z: number) => Math.min(...l.slice(1).map((b, i) => { const a = l[i], u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); return Math.hypot(x - a[0] - u * t, z - a[1] - v * t); }));
 
 test('只有住着人的聚落亮灯：战前、建成以前和撤离以后全黑', () => {
-  assert.deepEqual(lampsAt(-2), []); const at = (ch: number) => lampsAt(ch).map(q => q.id), has = (ch: number, on: string[], off: string[]) => { const q = at(ch); for (const i of on) assert.ok(q.includes(i), `第 ${ch} 章 ${i} 应该亮`); for (const i of off) assert.ok(!q.includes(i), `第 ${ch} 章 ${i} 应该黑`); };
+  assert.deepEqual(lampsAt(-1), []); { const q = lampsAt(-2); assert.ok(q.length && q.every(e => e.id.startsWith('old_')), '战前只有北郊亮灯'); } const at = (ch: number) => lampsAt(ch).map(q => q.id), has = (ch: number, on: string[], off: string[]) => { const q = at(ch); for (const i of on) assert.ok(q.includes(i), `第 ${ch} 章 ${i} 应该亮`); for (const i of off) assert.ok(!q.includes(i), `第 ${ch} 章 ${i} 应该黑`); };
   has(1, ['jushi', 'beite', 'brown'], ['shuguang', 'factory', 'yuanxi', 'linghu', 'shao_bei', 'shao_nan']); has(300, ['shuguang', 'factory', 'yuanxi', 'airport', 'shao_bei'], ['gonglu', 'shao_xi']); has(630, ['linghu', 'shuangmao', 'shao_xi', 'shao_dong', 'jie76'], ['gonglu', 'baoxin']); has(1060, ['gonglu'], []);
 });
 test('灯都落在所属聚落的范围内，数值有效，总数不过量', () => {

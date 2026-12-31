@@ -7,6 +7,7 @@ import { M, Use, clip, lowrise, raise, rubble, urbanBlock, type Bld, type Block,
 import { form } from './mega.ts';
 import { areaOf, bbox, centroid, distLine, hitBox, inset, inside, sdPoly, splitLoop, subdivide, type Box, type Cut, type P, type Poly } from './poly.ts';
 import { Links, Net, Recs, blank, keepBld } from './recs.ts';
+import { C, TURF, mx } from './pal.ts';
 import type { StyName } from './styles.ts';
 import { reach, RoadCls, Z, cutBy, drawn, isBuilt, type Line, type SiteDef } from './site.ts';
 import { SITES } from './sites/index.ts';
@@ -39,6 +40,8 @@ function hot(m: Map<number, Cell>, max: number, c: Cell, drop: (c: Cell) => void
 const far = () => 1e4, no = () => 0;
 /** 街道的破损度：场地写明完好（0）的城区有人维护，路灯、电线杆齐全；其余按两百年没人管 */
 const upkeep = (s: Full, x: number, z: number) => s.worn?.(x, z) ?? (s.ruin(x, z, s.wild(x, z)) < .05 ? .07 : .5);
+/** 战前四环外的楼：浅色的陶瓷外墙，一半多的屋顶是花园，其余铺发电的瓦（推测） */
+const garden = (b: Bld, k: number) => { if (b.m === M.Custom) return; const c = k < .5 ? mx(C.ceramic, C.alloy, .08) : k < .72 ? mx(C.ceramic, C.sand, .4) : k < .88 ? mx(C.ceramic, C.vaultBlue, .14) : mx(C.ceramic, C.rust, .34); b.tint = mx(c, b.tint, .12); if (b.m !== M.Podium && b.sty !== 'shop' && b.sty !== 'podium' && b.sty !== 'castle') { const e = k * 13 % 1; b.sty = b.h < 34 ? e < .5 ? 'suite' : e < .8 ? 'ribbon' : 'wave' : e < .36 ? 'wave' : e < .6 ? 'pod' : e < .82 ? 'shellH' : 'suite'; } if (b.mat === 'brick' || b.mat === 'concrete_worn') b.mat = 'plaster'; const q = k * 7 % 1; if (q < .62) { b.roof = 'grass'; b.rtint = TURF; } else b.rtint = mx(C.vaultBlue, C.graphite, .6); };
 /** 整座城是新的时候，巨楼换成夜里亮灯的样式 */ const LIVE: Partial<Record<StyName, StyName>> = { mega: 'megaL', megaB: 'megaBL', curtain: 'curtainL', curtainG: 'curtainGL' };
 export class Town {
   readonly s: Full; used = 0; /** 高架的桥跨，roads.ts 用 */ spans?: unknown;
@@ -128,7 +131,7 @@ export class Town {
     const s = this.s; if (bl.use === Use.Built || bl.use === Use.Rubble) {
       const r = rng(bl.seed ^ 0x5bd1), hv = s.hive(bl.c[0], bl.c[1]), ruin = s.ruin(bl.c[0], bl.c[1], bl.wild), x: Ctx = { s, r, bl, out: [], ruin: bl.use === Use.Rubble ? 1.6 : bl.z === Z.Village && s.dense(bl.c[0], bl.c[1]) <= 0 ? Math.max(ruin, .85) : ruin, hive: hv };
       if (bl.use === Use.Rubble && s.debris !== false && r() < .55) { rubble(x); return x.out; }
-      raise(x); if (s.fresh) for (const b of x.out) { const k = (b.seed * 7919 & 1023) / 1023; b.keep = 1; b.fallen = false; b.lean = b.green = b.soot = b.hive = 0; b.wear = .05; b.lit = .35 + .5 * k; b.sty = LIVE[b.sty] ?? b.sty; } return x.out;
+      raise(x); if (s.fresh) for (const b of x.out) { const k = (b.seed * 7919 & 1023) / 1023; b.keep = 1; b.fallen = false; b.lean = b.green = b.soot = b.hive = 0; b.wear = .05; b.lit = .35 + .5 * k; b.sty = LIVE[b.sty] ?? b.sty; if (bl.belt > 4 && bl.z !== Z.Industry) garden(b, k); } return x.out;
     } if (bl.use === Use.Wood) { // 被森林吞没的街坊：只剩零星残楼
       const r = rng(bl.seed ^ 0x77), x: Ctx = { s, r, bl, out: [], ruin: 1.3, hive: 0 }; urbanBlock({ ...x, bl: { ...bl, wild: 1 } }); return x.out.filter(() => r() < .16);
     } return [];

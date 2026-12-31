@@ -24,3 +24,5 @@ export const PAL = {
 };
 /** 人物的头、颈、手：时装店模特的浅灰白，全世界一致（人和仿生人都不画五官） */
 export const PALE = mx(C.ceramic, C.concrete, .25, .96);
+/** 战前修剪过的草地。近处的街坊、远处的地面贴图、北郊的草坪用同一个颜色 */
+export const TURF: RGB = mx(C.olive, [.2, .56, .2], .34, 1.02);
