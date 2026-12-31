@@ -5,6 +5,7 @@ import { DU, dunes } from './dunes.ts';
 import { bogAt, sandAt } from './sands.ts';
 import { CABLE, CB, crater, faceXY, furrow, onFace, standing, wasteAt } from './waste.ts';
 import { fromBase, LEVEL, level, rise } from './anchor.ts';
+import { fromZone, ZN, zoneFlat, zoneRise } from './zone.ts';
 import type { Ground, TerrainPatch } from '../../contracts/world.ts';
 import { AB, abyss } from './abyss.ts';
 import { basin, open as plainAt } from './basin.ts';
@@ -266,7 +267,7 @@ export class Terrain {
     // 大荒漠：沙丘；主缆砸出来的沟和两边翻起的沙石（waste.ts）
     let arid = 0; if (lonT > -20.8 && lonT < 60.8 && latT > -36.3 && latT < 37.3 && !sea) { const q = wasteAt(lonT, latT), D = q[0], S = q[1], U = q[2], C = q[3]; arid = D; if (D > .3) { let w = S * smooth(.3, .8, D) * smooth(170, 60, rel), f = 0; const old = chapter > -2; if (U > .04 && onFace(lonT)) { const [x, y] = faceXY(lonT, latT); w *= 1 - .7 * standing(x, y, U); }
       if (old && detail < 2200 && onFace(lonT)) { /* 用没扭曲的经纬度，和网格、着色器对得上 */ if (C > .02) { f = furrow(lonT, latT); if (f) w *= smooth(CABLE.berm * .8, CABLE.wide, CB.d); } const c = crater(lonT, latT, D > .9 ? 1 : 0); if (c) { w *= .35; f += c; } f *= 1 - smooth(700, 2200, detail); }
-      if (w > .1) { dunes(lonT, latT, w, detail); const k = 1 - .85 * smooth(.15, .7, w); h = h0 + (h - h0) * k + DU.h; ridge *= k; SH.surf = SAND; SH.w = DU.cover; SH.veg = 1 - .97 * DU.cover; } h += f; /* 旧电梯的基座：地面抹平，中间挖下去一口锚井。荒废以后沙子漫进来 */ const p = fromBase(lonT, latT); if (p) { const k = level(p[0], p[1]); if (k > 0) { const y = rise(p[0], p[1], chapter > -2); h += (LEVEL + y - h) * k; ridge *= 1 - k; SH.surf = y > 1.1 ? SAND : chapter > -2 ? RUBBLE : ASPHALT; SH.w = Math.max(SH.w * (1 - k), k * (y > 1.1 ? .9 : chapter > -2 ? .42 : .6)); SH.veg = 1 - k; } } } }
+      if (w > .1) { dunes(lonT, latT, w, detail); const k = 1 - .85 * smooth(.15, .7, w); h = h0 + (h - h0) * k + DU.h; ridge *= k; SH.surf = SAND; SH.w = DU.cover; SH.veg = 1 - .97 * DU.cover; } h += f; /* 旧电梯的基座：地面抹平，中间挖下去一口锚井。荒废以后沙子漫进来 */ const p = fromBase(lonT, latT); if (p) { const k = level(p[0], p[1]); if (k > 0) { const y = rise(p[0], p[1], chapter > -2); h += (LEVEL + y - h) * k; ridge *= 1 - k; SH.surf = y > 1.1 ? SAND : chapter > -2 ? RUBBLE : ASPHALT; SH.w = Math.max(SH.w * (1 - k), k * (y > 1.1 ? .9 : chapter > -2 ? .42 : .6)); SH.veg = 1 - k; } } /* 四大工业区的核心厂区：压平，沙子漫进来 */ const zq = p ? undefined : fromZone(lonT, latT); if (zq) { const k = zoneFlat(zq.k, zq.x, zq.z); if (k > 0) { const old = chapter > -2, y = zoneRise(zq.k, zq.x, zq.z, old); h += (ZN[zq.k].y + y - h) * k; ridge *= 1 - k; /* 沙子的边是慢慢盖上去的，不是一条线 */ SH.surf = y > .7 ? SAND : old ? RUBBLE : ASPHALT; SH.w = Math.max(SH.w * (1 - k), k * (y > .7 ? .92 * smooth(.7, 2.6, y) : old ? .42 * smooth(.7, .1, y) : .6)); SH.veg = 1 - k; } } } }
     h += SL; g.h = h; g.sea = SL; g.rd = 1e9; g.rl = 0; g.nd = 1e9; g.nl = 0; g.water = -Infinity; g.veg = SH.veg; g.surf = SH.w > 0 ? SH.surf : 0; g.surfW = SH.w; g.ridge = clamp(ridge * .62, -1, 1); g.relief = rel;
     { const tp = this.cur?.tp, t = tp && pw > 0 ? bilinear(tp, lon, lat) * pw : 0; g.wet = .5 - .5 * Math.tanh(t / (14 + rel * .3) + bc / (6 + rel * .12) * .35) - clamp(ridge, -1, 1) * .12; }
     // 海堤：堤顶几米宽，两面缓坡，年久失修，有的地方塌成缺口。河道在它后面算，所以河口自然断开

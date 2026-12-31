@@ -7,9 +7,11 @@ import { building, outside } from '../vaults/index.ts';
 import { DRAWN } from '../plans/sheets.ts';
 import { h, icon } from './dom.ts';
 import { badge } from './badge.ts';
-import { TOURS, VIEWS, look, nest, toNest } from '../scenes/qingquan/views.ts';
+import { TOURS as CITY_TOURS, VIEWS, look, nest, toNest } from '../scenes/qingquan/views.ts';
+import { ZONE_TOURS } from '../scenes/waste/views.ts';
 import { dive } from '../shared/abyss.ts';
 
+const TOURS = [...CITY_TOURS, ...ZONE_TOURS];
 export interface CardCtx { world: World; open(id: string, fly?: boolean): void; read(ch: number, quote?: string): void; gallery(id: string): void; close(): void }
 type Row = { f: Fact; quote?: string };
 export const REL: Record<string, [string, string]> = { west_of: ['在它西边', '在它东边'], east_of: ['在它东边', '在它西边'], north_of: ['在它北边', '在它南边'], south_of: ['在它南边', '在它北边'], adjacent: ['相邻', '相邻'], inside: ['所在地', '内部'], connected_by: ['相通', '相通'], under: ['上方', '下方'], above: ['下方', '上方'], distance: ['距离已知', '距离已知'] };
@@ -46,7 +48,7 @@ export function card(id: string, c: CardCtx): HTMLElement {
   const bd = h('div', { class: 'bd' });
   if (p.id === 'qq_hive') bd.append(h('div', { class: 'acts', style: 'gap:0 24px;margin-top:4px' }, ...nest.map(v => h('button', { class: 'btn', title: '飞到这里看', onclick: () => v.go(c.world) }, v.name))));
   if (p.id === 'qq_core') bd.append(h('div', { class: 'acts', style: 'gap:0 24px;margin-top:4px' }, ...VIEWS.map(v => h('button', { class: 'btn', title: v.ch < 0 ? '切到战前，飞到这里看' : '切到废土时期，飞到这里看', onclick: () => look(c.world, v) }, v.name))));
-  bd.append(...TOURS.filter(g => g.at.includes(p.id)).flatMap(g => sec(g.title, h('p', { class: 'note' }, g.note), h('div', { class: 'acts', style: 'gap:0 24px;margin-top:4px' }, ...g.list.map(v => h('button', { class: 'btn', title: '切到战前，飞到这里看', onclick: () => v.go(c.world) }, v.name))))));
+  bd.append(...TOURS.filter(g => g.at.includes(p.id)).flatMap(g => sec(g.title, h('p', { class: 'note' }, g.note), h('div', { class: 'acts', style: 'gap:0 24px;margin-top:4px' }, ...g.list.map(v => h('button', { class: 'btn', title: '飞到这里看', onclick: () => v.go(c.world) }, v.name))))));
   const gone = META.gone[p.id]; if (gone && ch >= gone[0]) bd.append(h('p', { class: 'note' }, `第 ${gone[0]} 章起不再单独存在，原址后来是`, h('button', { class: 'more', onclick: () => c.open(gone[1], true) }, bare(byId.get(gone[1])!.name)), '。')); else if (!existsAt(p, ch) && !(ch === -2 && TOURS.some(g => g.at.includes(p.id)))) bd.append(h('p', { class: 'note' }, `现在停在${ch === -2 ? '战前' : ch === -1 ? '三年战争' : `第 ${ch} 章`}，这里要到第 ${META.born[p.id] ?? p.ch[0]} 章才有，地图上还看不到。`, h('button', { class: 'more', onclick: () => { c.world.setChapter(META.born[p.id] ?? p.ch[0]); c.open(p.id, true); } }, `跳到第 ${META.born[p.id] ?? p.ch[0]} 章`))); if (!at && !sky) bd.append(h('p', { class: 'note' }, META.offEarth.some(i => i === p.id || crumbs.some(q => q.id === i)) ? '不在地球表面，太空部分接入后可以前往。' : '原文没有写位置，地图上没有标出。'));
   bd.append(...sec('介绍', ...intro.map(fact)), ...sec('现状', st && h('p', null, h('b', null, st[0]), st[3] ? '：' + st[3] : '')), ...sec('人口', cut(pops.reverse().map(r => () => fact(r)), 3)),
     ...sec('势力', own && h('p', { class: 'own' }, badge(own, 40, factionAt(own, ch).color), h('b', null, factionAt(own, ch).name)), own && h('p', { class: 'note' }, factionAt(own, ch).desc)),

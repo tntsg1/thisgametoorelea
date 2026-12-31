@@ -1464,5 +1464,571 @@
     "basis": "推测"
    }
   ]
+ },
+ {
+  "id": "iw_mill",
+  "name": "西区冶炼长廊",
+  "aliases": [
+   "冶炼长廊"
+  ],
+  "kind": "facility",
+  "parent": "ind_west",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_west",
+   "e": 0,
+   "n": 0
+  },
+  "layout": {
+   "size_m": 3250
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "矿石不用焦炭炼，通上电就把氧和铁分开，所以整条长廊看不到高炉和烟囱林。这是按现实里的电解炼铁往前推的。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "scale",
+    "text": "两百多间长车间沿东西向的干线排开，长的有一公里多。间数和长度都是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "connection",
+    "text": "干线是两条双层重载磁浮，东头通太空电梯：天上的矿石从这里进来，板材从这里出去。走法是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "两百年后，墙板和屋面大半没了，一榀榀钢架还立着，地上半埋着轧辊和卷材。样子是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "iw_fins",
+  "name": "西区散热场",
+  "aliases": [
+   "散热翅片"
+  ],
+  "kind": "facility",
+  "parent": "ind_west",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_west",
+   "e": -2.6,
+   "n": 4.2
+  },
+  "layout": {
+   "size_m": 2625
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "整个区的废热大半在这里散掉：热管把热送到白色陶瓷板上，朝天空辐射出去，不冒水汽。做法是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "板面朝南北立着，赤道附近的太阳东西走，几乎晒不到板面。荒废以后一排压着一排倒下去，盖着沙。样子是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "iw_slag",
+  "name": "西区渣山",
+  "aliases": [
+   "渣山"
+  ],
+  "kind": "facility",
+  "parent": "ind_west",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_west",
+   "e": 5.0,
+   "n": 4.1
+  },
+  "layout": {
+   "size_m": 2250
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "炼过的渣一级一级堆成台地，山顶有长臂的排土机。两百年风沙也没让它变多少，是这一带最像原样的东西。整处是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "iw_salt",
+  "name": "西区盐池",
+  "aliases": [
+   "盐池"
+  ],
+  "kind": "facility",
+  "parent": "ind_west",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_west",
+   "e": -4.6,
+   "n": -4.1
+  },
+  "layout": {
+   "size_m": 2125
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "海水从明渠进来，换走热量，剩下的浓盐水一格一格往外晒，越晒颜色越红，最外面收盐。做法照现实里的盐田，是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "荒废以后水干了，只剩一片裂开的白壳，风一吹就起盐尘。样子是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "in_hub",
+  "name": "北区换乘枢纽",
+  "aliases": [
+   "换乘枢纽",
+   "地下四层"
+  ],
+  "kind": "facility",
+  "parent": "ind_north",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_north",
+   "e": 0,
+   "n": 0.6
+  },
+  "layout": {
+   "size_m": 812
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "六瓣的大屋顶下面，磁浮、真空管道和地下四层在这里交叉，货和人都从这里换方向。整座枢纽是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "scale",
+    "text": "屋顶最宽一公里多，坑长一千两百多米、深五十四米。尺寸是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "屋顶塌了一半，从缺口能一直看到坑底：断掉的楼板、斜着的坡道、横穿的管子，层层都通，层层都不通。样子是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "in_deck",
+  "name": "北区编组场",
+  "aliases": [
+   "编组场"
+  ],
+  "kind": "facility",
+  "parent": "ind_north",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_north",
+   "e": 0,
+   "n": -3.4
+  },
+  "layout": {
+   "size_m": 3250
+  },
+  "facts": [
+   {
+    "type": "scale",
+    "text": "南北十三公里多，两头尖、中间宽；车道叠了两到四层，一百九十多个单元。现实里最大的编组场长约十三公里，只有一层。尺寸是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "四个区的中间产品和废料都在这里重新编队，再分到各处。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "in_asrs",
+  "name": "北区自动高架库",
+  "aliases": [
+   "高架库"
+  ],
+  "kind": "facility",
+  "parent": "ind_north",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_north",
+   "e": 2.3,
+   "n": -3.2
+  },
+  "layout": {
+   "size_m": 2000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "没有窗、没有人的长盒子，里面从地面到屋顶全是货架，机器自己存取。整片是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "外壳破了的地方露出一格格货架，有的格子里还搁着锈箱子。样子是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "in_tower",
+  "name": "北区写字楼群",
+  "aliases": [
+   "写字楼群"
+  ],
+  "kind": "facility",
+  "parent": "ind_north",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_north",
+   "e": -3.4,
+   "n": 0.6
+  },
+  "layout": {
+   "size_m": 2250
+  },
+  "facts": [
+   {
+    "type": "scale",
+    "text": "九百多栋，最高的六百七十多米，越靠近枢纽越高。栋数和高度是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "connection",
+    "text": "高楼之间有连廊，不下地也能走过几条街。连廊是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ie_line",
+  "name": "东区流水线",
+  "aliases": [
+   "流水线"
+  ],
+  "kind": "facility",
+  "parent": "east_ind",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "east_ind",
+   "e": -1.2,
+   "n": 1.2
+  },
+  "layout": {
+   "size_m": 3250
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "五条线自西向东：备料、零件、部件、总装，半成品从连廊里传到下一间，东头直接发货。分法是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "厂房又低又平，四周留着草地，怕的是震动和灰尘。两百年后沙子埋到屋檐，只露出钢架。样子是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ie_track",
+  "name": "东区试车场",
+  "aliases": [
+   "试车场"
+  ],
+  "kind": "facility",
+  "parent": "east_ind",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "east_ind",
+   "e": 7.12,
+   "n": 2.15
+  },
+  "layout": {
+   "size_m": 1625
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "刚下线的车和机器先在这里跑几圈再装箱。两处场地，每处里外两圈跑道。整处是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "ie_fly",
+  "name": "东区试飞跑道",
+  "aliases": [
+   "试飞跑道"
+  ],
+  "kind": "facility",
+  "parent": "east_ind",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "east_ind",
+   "e": -1.7,
+   "n": -5.2
+  },
+  "layout": {
+   "size_m": 1875
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "飞行器在旁边的高厂房里装好，推出来就能试飞。跑道长三千八百米。整处是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "is_net",
+  "name": "南区受电网",
+  "aliases": [
+   "受电网",
+   "受电场"
+  ],
+  "kind": "facility",
+  "parent": "ind_south",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_south",
+   "e": -4.65,
+   "n": 3.05
+  },
+  "layout": {
+   "size_m": 2875
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "三张网各对着天上一颗发电站，接住微波，变成电。网架在四十多米高，阳光漏得下去，底下照样种地。样子是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "scale",
+    "text": "每张网长五公里半到五公里九，宽四公里多。朝三个方向的椭圆，是因为三颗发电站斜着照下来。尺寸是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "两百年后网掉光了，沙地上只剩几千根细柱子，一排排伸到天边。样子是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "is_h2",
+  "name": "南区液氢球罐",
+  "aliases": [
+   "液氢球罐"
+  ],
+  "kind": "facility",
+  "parent": "ind_south",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_south",
+   "e": 0,
+   "n": 4.6
+  },
+  "layout": {
+   "size_m": 1125
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "夜里和换班时用不完的电拿去制氢，冻成液体存在五十四个球罐里，再沿干线往北送。整处是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "is_oasis",
+  "name": "洋流管道破口的绿洲",
+  "aliases": [
+   "管道绿洲"
+  ],
+  "kind": "facility",
+  "parent": "ind_south",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_south",
+   "e": 5.27,
+   "n": -0.9
+  },
+  "layout": {
+   "size_m": 562
+  },
+  "facts": [
+   {
+    "type": "connection",
+    "text": "三根二十多米粗的地下洋流管道在这里露出地面，进泵站。管道的粗细和走向是推测。",
+    "ch": 502,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "管壁破了一大段，水渗出来积成三个水塘，岸边长出树和草。绿洲旁边常有沙虫，不能久留。这一处的位置是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "is_desal",
+  "name": "南区淡化厂",
+  "aliases": [
+   "淡化厂"
+  ],
+  "kind": "facility",
+  "parent": "ind_south",
+  "region": "r05",
+  "first_ch": 502,
+  "last_ch": 1050,
+  "in": [
+   502,
+   517
+  ],
+  "coord": {
+   "from": "ind_south",
+   "e": 4.2,
+   "n": -2.9
+  },
+  "layout": {
+   "size_m": 2250
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "三十来组厂房和水池把海水变成工业用水，剩下的浓盐水沿明渠排到南边的盐池。分组和做法是推测。",
+    "ch": 502,
+    "basis": "推测"
+   }
+  ]
  }
 ]

@@ -2,13 +2,14 @@
 // 主线程用它决定加载哪几块，Worker 用它生成网格，两边算出来必须一样。
 import { SiteFrame } from '../../shared/geo.ts';
 import { EDGE, fromBase, LEVEL, own } from '../../shared/anchor.ts';
+import { fromZone, ZN, zoneOut } from '../../shared/zone.ts';
 import { BASE_LV, bound } from './base.ts';
 import { smooth } from '../../shared/noise.ts';
 import { CELL, TURN } from '../../shared/cable.ts';
 import { BASE, BLOCK, CB, cableAt, faceLL, held, kindOf, rot, SCRAP, scrapAt, SEC, splitOf, standing, STRANDS, turnOf, unrot, wasteAt, wh } from '../../shared/waste.ts';
 
 /** 一块要做的东西。city：k 是街道朝向，i、j 是第几个街区，n 是边长几个街区；cable：k 是第几圈，a、b 是里程 */
-export type WasteJob = { kind: 'city'; k: number; i: number; j: number; n: number; lod: number } | { kind: 'cable'; k: number; a: number; b: number; lod: number } | { kind: 'way'; k: number; n: number; a: number; b: number; lod: number } | { kind: 'base'; /** 第几级、第几格 */ lv: number; i: number; j: number; lod: number; /** 繁荣纪元，电梯还完好 */ whole: boolean } | { kind: 'scrap'; i: number; j: number; lod: number } | { kind: 'mast'; /** 离基座地面多高 */ a: number; b: number; lod: number } | { kind: 'climb'; lod: number };
+export type WasteJob = { kind: 'city'; k: number; i: number; j: number; n: number; lod: number } | { kind: 'cable'; k: number; a: number; b: number; lod: number } | { kind: 'way'; k: number; n: number; a: number; b: number; lod: number } | { kind: 'base'; /** 0 电梯基座，1–4 四个工业区的核心 */ s: number; /** 第几级、第几格 */ lv: number; i: number; j: number; lod: number; /** 繁荣纪元，电梯还完好 */ whole: boolean } | { kind: 'scrap'; i: number; j: number; lod: number } | { kind: 'mast'; /** 离基座地面多高 */ a: number; b: number; lod: number } | { kind: 'climb'; lod: number };
 /** 完好的主缆往天上接：[每段长, 细节, 多近换下一级]；看得见细节的距离 */ export const MAST: readonly (readonly [number, number, number])[] = [[2048, 0, 3600], [512, 1, 900], [128, 3, 0]], MAST_SEE = 15000, MAST_FAR = [4096, 16384, 65536, 262144, 1048576];
 /** 街区一块块地分级：[边长几个街区, 细节, 多近换下一级]。最后两级大小一样，只是更细 */
 export const CITY: readonly (readonly [number, number, number])[] = [[8, 0, 3000], [2, 1, 760], [1, 2, 230], [1, 3, 0]];
@@ -45,7 +46,7 @@ const IN = BLOCK - 44;
 /** 一个街区里的楼。和着色器里 wastes 的画法一条一条对应 */
 export function ruins(k: number, i: number, j: number, out: Ruin[], whole = false): void {
   const [x, y] = cityMid(k, i, j, 1); if (!mine(k, x, y) || held(k, i, j, whole)) return; const e = Math.min(Math.abs(x - SEC * Math.round(x / SEC)), Math.abs(y - SEC * Math.round(y / SEC))); if (e < 150) return;
-  if (under(x, y, 200)) return; const st = standing(x, y, wasteAt(...faceLL(x, y))[2], whole); if (wh(i, j, 40 + k) >= st * .94) return; const kind = kindOf(wh(i, j, 43)), [nx, ny] = splitOf(kind, wh(i, j, 44));
+  if (under(x, y, 200) || zoned(x, y, 300)) return; const st = standing(x, y, wasteAt(...faceLL(x, y))[2], whole); if (wh(i, j, 40 + k) >= st * .94) return; const kind = kindOf(wh(i, j, 43)), [nx, ny] = splitOf(kind, wh(i, j, 44));
   for (let p = 0; p < nx; p++) for (let q = 0; q < ny; q++) {
     const I = i * 4 + p, J = j * 4 + q; if (wh(I, J, 50 + k) >= (kind === 4 ? .55 : .86)) continue; const h1 = wh(I, J, 53), h2 = wh(I, J, 54), h3 = wh(I, J, 55), w = kind === 1 ? [.40, .36] : kind === 2 ? [.24 + .12 * h1, .22 + .12 * h2] : kind === 3 ? [.40, .34] : [.25 + .16 * h2, .22 + .16 * h1];
     const [X, Y] = unrot(k, i * BLOCK + 22 + (p + .5) / nx * IN, j * BLOCK + 22 + (q + .5) / ny * IN); if (Math.min(Math.abs(X - SEC * Math.round(X / SEC)), Math.abs(Y - SEC * Math.round(Y / SEC))) < 262) continue;
@@ -55,7 +56,9 @@ export function ruins(k: number, i: number, j: number, out: Ruin[], whole = fals
 
 // ───────── 电梯基座 ─────────
 export const BASE_KEY = `ll:${BASE.lon.toFixed(5)},${BASE.lat.toFixed(5)}`;
-/** 一块的中心（东、海拔、南）和半径；这一格什么都没有时返回 undefined */ export const baseMid = (q: Extract<WasteJob, { kind: 'base' }>): [number, number, number, number] | undefined => { const c = bound(q.lv, q.i, q.j, q.whole); return c && [c[0], c[1] + LEVEL, c[2], c[3]]; };
+/** 基座和四个核心厂区：坐标系、地面海拔 */ export const SITE: readonly { key: string; y: number }[] = [{ key: BASE_KEY, y: LEVEL }, ...ZN.map(o => ({ key: `ll:${o.lon.toFixed(5)},${o.lat.toFixed(5)}`, y: o.y }))];
+/** 核心厂区里没有街区 */ const zoned = (x: number, y: number, r: number): boolean => { const p = fromZone(...faceLL(x, y)); return !!p && zoneOut(p.k, p.x, p.z) < r; };
+/** 一块的中心（东、海拔、南）和半径；这一格什么都没有时返回 undefined */ export const baseMid = (q: Extract<WasteJob, { kind: 'base' }>): [number, number, number, number] | undefined => { const c = bound(q.s, q.lv, q.i, q.j, q.whole); return c && [c[0], c[1] + SITE[q.s].y, c[2], c[3]]; };
 /** 基座围墙里没有街区 */ const under = (x: number, y: number, r: number): boolean => { const p = fromBase(...faceLL(x, y)); return !!p && Math.abs(p[0]) < EDGE + 900 && Math.abs(p[1]) < EDGE + 900 && own(p[0], p[1], r * .7); };
 export { BASE_LV };
 
@@ -81,7 +84,7 @@ export const cableKey = (k: number, a: number): string => { const L = CABLE_LV[0
 export const stations = (a: number, b: number): [number, number] => [Math.floor(a / STATION) - 3, Math.ceil(b / STATION) + 3];
 /** 站点在哪里（面内坐标） */ export const stationAt = (k: number, i: number): [number, number] => { const s = STRANDS[k]; return s.pos(Math.max(s.x0, Math.min(s.x1, i * STATION))); };
 /** 废城离主缆太近的楼都砸没了 */
-export const crushed = (x: number, y: number, r: number): boolean => { if (under(x, y, r)) return true; cableAt(x, y); return CB.live > .3 && CB.d < 420 + r; };
+export const crushed = (x: number, y: number, r: number): boolean => { if (under(x, y, r) || zoned(x, y, r)) return true; cableAt(x, y); return CB.live > .3 && CB.d < 420 + r; };
 /** 离主缆近不近（0–1） */ export const nearCable = (x: number, y: number): number => { cableAt(x, y); return smooth(5000, 700, CB.d); };
 
 // ───────── 零散的残段 ─────────

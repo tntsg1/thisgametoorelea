@@ -2,6 +2,7 @@
 // 依据：西边进原料，北边是物流、最挤、写字楼也最多，东边总装，南边收太空来的能源（502），还有海水淡化和污水处理（502）；造飞行器的厂房后来搬到电梯边上（985、1049）；磁悬浮把移民一车车运来（702）；电梯占了人联六七成的产出（502）。
 // 推测：四条臂的长短，斜角上的行政区、商务区、驻军区、生活区，围墙、激光供能站、塔的样子。原文只说基座残骸在乐土旁边（983），没有写它管过什么。
 import { hash3, rng } from '../../shared/noise.ts';
+import { zoneParts } from './zones.ts';
 import { CHAMFER, EDGE, LEFT, LEGS, PIT, reach, TOP } from '../../shared/anchor.ts';
 
 /** 一个构件。r 是朝向（弧度，往南转）；a、b 半长半宽；h 高；y 离地多高；keep 荒废以后剩几成；v、w、n 各类自己用；far：最远一级也画；st：立面 */
@@ -64,12 +65,13 @@ export function parts(): Part[] {
 // ───────── 分块 ─────────
 /** [每块边长, 细节, 多近换下一级]：整个基座一块，再按格子分 */ export const BASE_LV: readonly (readonly [number, number, number])[] = [[28000, 0, 9000], [3500, 1, 3400], [875, 2, 700], [437.5, 3, 0]], BASE_SEE = 420000;
 const WIDE = 14000, cells = new Map<string, number[]>();
+/** 第几处的清单：0 电梯基座，1–4 四个工业区的核心 */ export const listOf = (s: number): Part[] => s ? zoneParts(s - 1) : parts();
 /** 这一格里有哪些构件：按中心归格 */
-export function inCell(lv: number, i: number, j: number): number[] { const k = `${lv}:${i}:${j}`; let c = cells.get(k); if (!c) { const S = BASE_LV[lv][0]; if (!cells.has('n' + lv)) { cells.set('n' + lv, []); parts().forEach((p, n) => { const q = `${lv}:${Math.floor((p.x + WIDE) / S)}:${Math.floor((p.z + WIDE) / S)}`; let l = cells.get(q); if (!l) cells.set(q, l = []); l.push(n); }); } c = cells.get(k) ?? []; cells.set(k, c); } return c; }
+export function inCell(s: number, lv: number, i: number, j: number): number[] { const k = `${s}:${lv}:${i}:${j}`; let c = cells.get(k); if (!c) { const S = BASE_LV[lv][0]; if (!cells.has(`n${s}:${lv}`)) { cells.set(`n${s}:${lv}`, []); listOf(s).forEach((p, n) => { const q = `${s}:${lv}:${Math.floor((p.x + WIDE) / S)}:${Math.floor((p.z + WIDE) / S)}`; let l = cells.get(q); if (!l) cells.set(q, l = []); l.push(n); }); } c = cells.get(k) ?? []; cells.set(k, c); } return c; }
 /** 一块的中心和半径，只算画得出来的构件 */
-export function bound(lv: number, i: number, j: number, whole: boolean): [number, number, number, number] | undefined { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; const P = parts(); for (const n of inCell(lv, i, j)) { const p = P[n]; if (!there(p, whole)) continue; const r = p.t === 'wall' || p.t === 'runway' ? p.a : Math.hypot(p.a, p.b); a = [Math.min(a[0], p.x - r), Math.min(a[1], p.y), Math.min(a[2], p.z - r)]; b = [Math.max(b[0], p.x + r), Math.max(b[1], p.y + p.h), Math.max(b[2], p.z + r)]; } if (a[0] > b[0]) return; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2]; }
+export function bound(s: number, lv: number, i: number, j: number, whole: boolean): [number, number, number, number] | undefined { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; const P = listOf(s); for (const n of inCell(s, lv, i, j)) { const p = P[n]; if (!there(p, whole)) continue; const r = p.t === 'wall' || p.t === 'runway' ? p.a : Math.hypot(p.a, p.b); a = [Math.min(a[0], p.x - r), Math.min(a[1], p.y), Math.min(a[2], p.z - r)]; b = [Math.max(b[0], p.x + r), Math.max(b[1], p.y + p.h), Math.max(b[2], p.z + r)]; } if (a[0] > b[0]) return; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2]; }
 /** 这个构件现在在不在：完好的时候没有倒下来的碎块，塌了以后没有上半截的塔 */
 export function there(p: Part, whole: boolean): boolean {
-  if (p.t === 'fell' || p.t === 'fring' || p.t === 'fcrown') return !whole; if (whole) return true; if (p.t === 'leg') return p.keep > 0; if (p.t === 'crown') return false; const l = LEFT[p.n], q = LEFT[(p.n + 1) % 6]; if (p.t === 'ring') return Math.max(l, q) > p.y + 60; if (p.t === 'brace') return Math.min(l, q) > p.y + 380; return true;
+  if (p.t === 'fell' || p.t === 'fring' || p.t === 'fcrown' || p.t === 'pool') return !whole; if (p.t === 'lawn') return whole; if (whole) return true; if (p.t === 'leg') return p.keep > 0; if (p.t === 'crown') return false; const l = LEFT[p.n], q = LEFT[(p.n + 1) % 6]; if (p.t === 'ring') return Math.max(l, q) > p.y + 60; if (p.t === 'brace') return Math.min(l, q) > p.y + 380; return true;
 }
 /** 离基座的构件太近，街区不能盖过来 */ export const rnd = rng;

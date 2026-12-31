@@ -17,7 +17,7 @@ export const DUST: RGB = mx(mx(MC.concrete, MC.sand, .4), MC.rust, .12, .84), SA
 /** 一处的场地：原点在正中，s 顺着街往东，t 往南 */
 export const spotOf = (e: Era, id: PlotId): { S: Site; a: number; b: number } => { const q = LOTS[id]; return { S: new Site(e, [q.x, q.z], TURN), a: q.a, b: q.b }; };
 /** 借大荒漠基座那套画法：格构柱、大厂房 */
-export const cx = (p: Pen, seed: number, W: boolean, keep: number): Cx => ({ m: p.f(), p: { s: seed, keep } as unknown as Cx['p'], lod: p.lod, W, k: keep, H: (i, j, k) => hash3(i, j, k + seed * 7) });
+export const cx = (p: Pen, seed: number, W: boolean, keep: number): Cx => ({ m: p.f(), p: { s: seed, keep } as unknown as Cx['p'], Y: 0, lod: p.lod, W, k: keep, H: (i, j, k) => hash3(i, j, k + seed * 7) });
 export { opt };
 /** 一件东西自己的随机数：由位置定，走远再回来、换一级细节，都是同一个样子 */ export const own = (p: Pen): (() => number) => rng(Math.abs(Math.round(p.x * 7.3 + p.z * 13.1)) & 65535);
 /** 单面的片，正反各来一张 */
