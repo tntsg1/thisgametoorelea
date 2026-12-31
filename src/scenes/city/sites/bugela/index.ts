@@ -13,6 +13,9 @@ import { streetLife } from '../../../bugela/streetlife.ts';
 import { EGG, egg, grove, huoshi, pipeRack, plant } from '../../../bugela/landmarks.ts';
 import { GLOW, WORDS, blade, icon, lin3, row, type Neon } from '../../../bugela/signs.ts';
 import { bridge, tower } from '../../../bugela/tower.ts';
+import { pods, stalls } from '../../../bugela/hang.ts';
+import { cableCars, cargoRope } from '../../../bugela/ropes.ts';
+import { REFIT } from '../../../bugela/refit.ts';
 import { dem } from './dem.ts';
 import { exits } from './exits.ts';
 
@@ -35,9 +38,9 @@ function steel(_ch: number, e: Era) {
   const r = rng(1063), at = rows(); e.areas.push({ p: STEEL, c: mx(CONC, MC.asphalt, .75) }); e.items.push(huoshi(...HQ));
   // 大街、行间街、横街
   e.streets.push(street([[260, -2130], [260, -380]], 24, RoadCls.Art, { h1: 24 })); for (const x of [-736, -472, -208, 728, 992, 1256]) e.streets.push(street([[x, -2700], [x, -390]], 6)); for (let i = 0; i <= 6; i++) { const z = CROSS(i); if (z > -400 || z < -2690) continue; e.streets.push(street([[-990, z], [i === 1 ? 130 : 1510, z]], 6)); if (i === 1) e.streets.push(street([[390, z], [1510, z]], 6)); }
-  for (const w of at) for (const q of w) e.items.push(tower(q.x, q.z, q.a, q.b, q.h, q.seed, q.turn, 0));
+  for (const w of at) for (const q of w) e.items.push(tower(q.x, q.z, q.a, q.b, q.h, q.seed, q.turn, 0), ...pods(q));
   // 同一行相邻两栋之间的钢桥，高低错开
-  for (const row of at) for (let j = 0; j + 1 < row.length; j++) { if (r() < .28) continue; const p = row[j], q = row[j + 1]; for (let k = 0; k < (r() < .3 ? 2 : 1); k++) e.items.push(bridge(p.x + (r() - .5) * 20, p.z + p.b * .5, q.x + (r() - .5) * 20, q.z - q.b * .5, 22 + r() * Math.min(p.h, q.h) * .55, 2.2 + r() * 1.6, r() * 1e5)); }
+  for (const row of at) for (let j = 0; j + 1 < row.length; j++) { if (r() < .28) continue; const p = row[j], q = row[j + 1]; for (let k = 0; k < (r() < .3 ? 2 : 1); k++) { const g: Parameters<typeof bridge> = [p.x + (r() - .5) * 20, p.z + p.b * .5, q.x + (r() - .5) * 20, q.z - q.b * .5, 22 + r() * Math.min(p.h, q.h) * .55, 2.2 + r() * 1.6, r() * 1e5]; e.items.push(bridge(...g), ...stalls(...g)); } }
   // 楼脚之间塞满旧楼：到处加盖，留出高楼的位置
   const cols = [[-988, -744], [-728, -480], [-464, -216], [-200, 226], [294, 720], [736, 984], [1000, 1248], [1264, 1508]]; for (const [k, [x0, x1]] of cols.entries()) for (let i = 0; i < 6; i++) { const z0 = CROSS(i) + 8, z1 = Math.min(-392, z0 + 408 - 16); if (z1 - z0 < 60) continue; fill(e, { p: rect(x0, z0, x1, z1), e: [0, 0, 0, 0] }, 'dense', { t: 5200, hw: 2.6, seed: 700 + k * 10 + i, cls: RoadCls.Lane, lit: .8, dens: .8, h: (x, _z, q) => (Math.abs(x - 260) < 95 ? 20 : 9) + q() * q() * (Math.abs(x - 260) < 95 ? 52 : 30), keepOut: (x, z) => Math.hypot(x - HQ[0], z - HQ[1]) < 100 || at.some(w => w.some(t => Math.abs(t.x - x) < t.a * 1.3 + 15 && Math.abs(t.z - z) < t.b * 1.3 + 13)) }); }
   signage(e, 88, b => Math.abs(b.x - 260) < 62 ? .75 : Math.abs(b.x - 260) < 120 ? .2 : .07);
@@ -137,6 +140,8 @@ function open(): Site {
       if (c.bl.z === Z.Industry) { stuff(Object.assign(c, { kept: true, lit: .3 }), 'ind', { t: 0, hw: 2, seed: 1 }); c.out.forEach(low); thin(c); return true; } return false;
     },
     places: [place('steel', STEEL, [], steel), place('park', PARK, [1061, 1066], park), place('works', WORKS, [], works), place('south', SOUTH, [1061, 1066], south),
+      // 半空的线：缆车和货运索道，不占地
+      place('lines', rect(-1700, -9000, 2700, 200), [1061, 1066], (_ch, e) => { e.items.push(...cableCars(rows()), ...cargoRope(REFIT)); }),
       // 街面陈设：不占地，只登记构件。南区打仗和重建期间没有摊子
       place('street', rect(-3600, -4300, 4100, 4300), [1061, 1066], (ch, e) => streetLife(e, [-3600, -4300, 4100, 4300], (x, z) => ch >= 1061 && inside(SOUTH, x, z) ? 0 : 1 - smooth(.42, .8, out(x, z))))], place: where,
   };
