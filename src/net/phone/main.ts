@@ -9,7 +9,8 @@ import { packAt, unpack } from './pack.ts';
 import { playing, stop } from '../games/index.ts';
 
 const root = document.getElementById('ui')!, L = new Map<string, Set<(v: unknown) => void>>();
-const read = async (n: string) => { const r = await fetch(n.replace(/^assets\/net\//, 'net/')); if (!r.ok) throw Error(`${n} ${r.status}`); return r; };
+/** 放在网站上时，打开页给出文件在哪个目录；文件名压平，文字资料压成 gz（tools/net_phone.mjs --web） */ const SITE_AT = (window as unknown as { __CLOUD?: { base: string } }).__CLOUD?.base;
+const read = async (n: string) => { const k = n.replace(/^assets\/net\//, 'net/'), z = !!SITE_AT && k.endsWith('.json'), r = await fetch(SITE_AT ? SITE_AT + k.replace(/\//g, '_') + (z ? '.gz' : '') : k); if (!r.ok) throw Error(`${n} ${r.status}`); return z ? new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))) : r; };
 /** 二进制资料写成一段文字存着：打开链接的地方只收网页认得的文件 */
 const raw = (t: string) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u; }, bin = async (n: string) => raw(await (await read(n)).json() as string);
 /** 模型的小图：几张合成一个文件 */
@@ -21,7 +22,7 @@ const JOBS: Record<string, (q: never) => Promise<unknown>> = {
   'scenes:lixiangoutline': async (id: string) => { const [l, hull] = await lines('o_' + id); return { l, h: hull }; },
   'gallery:cloud': async ({ id, at, n }: { id: string; at?: number[]; n: number }) => { const [d] = await lines(`c_${id}${at ? '_' + Math.round(at[0] * 100) : ''}`), o = new Float32Array(n * 6), m = d.length / 6; /* 存的点少，不够的在原处旁边补 */ for (let i = 0; i < n; i++) { const k = i % m * 6; for (let j = 0; j < 6; j++) o[i * 6 + j] = d[k + j] + (j < 3 && i >= m ? (Math.random() - .5) * .012 : 0); } return o; },
 };
-const now = store.get<{ ch: number; url: string }>('phone', { ch: LAST, url: '首页' }), keep = (p: Partial<typeof now>) => { Object.assign(now, p); store.set('phone', now); }; let hour: number | undefined;
+const now = store.get<{ ch: number; url: string }>('phone', { ch: SITE_AT ? 630 /* 和地图第一次打开时一样 */ : LAST, url: '首页' }), keep = (p: Partial<typeof now>) => { Object.assign(now, p); store.set('phone', now); }; let hour: number | undefined;
 const world = {
   get chapter() { return now.ch; }, get time() { return performance.now() / 1000; }, get hour() { const d = new Date(); return hour ?? ((d.getUTCHours() + d.getUTCMinutes() / 60) + 109.6 / 15 + 24) % 24; },
   set(p: { hour?: number }) { if ('hour' in p) hour = p.hour; }, setChapter(c: number) { const q = Math.max(1, Math.min(LAST, Math.floor(c))); if (q === now.ch) return; keep({ ch: q }); world.emit('chapter', q); },

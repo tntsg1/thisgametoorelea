@@ -1,6 +1,6 @@
 <style>
 #back{position:fixed;top:14px;right:18px;z-index:0;display:flex;gap:18px;color:#f2efe8;font-size:13px;text-shadow:0 0 3px #0e0f10}#back>*{opacity:.62}#back [hidden]{display:none}#back b{font-weight:500;font-variant-numeric:tabular-nums}#back a{color:inherit;text-decoration:none}#back a:hover{opacity:1;color:#ff5b1f}
-#load{color:#98958d;font-size:13px;line-height:1.9;text-align:center;max-width:32em;padding:0 24px;pointer-events:auto}#load a{color:#ff5b1f}
+#load{color:#98958d;font-size:13px;line-height:1.9;text-align:center;max-width:32em;padding:0 24px;pointer-events:auto}#load a{color:#ff5b1f}#load a.to{display:inline-block;margin:18px 0 12px;padding:9px 26px;background:#ff5b1f;color:#0e0f10;font-size:16px;text-decoration:none}#back[hidden]{display:none}
 </style>
 <div id="back"><span title="累计浏览人数，刷新不重复计数" hidden>浏览人数 <b id="visitor-count" data-visitor-scope="wasteland"></b></span><a href="/stellar/wasteland/">介绍与设定 ›</a></div>
 <script>
@@ -15,7 +15,7 @@ __WEB=__WEB__;
 (async()=>{
   const boot=document.getElementById('boot'),p=document.createElement('div');p.id='load';boot.append(p);document.body.insertBefore(document.getElementById('back'),document.getElementById('ui'));
   const stop=t=>{p.innerHTML=t+'<br><a href="/stellar/wasteland/">看介绍与设定</a>'};
-  if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<820)return stop('这张地图要用电脑打开：需要独立显卡、键盘和鼠标。');
+  if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<820){document.getElementById('back').hidden=true;p.innerHTML='地图要用电脑打开：需要独立显卡、键盘和鼠标。<br>手机上请先到端点云访问，势力、人物、图鉴、百科和玩家论坛都在里面。<br><a class="to" href="/stellar/wasteland/cloud/">打开端点云</a><br><a href="/stellar/wasteland/">看介绍与设定</a>';return}
   if(!document.createElement('canvas').getContext('webgl2'))return stop('这个浏览器没有开启 WebGL2，地图画不出来。请换成最新的 Chrome 或 Edge，并打开硬件加速。');
   try{
     const r=await fetch(__WEB.base+'app.js.gz');if(!r.ok)throw Error(r.status);let got=0;const all=(__WEB.size/1e6).toFixed(0);

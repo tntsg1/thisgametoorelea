@@ -3,7 +3,6 @@ import { h } from '../../ui/dom.ts';
 import { BASIS, DB, KIND, META, PLACES, byId, entries, existsAt, ownerOf, primary, type Place } from '../../atlas/data.ts';
 import { pc, SEE, tap } from '../env.ts';
 import { spot, spotLL } from '../../atlas/places.ts';
-import { REL, inside } from '../../ui/card.ts';
 import { ago, big, btn, ep, kv, link, mail, me, num, over, page, pay, pic, rnd, save, seen, type Ctx, type Page, type Site } from '../core.ts';
 import { Seats, type Vote } from '../fx/seats.ts';
 import { Weave, type Cloth } from '../fx/weave.ts';

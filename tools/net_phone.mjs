@@ -1,11 +1,13 @@
 // 手机网页：把端点云单独打成一个文件夹，用 https 打开。node tools/net_phone.mjs [--fresh]
+//   网站用：node tools/net_phone.mjs --web=<日期>-wasteland-cloud-v<n> → dist/web/<版本>/（压平的文件名，文字压成 gz）和 dist/web/cloud.html（放到 public/stellar/wasteland/cloud/index.html）。
 //   出在 dist/net-phone/：index.html、app.js、net/（图片、资料、线条）。--fresh 重算线条和点（楼的平面、商城展品或图鉴模型改了以后）。
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, readdirSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const OUT = 'dist/net-phone', W = 'dist/net-phone-work', fresh = process.argv.includes('--fresh'); mkdirSync(W + '/net/lines', { recursive: true });
+const OUT = 'dist/net-phone', W = 'dist/net-phone-work', fresh = process.argv.includes('--fresh'), WEB = process.argv.find(a => a.startsWith('--web='))?.slice(6); mkdirSync(W + '/net/lines', { recursive: true });
 if (fresh || !existsSync(W + '/models.json')) {
   await build({ entryPoints: ['tools/net_phone.ts'], outfile: W + '/data.mjs', bundle: true, platform: 'node', format: 'esm', target: 'node22', external: ['node:*'], loader: { '.glsl': 'text', '.css': 'text' }, define: { __WORKER__: 'false', __VERSION__: '"0"', __MODELS__: '"0"', __PHONE__: 'false' }, logLevel: 'error' });
   const r = spawnSync(process.execPath, [W + '/data.mjs', W + '/net/lines'], { stdio: 'inherit' }); if (r.status) process.exit(r.status ?? 1);
@@ -16,7 +18,7 @@ const r = await build({
   entryPoints: ['src/net/phone/main.ts'], outfile: OUT + '/app.js', bundle: true, minify: true, format: 'iife', target: ['safari16.4', 'chrome111'], charset: 'utf8', metafile: true, logLevel: 'error',
   loader: { '.glsl': 'text', '.css': 'text' }, define: { __WORKER__: 'false', __VERSION__: '"0"', __PHONE__: 'true' },
   plugins: [{ name: 'phone', setup(b) {
-    b.onResolve({ filter: /gallery\/index\.ts$|\/(island|zone|ideal|five)\.ts$/ }, a => /src[\\/]net/.test(a.importer) ? { path: none } : undefined);
+    b.onResolve({ filter: /gallery\/index\.ts$|ui\/card\.ts$|\/(island|zone|ideal|five)\.ts$/ }, a => /src[\\/]net/.test(a.importer) ? { path: none } : undefined);
     b.onLoad({ filter: /gallery[\\/]models[\\/]list\.ts$/ }, () => ({ contents: `export const MODELS = ${models};`, loader: 'js' }));
   } }],
 });
@@ -36,9 +38,17 @@ writeFileSync(OUT + '/index.html', `<!DOCTYPE html>
 <script src="app.js"></script></body></html>
 `);
 // 不该带进手机网页的：射击和飞行游戏、图鉴模型的做法、本机路径。带进来就停下
-const bad = Object.entries(Object.values(r.metafile.outputs)[0].inputs).filter(([k, v]) => v.bytesInOutput && /src\/net\/games\/(island|zone|ideal|five)\.ts|src\/gallery\/(models\/(?!list)|index)/.test(k)).map(x => x[0]), code = readFileSync(OUT + '/app.js', 'utf8');
+const bad = Object.entries(Object.values(r.metafile.outputs)[0].inputs).filter(([k, v]) => v.bytesInOutput && /src\/net\/games\/(island|zone|ideal|five)\.ts|src\/gallery\/(models\/(?!list)|index)|src\/scenes\/|src\/vaults\//.test(k)).map(x => x[0]), code = readFileSync(OUT + '/app.js', 'utf8');
 if (bad.length || /[A-Za-z]:\\{1,2}(Users|CODE)|\/Users\/|@outlook|@gmail/i.test(code)) { console.error('手机网页里有不该带的东西', bad.slice(0, 6)); process.exit(1); }
 const o = Object.values(r.metafile.outputs)[0], g = {}; for (const [k, v] of Object.entries(o.inputs)) { const n = k.replace(/^(src\/[^/]+|data\/[^/]+|node_modules\/[^/]+).*/, '$1'); g[n] = (g[n] ?? 0) + v.bytesInOutput; }
 let n = 0, size = 0; const walk = d => { for (const f of readdirSync(d, { withFileTypes: true })) f.isDirectory() ? walk(d + '/' + f.name) : (n++, size += statSync(d + '/' + f.name).size); }; walk(OUT);
 if (n > 256 || size > 64e6) { console.error('一次发布最多 256 个文件、64MB，现在是', n, size); process.exit(1); }
 console.log(OUT, n + ' 个文件', (size / 1e6).toFixed(1) + 'MB', '程序', (o.bytes / 1e6).toFixed(2) + 'MB', Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${(v / 1e3).toFixed(0)}K`).join('，'));
+// 网站版：每个版本一个目录，发出去以后不再改。打开页自己下载、解压主程序，显示进度
+if (WEB) {
+  if (!/^\d{8}-wasteland-cloud-v\d+$/.test(WEB)) { console.error('版本号写成 <日期>-wasteland-cloud-v<n>'); process.exit(1); }
+  const D = 'dist/web/' + WEB; rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true }); let sum = 0, js = 0; const put = (k, b) => { if (!/^[\w.-]+$/.test(k)) throw Error('文件名里有网站不认的字符 ' + k); writeFileSync(D + '/' + k, b); sum += b.length; };
+  const flat = (d, at) => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = d + '/' + f.name, k = at + f.name; if (f.isDirectory()) flat(p, k + '_'); else if (k === 'index.html') continue; else if (/\.(json|js)$/.test(k)) { const z = gzipSync(readFileSync(p), { level: 9 }); if (k === 'app.js') js = z.length; put(k + '.gz', z); } else put(k, readFileSync(p)); } }; flat(OUT, '');
+  const page = readFileSync(OUT + '/index.html', 'utf8'), shell = readFileSync('build/cloud.html', 'utf8').replace('__CLOUD_AT__', () => JSON.stringify({ base: `/stellar/game/${WEB}/`, size: js })); if (!page.includes('<script src="app.js"></script>')) throw Error('打开页的写法变了');
+  writeFileSync('dist/web/cloud.html', page.replace('<script src="app.js"></script>', () => shell).replace('<title>端点云</title>', '<title>端点云 · 手机版</title>')); console.log(D, readdirSync(D).length + ' 个文件', (sum / 1e6).toFixed(1) + 'MB，主程序', (js / 1e6).toFixed(2) + 'MB');
+}

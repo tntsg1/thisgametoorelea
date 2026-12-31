@@ -1,0 +1,16 @@
+<script>
+// 手机版端点云在网站上的打开页（tools/net_phone.mjs --web 用）。__WEB 有值，论坛和百科编辑才会出现
+__WEB={};__CLOUD=__CLOUD_AT__;
+// 浏览人数：和地图、介绍页共用同一个数字，同一个浏览器只算一次；这里不显示
+(async()=>{const k='stellar-visitor-id';try{let v=localStorage.getItem(k)||'';if(!/^[\w-]{16,96}$/.test(v)){v=crypto.randomUUID();localStorage.setItem(k,v)}if(localStorage.getItem(k)===v)await fetch('/stellar/api/visits?scope=wasteland',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({visitorId:v})})}catch{}})();
+(async()=>{
+  const p=document.querySelector('#boot p'),stop=t=>{p.textContent=t};
+  if(typeof DecompressionStream==='undefined')return stop('这个浏览器版本太旧，请更新系统或换一个浏览器。');
+  try{
+    const r=await fetch(__CLOUD.base+'app.js.gz');if(!r.ok)throw Error(r.status);let got=0;const all=(__CLOUD.size/1e6).toFixed(1);
+    const count=new TransformStream({transform(c,t){got+=c.length;p.textContent='正在下载 '+(got/1e6).toFixed(1)+' / '+all+' MB';t.enqueue(c)}});
+    const code=await new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).blob();
+    const s=document.createElement('script');s.src=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));s.onerror=()=>stop('没有启动成功，请刷新再试。');document.body.append(s);
+  }catch(e){stop('下载中断了，请检查网络以后刷新。')}
+})();
+</script>
