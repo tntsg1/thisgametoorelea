@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { World } from '../../contracts/world.ts';
 import { R, llToDir, type V3 } from '../shared/geo.ts';
 import { OVER, OVER_GLSL } from '../shared/overlay.ts';
-import { META, PLACES, byId, factionAt, holder, ownerOf, provinceOf } from './data.ts';
+import { META, PLACES, SPLIT, byId, factionAt, holder, nameIn, ownerOf, provinceOf, told, unsaid } from './data.ts';
 import { polygons, spot, spotLL, states } from './places.ts';
 import type { BorderReq, BorderRes } from './tasks.ts';
 
@@ -72,15 +72,16 @@ export class Borders {
 function nearest(p: ArrayLike<number>, [a, b]: [V3, V3]) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], t = Math.min(1, Math.max(0, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (u[0] * u[0] + u[1] * u[1] + u[2] * u[2] || 1))); return Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t); }
 /** 最多多少行大字，着色器里的数组也是这么长 */ const MAX = 64;
 /** 区域大字：每个字是贴着球面的一小片网格，文字图集共用一张贴图。 */
+/** 军团解体以前，几块领地合写一行大字 */ const WHOLE = '军团领地';
 export class Areas {
-  mesh?: THREE.Mesh; show = true; private list: { id: string; span: number; d: V3; h: number; i: number; a: number; /** 这行字的两端 */ e: [V3, V3] }[] = []; private alpha!: { value: Float32Array };
+  mesh?: THREE.Mesh; show = true; private list: { id: string; /** 这一章写不写 */ on(ch: number): boolean; span: number; d: V3; h: number; i: number; a: number; /** 这行字的两端 */ e: [V3, V3] }[] = []; private alpha!: { value: Float32Array };
   init(w: World) {
-    const ids = Object.keys(META.areas).filter(id => spot(id, 630)), cv = document.createElement('canvas'), row = 128; cv.width = 2048; cv.height = Math.ceil(ids.length / 2) * row; const c = cv.getContext('2d')!;
+    const ids = [...Object.keys(META.areas).filter(id => spot(id, 630)), WHOLE], cv = document.createElement('canvas'), row = 128; cv.width = 2048; cv.height = Math.ceil(ids.length / 2) * row; const c = cv.getContext('2d')!;
     this.alpha = { value: new Float32Array(MAX) }; const pos: number[] = [], uv: number[] = [], id: number[] = [], idx: number[] = [];
     c.textBaseline = 'middle'; c.lineJoin = 'round';
     const big = PLACES.filter(p => p.kind === 'city' && !p.same && p.n > 25).map(p => ({ n: Math.min(3, p.n / 60), s: spot(p.id, 630) })).filter(b => b.s).map(b => ({ n: b.n, w: b.s!.site.toWorld(b.s!.x, 0, b.s!.z) }));
     ids.slice(0, MAX).forEach((pid, n) => {
-      const [span, ang, kind, lo, la] = META.areas[pid], name = byId.get(pid)!.name.replace(/[（(／/].*$/, ''), l = lo === undefined ? spotLL(spot(pid, 630)!) : { lon: lo, lat: la! }, x0 = (n & 1) * 1024, y0 = (n >> 1) * row; let size = 84; const gap = .42;
+      const [span, ang, kind, lo, la] = pid === WHOLE ? [1500, 0, 'land', 15, 50] as const : META.areas[pid], q = byId.get(pid), name = q ? nameIn(q, 1e4).replace(/[（(／/].*$/, '') : '军团领地', l = lo === undefined ? spotLL(spot(pid, 630)!) : { lon: lo, lat: la! }, x0 = (n & 1) * 1024, y0 = (n >> 1) * row; let size = 84; const gap = .42;
       const wide = (s: number) => name.length * s + (name.length - 1) * s * gap; while (wide(size) > 980) size -= 2; const W = wide(size), H = size * 1.5; c.font = `${kind === 'water' ? 'italic 300' : '300'} ${size}px "Noto Sans SC","Microsoft YaHei Light","PingFang SC",sans-serif`;
       [...name].forEach((ch, i) => { const x = x0 + 16 + i * size * (1 + gap); c.shadowColor = 'rgba(8,9,10,.7)'; c.shadowBlur = size * .16; c.fillStyle = '#f2efe8'; c.fillText(ch, x, y0 + row / 2); });
       let sf = w.site(`ll:${l.lon},${l.lat}`);
@@ -88,7 +89,7 @@ export class Areas {
       if (kind === 'land') { let bz = 0, bs = 1e9; for (const o of [0, -.1, .1, -.2, .2, -.28, .28]) { const z0 = o * span * 1e3; let c = Math.abs(o) * 1.2; for (const b of big) { const q = sf.toLocal(b.w); if (Math.abs(q[0]) < span * 500) c += b.n * Math.max(0, 1 - Math.abs(q[2] - z0) / (span * 130)); } if (c < bs) { bs = c; bz = z0; } } if (bz) { const m = sf.toLL(0, bz); sf = w.site(`ll:${m.lon},${m.lat}`); } }
       const d = sf.dir(0, 0), k = span * 1e3 * .82 / W, ca = Math.cos(ang * Math.PI / 180), sa = Math.sin(ang * Math.PI / 180), nx = 32, ny = 5, base = pos.length / 3; let hc = 0;
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny, a = (u - .5) * W * k, b = (v - .5) * H * k, x = a * ca + b * sa, z = b * ca - a * sa; const h = Math.max(0, w.groundAt(sf.key, x, z)); hc = Math.max(hc, h); const p = sf.toWorld(x, h + 300, z); pos.push(...p); uv.push((x0 + 16 + u * W) / 2048, 1 - (y0 + row / 2 + (v - .5) * H) / cv.height); id.push(n); if (i < nx && j < ny) { const q = base + j * (nx + 1) + i; idx.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); } }
-      const X = W * k / 2; this.list.push({ id: pid, span: span * 1e3, d, h: hc, i: n, a: 0, e: [sf.toWorld(-X * ca, hc, X * sa), sf.toWorld(X * ca, hc, -X * sa)] });
+      const X = W * k / 2; this.list.push({ id: pid, on: q ? ch => !unsaid(q, ch) : ch => ch >= 1 && ch < SPLIT && told('legion', ch), span: span * 1e3, d, h: hc, i: n, a: 0, e: [sf.toWorld(-X * ca, hc, X * sa), sf.toWorld(X * ca, hc, -X * sa)] });
     });
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('id', new THREE.Float32BufferAttribute(id, 1)); g.setIndex(idx);
@@ -99,7 +100,7 @@ export class Areas {
     if (!this.mesh) return; const p = w.camera.pos, F = w.camera.forward, k = Math.min(1, dt * 5), px = w.camera.viewH / 2 / Math.tan(w.camera.fovY / 2); let any = false;
     for (const l of this.list) {
       const r = R + l.h, x = l.d[0] * r - p[0], y = l.d[1] * r - p[1], z = l.d[2] * r - p[2], d = Math.hypot(x, y, z), wpx = l.span / d * px, face = -(x * l.d[0] + y * l.d[1] + z * l.d[2]) / d;
-      let t = !this.show || x * F[0] + y * F[1] + z * F[2] < 0 || face < .05 ? 0 : Math.min(1, Math.max(0, (wpx - 52) / 30)) * Math.min(1, Math.max(0, (w.camera.viewW * .95 - wpx) / 400)); t *= .82 * Math.min(1, Math.max(0, (nearest(p, l.e) / d - .3) / .15)); // 镜头凑到一行字的一头时，近处那个字大得只剩几根笔画
+      let t = !this.show || !l.on(w.chapter) || x * F[0] + y * F[1] + z * F[2] < 0 || face < .05 ? 0 : Math.min(1, Math.max(0, (wpx - 52) / 30)) * Math.min(1, Math.max(0, (w.camera.viewW * .95 - wpx) / 400)); t *= .82 * Math.min(1, Math.max(0, (nearest(p, l.e) / d - .3) / .15)); // 镜头凑到一行字的一头时，近处那个字大得只剩几根笔画
       l.a += (t - l.a) * k; if (l.a < .004 && t === 0) l.a = 0; this.alpha.value[l.i] = l.a; if (l.a > .004) any = true;
     }
     this.mesh.visible = any;

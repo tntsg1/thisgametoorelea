@@ -34,7 +34,14 @@ export const provinceOf = (id: string): string | undefined => up(id, c => META.p
 /** 开着的时候，书里还没提到的势力当作不知道：地图、资料卡和端点云都不显示它的地盘 */ export const veil = { on: true };
 /** 这一章该不该显示这个势力 */ export const told = (f: string, ch: number) => !veil.on || ch >= (META.factions[f]?.seen ?? 0);
 export const ownerOf = (id: string, ch: number): string | undefined => { const o = holder(id, ch); return o && told(o, ch) ? o : undefined; };
-/** 当时实际归谁，不管书里提没提到 */ export const holder = (id: string, ch: number): string | undefined => {
+/** 军团在第 929 章解体：在那以前算一个整体，以后才分成几家 */ export const SPLIT = 929; const WINGS = new Set(['southleg', 'eastemp', 'northemp', 'newfed', 'wunion']);
+/** 当时实际归谁，不管书里提没提到 */ export const holder = (id: string, ch: number): string | undefined => { const o = keeper(id, ch); return o && ch < SPLIT && WINGS.has(o) ? 'legion' : o; };
+/** 名字里带着军团的大片地方：解体以前、以后各叫什么 */ const REALM: Record<string, [string, string]> = { dongfang: ['东方军团领地', '东帝国'], beifang: ['北方军团领地', '北帝国'], xinda: ['新大陆', '新大陆（新联合邦）'], south_legion_colonies: ['军团大荒漠殖民地', '南方军团大荒漠殖民地'] };
+export const nameIn = (p: Place, ch: number) => REALM[p.id]?.[ch < SPLIT ? 0 : 1] ?? p.name;
+/** 名字里带着哪个军团 */ const CALLED: [RegExp, string][] = [[/南方军团/, 'southleg'], [/东方军团|东帝国/, 'eastemp'], [/北方军团|北帝国/, 'northemp'], [/西方军团|联合邦/, 'newfed'], [/军团/, 'legion']];
+/** 地图上先不写这个名字：战前还没有军团；解体以前不分东方、北方；开着“只显示提到过的”时，书里还没提到 */
+export const unsaid = (p: Place, ch: number) => { if ((p.id === 'dongfang' || p.id === 'beifang') && ch < SPLIT) return true; const n = nameIn(p, ch), f = CALLED.find(c => c[0].test(n)); return !!f && (ch < 1 || !told(f[1], ch)); };
+/** 归属表里写的是谁：军团解体以前，也分得出是哪个军团在管 */ export const keeper = (id: string, ch: number): string | undefined => {
   const at = (c: string) => META.own[c]?.filter(r => r[0] <= ch).at(-1)?.[1]; const own = up(id, at); if (own !== undefined) return own || undefined;
   const p = provinceOf(id); return (p && at(p)) || undefined;
 };

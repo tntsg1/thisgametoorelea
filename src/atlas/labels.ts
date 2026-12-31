@@ -3,7 +3,7 @@
 import { dive } from '../shared/abyss.ts';
 import type { World } from '../../contracts/world.ts';
 import { R, dirToLL, llToDir, type V3 } from '../shared/geo.ts';
-import { PLACES, existsAt, ownerOf, primary, type Place } from './data.ts';
+import { PLACES, existsAt, nameIn, ownerOf, primary, unsaid, type Place } from './data.ts';
 import { UI } from '../shared/style.ts';
 import { Lines } from './lines.ts';
 import type { Traffic } from './traffic.ts';
@@ -29,9 +29,9 @@ export class Labels {
   rebuild(w: World, ch = w.chapter, extra: Place[] = []) {
     const old = new Map(this.items.map(i => [i.id, i])); this.ch = ch; this.items = [];
     for (const p of [...PLACES, ...extra]) {
-      if (p.same || p.kind === 'virtual' || p.kind === 'planet' || /^v404_/.test(p.id) || !existsAt(p, ch)) continue; const s = spot(p.id, ch); if (!s || s.how === 'parent') continue;
+      if (p.same || p.kind === 'virtual' || p.kind === 'planet' || /^v404_/.test(p.id) || !existsAt(p, ch) || unsaid(p, ch)) continue; const s = spot(p.id, ch); if (!s || s.how === 'parent') continue;
       const k = clamp(.4 + Math.sqrt(p.n) / 6, .4, 3), o = old.get(p.id), same = o && o.spot.site === s.site && o.spot.x === s.x && o.spot.z === s.z, d = s.site.dir(s.x, s.z);
-      this.items.push({ id: p.id, text: label(p.name), kind: p.kind, pri: (TIER[p.kind] ?? 1) * 100 + Math.min(99, Math.sqrt(p.n) * 6), far: p.kind === 'city' && p.n > 90 ? 2.6e7 : (FAR[p.kind] ?? 3e4) * k, near: Math.max(NEAR[p.kind] ?? 0, p.kind === 'region' ? (p.size ?? 0) * .2 : 0), lift: p.kind === 'city' ? 90 : p.kind === 'building' ? 24 : p.kind === 'water' || p.kind === 'road' ? 2 : 14,
+      this.items.push({ id: p.id, text: label(nameIn(p, ch)), kind: p.kind, pri: (TIER[p.kind] ?? 1) * 100 + Math.min(99, Math.sqrt(p.n) * 6), far: p.kind === 'city' && p.n > 90 ? 2.6e7 : (FAR[p.kind] ?? 3e4) * k, near: Math.max(NEAR[p.kind] ?? 0, p.kind === 'region' ? (p.size ?? 0) * .2 : 0), lift: p.kind === 'city' ? 90 : p.kind === 'building' ? 24 : p.kind === 'water' || p.kind === 'road' ? 2 : 14,
         spot: s, w: same ? o.w : [d[0] * R, d[1] * R, d[2] * R], up: d, ground: same ? o.ground : NaN, a: o?.a ?? 0, want: 0, blocked: false, checked: 0, x: 0, y: 0, gx: 0, gy: 0, d: 0, slot: o?.slot ?? 0, vis: false, own: plated(p.kind) ? ownerOf(p.id, ch) : undefined, sp: undefined }); const it = this.items[this.items.length - 1]; if (o && o.own === it.own) it.sp = o.sp;
     }
     for (const [id, far] of SKY) { const b = w.skyBody(id), p = b && PLACES.find(q => q.id === id), o = old.get(id); if (!b || !p) continue; const s = spot('xin_taikongdianti', ch); if (!s) continue; const v = b.at(), l = Math.hypot(...v); this.items.push({ id, text: label(p.name), kind: p.kind, pri: 430, far, near: b.radius * 5, lift: 0, spot: s, w: [...v], up: [v[0] / l, v[1] / l, v[2] / l], ground: 0, a: o?.a ?? 0, want: 0, blocked: false, checked: 0, x: 0, y: 0, gx: 0, gy: 0, d: 0, slot: o?.slot ?? 0, vis: false, sp: o?.sp, sky: b.at }); }

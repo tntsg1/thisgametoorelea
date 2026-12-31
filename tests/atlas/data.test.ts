@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { DB, GALLERY, META, PLACES, byId, entries, existsAt, holder, ownerOf, primary, provinceOf, veil } from '../../src/atlas/data.ts';
+import { DB, GALLERY, META, PLACES, byId, entries, existsAt, holder, nameIn, ownerOf, primary, provinceOf, unsaid, veil } from '../../src/atlas/data.ts';
 import { COORDS, LAYOUT, distances, spot, spotLL, unplaced } from '../../src/atlas/places.ts';
 import { llToDir, REG } from '../../src/shared/geo.ts';
 
@@ -79,7 +79,13 @@ test('徽章：地图上的每个势力都有徽章，图形不出画布', () =>
 });
 test('势力范围：书里没提到的势力先不显示，关掉开关就全部显示', () => {
   const all = (ch: number) => new Set(PLACES.map(p => ownerOf(p.id, ch)).filter(Boolean)); for (const [k, f] of Object.entries(META.factions)) assert.ok(f.seen >= 1 && f.seen <= 1074, k + ' 缺第一次提到的章节');
-  assert.ok(veil.on); assert.deepEqual([...all(46)], ['jushi'], '第 46 章只提到过巨石城'); assert.ok(!all(149).has('eastemp') && all(150).has('eastemp')); assert.ok(!all(697).has('southleg') && all(698).has('southleg'));
+  assert.ok(veil.on); assert.deepEqual([...all(46)], ['jushi'], '第 46 章只提到过巨石城'); assert.ok(!all(144).has('legion') && all(145).has('legion'));
   for (const ch of [900, 1000, 1074]) for (const p of PLACES) assert.equal(ownerOf(p.id, ch), holder(p.id, ch) || undefined, p.id);
-  veil.on = false; try { for (const id of ['eastemp', 'southleg', 'legion', 'xilan', 'rift']) assert.ok(all(46).has(id), id); } finally { veil.on = true; }
+  veil.on = false; try { for (const id of ['legion', 'xilan', 'rift']) assert.ok(all(46).has(id), id); } finally { veil.on = true; }
+});
+test('军团：第 929 章解体，以前算一个整体，以后分成几家', () => {
+  const W = ['southleg', 'eastemp', 'northemp', 'newfed', 'wunion'], all = (ch: number) => new Set(PLACES.map(p => ownerOf(p.id, ch)).filter(Boolean));
+  for (const ch of [145, 630, 928]) for (const id of W) assert.ok(!all(ch).has(id), id + ' ' + ch); for (const id of ['dongfang', 'beifang', 'xinda', 'batuoya', 'kaixuan', 'yongye']) assert.equal(ownerOf(id, 928), 'legion', id);
+  assert.ok(!all(929).has('legion')); for (const [id, f] of [['dongfang', 'eastemp'], ['beifang', 'northemp'], ['xinda', 'newfed'], ['batuoya', 'southleg'], ['kaixuan', 'wunion']]) assert.equal(ownerOf(id, 929), f, id);
+  const D = byId.get('dongfang')!, S = byId.get('south_legion_colonies')!; for (const ch of [-2, 46, 630, 928]) assert.ok(unsaid(D, ch), '东方军团领地 ' + ch); assert.ok(!unsaid(D, 929)); assert.equal(nameIn(D, 929), '东帝国'); assert.ok(unsaid(S, 46) && !unsaid(S, 630)); assert.equal(nameIn(S, 630), '军团大荒漠殖民地');
 });
