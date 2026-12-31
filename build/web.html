@@ -2,7 +2,7 @@
 #back{position:fixed;top:14px;right:18px;z-index:0;display:flex;gap:18px;color:#f2efe8;font-size:13px;text-shadow:0 0 3px #0e0f10}#back>*{opacity:.62}#back [hidden]{display:none}#back b{font-weight:500;font-variant-numeric:tabular-nums}#back a{color:inherit;text-decoration:none}#back a:hover{opacity:1;color:#ff5b1f}
 #load{color:#98958d;font-size:13px;line-height:1.9;text-align:center;max-width:32em;padding:0 24px;pointer-events:auto}#load a{color:#ff5b1f}
 </style>
-<div id="back"><span title="累计浏览人数，刷新不重复计数" hidden>浏览人数 <b id="visitor-count"></b></span><a href="/stellar/wasteland/">介绍与设定 ›</a></div>
+<div id="back"><span title="累计浏览人数，刷新不重复计数" hidden>浏览人数 <b id="visitor-count" data-visitor-scope="wasteland"></b></span><a href="/stellar/wasteland/">介绍与设定 ›</a></div>
 <script>
 // 浏览人数：和站内其他页面共用同一个随机编号，同一个浏览器只算一次；取不到就不显示
 (async()=>{const b=document.getElementById('visitor-count'),k='stellar-visitor-id';let v='';
