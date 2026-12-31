@@ -648,8 +648,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 2.89,
+   "n": -2.79
   },
   "layout": {
    "size_m": 4600
@@ -695,8 +695,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 4.4,
+   "n": -2.44
   },
   "layout": {
    "size_m": 1400
@@ -732,8 +732,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 2.45,
+   "n": -4.33
   },
   "layout": {
    "size_m": 3000
@@ -761,8 +761,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 2.13,
+   "n": -2.18
   },
   "layout": {
    "size_m": 190
@@ -796,8 +796,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 1.89,
+   "n": -2.17
   },
   "layout": {
    "size_m": 190
@@ -831,8 +831,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 2.3,
+   "n": -2.19
   },
   "layout": {
    "size_m": 110
@@ -866,8 +866,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 0.06,
+   "n": -2.4
   },
   "layout": {
    "size_m": 500
@@ -902,8 +902,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 0.56,
+   "n": -0.56
   },
   "layout": {
    "size_m": 400
@@ -943,8 +943,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 0.9,
+   "n": -0.59
   },
   "layout": {
    "size_m": 340
@@ -978,8 +978,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 1.42,
+   "n": -0.06
   },
   "layout": {
    "size_m": 260
@@ -1016,8 +1016,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": -4.57,
+   "n": 1.3
   },
   "layout": {
    "size_m": 250
@@ -1063,8 +1063,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": -2.56,
+   "n": 0.3
   },
   "layout": {
    "size_m": 340
@@ -1092,8 +1092,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 0.35,
+   "n": 1.53
   },
   "layout": {
    "size_m": 1900
@@ -1127,8 +1127,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 0.31,
+   "n": 1.59
   },
   "layout": {
    "size_m": 54
@@ -1169,8 +1169,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 1.04,
+   "n": 2.21
   },
   "layout": {
    "size_m": 50
@@ -1216,8 +1216,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": -0.33,
+   "n": 4.33
   },
   "layout": {
    "size_m": 190
@@ -1251,8 +1251,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 0.82,
+   "n": 3.86
   },
   "layout": {
    "size_m": 180
@@ -1286,8 +1286,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": -0.24,
+   "n": 3.33
   },
   "layout": {
    "size_m": 60
@@ -1322,8 +1322,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 6.06,
+   "n": 1.56
   },
   "layout": {
    "size_m": 2480
@@ -1363,8 +1363,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 3.7,
+   "n": 4.2
   },
   "layout": {
    "size_m": 1040
@@ -1392,8 +1392,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": 6.15,
+   "n": -1.96
   },
   "layout": {
    "size_m": 660
@@ -1421,8 +1421,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": -1.5,
+   "n": -3
   },
   "layout": {
    "size_m": 420
@@ -1450,8 +1450,8 @@
   ],
   "coord": {
    "from": "yongye",
-   "e": 0,
-   "n": 0
+   "e": -5.85,
+   "n": -3.84
   },
   "layout": {
    "size_m": 460
@@ -2083,6 +2083,850 @@
     "type": "appearance",
     "text": "两百年后玻璃罩碎光了，每一级都积着沙，远看像一段没有尽头的看台。样子是推测。",
     "ch": 502,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_furnace",
+  "name": "拉文卡断塔高炉区",
+  "aliases": [
+   "断塔"
+  ],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   944,
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -3.18,
+   "n": -0.37
+  },
+  "layout": {
+   "size_m": 2200
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "全工业区的铁水都从这里出：八座高炉分两排，围着一座战前留下的断塔。布局是推测。",
+    "ch": 944,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "战前这里是一座一千米高的冶炼塔。上半截断了，剩下的五百多米还立着，军团给塔脚箍上砖墙，把八根粗烟道插进去，拿整座断塔当烟囱用。整件事是推测。",
+    "ch": 944,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "夜里炉火从剥落的蒙皮里透出来，几十公里外的船拿它当航标。样子是推测。",
+    "ch": 944,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_lines",
+  "name": "拉文卡轧钢线",
+  "aliases": [
+   "轧钢线"
+  ],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -0.8,
+   "n": -0.6
+  },
+  "layout": {
+   "size_m": 3400
+  },
+  "facts": [
+   {
+    "type": "scale",
+    "text": "三十来条线一模一样，每条一千五百米长，一头进钢坯，另一头出成品。条数和长度是推测。",
+    "ch": 946,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "这里的办法是拿产量压质量：不合格的零件不返修，扔回炉子重新炼。",
+    "ch": 946,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "961 章以后旧厂房三条里换掉一条，换成白色的新车间。换法是推测。",
+    "ch": 961,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_scrap",
+  "name": "拉文卡废钢山",
+  "aliases": [
+   "废钢山"
+  ],
+  "kind": "landscape",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1043,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 0.15,
+   "n": -0.75
+  },
+  "layout": {
+   "size_m": 3700
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "废品堆在三十几条线的尾巴上，连成一道三公里多长的山梁，比厂房高出两三倍。整座山是推测。",
+    "ch": 946,
+    "basis": "推测"
+   },
+   {
+    "type": "connection",
+    "text": "山顶架着索道，矿斗越过所有厂房，把废钢一斗斗运回高炉。索道是推测。",
+    "ch": 946,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_tank",
+  "name": "拉文卡坦克厂",
+  "aliases": [
+   "征服者十号生产线"
+  ],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 0.85,
+   "n": 0.97
+  },
+  "layout": {
+   "size_m": 1900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "征服者十号在这里总装。三条线并排，从车体到炮塔一路往东走。产品见原文，排法照着现实里的坦克厂推测。",
+    "ch": 946,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "厂房外面的停车场一次能停八百多辆，旁边是一圈试车的土路。数目是推测。",
+    "ch": 946,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_gun",
+  "name": "拉文卡列车炮厂",
+  "aliases": [
+   "902毫米列车炮厂"
+  ],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 1.33,
+   "n": -0.47
+  },
+  "layout": {
+   "size_m": 1900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "造 902 毫米口径的列车炮。",
+    "ch": 946,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "图上一门炮长五十多米，炮管三十六米，骑在两股并排的铁路上。尺寸照现实里的 80 厘米列车炮放大，是推测。",
+    "ch": 946,
+    "basis": "推测"
+   },
+   {
+    "type": "interior",
+    "text": "九十多米高的方楼是淬火井：炮管要竖着吊起来，整根浸进油里。这座楼是推测。",
+    "ch": 946,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_air",
+  "name": "拉文卡飞机厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 1.65,
+   "n": -1.45
+  },
+  "layout": {
+   "size_m": 1900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "出战斗机和重型轰炸机，装好以后沿公路拖到南边的机场。产品见原文，运法是推测。",
+    "ch": 946,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "lv_small",
+  "name": "拉文卡小件厂区",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 2.94,
+   "n": 1.66
+  },
+  "layout": {
+   "size_m": 2300
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "枪弹、炮弹、军服、铁锹，凡是一个人抬得动的都在这里做，二十几条窄线并排。品种和条数是推测。",
+    "ch": 946,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_ore",
+  "name": "拉文卡矿石堆场",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   944
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -5.21,
+   "n": -1.04
+  },
+  "layout": {
+   "size_m": 1900
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "五座矿业基地的矿石和煤走铁路、走海路运到这里，堆成一条条长垄，再由斗轮机挖起来送进高炉。堆场的样子是推测。",
+    "ch": 944,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "堆场上还立着两截战前运矿缆道的塔架。是推测。",
+    "ch": 944,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_power",
+  "name": "拉文卡电厂",
+  "aliases": [],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 4.72,
+   "n": 2.65
+  },
+  "layout": {
+   "size_m": 1500
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "黎明城有战前的反应堆可用，这里没有。",
+    "ch": 946,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "电靠烧油发，是推测。",
+    "ch": 946,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "六根烟囱一字排开，南边是十个油罐。样子是推测。",
+    "ch": 946,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_space",
+  "name": "拉文卡太空材料厂",
+  "aliases": [
+   "落塔"
+  ],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 1043,
+  "last_ch": 1061,
+  "in": [
+   1061
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 5.02,
+   "n": 1.72
+  },
+  "layout": {
+   "size_m": 1500
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "为太空里用的材料开的新厂。",
+    "ch": 1061,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "四百多米高的白色直管是落塔：里面抽成真空，样品从顶上落下来，途中有九秒左右不受重力，熔化的金属趁这段时间凝固，成分不会分层。落塔和白色厂房都是推测。",
+    "ch": 1061,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_port",
+  "name": "拉文卡港",
+  "aliases": [
+   "拉文卡深水港"
+  ],
+  "kind": "infrastructure",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   944,
+   948,
+   1048
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -7.62,
+   "n": -2.05
+  },
+  "layout": {
+   "size_m": 2800
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "工业区的深水港，在河口南边。",
+    "ch": 944,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "买下工厂的人写信催自治委员会给码头装龙门吊，好让货下得快些。",
+    "ch": 948,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "装上吊车以前，装卸靠人扛和岸边的吊杆。是推测。",
+    "ch": 948,
+    "basis": "推测"
+   },
+   {
+    "type": "function",
+    "text": "从启蒙会缴来的东西由重型卡车拉到这里，装箱以后走海路运走。",
+    "ch": 1048,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "最北边的矿石码头伸进海里九百九十米，照现实里的大型矿石码头推测。",
+    "ch": 944,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_ship",
+  "name": "拉文卡船厂",
+  "aliases": [
+   "拉文卡重型船厂"
+  ],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   944,
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -7.89,
+   "n": -4.35
+  },
+  "layout": {
+   "size_m": 1700
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "造浅水重炮艇：吃水浅、炮大，能开进河里。",
+    "ch": 946,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "五座斜船台并排，一条船下了水，下一条就上架。船台的数目是推测。",
+    "ch": 946,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_gov",
+  "name": "拉文卡区长公署",
+  "aliases": [
+   "拉文卡自治委员会"
+  ],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   947,
+   948
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -1.04,
+   "n": 1.69
+  },
+  "layout": {
+   "size_m": 950
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "区长在这里办公；联盟接管以后，自治委员会也在这里开会。",
+    "ch": 947,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "正面朝河的六层石头楼，门前是广场。军团时候广场中间立着一根炮管，后来换成水池。样子是推测。",
+    "ch": 947,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_market",
+  "name": "拉文卡市场",
+  "aliases": [],
+  "kind": "district",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   948
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -1.26,
+   "n": 3.3
+  },
+  "layout": {
+   "size_m": 500
+  },
+  "facts": [
+   {
+    "type": "location",
+    "text": "在河北岸，和厂区隔着一条河。",
+    "ch": 948,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "油布棚子排了十几排；高楼盖起来以后，市场也搬进了白色的大棚。样子是推测。",
+    "ch": 948,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_tents",
+  "name": "拉文卡帐篷村",
+  "aliases": [],
+  "kind": "district",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   947,
+   948
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 6.38,
+   "n": 1.95
+  },
+  "layout": {
+   "size_m": 1200
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "工业区旁边的村庄，村里人住帐篷。",
+    "ch": 947,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "自治委员会答应拨钱，让他们搬进看得见海的大房子。",
+    "ch": 948,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "帐篷一家一簇，顺着矮沙梁排开，中间是火塘和牲口圈。位置放在厂区东头，是推测。",
+    "ch": 947,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_airfield",
+  "name": "拉文卡货运机场",
+  "aliases": [],
+  "kind": "infrastructure",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   945
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 4.5,
+   "n": -4.55
+  },
+  "layout": {
+   "size_m": 2500
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "工业区的货运机场。",
+    "ch": 945,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "跑道两千四百米，九座机库。位置和尺寸是推测。",
+    "ch": 945,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_dam",
+  "name": "拉文卡坝",
+  "aliases": [
+   "拉文卡水库"
+  ],
+  "kind": "infrastructure",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   945
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 9.3,
+   "n": 6.35
+  },
+  "layout": {
+   "size_m": 900
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "南方军团来了以后先占水源，再占田地，当地人没了活路，只好进厂做工。",
+    "ch": 945,
+    "basis": "原文"
+   },
+   {
+    "type": "function",
+    "text": "两岸的田和三十万人喝的水都从这里放下去，谁管闸门谁说了算。坝是推测。",
+    "ch": 945,
+    "basis": "推测"
+   },
+   {
+    "type": "appearance",
+    "text": "混凝土重力坝，九十米高，卡在切进高原的峡谷里，五孔闸门开着三孔。整座坝是推测。",
+    "ch": 944,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_forts",
+  "name": "拉文卡反斜面防线",
+  "aliases": [
+   "反斜面堡垒"
+  ],
+  "kind": "facility",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 930,
+  "last_ch": 1016,
+  "in": [
+   944
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": 0.9,
+   "n": -6.35
+  },
+  "layout": {
+   "size_m": 15000
+  },
+  "facts": [
+   {
+    "type": "appearance",
+    "text": "堡垒修在沙丘背敌的一面，混凝土掩体上直接装征服者的炮塔；工字形的碉堡之间挖了壕沟和地道。",
+    "ch": 944,
+    "basis": "原文"
+   },
+   {
+    "type": "history",
+    "text": "联盟围着打，守军靠这条防线撑了整整一个月。",
+    "ch": 944,
+    "basis": "原文"
+   },
+   {
+    "type": "scale",
+    "text": "图上从西南到东北画了十一处，每处三座炮塔。数目是推测。",
+    "ch": 944,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_rail",
+  "name": "拉文卡编组场",
+  "aliases": [
+   "拉文卡铁路"
+  ],
+  "kind": "infrastructure",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   944
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -1.71,
+   "n": -3.4
+  },
+  "layout": {
+   "size_m": 6000
+  },
+  "facts": [
+   {
+    "type": "connection",
+    "text": "工业区通着两条铁路。",
+    "ch": 944,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "十六股道的编组场贴着厂区南边；一条线往北，从钢桁架桥上过河，另一条往南去永夜港。走向是推测。",
+    "ch": 944,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_nests",
+  "name": "拉文卡棚屋架",
+  "aliases": [
+   "化工架"
+  ],
+  "kind": "district",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -2.92,
+   "n": -2.02
+  },
+  "layout": {
+   "size_m": 110
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "战前的立体化工架拆空了设备，劳工一格一格钉成棚屋，往上住到二十来层。整件事是推测。",
+    "ch": 946,
+    "basis": "推测"
+   },
+   {
+    "type": "history",
+    "text": "1000 章以后一座座翻修，每格换成一间白色的预制房。是推测。",
+    "ch": 1000,
+    "basis": "推测"
+   }
+  ]
+ },
+ {
+  "id": "lv_colony",
+  "name": "拉文卡殖民者聚居区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   946
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -0.6,
+   "n": 4.9
+  },
+  "layout": {
+   "size_m": 7000
+  },
+  "facts": [
+   {
+    "type": "function",
+    "text": "威兰特来的殖民者住在河北岸，水足、树多；劳工住在南岸的厂房中间，两边分得很清。",
+    "ch": 946,
+    "basis": "原文"
+   }
+  ]
+ },
+ {
+  "id": "lv_oldtown",
+  "name": "拉文卡旧城区",
+  "aliases": [],
+  "kind": "district",
+  "parent": "lawenka",
+  "region": "r05",
+  "first_ch": 944,
+  "last_ch": 1061,
+  "in": [
+   948
+  ],
+  "coord": {
+   "from": "lawenka",
+   "e": -5.4,
+   "n": 4.4
+  },
+  "layout": {
+   "size_m": 2600
+  },
+  "facts": [
+   {
+    "type": "history",
+    "text": "自治委员会拿变卖工厂的钱改建这里，请人投标。",
+    "ch": 948,
+    "basis": "原文"
+   },
+   {
+    "type": "appearance",
+    "text": "缺了顶的战前旧楼中间挤满自己盖的平房，后来一栋栋翻新。样子是推测。",
+    "ch": 948,
     "basis": "推测"
    }
   ]

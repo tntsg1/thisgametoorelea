@@ -1,0 +1,20 @@
+// 拉文卡的地面：真实的海岸和缓坡；河从峡谷里的坝下流出来，两岸各有一条平缓的河滩；厂区整平；南边和东边是一道道沙丘，反斜面上是工事；北岸是引水浇出来的绿地。
+import { Surf, type Ground } from '../../../../../contracts/world.ts';
+import { BOX, FORTS, FP, FY, HS, YL, clamp, dem, dry, fro, mix, outN, outW, plain, riv, rivY, sea, smooth, upDam, ward, weightAt, wn } from './plan.ts';
+
+export const weight = weightAt;
+/** 海底：天然的浅滩；码头前面挖深，航道一直通到外海 */
+const bed = (x: number, z: number, d: number): number => { const raw = dem(x, z), real = Math.min(raw - 3 * smooth(-5, -1, raw), -.4 - d * .004), [a, b] = fro(FP, x, z), [e, f] = fro(FY, x, z), o = Math.min(Math.max(Math.abs(a) - HS - 60, b - 1500), Math.max(Math.abs(e) - 900, f - 900)); return mix(real, Math.min(real, -15 + .5 * wn(x, z, 210, 64)), (1 - smooth(0, 380, o)) * smooth(1, 16, d)); };
+/** 每处工事前面的一道沙梁：迎风面缓、背风面陡，两头渐低；堡垒躲在背风的一面 */
+const DUNES = FORTS.map(([x, z, r]) => [x, z, Math.cos(r), Math.sin(r)]);
+const dune = (x: number, z: number): number => { for (const [cx, cz, c, s] of DUNES) { const dx = x - cx, dz = z - cz; if (dx * dx + dz * dz > 1e5) continue; const u = dx * c + dz * s, t = -dx * s + dz * c, crest = 112 - 30 * (t / 150) ** 2 + 9 * wn(x, z, 62, 71), d = u - crest, end = smooth(215, 90, Math.abs(t + 14 * wn(x, z, 90, 72))), H = 10.5 * end * (.82 + .3 * wn(x, z, 74, 73)); if (H > .02) return H * (d < 0 ? smooth(-27, 0, d) : 1 - smooth(-6, 46, d) * (1 - smooth(0, -6, d))); } return 0; };
+export function ground(x: number, z: number, g: Ground): void {
+  const c = sea(x, z), r = riv(x, z), h = plain(x, z), [a, b] = fro(FP, x, z), [e, f] = fro(FY, x, z); g.water = -Infinity; g.veg = 0; g.surfW = 1;
+  if (c < 140 && r > 0 || c < 0) { const quay = Math.max(b > -400 ? smooth(14, 2, Math.abs(a) - HS - 50) : 0, f > -200 ? smooth(14, 2, Math.max(-790 - e, e - 830)) : 0), shore = c < 0 ? Math.max(-6, -.05 + c * .02) : Math.min(h, .3 + c * .032), beach = c < -20 ? mix(shore, bed(x, z, -c), smooth(-20, -260, c)) : shore, wall = c > 1.2 ? h : mix(-15, h - 1, smooth(-2.5, 1.2, c)); g.h = mix(beach, c < -4 ? bed(x, z, -c) : wall, quay); if (r < 0) g.h = Math.min(g.h, mix(-1.5, -9, smooth(0, -160, r))); if (g.h < -.35) { g.surf = Surf.Seabed; return; } if (c < 100 && quay < .5) { g.veg = .12 * smooth(50, 100, c); g.surf = Surf.Sand; g.surfW = .92 * smooth(140, 60, c); return; } }
+  else g.h = h + dune(x, z);
+  const lake = upDam(x, z) > 0; if (r < (lake ? 100 : 26) && c > -60) { const y = rivY(x, z), cut = r < 0 ? y - .2 + Math.max(r * (lake ? .5 : .09), lake ? -60 : -9) : y - .2 + r * (lake ? .42 : .15); if (r < 0 || cut < g.h) g.h = cut; if (r < 0 || cut < y) g.water = y; if (r < (lake ? 60 : 26)) { g.surf = lake ? Surf.Rock : r < 9 ? Surf.Mud : Surf.Dirt; g.veg = r > 6 && !lake ? .8 * smooth(6, 20, r) : 0; g.surfW = .9; return; } }
+  const k = ward(x, z), q = wn(x, z, 190, 65), v = wn(x, z, 46, 66) + .5 * wn(x, z, 15, 67), town = Math.max(smooth(120, -30, outW(x, z)), k === 'gang' || b > -450 && Math.abs(a) < HS + 80 && c > 0 || f > -760 && e > -850 && e < 880 ? 1 : 0);
+  if (town > .3) { g.veg = k === 'jie' && r < 120 ? .3 : .02; g.surf = v > .5 ? Surf.Gravel : Surf.Dirt; g.surfW = clamp(town * 1.2) * clamp(.88 + .1 * v); return; }
+  if (k === 'zhi' || k === 'jiu') { g.veg = k === 'zhi' ? .42 + .2 * q : .12; g.surf = k === 'zhi' ? v > .3 ? Surf.DryGrass : Surf.Grass : Surf.Dirt; g.surfW = .9; return; } if (k === 'tian') { g.surf = Surf.Farmland; g.surfW = .9; g.veg = .12; return; }
+  /* 河边一条绿带，坝下的峡谷是岩石，其余是沙 */ const rimD = Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z), wet = smooth(420, 60, r) * smooth(10500, 7600, x), gorge = smooth(7600, 9400, x) * smooth(700, 200, r); g.veg = clamp(.05 + .75 * wet + .1 * q); g.surf = gorge > .5 ? Surf.Rock : wet > .5 ? Surf.DryGrass : Surf.Sand; /* 换地表的地方盖得淡，两种颜色就接得上 */ const seam = smooth(0, .3, Math.abs(gorge - .5) + .03 * v) * (gorge > .5 ? 1 : smooth(0, .34, Math.abs(wet - .5) + .05 * q)); g.veg *= .25 + .75 * smooth(.3, .8, wet) + .1 * v; g.surfW = clamp(Math.max(gorge, .85)) * smooth(60, 1500, rimD) * (.9 + .1 * v) * seam; void outN; void YL;
+}
