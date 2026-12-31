@@ -3,6 +3,7 @@
 // 推测的：园里怎么摆、林荫路和水渠的走线、坡口式的站台、立体车道在五环落到地面的样子。
 import { mix, smooth } from '../../../../../shared/noise.ts';
 import { BEITE, BROWN, CREEK, PARK } from '../../../plan.ts';
+import { EAST } from '../east/plan.ts';
 import { bbox, curve, distLine, inside, offsetLine, sdPoly, type Box, type P } from '../../../poly.ts';
 
 export const CASTLE: P = [-60, 3010], NORTH_GATE: P = [-60, 2612], EAST_GATE: P = [226, 3040], SOUTH_GATE: P = [-78, 3326];
@@ -34,7 +35,7 @@ const FAN: P[] = (() => { const l: P[] = [], r: P[] = []; for (let i = 0; i <= 4
 export interface Zone { id: string; p: P[]; b: Box }
 const zone = (id: string, p: P[]): Zone => ({ id, p, b: bbox(p) });
 const stnPoly: P[] = ([[-128, -64], [118, -64], [132, -30], [132, 40], [118, 66], [-128, 66]] as P[]).map(([s, t]) => [STN[0] + s * sc - t * ss, STN[1] + s * ss + t * sc]);
-export const ZONES: Zone[] = [zone('old_beite', BEITE), zone('old_brown', BROWN), zone('old_park', PARK), zone('old_stn', stnPoly), zone('old_g0', strip(GREEN[0], GW)), zone('old_g1', strip(GREEN[1], GW)), zone('old_g2', strip(GREEN[2], GW)), zone('old_g3', strip(GREEN[3], GW)), zone('old_fan', FAN)];
+export const ZONES: Zone[] = [zone('old_beite', BEITE), zone('old_brown', BROWN), zone('old_park', PARK), zone('old_stn', stnPoly), zone('old_g0', strip(GREEN[0], GW)), zone('old_g1', strip(GREEN[1], GW)), zone('old_g2', strip(GREEN[2], GW)), zone('old_g3', strip(GREEN[3], GW)), zone('old_fan', FAN), ...EAST];
 /** 战前的手工场地；m 是外扩的米数 */
 export function oldAt(x: number, z: number, m = 0): string | undefined { for (const q of ZONES) { const b = q.b; if (x < b.x0 - m || x > b.x1 + m || z < b.z0 - m || z > b.z1 + m) continue; if (inside(q.p, x, z) || m > 0 && distLine(q.p, x, z, true) < m) return q.id; } return undefined; }
 

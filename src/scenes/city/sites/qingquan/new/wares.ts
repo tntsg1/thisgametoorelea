@@ -18,7 +18,7 @@ export const ball = (m: Mesh, c: V, a: number, h: number, b: number, n = 8, w = 
 export const paint = (m: Mesh, c: RGB, seed = 3) => m.mat('plain', 'plaster', c, { seed, wear: .04 }), steel = (m: Mesh, c: RGB = STEEL) => m.mat('metal', 'concrete', c, { seed: 5, wear: .03 });
 /** 双面招牌：彩色底板上的白字。底边中点在 (s, y, t)，正面朝 a（0 是 +s）。字高 h */
 export function board(m: Mesh, L: number, txt: string, s: number, y: number, t: number, a: number, h: number, c: RGB, both = true) {
-  const n = [...txt].length, w = n * h * .61 + h * .35, back = m.sub(s, y, t, sin(a), -cos(a)); paint(m, c, 2); m.box(0, 0, 0, w, h * 1.6, .16, { bottom: true }); if (L > 1) { china(m); m.box(0, h * 1.6, 0, w, h * 1.66, .2); m.box(0, -h * .06, 0, w, 0, .2, { bottom: true }); m.mat('seam', 'concrete', SKIN.white, { lit: .7 }); text(m, txt, 0, h * .3, .2, h, { w: h * .11 }); if (both) text(m, txt, 0, h * .3, -.2, h, { w: h * .11, back: true }); } back();
+  const n = [...txt].length, w = n * h * .61 + h * .35, D = max(.16, h * .05) /* 字越大笔画越厚，牌子也要跟着厚，背面的字才不会穿到正面 */, back = m.sub(s, y, t, sin(a), -cos(a)); paint(m, c, 2); m.box(0, 0, 0, w, h * 1.6, D, { bottom: true }); if (L > 1) { china(m); m.box(0, h * 1.6, 0, w, h * 1.66, D + .04); m.box(0, -h * .06, 0, w, 0, D + .04, { bottom: true }); m.mat('seam', 'concrete', SKIN.white, { lit: .7 }); text(m, txt, 0, h * .3, D + .04, h, { w: h * .11 }); if (both) text(m, txt, 0, h * .3, -D - .04, h, { w: h * .11, back: true }); } back();
 }
 /** 跨过走道的门：两根白柱托一块大招牌，走到哪一段一眼就知道 */
 export function arch(m: Mesh, L: number, txt: string, s: number, c: RGB, w = 6.4, y = 6.2, h = 2.2) {
