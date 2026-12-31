@@ -18,6 +18,8 @@ export const COAST: P[] = [[-17000, 7700], [-13500, 6300], [-10600, 4500], [-820
 /** 直码头的两头 */ export const Q0 = -2100, Q1 = 2300, YQ = 4.2;
 /** 伸进海里的混凝土码头：中线 x、半宽、长度。最南边、最长的一根停过潜艇（696） */
 export const PIERS: { x: number; hw: number; L: number; kind: 'gen' | 'sub' | 'pass' | 'ore' | 'fish' }[] = [{ x: -1760, hw: 21, L: 420, kind: 'ore' }, { x: -1080, hw: 18, L: 560, kind: 'gen' }, { x: -380, hw: 19, L: 660, kind: 'gen' }, { x: 330, hw: 20, L: 780, kind: 'sub' }, { x: 1040, hw: 17, L: 520, kind: 'pass' }, { x: 1800, hw: 11, L: 330, kind: 'fish' }];
+/** 两道弯的大码头，从海上看就是一对牛角（696）。弯度和长短是推测 */
+export const HORNS: P[][] = [[[-2420, -10], [-2900, 330], [-3110, 800], [-2990, 1270], [-2560, 1610]], [[2640, -20], [3130, 300], [3350, 760], [3240, 1230], [2820, 1570]]];
 const shoreZ = (x: number): number => { let i = 0; while (i < COAST.length - 2 && x > COAST[i + 1][0]) i++; const a = COAST[i], b = COAST[i + 1]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
 let coast: Field | undefined;
 /** 离水边多远，岸上为正。码头以外的岸线自然弯曲 */
@@ -27,7 +29,7 @@ export const dry = (x: number, z: number): number => { const o = smooth(0, 500, 
 /** 解放以前房子盖到哪里 */
 export const LAND: P[] = [[-5000, 700], [-5350, -500], [-5000, -1700], [-4450, -2900], [-4200, -4200], [-3950, -5600], [-3700, -7100], [-3000, -8250], [-1650, -8700], [-100, -8550], [1300, -8050], [2350, -7100], [3050, -5800], [3700, -4500], [4450, -3400], [4900, -2200], [4800, -1000], [4700, 300]];
 /** 归规划管的一片：前线的战壕、机场、战俘营都在里面 */
-export const REACH: P[] = [[-7300, 2100], [-7600, 0], [-7300, -3000], [-6900, -6600], [-5600, -8900], [-3000, -10000], [0, -10250], [2800, -9700], [4600, -8200], [6000, -6900], [8100, -5800], [8250, -3400], [7400, -1500], [6500, -200], [5600, 900], [3000, 1700], [-4000, 1900]];
+export const REACH: P[] = [[-7300, 2100], [-7600, 0], [-7300, -3000], [-6900, -6600], [-5600, -8900], [-3000, -10000], [0, -10250], [2800, -9700], [4600, -8200], [6000, -6900], [8100, -5800], [8250, -3400], [7400, -1500], [6500, -200], [6000, 1500], [4200, 2900], [-5000, 2900]];
 let land: Field | undefined, reach: Field | undefined;
 export const landAt = (x: number, z: number): number => (land ??= new Field(BOX[0], BOX[1], BOX[2], BOX[3], 90, (a, b) => sdPoly(LAND, a, b))).at(x, z);
 export const reachAt = (x: number, z: number): number => (reach ??= new Field(BOX[0], BOX[1], BOX[2], BOX[3], 100, (a, b) => sdPoly(REACH, a, b))).at(x, z);
@@ -43,7 +45,10 @@ export const box = (x: number, z: number, a: number, b: number, r = 0): P[] => (
 export const RING: P[] = [[-1480, -400], [-1580, -760], [-1500, -1230], [-1180, -1500], [-560, -1580], [100, -1600], [760, -1570], [1290, -1470], [1580, -1180], [1640, -740], [1540, -400], [760, -372], [0, -372], [-760, -372]];
 export const GOV = { x: -2230, z: -1960, a: 118, b: 104, r: .1, h: 15 }, CAMP = { x: 2720, z: -2290, a: 236, b: 182, r: -.05 }, KLAPPA = { x: -1690, z: -6815, a: 292, b: 196, r: .03 };
 export const DYE = { x: 3560, z: -3640, a: 176, b: 128, r: .08 }, STEEL = { x: -5980, z: -760, a: 760, b: 480, r: .24 }, CEMENT = { x: -6350, z: -2250, a: 372, b: 252, r: .2 }, POW = { x: -5650, z: -6050, a: 190, b: 150, r: .3 }, AIR = { x: 6350, z: -4550, a: 1420, b: 520, r: -.42 }, STATION = { x: 420, z: -1905, a: 170, b: 62, r: .02 };
-export const LOTS: [string, P[]][] = [['port', [[-2160, -330], [2360, -330], [2360, 860], [-2160, 860]]], ['tulip', [[-1390, -470], [1430, -470], [1500, -760], [1450, -1130], [1200, -1370], [740, -1470], [100, -1500], [-540, -1480], [-1120, -1400], [-1400, -1180], [-1470, -760]]], ['gov', box(GOV.x, GOV.z, GOV.a + 26, GOV.b + 26, GOV.r)], ['camp', box(CAMP.x, CAMP.z, CAMP.a + 34, CAMP.b + 34, CAMP.r)], ['klappa', box(KLAPPA.x, KLAPPA.z, KLAPPA.a, KLAPPA.b, KLAPPA.r)],
+/** 糖电布联合厂：600 米长的一座楼，加上锅炉房、甘蔗场和蒸发池 */ export const WORKS = { x: 3420, z: -1150, a: 396, b: 196, r: -.03 };
+/** 远郊的方块楼（829），一片八栋，挨着东边的纺织厂、西边的钢铁厂和水泥厂 */ export const BLOCKS = [{ x: 5560, z: -2230, a: 330, b: 232, r: 1.12 }, { x: -5150, z: -3560, a: 330, b: 232, r: 1.4 }, { x: 4560, z: -6460, a: 330, b: 232, r: .9 }, { x: -4720, z: -5150, a: 330, b: 232, r: 1.45 }];
+export const LOTS: [string, P[]][] = [['works', box(WORKS.x, WORKS.z, WORKS.a, WORKS.b, WORKS.r)], ...BLOCKS.map((q, k): [string, P[]] => ['block' + k, box(q.x, q.z, q.a, q.b, q.r)]),
+  ['port', [[-2160, -330], [2360, -330], [2360, 860], [-2160, 860]]], ['tulip', [[-1390, -470], [1430, -470], [1500, -760], [1450, -1130], [1200, -1370], [740, -1470], [100, -1500], [-540, -1480], [-1120, -1400], [-1400, -1180], [-1470, -760]]], ['gov', box(GOV.x, GOV.z, GOV.a + 26, GOV.b + 26, GOV.r)], ['camp', box(CAMP.x, CAMP.z, CAMP.a + 34, CAMP.b + 34, CAMP.r)], ['klappa', box(KLAPPA.x, KLAPPA.z, KLAPPA.a, KLAPPA.b, KLAPPA.r)],
   ['dye', box(DYE.x, DYE.z, DYE.a, DYE.b, DYE.r)], ['steel', box(STEEL.x, STEEL.z, STEEL.a, STEEL.b, STEEL.r)], ['cement', box(CEMENT.x, CEMENT.z, CEMENT.a, CEMENT.b, CEMENT.r)], ['pow', box(POW.x, POW.z, POW.a, POW.b, POW.r)], ['air', box(AIR.x, AIR.z, AIR.a, AIR.b, AIR.r)], ['station', box(STATION.x, STATION.z, STATION.a, STATION.b, STATION.r)]];
 export const lot = (id: string): P[] => LOTS.find(q => q[0] === id)![1];
 

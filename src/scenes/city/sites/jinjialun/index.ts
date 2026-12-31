@@ -18,4 +18,4 @@ const open = (): Site => ({
   farm: (x, z) => ward(x, z) === 'field' ? 'crop' : 'none', build, places, place, lit: () => true,
 });
 const at = new Set<number>([...places.flatMap(p => p.changesAt), ...LINES.flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined), ...RENEW, T.city]);
-export const jinjialun: SiteDef = { id: 'jinjialun', siteKey: SITE, bounds: BOX, top: 96, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), smoke, open };
+export const jinjialun: SiteDef = { id: 'jinjialun', siteKey: SITE, bounds: BOX, top: 150, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), smoke, open };
