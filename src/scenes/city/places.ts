@@ -10,7 +10,8 @@ import { industry } from './home/jushi_ind.ts';
 import { inner, STUBS } from './home/jushi_inner.ts';
 import { FSTACKS, LINKS, slumLots, inInd, linkAt, lotsAt, sideRoads } from './home/jushi_plan.ts';
 import { town } from './home/jushi_town.ts';
-import { bastion, checkpoint, gateway, wallTop } from './home/jushi_wall.ts';
+import { damAt, greatWall } from './home/jushi_dam.ts';
+import { checkpoint } from './home/jushi_wall.ts';
 import { west } from './home/jushi_west.ts';
 import { RIM, baoxin } from './home/baoxin.ts';
 import { LINGHU, linghu } from './home/linghu.ts';
@@ -39,8 +40,8 @@ export { lamp, type Area, type Built, type Item, type Place } from './kit.ts';
 
 // ───────── 巨石城（清泉市三环西北边缘）─────────
 const ZONE: P[] = [inInd(-268, 8), inInd(396, 8), inInd(396, 306), inInd(293, 306), inInd(293, 545), inInd(-268, 545)];
-const WALL_T: RGB = blend(blend(MC.concrete, MC.graphite, .12), hexRGB(LOOK.jushi.main), .14), WALL_H = 60, INNER: P[] = curve([[-8745, 9640], [-8690, 9980], [-8800, 10290], [-9090, 10420], [-9420, 10330], [-9560, 10040], [-9520, 9700], [-9280, 9470], [-8970, 9450]], 30, true), TOWER: P = [-9120, 9920];
-const gates: { p: P; n: P; w: number }[] = [{ p: [-7965, 9088], n: [1, 0], w: 9 }, { p: [-9058, 8488], n: [.115, -.993], w: 7 }, { p: [-10700, 9670], n: [-.985, .174], w: 8 }, { p: [-8940, 11461], n: [.06, .998], w: 7 }];
+const WALL_T: RGB = blend(blend(MC.concrete, MC.graphite, .12), hexRGB(LOOK.jushi.main), .14), INNER: P[] = curve([[-8745, 9640], [-8690, 9980], [-8800, 10290], [-9090, 10420], [-9420, 10330], [-9560, 10040], [-9520, 9700], [-9280, 9470], [-8970, 9450]], 30, true), TOWER: P = [-9120, 9920];
+export const gates: { p: P; n: P; w: number }[] = [{ p: [-7965, 9088], n: [1, 0], w: 9 }, { p: [-9058, 8488], n: [.115, -.993], w: 7 }, { p: [-10700, 9670], n: [-.985, .174], w: 8 }, { p: [-8940, 11461], n: [.06, .998], w: 7 }];
 const jushiRoads: { p: P[]; hw: number }[] = [
   { hw: 10, p: curve([[-7940, 9088], [-8200, 9110], [-8480, 9260], [-8700, 9560], [-8760, 9700]], 25) }, { hw: 7, p: curve([[-9058, 8470], [-9040, 8800], [-9090, 9140], [-9130, 9480]], 25) },
   { hw: 8, p: curve([[-9540, 9880], [-9850, 9800], [-10200, 9640], [-10480, 9640], [-10720, 9668]], 25) }, { hw: 7, p: curve([[-9110, 10400], [-9060, 10760], [-8990, 11150], [-8938, 11480]], 25) }, { hw: 6, p: curve([[-8700, 10060], [-8380, 10160], [-7890, 10240]], 25) }, { hw: 6, p: curve([[-9480, 10260], [-9800, 10620], [-10260, 11080]], 25) }, { hw: 6, p: curve([[-9480, 9560], [-9760, 9160], [-10060, 8640]], 25) } ];
@@ -72,8 +73,8 @@ const jushi = place('jushi', JUSHI_AREA, [253, 353, 355, 360, 401, 526, 538, 541
   inner(ch, e, INNER);
   // 墙外：门前广场、旅馆街、货栈、窝棚区（247、248、382）；墙两侧各一栋插进云里的战前大楼，巨壁嵌在它们中间
   for (const [i, t] of towers.entries()) blds.push({ ...bx(t[0], t[1], t[2], t[3], t[4], i ? 'mega' : 'megaB', 'concrete_worn', PAL.off[i], { m: M.Mega, wear: .8, green: .15, lit: .06, keep: i ? .9 : .94, dir: 1 }, t[5]), seed: i ? 17 : 40 });
-  greyLane(e); slum(e, { site: 'qingquan', area: JUSHI_AREA, wall: JUSHI_WALL, gates, keep: (x, z) => plazaAt(x, z, 6) || slumLots(x, z, 1), seed: 8800 }); outskirts(ch, e);
-  for (const g of gates) streets.push(street([[g.p[0] - g.n[0] * 30, g.p[1] - g.n[1] * 30], [g.p[0] + g.n[0] * 90, g.p[1] + g.n[1] * 90]], g.w, RoadCls.St)); greatWall(items);
+  greyLane(e); slum(e, { site: 'qingquan', area: JUSHI_AREA, wall: JUSHI_WALL, gates, keep: (x, z) => plazaAt(x, z, 6) || slumLots(x, z, 1) || damAt(gates, x, z, 5), seed: 8800 }); outskirts(ch, e);
+  for (const g of gates) streets.push(street([[g.p[0] - g.n[0] * 30, g.p[1] - g.n[1] * 30], [g.p[0] + g.n[0] * 90, g.p[1] + g.n[1] * 90]], g.w, RoadCls.St)); greatWall(items, gates, ch);
   jushiNear(ch, e, { wall: JUSHI_WALL, inner: INNER, avenues: jushiRoads, rings: RINGS2 });
 });
 /** 外城环墙：分块浇筑的墙体、出挑的压顶、约 130 米一座棱堡（推测：原文只写了巨壁和内墙） */
@@ -86,31 +87,6 @@ function castWall(items: Item[], p: P[], h: number, w: number) {
 const towers: [number, number, number, number, number, number][] = [[-7968, 8806, 46, 38, 690, .06], [-7936, 9428, 40, 44, 640, -.03]];
 function clipTo(p: P[], q: P[]): P[] { return p.map(v => { if (inside(q, v[0], v[1])) return v; const c = centroid(p); let t = 0; for (let k = 0; k < 40 && !inside(q, mix(v[0], c[0], t), mix(v[1], c[1], t)); k++) t += .025; return [mix(v[0], c[0], t), mix(v[1], c[1], t)] as P; }); }
 
-/** 巨壁：约二十层楼高（247），外侧有扶壁，顶上有炮位、导弹架、雷达和升降机（247、345） */
-function greatWall(items: Item[]) {
-  const pts: P[] = []; const W = JUSHI_WALL; for (let i = 0; i < W.length; i++) { const a = W[i], b = W[(i + 1) % W.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), gs = gates.map(g => ((g.p[0] - a[0]) * (b[0] - a[0]) + (g.p[1] - a[1]) * (b[1] - a[1])) / L).filter((t, k) => t > 24 && t < L - 24 && Math.hypot(mix(a[0], b[0], t / L) - gates[k].p[0], mix(a[1], b[1], t / L) - gates[k].p[1]) < 30).sort((p, q) => p - q), cut = [0, ...gs.flatMap(t => [t - 23, t + 23]), L]; // 城门占的那一段单独切出来，门洞正好在登记的位置，对着大路
-    for (let c = 0; c < cut.length - 1; c++) { const l = cut[c + 1] - cut[c], n = c % 2 ? 1 : Math.max(1, Math.round(l / 46)); for (let k = 0; k < n; k++) { const t = (cut[c] + l * k / n) / L; pts.push([mix(a[0], b[0], t), mix(a[1], b[1], t)]); } } }
-  const n = pts.length, sgn = 1, nor = pts.map((_, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z); return [z / l * sgn, -x / l * sgn] as P; }); const c = centroid(W), flip = (pts[0][0] - c[0]) * nor[0][0] + (pts[0][1] - c[1]) * nor[0][1] < 0 ? -1 : 1; for (const v of nor) { v[0] *= flip; v[1] *= flip; }
-  const T = WALL_T;
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = pts[i], b = pts[j], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), g = gates.find(q => Math.hypot(q.p[0] - x, q.p[1] - z) < L / 2 + 1);
-    items.push({ x, z, r: L / 2 + 20, min: 0, build(m, y0, lod, gy) {
-      const y = gy(x, z), H = WALL_H, rel = (p: P, d: number): P => [p[0] + d * nor[p === a ? i : j][0] - x, p[1] + d * nor[p === a ? i : j][1] - z]; void y0; m.frame(x, y, z); m.aoLo = .62; const mat = (k = 1, s: StyName = 'bigwall') => m.mat(s, 'concrete_worn', [T[0] * k, T[1] * k, T[2] * k], { seed: i * 5, wear: .8, green: .04, soot: .1 }), face = (d0: number, d1: number, y1: number, y2: number, out: boolean) => { const p = out ? [rel(a, d0), rel(b, d0), rel(b, d1), rel(a, d1)] : [rel(b, d0), rel(a, d0), rel(a, d1), rel(b, d1)], q = p.map((v, k) => [v[0], k < 2 ? y1 : y2, v[1]]), e1 = [q[1][0] - q[0][0], 0, q[1][2] - q[0][2]], e2 = [q[3][0] - q[0][0], y2 - y1, q[3][2] - q[0][2]], N = [e2[1] * e1[2] - e2[2] * e1[1], e2[2] * e1[0] - e2[0] * e1[2], e2[0] * e1[1] - e2[1] * e1[0]], l = Math.hypot(N[0], N[1], N[2]) || 1, s = N[0] * nor[i][0] + N[2] * nor[i][1], w = Math.sign(s || 1) * (out ? 1 : -1) / l, NN = N.map(v => v * w), hgt = Math.hypot(y2 - y1, d1 - d0); const U = Math.max(1, Math.round(L / 6)) * 6, ord = flip > 0 ? [0, 1, 2, 3] : [1, 0, 3, 2], uv = [[0, y1], [U, y1], [U, y1 + hgt], [0, y1 + hgt]]; wind(m, ord.map(k => q[k]), NN, ord.map(k => uv[k]), [.6, .6, 1, 1]); };
-      const top = (d0: number, d1: number, yy: number, ao = .9) => { const p = [rel(a, d0), rel(b, d0), rel(b, d1), rel(a, d1)].map(v => [v[0], yy, v[1]]); wind(m, p, [0, 1, 0], [[0, d0], [L, d0], [L, d1], [0, d1]], [ao, ao, ao, ao]); };
-      const ob = 13, ot = 9, ib = -10, it = -8, hi = H - 7; mat(); face(ob, ot, g ? 17 : -3, hi, true); face(ib, it, g ? 17 : -3, hi, false); mat(.93); face(ot + 2, ot + 2, hi - 1.5, H, true); face(it - 1.5, it - 1.5, hi - 1.5, H, false); mat(.8, 'plain'); top(it - 1.5, ot + 2, H - 1.6); wind(m, [rel(a, ot), rel(b, ot), rel(b, ot + 2), rel(a, ot + 2)].map(v => [v[0], hi - 1.5, v[1]]), [0, -1, 0], [[0, 0], [L, 0], [L, 2], [0, 2]], [.4, .4, .4, .4]);
-      if (lod >= 1) { mat(1, 'plain'); top(ot + 1, ot + 2, H); face(ot + 1, ot + 1, H - 1.6, H, false); }
-      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), out = flip; m.frame(x, y, z, Math.cos(ang), Math.sin(ang)); const o = -out; // t 轴正向为 (-uz, ux)
-      const side = (nor[i][0] * -Math.sin(ang) + nor[i][1] * Math.cos(ang)) > 0 ? 1 : -1; void o;
-      if (!g) { mat(.95); m.box(0, -3, side * 12.4, 2.6, H - 13, 3.4); if (lod > 0) { mat(.9); m.box(0, H - 13, side * 11.6, 2.6, H - 8, 2.4); } }
-      else { mat(.9); for (const s of [1, -1]) { m.box(s * (g.w + (L / 2 - g.w) / 2 + 1), -3, side * 1.4, (L / 2 - g.w) / 2 + 1, 17.2, 12.6); m.box(s * (g.w + 4), -3, side * 15, 3.6, 26, 4.4); } m.box(0, 17, side * 14.2, g.w + 8, 22, 3.2, { bottom: true }); m.flat(-g.w, -11, g.w, 13, 17, .35, true); gateway(m, lod, g.w, side); }
-      if (!g && i % 4 === 0) { const B = hexRGB(LOOK.jushi.main), Y1 = hexRGB(LOOK.jushi.trim), d = side * 11.35; m.mat('plain', 'plaster', blend(B, MC.graphite, .25), { seed: i, wear: .7, soot: .2 }); m.frameBox(0, H - 40, d, 1, 0, 5, 38, .25); m.mat('plain', 'plaster', Y1, { seed: i, wear: .7 }); m.frameBox(0, H - 40, d + side * .2, 1, 0, 5, 3, .2); m.frameBox(0, H - 13, d + side * .2, 1, 0, 1.6, 9, .2); m.frameBox(0, H - 9.6, d + side * .2, 1, 0, 3.6, 2.2, .2); } // 垂到墙腰的旗：主色底、辅色边（LOOK.jushi）
-      if (!g && i % 6 === 3) { const d = side * 8, hh = H + 17; mat(.93); m.tube(0, -3, d, 26, H - 6, 19, 8, false); mat(.86); m.tube(0, H - 6, d, 19, H - 3, 22, 8, false); m.tube(0, H - 3, d, 22, H + 1, 22, 8); mat(1); m.tube(0, H + 1, d, 16, hh, 13.5, 8, false); mat(.82); m.tube(0, hh, d, 15.5, hh + 2.2, 15.5, 8); if (lod > 0) { m.mat('plain', 'concrete', blend(MC.graphite, MC.asphalt, .5)); for (const e of [-6, 0, 6]) m.box(e, H - 2.2, d + side * 20.4, 1.9, H - .6, .3); m.mat('plain', 'rust', blend(MC.alloy, MC.graphite, .4), { wear: .7 }); m.tube(4, hh + 2.2, d, .6, hh + 19, .3, 6); m.mat('glow', 'concrete', hexRGB(SIGNAL.alarm), { seed: i, lit: .5, green: 1 }); m.box(4, hh + 19, d, .5, hh + 20, .5, { bottom: true }); } } // 棱堡：每隔约 280 米一座，比墙高 17 米
-      if (lod < 1) return; m.mat('plain', 'concrete', [.03, .03, .035]); // 射孔
-      for (const yy of [30, 41, 50]) for (let s = -L / 2 + 6; s < L / 2 - 4; s += 11) if (Math.abs(s) > 4) { const d = mix(13, 9, (yy + 3) / (hi + 3)) + .06; m.frameBox(s, yy, side * d, 1, 0, .9, .55, .1); }
-      wallTop(m, lod, i, L, side, H, { gate: !!g }); if (!g && i % 6 === 3) bastion(m, H + 19.2, side * 8, side, lod, i);
-    } }); }
-}
-/** 四边形，按给定法线自动选择绕向 */
-function wind(m: Mesh, p: number[][], n: number[], uv: number[][], ao: number[]) { const e1 = p[1].map((v, i) => v - p[0][i]), e2 = p[2].map((v, i) => v - p[0][i]), c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; if (c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < 0) { p = [p[0], p[3], p[2], p[1]]; uv = [uv[0], uv[3], uv[2], uv[1]]; ao = [ao[0], ao[3], ao[2], ao[1]]; } m.quad(p, n, uv, ao); }
 
 const shuguang = place('shuguang', SHUGUANG, [138, 142, 164, 168, 175, 212, 241, 247, 255, 260, 276, 286, 287, 290, 300, 304, 310, 330, 357, 368, 382, 397, 401, 409, 411, 413, 416, 420, 432, 440, 444, 453, 455, 468, 480, 492, 500, 517, 522, 525, 530, 532, 545, 550, 560, 600, 618, 640, 656, 700, 726, 760, 776, 780, 870, 880, 895, 913], dawn);
 

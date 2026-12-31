@@ -91,6 +91,7 @@ import { androids } from './kangmao.ts';
 import { colony } from './zhiyuan.ts';
 import { dolphins } from './dolphin.ts';
 import { skypalace } from './tiangong.ts';
+import { rampart } from './rampart.ts';
 import { dread } from './dread.ts';
 import { tokamaks } from './pangu.ts';
 import { works2 } from './works2.ts';
@@ -197,6 +198,7 @@ export const MODELS: Record<string, Model> = {
   ...colony,
   ...dolphins,
   ...skypalace,
+  ...rampart,
   ...dread,
   ...tokamaks,
 };

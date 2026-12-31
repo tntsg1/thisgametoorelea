@@ -24,8 +24,14 @@ export const look = (w: World, v: View) => { w.setChapter(v.ch); w.set({ hour: v
 /** 战前版的两组机位：看的地方（离 404 号避难所多远，东、南，米）、离地多高，镜头多远、俯角、朝向、几点 */
 type Stop = [name: string, x: number, z: number, y: number, d: number, tilt: number, head: number, hour: number];
 const go = ([name, x, z, y, distance, tilt, heading, hour]: Stop, _i = 0, _l: Stop[] = [], ch = -2, siteKey = 'qingquan:') => ({ name, go(w: World) { w.setChapter(ch); w.set({ hour, weather: 'clear' }); void w.flyTo({ siteKey, x, z, y, distance, tilt, heading }); } });
+/** 从哪里看到哪里：镜头的东、南、高，看的地方的东、南、高（米），几点 */
+type Eye = [name: string, x0: number, z0: number, y0: number, x1: number, z1: number, y1: number, hour: number];
+const eye = (ch: number) => ([name, x0, z0, y0, x1, z1, y1, hour]: Eye) => { const dx = x1 - x0, dz = z1 - z0, w = Math.hypot(dx, dz), h = y0 - y1; return go([name, x1, z1, y1, Math.hypot(w, h), Math.atan2(w, h) * 57.29578, Math.atan2(dx, -dz) * 57.29578, hour], 0, [], ch); };
 /** at：在哪些地点的资料卡里出现 */
 export const TOURS = [
+  { at: ['jushi_wall', 'jushi_gate', 'jushi'], title: '巨壁：一座围着城的水坝', note: '高 60 米。颜色深的下半截是最早的墙，上半截是后来加高的。里侧一段是台阶宿舍，一段是三层货库，货车、叉车和人可以拿来比大小。断面和里侧的布置是推测。', list: ([
+    ['正门外', -7860, 9150, 14, -7965, 9088, 26, 10], ['从窝棚区抬头看', -7850, 9700, 4, -7920, 9660, 40, 9], ['货库和升降机', -7987, 9590, 26, -7942, 9612, 20, 14], ['台阶宿舍', -8060, 9640, 45, -7950, 9660, 30, 10], ['正在加高的墙顶', -7962, 9560, 67, -7930, 9760, 60, 10], ['正门里侧', -8060, 9108, 9, -7985, 9068, 18, 15], ['夜里', -8060, 9560, 30, -7975, 9600, 26, 20.5], ['全城', -8900, 8900, 900, -8950, 9900, 0, 15],
+  ] as Eye[]).map(eye(500)) },
   { at: ['pioneer_stop', 'xingdong', 'kaituozhe'], title: '停在营地边上的开拓者号', note: '四座平台各 50 米见方，两行两列。高度约 52 米，这一项是推测；旁边的重型卡车长十来米，可以拿来比大小。', list: ([
     ['全貌', 0, -10205, 20, 340, 64, 25, 10], ['履带旁', -52, -10150, 14, 74, 87, -28, 15], ['卸货的机械臂', -38, -10142, 16, 100, 80, 24, 14], ['从营地看', 0, -10190, 26, 190, 84, 8, 16], ['车辙', 130, -10190, 14, 190, 83, 284, 10],
   ] as Stop[]).map((v, i, l) => go(v, i, l, 150)) },
