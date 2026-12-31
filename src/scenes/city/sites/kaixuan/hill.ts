@@ -6,6 +6,7 @@ import { tree } from '../../roads.ts';
 import { inset } from '../../poly.ts';
 import { RoadCls } from '../../site.ts';
 import { AT, BLACK, COPPER, DARK, GLASS, GOLD, GREYST, LAWN, MARBLE, MC, PAVE, PAVE2, Pen, RED, STONES, Site, TAU, TILES, VEIN, WATER, abs, arcade, arch, balustrade, banner, bronze, ceil, column, cornice, cos, dome, face, floor, gold, hero, horse, hypot, jig, max, min, mix, mx, pane, pediment, post, rng, round, sedan, sin, slabs, st, statue, torch, type Mesh, type P, type RGB } from './kit.ts';
+import { mountain } from './marks.ts';
 import { A, FLIGHTS, FOOT, H, HILL, L, MESA, PI, PLAZA, STAIR, STEP, T, TOP, U, WALLH, inside, mesaD, stairY, torches, us } from './plan.ts';
 
 const WARM: RGB = [1, .76, .46], FIRE: RGB = [1, .56, .2], lampAt = (S: Site, h: number, I: number): void => { const i = S.e.items[S.e.items.length - 1]; (i.lamps ??= []).push(i.x, i.z, h, I, max(3, h * 2)); };
@@ -93,7 +94,6 @@ export function fountain(p: Pen, R: number, seed: number, big = true): void { co
 /** 纪功柱：螺旋的浮雕带，顶上一座铜像 */
 function pillar(p: Pen, h: number, seed: number): void { const m = p.f(), lod = p.lod, R = h * .055, n = lod > 1 ? 20 : 8; slabs(m, STONES[1], 1); m.box(0, -.5, 0, R * 3.2, 1.2, R * 3.2); m.box(0, 1.2, 0, R * 2.1, h * .16, R * 2.1); st(m, STONES[0], 2); m.box(0, h * .16, 0, R * 2.4, h * .18, R * 2.4, { bottom: true }); m.tube(0, h * .18, 0, R, h * .9, R * .86, n, false); m.box(0, h * .9, 0, R * 1.5, h * .93, R * 1.5, { bottom: true }); if (lod > 1) { st(m, jig(STONES[0], .82), 3); const k = lod > 2 ? 150 : 70; m.limb(Array.from({ length: k }, (_, i) => { const a = i / k * TAU * 8, u = i / k; return [cos(a) * (R * mix(1, .86, u) + .02), mix(h * .19, h * .89, u), sin(a) * (R * mix(1, .86, u) + .02)]; }), Array(k).fill(.13), 4); } hero(m, lod, 0, h * .93, 0, h * .13, seed, { arm: 1 }); }
 
-const CYPRESS = (p: Pen, h: number, seed: number): void => { const m = p.f(); m.mat('plain', 'bark', MC.soil); m.box(0, -.4, 0, .16, 1.2, .16); if (p.lod > 1 && p.lf) { tree(p.m, p.lf, p.x, p.y, p.z, h, rng(seed), p.lod); return; } m.mat('plain', 'foliage', jig(LAWN, .62), { green: .5, seed }); m.limb([[0, .8, 0], [0, h * .3, 0], [0, h * .7, 0], [0, h, 0]], [h * .06, h * .13, h * .1, .05], 6); };
 /** 光荣院：从山顶到山脚的广场 */
 const OUT: P[] = us([...HILL.filter(p => p[1] < 470).reverse(), ...[]] as P[]);
 export const HALLS: P[] = (() => { const o = HILL.filter(p => !(p[1] > 300 && abs(p[0]) < 420)), q = o.map(p => ({ p, a: Math.atan2(p[1] - 10, p[0]) })).sort((x, y) => x.a - y.a).map(v => v.p); const i = q.findIndex(p => p[1] > 300 && p[0] < 0); q.splice(i < 0 ? q.length : i, 0, [PLAZA.s, PLAZA.t0], [PLAZA.s, PLAZA.t1], [-PLAZA.s, PLAZA.t1], [-PLAZA.s, PLAZA.t0]); return us(q); })();
@@ -109,8 +109,8 @@ export const hill = place('kaixuan:hall', HALLS, [T.torch, T.quiet, T.mourn, T.c
   // 前庭：两列青铜像、灯柱、火盆
   for (const f of [-1, 1]) for (let i = 0; i < 8; i++) { S.put(f * 52, 4 + i * 15.5, f > 0 ? PI / 2 : -PI / 2, 3, 1, p => statue(p, 4.4, i * 2 + (f > 0 ? 1 : 0), { c: i % 3 === 1 ? mx(GOLD, MC.rust, .4, .8) : undefined })); if (i % 2) { S.put(f * 34, 4 + i * 15.5, 0, 1.2, 1, p => fire ? torch(p.f(), 0, 0, 0, true, 2.6) : lampPost(p, on)); lampAt(S, 6.5, 1.4); } }
   for (const f of [-1, 1]) for (let i = 0; i < 26; i++) { const r = rng(i * 17 + (f > 0 ? 3 : 1)), s = f * (94 + r() * 126), t = -222 + r() * 106; if (abs(s - 128) < 58 && abs(t + 180) < 30 || abs(s + 140) < 60 && abs(t + 196) < 18) continue; const h = 7 + r() * 6; S.put(s, t, r() * 6, h * .5, 1, p => tree(p.m, p.lf, p.x, p.y, p.z, h, rng(i), p.lod)); }
-  // 山坡：石缝里的柏树和灌木
-  for (let i = 0, r = rng('kx-slope'); i < 300; i++) { const w = r() * TAU, d = 40 + 310 * r() ** .8, s = cos(w) * (236 + d), t = sin(w) * (196 + d) - 30; const q = U(s, t); if (t > STAIR.t0 - 40 && abs(s) < 100 || mesaD(q[0], q[1]) < 26 || mesaD(q[0], q[1]) > 345) continue; const h = 5 + r() * 7; S.put(s, t, 0, h * .4, 1, p => CYPRESS(p, h, i)); }
+  // 山体：一层层削平的大理石台阶和台地上的柏树，见 marks.ts
+  mountain(S);
   // 山脚的广场
   for (const f of [-1, 1]) { S.put(f * 150, 745, 0, 14, 0, p => fountain(p, 13, f > 0 ? 1 : 2)); S.put(f * 62, 690, 0, 6, 0, p => pillar(p, 38, f > 0 ? 3 : 4)); S.put(f * 38, 646, f > 0 ? PI : 0, 5, 1, p => { const m = p.f(); slabs(m, STONES[1], 2); m.box(0, -.5, 0, 4.4, 3.4, 2.2); horse(m, p.lod, 0, 3.4, 0, 3.2, 5, 1, true); }); for (let i = 0; i < 9; i++) for (const t of [676, 830]) { S.put(f * (24 + i * 26), t, 0, 1.2, 1, p => lampPost(p, on, 7)); if (i % 2 === 0) lampAt(S, 7, 1.5); } for (let i = 0; i < 6; i++) S.put(f * (236), 660 + i * 34, f > 0 ? PI / 2 : -PI / 2, 2.4, 1, p => statue(p, 3.4, i * 5 + (f > 0 ? 2 : 0))); }
   cars(S, -26, 652, 9, 6.4, .1, 71); cars(S, 44, 653, 6, 6.6, 0, 91); for (let i = 0; i < 4; i++) S.put(-18 + i * 12, 634, -PI / 2, .6, 2, p => folk(p.f(), 0, 0, 0, PI, i + 5, p.lod > 2, { coat: BLACK, step: 0, h: 1.86 }));

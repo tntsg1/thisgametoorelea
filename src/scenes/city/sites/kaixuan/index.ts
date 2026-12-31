@@ -6,13 +6,14 @@ import { guard, offices, school, station, works } from './civic.ts';
 import { HALLS, hill } from './hill.ts';
 import { post } from './kit.ts';
 import { ground, plain, weightAt } from './land.ts';
+import { avenues } from './marks.ts';
 import { navy, port } from './port.ts';
 import { fringe } from './street.ts';
 import { wall } from './wall.ts';
 import { BOX, GUARD, H, LINES, RAILS, SITE, airD, cells, cityD, clamp, guardD, inF, navyD, near0, portD, railD, schoolD, shoreD, stationD, suburb, wallD, worksD, zone } from './plan.ts';
 
 const region: [number, number][] = [[BOX[0], BOX[1]], [BOX[2], BOX[1]], [BOX[2], BOX[3]], [BOX[0], BOX[3]]], none = () => 0;
-const places = [hill, wall, port, navy, air, guard, school, station, works, ...offices].map(p => p.id.endsWith('wall') ? p : { ...p, trim: true }), own = within([['hill', HALLS], ...[works, ...offices].map((p): [string, [number, number][]] => [p.id, p.poly!])]), inPlace = (x: number, z: number, m: number): string | undefined => own(x, z, m) ?? (railD(x, z) < 12 + m ? 'rail' : wallD(x, z) < 26 + m ? 'wall' : portD(x, z) < m || navyD(x, z) < m ? 'port' : airD(x, z) < 30 + m ? 'air' : guardD(x, z) < 14 + m ? 'guard' : schoolD(x, z) < 14 + m ? 'school' : stationD(x, z) < 14 + m ? 'station' : undefined);
+const places = [hill, wall, port, navy, air, guard, school, station, works, ...offices, ...avenues].map(p => p.id.endsWith('wall') ? p : { ...p, trim: true }), own = within([['hill', HALLS], ...[works, ...offices].map((p): [string, [number, number][]] => [p.id, p.poly!])]), inPlace = (x: number, z: number, m: number): string | undefined => own(x, z, m) ?? (railD(x, z) < 12 + m ? 'rail' : wallD(x, z) < 26 + m ? 'wall' : portD(x, z) < m || navyD(x, z) < m ? 'port' : airD(x, z) < 30 + m ? 'air' : guardD(x, z) < 14 + m ? 'guard' : schoolD(x, z) < 14 + m ? 'school' : stationD(x, z) < 14 + m ? 'station' : undefined);
 const open = (): Site => ({
   center: H, weight: weightAt, ground, plain, lake: shoreD, region, lines: LINES, split: cells, rail: RAILS, zone, places, place: inPlace,
   sizes: { [Z.Core]: [6e5, 1.35e4], [Z.Urban]: [9e5, 2.3e4], [Z.Estate]: [9e5, 3.6e4], [Z.OldRes]: [1.1e6, 3e4], [Z.Industry]: [1.3e6, 9e4], [Z.Field]: [2.4e6, 9e4], [Z.Wild]: [9e6, 9e6], [Z.Place]: [4e6, 4e6] },

@@ -5,19 +5,19 @@ import { Z } from '../../site.ts';
 import type { StyName } from '../../styles.ts';
 import './house.ts';
 import { COPPER, GREYST, MARBLE, MC, SLATE, STONES, TILES, jig, mx } from './kit.ts';
-import { L, abs, clamp, cos, floor, hypot, max, min, navyD, near0, portD, round, shoreD, sin, wn, worksD } from './plan.ts';
+import { GRAND_HW, L, abs, clamp, cos, floor, grandD, hypot, max, min, navyD, near0, portD, round, shoreD, sin, wn, worksD } from './plan.ts';
 
 /** 灯火：住人的楼夜里亮一半多 */ const LIT = .62;
 const FLAT: RGB = mx(MC.ceramic, MC.concrete, .5, .9);
 interface Look { roof: (r: () => number) => number; stone: RGB; k: number }
 const roofTint = (r: () => number, k: number): RGB => k === 0 ? jit(r, pick(r, TILES), .09) : k === 1 ? jit(r, FLAT, .05) : k === 2 ? jit(r, SLATE, .08) : jit(r, COPPER, .07);
 /** 沿一圈地块边摆一排楼。d 进深，f(x,z) 给层数 */
-export function ringOf(c: Ctx, lot: P[], d: number, fl: (r: () => number) => number, lk: Look, o: { wmin?: number; wmax?: number; sty?: StyName; skip?: number; corner?: number; arcade?: number } = {}): void {
+export function ringOf(c: Ctx, lot: P[], d: number, fl: (r: () => number) => number, lk: Look, o: { wmin?: number; wmax?: number; sty?: StyName; skip?: number; corner?: number; arcade?: number; flat?: boolean } = {}): void {
   const { r } = c, p = area2(lot) > 0 ? lot : [...lot].reverse(), n = p.length, { wmin = 15, wmax = 33 } = o; const V = p.map((a, i) => { const b = p[(i + 1) % n], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return { x: (b[0] - a[0]) / l, z: (b[1] - a[1]) / l, l }; });
   const base = fl(r); for (let i = 0; i < n; i++) {
     const v = V[i], u = V[(i + n - 1) % n], w = V[(i + 1) % n], c0 = -(u.x * v.x + u.z * v.z), s0 = abs(u.x * v.z - u.z * v.x), c1 = -(v.x * w.x + v.z * w.z), s1 = abs(v.x * w.z - v.z * w.x); if (v.l < 9) continue;
     /* 每条边从自己的起点铺到下一条边的楼背后，转角才不会空着，也不会叠着 */ const a0 = s0 > .3 ? max(0, d * c0 / s0) : 0, a1 = s1 > .3 ? d / s1 + max(0, d * c1 / s1) - .4 : 0, len = v.l - a0 - a1; if (len < 7) continue; const k = max(1, round(len / (wmin + r() * (wmax - wmin)))); let s = a0; const cuts = Array.from({ length: k }, () => .75 + r() * .5), sum = cuts.reduce((x, y) => x + y, 0);
-    for (let j = 0; j < k; j++) { const W = len * cuts[j] / sum, m = s + W / 2; s += W; if (r() < (o.skip ?? 0)) continue; const h0 = clamp(base + (r() < .3 ? -1 : r() < .42 ? 1 : 0), 2, 7), q = r(), roof = lk.roof(r), first = j === 0 && s0 > .5, f = first && r() < (o.corner ?? .3) ? 4 : q < .3 ? 0 : q < .56 ? 1 : q < .72 && W > 20 ? 2 : q < .72 + (o.arcade ?? .16) ? 3 : 0;
+    for (let j = 0; j < k; j++) { const W = len * cuts[j] / sum, m = s + W / 2; s += W; if (r() < (o.skip ?? 0)) continue; const h0 = o.flat ? base : clamp(base + (r() < .3 ? -1 : r() < .42 ? 1 : 0), 2, 7), q = r(), roof = lk.roof(r), first = j === 0 && s0 > .5, f = first && r() < (o.corner ?? .3) ? 4 : q < .3 ? 0 : q < .56 ? 1 : q < .72 && W > 20 ? 2 : q < .72 + (o.arcade ?? .16) ? 3 : 0;
       const x = p[i][0] + v.x * m - v.z * d / 2, z = p[i][1] + v.z * m + v.x * d / 2; add(c, { x, z, ux: v.x, uz: v.z, a: W / 2 - .04, b: d / 2 }, 4.9 + (h0 - 1) * 3.7 + (r() - .5) * .9, M.Box, o.sty ?? (r() < .6 ? 'marbleS' : 'marble'), { mat: 'concrete_panel', tint: jit(r, mx(lk.stone, pick(r, STONES), lk.k), .05), roof: roof ? 'concrete' : 'roof_tile', rtint: roofTint(r, roof), wear: .16 + r() * .22, green: 0, soot: r() * .06, lit: LIT, dir: roof * 10 + f, tag: 'kxhouse', keep: 1, lean: 0, fallen: false }); }
   }
 }
@@ -44,6 +44,8 @@ export function build(c: Ctx): boolean {
   if (A > 5200 && v < (old ? .05 : .055) && civic(c, r())) return true;
   const near = 1 - clamp((R - 1500) / 4200), D = old ? 11.5 : 13.5, fl = old ? (q: () => number) => 3 + floor(q() * 1.8) : (q: () => number) => clamp(round(3.1 + 2.1 * near + .8 * n + q() * .7), 3, 6);
   if (A < 1500) { const f = fit(bl.lot, 24, 13, .96); if (f && f.b > 4) add(c, f, 4.9 + 3.7 * (fl(r) - 1), M.Box, 'marbleS', extra({ tint: jit(r, lk.stone, .04), rtint: roofTint(r, 1), dir: 10, tag: 'kxhouse' }, r)); return true; }
+  /* 百米大道两边：一色三层大理石楼，底层连拱廊，檐口取齐（935 章只说地面是古典大理石建筑，式样是推测） */
+  if (bl.lot.some((p, i) => { const q = bl.lot[(i + 1) % bl.lot.length]; return grandD((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) < GRAND_HW + 12; })) { ringOf(c, bl.lot, D, () => 3, { stone: MARBLE, k: .5, roof: () => 0 }, { corner: .16, arcade: .92, sty: 'marble', flat: true, wmin: 24, wmax: 40 }); yardIn(c, D, lk); return true; }
   ringOf(c, bl.lot, D, fl, lk, { corner: old ? .16 : .3, arcade: old ? .28 : R < 1900 ? .22 : .08, skip: R > 5200 ? .06 : .015 }); yardIn(c, D, lk);
   /* 大院子里再横一排，把院子隔成两个 */ const i = inset({ p: bl.lot, e: bl.lot.map(() => D) })?.p; if (i && areaOf(i) > 9000) { const f = fit(i, 60, 6, .98); if (f && f.a > 24 && rectIn(i, f.x, f.z, f.ux, f.uz, f.a, 6)) { const k = max(1, round(f.a / 14)); for (let j = 0; j < k; j++) { const u = -f.a + (j + .5) * 2 * f.a / k, rf = lk.roof(r); add(c, { ...f, x: f.x + f.ux * u, z: f.z + f.uz * u, a: f.a / k - .04, b: 6 }, 4.9 + 3.7 * (fl(r) - 1), M.Box, 'marble', extra({ tint: jit(r, mx(lk.stone, pick(r, STONES), .4), .05), roof: rf ? 'concrete' : 'roof_tile', rtint: roofTint(r, rf), dir: rf * 10, tag: 'kxhouse' }, r)); } } }
   return true;
