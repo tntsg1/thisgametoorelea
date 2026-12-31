@@ -315,6 +315,8 @@
 "lv_nests":{"from":"lawenka","e":-2.92,"n":-2.02},
 "lv_colony":{"from":"lawenka","e":-0.6,"n":4.9},
 "lv_oldtown":{"from":"lawenka","e":-5.4,"n":4.4},
+"yy_icedock":{"from":"yongye","e":-3.35,"n":-3.9},
+"yy_fans":{"from":"yongye","e":1.18,"n":-1.5},
 "kx_square":{"from":"kaixuan","e":0,"n":0},
 "kx_wall":{"from":"kaixuan","e":0.363,"n":6.975},
 "kx_airport":{"from":"kaixuan","e":0.352,"n":9.83},

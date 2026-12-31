@@ -41,7 +41,12 @@ const hei0 = new Field(-4300, -6500, 2500, -2300, 40, (x, z) => -sdPoly(HEI, x, 
 /** 排污明渠：从城北的排污口往下，穿过黑水巷，往西流到低地 */
 export const DITCH: P[] = [[-240, -3330], [-420, -3640], [-900, -3880], [-1500, -4150], [-2150, -4330], [-2900, -4390], [-3900, -4520], [-5200, -4660], [-6600, -4560], [-7600, -4700], [-9400, -4800]];
 export const ditchD = (x: number, z: number): number => alongD(DITCH, x, z);
+/** 战前的冰坞（推测）：海湾西岸伸进海里的两道高墙，把南极拖来的冰山关在中间 */ export const BING: Lot4 = { x: -3350, z: 3900, a: 350, b: 830, r: .1 };
+/** 冰坞自己的坐标：u 往东，v 往海里 */ export const bw = (x: number, z: number): P => { const c = Math.cos(BING.r), k = Math.sin(BING.r), u = x - BING.x, v = z - BING.z; return [u * c + v * k, v * c - u * k]; };
+/** 坞里靠岸的一半是平的：战前是化冰的平台，后来淤成了地 */ export const bingFill = (x: number, z: number): number => { const [u, v] = bw(x, z); return Math.abs(u) > 345 || v < -840 ? 0 : smooth(-205, -222, v) * smooth(345, 325, Math.abs(u)) * smooth(-840, -800, v); };
+/** 战前沿海的六组挡风楼（推测）：每组三面帆 */ export const FANS: Lot4[] = [...[-1720, -420, 840, 1780].map((s): Lot4 => { const [x, z] = pw(s, -900); return { x, z, a: 256, b: 46, r: PORT.g }; }), { x: -1750, z: 1370, a: 256, b: 46, r: .08 }, { x: -3300, z: 1215, a: 256, b: 46, r: .06 }];
 export const SPOTS: Record<string, Lot4> = {
+  bing: BING, ...Object.fromEntries(FANS.map((q, i) => ['fan' + i, q])),
   piao: inPort(-880, -352, -690, -214), youju: inPort(-1112, -352, -920, -214), xiang: inPort(-668, -352, -560, -214),
   shui: { x: 60, z: 2400, a: 250, b: 250, r: -.12 }, paotai: { x: -5850, z: 3840, a: 230, b: 180, r: .12 },
   fu: { x: 560, z: 560, a: 200, b: 170, r: .084 }, yiyuan: { x: 895, z: 588, a: 112, b: 170, r: .084 }, weishu: { x: 1420, z: 60, a: 128, b: 84, r: .084 },
@@ -135,8 +140,8 @@ export const alleyAt = (x: number, z: number, area: number): number | undefined 
 const land = (x: number, z: number): number => { const h = dem(x, z), p = x < -4200 || x > 2400 || z < -6400 || z > -2400 ? 0 : smooth(-260, 330, hei0.at(x, z)), low = mix(27.2, 24.6, smooth(500, -2800, x)); return mix(h, Math.min(h, low + 1.2 * wn(x, z, 300, 41) + .5 * wn(x, z, 90, 42)), p); };
 export const plain = (x: number, z: number): number => {
   const [s, t] = ps(x, z), d = dry(x, z), port = 1 - smooth(0, 220, Math.max(Math.abs(s) - 2330, -300 - t)); let h = mix(Math.max(1.3 + .012 * Math.min(d, 200), land(x, z)), YQ, port);
-  for (const [id, q] of Object.entries(SPOTS)) { if (id === 'piao' || id === 'youju' || id === 'xiang' || id === 'mati') continue; const c = Math.cos(q.r), k = Math.sin(q.r), u = (x - q.x) * c + (z - q.z) * k, v = (z - q.z) * c - (x - q.x) * k, big = q.a > 200, e = smooth(big ? 150 : 46, 0, Math.max(Math.abs(u) - q.a, Math.abs(v) - q.b)); if (e > 0) h = mix(h, LEVEL[id] ??= id === 'shui' ? 2.6 : id === 'jichang' ? 18.5 : Math.round(land(q.x, q.z) * 10) / 10, e); }
-  return h;
+  for (const [id, q] of Object.entries(SPOTS)) { if (id === 'bing' || id === 'piao' || id === 'youju' || id === 'xiang' || id === 'mati') continue; const c = Math.cos(q.r), k = Math.sin(q.r), u = (x - q.x) * c + (z - q.z) * k, v = (z - q.z) * c - (x - q.x) * k, big = q.a > 200, e = smooth(big ? 150 : 46, 0, Math.max(Math.abs(u) - q.a, Math.abs(v) - q.b)); if (e > 0) h = mix(h, LEVEL[id] ??= id.startsWith('fan') ? Math.round(land(q.x, q.z) * 10) / 10 : id === 'shui' ? 2.6 : id === 'jichang' ? 18.5 : Math.round(land(q.x, q.z) * 10) / 10, e); }
+  const fill = Math.abs(x - BING.x) < 520 && z > 2900 ? bingFill(x, z) : 0; return fill > 0 ? mix(h, 3.2, fill) : h;
 };
 const LEVEL: Record<string, number> = {}; /** 一块单独的地有多高 */ export const padY = (id: string): number => plain(SPOTS[id].x, SPOTS[id].z);
 /** 明渠每个折点的水面 */ const DY = [26.2, 25.4, 24.7, 23.9, 23.3, 22.6, 21.2, 18.6, 13.4, 8.2, 3];
