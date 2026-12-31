@@ -279,7 +279,7 @@
 "hh_gunmen":{"from":"honghe","e":-0.26,"n":0.56},
 "hh_chem":{"from":"honghe","e":4.15,"n":-3.65},
 "iw_mill":{"from":"ind_west","e":0,"n":0},
-"iw_fins":{"from":"ind_west","e":-2.6,"n":4.2},
+"iw_fins":{"from":"ind_west","e":-3.4,"n":4.2},
 "iw_slag":{"from":"ind_west","e":5,"n":4.1},
 "iw_salt":{"from":"ind_west","e":-4.6,"n":-4.1},
 "in_hub":{"from":"ind_north","e":0,"n":0.6},
