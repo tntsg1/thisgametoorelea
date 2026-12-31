@@ -8,7 +8,7 @@ import { C as MC, mx } from '../../../pal.ts';
 import { walks } from '../../../park.ts';
 import { bbox, inside, sdPoly, type P } from '../../../poly.ts';
 import { CENTER } from '../../../plan.ts';
-import { riverD } from '../../../terrain.ts';
+import { creekD, lakeD, riverD } from '../../../terrain.ts';
 import { text } from '../../lixiang/marks/lib.ts';
 import { CODE, board, track } from './wares.ts';
 import { SKIN, china, coil, grove, isCoarse, lamp, lawn, reg, sheet, solid, type V } from './forms.ts';
@@ -42,10 +42,11 @@ export function quarter(poly: P[], _e: number[], c: P, seed: number, y: Y, fine:
 
 /** 市中心样板街区 */ const core = (x: number, z: number, m: number) => placeAt(x, z, m + 20) === 'qq_core';
 /** 弹坑和后来的场地：战后这里不留战前的楼 */
-const taken = (x: number, z: number, m: number) => { const dx = x - CENTER[0], dz = z - CENTER[1]; return hypot(dx, dz) < craterR(Math.atan2(dz, dx)) * 1.12 + m || !!placeAt(x, z, m + 20); };
+const taken = (x: number, z: number, m: number) => { const dx = x - CENTER[0], dz = z - CENTER[1]; return hypot(dx, dz) < craterR(Math.atan2(dz, dx)) * 1.12 + m || !!placeAt(x, z, m + 20) || min(lakeD(x, z), creekD(x, z)) < m; };
+const dry = (b: Bld) => min(riverD(b.x, b.z), lakeD(b.x, b.z), creekD(b.x, b.z)) > 12;
 /** 同一个大街区，两百年后：还是那几座楼、那一圈车道，各自坏在原地 */
 export function remains(poly: P[], _e: number[], c: P, seed: number, y: Y, fine: boolean): Bld[] {
-  if (hypot(c[0] - CENTER[0], c[1] - CENTER[1]) < HUB) return []; const base = y(c[0], c[1]), big = massing(poly, c, seed, taken, seed + 40000).map(age), out = [...big, ...lanes(poly, seed, base).filter(b => !taken(b.x, b.z, 60) && riverD(b.x, b.z) > 12 /* 过河的那几段早就断了 */).map(age)]; if (fine) { for (const b of big) { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.b, t = b.ux * b.b; b.y = min(y(b.x, b.z), ...[[1, 1], [-1, -1], [1, -1], [-1, 1]].map(([u, v]) => y(b.x + u * p + v * s, b.z + u * q + v * t))); } out.push(...broken(big, seed, base).filter(b => riverD(b.x, b.z) > 12), ...relics(poly, seed, y, big, (x, z, m) => taken(x, z, m) || riverD(x, z) < m)); } return out;
+  if (hypot(c[0] - CENTER[0], c[1] - CENTER[1]) < HUB) return []; const base = y(c[0], c[1]), big = massing(poly, c, seed, taken, seed + 40000).map(age), out = [...big, ...lanes(poly, seed, base).filter(b => !taken(b.x, b.z, 60) && dry(b) /* 过河的那几段早就断了 */).map(age)]; if (fine) { for (const b of big) { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.b, t = b.ux * b.b; b.y = min(y(b.x, b.z), ...[[1, 1], [-1, -1], [1, -1], [-1, 1]].map(([u, v]) => y(b.x + u * p + v * s, b.z + u * q + v * t))); } out.push(...broken(big, seed, base).filter(dry), ...relics(poly, seed, y, big, (x, z, m) => taken(x, z, m) || riverD(x, z) < m)); } return out;
 }
 
 // ───────── 小件 ─────────

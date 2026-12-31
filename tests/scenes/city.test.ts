@@ -40,7 +40,7 @@ test('手工场地的房子和设施也不在水里', () => {
   assert.ok(n > 1000, `只有 ${n} 个`); assert.deepEqual([...new Set(wet)], []);
 });
 test('楼高：中心最高，内环多数过 600 米，城郊低矮', () => {
-  const mean = (x: number, z: number) => { const h = cellsIn(box(x, z, 900)).flatMap(c => buildings(c)).filter(b => b.h > 60 && !b.fallen).map(b => b.h).sort((p, q) => p - q); return h[h.length >> 1]; };
+  const mean = (x: number, z: number) => { const h = cellsIn(box(x, z, 900)).flatMap(c => buildings(c)).filter(b => b.h > 60 && !b.fallen && !/^d_(lane|span|car|convoy|camp)$/.test(b.tag ?? '')) /* 车道、连廊、列车、营地不是楼 */.map(b => b.h).sort((p, q) => p - q); return h[h.length >> 1]; };
   const core = mean(-3200, 14800), mid = mean(-6500, 8600), out = mean(3000, 4300); assert.ok(core > 600, `内环中位数 ${core}`); assert.ok(core > mid && mid > out, `${core} ${mid} ${out}`);
 });
 test('街区互不重叠、面积为正', () => {
