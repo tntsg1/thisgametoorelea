@@ -1,7 +1,7 @@
 // 左侧各面板：图层、昼夜天气、照片、图鉴目录、声音、性能、帮助
 import type { Quality, World } from '../../contracts/world.ts';
 import { atlas } from '../atlas/index.ts';
-import { DB, GALLERY, META, PLACES, factionAt } from '../atlas/data.ts';
+import { DB, GALLERY, META, PLACES, factionAt, veil } from '../atlas/data.ts';
 import { unplaced } from '../atlas/places.ts';
 import { KINDS } from '../atlas/traffic.ts';
 import { h, store } from './dom.ts';
@@ -13,20 +13,21 @@ import { ROOMS } from '../gallery/hall.ts';
 /** 引擎接入昼夜、天气、观感后提供的可选接口，见共享笔记。没有时控件置灰。 */
 export interface Settings { hour?: number; weather: string; look: string; photo: boolean; quality: Quality }
 export type WorldX = World & { settings?: Settings; set?(p: Partial<Settings>): void; stats?(): Record<string, number | string> };
-export interface PanelCtx { world: WorldX; capture(): void; bare(on: boolean): void; open(id: string): void; read(ch: number): void; /** 展示一件图鉴 */ item(id: string): void }
+export interface PanelCtx { world: WorldX; capture(): void; bare(on: boolean): void; open(id: string): void; read(ch: number): void; /** 展示一件图鉴 */ item(id: string): void; /** 归属的显示规则改了，重画开着的资料卡 */ owners(): void }
 
 const toggle = (label: string, on: boolean, fn: (v: boolean) => void, note?: string, off = false) => { const i = h('input', { type: 'checkbox', class: 'sw2', checked: on, disabled: off, onchange: () => fn(i.checked) }); return h('label', { class: 'set' + (off ? ' off' : '') }, h('div', null, label, note ? h('small', null, note) : ''), i); };
 /** 开关后面带一小段线的样子 */ const kindOf = (k: string, label: string, on: boolean, fn: (v: boolean) => void, note?: string) => { const e = toggle(label, on, fn, note); e.insertBefore(h('i', { class: 'trk ' + k, 'aria-hidden': 'true' }), e.lastChild); return e; };
 const seg = (label: string, opts: [string, string][], cur: string | undefined, fn: (v: string) => void, off = false) => { const bs = opts.map(([v, t]) => h('button', { disabled: off, class: v === cur ? 'on' : '', 'aria-pressed': String(v === cur), onclick: () => { bs.forEach((b, i) => { b.classList.toggle('on', opts[i][0] === v); b.setAttribute('aria-pressed', String(opts[i][0] === v)); }); fn(v); } }, t)); return h('div', { class: 'set' + (opts.length > 5 ? ' many' : '') + (off ? ' off' : '') }, h('span', null, label), h('div', { class: 'seg' }, bs)); };
 const soon = (w: WorldX) => 'set' in w ? '' : h('p', { class: 'note' }, '昼夜、天气和观感由引擎提供，引擎接入后这里自动可用。');
 export const layers = { labels: store.get('labels', true), lines: store.get('lines', true), fill: false, grid: store.get('grid', true), areas: store.get('areas', true), rail: store.get('rail', false), road: store.get('road', false), metro: store.get('metro', false), route: store.get('route', false) };
+veil.on = store.get('told', true);
 export function applyLayers() { atlas.labels.show = layers.labels; atlas.labels.touch(); atlas.borders.showLines = layers.lines; atlas.borders.showFill = layers.fill; atlas.borders.showGrid = layers.grid; atlas.areas.show = layers.areas; for (const k of KINDS) atlas.traffic.show[k] = layers[k]; }
 
 export const PANELS: Record<string, { title: string; icon: string; build(c: PanelCtx): { el: Node[]; tick?(): void } }> = {
   layers: { title: '图层', icon: 'layers', build(c) {
-    const leg = h('div', { class: 'legend' }), paint = () => leg.replaceChildren(...(layers.fill ? atlas.borders.legend(c.world.chapter).map(i => ({ i, f: factionAt(i, c.world.chapter) })).map(({ i, f }) => h('div', { class: 'own' }, badge(i, 22, f.color) || h('i', { class: 'sw', style: 'background:' + f.color }), f.name)) : [])); paint();
+    const leg = h('div', { class: 'legend' }), paint = () => leg.replaceChildren(...(layers.fill ? atlas.borders.legend(c.world.chapter).map(i => ({ i, f: factionAt(i, c.world.chapter) })).map(({ i, f }) => h('div', { class: 'own' }, badge(i, 22, f.color) || h('i', { class: 'sw', style: 'background:' + f.color }), f.name)) : []), ...(n => n ? [h('p', { class: 'note' }, `还有 ${n} 个势力书里没提到，没有显示`)] : [])(layers.fill ? atlas.borders.hidden(c.world.chapter) : 0)); paint();
     const set = (k: keyof typeof layers) => (v: boolean) => { layers[k] = v; if (k !== 'fill') store.set(k, v); applyLayers(); paint(); };
-    return { el: [toggle('地名', layers.labels, set('labels')), toggle('行省、山脉和海域名称', layers.areas, set('areas')), toggle('行省边界', layers.lines, set('lines'), '走向为推测'), toggle('经纬网', layers.grid, set('grid'), '只在高空显示'), toggle('势力范围', layers.fill, set('fill'), '随时间轴变化，范围为推测'), leg, h('h3', null, '交通'), kindOf('rail', '铁路', layers.rail, set('rail'), '虚线：荒废，或走向为推测'), kindOf('metro', '地铁', layers.metro, set('metro'), '走向为推测'), kindOf('road', '公路', layers.road, set('road'), '虚线：战前留下的旧路'), kindOf('route', '航线', layers.route, set('route'), '海运和飞艇，中途走向为推测')], tick: () => { const k = String(c.world.chapter); if (leg.dataset.k !== k) { leg.dataset.k = k; paint(); } } };
+    return { el: [toggle('地名', layers.labels, set('labels')), toggle('行省、山脉和海域名称', layers.areas, set('areas')), toggle('行省边界', layers.lines, set('lines'), '走向为推测'), toggle('经纬网', layers.grid, set('grid'), '只在高空显示'), toggle('势力范围', layers.fill, set('fill'), '随时间轴变化，范围为推测'), leg, toggle('只显示书里已经提到的势力', veil.on, v => { veil.on = v; store.set('told', v); atlas.borders.touch(); atlas.labels.rebuild(c.world, c.world.chapter); paint(); c.owners(); }, '关掉以后，当时已经有的势力全部显示'), h('h3', null, '交通'), kindOf('rail', '铁路', layers.rail, set('rail'), '虚线：荒废，或走向为推测'), kindOf('metro', '地铁', layers.metro, set('metro'), '走向为推测'), kindOf('road', '公路', layers.road, set('road'), '虚线：战前留下的旧路'), kindOf('route', '航线', layers.route, set('route'), '海运和飞艇，中途走向为推测')], tick: () => { const k = String(c.world.chapter); if (leg.dataset.k !== k) { leg.dataset.k = k; paint(); } } };
   } },
   sky: { title: '昼夜与天气', icon: 'sun', build(c) {
     const s = c.world.settings, off = !c.world.set, hour = h('input', { type: 'range', min: '0', max: '24', step: '0.1', value: String(s?.hour ?? 14), disabled: off, 'aria-label': '时间', oninput: () => { lock.checked = true; c.world.set?.({ hour: +hour.value % 24 }); paint(); } }), out = h('span'), paint = () => { const v = +hour.value; out.textContent = lock.checked ? `${String(Math.floor(v) % 24).padStart(2, '0')}:${String(Math.floor(v % 1 * 60)).padStart(2, '0')}` : '自动'; };

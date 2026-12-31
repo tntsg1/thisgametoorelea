@@ -3,7 +3,7 @@
 import type { World } from '../../../contracts/world.ts';
 import { h } from '../../ui/dom.ts';
 import { NET } from '../look.ts';
-import { ownerOf } from '../../atlas/data.ts';
+import { ownerOf, veil } from '../../atlas/data.ts';
 import { COLS, decodeEarth, LAT0, ROWS, STEP, type EarthData } from './earthdata.ts';
 import { eyeAt, GL, look, mul, persp, rgb, type Eye } from './gl.ts';
 import { calm } from './motion.ts';
@@ -83,9 +83,10 @@ export class Earth {
   } private lx = 0; private ly = 0;
   /** 换页时调用：旧页上留一张静止的画面 */
   unmount(host?: HTMLElement) { if (!this.host || host && host !== this.host) return; this.stop?.(); if (this.gl.el.parentElement === this.host && this.ready) { const c = h('canvas', { class: 'citygl' }); c.width = this.gl.el.width; c.height = this.gl.el.height; this.draw(); c.getContext('2d')!.drawImage(this.gl.el, 0, 0); this.gl.el.replaceWith(c); } this.host = undefined; this.ptr.on = this.ptr.down = false; this.posts = []; this.names = []; this.pins.forEach(p => { p.el = undefined; }); }
+  private told = veil.on;
   /** 换到某一章：换了主人的地方亮一下，从那里传开一圈 */
   time(ch: number, quiet = false) {
-    if (!this.data) { this.ch = ch; return; } if (ch === this.ch) return; const next = this.data.groups.map(id => ownerOf(id, ch) ?? ''); let n = 0; if (!quiet && this.own.length) next.forEach((o, i) => { if (o !== this.own[i]) { this.flash[i] = 1; const m = this.mid[i]; if (m.n > 40 && n < 2) { n++; this.imp.set([...m.d, this.t], this.ii * 4); this.amp[this.ii] = .8; this.ii = (this.ii + 1) % IMP; } } }); if (n) pluck(.5, .35);
+    if (!this.data) { this.ch = ch; return; } if (ch === this.ch && veil.on === this.told) return; this.told = veil.on; const next = this.data.groups.map(id => ownerOf(id, ch) ?? ''); let n = 0; if (!quiet && this.own.length) next.forEach((o, i) => { if (o !== this.own[i]) { this.flash[i] = 1; const m = this.mid[i]; if (m.n > 40 && n < 2) { n++; this.imp.set([...m.d, this.t], this.ii * 4); this.amp[this.ii] = .8; this.ii = (this.ii + 1) % IMP; } } }); if (n) pluck(.5, .35);
     this.ch = ch; this.own = next; for (const o of next) if (o && !this.ids.includes(o)) this.ids.push(o); this.label();
   }
   /** 立着的地点。已经有的接着原来的样子 */

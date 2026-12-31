@@ -15,7 +15,7 @@ export interface GalleryItem { id: string; name: string; cat: string; sub?: stri
 export type Relation = [a: string, rel: string, b: string, value: string, ch: number, basis: number];
 interface Db { regions: [string, string][]; places: Place[]; relations: Relation[]; resolved: Resolved[]; terms: [string, number, string][]; coverage: number[][] }
 interface Meta {
-  eras: { ch: number; name: string; year: string; desc: string }[]; factions: Record<string, { name: string; color: string; desc: string; /** 改名的那一章，以及改名以前的名称和介绍 */ was?: [number, string, string] }>; own: Record<string, [number, string][]>;
+  eras: { ch: number; name: string; year: string; desc: string }[]; factions: Record<string, { /** 书里第一次提到是第几章 */ seen: number; name: string; color: string; desc: string; /** 改名的那一章，以及改名以前的名称和介绍 */ was?: [number, string, string] }>; own: Record<string, [number, string][]>;
   provinces: string[]; inProvince: Record<string, string>; areas: Record<string, [span: number, angle: number, kind: string, lon?: number, lat?: number]>; born: Record<string, number>; /** 到第几章为止不再单独标出，以及后来并进了哪里 */ gone: Record<string, [number, string]>; offEarth: string[]; same: Record<string, string>;
 }
 export const DB = raw as unknown as Db, META = metaRaw as unknown as Meta, GALLERY = galleryRaw as unknown as GalleryItem[];
@@ -31,7 +31,10 @@ export function up<T>(id: string | undefined, pick: (id: string) => T | undefine
   for (let c = id, n = 0; c && n < 12; n++) { const v = pick(c); if (v !== undefined) return v; c = byId.get(c)?.parent; } return undefined;
 }
 export const provinceOf = (id: string): string | undefined => up(id, c => META.provinces.includes(c) ? c : META.inProvince[c]) || undefined;
-export const ownerOf = (id: string, ch: number): string | undefined => {
+/** 开着的时候，书里还没提到的势力当作不知道：地图、资料卡和端点云都不显示它的地盘 */ export const veil = { on: true };
+/** 这一章该不该显示这个势力 */ export const told = (f: string, ch: number) => !veil.on || ch >= (META.factions[f]?.seen ?? 0);
+export const ownerOf = (id: string, ch: number): string | undefined => { const o = holder(id, ch); return o && told(o, ch) ? o : undefined; };
+/** 当时实际归谁，不管书里提没提到 */ export const holder = (id: string, ch: number): string | undefined => {
   const at = (c: string) => META.own[c]?.filter(r => r[0] <= ch).at(-1)?.[1]; const own = up(id, at); if (own !== undefined) return own || undefined;
   const p = provinceOf(id); return (p && at(p)) || undefined;
 };

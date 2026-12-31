@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { DB, GALLERY, META, PLACES, byId, entries, existsAt, ownerOf, primary, provinceOf } from '../../src/atlas/data.ts';
+import { DB, GALLERY, META, PLACES, byId, entries, existsAt, holder, ownerOf, primary, provinceOf, veil } from '../../src/atlas/data.ts';
 import { COORDS, LAYOUT, distances, spot, spotLL, unplaced } from '../../src/atlas/places.ts';
 import { llToDir, REG } from '../../src/shared/geo.ts';
 
@@ -76,4 +76,10 @@ test('徽章：地图上的每个势力都有徽章，图形不出画布', () =>
   const J = JSON.parse(readFileSync('data/emblems.json', 'utf8')) as Record<string, { d: string; why: string }>, M = JSON.parse(readFileSync('data/meta.json', 'utf8')) as { factions: Record<string, unknown> };
   for (const id of Object.keys(M.factions)) assert.ok(J[id], id + ' 没有徽章');
   for (const [id, e] of Object.entries(J)) { const n = e.d.match(/-?\d+(\.\d+)?/g)!.map(Number); assert.ok(n.every(v => v > -.3 && v < 24.3), id + ' 出了画布'); assert.ok(e.why.length > 4 && /^M[^a-z]*Z$/.test(e.d), id); }
+});
+test('势力范围：书里没提到的势力先不显示，关掉开关就全部显示', () => {
+  const all = (ch: number) => new Set(PLACES.map(p => ownerOf(p.id, ch)).filter(Boolean)); for (const [k, f] of Object.entries(META.factions)) assert.ok(f.seen >= 1 && f.seen <= 1074, k + ' 缺第一次提到的章节');
+  assert.ok(veil.on); assert.deepEqual([...all(46)], ['jushi'], '第 46 章只提到过巨石城'); assert.ok(!all(149).has('eastemp') && all(150).has('eastemp')); assert.ok(!all(697).has('southleg') && all(698).has('southleg'));
+  for (const ch of [900, 1000, 1074]) for (const p of PLACES) assert.equal(ownerOf(p.id, ch), holder(p.id, ch) || undefined, p.id);
+  veil.on = false; try { for (const id of ['eastemp', 'southleg', 'legion', 'xilan', 'rift']) assert.ok(all(46).has(id), id); } finally { veil.on = true; }
 });

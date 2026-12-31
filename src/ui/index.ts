@@ -38,7 +38,7 @@ const mod: WorldModule = {
 
     // ── 左侧工具栏
     let side: HTMLElement | undefined, sideKey: string | undefined, sideTick: (() => void) | undefined; const btns = new Map<string, HTMLButtonElement>();
-    const pc: PanelCtx = { world: w, open: id => open(id, true), read, item, capture: () => capture(), bare: on => bare(on) };
+    const pc: PanelCtx = { world: w, open: id => open(id, true), read, item, owners: () => { if (cardId) showCard(cardId, true); }, capture: () => capture(), bare: on => bare(on) };
     root.addEventListener('net-place', e => open((e as CustomEvent<string>).detail, true));
     const openPanel = (k: string | undefined, force = false) => { if (k === sideKey && !force) k = undefined; if (k) root.dispatchEvent(new CustomEvent('net-hide')); if (k !== 'gallery') exhibit.hide(); side?.remove(); side = undefined; sideKey = k; sideTick = undefined; btns.forEach((b, n) => { b.classList.toggle('on', n === k); b.setAttribute('aria-expanded', String(n === k)); }); rail.classList.toggle('open', !!k); root.classList.toggle('has-side', !!k); if (!k) return; const p = PANELS[k], b = p.build(pc); sideTick = b.tick; side = h('section', { class: 'pane side', 'aria-label': p.title }, h('div', { class: 'hd' }, h('h2', null, p.title), h('button', { class: 'x', 'aria-label': '关闭', onclick: () => openPanel(undefined) }, icon('close'))), h('div', { class: 'bd' }, b.el)); root.append(side); };
     const tool = (n: string, tip: string, fn: () => void) => h('button', { 'data-tip': tip, 'aria-label': tip, onclick: fn }, icon(n)), full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('浏览器不允许全屏'));

@@ -13,6 +13,7 @@ import { gzipSync } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = name => { const a = process.argv.find(x => x === '--' + name || x.startsWith('--' + name + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : undefined; };
+/** 要打包的资源。没做完的精细样板（bake/fine，约 230 MB）不带 */ const assets = async () => (await walk(join(ROOT, 'assets'))).filter(f => !relative(ROOT, f).split(sep).join('/').startsWith('assets/bake/fine/'));
 const OFFLINE = !!arg('offline'), SERVE = !!arg('serve'), PRIVATE = !!arg('private'), WEB = arg('web');
 const VERSION = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).version;
 
@@ -73,14 +74,14 @@ if (SERVE) {
   const js = await bundle({ minify: true }), dist = join(ROOT, 'dist'), html = await page();
   if (WEB) { // 网站版：每个版本一个目录，发出去以后不再改；主程序压成 gz，由打开页解压并显示下载进度
     if (!/^[\w.-]+$/.test(WEB)) throw new Error('版本号只能用字母、数字、点和横线'); const dir = join(dist, 'web', WEB), base = `/stellar/game/${WEB}/`, pack = {}, used = new Set(); await mkdir(dir, { recursive: true }); let total = 0;
-    for (const f of await walk(join(ROOT, 'assets'))) { const n = relative(ROOT, f).split(sep).join('/'), k = n.replace(/^assets\//, '').replace(/[^\w.-]/g, '_'); if (used.has(k)) throw new Error('压平以后重名 ' + k); used.add(k); pack[n] = k; const b = await readFile(f); total += b.length; await writeFile(join(dir, k), b); }
+    for (const f of await assets()) { const n = relative(ROOT, f).split(sep).join('/'), k = n.replace(/^assets\//, '').replace(/[^\w.-]/g, '_'); if (used.has(k)) throw new Error('压平以后重名 ' + k); used.add(k); pack[n] = k; const b = await readFile(f); total += b.length; await writeFile(join(dir, k), b); }
     const gz = gzipSync(js, { level: 9 }); await writeFile(join(dir, 'app.js.gz'), gz); total += gz.length;
     const shell = await readFile(join(ROOT, 'build/web.html'), 'utf8'), out = join(dist, 'web', 'play.html');
     await writeFile(out, html.replace('<!--BUNDLE-->', () => shell.replace('__WEB__', JSON.stringify({ base, size: gz.length, pack }))).replace('</title>', ' · 在线版</title>')); console.log(out, used.size + ' 个资源', (total / 1e6).toFixed(1) + 'MB，主程序', (gz.length / 1e6).toFixed(1) + 'MB'); process.exit(0);
   }
   if (!OFFLINE) { await mkdir(dist, { recursive: true }); const out = join(dist, 'index.html'); await writeFile(out, html.replace('<!--BUNDLE-->', () => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`)); console.log(out); process.exit(0); }
   // 离线版是一个文件夹：HTML 双击即可打开，资源各自转成 data/*.js，用到时才读。同名旧文件直接覆盖。
-  const dir = join(dist, `废土地球${VERSION.split('.')[0]}${PRIVATE ? '' : '·公开版'}`), names = (await walk(join(ROOT, 'assets'))).map(f => relative(ROOT, f).split(sep).join('/')); await mkdir(join(dir, 'data'), { recursive: true });
+  const dir = join(dist, `废土地球${VERSION.split('.')[0]}${PRIVATE ? '' : '·公开版'}`), names = (await assets()).map(f => relative(ROOT, f).split(sep).join('/')); await mkdir(join(dir, 'data'), { recursive: true });
   if (PRIVATE) { for (const n of ['data.json', 'novel.txt.gz']) if (existsSync(join(ROOT, 'private', n))) names.push('private/' + n); else console.warn('缺少私有资料', n); names.push(...(await walk(join(ROOT, 'private', 'audio'))).map(f => relative(ROOT, f).split(sep).join('/'))); }
   const pack = {}; let total = 0; const put = async (f, s) => { await writeFile(join(dir, f), s); total += Buffer.byteLength(s); };
   for (const n of names) { const f = `data/${n.replace(/^assets\//, '').replace(/[^\w.-]/g, '_')}.js`; pack[n] = f; await put(f, `__A(${JSON.stringify(n)},"${(await readFile(join(ROOT, n))).toString('base64')}")`); }

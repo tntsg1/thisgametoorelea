@@ -10,7 +10,8 @@ export interface East { id: string; p: P[]; b: Box; o: P; a: number }
 const TAU = Math.PI * 2, ruin = (id: string): P[] => RUINS.find(q => q.id === id)!.p, zone = (id: string, p: P[], o: P, a = 0): East => ({ id, p, b: bbox(p), o, a });
 /** 巨蛋的中心，和后来的废墟同一处 */ export const EGG_O: P = [19800, 8658];
 /** 环形商场的边线：长、短半轴。东段（从南口到北口）一共 31 间 */ export const MALL_A = 110, MALL_B = 98, MALL_U0 = Math.PI * 1.5 + .17, MALL_U1 = Math.PI * 2.5 - .17, MALL_N = 31;
-/** 东段底层的这几间由 src/scenes/fine 画精细的店面 */ export const FINE0 = 17, FINE_N = 5; export const fine = (i: number) => i >= FINE0 && i < FINE0 + FINE_N;
+/** 东段底层的这几间由 src/scenes/fine 画精细的店面 */ export const FINE0 = 17, FINE_N = 5; /** 精细样板（大象馆、五间店）还没做完，模型文件也没进仓库：先关着，用普通模型 */ export const SAMPLE: boolean = false;
+export const fine = (i: number) => SAMPLE && i >= FINE0 && i < FINE0 + FINE_N;
 /** 第几间精细店面：玻璃门面中点的位置和朝向（檐廊宽 5.2 米） */
 export function fineBay(k: number, /** 第几层：每层往后退 4.6 米 */ f = 0) { const w = MALL_U0 + (MALL_U1 - MALL_U0) * (FINE0 + k + .5) / MALL_N, x = -MALL_A * Math.sin(w), z = MALL_B * Math.cos(w), l = Math.hypot(x, z), ux = x / l, uz = z / l, s = MALL_A * Math.cos(w) + uz * (5.2 + f * 4.6), t = MALL_B * Math.sin(w) - ux * (5.2 + f * 4.6); return { x: EGG_O[0] + s, z: EGG_O[1] + t, a: Math.atan2(uz, ux) }; }
 /** 产业区：中心，半长、半宽 */ export const WORKS_O: P = [9200, 24720], WA = 460, WB = 390;

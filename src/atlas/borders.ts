@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { World } from '../../contracts/world.ts';
 import { R, llToDir, type V3 } from '../shared/geo.ts';
 import { OVER, OVER_GLSL } from '../shared/overlay.ts';
-import { META, PLACES, byId, factionAt, ownerOf, provinceOf } from './data.ts';
+import { META, PLACES, byId, factionAt, holder, ownerOf, provinceOf } from './data.ts';
 import { polygons, spot, spotLL, states } from './places.ts';
 import type { BorderReq, BorderRes } from './tasks.ts';
 
@@ -62,6 +62,8 @@ export class Borders {
     this.ga.value += ((this.showGrid ? Math.min(1, Math.max(0, (c.agl - 1.2e6) / 1.6e6)) * small : 0) - this.ga.value) * k; if (this.net) this.net.visible = this.ga.value > .01;
     if (this.lines) this.lines.visible = this.a.value > .01; if (this.fill) { if (this.showFill && this.texCh !== w.chapter) this.paint(w.chapter); this.fill.visible = this.fa.value > .01; }
   }
+  /** 归属的规则改了，下一帧重新上色 */ touch() { this.texCh = NaN; }
+  /** 有几个势力当时已经在了、书里还没提到 */ hidden(ch: number) { return new Set(this.seeds.filter(id => !ownerOf(id, ch)).map(id => holder(id, ch)).filter(Boolean)).size; }
   /** 某地点所在的势力区域颜色，图例用 */
   legend(ch: number) { return [...new Set(this.seeds.map(id => ownerOf(id, ch)).filter(Boolean) as string[])]; }
 }

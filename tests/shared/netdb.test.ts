@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ASPECTS as A0, BACK, compile, initials, pack, DIMS as D0, RELS } from '../../tools/net_data.mjs';
 import { ALL, ASPECTS, boss, DIMS, LAST, SITE, aliasAt, both, crew, deeds, fronts, get, gone, initials as init2, kindOf, known, lookup, marks, nameAt, rated, ranking, score, seek, sides, since, total, urlOf, type Full } from '../../src/net/db.ts';
-import { ownerOf, PLACES } from '../../src/atlas/data.ts';
+import { holder as ownerOf, PLACES } from '../../src/atlas/data.ts';
 import { COLS, decodeEarth, LAT0, ROWS, stamp, STEP } from '../../src/net/fx/earthdata.ts';
 const J = (p: string) => JSON.parse(readFileSync(p, 'utf8')), kinds = [...new Set(ALL.map(e => e.k))], DB: Record<string, Record<string, Full>> = Object.fromEntries(kinds.map(k => [k, J(`assets/net/db/${k}.json`)])), full = (id: string) => DB[get(id)!.k][id] ?? {};
 test('资料：编出来的文件和源文件一致（改了 data/net 要跑 node tools/net_data.mjs）', async () => { const { index, db } = await compile() as { index: unknown[]; db: Record<string, object> }; assert.deepEqual(J('data/net-index.json'), JSON.parse(JSON.stringify(index))); for (const k of kinds) assert.deepEqual(DB[k], JSON.parse(JSON.stringify(db[k])), k); assert.deepEqual(DIMS, D0); });
