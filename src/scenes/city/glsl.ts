@@ -48,7 +48,7 @@ float fb(vec2 p){return textureLod(uFb,p*.015625,0.).r;} // 三层噪声预先�
 #endif
 // 周期矩形脉冲的解析滤波：窗户小于一个像素时自动变成平均覆盖率，不闪烁
 float pul(float x,float a,float b,float w){float d=b-a;vec2 X=vec2(x-w*.5,x+w*.5),F=floor(X)*d+clamp(fract(X)-a,0.,d);return(F.y-F.x)/w;}
-/* 理想城的霓虹色 */vec3 neo(float k){k=floor(k*7.);return k<2.?vec3(.10,.62,1.):k<3.?vec3(.55,.80,1.):k<4.?vec3(.40,.22,1.):k<5.?vec3(1.,.12,.42):k<6.?vec3(1.,.50,.12):vec3(.08,.85,.80);}
+/* 理想城的霓虹色 */vec3 neo(float k){k=floor(k*7.);return k<2.?vec3(.10,.62,1.):k<3.?vec3(.55,.80,1.):k<4.?vec3(.40,.22,1.):k<5.?vec3(1.,.12,.42):k<6.?vec3(1.,.50,.12):vec3(.78,.14,1.);}
 float ln(float x,float c,float hw,float w){return clamp((hw+w*.5-abs(x-c))/w,0.,1.)*min(1.,2.*hw/w);}
 // 天空与对面楼群的反射，单位与场景辐亮度一致
 vec3 sky(vec3 R){float k=dot(R,vUp);vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*uDay*uDay*uDay);/* 夜里和引擎的星光、月光天空同一量级，否则没人住的楼窗户比墙亮，像开着灯 */vec3 a=normalize(R-vUp*k+1e-5);float az=a.x*3.+a.z*2.;float h=.05+.34*h2(vec2(floor(az*9.),3.))*step(.25,h2(vec2(floor(az*9.),8.)));return mix(vec3(.10,.105,.11)*(.004+uDay*uDay*uDay),s,smoothstep(h-.01,h+.015,k));}
@@ -116,17 +116,20 @@ export const FRAG = /* glsl */`
   if(K==3&&T4.x<-.5){col*=1.-.3*pul(q.y,.0,.012,w.y)*(1.-smoothstep(.2,.8,w.y))-.22*pul(vM.x/9.6,.0,.006,w.x*bay/9.6);}else if(K==3){float rib=pul(q.x*.25,.0,.11,w.x*.25);col*=mix(1.,.78,rib);col*=1.-.4*pul(q.y,.0,.05,w.y)*(1.-smoothstep(.2,.8,w.y));}
   if(T0.w<-.5)col*=mix(.6,1.,flow);/* 楼板的边比陶瓷带暗 */
   if(!sec&&S==SI_PANEL)col*=1.-.45*(1.-(1.-pul(q.x,.0,.012,w.x))*(1.-pul(q.y,.0,.014,w.y)));
-  // 理想城的灯幕：嵌在外壳里的彩色光，夜里才亮。四成是一层层向上走的横线，一成是整面会动的画面，两成是竖线，其余只有窗灯（420、421）
+  // 理想城的灯幕：嵌在外壳里的彩色光，夜里才亮。两成是一层层向上走的横线，四成是整面会动的画面，一成半是竖线，其余只有窗灯（420、421）
   if(T4.x<-.5&&T0.w>-.5&&uDay<1.&&lit>.1&&vM.y>0.){float h=h1(vec3(seed,11.,2.)),t=uCityT,hy=w.y*fh,hx=w.x*bay,nt=(1.-uDay);vec3 c1=neo(h1(vec3(seed,5.,8.))),c2=neo(h1(vec3(seed,9.,4.))),e=vec3(0.);
    bool lan=abs(fh-4.75)<.01;/* 尖顶玻璃罩：灯装在底下，光往上渐渐暗下去，窗格挡出细线 */
    if(lan){float g=exp(-vM.y/26.),gx=pul(q.x,.035,.965,w.x),gy=pul(q.y,.03,.97,w.y);e=mix(vec3(.72,.88,1.),vec3(1.,.74,.48),step(.86,h1(vec3(seed,8.,1.))))*(.0012+.034*g)*(.35+.65*gx*gy)*(.82+.36*cell);}
-   else if(h<.4){float s=24.*floor(1.+2.*h1(vec3(seed,2.,6.)));float up=fract(vM.y/300.-t*.09+seed*3.);e=mix(c1,c2,step(.5,h1(vec3(floor(vM.y/s/6.),seed,1.))))*ln(mod(vM.y,s),s*.5,.4,hy)*(.3+1.5*smoothstep(.0,.5,up)*(1.-smoothstep(.5,.55,up)))*.5;}
-   else if(h<.5){ // 一成的楼有整面画面：一块块竖屏，里面是慢慢起伏的数据柱，或者缓缓推过去的宽光带
-    float W=57.6,Hh=134.4,n=floor(vM.y/Hh),on=step(.5,h1(vec3(n,seed,21.)));vec2 P=vec2(fract(vM.x/W+.5),fract(vM.y/Hh)),wp=vec2(hx/W,hy/Hh);
-    if(h1(vec3(n,seed,4.))<.5){float c=floor(P.x*18.),b=.1+.8*vn(vec2(c*.5+seed*9.,t*.35));e=c1*ln(fract(P.x*18.),.5,.3,wp.x*18.)*(1.-smoothstep(b-wp.y,b+wp.y+.004,P.y))*(.25+.75*P.y/b);}
+   else if(h<.22){float s=24.*floor(1.+2.*h1(vec3(seed,2.,6.)));float up=fract(vM.y/300.-t*.09+seed*3.);e=mix(c1,c2,step(.5,h1(vec3(floor(vM.y/s/6.),seed,1.))))*ln(mod(vM.y,s),s*.5,.4,hy)*(.3+1.5*smoothstep(.0,.5,up)*(1.-smoothstep(.5,.55,up)))*.5;}
+   else if(h<.62){ // 四成的楼外墙是租出去的全息屏（420）：一块块竖屏，里面是数据柱、宽光带、转动的圆环，或者一整列往上升的斜纹
+    float W=57.6,Hh=134.4,n=floor(vM.y/Hh),on=step(.36,h1(vec3(n,seed,21.))),kd=h1(vec3(n,seed,4.));vec2 P=vec2(fract(vM.x/W+.5),fract(vM.y/Hh)),wp=vec2(hx/W,hy/Hh);
+    if(kd<.28){float c=floor(P.x*18.),b=.1+.8*vn(vec2(c*.5+seed*9.,t*.35));e=c1*ln(fract(P.x*18.),.5,.3,wp.x*18.)*(1.-smoothstep(b-wp.y,b+wp.y+.004,P.y))*(.25+.75*P.y/b);}
+    else if(kd<.52){/* 圆环：三道弧各转各的，中间一个亮盘 */vec2 u=(P-vec2(.5,.56))*vec2(W,Hh)/W;float d=length(u),a=atan(u.y,u.x),px=max(wp.x,.004);for(int i=0;i<3;i++){float R=.17+.1*float(i),z=a+t*(.25-.2*float(i))+seed*6.;e+=mix(c1,c2,float(i)*.5)*(1.-smoothstep(.012,.016+px,abs(d-R)))*smoothstep(-.2,.1,sin(z*(1.+float(i))));}e+=c1*(1.-smoothstep(.075,.085+px,d))*.8+c2*.015*(.4+P.y);e+=c2*ln(fract(P.y*22.),.5,.22,wp.y*22.)*step(P.y,.16)*step(P.x,.25+.6*h1(vec3(floor(P.y*22.),n,seed)))*.7;}
+    else if(kd<.72){float z=fract(P.y*3.5+abs(P.x-.5)*2.2-t*.22);e=mix(c1,c2,P.y)*(smoothstep(.0,.08+wp.y*3.5,z)*(1.-smoothstep(.34,.42+wp.y*3.5,z))*.62+.012);}
     else{float x=P.x*6.283,y=P.y*7.,k=0.,u1=y-2.2-1.1*sin(x+t*.5+seed*6.)-.5*sin(x*2.3-t*.37),u2=y-4.6-.9*sin(x*1.4-t*.42+seed*3.);k=.9*exp(-u1*u1*5.)+.7*exp(-u2*u2*7.);e=mix(c1,c2,clamp(P.y*1.2-.1,0.,1.))*(.02+.07*P.y*P.y+.6*k*(.6+.4*vn(vec2(P.x*20.,P.y*46.-t))));}
-    e*=on*pul(P.x,.05,.95,wp.x)*pul(P.y,.04,.96,wp.y)*.13*mix(.6+.4*step(.25,fract(vM.y/2.4)),.9,smoothstep(.4,1.5,hy));}
-   else if(h<.72){float dn=fract(vM.y/220.+t*.12+h1(vec3(floor(vM.x/19.2),seed,3.)));e=c1*ln(mod(vM.x,19.2),9.6,.3,hx)*(.35+1.6*smoothstep(.0,.04,dn)*(1.-smoothstep(.04,.3,dn)))*.5;}
+    e*=on*pul(P.x,.05,.95,wp.x)*pul(P.y,.04,.96,wp.y)*.2*mix(.6+.4*step(.25,fract(vM.y/2.4)),.9,smoothstep(.4,1.5,hy));}
+   else if(h<.78){float dn=fract(vM.y/220.+t*.12+h1(vec3(floor(vM.x/19.2),seed,3.)));e=c1*ln(mod(vM.x,19.2),9.6,.3,hx)*(.35+1.6*smoothstep(.0,.04,dn)*(1.-smoothstep(.04,.3,dn)))*.5;}
+   if(!lan)e+=col*mix(vec3(.0009,.0012,.0022),vec3(.0085,.0060,.0100),exp(-vM.y/140.))*(.55+.45*clamp(1.-N.y,0.,1.));/* 满城的光把楼身照亮一点：靠街面的一截最亮，越往上越暗 */
    cEm+=e*nt;}
   if(mech>0.){col=mix(col,tint*.34*(.7+.5*pul(vM.y*2.,.0,.5,w.y*fh*2.)),.85);if(lit>0.){float wq=max(length(vec2(dx.x,dy.x))/5.,.002);cEm+=TECH*lit*(1.-uDay)*step(h1(vec3(floor(vM.x/5.),id.y,seed)),lit*.22)*pul(vM.x/5.,.3,.62,wq)*pul(q.y,.36,.52,w.y)*NG*2.4;}}
   float f0=T0.w<-.5?.10:T4.x<-.5?.34:K==2||K==3?.19:.05,fres=f0+(1.-f0)*pow(1.-clamp(dot(V,N),0.,1.),5.);float brkP=T4.x*clamp(wear*1.5-.1,wear<.08?0.:.02,1.6)*mix(1.,.05,smoothstep(.12,.3,lit));/* 磨损不到 .08 的是新楼，没有破窗；亮灯多的楼有人住，窗户会补上，墙面可以旧 */
