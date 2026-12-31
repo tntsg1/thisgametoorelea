@@ -34,11 +34,11 @@ export const crest = (x: number, z: number) => { const d = -sdRing4(x, z), k = s
 
 /** 贴着街区边界走的底盘：从街区最深处往四周量，每个方位能伸多远。写进建筑记录的 seed 是街区号，造型时按它来取 */
 export const SHAPE = new Map<number, Float32Array>(), RAYS = 48;
-const TINT = mx(MC.ceramic, MC.alloy, .1), one = (x: number, z: number, w: number, a: number, b: number, h: number, tag: string, seed: number, dir = 0, lit = .5, tint = TINT): Bld => ({ x, z, ux: Math.cos(w), uz: Math.sin(w), a, b, h, m: M.Custom, sty: 'flow', mat: 'concrete', tint, roof: 'concrete', rtint: TINT, seed: Math.floor(seed) & 65535, keep: 1, lean: 0, dir, wear: .04, green: 0, soot: 0, lit, hive: 0, tag });
+const TINT = mx(MC.ceramic, MC.alloy, .1); export const one = (x: number, z: number, w: number, a: number, b: number, h: number, tag: string, seed: number, dir = 0, lit = .5, tint = TINT): Bld => ({ x, z, ux: Math.cos(w), uz: Math.sin(w), a, b, h, m: M.Custom, sty: 'flow', mat: 'concrete', tint, roof: 'concrete', rtint: TINT, seed: Math.floor(seed) & 65535, keep: 1, lean: 0, dir, wear: .04, green: 0, soot: 0, lit, hive: 0, tag });
 const box = (x: number, z: number, w: number, a: number, b: number): P[] => { const c = Math.cos(w), s = Math.sin(w); return ([[-a, -b], [0, -b], [a, -b], [a, 0], [a, b], [0, b], [-a, b], [-a, 0]] as P[]).map(([p, q]) => [x + c * p - s * q, z + s * p + c * q]); };
 
-/** 一个大街区里的全部建筑：少而大，一平方公里只有几座。poly 是街区边界，e 是每条边上道路的半宽 */
-export function quarter(poly: P[], e: number[], c: P, seed: number): Bld[] {
+/** 一个大街区里的全部建筑：少而大，一平方公里只有几座。poly 是街区边界 */
+export function massing(poly: P[], c: P, seed: number): Bld[] {
   if (Math.hypot(c[0] - CENTER[0], c[1] - CENTER[1]) < HUB) return []; let kind = kindAt(c[0], c[1])!; const r = rng(seed * 31 + 11), out: Bld[] = [], bb = bbox(poly), wet = (x: number, z: number, R: number) => riverD(x, z) < R || armD(x, z) < R + 190;
   const depth = (x: number, z: number) => -sdPoly(poly, x, z), ok = (x: number, z: number, m: number) => inside(poly, x, z) && depth(x, z) > m && !wet(x, z, 14), fits = (q: P[], m: number) => q.every(p => ok(p[0], p[1], m));
   let L = 0, w = 0; const t = thin(poly, 4); for (let i = 0; i < t.length; i++) { const a = t[i], b = t[(i + 1) % t.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > L) { L = l; w = Math.atan2(b[1] - a[1], b[0] - a[0]); } } const cw = Math.cos(w), sw = Math.sin(w), at = (s: number, q: number): P => [c[0] + cw * s - sw * q, c[1] + sw * s + cw * q], R0 = Math.hypot(bb.x1 - bb.x0, bb.z1 - bb.z0) / 2;
@@ -55,7 +55,5 @@ export function quarter(poly: P[], e: number[], c: P, seed: number): Bld[] {
   else if (kind === 'twist') { const R = Math.min(190, D - 60); if (R > 90) out.push(one(deep[0], deep[1], r() * 6.28, R, R, H(deep[0], deep[1]) * (1.12 + .3 * r()), 'q_twist', r() * 65535)); needles(3, 82, 150); }
   else if (kind === 'ring') { const A = fill(34, 14); out.push(one(deep[0], deep[1], 0, A, A, H(deep[0], deep[1]) * (.8 + .22 * r()), 'q_ring', seed)); }
   else if (kind === 'mount') { const A = fill(20, 5); out.push(one(deep[0], deep[1], 0, A, A, Math.max(610, Math.min(820, H(deep[0], deep[1]), A * (1.35 + .25 * r()))), 'q_mount', seed)); }
-  // 车流走廊：贴着街区边界，悬在大路上空。每个街区画自己这一侧的单向车道
-  for (let i = 0; i < t.length; i++) { const a = t[i], b = t[(i + 1) % t.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 200) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, k = poly.indexOf(a), hw = e[k] ?? 16, mid: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], side = inside(poly, mid[0] - dz * 30, mid[1] + dx * 30) ? 1 : -1, o = (Math.min(hw, 24) * .55 + 4) * side; if (hw < 11 || wet(mid[0], mid[1], 0) && l < 260) continue; out.push(one(mid[0] - dz * o, mid[1] + dx * o, Math.atan2(dz, dx), l / 2 + 6, 6, 520, 'q_lane', hash(mid[0], mid[1]) * 65535, side)); }
   return out;
 }

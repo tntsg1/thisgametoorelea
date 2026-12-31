@@ -1,5 +1,6 @@
 // 地面图层：把街坊、道路、屋顶、农田画进地块贴图。颜色是 sRGB 反照率，与建筑网格的底色、屋顶色同源。
 // 远处按颜色分批填充，同色街坊合成一条路径，一个地块几十次填充就够。
+import { walks } from './park.ts';
 import { EDGE, reaches } from './reach.ts';
 import type { GroundOverlay } from '../../../contracts/world.ts';
 import { clamp, mix, noise2, rng } from '../../shared/noise.ts';
@@ -37,9 +38,9 @@ const YARD: RGB = mix3(blend(PAVE, MC.sand, .2, .97), EARTH, .3);
 const turf = (T: Town, b: Block) => Math.max(b.wild, T.s.turf?.(b.c[0], b.c[1]) ?? 0);
 /** 清泉市新城的地面：整块街区是一片公园，草地、林子、水面和弯弯的白色步道 */
 function garden(g: Ctx, B: Batch, p: P[], c: P, seed: number, px: number) {
-  B.poly(p, mix3(GREEN, DRY, .22), .96); if (px < .004) return; const r = rng(seed * 57 + 5), b = bbox(p), at = (): P => { for (let i = 0; i < 12; i++) { const q: P = [mix(b.x0, b.x1, r()), mix(b.z0, b.z1, r())]; if (inside(p, q[0], q[1])) return q; } return c; }, blob = (q: P, R: number): P[] => { const a = r() * 6.28, k = r() * 6.28; return Array.from({ length: 16 }, (_, i) => { const t = i / 16 * 6.283, d = R * (1 + .3 * Math.sin(2 * t + a) + .16 * Math.sin(3 * t + k)); return [q[0] + Math.cos(t) * d, q[1] + Math.sin(t) * d * .7] as P; }); };
+  B.poly(p, blend(MC.olive, MC.straw, .13, .96), .97); if (px < .004) return; const r = rng(seed * 57 + 5), b = bbox(p), at = (): P => { for (let i = 0; i < 12; i++) { const q: P = [mix(b.x0, b.x1, r()), mix(b.z0, b.z1, r())]; if (inside(p, q[0], q[1])) return q; } return c; }, blob = (q: P, R: number): P[] => { const a = r() * 6.28, k = r() * 6.28; return Array.from({ length: 16 }, (_, i) => { const t = i / 16 * 6.283, d = R * (1 + .3 * Math.sin(2 * t + a) + .16 * Math.sin(3 * t + k)); return [q[0] + Math.cos(t) * d, q[1] + Math.sin(t) * d * .7] as P; }); };
   for (let i = 0; i < 9; i++) B.poly(blob(at(), 60 + 90 * r()), LEAVES[1], .55); for (let i = 0; i < 3; i++) B.poly(blob(at(), 45 + 60 * r()), blend(MC.vaultBlue, MC.graphite, .35, .8), .95); B.flush(g); if (px < .02) return;
-  for (let i = 0; i < 6; i++) { const u = at(), v = at(), k = (r() - .5) * 260, L = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, n = [-(v[1] - u[1]) / L, (v[0] - u[0]) / L]; strokes(g, [Array.from({ length: 17 }, (_, j) => { const t = j / 16, e = Math.sin(t * Math.PI) * k + 24 * Math.sin(t * 9); return [mix(u[0], v[0], t) + n[0] * e, mix(u[1], v[1], t) + n[1] * e] as P; })], 5, css(blend(MC.ceramic, MC.sand, .2), .9)); }
+  strokes(g, walks(p, c, seed), 5, css(blend(MC.ceramic, MC.sand, .2), .9));
 }
 /** 街坊的整体颜色：屋顶、路面、草木按比例混合。远处只看得到它 */
 function tone(T: Town, b: Block): RGB {
@@ -160,7 +161,7 @@ export const overlays: GroundOverlay[] = SITES.map(d => ({ id: d.id === 'qingqua
     // 街坊之间露出来的就是街道，先铺一层路面色；野地留空，交给引擎的地表
     if (px >= .02) { for (const c of cs) if (!T.raw(c.c[0], c.c[1], v.chapter) && (isBuilt(c.z) || s.solid?.(c.c[0], c.c[1])) && rim(T, c.c) < .05 && !c.poly.p.some(q => rim(T, q) > .25)) B.poly(c.poly.p, s.solid?.(c.c[0], c.c[1]) ? LUMEN /* 整座城铺满的理想城：路口的边角也是铺面，不露草 */ : s.turf ? mix3(ROAD[RoadCls.St], mix3(GREEN, DRY, .35), .8) : mix3(ROAD[RoadCls.St], GREEN, .2), .9); /* 城缘的格子不垫底，不然露出一整块直边；荒城垫草色，铁路和河边断掉的街才不会留下一条路面色 */ B.flush(g); }
     const woods: typeof cs = []; for (const c of cs) { const q = T.net(c); let wood = false; for (const b of q.blocks(vb)) { ground(T, g, B, b, px, v.chapter); wood ||= b.use === Use.Wood; } if (wood && px > .07) woods.push(c); if (px > .02) for (const e of q.streets(vb, 3 + 1 / px)) st.push(T.worn(e, v.chapter)); } B.flush(g); if (s.mono) { for (const c of cs) if (isBuilt(c.z) && s.mono(c.c[0], c.c[1])) garden(g, B, c.poly.p, c.c, c.i, px); B.flush(g); } for (const c of woods) litter(B, c.poly.p, c.i, v); B.flush(g); s.water?.(g, v); const main = s.pave ? T.mainRoads(vb).map(e => T.worn(e, v.chapter)) : T.mainRoads(vb), dk = s.deck; /* 桥下的沟里不画路面 */ roads(g, [...st, ...dk && px > .02 ? main.flatMap(l => clip(l.p, (x, z) => !!dk(x, z), 6).map(p => ({ ...l, p }))) : main], v, s.turf ? .34 * clamp(1.25 - px) : 0, s.marks) /* 荒城的路面远看带一层路缝里长出来的草色，近处由路面材质自己画 */;
-    if (px > .07) { for (const c of cs) for (const b of T.blocks(c, vb)) if (!T.raw(b.c[0], b.c[1], v.chapter) && (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park)) patches2(T, B, b, v); B.flush(g); } if (s.turf && px > .055 && px < .7) { for (const c of cs) for (const b of T.blocks(c, vb)) crowns(T, B, b, v); B.flush(g); } s.over?.(g, v);
+    if (px > .07) { for (const c of cs) for (const b of T.blocks(c, vb)) if (!T.raw(b.c[0], b.c[1], v.chapter) && !s.mono?.(b.c[0], b.c[1]) && (px > .3 || b.use === Use.Plaza || b.use === Use.Rubble || b.use === Use.Park)) patches2(T, B, b, v); B.flush(g); } if (s.turf && px > .055 && px < .7) { for (const c of cs) for (const b of T.blocks(c, vb)) crowns(T, B, b, v); B.flush(g); } s.over?.(g, v);
     if (px >= .03) roofs(g, B, cs.map(c => T.records(c)), v, T.clean);
     scenes();
   } }));

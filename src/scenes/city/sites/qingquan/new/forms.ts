@@ -7,11 +7,11 @@ import { C as MC, mx } from '../../../pal.ts';
 import { tree } from '../../../roads.ts';
 import { RAYS, SHAPE } from './plan.ts';
 
-type V = [number, number, number];
+export type V = [number, number, number];
 const { sin, cos, abs, max, min, PI, hypot, floor, round } = Math, TAU = PI * 2;
 export const SKIN = { white: mx(MC.ceramic, MC.alloy, .06), pearl: mx(MC.ceramic, MC.vaultBlue, .1), silver: mx(MC.alloy, MC.ceramic, .4), dark: mx(MC.graphite, MC.vaultBlue, .15, .7), sand: mx(MC.ceramic, MC.sand, .45), clay: mx(MC.ceramic, MC.rust, .42), sky: mx(MC.ceramic, MC.vaultBlue, .4), green: mx(MC.olive, MC.straw, .12, .9), leaf: mx(MC.olive, MC.straw, .06, .62), water: mx(MC.vaultBlue, MC.graphite, .45, .55), warm: mx(MC.ceramic, MC.hazard, .22), cool: mx(MC.ceramic, MC.vaultBlue, .22), amber: MC.hazard };
 const hash = (a: number, b: number, c = 0) => { let n = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
-const pow = (v: number, k: number) => max(0, v) ** k;
+export const pow = (v: number, k: number) => max(0, v) ** k;
 
 /** 十四公里外：格子减半，树、灯带、栏杆都不画 */ let coarse = false;
 /** 光滑曲面：U×V 个格子，at 给出每个格点。法线由相邻格点算。flip：外侧在另一面。skip：不画的格子 */
@@ -21,7 +21,7 @@ export function sheet(m: Mesh, U: number, W: number, at: (i: number, j: number) 
   const v = (i: number, j: number) => { const q = j * N + i; if (id[q] < 0) { const p = G[q], cross = (i: number, j: number) => { const a = g(i - 1, j), b = g(i + 1, j), c = g(i, j - 1), d = g(i, j + 1), x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = d[0] - c[0], Y = d[1] - c[1], Z = d[2] - c[2]; return [(y * Z - z * Y) * k, (z * X - x * Z) * k, (x * Y - y * X) * k]; }; let n = cross(i, j), l = hypot(n[0], n[1], n[2]); /* 收成一点的边上算不出法线，借里面一格的 */ for (let e = 1; l < 1e-3 && e < 4; e++) { n = cross(i < U / 2 ? min(U, i + e) : max(0, i - e), j < W / 2 ? min(W, j + e) : max(0, j - e)); l = hypot(n[0], n[1], n[2]); } l ||= 1; const [s, t] = o.uv ? o.uv(i, j, p) : [p[0], p[1]]; id[q] = m.v(p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, s, t, o.ao ? o.ao(p) : .55 + .45 * min(1, p[1] / 260)); } return id[q]; };
   for (let j = 0; j < W; j++) for (let i = 0; i < U; i++) { if (o.skip?.(i, j)) continue; const a = v(i, j), b = v(i + 1, j), c = v(i + 1, j + 1), d = v(i, j + 1); if (o.flip) { m.tri(a, c, b); m.tri(a, d, c); } else { m.tri(a, b, c); m.tri(a, c, d); } }
 }
-const china = (m: Mesh, c: RGB = SKIN.white, seed = 3) => m.mat('plain', 'concrete', c, { seed, wear: .03 }), lawn = (m: Mesh, seed = 5) => m.mat('plain', 'grass', SKIN.green, { seed, wear: .25, green: .6 }), lamp = (m: Mesh, c: RGB, lit: number) => m.mat('seam', 'concrete', c, { lit, soot: 1 });
+export const china = (m: Mesh, c: RGB = SKIN.white, seed = 3) => m.mat('plain', 'concrete', c, { seed, wear: .03 }), lawn = (m: Mesh, seed = 5) => m.mat('plain', 'grass', SKIN.green, { seed, wear: .25, green: .6 }), lamp = (m: Mesh, c: RGB, lit: number) => m.mat('seam', 'concrete', c, { lit, soot: 1 });
 /** 任意形状的平台：盘子一样的白色底，上面是草地和树 */
 function dish(m: Mesh, b: Bld, L: number, c: V, rim: (a: number) => [number, number], n: number, deep: number, woods: number, r: () => number) {
   const P = Array.from({ length: n + 1 }, (_, i) => rim(i / n * TAU)), y = c[1]; lawn(m); const f = m.v(c[0], y, c[2], 0, 1, 0, 0, 0); P.forEach(p => m.v(c[0] + p[0], y, c[2] + p[1], 0, 1, 0, p[0], p[1])); for (let i = 0; i < n; i++) m.tri(f, f + i + 2, f + i + 1);
@@ -30,40 +30,62 @@ function dish(m: Mesh, b: Bld, L: number, c: V, rim: (a: number) => [number, num
   grove(m, b, L, woods, r, () => { const a = r() * TAU, k = .9 * r() ** .5, p = rim(a); return [c[0] + p[0] * k, y, c[2] + p[1] * k]; });
 }
 /** 树：近处是真的树，远处是一团团的树冠 */
-function grove(m: Mesh, b: Bld, L: number, n: number, r: () => number, at: () => V, h0 = 9, h1 = 11) {
+export function grove(m: Mesh, b: Bld, L: number, n: number, r: () => number, at: () => V, h0 = 9, h1 = 11) {
   if (coarse) return;  n = round(n * [.25, .4, .6, 1][L]); const T: [V, number][] = Array.from({ length: n }, () => [at(), h0 + h1 * r()]); if (L > 1 && m.leaves) { const o = m; for (const [p, h] of T) { const w = [b.x + b.ux * p[0] - b.uz * p[2], b.z + b.uz * p[0] + b.ux * p[2]]; tree(o, m.leaves, w[0], b.y! + p[1], w[1], h, r, L > 2 && !m.mid ? 3 : 2); } m.frame(b.x, b.y!, b.z, b.ux, b.uz); return; }
   m.mat('plain', 'grass', SKIN.leaf, { seed: 9, wear: .2, green: .8 }); const k = L ? 1 : 1.7; for (const [p, h] of T) { const R = h * .55 * k; m.tube(p[0], p[1], p[2], R * .75, p[1] + h * .55 * k, R, 5, false); m.tube(p[0], p[1] + h * .55 * k, p[2], R, p[1] + h * k, R * .3, 5); }
 }
 
 // ───────── 连续曲面 ─────────
-function flow(m: Mesh, b: Bld, L: number) {
-  // 一条长楼有一到四座峰，峰和峰之间落到一半高；每座峰底下开一个大口
-  const A = b.a, B = b.b, H = b.h, S = b.seed & 255, r = rng(b.seed + 5), yb = H * .5, bow = b.dir, wave = r() * 6.28, np = max(1, min(3, round(A / 200))), PK = Array.from({ length: np }, (_, i) => ({ c: ((i + .5) / np * 2 - 1) * .8 + (r() - .5) * .7 / np, h: .5 + .5 * r(), w: (.8 + .6 * r()) / np })); PK[floor(r() * np)].h = 1;
+/** 长楼的外形：一到三座峰，峰和峰之间落到一半高；每座峰底下开一个大口 */
+export function flowShape(b: Bld) {
+  const A = b.a, B = b.b, H = b.h, r = rng(b.seed + 5), yb = H * .5, bow = b.dir, wave = r() * 6.28, np = max(1, min(3, round(A / 200))), PK = Array.from({ length: np }, (_, i) => ({ c: ((i + .5) / np * 2 - 1) * .8 + (r() - .5) * .7 / np, h: .5 + .5 * r(), w: (.8 + .6 * r()) / np })); PK[floor(r() * np)].h = 1;
   const prof = (u: number) => pow(1 - u ** 8, .5) * (.3 + .7 * PK.reduce((s, p) => s + (p.h * Math.exp(-(((u - p.c) / p.w) ** 2) * 1.5)) ** 4, 0) ** .25), top = (u: number) => yb + (H - yb) * prof(u), line = (u: number) => bow * (cos(u * 1.4) - 1) + 13 * sin(u * 2.6 * np / 1.6 + wave) * (1 - u ** 4);
-  const E = PK.map(p => { const a = min(p.w * A * .42, 58 + 40 * r()), e = min(a * (1.1 + .3 * r()), yb * .42); return { s: p.c * A + (r() - .5) * 60, y: e + 46 + (yb - 2 * e - 62) * r(), a, b: e }; }).filter(o => abs(o.s) + o.a < A * .93 && o.a > 20);
+  const E = PK.map(p => { const a = min(p.w * A * .42, 58 + 40 * r()), e = min(a * (1.1 + .3 * r()), yb * .42); return { s: p.c * A + (r() - .5) * 60, y: e + 46 + (yb - 2 * e - 62) * r(), a, b: e }; }).filter(o => abs(o.s) + o.a < A * .93 && o.a > 20), thick = (u: number, y: number) => B * pow(1 - u ** 10, .5) * (y < yb ? 1.12 - .12 * y / yb : pow(1 - ((y - yb) / max(1, top(u) - yb)) ** 4, .5));
+  return { A, B, H, r, yb, PK, top, line, thick, E };
+}
+function flow(m: Mesh, b: Bld, L: number) {
+  const { A, B, r, yb, PK, top, line, thick, E } = flowShape(b), S = b.seed & 255;
   // 分格线穿过开口的边，开口才圆
   const NX = max(9, round(A / [30, 21, 12, 8][L])) | 1, cut = L > 1 ? [-1, -.92, -.7, -.38, 0, .38, .7, .92, 1] : L ? [-1, -.8, -.4, 0, .4, .8, 1] : [-1, -.7, 0, .7, 1], X = [...new Set([...Array.from({ length: NX }, (_, i) => ((i / (NX - 1)) * 2 - 1) * (1 + .1 * (1 - abs(i / (NX - 1) * 2 - 1)))), ...E.flatMap(o => cut.map(c => (o.s + c * o.a) / A))].map(v => round(v * 1e4) / 1e4))].filter(v => abs(v) <= 1).sort((p, q) => p - q), Y0 = [...Array.from({ length: [3, 4, 9, 13][L] }, (_, i) => yb * i / ([3, 4, 9, 13][L] - 1)), ...E.flatMap(o => cut.map(c => o.y + c * o.b))].sort((p, q) => p - q), nt = [5, 7, 12, 18][L], Y = Y0, U = X.length - 1, W = Y.length - 1 + nt;
-  const yy = (i: number, j: number) => j < Y.length ? Y[j] : yb + (top(X[i]) - yb) * sin((j - Y.length + 1) / nt * PI / 2), thick = (u: number, y: number) => B * pow(1 - u ** 10, .5) * (y < yb ? 1.12 - .12 * y / yb : pow(1 - ((y - yb) / max(1, top(u) - yb)) ** 4, .5));
+  const yy = (i: number, j: number) => j < Y.length ? Y[j] : yb + (top(X[i]) - yb) * sin((j - Y.length + 1) / nt * PI / 2);
   const hit = (s: number, y: number) => E.find(o => ((s - o.s) / o.a) ** 2 + ((y - o.y) / o.b) ** 2 < .985), out = (i: number, j: number) => { if (j >= Y.length - 1) return false; return !!hit((X[i] + X[i + 1]) / 2 * A, (Y[j] + Y[j + 1]) / 2); };
   const pt = (i: number, j: number, e: number): V => { let s = X[i] * A, y = yy(i, j); const o = j < Y.length && hit(s, y); if (o) { const d = hypot((s - o.s) / o.a, (y - o.y) / o.b) || 1; if (d > .55) { s = o.s + (s - o.s) / d; y = o.y + (y - o.y) / d; } } const u = max(-1, min(1, s / A)); return [s, y, line(u) + e * thick(u, y)]; };
   m.mat('flow', 'concrete', SKIN.white, { seed: S, wear: .03, lit: b.lit }); for (const e of [-1, 1]) sheet(m, U, W, (i, j) => pt(i, j, e), { flip: e < 0, skip: out });
+  if (L) for (const p of PK) coil(m, L, p.c * A, top(p.c), line(p.c), 46, 13);
+  if (L > 1) for (let i = 0, n = round(A / (L > 2 ? 11 : 26)); i < n; i++) { const u = (r() * 2 - 1) * .88, e = r() < .5 ? -1 : 1, y = 24 + (top(u) - 70) * r(), T = thick(u, y); if (y < 24 || hit(u * A, y) || E.some(o => hypot((u * A - o.s) / (o.a + 12), (y - o.y) / (o.b + 12)) < 1)) continue; const d = (line(u + .01) + e * thick(u + .01, y) - line(u) - e * T) / (.01 * A), l = hypot(1, d); perch(m, b, L, [u * A, y, line(u) + e * T], -d * e / l, e / l, 4 + 3 * r(), r); }
   for (const o of E) { // 开口：白色内壁、圈口的灯、一片林子
-    const n = L > 1 ? 32 : L ? 18 : 12, q = (a: number, z: number): V => { const s = o.s + cos(a) * o.a, y = o.y + sin(a) * o.b, u = s / A; return [s, y, line(u) + z * (thick(u, y) + .2)]; }; china(m); sheet(m, n, 2, (i, j) => q(i / n * TAU, j - 1), { loopU: true, flip: true, ao: () => .8 }); if (L > 1) for (const z of [-1, 1]) m.limb(Array.from({ length: n + 1 }, (_, i) => q(i / n * TAU, z)), Array(n + 1).fill(1.7), 6);
+    const n = L > 1 ? 32 : L ? 18 : 12, q = (a: number, z: number): V => { const s = o.s + cos(a) * o.a, y = o.y + sin(a) * o.b, u = s / A; return [s, y, line(u) + z * (thick(u, y) + .2)]; }; /* 内壁也住人：一层层的窗和阳台 */ m.mat('flow', 'concrete', SKIN.white, { seed: S + 31 & 255, wear: .03, lit: b.lit }); const NZ = L > 1 ? 4 : 2; sheet(m, n, NZ, (i, j) => q(i / n * TAU, j * 2 / NZ - 1), { loopU: true, flip: true, uv: (_i, j, p) => [j / NZ * B * 2 + 400, p[1]], ao: () => .85 }); if (L > 1) for (const z of [-1, 1]) m.limb(Array.from({ length: n + 1 }, (_, i) => q(i / n * TAU, z)), Array(n + 1).fill(1.7), 6);
     lamp(m, SKIN.warm, .6); for (const z of [-1, 1]) for (let i = 0; i < n; i++) { const a = i / n * TAU, c = (i + 1) / n * TAU, k = L > 1 ? 1.045 : 1.07, f = (a: number, k: number): V => { const v = q(a, z); return [o.s + (v[0] - o.s) * k, o.y + (v[1] - o.y) * k, v[2] + z * (L > 1 ? .5 : 1.2)]; }; m.quad([f(a, L > 1 ? 1.03 : 1), f(c, L > 1 ? 1.03 : 1), f(c, k), f(a, k)], [0, 0, z], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
     const y = o.y - o.b * .52, w = o.a * pow(1 - .52 * .52, .5), T = (s: number) => thick((o.s + s) / A, y); lawn(m); const M = 6; for (let i = 0; i < M; i++) { const a = -w + 2 * w * i / M, c = a + 2 * w / M, l = (s: number) => line((o.s + s) / A); m.quad([[o.s + a, y, l(a) - T(a) - 5], [o.s + c, y, l(c) - T(c) - 5], [o.s + c, y, l(c) + T(c) + 5], [o.s + a, y, l(a) + T(a) + 5]], [0, 1, 0], [[a, -B], [c, -B], [c, B], [a, B]]); china(m); for (const z of [-1, 1]) m.quad([[o.s + a, y - 2.5, l(a) + z * (T(a) + 5)], [o.s + c, y - 2.5, l(c) + z * (T(c) + 5)], [o.s + c, y + .8, l(c) + z * (T(c) + 5)], [o.s + a, y + .8, l(a) + z * (T(a) + 5)]], [0, 0, z], [[0, 0], [5, 0], [5, 3], [0, 3]]); lawn(m); }
     grove(m, b, L, L > 2 ? 46 : 30, r, () => { const s = (r() * 2 - 1) * w * .92; return [o.s + s, y, line((o.s + s) / A) + (r() * 2 - 1) * (T(s) + 1)]; });
   }
 }
 
+/** 无线输电的受电环（16 章写到无线供电，样子是推测）：细桅杆挑着一圈发光的环 */
+export function coil(m: Mesh, L: number, x: number, y: number, z: number, h: number, R: number) {
+  const n = L > 1 ? 28 : 12; china(m, SKIN.white, 8); m.limb([[x, y - 12, z], [x, y + h, z]], [2.2, .5], L > 1 ? 8 : 4); m.mat('metal', 'concrete', SKIN.silver, { seed: 5, wear: .02 }); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; m.bar([x, y + h * .98, z], [x + cos(a) * R, y + h * .55, z + sin(a) * R], L > 1 ? .35 : .9); }
+  lamp(m, SKIN.cool, .85); m.limb(Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU; return [x + cos(a) * R, y + h * .55, z + sin(a) * R]; }), Array(n + 1).fill(L > 1 ? .7 : 1.6), L > 1 ? 6 : 4);
+}
+/** 外墙上挑出来的小平台：半圆的白色托盘、玻璃栏板、一丛绿。p 在墙面上，(nx, nz) 朝外 */
+export function perch(m: Mesh, b: Bld, L: number, p: V, nx: number, nz: number, R: number, r: () => number) {
+  const n = L > 2 ? 10 : 6, at = (i: number, k: number, y: number): V => { const a = i / n * PI - PI / 2, u = cos(a) * R * k, v = sin(a) * R * 1.5 * k; return [p[0] + nx * (u - .8) - nz * v, p[1] + y, p[2] + nz * (u - .8) + nx * v]; }; china(m, SKIN.white, 4); sheet(m, n, 2, (i, j) => at(i, [.35, .92, 1][j], [-1.9, -.7, 0][j]), { ao: () => .85 });
+  m.mat('pave', 'concrete', SKIN.pearl, { seed: 3, wear: .03 }); const f = m.v(p[0], p[1], p[2], 0, 1, 0, 0, 0); for (let i = 0; i <= n; i++) { const q = at(i, 1, 0); m.v(q[0], q[1], q[2], 0, 1, 0, q[0], q[2]); } for (let i = 0; i < n; i++) m.tri(f, f + i + 2, f + i + 1);
+  m.mat('clear', 'concrete', SKIN.silver, { seed: 7, wear: .02 }); sheet(m, n, 1, (i, j) => at(i, 1, j * 1.15), { uv: (i, j) => [.4 + i, .8 + j * 1.1], ao: () => 1 }); if (r() < .7) grove(m, b, 3, 2, r, () => { const q = at(1 + floor(r() * (n - 1)), .6, 0); return q; }, 2.6, 2);
+}
+
 // ───────── 外露骨架 ─────────
-const POD = [SKIN.white, SKIN.white, SKIN.white, SKIN.pearl, SKIN.sand, SKIN.silver, SKIN.silver, mx(MC.ceramic, MC.hazard, .7)];
+export const POD = [SKIN.white, SKIN.white, SKIN.white, SKIN.pearl, SKIN.sand, SKIN.silver, SKIN.silver, mx(MC.ceramic, MC.hazard, .7)];
 /** 圆筒住宅舱：从 (x,y,z) 沿 d 伸出 len，端头是一整面圆玻璃 */
 function pod(m: Mesh, L: number, x: number, y: number, z: number, d: [number, number], len: number, r: number, c: RGB, seed: number, lit: number) {
   const n = [6, 8, 12, 20][L], P = (a: number, q: number, s: number): V => [x + d[0] * s - d[1] * cos(a) * q, y + sin(a) * q, z + d[1] * s + d[0] * cos(a) * q], ring: [number, number][] = L > 2 ? [[r, 0], [r, len - 4], [r * .97, len - 1.2], [r * .9, len], [r * .84, len - .4], [r * .82, len - 2.2]] : [[r, 0], [r, len - 3], [r * .84, len]];
   china(m, c, 9); sheet(m, n, ring.length - 1, (i, k) => P(i / n * TAU, ring[k][0], ring[k][1]), { loopU: true, flip: true, ao: () => .95 }); const [q, s] = ring[ring.length - 1]; m.mat('clear', 'concrete', c, { seed: seed & 255, wear: .02, lit }); const f = m.v(...P(0, 0, s), d[0], 0, d[1], 0, 0); for (let i = 0; i <= n; i++) { const a = i / n * TAU; m.v(...P(a, q, s), d[0], 0, d[1], cos(a) * q, sin(a) * q); } for (let i = 0; i < n; i++) m.tri(f, f + i + 2, f + i + 1);
 }
+/** 骨架楼的外形：每个柱格有几层 */
+export function frameShape(b: Bld) {
+  const g = 64, nx = max(1, round(b.a * 2 / g)), nz = max(1, round(b.b * 2 / g)), ny = max(4, round(b.h / g)), gx = b.a * 2 / nx, gz = b.b * 2 / nz, S = b.seed, hh = Array.from({ length: nx * nz }, (_, i) => max(4, round(ny * (.6 + .4 * hash(S, i, 1))))), tall = floor(hash(S, 7) * nx * nz); hh[tall] = ny; const h = (i: number, k: number) => i < 0 || k < 0 || i >= nx || k >= nz ? 0 : hh[k * nx + i]; return { g, nx, nz, ny, gx, gz, S, h };
+}
 function frame(m: Mesh, b: Bld, L: number) {
-  const g = 64, nx = max(1, round(b.a * 2 / g)), nz = max(1, round(b.b * 2 / g)), ny = max(4, round(b.h / g)), gx = b.a * 2 / nx, gz = b.b * 2 / nz, S = b.seed, hh = Array.from({ length: nx * nz }, (_, i) => max(4, round(ny * (.6 + .4 * hash(S, i, 1))))), tall = floor(hash(S, 7) * nx * nz); hh[tall] = ny; const h = (i: number, k: number) => i < 0 || k < 0 || i >= nx || k >= nz ? 0 : hh[k * nx + i], X = (i: number) => -b.a + i * gx, Z = (k: number) => -b.b + k * gz, r = rng(S + 3), belt = (j: number) => (j + S) % 5 === 0;
+  const { g, nx, nz, gx, gz, S, h } = frameShape(b), X = (i: number) => -b.a + i * gx, Z = (k: number) => -b.b + k * gz, r = rng(S + 3), belt = (j: number) => (j + S) % 5 === 0;
   if (coarse) { for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const t = h(i, k), cx = X(i + .5), cz = Z(k + .5); for (let j = 0; j < t; j += 5) { m.mat('pod', 'concrete', POD[floor(hash(S + i, j, k) * POD.length)], { seed: S + j & 255, wear: .03, lit: b.lit * .16 }); m.box(cx, j * g, cz, gx / 2 + 8, min(t, j + 4.4) * g, gz / 2 + 8, { bottom: false }); } lawn(m); m.flat(cx - gx / 2 - 7, cz - gz / 2 - 7, cx + gx / 2 + 7, cz + gz / 2 + 7, t * g + 1); } return; }
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) for (let j = 0; j < h(i, k); j++) {
     const D = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as [number, number][]).filter(d => h(i + d[0], k + d[1]) <= j), y = j * g, cx = X(i + .5), cz = Z(k + .5); if (!D.length) continue;
@@ -85,6 +107,11 @@ export function twine(m: Mesh, L: number, o: { x: (v: number) => number; z: (v: 
   m.mat('flowT', 'concrete', SKIN.pearl, { seed: o.seed, wear: .02, lit: o.lit ?? .5 }); sheet(m, n, K, (i, j) => at(i / n * TAU, v(j)), { flip: true, loopU: true, uv: (i, _j, p) => [i / n * TAU * o.R, p[1]] });
   for (let e = 0; e < lb; e++) { const c = e / lb * TAU, w = L > 1 ? .13 : .17; china(m, SKIN.white, 7); const f = (j: number, d: number, k: number) => at(c + d * w * (1 - .3 * v(j)), v(j), k); sheet(m, 2, K, (i, j) => f(j, i - 1, i === 1 ? 2.4 : .3), { flip: true, uv: (i, _j, p) => [i * 5, p[1]] }); if (!e) { /* 塔尖：白色陶瓷收成一根针 */ const q = rad(0, 1) * 1.12, s = 18; sheet(m, L > 1 ? 14 : 7, 4, (i, j) => { const t = i / (L > 1 ? 14 : 7) * TAU, y = j / 4, k = q * (1 - y) ** 1.5 + .25; return [o.x(1) + cos(t) * k, o.H - 6 + y * q * s * .32, o.z(1) + sin(t) * k]; }, { flip: true, loopU: true, ao: () => 1 }); } lamp(m, o.cool ? SKIN.cool : SKIN.warm, .8); sheet(m, 1, K, (i, j) => f(j, (i - .5) * (L > 1 ? .1 : L ? .24 : .36), 2.9), { flip: true }); }
 }
+/** 扭转塔群里每一根的中线和半径 */
+export function twistShape(b: Bld): { x: (v: number) => number; z: (v: number) => number; R: number; H: number }[] {
+  const S = b.seed, r = rng(S + 9); if (b.dir === 1) return [{ x: () => 0, z: () => 0, R: b.a * .8, H: b.h }]; const D = b.a * .62, hs = [1, .84 + .06 * r(), .66 + .08 * r()], tw = r() < .5 ? -1 : 1;
+  return hs.map((k, i) => { const put = (v: number) => { const q = D * (1 - .34 * sin(min(1, v * 1.35) * PI)), w = i / 3 * TAU + tw * .55 * v; return [cos(w) * q, sin(w) * q]; }; return { x: (v: number) => put(v)[0], z: (v: number) => put(v)[1], R: b.a * (.37 - .035 * i), H: b.h * k }; });
+}
 function twist(m: Mesh, b: Bld, L: number) {
   const S = b.seed, r = rng(S + 9), solo = b.dir === 1; if (solo) { twine(m, L, { x: () => 0, z: () => 0, R: b.a * .8, H: b.h, turn: (r() < .5 ? -1 : 1) * (1.6 + r() * 1.4), a0: 0, seed: S & 255, thin: .72, cool: r() < .5 }); china(m); m.limb([[0, b.h * .97, 0], [0, b.h * 1.12, 0]], [2.6, .3], L > 1 ? 8 : 4); return; }
   const n = 3, D = b.a * .62, hs = [1, .84 + .06 * r(), .66 + .08 * r()], tw = r() < .5 ? -1 : 1, c = (i: number) => i / n * TAU, put = (i: number, y: number) => { const v = y / (b.h * hs[i]), q = D * (1 - .34 * sin(min(1, v * 1.35) * PI)), w = c(i) + tw * .55 * v; return [cos(w) * q, sin(w) * q]; };
@@ -98,8 +125,12 @@ const reach = (b: Bld) => { const T = SHAPE.get(b.seed); return (a: number) => {
 const mean = (f: (a: number) => number) => { let s = 0; for (let i = 0; i < 24; i++) s += f(i / 24 * TAU) / 24; return s; };
 
 // ───────── 悬空环楼 ─────────
+/** 三个悬空的环：高度、偏心、倾斜、截面 */
+export function ringShape(b: Bld) {
+  const S = b.seed, r = rng(S + 21), T = reach(b), M = mean(T), N = 3; const R = Array.from({ length: N }, (_, i) => { const k = [1, .8, .58][i], q = r() * TAU, d = M * (1 - k) * .42, w = [38, 33, 28][i]; return { y: b.h * [.32, .6, .86][i], x: cos(q) * d, z: sin(q) * d, k, tilt: (.05 + .06 * r()) * (i % 2 ? -1 : 1), way: r() * TAU, h: [66, 56, 46][i], w, A: M * k - w, B: M * k - w }; }), pos = (o: typeof R[number], a: number): V => { const q = (T(a) * (1 - .25 * (1 - o.k)) + M * .25 * (1 - o.k)) * o.k - o.w - 4, x = cos(a) * q, z = sin(a) * q; return [o.x + x, o.y + (x * cos(o.way) + z * sin(o.way)) * o.tilt * 1.5 + 14 * sin(a * 3 + o.way), o.z + z]; }; return { r, T, M, R, pos };
+}
 function ring(m: Mesh, b: Bld, L: number) {
-  const S = b.seed, r = rng(S + 21), n = [30, 44, 76, 110][L], K = [8, 10, 14, 18][L], T = reach(b), M = mean(T), N = 3; const R = Array.from({ length: N }, (_, i) => { const k = [1, .8, .58][i], q = r() * TAU, d = M * (1 - k) * .42, w = [38, 33, 28][i]; return { y: b.h * [.32, .6, .86][i], x: cos(q) * d, z: sin(q) * d, k, tilt: (.05 + .06 * r()) * (i % 2 ? -1 : 1), way: r() * TAU, h: [66, 56, 46][i], w, A: M * k - w, B: M * k - w }; }), pos = (o: typeof R[number], a: number): V => { const q = (T(a) * (1 - .25 * (1 - o.k)) + M * .25 * (1 - o.k)) * o.k - o.w - 4, x = cos(a) * q, z = sin(a) * q; return [o.x + x, o.y + (x * cos(o.way) + z * sin(o.way)) * o.tilt * 1.5 + 14 * sin(a * 3 + o.way), o.z + z]; }, mid = pos, out = (o: typeof R[number], a: number): [number, number] => { const p = pos(o, a - .06), q = pos(o, a + .06), l = hypot(q[0] - p[0], q[2] - p[2]) || 1; return [(q[2] - p[2]) / l, -(q[0] - p[0]) / l]; };
+  const S = b.seed, n = [30, 44, 76, 110][L], K = [8, 10, 14, 18][L], { r, T, M, R, pos: mid } = ringShape(b), out = (o: typeof R[number], a: number): [number, number] => { const p = mid(o, a - .06), q = mid(o, a + .06), l = hypot(q[0] - p[0], q[2] - p[2]) || 1; return [(q[2] - p[2]) / l, -(q[0] - p[0]) / l]; };
   R.forEach((o, q) => {
     m.mat('flowR', 'concrete', SKIN.white, { seed: S + q * 40 & 255, wear: .02, lit: b.lit }); const sec = (a: number, f: number, g = 1): V => { const c = mid(o, a), [nx, nz] = out(o, a), u = cos(f), v = sin(f), e = pow(abs(u), .62) * Math.sign(u) * o.w * g, y = pow(abs(v), .74) * Math.sign(v) * o.h * (.86 + .14 * u); return [c[0] + nx * e, c[1] + y, c[2] + nz * e]; };
     const per = (o.A + o.B) / 2; sheet(m, n, K, (i, j) => sec(i / n * TAU, j / K * TAU), { loopU: true, loopV: true, flip: true, uv: (i, _j, p) => [i / n * TAU * per, p[1]], ao: () => .92 });
@@ -115,9 +146,13 @@ function ring(m: Mesh, b: Bld, L: number) {
 }
 
 // ───────── 梯田山城 ─────────
+/** 梯田山城每一层的边线：rim(方位, 高度占比) */
+export function mountShape(b: Bld) {
+  const S = b.seed, r = rng(S + 33), T = reach(b), M = mean(T), g2 = r() * TAU, p1 = r() * TAU, p2 = r() * TAU, gap = r() * TAU, sx = (r() - .5) * .34, sz = (r() - .5) * .34, near = (a: number) => { const d = abs(((a - gap) % TAU + TAU + PI) % TAU - PI); return Math.exp(-((d / .3) ** 2)); }, side = (a: number) => { const d = abs(((a - g2) % TAU + TAU + PI) % TAU - PI); return Math.exp(-((d / .22) ** 2)); };
+  return { r, M, gap, sx, sz, rim: (a: number, v: number): V => { const k = (1 - .84 * v ** .92) * (1 + .1 * sin(3 * a + p1 + v * 1.6) + .06 * sin(7 * a + p2 - v * 3)) * (1 - .46 * near(a) * (1 - v * .5) - .24 * side(a) * (1 - v)) * .87, R = (T(a) * (1 - v) + M * v) * k; return [cos(a) * R + sx * M * v, v * b.h, sin(a) * R + sz * M * v]; } };
+}
 function mount(m: Mesh, b: Bld, L: number) {
-  const S = b.seed, r = rng(S + 33), T = reach(b), M = mean(T), N = [10, 14, 20, 20][L], n = [34, 52, 88, 124][L], g2 = r() * TAU, p1 = r() * TAU, p2 = r() * TAU, gap = r() * TAU, sx = (r() - .5) * .34, sz = (r() - .5) * .34, hs = b.h / N, near = (a: number) => { const d = abs(((a - gap) % TAU + TAU + PI) % TAU - PI); return Math.exp(-((d / .3) ** 2)); }, side = (a: number) => { const d = abs(((a - g2) % TAU + TAU + PI) % TAU - PI); return Math.exp(-((d / .22) ** 2)); };
-  const rim = (a: number, v: number): V => { const k = (1 - .84 * v ** .92) * (1 + .1 * sin(3 * a + p1 + v * 1.6) + .06 * sin(7 * a + p2 - v * 3)) * (1 - .46 * near(a) * (1 - v * .5) - .24 * side(a) * (1 - v)) * .87, R = (T(a) * (1 - v) + M * v) * k; return [cos(a) * R + sx * M * v, v * b.h, sin(a) * R + sz * M * v]; };
+  const S = b.seed, N = [10, 14, 20, 20][L], n = [34, 52, 88, 124][L], hs = b.h / N, { r, M, gap, sx, sz, rim } = mountShape(b);
   for (let j = 0; j < N; j++) { const v = j / N, w = (j + 1) / N, y0 = j ? v * b.h : -3, y1 = w * b.h, W = L > 1 ? 3 : 1; const wall = (a: number, q: number): V => { const p = rim(a, v), k = 1 - .035 * sin(q * PI); return [sx * M * v + (p[0] - sx * M * v) * k, y0 + (y1 - y0) * q, sz * M * v + (p[2] - sz * M * v) * k]; };
     m.mat('flowM', 'concrete', SKIN.white, { seed: S + j * 11 & 255, wear: .02, lit: b.lit }); sheet(m, n, W, (i, q) => wall(i / n * TAU, q / W), { loopU: true, flip: true, uv: (i, _q, p) => [i / n * TAU * b.a * (1 - .8 * v), p[1]], ao: p => .72 + .28 * ((p[1] - y0) / hs) });
     const edge = (a: number, k: number, y: number): V => { const p = rim(a, v), c = [sx * M * v, sz * M * v], l = hypot(p[0] - c[0], p[2] - c[1]) || 1; return [p[0] + (p[0] - c[0]) / l * k, y, p[2] + (p[2] - c[1]) / l * k]; }; china(m); sheet(m, n, 2, (i, q) => q === 0 ? edge(i / n * TAU, .5, y1 - 3) : edge(i / n * TAU, q === 1 ? 4 : 0, y1 + .9), { loopU: true, flip: true, ao: () => 1 }); lamp(m, SKIN.warm, .55); sheet(m, n, 1, (i, q) => edge(i / n * TAU, 3.2 + q * .6, y1 - 1.6 + q * (L > 1 ? .8 : 2)), { loopU: true, flip: true });
@@ -127,12 +162,17 @@ function mount(m: Mesh, b: Bld, L: number) {
   m.mat('plain', 'concrete', mx(MC.ceramic, SKIN.water, .15), { seed: 1, wear: .02 }); for (let j = 1; j < N - 1; j++) { const v = j / N, p = rim(gap, v), q = rim(gap, (j + 1) / N), l = hypot(p[0], p[2]) || 1, d = [p[0] / l, p[2] / l], w = 5; m.quad([[p[0] + d[0] * 5 - d[1] * w, v * b.h + .8, p[2] + d[1] * 5 + d[0] * w], [p[0] + d[0] * 5 + d[1] * w, v * b.h + .8, p[2] + d[1] * 5 - d[0] * w], [p[0] + d[0] * 4.6 + d[1] * w, (j + 1) * hs + 1, p[2] + d[1] * 4.6 - d[0] * w], [p[0] + d[0] * 4.6 - d[1] * w, (j + 1) * hs + 1, p[2] + d[1] * 4.6 + d[0] * w]], [d[0], 0, d[1]], [[0, 0], [10, 0], [10, 40], [0, 40]]); m.quad([[p[0] + d[0] * 5 - d[1] * w, (j + 1) * hs + 1, p[2] + d[1] * 5 + d[0] * w], [p[0] + d[0] * 5 + d[1] * w, (j + 1) * hs + 1, p[2] + d[1] * 5 - d[0] * w], [q[0] + d[1] * w, (j + 1) * hs + 1, q[2] - d[0] * w], [q[0] - d[1] * w, (j + 1) * hs + 1, q[2] + d[0] * w]], [0, 1, 0], [[0, 0], [10, 0], [10, 20], [0, 20]]); }
 }
 
-// ───────── 车流走廊 ─────────
-/** 一段走廊：十几层悬空的磁悬浮车道，隔一段一根白色桅杆挑着 */
-function lane(m: Mesh, b: Bld, L: number) {
-  const A = b.a, n = coarse ? 1 : [2, 4, 8, 12][L], w = 5, S = b.seed; for (let k = 0; k < n; k++) { const y = 46 + (b.h - 46) * (n > 1 ? k / (n - 1) : .5), t = (k % 2 ? 1 : -1) * 5.5, h = L > 1 ? .7 : 1.1, e = k % 2 ? 1 : -1, u = (s: number) => s * e + S % 90; m.mat('lumeC', 'concrete', SKIN.dark, { seed: S + k & 255, wear: .02 }); m.quad([[-A, y + h, t - w], [A, y + h, t - w], [A, y + h, t + w], [-A, y + h, t + w]], [0, 1, 0], [[-w * e, u(-A)], [-w * e, u(A)], [w * e, u(A)], [w * e, u(-A)]]); m.quad([[-A, y - h, t - w], [A, y - h, t - w], [A, y - h, t + w], [-A, y - h, t + w]], [0, -1, 0], [[-w, u(-A)], [-w, u(A)], [w, u(A)], [w, u(-A)]], .8); for (const z of [-1, 1]) m.quad([[-A, y - h, t + z * w], [A, y - h, t + z * w], [A, y + h, t + z * w], [-A, y + h, t + z * w]], [0, 0, z], [[-w, u(-A)], [-w, u(A)], [w, u(A)], [w, u(-A)]]); }
-  if (!L) return; const c = max(1, round(A * 2 / 420)); china(m, SKIN.white, 6); for (let i = 0; i < c; i++) { const s = -A + (i + .5) * A * 2 / c; m.limb([[s, -3, 0], [s, b.h * .5, 0], [s, b.h + 26, 0]], [4.2, 3.2, .8], L > 1 ? 8 : 4); if (L > 1) for (let k = 0; k < n; k++) { const y = 46 + (b.h - 46) * k / (n - 1); m.bar([s, y - 1.8, 0], [s, y - 1.2, (k % 2 ? 1 : -1) * 10], 1.6, 1); } }
+// ───────── 外墙在哪里 ─────────
+/** 离地 y 米处，楼的局部坐标 (s, t) 是不是在楼里。停车平台靠它找外墙，路灯靠它躲开楼 */
+export function solid(b: Bld): (s: number, y: number, t: number) => boolean {
+  if (b.tag === 'q_flow') { const q = flowShape(b); return (s, y, t) => { const u = s / q.A; return abs(u) < .97 && y < q.top(u) && abs(t - q.line(u)) < q.thick(u, y) && !q.E.some(o => ((s - o.s) / (o.a + 14)) ** 2 + ((y - o.y) / (o.b + 14)) ** 2 < 1); }; }
+  if (b.tag === 'q_twist') { const q = twistShape(b); return (s, y, t) => q.some(o => { const v = y / o.H; return v < .9 && hypot(s - o.x(v), t - o.z(v)) < o.R * (1 - (b.dir === 1 ? .72 : .5) * v ** 1.15); }); }
+  if (b.tag === 'q_frame') { const q = frameShape(b); return (s, y, t) => { const i = floor((s + b.a) / q.gx), k = floor((t + b.b) / q.gz), e = 9; return q.h(i, k) * q.g > y || [[e, 0], [-e, 0], [0, e], [0, -e]].some(d => q.h(floor((s + d[0] + b.a) / q.gx), floor((t + d[1] + b.b) / q.gz)) * q.g > y); }; }
+  if (b.tag === 'q_mount') { const q = mountShape(b); return (s, y, t) => { const v = y / b.h; if (v >= 1) return false; const x = s - q.sx * q.M * v, z = t - q.sz * q.M * v, p = q.rim(Math.atan2(z, x), v); return hypot(x, z) < hypot(p[0] - q.sx * q.M * v, p[2] - q.sz * q.M * v); }; }
+  if (b.tag === 'q_ring') { const q = ringShape(b); return (s, y, t) => q.R.some(o => { const a = Math.atan2(t - o.z, s - o.x), p = q.pos(o, a); return abs(y - p[1]) < o.h * .6 && abs(hypot(s - o.x, t - o.z) - hypot(p[0] - o.x, p[2] - o.z)) < o.w * .9; }); }
+  return () => false;
 }
 
-const reg = (tag: string, f: (m: Mesh, b: Bld, L: number) => void) => { ALL[tag] = (m, b, y0, lod) => { m.frame(b.x, y0, b.z, b.ux, b.uz); m.aoLo = .7; const q = b.y; b.y = y0; coarse = lod < 0; f(m, b, max(0, min(3, lod))); coarse = false; b.y = q; }; };
-reg('q_flow', flow); reg('q_frame', frame); reg('q_twist', twist); reg('q_ring', ring); reg('q_mount', mount); reg('q_lane', lane);
+export const isCoarse = () => coarse;
+export const reg = (tag: string, f: (m: Mesh, b: Bld, L: number) => void) => { ALL[tag] = (m, b, y0, lod) => { m.frame(b.x, y0, b.z, b.ux, b.uz); m.aoLo = .7; const q = b.y; b.y = y0; coarse = lod < 0; f(m, b, max(0, min(3, lod))); coarse = false; b.y = q; }; };
+reg('q_flow', flow); reg('q_frame', frame); reg('q_twist', twist); reg('q_ring', ring); reg('q_mount', mount);

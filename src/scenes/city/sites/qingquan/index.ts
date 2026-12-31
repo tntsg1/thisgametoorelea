@@ -14,7 +14,8 @@ import { RoadCls, cutBy, type Site, type SiteDef } from '../../site.ts';
 import { craterR, creekD, extra, ground, groundOld, lakeD, plain, regionW, riverD } from '../../terrain.ts';
 import './new/forms.ts';
 import { canals, landmark } from './new/landmark.ts';
-import { kindAt, quarter } from './new/plan.ts';
+import { quarter } from './new/fit.ts';
+import { kindAt } from './new/plan.ts';
 import { basin, carpet, crater, water } from './paint.ts';
 
 const away = (x: number, z: number) => Math.hypot(x - CENTER[0], z - CENTER[1]);

@@ -5,9 +5,12 @@ import { Site } from '../../../north/kit.ts';
 import { CENTER } from '../../../plan.ts';
 import { bbox, type P } from '../../../poly.ts';
 import { tree } from '../../../roads.ts';
+import { folk } from '../../../folk.ts';
+import { C as MC, mx } from '../../../pal.ts';
 import { SKIN, sheet, twine } from './forms.ts';
+import { VEIN, belt, spine, strand, vein } from './route.ts';
 import { sdRing4 } from '../../../plan.ts';
-import { ARMS, HUB, LOOP, SKY, armAt } from './plan.ts';
+import { ARMS, HUB, SKY, armAt } from './plan.ts';
 
 const { sin, cos, PI, hypot, atan2 } = Math, TAU = PI * 2; type V = [number, number, number];
 /** 一圈平台：r0、r1 是内外半径 */
@@ -33,8 +36,7 @@ function spire(S: Site) {
 }
 /** 空中城带：一圈二十公里、两百米宽的悬空城区，正中是高速磁悬浮，两边是林子、湖和矮楼，隔八百米一对桅杆用斜索吊着 */
 function skyway(S: Site) {
-  let len = 0; const T: number[] = [0]; for (let i = 0; i < LOOP.length; i++) { const a = LOOP[i], b = LOOP[(i + 1) % LOOP.length]; len += hypot(b[0] - a[0], b[1] - a[1]); T.push(len); }
-  const at = (d: number): P => { d = (d % len + len) % len; let i = T.findIndex(q => q > d) - 1; if (i < 0) i = LOOP.length - 1; const a = LOOP[i], b = LOOP[(i + 1) % LOOP.length], k = (d - T[i]) / (T[i + 1] - T[i]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }, soft = (d: number): P => { let x = 0, z = 0; for (let j = -4; j <= 4; j++) { const q = at(d + j * 90); x += q[0] / 9; z += q[1] / 9; } return [x, z]; };
+  const { len, at: soft } = belt();
   const n = Math.round(len / 270), step = len / n, wide = (d: number) => 96 + 22 * sin(d / 610) + 12 * sin(d / 233 + 2); for (let i = 0; i < n; i++) {
     const c = soft((i + .5) * step), e = soft((i + .5) * step + 5), a = atan2(e[1] - c[1], e[0] - c[0]), mast = i % 3 === 0; S.put(c[0], c[1], a, 200, 0, p => {
       const m = p.f(), L = Math.min(3, p.lod), K = L > 1 ? 9 : L ? 5 : 3, y = p.gy(CENTER[0], CENTER[1]) + SKY - p.y, line = Array.from({ length: K + 1 }, (_, j) => { const u = (i + j / K) * step, q = soft(u), o = soft(u + 4), dx = q[0] - c[0], dz = q[1] - c[1], s = dx * cos(a) + dz * sin(a), t = -dx * sin(a) + dz * cos(a), w = atan2(o[1] - q[1], o[0] - q[0]) - a; return [s, t, -sin(w), cos(w), u, wide(u)]; });
@@ -51,14 +53,33 @@ function skyway(S: Site) {
     });
   }
 }
-/** 绿谷里的车流主干：六股宽道上下交错着往外走，三股出城、三股进城 */
+/** 绿谷里的车流主干：每条谷三圈，每圈一股出城、一股进城，两头绕个弯接上。谷中央隔三百六十米一根塔柱，伸手托住六股桥面 */
 function arteries(S: Site) {
-  for (let i = 0; i < ARMS; i++) { const pts: P[] = []; let r = HUB + 60; for (; r < 16000; r += 60) { const q = armAt(i, r); if (sdRing4(q[0], q[1]) > 500) break; pts.push(q); } const n = Math.floor((pts.length - 1) / 6);
-    for (let k = 0; k < n; k++) { const a = pts[k * 6 + 3], w = atan2(pts[k * 6 + 4][1] - a[1], pts[k * 6 + 4][0] - a[0]); S.put(a[0], a[1], w, 240, 0, p => {
-      const m = p.f(), L = Math.min(3, p.lod), K = L > 1 ? 6 : L ? 6 : 3, g0 = p.gy(CENTER[0], CENTER[1]) - p.y; for (let q = 0; q < 6; q++) { const e = q % 2 ? 1 : -1, W = 11, c = (j: number): [number, number, number, number, number, number] => { const o = k * 6 + j * 6 / K, u = pts[Math.min(pts.length - 1, Math.round(o))], h = pts[Math.min(pts.length - 1, Math.round(o) + 1)] ?? u, f = pts[Math.max(0, Math.round(o) - 1)], l = hypot(h[0] - f[0], h[1] - f[1]) || 1, D = o * 60, t = 74 * sin(D / 900 + q * 1.05), y = g0 + 330 + 34 * q + 120 * sin(D / 1300 + q * 1.05 + i), dx = u[0] - a[0], dz = u[1] - a[1], nx = -(h[1] - f[1]) / l, nz = (h[0] - f[0]) / l, X = dx + nx * t, Z = dz + nz * t, C = cos(w), Q = sin(w); return [X * C + Z * Q, y, -X * Q + Z * C, nx * C + nz * Q, -nx * Q + nz * C, D]; }, G = Array.from({ length: K + 1 }, (_, j) => c(j)), pt = (j: number, t: number, h: number): V => [G[j][0] + G[j][3] * t, G[j][1] + h, G[j][2] + G[j][4] * t]; m.mat('lumeC', 'concrete', SKIN.dark, { seed: q * 2 + (e > 0 ? 1 : 0), wear: .02, lit: 1 }); sheet(m, K, 1, (j, v) => pt(j, (v * 2 - 1) * W, 1.4), { flip: true, uv: (j, v) => [(v * 2 - 1) * 5, e * G[j][5] * .4], ao: () => 1 }); m.mat('plain', 'concrete', SKIN.white, { seed: 2, wear: .02 }); sheet(m, K, 2, (j, v) => pt(j, (v - 1) * W, v === 1 ? -5 : 1.4), { ao: () => .85 }); m.mat('seam', 'concrete', e > 0 ? SKIN.warm : SKIN.cool, { lit: .7, soot: 1 }); for (const s of [-1, 1]) sheet(m, K, 1, (j, v) => pt(j, s * (W + .3), .2 + v * (L > 1 ? 1.2 : L ? 3 : 6)), { flip: s < 0 }); }
-    }); } }
+  for (let i = 0; i < ARMS; i++) { const pts = spine(i);
+    for (let j = 0; j < 3; j++) { const p = vein(i, j), n = p.length, D = [0]; for (let k = 0; k < n; k++) D.push(D[k] + hypot(p[(k + 1) % n][0] - p[k][0], p[(k + 1) % n][2] - p[k][2])); for (let k = 0; k < n; k += 6) { const c = p[(k + 3) % n], e = k < n / 2 ? 1 : -1, cnt = Math.min(6, n - k); S.put(c[0], c[2], 0, 240, 0, q => {
+      const m = q.f(), L = Math.min(3, q.lod), K = L ? cnt : Math.max(1, cnt >> 1), g0 = q.gy(CENTER[0], CENTER[1]) - q.y, G = Array.from({ length: K + 1 }, (_, v) => { const o = k + Math.round(v * cnt / K), u = p[o % n], h = p[(o + 1) % n], f = p[(o + n - 1) % n], l = hypot(h[0] - f[0], h[2] - f[2]) || 1; return [u[0] - c[0], u[1] + g0, u[2] - c[2], -(h[2] - f[2]) / l, (h[0] - f[0]) / l, D[o]]; }), pt = (v: number, t: number, h: number): V => [G[v][0] + G[v][3] * t, G[v][1] + h, G[v][2] + G[v][4] * t];
+      m.mat('lumeC', 'concrete', SKIN.dark, { seed: j * 4 + (e > 0 ? 1 : 0), wear: .02, lit: 1 }); sheet(m, K, 1, (v, t) => pt(v, (t * 2 - 1) * VEIN, 0), { flip: true, uv: (v, t) => [(t * 2 - 1) * 5, G[v][5] * .4 % 6400], ao: () => 1 }); m.mat('plain', 'concrete', SKIN.white, { seed: 2, wear: .02 }); const M = L > 1 ? 6 : 2; sheet(m, K, M, (v, t) => { const f = t / M * PI; return pt(v, -cos(f) * (VEIN + .4), -.1 - 5.4 * sin(f) ** .8); }, { ao: () => .85 }); if (L > 1) for (const s of [-1, 1]) { sheet(m, K, 1, (v, t) => pt(v, s * (VEIN + .4), -.1 + t * 1.2), { flip: s < 0 }); sheet(m, K, 1, (v, t) => pt(v, s * VEIN, 1.1 - t * 1.1), { flip: s < 0 }); }
+      m.mat('seam', 'concrete', e > 0 ? SKIN.warm : SKIN.cool, { lit: .7, soot: 1 }); for (const s of [-1, 1]) sheet(m, K, 1, (v, t) => pt(v, s * (VEIN + .5), -1.2 + t * (L > 1 ? .5 : L ? 3 : 6)), { flip: s < 0 }); }); } }
+    for (let k = 3; k < pts.length - 1; k += 6) { const c = pts[k], h = pts[k + 1], w = atan2(h[1] - c[1], h[0] - c[0]); S.put(c[0], c[1], w, 130, 0, q => {
+      const m = q.f(), L = Math.min(3, q.lod), g0 = q.gy(CENTER[0], CENTER[1]) - q.y, U = Array.from({ length: 6 }, (_, j) => { const u = strand(pts, i, j, k), dx = u[0] - c[0], dz = u[2] - c[1]; return [dx * cos(w) + dz * sin(w), u[1] + g0, -dx * sin(w) + dz * cos(w)]; }), top = Math.max(...U.map(u => u[1])) + 24; m.mat('plain', 'concrete', SKIN.white, { seed: 8, wear: .02 }); m.limb(L > 1 ? [[0, -12, 0], [0, 3, 0], [0, 40, 0], [0, top * .6, 0], [0, top, 0]] : [[0, -12, 0], [0, 40, 0], [0, top, 0]], L > 1 ? [17, 13, 7.5, 5, .8] : [15, 7, .8], L > 1 ? 14 : 6);
+      for (const u of U) { const z = u[2], e = z < 0 ? -1 : 1, d = Math.max(0, Math.abs(z) - VEIN * .5); if (d < 4) { m.tube(0, u[1] - 9, 0, 5, u[1] - 5, 11, L > 1 ? 14 : 6); continue; } m.limb(L > 1 ? [[0, u[1] - 26 - d * .3, 0], [0, u[1] - 14 - d * .1, e * d * .5], [0, u[1] - 6.6, e * d], [0, u[1] - 5.2, z + e * VEIN * .6]] : [[0, u[1] - 26 - d * .3, 0], [0, u[1] - 6, z]], L > 1 ? [3, 2.6, 2, 1.1] : [3, 2], L > 1 ? 8 : 4); } }); }
+  }
+}
+/** 绿谷谷底：跨运河的步行拱桥、两岸的灯、水上的游船和坐在草坡上的人 */
+function banks(S: Site) {
+  const COAT = [mx(MC.ceramic, MC.alloy, .1), mx(MC.vaultBlue, MC.ceramic, .35), mx(MC.rust, MC.ceramic, .45), mx(MC.straw, MC.ceramic, .5), mx(MC.graphite, MC.alloy, .3)];
+  for (let i = 0; i < ARMS; i++) { const pts = spine(i); for (let k = 0; k < pts.length - 1; k++) { const c = pts[k], h = pts[k + 1], w = atan2(h[1] - c[1], h[0] - c[0]), r = rng(i * 911 + k * 17 + 3);
+    if (k % 6 === 0) S.put(c[0], c[1], w, 70, 1, q => { // 拱桥：两条弧形的白梁，桥面像一片叶子
+      const m = q.f(), L = q.lod, J = L > 1 ? 20 : 8, A = 62, y = (t: number) => .4 + 9 * (1 - t * t), wd = (t: number) => 3.4 + 3 * (1 - t * t), pt = (j: number, e: number, h: number): V => { const t = j / J * 2 - 1; return [e * wd(t), y(t) + h, t * A]; }; m.mat('pave', 'concrete', SKIN.pearl, { seed: 3, wear: .03 }); sheet(m, J, 1, (j, v) => pt(j, 1 - v * 2, 0), { flip: true, ao: () => 1 }); m.mat('plain', 'concrete', SKIN.white, { seed: 8, wear: .02 }); const M = L > 1 ? 6 : 2; sheet(m, J, M, (j, v) => { const f = v / M * PI; return pt(j, cos(f) * 1.05, -.05 - 1.5 * sin(f)); }, { ao: () => .85 }); for (const e of [-1, 1]) m.limb(Array.from({ length: J + 1 }, (_, j) => { const t = j / J * 2 - 1; return [e * (wd(t) + 2.6 * (1 - t * t)), -1 + 19 * (1 - t * t), t * A * .97]; }), Array(J + 1).fill(L > 1 ? .55 : .9), L > 1 ? 8 : 4);
+      if (L < 2) return; m.mat('metal', 'concrete', SKIN.silver, { seed: 5, wear: .02 }); for (const e of [-1, 1]) for (let j = 3; j < J - 2; j++) { const t = j / J * 2 - 1, p = pt(j, e, 0); m.bar(p, [e * (wd(t) + 2.6 * (1 - t * t)), -1 + 19 * (1 - t * t), t * A * .97], .09); } for (const e of [-1, 1]) { m.mat('clear', 'concrete', SKIN.silver, { seed: 7, wear: .02 }); sheet(m, J, 1, (j, v) => pt(j, e, v * 1.15), { flip: e > 0, uv: (j, v) => [.4 + j * 5, .8 + v * 1.1], ao: () => 1 }); m.mat('seam', 'concrete', SKIN.warm, { lit: .6, soot: 1 }); sheet(m, J, 1, (j, v) => pt(j, e * 1.06, -.5 + v * .16), { flip: e > 0 }); } if (L > 2 && !m.mid) for (let j = 0; j < 9; j++) { const t = r() * 1.8 - .9; folk(m, (r() - .5) * 6, y(t), t * A, (r() < .5 ? 1 : -1) * PI / 2 + r() * .4, Math.floor(r() * 9999), false, { hat: false, hood: false, coat: COAT[Math.floor(r() * COAT.length)], step: .14 + r() * .16 }); } });
+    if (k % 3 === 1) S.put(c[0], c[1], w, 22, 1, q => { // 游船：流线的白船身、整圈玻璃客舱
+      const m = q.f(), L = q.lod, U = L > 1 ? 16 : 6, z = (r() < .5 ? -1 : 1) * (14 + 10 * r()), e = z < 0 ? 1 : -1, s0 = (r() - .5) * 80, hull = (k: number, A: number, B: number, y: number): V => { const a = k / U * TAU, x = cos(a), t = sin(a); return [s0 + x * A, y + (x * e > .7 ? .5 * (x * e - .7) : 0), z + t * B * (x * e > 0 ? (1 - (x * x) ** 2 * .25) : 1)]; }; m.mat('plain', 'concrete', SKIN.white, { seed: 8, wear: .02 }); sheet(m, U, 2, (a, j) => hull(a, [11, 13, 12.6][j], [2.4, 3.3, 3.1][j], [-.4, 1.5, 1.75][j]), { loopU: true, flip: true, ao: () => 1 }); m.mat('clear', 'concrete', SKIN.silver, { seed: 9, wear: .02, lit: .9 }); sheet(m, U, 1, (a, j) => hull(a, 9.4 - j * .8, 2.6 - j * .3, 1.6 + j * 1.9), { loopU: true, flip: true, uv: (a, j) => [a * 2, j * 2], ao: () => 1 }); m.mat('plain', 'concrete', SKIN.white, { seed: 8, wear: .02 }); sheet(m, U, 2, (a, j) => hull(a, [9.6, 8.6, .3][j], [2.8, 2.3, .1][j], [3.4, 3.8, 4][j]), { loopU: true, flip: true, ao: () => 1 }); });
+    for (const e of [-1, 1]) S.put(c[0] - sin(w) * e * 54, c[1] + cos(w) * e * 54, w, 34, 2, q => { // 岸边的林荫道
+      const m = q.f(), L = q.lod; for (const s of [-15, 15]) { m.mat('plain', 'concrete', SKIN.white, { seed: 6, wear: .02 }); m.limb([[s, -.6, 0], [s, 4, 0], [s, 5.2, e * .5], [s, 5.6, e * 1.9]], [.13, .1, .08, .07], L > 2 ? 6 : 3); m.mat('seam', 'concrete', SKIN.warm, { lit: .9, soot: 1 }); m.box(s, 5.42, e * 1.6, .14, 5.54, .6, { bottom: true }); } if (L < 3 || m.mid) return;
+      m.mat('plain', 'concrete', SKIN.white, { seed: 4, wear: .02 }); for (const s of [-6, 8]) { m.box(s, .36, e * 1.4, 1.3, .48, .26, { bottom: true }); for (const u of [-1, 1]) m.box(s + u * .95, 0, e * 1.4, .07, .36, .2); } for (let j = 0; j < 4; j++) folk(m, (r() - .5) * 56, 0, e * (r() * 7 - 3), r() < .5 ? r() * .4 : PI + r() * .4, Math.floor(r() * 9999), false, { hat: false, hood: false, coat: COAT[Math.floor(r() * COAT.length)], step: .14 + r() * .16 }); });
+  } }
 }
 /** 运河和谷底的草地画在地面贴图上 */
 export const canals = (): P[][] => Array.from({ length: ARMS }, (_, i) => { const o: P[] = []; for (let r = HUB - 260; r < 16000; r += 120) { const q = armAt(i, r); if (sdRing4(q[0], q[1]) > 0) break; o.push(q); } return o; });
 /** 都是推测 */
-export const landmark: Place = place('qq_sky', (() => { const b = bbox(canals().flat()); return [[b.x0 - 400, b.z0 - 400], [b.x1 + 400, b.z0 - 400], [b.x1 + 400, b.z1 + 400], [b.x0 - 400, b.z1 + 400]] as P[]; })(), [], (_ch, e) => { const S = new Site(e, [0, 0], 0); spire(S); skyway(S); arteries(S); });
+export const landmark: Place = place('qq_sky', (() => { const b = bbox(canals().flat()); return [[b.x0 - 400, b.z0 - 400], [b.x1 + 400, b.z0 - 400], [b.x1 + 400, b.z1 + 400], [b.x0 - 400, b.z1 + 400]] as P[]; })(), [], (_ch, e) => { const S = new Site(e, [0, 0], 0); spire(S); skyway(S); arteries(S); banks(S); });

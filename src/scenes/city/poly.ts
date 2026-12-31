@@ -192,3 +192,19 @@ export class Path {
     const a = this.a[k], b = this.b[k], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return { d: Math.sqrt(d), v: this.va[k] + (this.vb[k] - this.va[k]) * t, i: k };
   }
 }
+
+// ───────── 闭合路线 ─────────
+/** 折线向右平移 w 米（顺着前进方向看） */
+export function shift(p: P[], w: number, closed: boolean): P[] {
+  const n = p.length, N = (a: P, b: P): P => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  return p.map((q, i) => { const a = closed || i ? N(p[(i + n - 1) % n], q) : undefined, b = closed || i < n - 1 ? N(q, p[(i + 1) % n]) : undefined, u = a ?? b!, v = b ?? a!, k = w / Math.max(.35, 1 + u[0] * v[0] + u[1] * v[1]); return [q[0] + (u[0] + v[0]) * k, q[1] + (u[1] + v[1]) * k]; });
+}
+/** 闭合折线的拐角换成圆弧，半径不超过 R */
+export function round(p: P[], R: number): P[] {
+  const n = p.length, out: P[] = []; for (let i = 0; i < n; i++) {
+    const a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n], la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]); if (la < .5) continue; const u: P = [(a[0] - b[0]) / la, (a[1] - b[1]) / la], v: P = [(c[0] - b[0]) / (lc || 1), (c[1] - b[1]) / (lc || 1)], cs = u[0] * v[0] + u[1] * v[1], th = Math.acos(Math.max(-1, Math.min(1, cs))); if (th > 3.1 || th < .02) { out.push(b); continue; }
+    const t = Math.min(R / Math.tan(th / 2), la * .49, lc * .49), k = Math.max(3, Math.ceil((Math.PI - th) / .16)), s: P = [b[0] + u[0] * t, b[1] + u[1] * t], e: P = [b[0] + v[0] * t, b[1] + v[1] * t], m: P = [(u[0] + v[0]), (u[1] + v[1])], ml = Math.hypot(...m), r = t * Math.tan(th / 2), h = r / Math.sin(th / 2), o: P = [b[0] + m[0] / ml * h, b[1] + m[1] / ml * h], a0 = Math.atan2(s[1] - o[1], s[0] - o[0]); let da = Math.atan2(e[1] - o[1], e[0] - o[0]) - a0; da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI; for (let j = 0; j <= k; j++) out.push([o[0] + Math.cos(a0 + da * j / k) * r, o[1] + Math.sin(a0 + da * j / k) * r]);
+  } return out;
+}
+/** 闭合折线每隔 S 米取一点 */
+export function every(q: P[], S: number): P[] { const d: P[] = []; let rest = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let s = rest; for (; s < l; s += S) d.push([a[0] + (b[0] - a[0]) * s / l, a[1] + (b[1] - a[1]) * s / l]); rest = s - l; } return d; }

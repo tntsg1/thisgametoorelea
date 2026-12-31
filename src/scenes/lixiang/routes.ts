@@ -5,27 +5,13 @@ import { M, type Bld } from '../city/city.ts';
 import { deckHW } from '../city/roads.ts';
 import { RoadCls } from '../city/site.ts';
 import { form } from '../city/mega.ts';
-import { distLine, type P } from '../city/poly.ts';
+import { distLine, every, round, shift, type P } from '../city/poly.ts';
 import { LOT, LOTS, DECK, LINES, edge } from '../city/sites/lixiang/plan.ts';
 import { town } from '../city/town.ts';
 
 /** 路线上相邻两点隔几秒 */ export const DT = .5;
 /** 一条闭合路线：每隔半秒一个点（城市坐标 x、海拔、z），所以弯道上的点更密 */
 export interface Route { id: string; h: number; p: Float32Array; n: number; /** 全长（米） */ L: number; /** 找不到空档、只能硬穿的地方有几处 */ stuck: number }
-/** 折线向右平移 w 米（顺着前进方向看） */
-export function shift(p: P[], w: number, closed: boolean): P[] {
-  const n = p.length, N = (a: P, b: P): P => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
-  return p.map((q, i) => { const a = closed || i ? N(p[(i + n - 1) % n], q) : undefined, b = closed || i < n - 1 ? N(q, p[(i + 1) % n]) : undefined, u = a ?? b!, v = b ?? a!, k = w / Math.max(.35, 1 + u[0] * v[0] + u[1] * v[1]); return [q[0] + (u[0] + v[0]) * k, q[1] + (u[1] + v[1]) * k]; });
-}
-/** 闭合折线的拐角换成圆弧，半径不超过 R */
-export function round(p: P[], R: number): P[] {
-  const n = p.length, out: P[] = []; for (let i = 0; i < n; i++) {
-    const a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n], la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]); if (la < .5) continue; const u: P = [(a[0] - b[0]) / la, (a[1] - b[1]) / la], v: P = [(c[0] - b[0]) / (lc || 1), (c[1] - b[1]) / (lc || 1)], cs = u[0] * v[0] + u[1] * v[1], th = Math.acos(Math.max(-1, Math.min(1, cs))); if (th > 3.1 || th < .02) { out.push(b); continue; }
-    const t = Math.min(R / Math.tan(th / 2), la * .49, lc * .49), k = Math.max(3, Math.ceil((Math.PI - th) / .16)), s: P = [b[0] + u[0] * t, b[1] + u[1] * t], e: P = [b[0] + v[0] * t, b[1] + v[1] * t], m: P = [(u[0] + v[0]), (u[1] + v[1])], ml = Math.hypot(...m), r = t * Math.tan(th / 2), h = r / Math.sin(th / 2), o: P = [b[0] + m[0] / ml * h, b[1] + m[1] / ml * h], a0 = Math.atan2(s[1] - o[1], s[0] - o[0]); let da = Math.atan2(e[1] - o[1], e[0] - o[0]) - a0; da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI; for (let j = 0; j <= k; j++) out.push([o[0] + Math.cos(a0 + da * j / k) * r, o[1] + Math.sin(a0 + da * j / k) * r]);
-  } return out;
-}
-/** 闭合折线每隔 S 米取一点 */
-export function every(q: P[], S: number): P[] { const d: P[] = []; let rest = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let s = rest; for (; s < l; s += S) d.push([mix(a[0], b[0], s / l), mix(a[1], b[1], s / l)]); rest = s - l; } return d; }
 /** 从城里往外走，走到离城缘 m 米处为止：外圈的大厦连成一道墙，线路在它们背后掉头 */
 export function trim(p: P[], m: number): P[] { const out: P[] = [p[0]]; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10); for (let k = 1; k <= n; k++) { const x = mix(a[0], b[0], k / n), z = mix(a[1], b[1], k / n); if (edge(x, z) > -m) { out.push([x, z]); return out; } } out.push(b); } return out; }
 
@@ -187,6 +173,7 @@ function lanes(way: string, p: Float32Array, n: number): Uint8Array {
 export const SEATS = 8;
 export interface Fleet {
   /** 每点四个数：x、海拔、z、车道（1 是去，0 是回）。首尾相接，补齐到 PW 的整数倍，直接当贴图用 */ path: Float32Array; seats: Float32Array; n: number; /** 各条航线的点数 */ laps: number[];
+  /** 分片：从第几辆起、有几辆、大致在哪、多大一片。远处的片只画前面一部分；whole 是不能只画一部分的 */ groups?: { a: number; n: number; x: number; y: number; z: number; r: number; whole?: boolean }[];
   /** 轨道从第几个点开始、有几个点、时刻表、能不能立桥墩、每列车错开多少秒 */ rail: { a: number; n: number; clock: Float32Array; feet: Uint8Array; late: number[] };
 }
 export function fleet(sky: Route[], K: Rail, low: Ground[] = ground()): Fleet {
