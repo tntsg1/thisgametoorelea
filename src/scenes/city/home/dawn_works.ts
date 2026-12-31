@@ -10,13 +10,14 @@ import { C as MC, mx as blend } from '../pal.ts';
 import type { P } from '../poly.ts';
 import { Marks } from '../sites/xizhou/lib.ts';
 import { mill } from './dawn_public.ts';
+import { PLANT, plant } from './dawn_slab.ts';
 import { sign } from './jushi_kit.ts';
 import { pave, stone, white } from './kit.ts';
 import { rider, who } from './shopkit.ts';
 
 type R4 = [number, number, number, number];
 export const COLA: R4 = [716, -10850, 880, -10708], H2: R4 = [1420, -11590, 1608, -11410], FISH: R4 = [536, -12150, 642, -11985];
-export const worksLots = (ch: number): R4[] => [...(ch >= 287 ? [COLA] : []), ...(ch >= 416 ? [H2] : []), ...(ch >= 700 ? [FISH] : [])];
+export const worksLots = (ch: number): R4[] => [...(ch >= 287 ? [COLA] : []), ...(ch >= 416 ? [H2] : []), ...(ch >= 700 ? [FISH] : []), ...(ch >= 522 ? [PLANT] : [])];
 const PI = Math.PI, E90 = PI / 2, NEW = { wear: .05, green: 0, soot: .02 }, BRICK = blend(MC.rust, MC.concrete, .3, .98), COLAC = blend(MC.rust, MC.graphite, .55, .55), RED = blend(MC.rust, MC.hazard, .15, .95), BLUE = blend(MC.vaultBlue, MC.ceramic, .2, .95), YEL = blend(MC.hazard, MC.straw, .45, 1.05), LINE = blend(MC.ceramic, MC.sand, .2, 1.1), FLOOR = blend(MC.concrete, MC.ceramic, .3, .95), DARK = blend(MC.graphite, MC.asphalt, .3, .85), SEA = blend(MC.vaultBlue, MC.olive, .25, .9), ICE = blend(MC.ceramic, MC.vaultBlue, .18, 1.12), TIN = blend(MC.alloy, MC.ceramic, .35, 1);
 const box = ([a, b, c, d]: R4): P[] => [[a, b], [c, b], [c, d], [a, d]];
 /** 敞亮的厂房：后墙和两侧是实墙，正面（+t）是柱子和大窗，窗里看得见车间；远看才补上一层暗玻璃 */
@@ -94,4 +95,4 @@ function market(S: Site) {
   for (let i = 0; i < 12; i++) S.put(546 + i % 3 * 6, -12138 + i * 9.4, E90 + (i % 2) * PI + .1 * (i % 3), 3, 2, p => { if (i % 3 === 0) rider(p, 700 + i); else { const m = p.f(); m.mat('plain', 'bark', T.plank, NEW); m.box(0, .5, 0, 1.1, .6, .6, { bottom: true }); for (const e of [-1, 1]) wheel(m, 0, e * .66, .34, .08, 9); m.mat('plain', 'bark', T.log, NEW); for (const e of [-.4, .4]) m.bar([1.1, .55, e], [2, .85, e], .05); for (let j = 0; j < 5; j++) { m.mat('plain', 'plaster', j % 2 ? ICE : BLUE, NEW); m.box(-.75 + j % 3 * .74, .6, j > 2 ? .28 : -.28, .33, .92, .25); } who(p, 2.2, 0, PI, i + 30, { step: .3 }); } }); mill(S, [540, -12146, 566, -11992], 58, 764); for (let i = 0; i < 4; i++) S.put(541, -12134 + i * 34, E90, 4, 1, p => bikes(p, 9, i)); for (let i = 0; i < 6; i++) S.put(562, -12142 + i * 30, E90, 3, 1, p => lampPost(p, 6.5, true)); trees(S, Array.from({ length: 9 }, (_, i): [number, number, number] => [539, -12144 + i * 18.6, 5 + i % 3]), 7);
   for (let i = 0; i < 8; i++) S.put(626 + i % 2 * 8, -12140 + i * 13, 0, 5, 1, p => { const m = p.f(); if (i % 3 === 0) container(p.at(0, 0, E90), { c: jig(T.white, .95), seed: i }); else for (let j = 0; j < 12; j++) crate(m, -2 + j % 4 * 1.1, -1 + Math.floor(j / 4) * .9, .46, .5 + (j * 7 % 3) * .3, .38, j % 2 ? ICE : BLUE, 0, j); }); for (let i = 0; i < 14; i++) S.put(618 + i % 7 * 1.1, -12058 + Math.floor(i / 7) * 1.1, 0, 1, 2, p => oil(p.f(), 0, 0, BLUE, i)); fence(S, [[x0 + 24, z1], [x1, z1], [x1, z0], [x0 + 24, z0]], { h: 2, step: 3, seed: 76 }); for (let i = 0; i < 3; i++) S.put(553, -12120 + i * 40, E90, 3, 2, p => bench(p, i));
 }
-export function works(ch: number, S: Site) { if (ch >= 287) cola(S); if (ch >= 416) hydrogen(S); if (ch >= 700) market(S); }
+export function works(ch: number, S: Site) { if (ch >= 287) cola(S); if (ch >= 416) hydrogen(S); if (ch >= 700) market(S); if (ch >= 522) plant(S); }

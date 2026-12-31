@@ -82,6 +82,7 @@ export const STY = {
   bunk: s({ k: K.Window, fh: 3, bay: 3.2, ww: .5, wh: .5, rec: .2, frame: [.22, .22, .22], mull: 1, brk: .02, lit: .55, cur: .4 }), slit: s({ k: K.Window, fh: 4, bay: 2.6, gf: 7, ww: .4, wh: .82, wy: .5, rec: .55, frame: [.16, .16, .17], mull: 0, brk: 0, lit: .5, cur: .1 }), forge: s({ k: K.Window, fh: 6, bay: 5.4, ww: .84, wh: .6, wy: .56, rec: .18, frame: [.2, .19, .18], mull: 5, brk: .05, lit: .5, cur: 0 }),
   // 理想城天街的店面：开到很晚的整排大玻璃，没有破窗、不拉窗帘
   mall: s({ k: K.Window, fh: 4, bay: 5, gf: 6.2, ww: .9, wh: .78, rec: .4, frame: [.6, .62, .64], mull: 2, brk: 0, lit: 1.6, cur: 0 }),
+  /** 玉米楼：预制板拼的，一块板一个窗洞，窗洞深、排得密（530、550） */ corn: s({ k: K.Window, fh: 3, bay: 3, ww: .56, wh: .54, wy: .54, rec: .42, frame: [.6, .58, .53], mull: 1, brk: 0, lit: .62, cur: .5 }),
   /** 巨壁里侧的宿舍（巨石城）：常年有人住，窗子不破，开间宽、窗洞深 */ cell: s({ k: K.Window, fh: 4.1, bay: 4.2, ww: .6, wh: .5, wy: .52, rec: .5, frame: [.46, .43, .37], mull: 2, brk: 0, lit: .6, cur: .45 }),
 } satisfies Record<string, Sty>;
 export type StyName = keyof typeof STY;
