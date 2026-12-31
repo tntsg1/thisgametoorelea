@@ -1,6 +1,6 @@
 // 银月城的地标：港口边的银月广场、教堂、钟楼、市议会、城主府、银行、大使馆、交易市场、酒馆、海关、剧院、浴场、船厂、鱼市、学校。
 // 写到的：挂着月牙的教堂和附近晒太阳的猫（1034）；码头边的雕像（807）；市议会（1035）和城主（690）；码头附近的酒馆、一公里外的交易市场（672、690）；联盟大使馆（683、690）；银月教派又开教堂又开银行（785）；白熊骑士团（712、809）。
-// 推测：每一处的位置、大小和样子；雕像是长着猫耳的银月女神，只做轮廓，没有脸。
+// 推测：每一处的位置、大小和样子；雕像是长着猫耳的银月女神，只有轮廓，没有脸（模型的来源和署名见 src/shared/goddess.ts）。
 import { M, type Bld } from '../../city.ts';
 import { place, type Era, type Place } from '../../kit.ts';
 import type { P } from '../../poly.ts';
@@ -10,6 +10,8 @@ import { camel, goods, slim } from '../luoye/lib.ts';
 import { person } from '../xizhou/folk.ts';
 import { flowerbed } from '../xiongshi/kit.ts';
 import { CLOTHS, DARK, FLAG, IRON, MARBLE, MC, PI, Pen, QUAY, SILVER, Site, T as TT, TILES, VERD, WALL, WOOD, abs, arcade, arch, balustrade, bloom, cat, column, cornice, cos, crescent, dome, face, facade, floor, gondola, hip, jig, marble, max, min, mix, mx, parapet, rng, round, sin, steps, wallM, type Mesh, type RGB } from './kit.ts';
+import { statue } from '../../../../shared/goddess.ts';
+import { GILT } from '../xiongshi/kit.ts';
 import { LOT, T, YQ, type Own, type OwnId } from './plan.ts';
 import { cistern, fix, near2, stall } from './town.ts';
 import { tree } from './rural.ts';
@@ -54,12 +56,13 @@ function campanile(p: Pen, lit: number): void {
   m.mat('metal', 'rust', mx(MC.hazard, MC.graphite, .45), { wear: .3 }); if (L > 1) for (const f of [-1, 1]) m.limb([[f * 2, H + 8.6, 0], [f * 2, H + 8, 0], [f * 2, H + 6.4, 0], [f * 2, H + 5.8, 0]], [.3, .9, 1.15, 1.45], 14); marble(m, MARBLE[0], 3); m.box(0, H + 11, 0, a + .8, H + 12.6, a + .8, { bottom: true }); m.mat('plain', 'brick', br, { seed: 6 }); m.box(0, H + 12.6, 0, a - .6, H + 18, a - .6); /* 四面钟 */ for (let j = 0; j < 4; j++) { const v = j * PI / 2, b2 = m.sub(cos(v) * (a - .6), H + 15.3, sin(v) * (a - .6), -sin(v), cos(v)), K = 24, R = 2.3, dial = (r: number, d: number) => Array.from({ length: K }, (_, i) => [cos(i / K * 2 * PI) * r, sin(i / K * 2 * PI) * r, d]); marble(m, MARBLE[0], 2); for (const s of [-1, 1]) { face(m, dial(R, s * .06), [0, 0, s]); } if (L > 1) { m.mat('metal', 'concrete', NAVY); for (const s of [-1, 1]) { m.bar([0, 0, s * .1], [0, 1.7, s * .1], .12); m.bar([0, 0, s * .1], [1, .55, s * .1], .16); for (let i = 0; i < 12; i++) { const w = i * PI / 6; m.bar([cos(w) * 1.8, sin(w) * 1.8, s * .09], [cos(w) * 2.1, sin(w) * 2.1, s * .09], .1); } } } b2(); } void lit;
   marble(m, MARBLE[0], 4); m.box(0, H + 18, 0, a, H + 18.8, a, { bottom: true }); m.mat('metal', 'concrete', SILVER, { wear: .25 }); m.loft([[-a + .3, -a + .3], [a - .3, -a + .3], [a - .3, a - .3], [-a + .3, a - .3]], [[-.2, -.2], [.2, -.2], [.2, .2], [-.2, .2]], H + 18.8, H + 32, { flat: true }); crescent(m, 0, H + 32.8, 0, 1.7, L);
 }
-/** 码头中央的雕像：长着猫耳的银月女神，双手托起新月。只有轮廓 */
+/** 码头中央的雕像：长着猫耳的银月女神，白色大理石，一手持杖，杖顶是金色的月牙。面朝 −z，脸只有轮廓 */
 export function goddess(p: Pen): void {
-  const m = p.f(), L = p.lod, n = L > 2 ? 22 : L > 1 ? 13 : 7, st = () => m.mat('metal', 'concrete', mx(SILVER, VERD, .34, .92), { wear: .3 }), li = (q: number[][], r: number[], k = n) => m.limb(q.map(v => [v[0], v[1] + 7.6, v[2]]), r, k, true); marble(m, MARBLE[1], 4, .4); m.tube(0, -1, 0, 5.4, .6, 5.4, n * 2); m.tube(0, .6, 0, 4.4, 1.2, 4.4, n * 2); marble(m, MARBLE[0], 5); m.tube(0, 1.2, 0, 2.9, 6.6, 2.5, L > 1 ? 8 : 6); m.tube(0, 6.6, 0, 3.2, 7.6, 3.2, L > 1 ? 8 : 6);
-  st(); /* 长袍 */ li([[0, 0, 0], [0, .5, .1], [.05, 2.4, .05], [.1, 4.3, -.05], [.05, 5.5, -.1], [0, 6.6, -.05], [0, 7.5, 0], [0, 7.95, 0]], [2.1, 1.95, 1.4, 1.05, .82, 1.02, .85, .42]); if (L > 1) for (let i = 0; i < 14; i++) { const v = i / 14 * 2 * PI, w = v + .3; li([[cos(v) * 2, .1, sin(v) * 2], [cos(w) * 1.36, 2.4, sin(w) * 1.36 + .05], [cos(w + .2) * .98, 4.3, sin(w + .2) * .98 - .05]], [.22, .17, .08], 6); }
-  li([[0, 7.9, 0], [0, 8.4, -.02]], [.36, .33]); li([[0, 8.3, .02], [0, 8.75, -.06], [0, 9.25, 0], [0, 9.6, .04]], [.4, .62, .64, .3]); /* 长发和猫耳 */ li([[0, 9.5, .16], [0, 8.8, .5], [.1, 7.6, .78], [.25, 6, .92], [.3, 4.8, .8]], [.4, .62, .62, .5, .12]); for (const f of [-1, 1]) { const k = m.sub(f * .4, 17.0, .04, 1, 0); m.loft([[-.26, -.12], [.26, -.12], [.26, .12], [-.26, .12]], [[f * .16 - .02, -.02], [f * .16 + .02, -.02], [f * .16 + .02, .02], [f * .16 - .02, .02]], 0, .8, { flat: true }); k(); } /* 双臂 */ for (const f of [-1, 1]) { li([[f * .8, 7.2, 0], [f * 1.22, 7.9, -.2], [f * 1.5, 8.9, -.5], [f * 1.5, 10.2, -.68], [f * 1.4, 11.3, -.75]], [.36, .33, .28, .24, .19]); li([[f * 1.4, 11.3, -.75], [f * 1.36, 11.6, -.76], [f * 1.24, 11.85, -.77]], [.2, .24, .12]); } /* 尾巴 */ li([[.5, 3.4, 1], [1.9, 2.2, 1.7], [2.9, 1.6, 1.1], [3, 2.6, .3], [2.7, 3.3, .1]], [.26, .25, .24, .21, .1]);
-  crescent(m, 0, 18, -.76, 1.9, L, SILVER, false); if (L > 2) for (let i = 0; i < 5; i++) { const v = i * 1.26 + .4; cat(p.at(cos(v) * 3.7, sin(v) * 3.7, v * 2, true, 1.2), i * 3, i % 3); }
+  const m = p.f(), L = p.lod, n = L > 2 ? 22 : L > 1 ? 13 : 7, H = 13, Y = 7.6; marble(m, MARBLE[1], 4, .4); m.tube(0, -1, 0, 5.4, .6, 5.4, n * 2); m.tube(0, .6, 0, 4.4, 1.2, 4.4, n * 2); marble(m, MARBLE[0], 5); m.tube(0, 1.2, 0, 3.3, 1.9, 3, n * 2, false); m.tube(0, 1.9, 0, 2.9, 6.7, 2.6, n * 2, false); m.tube(0, 6.7, 0, 2.6, 7.2, 3.3, n * 2, false); m.tube(0, 7.2, 0, 3.4, Y, 3.4, n * 2, true);
+  /* 台座正面的银月徽 */ if (L > 1) { m.mat('metal', 'concrete', GILT, { wear: .1 }); const k = 24, q = Array.from({ length: k + 1 }, (_, i) => { const v = .75 + (2 * PI - 1.5) * i / k + .35; return [cos(v) * 1.05, 4.3 + sin(v) * 1.05, -2.72]; }); m.limb(q, q.map((_, i) => .02 + .27 * sin(i / k * PI) ** .8), L > 2 ? 12 : 7, true); }
+  const S = statue(L > 2 ? 0 : L > 1 ? 1 : 2), at = (from: number, to: number) => { const id = new Map<number, number>(); for (let k = from; k < to; k += 3) { const q = [0, 1, 2].map(j => { const i = S.i[k + j]; let v = id.get(i); if (v === undefined) { const a = i * 3, x = -S.p[a] * H, y = S.p[a + 1] * H + Y - .04, z = -S.p[a + 2] * H; id.set(i, v = m.v(x, y, z, -S.n[a], S.n[a + 1], -S.n[a + 2], x * .5 + z * .5, y * .5)); } return v; }); m.tri(q[0], q[1], q[2]); } };
+  m.mat('plain', 'plaster', mx(MARBLE[0], MC.ceramic, .5), { wear: .08, seed: 6 }); at(0, S.gold); m.mat('metal', 'concrete', GILT, { wear: .08 }); at(S.gold, S.i.length);
+  if (L > 2) for (let i = 0; i < 5; i++) { const v = i * 1.26 + .4; cat(p.at(cos(v) * 3.9, sin(v) * 3.9, v * 2, true, 1.2), i * 3, i % 3); }
 }
 function square(e: Era, ch: number): void {
   const o = LOT.square, S = new Site(e, o.c, o.g), { a, b } = o; S.area(rect(a, b), mx(FLAG, MC.ceramic, .42, 1.02), .98); for (let i = 0; i < 21; i++) { const s = -a + 8 + i * (2 * a - 16) / 20; S.area(rect(.5, b - 6, s, 0), MARBLE[1], .95); } for (const t of [-96, -66, -36, -6]) S.area(rect(a - 8, .5, 0, t), MARBLE[1], .95); S.area(ring(0, -48, 25), mx(NAVY, MC.concrete, .45), .97); S.area(moonPoly(0, -48, 21, PI / 2), MARBLE[0], .98); for (let i = 0; i < 8; i++) S.area(ring(cos(i * PI / 4) * 29, -48 + sin(i * PI / 4) * 29, 1.3, 10), ROSE, .96);

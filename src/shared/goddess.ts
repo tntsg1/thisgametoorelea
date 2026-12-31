@@ -1,0 +1,18 @@
+// 银月女神像的网格：码头（银月湾、猛犸城）和银月大教堂里的都用这一份。人像是现成的模型，猫耳和法杖顶上的月牙是另加的。脸只有轮廓。
+// 模型改自 "Golden Sun Priestess"，作者 Noor Souza（Sketchfab），CC BY 4.0，有修改：去掉法杖上的太阳，减了面。
+import { inflateSync } from 'three/examples/jsm/libs/fflate.module.js';
+import { GODDESS } from './goddess.data.ts';
+export interface Statue { /** 坐标：脚底 y = 0，整座高 1，面朝 +z */ p: Float32Array; n: Float32Array; i: Uint32Array; /** 从第几个序号起是金色 */ gold: number }
+const done: Statue[] = [], { sin, cos, PI, hypot } = Math;
+/** 三档：0 近看，1 几百米，2 远处 */
+export function statue(level: 0 | 1 | 2): Statue {
+  if (done[level]) return done[level]; const q = atob(GODDESS[level]), z = new Uint8Array(q.length); for (let i = 0; i < z.length; i++) z[i] = q.charCodeAt(i);
+  const raw = inflateSync(z), b = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) as ArrayBuffer, [nv, ni, nb] = new Uint32Array(b, 0, 3), D = new Int16Array(b, 12, nv * 3), J = new Uint16Array(b, 12 + nv * 6, ni), P: number[] = new Array(nv * 3), body: number[] = [], gold: number[] = [];
+  for (let k = 0; k < 3; k++) for (let i = 0, a = 0; i < nv; i++) P[i * 3 + k] = (a += D[k * nv + i]) / 8190 - (k === 1 ? 0 : .5); for (let i = 0, h = 0; i < ni; i++) { const a = h - J[i] & 65535; if (a === h) h++; (i < nb ? body : gold).push(a); }
+  const add = (x: number, y: number, w: number): number => P.push(x, y, w) / 3 - 1, m = [16, 9, 5][level];
+  /* 猫耳：压扁的圆锥，往外歪一点 */ for (const s of [-1, 1]) { const at = (x: number, y: number, w: number): [number, number, number] => { const a = s * .3; return [.008 + s * .0407 + x * cos(a) + y * sin(a), .917 + y * cos(a) - x * sin(a), .030 + w * .55 - y * .1]; }, R = [[.0275, -.006], [.0235, .016], [.0130, .038]], o: number[][] = R.map(([r, y]) => Array.from({ length: m }, (_, i) => add(...at(cos(i / m * 2 * PI) * r, y, sin(i / m * 2 * PI) * r)))), top = add(...at(0, .058, 0)); for (let i = 0; i < m; i++) { const j = (i + 1) % m; for (let k = 0; k < 2; k++) body.push(o[k][i], o[k + 1][i], o[k][j], o[k][j], o[k + 1][i], o[k + 1][j]); body.push(o[2][i], top, o[2][j]); } }
+  /* 月牙：一段两头尖的圆环，套在法杖顶上 */ const K = [30, 16, 9][level], C = [12, 7, 4][level], R = .084, ring: number[][] = []; for (let k = 0; k <= K; k++) { const a = -PI + .62 + (2 * PI - 1.24) * k / K + .5, r = .0205 * sin(Math.min(.985, Math.max(.015, k / K)) * PI) ** .9 + .001; ring.push(Array.from({ length: C }, (_, c) => { const g = c / C * 2 * PI, e = R + cos(g) * r; return add(-.201 + cos(a) * e, .875 + sin(a) * e, .155 + sin(g) * r); })); } for (let k = 0; k < K; k++) for (let c = 0; c < C; c++) { const d = (c + 1) % C; gold.push(ring[k][c], ring[k + 1][c], ring[k][d], ring[k][d], ring[k + 1][c], ring[k + 1][d]); }
+  /* 法线：相邻的面按面积平均 */ const p = new Float32Array(P), n = new Float32Array(P.length), i = new Uint32Array([...body, ...gold]); for (let k = 0; k < i.length; k += 3) { const [a, c, d] = [i[k] * 3, i[k + 1] * 3, i[k + 2] * 3], u = [0, 1, 2].map(j => p[c + j] - p[a + j]), w = [0, 1, 2].map(j => p[d + j] - p[a + j]), N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const q of [a, c, d]) for (let j = 0; j < 3; j++) n[q + j] += N[j]; } for (let k = 0; k < n.length; k += 3) { const l = hypot(n[k], n[k + 1], n[k + 2]) || 1; n[k] /= l; n[k + 1] /= l; n[k + 2] /= l; }
+  if (!level) return done[0] = { p, n, i, gold: body.length };
+  /* 中远两档是按格子合并出来的，薄的布料会缺一面：补上背面 */ const nq = p.length / 3, back = (a: number[]) => a.map((_, k) => a[k - k % 3 + [0, 2, 1][k % 3]] + nq), p2 = new Float32Array(p.length * 2), n2 = new Float32Array(p.length * 2); p2.set(p); p2.set(p, p.length); n2.set(n); n2.set(n.map(v => -v), n.length); const b2 = body.length * 2; return done[level] = { p: p2, n: n2, i: new Uint32Array([...body, ...back(body), ...gold, ...back(gold)]), gold: b2 };
+}
