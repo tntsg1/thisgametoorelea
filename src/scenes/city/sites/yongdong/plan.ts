@@ -4,6 +4,7 @@
 import { clamp, noise2, smooth } from '../../../../shared/noise.ts';
 import { Field, Path, curve, offsetLine, sdPoly, thin, type P } from '../../poly.ts';
 import { RoadCls, Z, road, wn, type Line } from '../../site.ts';
+import { RUTS } from '../../../../shared/pioneer.ts';
 import { dem } from './dem.ts';
 import { POOL, SITE, WEIR, river as course } from './river.ts';
 export { SITE };
@@ -124,8 +125,10 @@ const rails = new Path(RAILS.map(l => l.pts), 200); export const railAt = (x: nu
 // ───────── 开拓者号的履带印 ─────────
 /** 从东边来，在聚居地南边蹚过滁河，擦着南城，压断高速连接线，往西去（260） */
 export const TRACK: P[] = curve([[19000, -1700], [15500, -900], [12500, 300], [10400, 1500], [8400, 2450], [6800, 2760], [5200, 3010], [3740, 3340], [2900, 3560], [1700, 4080], [500, 4960], [-900, 5290], [-2950, 5120], [-4600, 4560], [-6300, 4260], [-8400, 4010], [-11500, 3300], [-15000, 2900], [-19000, 1500], [-23000, 900]], 60);
-/** 两侧履带的中心线离中轴 11.9 米，每条宽 5 米，取自图鉴模型（src/gallery/models/pioneer.ts） */
-export const GAUGE = 11.9, SHOE = 5;
+/** 车辙：每道沟的中线离中轴多远（一侧六道，另一侧对称），沟宽。取自图鉴和地图共用的外形数据 */
+export const GAUGES: readonly number[] = RUTS.filter(d => d > 0), SHOE = 4, REACH = GAUGES[GAUGES.length - 1];
+/** 离最近一道沟的中线多远；d 是离整车中轴的距离 */
+export const rutAt = (d: number) => { let q = 1e4; for (const g of GAUGES) q = Math.min(q, Math.abs(d - g)); return q; };
 const trk = new Path([TRACK], 160); export const trackAt = (x: number, z: number) => trk.near(x, z)?.d ?? 1e4;
 
 // ───────── 手工场地 ─────────

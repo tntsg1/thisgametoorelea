@@ -11,7 +11,7 @@ export interface Skin extends MatOpt { /** 掉漆后露出的底材颜色 */ bar
 /** 喷涂或刻印的字 */
 export interface Mark { text: string; at: V3; /** 朝向 */ n: V3; up?: V3; /** 字高（米） */ h: number; color: string; font?: string; /** 磨掉的比例 */ worn?: number; draw?: (g: CanvasRenderingContext2D, w: number, h: number) => void; /** 宽高比，自己画图案时用 */ ratio?: number; glow?: number }
 export interface Model {
-  mats: Record<string, [Finish, Skin?]>; make(b: B): void | Promise<void>; rows?: Row[]; parts?: Part[]; cut?: Exhibit['cut']; float?: boolean; view?: Exhibit['view']; top?: number; marks?: Mark[]; /** 看得见的最小尺寸（米），控制面数，见 geo.ts 的 B.tol */ tol?: number; /** 毛发疏密，缺省 1；小于 1 时每根只用一片三角，并略加宽 */ fuzz?: number;
+  mats: Record<string, [Finish, Skin?]>; make(b: B): void | Promise<void>; rows?: Row[]; parts?: Part[]; cut?: Exhibit['cut']; slide?: Exhibit['slide']; float?: boolean; view?: Exhibit['view']; top?: number; marks?: Mark[]; /** 看得见的最小尺寸（米），控制面数，见 geo.ts 的 B.tol */ tol?: number; /** 毛发疏密，缺省 1；小于 1 时每根只用一片三角，并略加宽 */ fuzz?: number;
   /** 舱内主灯（最多 8 盏），对应真实灯具 */ lights?: Lamp[]; /** 舱内受光表的参数，见 glow.ts；false 表示不算 */ glow?: GlowOpt | false;
   /** 内部构造，剖开才画。fine 是走近才加载的细节：分成一块一块，每米超过 px 个像素时载入镜头附近的几块 */ inner?: { tol: number; make(b: B): void | Promise<void>; fine?: { tiles: { lo: V3; hi: V3; /** 这一块另用一条界线 */ px?: number }[]; near?: { tiles: number; tris: number }; px: number; tol: number; make(b: B, i: number): void | Promise<void> } };
   /** 缓慢动作；n(部件名) 取可动部件；cut 是剖开的程度，内部不跟着转的部件剖开时要停回原位 */ tick?(t: number, n: (name: string) => THREE.Object3D | undefined, cut: number): void;
@@ -70,28 +70,28 @@ const letters = (k: Kit, L: Mark[]): THREE.Mesh => {
 /** 装配。先建空壳，put 放进几何（先粗版、后成品，可以换），shine 放进舱内受光表。块已经过 pack，材质名是绘制类别 */
 export function mount(k: Kit, m: Model, id: string) {
   const G = new THREE.Group(), nodes = new Map<string, THREE.Object3D>([['', G]]), mats = new Map<string, THREE.MeshPhysicalMaterial>(), L = Object.values(m.mats), cut = m.cut, F = m.inner?.fine, lim = F?.near ?? NEAR; let tab: THREE.DataTexture | undefined, glow: Glows = [undefined, undefined], tex: (THREE.Data3DTexture | undefined)[] = [];
-  let body: THREE.Mesh[] = [], sync: (() => void)[] = [], seg: { o: THREE.Mesh; c: Chunk }[] = [], inner: THREE.Mesh[] = [], many: { I: THREE.InstancedMesh; keep: number }[] = []; const box = new THREE.Box3(), all = new THREE.Box3(), ghost = new THREE.Object3D(); let rough = true, gone = false;
+  let body: THREE.Mesh[] = [], sync: (() => void)[] = [], seg: { o: THREE.Mesh; c: Chunk }[] = [], inner: THREE.Mesh[] = [], /** 剖开以后不画的 */ shed: THREE.Mesh[] = [], many: { I: THREE.InstancedMesh; keep: number }[] = []; const box = new THREE.Box3(), all = new THREE.Box3(), ghost = new THREE.Object3D(); let rough = true, gone = false;
   const shone = (t: THREE.MeshPhysicalMaterial) => { for (const [i, q] of ['', 'B'].entries()) { const g = glow[i]; if (!g) continue; const u = t.userData.glow; u['tGlow' + q].value = tex[i]; u['uGlo' + q].value.set(...g.lo); u['uGinv' + q].value.set(1 / (g.h[0] * g.n[0]), 1 / (g.h[1] * g.n[1]), 1 / (g.h[2] * g.n[2])); u['uGn' + q].value.set(...g.h, g.k); } return t; };
   const shine = (g: Glows) => { if (gone) return; for (const t of tex) t?.dispose(); glow = g; tex = g.map(q => { if (!q) return; const t = new THREE.Data3DTexture(q.data, ...q.n); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }); for (const t of mats.values()) shone(t); };
   const skin = (c: Chunk) => { let t = mats.get(c.mat); if (!t) mats.set(c.mat, t = shone(dress(k, tab!, c.mat, L.some(q => kind(q) === c.mat && q[1]?.double)))); return t; };
   const geo = (c: Chunk) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c.col, 4, true)); g.setAttribute('aux', new THREE.BufferAttribute(c.aux, 4, true)); g.setIndex(new THREE.BufferAttribute(c.idx, 1)); return g; };
   const put = (r: Built, last: boolean) => {
-    if (gone) return; const old = body; body = []; sync = []; seg = []; inner = []; many = []; all.makeEmpty(); rough = !last;
+    if (gone) return; const old = body; body = []; sync = []; seg = []; inner = []; shed = []; many = []; all.makeEmpty(); rough = !last;
     if (!tab) { let R = 0; for (const c of r.chunks) for (let i = 0; i < c.pos.length; i += 30) R = Math.max(R, Math.abs(c.pos[i]), Math.abs(c.pos[i + 1]), Math.abs(c.pos[i + 2])); tab = new THREE.DataTexture(new Float32Array(L.flatMap(q => row(k, q, R))), COLS, L.length, THREE.RGBAFormat, THREE.FloatType); tab.needsUpdate = true; }
     for (const [n, p] of Object.entries(r.pivots)) { let o = nodes.get(n); if (!o) { nodes.set(n, o = new THREE.Group()); G.add(o); } o.position.set(...p); }
     for (const c of r.chunks) {
-      const t = skin(c), g = geo(c); if (!c.also) { const o = new THREE.Mesh(g, t); body.push(o); nodes.get(c.node)!.add(o); if (c.bins) { seg.push({ o, c }); o.frustumCulled = false; } if (c.inner) { inner.push(o); o.visible = false; } continue; }
+      const t = skin(c), g = geo(c); if (!c.also) { const o = new THREE.Mesh(g, t); body.push(o); nodes.get(c.node)!.add(o); if (m.slide?.gone?.includes(c.node)) shed.push(o); if (c.bins) { seg.push({ o, c }); o.frustumCulled = false; } if (c.inner) { inner.push(o); o.visible = false; } continue; }
       // 会被切掉的一侧排在后面，剖开以后不画
       const side = (o: THREE.Object3D) => cut ? cut[0] * o.position.x + cut[1] * o.position.y + cut[2] * o.position.z + cut[3] : 1, N = [c.node, ...c.also].map(n => nodes.get(n)!).sort((a, b) => side(b) - side(a)), I = new THREE.InstancedMesh(g, t, N.length); body.push(I); G.add(I); g.computeBoundingSphere(); many.push({ I, keep: N.filter(o => side(o) > -g.boundingSphere!.radius).length }); if (c.inner) { inner.push(I); I.visible = false; } sync.push(() => { N.forEach((n, i) => { n.updateMatrix(); I.setMatrixAt(i, n.matrix); }); I.instanceMatrix.needsUpdate = true; I.boundingSphere = I.boundingBox = null; });
     }
-    for (const f of sync) f(); if (m.marks?.length) { const o = letters(k, m.marks.map((q, i) => ({ ...q, ...r.marks?.[i] }))); body.push(o); G.add(o); } for (const c of r.chunks) if (!c.node) all.union(box.setFromArray(c.pos));
+    for (const f of sync) f(); if (m.marks?.length) { const o = letters(k, m.marks.map((q, i) => ({ ...q, ...r.marks?.[i] }))); body.push(o); G.add(o); } for (const c of r.chunks) if (!c.node) all.union(box.setFromArray(c.pos)); if (m.slide) { all.min.min(box.min.set(...m.slide.open[0])); all.max.max(box.max.set(...m.slide.open[1])); }
     for (const o of old) { o.removeFromParent(); o.geometry.dispose(); (o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).dispose(); const q = o.material as THREE.MeshPhysicalMaterial; if (q.map) { q.map.dispose(); q.dispose(); } }
   };
   // 每帧按镜头范围取要画的几段
   const see = (f: THREE.Frustum, ax: number, a: number, z: number) => { box.copy(all); box.min.setComponent(ax, a); box.max.setComponent(ax, z); return f.intersectsBox(box); };
   const got = new Map<number, { o: THREE.Object3D; tris: number }>(), busy = new Set<number>();
   const near = (f: THREE.Frustum, k2: number, px: number, look: THREE.Vector3) => {
-    for (const o of inner) o.visible = k2 > .001; for (const q of many) q.I.count = k2 >= 1 ? q.keep : q.I.instanceMatrix.count;
+    for (const o of inner) o.visible = k2 > .001; for (const o of shed) o.visible = k2 < 1; for (const q of many) q.I.count = k2 >= 1 ? q.keep : q.I.instanceMatrix.count;
     for (const { o, c } of seg) { const b = c.bins!, n = b.at.length - 1; if (k2 < 1) { o.geometry.setDrawRange(0, Infinity); continue; } let a = n, z = -1; for (let i = 0; i < n; i++) if (see(f, b.ax, b.lo + (i - .5) * b.h, b.lo + (i + 1.5) * b.h)) { a = Math.min(a, i); z = i; } if (z < a) o.geometry.setDrawRange(0, 0); else o.geometry.setDrawRange(b.at[a], b.at[z + 1] - b.at[a]); }
     if (!F || rough) return; const want = new Set<number>(); if (k2 > .6 && px > F.px) { const L: { i: number; d: number; p: number }[] = []; F.tiles.forEach((t, i) => { const p = t.px ?? F.px; if (px <= p) return; box.min.set(...t.lo); box.max.set(...t.hi); if (f.intersectsBox(box)) L.push({ i, p, d: box.distanceToPoint(look) }); }); L.sort((a, b) => +(a.d > 0) - +(b.d > 0) || a.p - b.p || a.d - b.d); /* 镜头正对的几块先载，其余大片的先载，屏幕上才不会有空房间 */ let n = 0; for (const { i } of L.slice(0, lim.tiles)) { const g = got.get(i); if (want.size && g && n + g.tris > lim.tris) break; n += g?.tris ?? 0; want.add(i); if (!g) break; } }
     for (const [i, g] of got) g.o.visible = want.has(i);
@@ -103,7 +103,7 @@ export function mount(k: Kit, m: Model, id: string) {
 /** 模型说明 → 展台条目。几何在 Worker 里分步算：本地存过的直接用；没有就先出外形，再换成带细节和内部的成品，舱内灯光最后补上 */
 export function exhibit(id: string, m: Model): Exhibit {
   let q: ReturnType<typeof mount> | undefined;
-  return { rows: m.rows, parts: m.parts, cut: m.cut, float: m.float, view: m.view, top: m.top, lights: m.lights, near: m.cut && ((f, c, px, look) => q?.near(f, c, px, look)), tick: m.tick && ((t, cut = 0) => { if (q) { m.tick!(t, q.node, cut); q.sync(); } }), async build(k) {
+  return { rows: m.rows, parts: m.parts, cut: m.cut, slide: m.slide, float: m.float, view: m.view, top: m.top, lights: m.lights, near: m.cut && ((f, c, px, look) => q?.near(f, c, px, look)), tick: m.tick && ((t, cut = 0) => { if (q) { m.tick!(t, q.node, cut); q.sync(); } }), async build(k) {
     /* few：只占前几个 Worker，连着换展品时总有一个空着的能先出外形 */ const a = q = mount(k, m, id), run = <T>(task: string, priority: number, few = false) => { const o = { priority, few, signal: k.signal }; return k.jobs.run<T>('gallery:' + task, { id }, o); }, glow = !!m.cut && m.glow !== false && !!(m.glow || m.lights), n = glow ? 3 : 2, tell = (i: number) => k.tell?.(i > n ? '' : `${['正在生成外形', '正在补细节和内部', '正在算舱内灯光'][i - 1]}（${i}/${n}）`);
     const lost = (what: string) => (e: unknown) => { if (k.signal?.aborted) return; console.error('图鉴模型', id, what, e); k.tell?.(what + '没有算出来。回到地图再打开一次试试。'); };
     tell(1); const had = await run<Kept>('get', 99), light = () => { tell(3); run<Glows>('glow', 85, true).then(g => { a.shine(g); tell(4); }, lost('舱内灯光')); };

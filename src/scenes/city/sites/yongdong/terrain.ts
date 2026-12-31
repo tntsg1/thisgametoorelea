@@ -3,7 +3,7 @@ import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/w
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { dem } from './dem.ts';
-import { GAUGE, LAKE_Y, LOTS, PADS, SHOE, SITE, creekAt, dockAt, diveAt, hash, hiveAt, hiveLocal, lakeAt, outAt, pondAt, railAt, riverAt, sinkAt, trackAt, wildAt } from './plan.ts';
+import { LAKE_Y, REACH, LOTS, PADS, SHOE, SITE, creekAt, dockAt, diveAt, hash, hiveAt, hiveLocal, lakeAt, outAt, pondAt, railAt, riverAt, rutAt, sinkAt, trackAt, wildAt } from './plan.ts';
 import { POOL } from './river.ts';
 
 /** 不含河湖的地面 */
@@ -51,8 +51,8 @@ export function ground(x: number, z: number, g: Ground): void {
 /** 芦苇：水边一片一片的，枯黄夹着绿 */
 function reeds(x: number, z: number, g: Ground, k: number): void { const n = wn(x, z, 34, 61); if (n < -.15) return; g.veg = Math.max(g.veg, .55 * k); g.surf = n > .2 ? Surf.DryGrass : Surf.Grass; g.surfW = Math.max(g.surfW, .8 * k); }
 
-/** 履带印。四节堡垒走同一道车辙：两条五米宽的槽压下去半米多，挤出来的土堆在槽边；中间的草木给底盘蹭倒了。两百章里草长回来一些，槽底常年积着泥 */
+/** 履带印。四座平台排成两行两列，压出十二道四米宽的槽，深半米多，挤出来的土堆在槽边；中间的草木给底盘蹭倒了。两百章里草长回来一些，槽底常年积着泥 */
 export const trackPatch: TerrainPatch = { id: 'scenes:yongdong-track', siteKey: SITE, bounds: [-23200, -2200, 19200, 5600], order: 33, changesAt: [], apply(x, z, _ch, g) {
-  const d = trackAt(x, z); if (d > 46) return; const wet = g.water > -1e8 && g.water > g.h, e = Math.abs(d - GAUGE), n = wn(x, z, 31, 62), deep = .62 + .22 * wn(x, z, 210, 63); if (!wet || g.water - g.h < 1.2) { const cut = 1 - smooth(SHOE / 2 - .25, SHOE / 2 + .55, e), rim = smooth(SHOE / 2 + .1, SHOE / 2 + .8, e) * (1 - smooth(SHOE / 2 + 1.2, SHOE / 2 + 3.4, e)); g.h += rim * (.26 + .12 * n) - cut * deep; }
-  const lane = 1 - smooth(GAUGE + SHOE / 2 + 2, GAUGE + SHOE / 2 + 9 + 5 * n, d); g.veg = Math.min(g.veg, mix(1, .1 + .12 * n, lane)); if (e < SHOE / 2 + 1.6 + .8 * n) { g.surf = Surf.Mud; g.surfW = Math.max(g.surfW, .95); } else if (lane > .3) { g.surf = n > .1 ? Surf.Grass : Surf.DryGrass; g.surfW = Math.max(g.surfW, .5 * lane); }
+  const d = trackAt(x, z); if (d > REACH + 34) return; const wet = g.water > -1e8 && g.water > g.h, e = rutAt(d), n = wn(x, z, 31, 62), deep = .62 + .22 * wn(x, z, 210, 63); if (!wet || g.water - g.h < 1.2) { const cut = 1 - smooth(SHOE / 2 - .25, SHOE / 2 + .55, e), rim = smooth(SHOE / 2 + .1, SHOE / 2 + .8, e) * (1 - smooth(SHOE / 2 + 1, SHOE / 2 + 2.4, e)); g.h += rim * (.26 + .12 * n) - cut * deep; }
+  const lane = 1 - smooth(REACH + SHOE / 2 + 2, REACH + SHOE / 2 + 9 + 5 * n, d); g.veg = Math.min(g.veg, mix(1, .1 + .12 * n, lane)); if (e < SHOE / 2 + 1.6 + .8 * n) { g.surf = Surf.Mud; g.surfW = Math.max(g.surfW, .95); } else if (lane > .3) { g.surf = n > .1 ? Surf.Grass : Surf.DryGrass; g.surfW = Math.max(g.surfW, .5 * lane); }
 } };

@@ -6,11 +6,11 @@ import { areaOf, inside, inset, obb, rectIn } from '../../poly.ts';
 import { C as MC, mx } from '../../pal.ts';
 import { Z, wn } from '../../site.ts';
 import { STY, type Layer, type StyName } from '../../styles.ts';
-import { expAt, hash, lotOf, outAt, railAt, trackAt, ward } from './plan.ts';
+import { expAt, hash, lotOf, outAt, railAt, REACH, trackAt, ward } from './plan.ts';
 
 type F = { x: number; z: number; ux: number; uz: number; a: number; b: number };
 /** 高架桥、铁路、履带印边上不落楼 */
-const barred = (f: F) => { const R = Math.max(f.a, f.b); if (expAt(f.x, f.z) > R + 20 && railAt(f.x, f.z) > R + 14 && trackAt(f.x, f.z) > R + 20) return false; for (const [u, v] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) { const x = f.x + f.ux * u * f.a - f.uz * v * f.b, z = f.z + f.uz * u * f.a + f.ux * v * f.b; if (expAt(x, z) < 21 || railAt(x, z) < 15 || trackAt(x, z) < 20) return true; } return false; };
+const barred = (f: F) => { const R = Math.max(f.a, f.b); if (expAt(f.x, f.z) > R + 20 && railAt(f.x, f.z) > R + 14 && trackAt(f.x, f.z) > R + REACH + 8) return false; for (const [u, v] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) { const x = f.x + f.ux * u * f.a - f.uz * v * f.b, z = f.z + f.uz * u * f.a + f.ux * v * f.b; if (expAt(x, z) < 21 || railAt(x, z) < 15 || trackAt(x, z) < 20) return true; } return false; };
 const put = (c: Ctx, f: F, fl: number, m: M, sty: StyName, o: Partial<Bld> = {}): Bld | undefined => barred(f) ? undefined : add(c, f, o.h ?? Math.max(1, Math.round(fl)) * STY[sty].fh, m, sty, o);
 
 // ───────── 外墙 ─────────

@@ -23,9 +23,16 @@ export function target(v: View) {
 export const look = (w: World, v: View) => { w.setChapter(v.ch); w.set({ hour: v.hour, weather: 'clear' }); void w.flyTo(target(v)); };
 /** 战前版的两组机位：看的地方（离 404 号避难所多远，东、南，米）、离地多高，镜头多远、俯角、朝向、几点 */
 type Stop = [name: string, x: number, z: number, y: number, d: number, tilt: number, head: number, hour: number];
-const go = ([name, x, z, y, distance, tilt, heading, hour]: Stop, _i = 0, _l: Stop[] = [], ch = -2) => ({ name, go(w: World) { w.setChapter(ch); w.set({ hour, weather: 'clear' }); void w.flyTo({ siteKey: 'qingquan:', x, z, y, distance, tilt, heading }); } });
+const go = ([name, x, z, y, distance, tilt, heading, hour]: Stop, _i = 0, _l: Stop[] = [], ch = -2, siteKey = 'qingquan:') => ({ name, go(w: World) { w.setChapter(ch); w.set({ hour, weather: 'clear' }); void w.flyTo({ siteKey, x, z, y, distance, tilt, heading }); } });
 /** at：在哪些地点的资料卡里出现 */
 export const TOURS = [
+  { at: ['pioneer_stop', 'xingdong', 'kaituozhe'], title: '停在营地边上的开拓者号', note: '四座平台各 50 米见方，两行两列。高度约 52 米，这一项是推测；旁边的重型卡车长十来米，可以拿来比大小。', list: ([
+    ['全貌', 0, -10205, 20, 340, 64, 25, 10], ['履带旁', -52, -10150, 14, 74, 87, -28, 15], ['卸货的机械臂', -38, -10142, 16, 100, 80, 24, 14], ['从营地看', 0, -10190, 26, 190, 84, 8, 16], ['车辙', 130, -10190, 14, 190, 83, 284, 10],
+  ] as Stop[]).map((v, i, l) => go(v, i, l, 150)) },
+  { at: ['pioneer_wreck', 'kaituozhe'], title: '厂房里的残骸', note: '撞在一座没了屋顶的大厂房里，四座平台歪着挤在一起。四周散着机械臂和集装箱。', list: ([
+    ['残骸全貌', 1772, -144, 20, 330, 58, 215, 16], ['舰身下面', 1700, -160, 14, 130, 80, 75, 16],
+  ] as Stop[]).map((v, i, l) => go(v, i, l, 560, 'll:36,6')) },
+  { at: ['pioneer_wreck'], title: '这座厂房战前的样子（推测）', note: '一座总装厂，每个工位装一座平台。', list: ([['总装线', 1690, -150, 16, 150, 80, 75, 14]] as Stop[]).map((v, i, l) => go(v, i, l, -2, 'll:36,6')) },
   { at: ['qq_core', 'qingquan'], title: '两百年后的废墟（推测）', note: '和战前是同一批楼，坏在原来的位置。拖动时间轴到战前，可以在同一个地方对比。报废列车一节 25 米，整列 400 米。', list: ([
     ['全城', 0, 6000, 300, 9000, 76, 0, 15], ['楼脚', 12885, 12555, 20, 300, 86, 90, 10], ['楼间峡谷', 6883, 9382, 170, 240, 80, 94, 15], ['报废列车', 12888, 12600, 10, 230, 80, 8, 15.5], ['高空营地', 9040, 8987, 122, 110, 76, -60, 11], ['断环和斜塔', 4362, 13606, 500, 2600, 78, -30, 16], ['母巢边上', 600, 17500, 300, 5200, 72, 0, 16],
   ] as Stop[]).map((v, i, l) => go(v, i, l, 630)) },

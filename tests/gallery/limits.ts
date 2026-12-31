@@ -10,7 +10,7 @@ export const SHARDS = 4;
 export const run = (shard: number) => Object.keys(MODELS).forEach((id, i) => { if (i % SHARDS !== shard) return; test(id, async () => {
   const m = MODELS[id], r = await ready(id), n = calls(m, r), T = m.inner?.fine?.tiles ?? [], near = m.inner?.fine?.near ?? NEAR, F: number[] = [];
   for (let i = 0; i < T.length; i++) { const q = (await fine(id, i)).chunks.reduce((s, c) => s + c.idx.length / 3, 0); assert.ok(q <= near.tris, `${id} 第 ${i} 块细节有 ${q} 个三角形，上限 ${near.tris}`); F.push(q); }
-  const L = load(r, F, T, near), tris = L.shut; for (const [k, v] of [['合上', L.shut], ['剖开', L.open], ['走近', Math.max(0, ...L.near)]] as const) assert.ok(v <= LIMIT.tris, `${id} ${k}时有 ${Math.round(v)} 个三角形，上限 ${LIMIT.tris}`);
+  const L = load(r, F, T, near, m.slide?.gone), tris = L.shut; for (const [k, v] of [['合上', L.shut], ['剖开', L.open], ['走近', Math.max(0, ...L.near)]] as const) assert.ok(v <= LIMIT.tris, `${id} ${k}时有 ${Math.round(v)} 个三角形，上限 ${LIMIT.tris}`);
   if (m.lights) { assert.ok(m.lights.length <= 8, `${id} 的舱内主灯超过 8 盏`); for (const q of m.lights) assert.ok(q.at.every(Number.isFinite) && q.r > 0, `${id} 的灯 ${q.name} 数据不对`); }
   assert.ok(n <= LIMIT.calls, `${id} 有 ${n} 次绘制调用，上限 ${LIMIT.calls}`); if (T.length) { const k = callsOpen(m, r) + near.tiles; assert.ok(k <= LIMIT.calls, `${id} 走近时有 ${k} 次绘制调用，上限 ${LIMIT.calls}`); } assert.ok(tris > 500, `${id} 几乎是空的`);
   let lo = 1e9, hi = -1e9; for (const c of r.chunks) { const v = c.pos.length / 3, y = r.pivots[c.node]?.[1] ?? 0; for (let k = 0; k < c.pos.length; k++) { if (!Number.isFinite(c.pos[k])) assert.fail(`${id} 有无效坐标`); if (k % 3 === 1) { lo = Math.min(lo, c.pos[k] + y); hi = Math.max(hi, c.pos[k] + y); } } for (const q of c.idx) if (q >= v) assert.fail(`${id} 的索引越界`); }

@@ -9,10 +9,12 @@ export type Row = [label: string, value: string, ch?: number, guess?: boolean];
 export interface Part { name: string; /** 引线落点（米，模型坐标），要在部件表面 */ at: [number, number, number]; ch?: number; guess?: boolean; /** 部件朝向；给了以后，背对镜头时引线隐藏 */ dir?: [number, number, number]; /** 只在剖开后显示 */ inner?: boolean; /** 点标签走近看时，画面里取多大范围（半高，米） */ r?: number }
 /** 舱内灯。对应一盏真实灯具，只在剖开后亮 */
 export interface Lamp { /** 哪盏灯具 */ name: string; at: [number, number, number]; color: string; /** 照到多远（米） */ r: number; /** 亮度，缺省 1 */ k?: number; /** 被舱壁围住的范围，光不会穿到隔壁 */ lo?: [number, number, number]; hi?: [number, number, number] }
+/** 外包盒：小的一角、大的一角 */ export type Box = [[number, number, number], [number, number, number]];
 export interface Exhibit {
   /** 单位米；落地物体以 y=0 为地面，正面朝 +z */ build(k: Kit): THREE.Object3D | Promise<THREE.Object3D>;
   rows?: Row[]; parts?: Part[];
   /** 剖切平面 [nx, ny, nz, d]：n·p + d < 0 的一侧被切掉 */ cut?: [number, number, number, number];
+  /** 先动后切：剖开的前一段（占全程的比例）只让部件归位，切面等着。shut、open 是合上和剖开时的外包盒 */ slide?: { ahead: number; shut: Box; open: Box; /** 归位以后各部件的位置，这些部件也按剖面分段 */ to: Record<string, [number, number, number]>; /** 剖开以后不画的部件（名字用竖线隔开，空串是不动的那块） */ gone?: string[] };
   /** 缓慢动作，t 为秒 */ tick?(t: number, cut?: number): void;
   /** 悬空展示，不画地面 */ float?: boolean;
   /** 舱内主灯，最多 8 盏 */ lights?: Lamp[];
