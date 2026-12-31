@@ -76,7 +76,7 @@ const pad = (id: string, s0: number, t0: number, s1: number, t1: number, m = 160
 export const PADS = {
   tower: pad('tower', -391, -391, 391, 391, 260, 26), hq: pad('hq', -1183, -391, -409, 391), war: pad('war', 409, -391, 1183, 391), parl: pad('parl', -391, 409, -44, 791), conf: pad('conf', 44, 409, 391, 791),
   staff: pad('staff', 409, -1183, 700, -900), tier: pad('tier', -391, -760, -120, -409), market: pad('market', -1183, -760, -820, -409), hall: pad('hall', -1183, 409, -760, 760), hosp: pad('hosp', 2420, -1183, 2790, -880),
-  yard: pad('yard', -5183, 4409, -1217, 5191, 260), depot: pad('depot', -4391, -6791, -3809, -6409, 220), idle: pad('idle', 1617, -8783, 3183, -8009, 260), jail: pad('jail', 6009, 2009, 6791, 2791, 240), air: pad('air', -9300, 8640, -6260, 9760, 380), steel: pad('steel', 4017, 6409, 5983, 7583, 260),
+  yard: pad('yard', -5183, 4409, -1217, 5191, 260), depot: pad('depot', -4391, -6791, -3809, -6409, 220), idle: pad('idle', 1617, -8783, 3183, -8009, 260), jail: pad('jail', 6009, 2009, 6791, 2791, 240), air: pad('air', -9300, 8640, -6260, 9760, 380), steel: pad('steel', 4017, 6409, 5983, 7583, 260), cast: pad('cast', 3617, -1183, 5191, -409, 260),
 } as const; const PL = Object.values(PADS);
 export const padD = (q: Pad, x: number, z: number): number => { const [s, t] = L(x, z); return max(q.s0 - s, s - q.s1, q.t0 - t, t - q.t1); };
 /** 场地中心和朝向：给手工场地当原点 */ export const mid = (q: Pad): P => U((q.s0 + q.s1) / 2, (q.t0 + q.t1) / 2);

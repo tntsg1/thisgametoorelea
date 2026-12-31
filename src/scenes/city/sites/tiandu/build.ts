@@ -8,12 +8,12 @@ import type { Layer, StyName } from '../../styles.ts';
 import { curb, strips } from '../laji/curb.ts';
 import './face.ts';
 import { BRICK, MC, MUD, TILE, TIN, WASH, mx } from './kit.ts';
-import { HUB, T, bombAt, burntAt, lotAt, mainD, outAt, quakeAt, riverD, streetD, wallAt, ward } from './plan.ts';
+import { HUB, T, bombAt, burntAt, innerD, lotAt, westD, mainD, outAt, quakeAt, riverD, streetD, wallAt, ward } from './plan.ts';
 
 const { canvas, ceramic, concrete, graphite, olive, sand, soil, straw, vaultBlue } = MC;
 const THATCH: RGB[] = [mx(straw, soil, .35, .9), mx(straw, graphite, .25, .85), mx(straw, canvas, .3, .95)], FLAT: RGB[] = [mx(sand, concrete, .5, .95), mx(soil, concrete, .5, .95), mx(concrete, canvas, .4, .95), mx(sand, ceramic, .3, .95)], TARP: RGB[] = [mx(vaultBlue, ceramic, .16, 1.1), mx(vaultBlue, canvas, .3), mx(olive, canvas, .3, .95)], CHAR: RGB[] = [mx(sand, graphite, .55, .7), mx(soil, graphite, .5, .7), mx(BRICK[0], graphite, .45, .7)];
 type F = { x: number; z: number; ux: number; uz: number; a: number; b: number }; interface Span { from?: number; to?: number }
-const barred = (f: F, m = 2): boolean => { const R = Math.max(f.a, f.b); return riverD(f.x, f.z) < R + 9 || Math.abs(wallAt(f.x, f.z)) < R + 10 || lotAt(f.x, f.z, R * .85 + m) !== undefined; };
+const barred = (f: F, m = 2): boolean => { const R = Math.max(f.a, f.b); return riverD(f.x, f.z) < R + 9 || Math.abs(wallAt(f.x, f.z)) < R + 10 || innerD(f.x, f.z) < 32 + R * .8 || westD(f.x, f.z) < 30 + Math.min(R, 9) || lotAt(f.x, f.z, R * .85 + m) !== undefined; };
 function put(c: Ctx, f: F, h: number, m: M, sty: StyName, o: Partial<Bld> = {}): Bld | undefined {
   if (o.from !== undefined && o.to !== undefined && o.to <= o.from) return undefined; const { r } = c, b: Bld = { ...f, h, m, sty, mat: 'plaster', tint: jit(r, pick(r, WASH), .08), roof: 'concrete_worn', rtint: jit(r, pick(r, FLAT), .1), seed: Math.floor(r() * 65535), keep: 1, lean: 0, dir: 0, wear: .35 + r() * .4, green: 0, soot: r() * .1, lit: .42, hive: 0, ...o }; c.out.push(b); return b;
 }

@@ -1,6 +1,7 @@
 // 亚文特城打仗时留下的：城南被炮火打烂的街区、摔下来的飞艇、烟。
 // 写到的：炮火从南边打进来，城南浓烟滚滚（964、965）；一艘飞艇的炮舱殉爆，慢慢坠在一片废墟上（965）；天亮时到处是冒烟的混凝土残骸（967）。
 // 推测的：打烂的范围和轻重，飞艇落在哪一格、断成几截，每根烟柱的位置。后来修没修没有写到，所以一直留着。
+import { STEAM } from './cast.ts';
 import { place, type Era as KitEra } from '../../kit.ts';
 import { M, type Bld } from '../../city.ts';
 import type { Fire } from '../../fx.ts';
@@ -51,6 +52,7 @@ const at = (s: number, t: number, h: number, k: number, up = 1): [number, number
 const flues = [0, 1, 3].map(i => sp(-238 + i * 150, -50, 190, .5, 73)), towers = [at(-228, 330, 80, .32, 67), at(-162, 330, 74, .28, 67)], cool = [sp(440, 440, 150, .55, 87), sp(526, 440, 140, .5, 87)];
 export const smoke: Fire[] = [
   ...[{ from: 1, to: T.siege }, { from: T.after, to: 1e9 }].flatMap((q): Fire[] => [{ at: flues, ...q, R: 1300 }, { at: towers, ...q, steam: true, R: 700 }, { at: cool, ...q, steam: true, R: 800 }]),
+  { at: STEAM, from: 1, to: T.siege, steam: true, R: 900 },
   { at: [at(-400, 7300, 330, .9), at(1500, 6500, 260, .8), at(2700, 7900, 360, .95), at(-1500, 8300, 300, .85), at(500, 8900, 340, .9), at(3900, 7000, 240, .7), at(1900, 9300, 280, .8), at(-3400, 7700, 230, .7)], from: T.siege, to: 968, black: true, R: 5600 },
   { at: [at(SHIP.s - 10, SHIP.t, 300, 1), at(SHIP.s + 60, SHIP.t + 30, 220, .8), at(SHIP.s - 90, SHIP.t - 20, 200, .7)], from: T.flesh, to: 968, black: true, R: 900 },
 ];

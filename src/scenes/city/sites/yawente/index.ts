@@ -4,6 +4,7 @@ import type { Place } from '../../kit.ts';
 import { air } from './air.ts';
 import { alley, alleyD } from './alley.ts';
 import { build } from './build.ts';
+import { cast } from './cast.ts';
 import { depot, idle, jail } from './east.ts';
 import { fleet, front, guns } from './front.ts';
 import { GOV } from './gov.ts';
@@ -15,7 +16,7 @@ import { tower } from './tower.ts';
 import { smoke, storm, wreck965 } from './war.ts';
 import { BOX, L, LINES, PADS, RAIL, RAILS, REGION, SITE, T, U, abs, cells, cellOf, cityD, frontD, max, padD, portD, railD, s17D, shoreD, urban, zone } from './plan.ts';
 
-const none = () => 0, places: Place[] = [tower, ...GOV, yard, depot, idle, jail, steel, air, front, alley, port, fleet, wreck965, guns].map(p => ({ ...p, trim: true })), PL = Object.values(PADS);
+const none = () => 0, places: Place[] = [tower, ...GOV, yard, depot, idle, jail, steel, cast, air, front, alley, port, fleet, wreck965, guns].map(p => ({ ...p, trim: true })), PL = Object.values(PADS);
 /** 手工场地占的地方：通用的楼和路让开 */
 const inPlace = (x: number, z: number, m: number): string | undefined => { for (const q of PL) if (padD(q, x, z) < m) return q.id; const [s, t] = L(x, z); if (abs(s) < 42 + m && t > 390 && t < 3600) return 'axis'; if (alleyD(x, z) < m) return 'alley'; if (portD(x, z) < m) return 'port'; if (frontD(x, z) < m) return 'front'; return railD(x, z) < 13 + m ? 'rail' : undefined; };
 const open = (): Site => ({

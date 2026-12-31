@@ -18,11 +18,18 @@ export const BOX: [number, number, number, number] = [-400, -9200, 9200, 3500];
 const at = (dx: number, dz: number): P => [HUB[0] + dx, HUB[1] + dz];
 
 // ───────── 城墙 ─────────
-/** 顺时针，从北门起。gate 是门洞所在的那一段的起点 */
-export const WALL: P[] = [[-330, -2960], [210, -2950], [820, -2830], [1440, -2580], [2060, -2160], [2540, -1540], [2850, -880], [2950, -240], [2960, 360], [2870, 960], [2600, 1640], [2080, 2240], [1400, 2680], [660, 2920], [130, 3010], [-480, 3000], [-1050, 2860], [-1780, 2480], [-2390, 1920], [-2800, 1220], [-3000, 440], [-3040, -330], [-2900, -900], [-2590, -1520], [-2050, -2130], [-1320, -2620]].map(([x, z]) => at(x, z));
+/** 三层长方形城墙的半宽、半深（以天宫正中为准，设计图的尺寸，推测） */
+export const OUTER = [2960, 2300] as const, MIDDLE = [2000, 1500] as const, INNER = [1000, 780] as const;
+/** 棋盘式次街离天宫正中的偏移：南北向的几条、东西向的几条 */ export const GRID_X = [-2500, -1540, -500, 500, 1540, 2500] as const, GRID_Z = [-2050, -1120, -420, 420, 1120, 2050] as const;
+/** 外墙，顺时针，从北门起；北门两边各是一段的起讫 */
+export const WALL: P[] = ([[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]] as P[]).map(([s, t]) => at(s * OUTER[0], t * OUTER[1]));
 /** 四座门：编号、位置、门洞朝外的方向（弧度，0 朝东，顺时针往南） */
-export const GATES = [{ id: 'n', p: at(-60, -2955), g: -Math.PI / 2 }, { id: 'e', p: at(2955, 60), g: 0 }, { id: 's', p: at(-175, 3005), g: Math.PI / 2 }, { id: 'w', p: at(-3020, 55), g: Math.PI }] as const;
+export const GATES = [{ id: 'n', p: at(0, -OUTER[1]), g: -Math.PI / 2 }, { id: 'e', p: at(OUTER[0], 0), g: 0 }, { id: 's', p: at(0, OUTER[1]), g: Math.PI / 2 }, { id: 'w', p: at(-OUTER[0], 0), g: Math.PI }] as const;
 export const gateOf = (id: 'n' | 'e' | 's' | 'w'): (typeof GATES)[number] => GATES.find(q => q.id === id)!;
+/** 到长方形（半宽 a、半深 b）边线的距离，里面为负 */
+export const boxD = (x: number, z: number, [a, b]: readonly [number, number]): number => { const u = Math.abs(x - HUB[0]) - a, v = Math.abs(z - HUB[1]) - b; return Math.hypot(Math.max(0, u), Math.max(0, v)) + Math.min(0, Math.max(u, v)); };
+/** 离里面两道城墙中线多远 */ export const innerD = (x: number, z: number): number => Math.min(Math.abs(boxD(x, z, INNER)), Math.abs(boxD(x, z, MIDDLE)));
+/** 在西门长街两边时，离街中线多远；别处很大 */ export const westD = (x: number, z: number): number => x > HUB[0] - OUTER[0] && x < HUB[0] - 250 ? Math.abs(z - HUB[1]) : 1e4;
 let wall: Field | undefined;
 /** 到城墙的距离，城里为负 */ export const wallAt = (x: number, z: number): number => (wall ??= new Field(BOX[0] - 300, BOX[1] - 300, BOX[2] + 300, BOX[3] + 300, 40, (a, b) => sdPoly(WALL, a, b))).at(x, z);
 export const hubD = (x: number, z: number): number => Math.hypot(x - HUB[0], z - HUB[1]);
@@ -51,23 +58,22 @@ export const lotAt = (x: number, z: number, m = 0): string | undefined => { for 
 
 // ───────── 街 ─────────
 const A = RoadCls.Art, S = RoadCls.St, L = RoadCls.Lane, D = RoadCls.Dirt, TAU = Math.PI * 2;
-/** 西门到天宫的长街（838）。微微有一点弯，从门洞里看得见天宫 */ export const WEST: P[] = [gateOf('w').p, [1900, -604], [2700, -636], [3400, -652], [HUB[0] - PLAZA.w, -650]];
-/** 北门进城的路（697） */ export const NORTH: P[] = [gateOf('n').p, [4120, -3000], [4080, -2350], [4170, -1700], [4150, HUB[1] - PLAZA.n]];
-export const EAST: P[] = [[HUB[0] + PLAZA.e, -650], [4900, -640], [5700, -664], [6400, -630], gateOf('e').p];
-export const SOUTH: P[] = [[4150, HUB[1] + PLAZA.s], [4140, 200], [4230, 900], [4060, 1600], gateOf('s').p];
-const OUT_N: P[] = [gateOf('n').p, [4100, -3900], [4180, -4300], [4270, -4900], [4300, -5420]], OVER: P[] = [[4320, -5660], [4390, -6300], [4330, -7100], [4240, -7800], [4210, -8260]], OUT_W: P[] = [gateOf('w').p, [600, -580], [-60, -640], [-1200, -700]], OUT_S: P[] = [gateOf('s').p, [3900, 2800], [3780, 3300], [3700, 4100]], OUT_E: P[] = [gateOf('e').p, [7230, -584], [7370, -560]];
-/** 两道环路：里面一道是旧城墙拆掉后留下的路基，外面一道沿着城墙根。都不是正圆 */
+/** 西门到天宫的长街（838）：笔直，约两公里七 */ export const WEST: P[] = [gateOf('w').p, [HUB[0] - PLAZA.w, -650]];
+/** 北门进城的路（697） */ export const NORTH: P[] = [gateOf('n').p, [HUB[0], HUB[1] - PLAZA.n]];
+export const EAST: P[] = [[HUB[0] + PLAZA.e, -650], gateOf('e').p];
+export const SOUTH: P[] = [[HUB[0], HUB[1] + PLAZA.s], gateOf('s').p];
+const OUT_N: P[] = [gateOf('n').p, [4150, -3300], [4100, -3900], [4180, -4300], [4270, -4900], [4300, -5420]], OVER: P[] = [[4320, -5660], [4390, -6300], [4330, -7100], [4240, -7800], [4210, -8260]], OUT_W: P[] = [gateOf('w').p, [600, -630], [-60, -640], [-1200, -700]], OUT_S: P[] = [gateOf('s').p, [4060, 2200], [3900, 2800], [3780, 3300], [3700, 4100]], OUT_E: P[] = [gateOf('e').p, [7230, -600], [7370, -560]];
 const hash = (a: number, b: number): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const spot = (R: number, a: number): P => { const k = R * (1 + .06 * Math.sin(a * 3 + 1) + .035 * Math.sin(a * 7 + 2) + .02 * Math.sin(a * 13)); return at(Math.cos(a) * k, Math.sin(a) * k * .985); };
-const RING = [1080, 1980] as const, AX = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
-const ray = (a: number, r0: number, r1: number, bend: number, n: number): P[] => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, r = r0 + (r1 - r0) * t; return spot(r, a + bend * Math.sin(t * Math.PI) * 120 / r + .5 * Math.sin(t * 9 + a * 5) * 26 / r); });
-/** 次要的街：从里环往外，歪歪扭扭，一直到城墙根 */
-const SPOKES: [number, number, number][] = [[.42, 260, 2760], [.98, 1040, 2760], [1.3, 1040, 2860], [2.02, 1040, 2800], [2.52, 300, 2820], [2.86, 1040, 2900], [3.52, 1040, 2900], [4.02, 300, 2820], [4.36, 1040, 2800], [5.02, 1040, 2800], [5.5, 300, 2700], [5.96, 1040, 2840]];
-const arc = (R: number, a0: number, a1: number, n = 18): P[] => Array.from({ length: n + 1 }, (_, i) => spot(R, a0 + (a1 - a0) * i / n));
+/** 中墙里侧的一圈长方形大街 */ const RING: readonly [number, number] = [MIDDLE[0] - 60, MIDDLE[1] - 60];
+const along = (pts: P[], step = 120): P[] => pts.slice(1).flatMap((b, i) => { const a = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); return Array.from({ length: n + (i === pts.length - 2 ? 1 : 0) }, (_, j): P => [a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); });
+/** 长方形的四个角段，两头各伸过长街和南北大街一点，才切得开 */
+const corners = (id: string, [a, b]: readonly [number, number], hw: number): Line[] => ([[1, -1], [1, 1], [-1, 1], [-1, -1]] as const).map(([p, q], i): Line => ({ id: id + i, pts: along([at(p * a, -q * 24), at(p * a, q * b), at(-p * 24, q * b)]), hw, cls: S, raw: true }));
+const gridLines = (k: number): [string, P[]][] => [...GRID_X.map((x, i): [string, P[]] => ['gx' + i, [at(x, -OUTER[1] + k), at(x, OUTER[1] - k)]]), ...GRID_Z.map((z, i): [string, P[]] => ['gz' + i, [at(-OUTER[0] + k, z), at(OUTER[0] - k, z)]])];
 export const LINES: Line[] = [
-  road('west', WEST, 9, A, { ruin: .18, lamps: true, through: true }), road('north', NORTH, 7, A, { ruin: .2, lamps: true, through: true }), road('east', EAST, 6.5, A, { ruin: .2, lamps: true, through: true }), road('south', SOUTH, 5.5, A, { ruin: .22, lamps: false, through: true }),
-  ...RING.map((R, i) => road('ring' + i, Array.from({ length: 56 }, (_, j) => spot(R, j / 56 * TAU)), i ? 3.4 : 4.8, S, { closed: true, ruin: .2, lamps: false, through: true })),
-  ...SPOKES.map(([a, r0, r1], i) => road('sp' + i, ray(a, r0, r1, i % 2 ? .5 : -.6, 16), i % 3 ? 2.6 : 3.3, S, { ruin: .22, lamps: false, through: true })),
+  road('west', WEST, 14, A, { ruin: .18, lamps: true, through: true }), road('north', NORTH, 7, A, { ruin: .2, lamps: true, through: true }), road('east', EAST, 6.5, A, { ruin: .2, lamps: true, through: true }), road('south', SOUTH, 5.5, A, { ruin: .22, lamps: false, through: true }),
+  road('ring', along([at(-RING[0], -RING[1]), at(RING[0], -RING[1]), at(RING[0], RING[1]), at(-RING[0], RING[1]), at(-RING[0], -RING[1])]).slice(1), 4.8, S, { closed: true, ruin: .2, lamps: false, through: true }),
+  ...gridLines(45).map(([id, pts]) => road(id, along(pts), 3.6, S, { ruin: .22, lamps: false, through: true })),
   road('outN', OUT_N, 5, S, { ruin: .3, lamps: false, through: true }), road('over', OVER, 3.6, D, { lamps: false, through: true }), road('outW', OUT_W, 5, S, { ruin: .3, lamps: false, through: true }), road('outS', OUT_S, 4, S, { ruin: .32, lamps: false, through: true }), road('outE', OUT_E, 6, S, { ruin: .2, lamps: true, through: true }),
   road('base', [[4180, -4300], [4400, -4300], [4570, -4310]], 4.5, D, { lamps: false, through: true }), road('air', [[4180, -4300], [3800, -4420], [3420, -4600], [3110, -4690]], 4, D, { lamps: false, through: true, from: T.strip }), road('quay', [[7110, -590], [7230, -480], [7240, -100], [7236, 260], [7300, 620], [7420, 1200], [7300, 1900]], 4, S, { ruin: .2, lamps: false, through: true }),
 ];
@@ -75,7 +81,8 @@ export const LINES: Line[] = [
 export const CUTS: Line[] = [
   { id: 'cutWE', pts: [[-1300, -700], ...OUT_W.slice(0, -1).reverse(), ...WEST.slice(1), HUB, ...EAST, [7230, -584], [7460, -560], [8400, -500], [10200, -520]], hw: 7, cls: A, raw: true },
   { id: 'cutNS', pts: [[4190, -10200], ...OVER.slice().reverse(), ...OUT_N.slice().reverse(), ...NORTH.slice(1), HUB, ...SOUTH, ...OUT_S.slice(1)], hw: 6, cls: A, raw: true },
-  ...RING.flatMap((R, k) => AX.map((a, i): Line => ({ id: `arc${k}${i}`, pts: arc(R, a - 24 / R, a + Math.PI / 2 + 24 / R, 24), hw: k ? 3.4 : 4.8, cls: S, raw: true }))), ...LINES.filter(l => /^(sp|base|air|quay)/.test(l.id ?? '')),
+  ...corners('cutO', OUTER, 14), ...corners('cutM', MIDDLE, 32), ...corners('cutI', INNER, 32), ...corners('cutR', RING, 4.8),
+  ...gridLines(-24).map(([id, pts]): Line => ({ id: 'c' + id, pts: along(pts), hw: 3.6, cls: S, raw: true })), ...LINES.filter(l => /^(base|air|quay)/.test(l.id ?? '')),
 ];
 const axes = [WEST, NORTH, EAST, SOUTH]; let main: Path | undefined, net: Path | undefined;
 /** 离四条大街的中线多远 */ export const mainD = (x: number, z: number): number => (main ??= new Path(axes, 200)).near(x, z)?.d ?? 1e4;
@@ -93,14 +100,14 @@ const MID: P[] = [[-760, 7640], [-600, 7500], [-460, 7451], [-300, 7471], [60, 7
 /** 码头那一段是石砌的岸，只在西岸 */ export const quayAt = (x: number, z: number): number => x > 7100 && x < midAt(z) ? smooth(-760, -640, z) * smooth(800, 640, z) : 0;
 
 // ───────── 分区 ─────────
-/** court 宫墙根下的大宅院；town 瓦顶民房；slum 城墙根和零散的窝棚；edge 城门外的棚户；camp 天王军围城时的帐篷地；field 田 */
+/** court 内墙里的大宅院；town 瓦顶民房；slum 城墙根和零散的窝棚；edge 城门外的棚户；camp 天王军围城时的帐篷地；field 田 */
 export type Ward = 'court' | 'town' | 'slum' | 'edge' | 'field' | 'none';
 /** 城外的棚户伸出去多远：城门外沿着大路伸得长 */
 const reachOut = (x: number, z: number): number => { let k = 0; for (const g of GATES) k = Math.max(k, 1 - Math.hypot(x - g.p[0], z - g.p[1]) / 1100); return 80 + 560 * clamp(k) ** 1.2; };
 /** 城缘往外为正（算上城外的棚户） */ export const outAt = (x: number, z: number): number => { const w = wallAt(x, z); return w < 0 ? w - 60 : w - reachOut(x, z) + 60 * wn(x, z, 260, 53); };
 export function ward(x: number, z: number): Ward {
   if (riverD(x, z) < 12) return 'none'; const w = wallAt(x, z); if (w > 0) return w < 16 ? 'none' : outAt(x, z) < 0 ? 'edge' : 'field'; if (w > -13) return 'none';
-  const d = hubD(x, z), n = wn(x, z, 420, 54); if (d < 700 + 190 * n) return 'court'; if (w > -330 - 180 * n || wn(x, z, 620, 55) > .55 && d > 1250) return mainD(x, z) < 70 ? 'town' : 'slum'; return 'town';
+  const d = hubD(x, z), n = wn(x, z, 420, 54); if (boxD(x, z, INNER) < 0) return 'court'; if (w > -330 - 180 * n || wn(x, z, 620, 55) > .55 && d > 1250) return mainD(x, z) < 70 ? 'town' : 'slum'; return 'town';
 }
 export const denseAt = (x: number, z: number): number => clamp(1 - smooth(-30, 150, outAt(x, z)));
 export const zoneAt = (x: number, z: number, p?: string): Z => { if (p) return Z.Place; const w = ward(x, z); return w === 'none' ? Z.Wild : w === 'field' ? Z.Field : Z.OldRes; };
@@ -111,12 +118,12 @@ export const alleyAt = (x: number, z: number, area: number): number | undefined 
 /** 天宫砸下来震塌的程度：周围塌了一圈，再往外两条街只掉瓦（880） */ export const quakeAt = (x: number, z: number): number => { const d = slabD(x, z) + 40 * wn(x, z, 130, 56); return clamp(1.15 - Math.max(0, d - 90) / 330); };
 /** 城破那几天烧掉的：从北门往天宫一路打过去，北城烧得最重（832） */ export const burntAt = (x: number, z: number): number => { const n = .5 + .5 * wn(x, z, 340, 57), k = z < HUB[1] ? 1 : smooth(500, -700, z - HUB[1]) * .5; return clamp(k * (1 - smooth(140, 760, mainD(x, z))) * 1.05 + k * .42 - .62 * n + .1); };
 /** 899 章的炸弹落点：中心和半径。只炸塌了一些旧房子 */
-export const BOMBS: [number, number, number][] = Array.from({ length: 16 }, (_, i) => { const a = hash(i, 3) * TAU, r = 900 + 1700 * hash(i, 5), p = spot(r, a); return [p[0], p[1], 36 + 34 * hash(i, 7)]; });
+export const BOMBS: [number, number, number][] = Array.from({ length: 16 }, (_, i) => { const a = hash(i, 3) * TAU, r = 900 + 1700 * hash(i, 5), p = spot(r, a); return [p[0], clamp(p[1], HUB[1] - OUTER[1] + 90, HUB[1] + OUTER[1] - 90), 36 + 34 * hash(i, 7)]; });
 export const bombAt = (x: number, z: number): number => { let k = 0; for (const [a, b, r] of BOMBS) k = Math.max(k, 1 - Math.hypot(x - a, z - b) / r); return clamp(k * 1.8); };
 
 // ───────── 范围 ─────────
 /** 画到哪里为止：城、北郊到永流河边的一条、河港对岸 */
-const LAND: P[] = [[560, -650], [700, -2600], [900, -4900], [1300, -5700], [3300, -6100], [3500, -7900], [3650, -8720], [5000, -8500], [5100, -7600], [5000, -6200], [5700, -5200], [6900, -4400], [7900, -3300], [8350, -2300], [8300, -900], [8000, 300], [8250, 1700], [7300, 2350], [5900, 2900], [3800, 3050], [2000, 2500], [900, 900]];
+const LAND: P[] = [[560, -650], [700, -2600], [900, -4900], [1300, -5700], [3300, -6100], [3500, -7900], [3650, -8720], [5000, -8500], [5100, -7600], [5000, -6200], [5700, -5200], [6900, -4400], [7900, -3300], [8350, -2300], [8300, -900], [8000, 300], [8250, 1700], [7300, 2350], [5900, 2900], [3800, 3050], [2000, 2500], [880, 1850], [900, 900]];
 let land: Field | undefined;
 export const weightAt = (x: number, z: number): number => { const e = Math.min(x - BOX[0], BOX[2] - x, z - BOX[1], BOX[3] - z); if (e <= 6) return 0; const d = (land ??= new Field(BOX[0] - 200, BOX[1] - 200, BOX[2] + 200, BOX[3] + 200, 80, (a, b) => sdPoly(LAND, a, b))).at(x, z) + 70 * wn(x, z, 480, 58) * smooth(0, 300, e); return (1 - smooth(-20, 380, d)) * smooth(6, 90, e); };
 export const REGION: P[] = [[BOX[0] + 60, BOX[1] + 60], [BOX[2] - 60, BOX[1] + 60], [BOX[2] - 60, BOX[3] - 60], [BOX[0] + 60, BOX[3] - 60]];
