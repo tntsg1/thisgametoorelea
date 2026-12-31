@@ -22,7 +22,7 @@ export const NEAR = [14000, 6800, 3100, 1250, 850, 250, 150];
 const itemLod = (level: number, it: { r: number; min: number; small?: boolean }) => level === 6 && (it.small || it.r < 15) ? Math.max(2, it.min) : level === 5 && it.small ? 1.5 : LOD[level];
 export interface ChunkReq { /** 场地 id，不写是清泉市 */ site?: string; lv: number; i: number; j: number; ch: number }
 /** 投影用的外轮廓：细节 1 单独生成；细节 0 借用主网格里楼的那一段（cast 为索引数）；细节 2、3 直接用主网格 */
-export interface ChunkRes { y: number; geo?: Geo; leaf?: Geo; sh?: Shell; box?: Boxes; /** 方块的 [高度, 实例数]，矩阵交给显卡后还要用 */ cutBox?: [number, number][]; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 细节 0：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 见 Geo.part，数组交给显卡后还要用 */ part?: number[]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; /** 最远一级：矮楼夜里的窗光，x、y、z、强度 */ lamps?: Float32Array; /** 会照亮周围的灯，见 lights.ts */ lights?: LampSet; n: number; ms: number }
+export interface ChunkRes { y: number; /** 高处还有店铺和人的，最高到离 y 多少米：空中街 */ hi?: number; geo?: Geo; leaf?: Geo; sh?: Shell; box?: Boxes; /** 方块的 [高度, 实例数]，矩阵交给显卡后还要用 */ cutBox?: [number, number][]; cast?: number; r: number; top: number; /** 会让这一块变样的章号 */ at: number[]; /** 细节 0：按高度从高到低排好，[高度, 索引数] */ cut?: [number, number][]; /** 见 Geo.part，数组交给显卡后还要用 */ part?: number[]; /** 可以挡住身后区块的实心楼：x、z、半径、楼顶海拔，已按保守值收小 */ occ?: Float32Array; /** 最远一级：矮楼夜里的窗光，x、y、z、强度 */ lamps?: Float32Array; /** 会照亮周围的灯，见 lights.ts */ lights?: LampSet; n: number; ms: number }
 
 /** 楼脚标高：取四角和中心的最低处，墙体再向下埋 2.5 米 */
 type Y = (x: number, z: number) => number;
@@ -58,7 +58,7 @@ export function chunk({ site = 'qingquan', lv: level, i, j, ch }: ChunkReq): Chu
   r = Math.sqrt(r); const oc: number[] = []; if (lv > 0) for (const q of bs) { const k = q.m === M.Mega || q.m === M.Tower && q.h > 150 ? kindOf(q) : -1, H = q.h * (q.keep < 1 ? q.keep * .6 : 1); if (q.fallen || q.lean > .01 || H < 24 || q.m === M.Frame || q.m === M.Custom || q.m === M.Rubble || q.m === M.Chimney || k === 1 || k === 2 || k === 4 || k === 5) continue; oc.push(q.x, q.z, Math.min(q.a, q.b) * (k < 0 ? .94 : .6), footY(q) + H * (k < 0 ? .96 : .72)); }
   // 一个网格交出成品就归还它的工作页，再做下一个
   const ni = m.ni, geo = ni ? m.done(level > 4, lv > 0) : undefined, lights = lv > 0 ? lightSet(m.lamps, bs, footY, cx, cy, cz, lv === 1 ? [...cs.flatMap(c => T.streets(c, b)), ...T.mainRoads(b), ...eras.flatMap(e => e.streets)].filter(s => live(s as never) && hitBox(bbox(s.p), b, s.hw)) : [], here, groundY, !!T.s.webs) : undefined; m.free(); const leaf = lf?.ni ? lf.done() : undefined; lf?.free(); const out = sh?.ni ? sh.outline() : undefined; sh?.free(); tall.free();
-  return { y: cy, geo, leaf, sh: out, box: box8, cast: cast ?? ni, r: r + 1, top, at: [...at], cut, occ: oc.length ? new Float32Array(oc) : undefined, lamps: la.length ? new Float32Array(la) : undefined, lights, n: lv < 0 ? count : lv ? bs.length : tall.n, ms: performance.now() - t0 };
+  const hi = bs.reduce((v, q) => q.tag?.startsWith('s_') ? Math.max(v, q.y! + q.h - cy) : v, 0); return { y: cy, hi: hi || undefined, geo, leaf, sh: out, box: box8, cast: cast ?? ni, r: r + 1, top, at: [...at], cut, occ: oc.length ? new Float32Array(oc) : undefined, lamps: la.length ? new Float32Array(la) : undefined, lights, n: lv < 0 ? count : lv ? bs.length : tall.n, ms: performance.now() - t0 };
 }
 
 export const cityTasks: Tasks = {

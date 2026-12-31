@@ -21,6 +21,17 @@ export function target(v: View) {
   return { siteKey: 'qingquan:', x: b[0], z: b[1], y: v.to[2], distance: Math.hypot(w, h), tilt: Math.atan2(w, h) * 57.29578, heading: Math.atan2(dx, -dz) * 57.29578 };
 }
 export const look = (w: World, v: View) => { w.setChapter(v.ch); w.set({ hour: v.hour, weather: 'clear' }); void w.flyTo(target(v)); };
+/** 战前版的两组机位：看的地方（离 404 号避难所多远，东、南，米）、离地多高，镜头多远、俯角、朝向、几点 */
+type Stop = [name: string, x: number, z: number, y: number, d: number, tilt: number, head: number, hour: number];
+const go = ([name, x, z, y, distance, tilt, heading, hour]: Stop) => ({ name, go(w: World) { w.setChapter(-2); w.set({ hour, weather: 'clear' }); void w.flyTo({ siteKey: 'qingquan:', x, z, y, distance, tilt, heading }); } });
+export const TOURS = [
+  { title: '战前的一条空中街（推测）', note: '离地 340 米，穿过五座住宅楼。住户坐电梯下来就到，从东到西是车站、货梯、菜场、加工台、餐馆、学校、诊所。', list: ([
+    ['磁悬浮站', 195, 10640, 344, 50, 76, 285, 14], ['货梯', 92, 10690, 345, 62, 66, 167, 14], ['菜场', -36, 10693, 343.2, 14, 83, 55, 10], ['加工台', -171, 10724, 345, 62, 66, 347, 14], ['餐馆', -243, 10741, 345, 62, 64, 347, 14], ['学校', -418, 10781, 345, 88, 62, 347, 14], ['诊所', -606, 10818, 345, 50, 64, 347, 14], ['观景台', -792, 10867, 343.4, 30, 80, 77, 10], ['夜市', -36, 10693, 343.2, 14, 83, 55, 21],
+  ] as Stop[]).map(go) },
+  { title: '战前的北郊（推测）', note: '五环外不走空中的路，车从坡道落到地面。', list: ([
+    ['贝特街', -40, 3000, 12, 620, 58, 0, 15], ['布朗农庄', 2150, 2060, 6, 430, 58, 20, 15], ['花园街站', 2147, 3190, 4, 190, 58, 10, 14], ['五环坡道', 1330, 4500, 40, 900, 66, 170, 15],
+  ] as Stop[]).map(go) },
+];
 /** 市中心母巢的机位：看的地方离市中心多远（东、南，米）、离地多高，镜头多远、俯角、朝向 */
 const NEST: { name: string; at: [number, number, number]; d: number; tilt: number; head: number; ch: number }[] = [
   { name: '太空', at: [430, -40, 0], d: 160000, tilt: 5, head: 0, ch: 630 }, { name: '高空', at: [430, -40, 0], d: 26000, tilt: 42, head: 0, ch: 630 }, { name: '全景', at: [430, -40, 300], d: 3600, tilt: 72, head: 60, ch: 630 }, { name: '近看', at: [1000, 900, 120], d: 700, tilt: 80, head: -30, ch: 630 },

@@ -10,6 +10,7 @@ import { one } from './plan.ts';
 export const LEVELS = 9, levelY = (k: number) => 46 + 474 * k / (LEVELS - 1);
 /** 离街区边界多远；半宽；两点之间大约多远；一条记录管几格 */ export const OFF = 15, HW = 5.2, STEP = 20; const SPAN = 8;
 const LOOPS = new Map<number, Float32Array>();
+/** 车站的侧线并进车道的地方：这一层靠站台一侧的护栏要断开。键是街区号 */ export const OPEN = new Map<number, { k: number; x: number; z: number }>();
 /** 街区的那一圈，点距均匀，x、z 交替。方向一律相同，所以相邻街区在同一条路上正好相反 */
 export function loop(poly: P[], seed: number): Float32Array {
   const id = seed & 65535, old = LOOPS.get(id); if (old) return old; let s = 0; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; s += a[0] * b[1] - b[0] * a[1]; }); const p = s > 0 ? poly : [...poly].reverse(), n = p.length;
@@ -33,7 +34,7 @@ function lane(m: Mesh, b: Bld, L: number) {
     const y = levelY(k), u = (j: number) => (b.dir / SPAN + j / K) * len % 6400; m.mat('lumeC', 'concrete', SKIN.dark, { seed: b.seed * 4 + k * 8 + (k % 2 ? 1 : 0) & 255, wear: .02, lit: 1 }); sheet(m, K, 1, (j, v) => pt(j, (v * 2 - 1) * HW, y), { flip: true, uv: (j, v) => [(v * 2 - 1) * 5, u(j)], ao: () => 1 }); if (far) continue;
     china(m, SKIN.white, 6); if (L < 2) { sheet(m, K, 1, (j, v) => pt(j, (v * 2 - 1) * HW, y - h), { ao: () => .8 }); continue; }
     // 板子底下是一条鱼腹形的浅梁，两边各一道护栏，护栏里嵌灯
-    sheet(m, K, 4, (j, v) => { const f = v / 4 * Math.PI; return pt(j, -Math.cos(f) * (HW + .35), y - .1 - 1.5 * Math.sin(f)); }, { ao: () => .85 }); for (const e of [-1, 1]) { china(m, SKIN.white, 6); sheet(m, K, 1, (j, v) => pt(j, e * (HW + .35), y - .1 + v * .9), { flip: e < 0 }); sheet(m, K, 1, (j, v) => pt(j, e * HW, y + .8 - v * .8), { flip: e < 0 }); lamp(m, k % 2 ? SKIN.warm : SKIN.cool, .45); sheet(m, K, 1, (j, v) => pt(j, e * (HW + .4), y + .1 + v * .14), { flip: e < 0 }); }
+    sheet(m, K, 4, (j, v) => { const f = v / 4 * Math.PI; return pt(j, -Math.cos(f) * (HW + .35), y - .1 - 1.5 * Math.sin(f)); }, { ao: () => .85 }); for (const e of [-1, 1]) { const gate = OPEN.get(b.seed), skip = gate && gate.k === k ? (j: number) => { const p = pt(j, e * HW, 0), q = pt(j + 1, e * HW, 0), x = b.x + (p[0] + q[0]) / 2 - gate.x, z = b.z + (p[2] + q[2]) / 2 - gate.z; return e > 0 && Math.hypot(x, z) < 72; } : undefined; china(m, SKIN.white, 6); sheet(m, K, 1, (j, v) => pt(j, e * (HW + .35), y - .1 + v * .9), { flip: e < 0, skip }); sheet(m, K, 1, (j, v) => pt(j, e * HW, y + .8 - v * .8), { flip: e < 0, skip }); lamp(m, k % 2 ? SKIN.warm : SKIN.cool, .45); sheet(m, K, 1, (j, v) => pt(j, e * (HW + .4), y + .1 + v * .14), { flip: e < 0 }); }
   }
   if (!L || far) return; // 每一百六十米一根桅杆，立在外侧，每层伸一只手托住车道
   const s = G[K / 2], at = (t: number, y: number): V => [s[0] + s[2] * t, y, s[1] + s[3] * t]; china(m, SKIN.white, 6); m.limb([at(-8.2, -14), at(-8.2, 270), at(-7.6, 552)], [2.1, 1.5, .5], L > 1 ? 10 : 5); if (L > 1) for (let k = 0; k < LEVELS; k++) m.limb([at(-8, levelY(k) - 9), at(-6.4, levelY(k) - 3), at(0, levelY(k) - 1.5)], [.5, .55, .35], 6);

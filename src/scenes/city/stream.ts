@@ -106,7 +106,7 @@ export class CityStream {
   // ───────── 选级 ─────────
   /** 定每块该用哪一级、登记加载；返回这一块现在能不能画满 */
   private plan(n: Node, cx: number, cy: number, cz: number): boolean {
-    n.seen = this.frame; const S = SIZE[n.lv], x0 = n.i * S, z0 = n.j * S, dx = Math.max(x0 - cx, cx - x0 - S, 0), dz = Math.max(z0 - cz, cz - z0 - S, 0), dy = Math.max(0, cy - (n.res ? n.res.y + n.res.top * .6 : n.t.y)); n.d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    n.seen = this.frame; const S = SIZE[n.lv], x0 = n.i * S, z0 = n.j * S, dx = Math.max(x0 - cx, cx - x0 - S, 0), dz = Math.max(z0 - cz, cz - z0 - S, 0), dy = Math.max(0, cy - (n.res ? n.res.y + Math.max(n.res.top * .6, n.res.hi ?? 0) : n.t.y)); n.d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     n.sub = n.lv < LAST && n.d < NEAR[n.lv] * this.gov.q * (n.sub ? 1.12 : 1);
     if (n.sub) { n.kids ??= Array.from({ length: 4 }, (_, k) => mk(n.t, n.lv + 1, n.i * 2 + k % 2, n.j * 2 + (k >> 1))); let ok = true; for (const k of n.kids) if (!this.plan(k, cx, cy, cz)) ok = false; n.full = ok; if (ok) return true; if (HOLD.includes(n.lv)) this.load(n); return !!n.res; }
     this.load(n); return !!n.res;
