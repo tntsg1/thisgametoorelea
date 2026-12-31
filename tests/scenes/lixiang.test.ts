@@ -5,7 +5,8 @@ import type { Bld } from '../../src/scenes/city/city.ts';
 import { build } from '../../src/scenes/city/mass.ts';
 import { Mesh, unpack } from '../../src/scenes/city/mesh.ts';
 import { ROADS } from '../../src/scenes/city/sites/lixiang/marks/ring.ts';
-import { DECK, LOT, edge } from '../../src/scenes/city/sites/lixiang/plan.ts';
+import { DECK, LOT, RAIL_Y, SKY_Y, STELES, edge, skyD } from '../../src/scenes/city/sites/lixiang/plan.ts';
+import { half, stele } from '../../src/scenes/city/sites/lixiang/marks/stele.ts';
 import { bbox, distLine, sdPoly } from '../../src/scenes/city/poly.ts';
 import { town } from '../../src/scenes/city/town.ts';
 import { F, KEY, STRIDE, holo, spot, upTo } from '../../src/scenes/lixiang/holo.ts';
@@ -41,4 +42,12 @@ test('地标四周的街道都接上了环广场路，没有断头', () => {
     for (const s of all) { const n = s.p.length - 1; for (const [e, f] of [[0, 1], [n, n - 1]]) { const [x, z] = s.p[e], d = sdPoly(q, x, z), l = Math.hypot(x - s.p[f][0], z - s.p[f][1]) || 1; if (d < 0 || d > 30) continue; const u = [x + (x - s.p[f][0]) / l * 2, z + (z - s.p[f][1]) / l * 2]; if (![...all.filter(o => o !== s), ...roads].some(o => distLine(o.p, u[0], u[1]) < o.hw + 1.5)) loose.push(`${id} ${x.toFixed(0)},${z.toFixed(0)}`); } }
   }
   assert.ok(loose.length <= 1, loose.join('；'));
+});
+test('巨碑：24 座，越往中间越高；连廊和普通楼不碰天街、轨道和碑身', () => {
+  const mean = (k: string) => { const q = STELES.filter(v => k.includes(v[0][0])).map(v => v[3]); return q.reduce((a, b) => a + b, 0) / q.length; }; assert.equal(STELES.length, 24); assert.ok(mean('i') > mean('ew') + 300 && mean('ew') > mean('o') + 300);
+  const S = STELES.map(([id]) => { const p = LOT['m' + id], c = [0, 1].map(k => p.reduce((v, q) => v + q[k], 0) / p.length), L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]); return { q: stele(id), c, u: [(p[1][0] - p[0][0]) / L, (p[1][1] - p[0][1]) / L] }; });
+  const box = { x0: -6500, z0: -6500, x1: 10500, z1: 8000 }; for (const c of T.cellsIn(box)) {
+    for (const l of T.links(c)) for (let k = 0; k <= 24; k++) { const f = k / 24, x = l.p[0] + (l.q[0] - l.p[0]) * f, z = l.p[1] + (l.q[1] - l.p[1]) * f, y = l.ya + (l.yb - l.ya) * f, d = skyD(x, z), n = `${x.toFixed()},${z.toFixed()} 高 ${y.toFixed()}`; assert.ok(!(d < 44 && y > SKY_Y - 40 && y < SKY_Y + 28), '连廊碰天街 ' + n); assert.ok(!(d < 18 && y > RAIL_Y - 10 && y < RAIL_Y + 14), '连廊碰轨道 ' + n);
+      for (const m of S) { const X = x - m.c[0], Z = z - m.c[1]; if (Math.abs(X) + Math.abs(Z) > 400) continue; const [a, b] = half(m.q, y); assert.ok(Math.abs(X * m.u[0] + Z * m.u[1]) > a || Math.abs(-X * m.u[1] + Z * m.u[0]) > b, `连廊插进巨碑 ${m.q.id} ${n}`); } }
+    for (const b of T.scan(c, box, false)) if (b.h > RAIL_Y - 12) assert.ok(skyD(b.x, b.z) > 18 + Math.min(b.a, b.b), `高楼挡住轨道 ${b.x.toFixed()},${b.z.toFixed()} 高 ${b.h.toFixed()}`); }
 });

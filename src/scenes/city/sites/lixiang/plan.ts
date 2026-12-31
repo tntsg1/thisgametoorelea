@@ -84,12 +84,31 @@ export const AIRPORT = W([[-3.05, -9.02], [-.35, -7.98], [-.62, -7.16], [-3.4, -
 export const works = (s: number, t: number) => s < -6.2 && t > 7.6 && t > 7.6 + (s + 6.2) * -.35;
 /** 取水口：外墙和河岸之间的一条，管子一直伸进天水的河床；聚变电站在工业区里 */
 export const INTAKE = W([[-2.75, 14.03], [-1.85, 14.34], [-2.15, 15.21], [-3.05, 14.9]]), FUSION = W([[-9.1, 9.35], [-8.5, 9.47], [-8.62, 10.07], [-9.22, 9.95]]);
+// ───────── 巨碑和天街（推测） ─────────
+/** 24 座巨碑：[编号, s、t（公里）, 高（米）]。形状取自“如同耸立的方尖石碑”“从外围到中间越来越高”（420）。每座是一个竖着的城区；e、w 两组被天街串起来，i 是紧挨着中央的四座，o 散在外圈 */
+export const STELES: [string, number, number, number][] = [
+  ['e1', 2.5, -2.6, 1830], ['e2', 3.15, -1.6, 2140], ['e3', 3.35, -.55, 2270], ['e4', 3.2, .6, 2060], ['e5', 3.4, 1.45, 1760], ['w1', -2.8, -2.1, 1790], ['w2', -3.25, -.7, 2180], ['w3', -3.45, .65, 2010], ['w4', -3.35, 2, 2230], ['w5', -2.5, 2.9, 1880],
+  ['i1', 1.72, -.05, 2560], ['i2', -.95, -1.6, 2430], ['i3', .5, -2, 2500], ['i4', -.6, 2.15, 2390],
+  ['o1', 5, -.7, 1620], ['o2', 3.3, 3.7, 1560], ['o3', .9, 6.1, 1330], ['o4', -1.65, 5.3, 1450], ['o5', -5, 2.25, 1510], ['o6', -4.4, -3.2, 1580], ['o7', -1.9, -4.35, 1490], ['o8', 2.85, -4.9, 1400], ['o9', 7.3, -2, 1260], ['o10', 7.6, 5.9, 1180],
+];
+/** 天街离地多高（最上面一层的花园）；轨道层在碑的下洞里，离地多高 */ export const SKY_Y = 912, RAIL_Y = 300;
+/** 两段天街的中线，每 20 米一个点；at 是经过每座碑的那个点，两头各伸出去一截。曲线穿过每座碑的中心 */
+export interface Sky { ids: string[]; p: P[]; at: number[] }
+export const SKY: Sky[] = ['e', 'w'].map(k => {
+  const g = STELES.filter(q => q[0][0] === k), c = g.map(q => V(q[1], q[2])), ext = (a: P, b: P, d: number): P => { const L = Math.hypot(a[0] - b[0], a[1] - b[1]); return [a[0] + (a[0] - b[0]) / L * d, a[1] + (a[1] - b[1]) / L * d]; }, n = c.length, q = [ext(c[0], c[1], 330), ...c, ext(c[n - 1], c[n - 2], 330)], K = [ext(q[0], q[1], 330), ...q, ext(q[n + 1], q[n], 330)], p: P[] = [], at: number[] = [];
+  for (let i = 1; i < K.length - 2; i++) { const [a, b, d, e] = [K[i - 1], K[i], K[i + 1], K[i + 2]], m = Math.max(2, Math.round(Math.hypot(d[0] - b[0], d[1] - b[1]) / 20)); if (i > 1) at.push(p.length); for (let j = 0; j < m; j++) { const t = j / m, f = (k: 0 | 1) => .5 * (2 * b[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * t ** 3); p.push([f(0), f(1)]); } }
+  p.push(K[K.length - 2]); return { ids: g.map(q => q[0]), p, at };
+});
+/** 碑的长边朝哪：天街上的顺着街，其余的宽面朝着城中心，各偏一点 */
+const face = ([id, s, t]: (typeof STELES)[number], i: number): number => { for (const k of SKY) { const j = k.ids.indexOf(id); if (j >= 0) { const o = k.at[j], a = k.p[o - 1], b = k.p[o + 1]; return Math.atan2(b[1] - a[1], b[0] - a[0]); } } const [x, z] = V(s, t); return Math.atan2(z, x) + Math.PI / 2 + ((i * 37) % 11 - 5) * .045; };
+/** 碑的地块半长、半宽 */ export const PLOT: [number, number] = [218, 192];
 /** 地标的地块：[编号, 名字, 城市坐标 s、t（公里）, 半长、半宽（米）, 转角]。都避开了干道，位置按“在正中央”“在核心区”“离大学不远”这类说法排，具体地点是推测 */
 export const LOTS: [string, string, number, number, number, number, number][] = [
   ['council', '理事会大厦', .43, -1.34, 210, 165, 0], ['ideal', '理想集团总部', 1.22, -1.5, 170, 140, .5], ['kangmao', '康茂集团大厦', -1.52, 1.72, 165, 135, -.3], ['hospital', '康茂集团医院', -.98, 1.62, 130, 105, -.2], ['yinyi', '银翼集团总部', -1.62, -1.32, 160, 130, .4], ['duandian', '端点集团总部', 1.42, 1.32, 160, 130, -.4], ['changge', '长戈集团总部', -1.95, .12, 150, 130, 0],
   ['uni', '云间大学', 1.72, 4.05, 175, 150, .2], ['nightcity', '夜之城酒吧', 2.02, 4.62, 95, 80, .2], ['ruyue', '如月集团办公大厦', 3.1, 2.62, 140, 115, .5], ['banquet', '核心区宴会厅', .62, 2.02, 130, 115, 0], ['stock', '理想城证券交易所', 2.05, .72, 135, 110, .1], ['skull', '骷髅工作室所在的写字楼', -4.0, 5.55, 110, 90, .3],
   // 补的五处（云间-补漏）：炸鸡店在中央广场西南边的登舰楼那一排里，换掉其中一栋；豪宅、小公寓、咖啡厅各占一整块街坊；工业区贴着外圈大厦的背面，离聚变电站两公里
   ['mansions', '云海豪宅', -0.658, -0.8314, 80, 148, -.888], ['cells', '没有窗户的小公寓', 5.8876, 2.055, 156, 110, -.868], ['cafe', '赛博朋克咖啡厅', .3819, 3.0411, 62, 72, -.888], ['chicken', '肯打鸡理想城首家门店', 0.1044, -0.8477, 47, 62, -.523], ['industry', '理想城工业区', -8.42, 11.63, 420, 290, -.428],
+  ...STELES.map((q, i): [string, string, number, number, number, number, number] => ['m' + q[0], '巨碑', q[1], q[2], ...PLOT, face(q, i) - Math.atan2(C[1], C[0])]),
 ];
 const lot = ([, , s, t, a, b, q]: (typeof LOTS)[number]): P[] => { const c = V(s, t), r = Math.atan2(C[1], C[0]) + q, x = Math.cos(r), z = Math.sin(r); return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([u, v]) => [c[0] + x * u - z * v, c[1] + z * u + x * v] as P); };
 /** 编号 → 四角。场地里的坐标原点用四角的中心 */
@@ -98,10 +117,12 @@ export const LOT = Object.fromEntries(LOTS.map(q => [q[0], lot(q)])) as Record<s
 export const QUAY: P[] = (() => { const p = LOT.industry, x = (p[0][0] + p[2][0]) / 2, z = (p[0][1] + p[2][1]) / 2, a = Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), c = Math.cos(a), d = Math.sin(a); return [[-330, -1130], [330, -1130], [330, -446], [-330, -446]].map(([s, t]) => [x + c * s - d * t, z + d * s + c * t] as P); })();
 /** 理事会大厦正面到中央广场的视线走廊：里面的楼压低，站在广场上能看全那面银幕（500） */
 export const sight = (() => { const q = LOT.council, L = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), ux = (q[1][0] - q[0][0]) / L, uz = (q[1][1] - q[0][1]) / L, cx = (q[0][0] + q[2][0]) / 2, cz = (q[0][1] + q[2][1]) / 2; return (x: number, z: number) => { const s = (x - cx) * ux + (z - cz) * uz, t = -(x - cx) * uz + (z - cz) * ux; return t < -60 && t > -760 && Math.abs(s) < 150 - t * .22; }; })();
+/** 离天街中线多少米（只在两公里内准） */
+export const skyD = (() => { const B = SKY.map(k => ({ p: k.p, b: bbox(k.p) })); return (x: number, z: number) => { let d = 1e9; for (const { p, b } of B) { if (x < b.x0 - 700 || x > b.x1 + 700 || z < b.z0 - 700 || z > b.z1 + 700) continue; for (let i = 1; i < p.length; i++) { const a = p[i - 1], ux = p[i][0] - a[0], uz = p[i][1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, Math.hypot(x - a[0] - ux * t, z - a[1] - uz * t)); } } return d; }; })();
 /** 地标四周限高：贴着地块的楼最矮，每离开一米放高一点，远近都认得出地标。[贴边的高度, 每米放高多少] */
 const LOW: Record<string, [number, number]> = { council: [260, 1.5], uni: [140, 1.2], hospital: [150, 1.3], banquet: [90, .95], stock: [90, .95], nightcity: [34, .6], skull: [170, 1.6], mansions: [460, 1.1], cells: [300, 2.2], cafe: [400, 6], chicken: [400, 6], industry: [130, 1] };
-const RECT = Object.entries(LOT).map(([k, q]) => { const a = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), b = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]); return { x: (q[0][0] + q[2][0]) / 2, z: (q[0][1] + q[2][1]) / 2, ux: (q[1][0] - q[0][0]) / a, uz: (q[1][1] - q[0][1]) / a, a: a / 2, b: b / 2, q: LOW[k] ?? [300, 1.7] }; });
-export const cap = (x: number, z: number) => { let h = 1e9; for (const r of RECT) { const X = x - r.x, Z = z - r.z; if (Math.abs(X) > 1500 || Math.abs(Z) > 1500) continue; const s = Math.max(0, Math.abs(X * r.ux + Z * r.uz) - r.a), t = Math.max(0, Math.abs(Z * r.ux - X * r.uz) - r.b); h = Math.min(h, r.q[0] + r.q[1] * Math.hypot(s, t)); } return h; };
+const RECT = Object.entries(LOT).map(([k, q]) => { const a = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), b = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]); return { x: (q[0][0] + q[2][0]) / 2, z: (q[0][1] + q[2][1]) / 2, ux: (q[1][0] - q[0][0]) / a, uz: (q[1][1] - q[0][1]) / a, a: a / 2, b: b / 2, q: LOW[k] ?? (/^m[ewio]\d/.test(k) ? [430, 1.5] : [300, 1.7]) }; });
+export const cap = (x: number, z: number) => { let h = 1e9; { const d = skyD(x, z); /* 天街和轨道底下留一条走廊，两边的楼往外才慢慢高起来 */ if (d < 600) h = d < 95 ? 235 : 235 + (d - 95) * 1.9; } for (const r of RECT) { const X = x - r.x, Z = z - r.z; if (Math.abs(X) > 1500 || Math.abs(Z) > 1500) continue; const s = Math.max(0, Math.abs(X * r.ux + Z * r.uz) - r.a), t = Math.max(0, Math.abs(Z * r.ux - X * r.uz) - r.b); h = Math.min(h, r.q[0] + r.q[1] * Math.hypot(s, t)); } return h; };
 const mid = (id: string): P => { const p = LOT[id]; return [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2]; };
 export const KANGMAO = mid('kangmao'), LIXIANG = mid('ideal'), YINYI = mid('yinyi'), DUANDIAN = mid('duandian'), CHANGGE = mid('changge');
 /** 离城缘的高差：外圈脚下 0，里面 1 */

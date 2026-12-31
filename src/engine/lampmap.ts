@@ -9,9 +9,9 @@ import { LMU, LAMP_FAR as HF, LAMP_NEAR as HN, LAMP_S2, LAMP_WIDE as HW } from '
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = (a: V3): V3 => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const N = 1024, QUAD = new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3);
 const VS = /* glsl */`
-in vec4 iP,iC;in uvec4 iO0,iO1;uniform float uHalf;out vec2 vL,vO;flat out vec4 vI;flat out vec3 vC;flat out uvec4 vA,vB;
+in vec4 iP,iC;in uvec4 iO0,iO1;uniform float uHalf;/* 只画这一层高度的灯：中心、半高 */uniform vec2 uBand;out vec2 vL,vO;flat out vec4 vI;flat out vec3 vC;flat out uvec4 vA,vB;
 void main(){float R=clamp(sqrt(iP.w/.012),6.,60.);vec4 c=modelMatrix*vec4(iP.xyz,1.),p=modelMatrix*vec4(iP.xyz+vec3(position.x*R,0.,position.y*R),1.);vL=position.xy*R;vO=c.xy-p.xy;vI=vec4(iP.w,R,c.z,0.);vC=iC.rgb;vA=iO0;vB=iO1;
- gl_Position=vec4(p.xy/uHalf,0.,1.);if(max(abs(c.x),abs(c.y))>uHalf+R)gl_Position=vec4(2.,2.,2.,1.);}`;
+ gl_Position=vec4(p.xy/uHalf,0.,1.);if(max(abs(c.x),abs(c.y))>uHalf+R||abs(c.z-uBand.x)>uBand.y)gl_Position=vec4(2.,2.,2.,1.);}`;
 const FS = /* glsl */`
 precision highp float;precision highp int;uniform float uKind,uW;in vec2 vL,vO;flat in vec4 vI;flat in vec3 vC;flat in uvec4 vA,vB;out vec4 oC;
 float wallAt(int i){i&=31;uvec4 q=i<16?vA:vB;return float((q[(i>>2)&3]>>uint((i&3)*8))&255u)*.25;}
@@ -30,9 +30,9 @@ export class LampMap {
   private wide = new THREE.Scene(); private wAt?: V3; private wDirty = true;
   private wMat = new THREE.ShaderMaterial({ name: '灯光照明远', glslVersion: THREE.GLSL3, vertexShader: WVS, fragmentShader: WFS, uniforms: { uHalf: { value: HW }, uKind: { value: 0 } }, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
   private rt?: THREE.WebGLRenderTarget; private scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private at?: V3; private dirty = true; private free0 = 0; /** 上一次重画花的时间和灯数 */ stat = { lamps: 0, draws: 0 };
-  private mat = new THREE.ShaderMaterial({ name: '灯光照明', glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { uHalf: { value: HN }, uKind: { value: 0 }, /** 只在夜里亮的灯：有常亮的灯同时在场时，按夜色深浅画淡 */ uW: { value: 1 } }, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
+  private mat = new THREE.ShaderMaterial({ name: '灯光照明', glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { uHalf: { value: HN }, uKind: { value: 0 }, /** 只在夜里亮的灯：有常亮的灯同时在场时，按夜色深浅画淡 */ uW: { value: 1 }, uBand: { value: new THREE.Vector2(0, 1e9) } }, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
   private day = this.mat.clone();
-  constructor() { this.scene.matrixWorldAutoUpdate = this.wide.matrixWorldAutoUpdate = false; const U = this.mat.uniforms; this.day.uniforms = { uHalf: U.uHalf, uKind: U.uKind, uW: { value: 1 } }; }
+  constructor() { this.scene.matrixWorldAutoUpdate = this.wide.matrixWorldAutoUpdate = false; const U = this.mat.uniforms; this.day.uniforms = { uHalf: U.uHalf, uKind: U.uKind, uBand: U.uBand, uW: { value: 1 } }; }
   /** 编译用的空网格 */
   probe(): THREE.Object3D[] { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); g.setAttribute('aL', new THREE.BufferAttribute(new Float32Array(2), 2)); return [this.mesh({ p: new Float32Array(4), c: new Uint8Array(4), o: new Uint32Array(8) }), new THREE.Points(g, this.wMat)]; }
   /** 登记一个聚落的全部灯，几何和 nightlights.ts 的光点共用 */
@@ -43,13 +43,19 @@ export class LampMap {
     const g = new THREE.InstancedBufferGeometry(), o = new THREE.InstancedInterleavedBuffer(q.o, 8); g.setAttribute('position', QUAD); g.setAttribute('iP', new THREE.InstancedBufferAttribute(q.p, 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(q.c, 4, true));
     g.setAttribute('iO0', new THREE.InterleavedBufferAttribute(o, 4, 0)); g.setAttribute('iO1', new THREE.InterleavedBufferAttribute(o, 4, 4)); g.instanceCount = q.p.length / 4; const m = new THREE.Mesh(g, q.always ? this.day : this.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m;
   }
+  /** 离地 150 米以上的灯按高度分层，每层记 [最低, 最高]。一个位置只存得下一个平均灯高：几百米高的街和地面街道叠在一起时，两边都会算错，所以镜头走到哪一层就只画哪一层 */
+  static decks(p: ArrayLike<number>): [number, number][] { const h: number[] = [], o: [number, number][] = []; for (let i = 1; i < p.length; i += 4) if (p[i] > 150) h.push(p[i]); h.sort((a, b) => a - b); for (const y of h) { const e = o[o.length - 1]; if (e && y - e[1] < 30) e[1] = y; else o.push([y, y]); } return o; }
   add(q: LampSet, siteKey: string, x: number, y: number, z: number): LightGroup {
-    const f = site(siteKey), m = this.mesh(q), self = this; let r = 0; for (let i = 0; i < q.p.length; i += 4) r = Math.max(r, Math.hypot(q.p[i], q.p[i + 1], q.p[i + 2])); m.userData = { w: f.toWorld(x, y, z), b: f.basis(x, z), r: r + 60, on: false, always: !!q.always }; this.scene.add(m);
+    const f = site(siteKey), m = this.mesh(q), self = this; let r = 0; for (let i = 0; i < q.p.length; i += 4) r = Math.max(r, Math.hypot(q.p[i], q.p[i + 1], q.p[i + 2])); m.userData = { w: f.toWorld(x, y, z), b: f.basis(x, z), r: r + 60, on: false, always: !!q.always, decks: LampMap.decks(q.p) }; this.scene.add(m);
     return { get on() { return m.userData.on; }, set on(v) { if (m.userData.on !== v) { m.userData.on = v; self.dirty = true; } }, move(x, y, z, yaw = 0) { const b = f.basis(x, z), c = Math.cos(yaw), s = Math.sin(yaw), u = m.userData; u.w = f.toWorld(x, y, z); u.b = b.map((v, i) => i < 3 ? v * c - b[i + 6] * s : i > 5 ? b[i - 6] * s + v * c : v); if (u.on) self.dirty = true; }, dispose() { if (m.userData.on) self.dirty = true; self.scene.remove(m); m.geometry.dispose(); } };
   }
   trim() { this.rt?.dispose(); this.rt = undefined; this.at = this.wAt = undefined; LMU.tLmp.value = null; LMU.uLmp.value = LMU.uLw.value = 0; }
   update(r: THREE.WebGLRenderer, cam: V3, fwd: ArrayLike<number>, agl: number, night: number) {
     let some = false, always = false; if (agl < 1500) for (const o of this.scene.children) if (o.userData.on) { if (o.userData.always) always = true; else if (night > .01) some = true; } const near = some || always, W = always ? Math.round(night * 32) / 32 : 1; LMU.uLmp.value = !near ? 0 : always ? 1 : night; if (this.mat.uniforms.uW.value !== W) { this.mat.uniforms.uW.value = W; this.dirty = true; }
+    if (near) { // 镜头在不在高处的某一层里
+      const u = norm(cam), g = Math.max(0, agl); let c = 0, h = 1e9, lo = 1e9, hi = -1e9; if (agl > 120) for (const o of this.scene.children) { const d = o.userData as { w: V3; on: boolean; r: number; decks: [number, number][] }; if (!d.on || !d.decks.length) continue; const v: V3 = [cam[0] - d.w[0], cam[1] - d.w[1], cam[2] - d.w[2]], y = dot(v, u); if (Math.hypot(v[0] - u[0] * y, v[1] - u[1] * y, v[2] - u[2] * y) > d.r + 100) continue; for (const q of d.decks) if (y > q[0] - 30 && y < q[1] + 45) { lo = Math.min(lo, q[0] - y); hi = Math.max(hi, q[1] - y); } }
+      if (hi >= lo) { lo = Math.max(lo, -60) - 30; hi = Math.min(hi, 60) + 30; c = Math.round((g + (lo + hi) / 2) / 8) * 8; h = Math.ceil((hi - lo) / 16) * 8 + 4; }
+      const B = this.mat.uniforms.uBand.value as THREE.Vector2; if (Math.abs(B.x - c) > 12 || Math.abs(B.y - h) > 12) { B.set(c, h); this.dirty = true; } }
     // 第三列的中心放在镜头前方的地面上：看出去的那一侧要覆盖得远些
     const u = norm(cam), H = (d: V3) => { const h = dot(d, u); return Math.hypot(d[0] - u[0] * h, d[1] - u[1] * h, d[2] - u[2] * h); }, F: V3 = [fwd[0], fwd[1], fwd[2]], fu = dot(F, u), flat = H(F), ahead = Math.min(2600, agl * flat / Math.max(.05, -fu)), k = flat > .02 ? ahead / flat : 0, gnd = Math.max(0, agl), C: V3 = [0, 1, 2].map(i => cam[i] - u[i] * gnd + (F[i] - u[i] * fu) * k) as V3;
     let wide = false; if (night > .01 && agl < 7000) for (const o of this.wide.children) { const w = o.userData.w; if (Math.hypot(w[0] - C[0], w[1] - C[1], w[2] - C[2]) < HW * 1.42 + o.userData.r) { wide = true; break; } } LMU.uLw.value = wide ? night : 0;

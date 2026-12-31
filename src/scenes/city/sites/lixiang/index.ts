@@ -50,4 +50,4 @@ function open(): Site {
     places: [hub, airport, intake, fusion, ...MARKS, ...RIMS], place, carve: CARVE,
   };
 }
-export const lixiang: SiteDef = { id: 'lixiang', siteKey: 'lixiang:', bounds: BOUNDS, top: 1500, changesAt: [514, 518], open };
+export const lixiang: SiteDef = { id: 'lixiang', siteKey: 'lixiang:', bounds: BOUNDS, top: 2700, changesAt: [514, 518], open };

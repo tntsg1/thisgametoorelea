@@ -23,7 +23,7 @@ const HQ = [KANGMAO, LIXIANG, YINYI, DUANDIAN, CHANGGE];
 export const rise = (x: number, z: number) => { const e = Math.max(0, -edge(x, z)), d = Math.max(0, Math.hypot(x, z) - 1060); return e / (e + d + 1); };
 /** 楼高（米）。五百米以上的楼比现实里全世界的还多几倍（420）；中央的楼顶进到云里 */
 export function heightAt(x: number, z: number, r: () => number): number {
-  const u = rise(x, z); let h = 125 + 1260 * u ** 2; h *= 1 + .24 * wn(x, z, 2100, 5) + .16 * wn(x, z, 640, 6); for (const q of HQ) h += 120 * Math.exp(-((x - q[0]) ** 2 + (z - q[1]) ** 2) / 5e5);
+  const u = rise(x, z); let h = 125 + 1260 * u ** 2.6; h *= 1 + .24 * wn(x, z, 2100, 5) + .16 * wn(x, z, 640, 6); for (const q of HQ) h += 120 * Math.exp(-((x - q[0]) ** 2 + (z - q[1]) ** 2) / 5e5);
   const t = r(); return clamp(h * (t < .16 ? .5 + r() * .2 : .74 + r() * .5), 120, 1330);
 }
 

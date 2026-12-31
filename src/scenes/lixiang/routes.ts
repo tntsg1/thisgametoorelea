@@ -7,6 +7,7 @@ import { RoadCls } from '../city/site.ts';
 import { form } from '../city/mega.ts';
 import { distLine, every, round, shift, type P } from '../city/poly.ts';
 import { LOT, LOTS, DECK, LINES, edge } from '../city/sites/lixiang/plan.ts';
+import { barriers } from '../city/sites/lixiang/marks/skyway.ts';
 import { town } from '../city/town.ts';
 
 /** 路线上相邻两点隔几秒 */ export const DT = .5;
@@ -37,7 +38,8 @@ export function blocks(): Blocks {
   const T = town('lixiang'), B = new Blocks(), [x0, z0, x1, z1] = T.def.bounds, box = { x0, z0, x1, z1 }; for (const c of T.cells()) { if (edge(...c.c) > 0) continue; for (const l of T.links(c)) { const dx = l.q[0] - l.p[0], dz = l.q[1] - l.p[1], L = Math.hypot(dx, dz) || 1; B.add({ x: (l.p[0] + l.q[0]) / 2, z: (l.p[1] + l.q[1]) / 2, ux: dx / L, uz: dz / L, a: L / 2 + 2, b: l.w, y0: Math.min(l.ya, l.yb) + DECK - 5, y1: Math.max(l.ya, l.yb) + DECK + l.h + 5 }); } for (const b of T.scan(c, box, false)) if (b.m !== M.Podium || b.h >= 24) B.bld(b, b.y ?? T.y(b.x, b.z)); }
   for (const p of T.s.places) for (const b of p.era(500).blds) B.bld(b, b.y ?? T.y(b.x, b.z));
   // 手工地标是一件件画的，不在楼的名单里：整块地都让开。炸鸡店只有两层，上面可以飞
-  for (const [id, , , , a, b] of LOTS) { const p = LOT[id], L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]); B.add({ x: (p[0][0] + p[2][0]) / 2, z: (p[0][1] + p[2][1]) / 2, ux: (p[1][0] - p[0][0]) / L, uz: (p[1][1] - p[0][1]) / L, a, b, y0: DECK, y1: DECK + (id === 'chicken' ? 64 : 1400) }); } return B;
+  for (const [id, , , , a, b] of LOTS) { const p = LOT[id], L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]); B.add({ x: (p[0][0] + p[2][0]) / 2, z: (p[0][1] + p[2][1]) / 2, ux: (p[1][0] - p[0][0]) / L, uz: (p[1][1] - p[0][1]) / L, a, b, y0: DECK, y1: DECK + (id === 'chicken' ? 64 : 1400) }); }
+  for (const q of barriers()) B.add({ ...q, y0: q.y0 + DECK, y1: q.y1 + DECK }); return B;
 }
 /** 离墙至少多远：车身半宽、左右错开、墙上的屏和凸出的构件加在一起 */ export const CLEAR = 10;
 const DS = 8, STEP = 4, LV = 5, UP = 7;
