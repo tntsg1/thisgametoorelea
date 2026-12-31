@@ -15,12 +15,16 @@ import { SKIN, china, coil, grove, isCoarse, lamp, lawn, reg, sheet, solid, type
 import { HW, LEVELS, OFF, lanePt, lanes, levelY, loop } from './lane.ts';
 import { HUB, armD, massing, one } from './plan.ts';
 import { DECK, avenue, here } from './street.ts';
+import { broken, relics } from './relics.ts';
+import { age } from './wreck.ts';
+import { craterR } from '../../../terrain.ts';
+import { placeAt } from '../../../plan.ts';
 
 const { sin, cos, PI, hypot, floor, abs, max, min } = Math, TAU = PI * 2;
 type Y = (x: number, z: number) => number;
 /** 一个大街区的全部记录：楼、外圈车道；fine 时再加走近才看得到的部分（只在两三公里以内用） */
 export function quarter(poly: P[], _e: number[], c: P, seed: number, y: Y, fine: boolean): Bld[] {
-  if (hypot(c[0] - CENTER[0], c[1] - CENTER[1]) < HUB) return []; const base = y(c[0], c[1]), big = massing(poly, c, seed), out = [...big, ...lanes(poly, seed, base)]; if (!fine) return out;
+  if (hypot(c[0] - CENTER[0], c[1] - CENTER[1]) < HUB) return []; const base = y(c[0], c[1]), big = massing(poly, c, seed, core), out = [...big, ...lanes(poly, seed, base)]; if (!fine) return out;
   const r = rng(seed * 17 + 3), S = big.map(b => { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.b, t = b.ux * b.b, y0 = b.y = min(y(b.x, b.z), ...[[1, 1], [-1, -1], [1, -1], [-1, 1]].map(([u, v]) => y(b.x + u * p + v * s, b.z + u * q + v * t))); return { b, f: solid(b), y0, R: hypot(b.a, b.b) + 30 }; });
   const hit = (x: number, h: number, z: number) => S.find(o => { const dx = x - o.b.x, dz = z - o.b.z; return dx * dx + dz * dz < o.R * o.R && o.f(dx * o.b.ux + dz * o.b.uz, h - o.y0, -dx * o.b.uz + dz * o.b.ux); }), put = (tag: string, x: number, h: number, z: number, ux: number, uz: number, a: number, b: number, H: number, dir = 0) => { const l = hypot(ux, uz) || 1; out.push({ ...one(x, z, 0, a, b, H, tag, r() * 65535, dir, 0), ux: ux / l, uz: uz / l, y: h }); };
   const q = loop(poly, seed), N = q.length / 2, taken = here(poly) ? avenue(q, base, seed, y, hit, put) : () => false;
@@ -34,6 +38,14 @@ export function quarter(poly: P[], _e: number[], c: P, seed: number, y: Y, fine:
   const bb = bbox(poly); let n = 0; for (let i = 0; i < 50 && n < 3; i++) { const x = mix(bb.x0, bb.x1, r()), z = mix(bb.z0, bb.z1, r()); if (!free(x, z, 30) || out.some(o => (o.tag === 'n_plaza' || o.tag === 'n_lift') && hypot(o.x - x, o.z - z) < 90)) continue; put('n_plaza', x, y(x, z), z, r() - .5, r() - .5, 24, 24, 8); n++; }
   for (const w of walks(poly, c, seed)) for (let i = 1; i < w.length; i++) { const a = w[i - 1], b = w[i], L = hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; if (L < 6 || !free(x, z, 3)) continue; put('n_walk', x, y(x, z), z, b[0] - a[0], b[1] - a[1], L / 2, 2.6, 5, (y(b[0], b[1]) - y(a[0], a[1])) / L); }
   return out;
+}
+
+/** 市中心样板街区 */ const core = (x: number, z: number, m: number) => placeAt(x, z, m + 20) === 'qq_core';
+/** 弹坑和后来的场地：战后这里不留战前的楼 */
+const taken = (x: number, z: number, m: number) => { const dx = x - CENTER[0], dz = z - CENTER[1]; return hypot(dx, dz) < craterR(Math.atan2(dz, dx)) * 1.12 + m || !!placeAt(x, z, m + 20); };
+/** 同一个大街区，两百年后：还是那几座楼、那一圈车道，各自坏在原地 */
+export function remains(poly: P[], _e: number[], c: P, seed: number, y: Y, fine: boolean): Bld[] {
+  if (hypot(c[0] - CENTER[0], c[1] - CENTER[1]) < HUB) return []; const base = y(c[0], c[1]), big = massing(poly, c, seed, taken, seed + 40000).map(age), out = [...big, ...lanes(poly, seed, base).filter(b => !taken(b.x, b.z, 60) && riverD(b.x, b.z) > 12 /* 过河的那几段早就断了 */).map(age)]; if (fine) { for (const b of big) { const p = b.ux * b.a, q = b.uz * b.a, s = -b.uz * b.b, t = b.ux * b.b; b.y = min(y(b.x, b.z), ...[[1, 1], [-1, -1], [1, -1], [-1, 1]].map(([u, v]) => y(b.x + u * p + v * s, b.z + u * q + v * t))); } out.push(...broken(big, seed, base).filter(b => riverD(b.x, b.z) > 12), ...relics(poly, seed, y, big, (x, z, m) => taken(x, z, m) || riverD(x, z) < m)); } return out;
 }
 
 // ───────── 小件 ─────────

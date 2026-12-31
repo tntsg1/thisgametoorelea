@@ -93,9 +93,9 @@ export class Town {
   /** 还原街坊、街道。给了范围就只还原碰得到的街坊 */
   blocks(c: Cell, v?: Box): Block[] { return [...this.net(c).blocks(v)]; }
   streets(c: Cell, v?: Box, m = 0): Street[] { return [...this.net(c).streets(v, m)]; }
-  /** 整块交给场地盖的大街区，见 Site.mono */ mono(c: Cell): boolean { return isBuilt(c.z) && !!this.s.mono?.(c.c[0], c.c[1]); }
+  /** 整块交给场地盖的大街区，见 Site.mono */ mono(c: Cell): boolean { return (isBuilt(c.z) || c.z === Z.Place) && !!this.s.mono?.(c.c[0], c.c[1]); }
   private makeNet(c: Cell): { blocks: Block[]; streets: Street[] } {
-    if (this.mono(c)) return { streets: [], blocks: subdivide(c.poly, () => 1.4e5, () => 0, rng(c.i * 7919 + 17), []).map((q, i) => { const ct = centroid(q.p); return { curb: q.p, lot: q.p, c: ct, b: bbox(q.p), z: c.z, seed: c.i * 1013 + i * 37 | 0, wild: .7 /* 整片草地，不铺台地 */, belt: this.s.belt(ct[0], ct[1]), use: Use.Park }; }).filter(b => this.s.river(b.c[0], b.c[1]) > 0 && this.s.lake(b.c[0], b.c[1]) > 0 && !this.s.place(b.c[0], b.c[1], 0)) };
+    if (this.mono(c)) return { streets: [], blocks: subdivide(c.poly, () => 1.4e5, () => 0, rng(c.i * 7919 + 17), []).map((q, i) => { const ct = centroid(q.p); return { curb: q.p, lot: q.p, c: ct, b: bbox(q.p), z: c.z, seed: c.i * 1013 + i * 37 | 0, wild: this.s.fresh ? .7 /* 整片草地，不铺台地 */ : Math.max(.7, this.s.wild(ct[0], ct[1])), belt: this.s.belt(ct[0], ct[1]), use: this.s.fresh ? Use.Park : Use.Wood /* 荒了以后全是林子 */ }; }).filter(b => this.s.river(b.c[0], b.c[1]) > 0 && this.s.lake(b.c[0], b.c[1]) > 0 && !this.s.place(b.c[0], b.c[1], 0)) };
     const s = this.s, rnd = rng(c.i * 7919 + 17), cuts: Cut[] = [], out: Block[] = [], streets: Street[] = [];
     const tz = (q: P) => s.zone(q[0], q[1]), // 荒野的格子很大。中心是荒野、边角已经进了城的，继续切到街坊大小，否则城区边界会沿着大格子的直边走
       sized = (z: Z) => s.sizes?.[z]?.[1] ?? T_BLOCK[z], edge = (p: P[]) => { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; for (const k of [0, .33, .67]) { const z = tz([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); if (isBuilt(z)) return sized(z); } } },

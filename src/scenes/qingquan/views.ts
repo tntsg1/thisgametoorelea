@@ -23,9 +23,12 @@ export function target(v: View) {
 export const look = (w: World, v: View) => { w.setChapter(v.ch); w.set({ hour: v.hour, weather: 'clear' }); void w.flyTo(target(v)); };
 /** 战前版的两组机位：看的地方（离 404 号避难所多远，东、南，米）、离地多高，镜头多远、俯角、朝向、几点 */
 type Stop = [name: string, x: number, z: number, y: number, d: number, tilt: number, head: number, hour: number];
-const go = ([name, x, z, y, distance, tilt, heading, hour]: Stop) => ({ name, go(w: World) { w.setChapter(-2); w.set({ hour, weather: 'clear' }); void w.flyTo({ siteKey: 'qingquan:', x, z, y, distance, tilt, heading }); } });
+const go = ([name, x, z, y, distance, tilt, heading, hour]: Stop, _i = 0, _l: Stop[] = [], ch = -2) => ({ name, go(w: World) { w.setChapter(ch); w.set({ hour, weather: 'clear' }); void w.flyTo({ siteKey: 'qingquan:', x, z, y, distance, tilt, heading }); } });
 /** at：在哪些地点的资料卡里出现 */
 export const TOURS = [
+  { at: ['qq_core', 'qingquan'], title: '两百年后的废墟（推测）', note: '和战前是同一批楼，坏在原来的位置。拖动时间轴到战前，可以在同一个地方对比。报废列车一节 25 米，整列 400 米。', list: ([
+    ['全城', 0, 6000, 300, 9000, 76, 0, 15], ['楼脚', 12885, 12555, 20, 300, 86, 90, 10], ['楼间峡谷', 6883, 9382, 170, 240, 80, 94, 15], ['报废列车', 12888, 12600, 10, 230, 80, 8, 15.5], ['高空营地', 9040, 8987, 122, 110, 76, -60, 11], ['断环和斜塔', 4362, 13606, 500, 2600, 78, -30, 16], ['母巢边上', 600, 17500, 300, 5200, 72, 0, 16],
+  ] as Stop[]).map((v, i, l) => go(v, i, l, 630)) },
   { at: ['qq_core'], title: '战前的一条空中街（推测）', note: '离地 340 米，穿过五座住宅楼。住户坐电梯下来就到，从东到西是车站、货梯、菜场、加工台、餐馆、学校、诊所。', list: ([
     ['磁悬浮站', 195, 10640, 344, 50, 76, 285, 14], ['货梯', 92, 10690, 345, 62, 66, 167, 14], ['菜场', -36, 10693, 343.2, 14, 83, 55, 10], ['加工台', -171, 10724, 345, 62, 66, 347, 14], ['餐馆', -243, 10741, 345, 62, 64, 347, 14], ['学校', -418, 10781, 345, 88, 62, 347, 14], ['诊所', -606, 10818, 345, 50, 64, 347, 14], ['观景台', -792, 10867, 343.4, 30, 80, 77, 10], ['夜市', -36, 10693, 343.2, 14, 83, 55, 21],
   ] as Stop[]).map(go) },

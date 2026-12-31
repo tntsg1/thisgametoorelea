@@ -18,8 +18,8 @@ test('战前巨楼至少有六种轮廓，每种都不少于 5%', () => {
   assert.ok(n.size >= 6, [...n.keys()].join()); for (const [k, v] of n) assert.ok(v / all > .05, `${k} 只有 ${v}/${all}`);
 });
 test('两成以上的巨楼有空中连廊，其中一部分断裂', () => {
-  const on = new Set<Bld>(); let all = 0, ln = 0, torn = 0; for (const c of cs) { for (const b of buildings(c)) if (b.m === M.Mega) all++; for (const l of links(c)) { ln++; if (l.torn) torn++; on.add(l.a); on.add(l.b); } }
-  const k = [...on].filter(b => b.m === M.Mega).length / all; assert.ok(k > .2, `有连廊的巨楼 ${k}`); assert.ok(torn / ln > .1 && torn / ln < .5, `断裂 ${torn}/${ln}`);
+  const on = new Set<Bld>(); let all = 0, ln = 0, torn = 0, big = 0, ends = 0; for (const c of cs) { for (const b of buildings(c)) { if (b.m === M.Mega) all++; /* 四环以内的大街区：楼是 d_ 开头的五种，连廊是 d_span，dir 不为零就是断了 */ if (/^d_(flow|frame|twist|ring|mount)$/.test(b.tag ?? '')) big++; if (b.tag === 'd_span') { ln++; ends += 2; if (b.dir) torn++; } } for (const l of links(c)) { ln++; if (l.torn) torn++; on.add(l.a); on.add(l.b); } }
+  const k = ([...on].filter(b => b.m === M.Mega).length + Math.min(big, ends)) / (all + big); assert.ok(k > .2, `有连廊的巨楼 ${k}`); assert.ok(torn / ln > .1 && torn / ln < .5, `断裂 ${torn}/${ln}`);
 });
 test('源码里没有十六进制颜色', () => { for (const f of files('src/scenes')) { const m = readFileSync(f, 'utf8').match(/['"`]#[0-9a-fA-F]{3,8}['"`]/); assert.equal(m, null, `${f} ${m}`); } });
 test('发光构件只有闪烁的障碍灯，菌毯不发光', () => {

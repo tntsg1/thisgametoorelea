@@ -14,12 +14,13 @@ import { RoadCls, cutBy, type Site, type SiteDef } from '../../site.ts';
 import { craterR, creekD, extra, ground, groundOld, lakeD, plain, regionW, riverD } from '../../terrain.ts';
 import './new/forms.ts';
 import { canals, landmark } from './new/landmark.ts';
-import { quarter } from './new/fit.ts';
+import { quarter, remains } from './new/fit.ts';
 import { kindAt } from './new/plan.ts';
 import { oldAt, olds } from './old/index.ts';
 import { BROOK_END, sunCap } from './old/plan.ts';
 import { basin, carpet, crater, water } from './paint.ts';
 
+/** 整块由新城的规划来盖的大街区。中心落在巨石城这样的场地里的不算，落在样板街区里的算：楼让开样板 */ const big = (x: number, z: number) => !!kindAt(x, z) && (placeAt(x, z) ?? 'qq_core') === 'qq_core';
 const away = (x: number, z: number) => Math.hypot(x - CENTER[0], z - CENTER[1]);
 /** 后来的场地，加上市中心样板的废墟 */ const all = [...places, ruined];
 const site: Site = {
@@ -42,11 +43,12 @@ const site: Site = {
   // 没人管的街，标线只剩断续的残痕。曙光城的路是新修的，或损毁写 0，不受影响
   marks: (x, z) => clamp(.34 + .24 * noise2(x / 640, z / 640, 93)),
   farm: (x, z, ch) => z < -1500 && x < 0 && ch < 200 ? 'none' : farmed(x, z) ? 'crop' : 'idle',
+  /** 四环以内还是战前那套大街区，楼各自坏在原地 */ mono: big, quarter: remains,
   places: all, place: placeAt, pits: [garageHole()], under: crater, water, over(g, v) { basin(g, v); carpet(g, v); }, far: carpet,
 };
 /** 战争开始以前的城。同一套环线、干道和街区，没有弹坑、菌毯、积水和后来的场地，楼都是好的、亮着灯。街面和周围楼的样子照现在的规划往回推，是推测 */
 /** 战前五条绿谷：草坡、两道白堤、当中一条运河 */
 let cut: P[][] | undefined;
 const valleys = (g: Parameters<NonNullable<Site['over']>>[0]): void => { cut ??= canals(); for (const l of cut) { strokes(g, [l], 330, css(mx(MC.olive, MC.straw, .16, .95))); strokes(g, [l], 96, css(MC.ceramic)); strokes(g, [l], 80, css(mx(MC.vaultBlue, MC.graphite, .35, .8))); for (const e of [-118, 118]) strokes(g, [offsetLine(l, e)], 7, css(MC.ceramic)); } };
-const PAST = -1, past: Site = { ...site,  lines: LINES.filter(l => l.id !== 'beite_n' && l.id !== 'brown').map(l => ({ ...l, ruin: 0 })), rail: RAIL.map(l => ({ ...l, ruin: 0 })), ground: groundOld, zone: (x, z) => oldAt(x, z) ? Z.Place : zoneAt(x, z, true), wild: () => .04, hive: () => 0, ruin: () => 0, worn: () => 0, marks: () => 1, creek: (x, z) => z > BROOK_END ? 999 : creekD(x, z), buried: undefined, cutLine: undefined, keepOut: () => false, turn: undefined, fresh: true, farm: () => 'crop', mono: (x, z) => !!kindAt(x, z), quarter, places: [alive, landmark, ...olds], place: (x, z, m = 0) => placeAt(x, z, m) === 'qq_core' ? 'qq_core' : oldAt(x, z, m), height: (...a) => Math.min(heightAt(...a), sunCap(a[0], a[1])), pits: [], under: undefined, over: g => valleys(g), far: g => valleys(g) };
+const PAST = -1, past: Site = { ...site,  lines: LINES.filter(l => l.id !== 'beite_n' && l.id !== 'brown').map(l => ({ ...l, ruin: 0 })), rail: RAIL.map(l => ({ ...l, ruin: 0 })), ground: groundOld, zone: (x, z) => oldAt(x, z) ? Z.Place : zoneAt(x, z, true), wild: () => .04, hive: () => 0, ruin: () => 0, worn: () => 0, marks: () => 1, creek: (x, z) => z > BROOK_END ? 999 : creekD(x, z), buried: undefined, cutLine: undefined, keepOut: () => false, turn: undefined, fresh: true, farm: () => 'crop', mono: big, quarter, places: [alive, landmark, ...olds], place: (x, z, m = 0) => placeAt(x, z, m) === 'qq_core' ? 'qq_core' : oldAt(x, z, m), height: (...a) => Math.min(heightAt(...a), sunCap(a[0], a[1])), pits: [], under: undefined, over: g => valleys(g), far: g => valleys(g) };
 export const qingquan: SiteDef = { id: 'qingquan', siteKey: SITE, bounds: REGION_BOUNDS, top: 1700, changesAt: [...new Set([200, 213, 242, 286, 415, 640, 660, ...places.flatMap(p => p.changesAt), PAST])].sort((a, b) => a - b), patches: extra, open: () => site, past: { until: PAST, open: () => past } };

@@ -23,6 +23,7 @@ export function loop(poly: P[], seed: number): Float32Array {
   let L = 0; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); }); const N = Math.max(SPAN, Math.round(L / STEP / SPAN) * SPAN), e = every(q, L / N).slice(0, N); while (e.length < N) e.push(e[e.length - 1]); for (let k = 0; k < 40; k++) { const w = e.map((b, i) => { const a = e[(i + N - 1) % N], c = e[(i + 1) % N], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]]; return Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) > .42; }); if (!w.some(Boolean)) break; const p = e.map(b => [...b] as P); w.forEach((_, i) => { if (!w[i] && !w[(i + 1) % N] && !w[(i + N - 1) % N]) return; const a = p[(i + N - 1) % N], c = p[(i + 1) % N]; e[i] = [(a[0] + 2 * p[i][0] + c[0]) / 4, (a[1] + 2 * p[i][1] + c[1]) / 4]; }); }
   const o = new Float32Array(N * 2); e.forEach((a, i) => { o[i * 2] = a[0]; o[i * 2 + 1] = a[1]; }); LOOPS.set(id, o); return o;
 }
+/** 已经算过的那一圈 */ export const loopOf = (id: number) => LOOPS.get(id);
 /** 第 i 个点、前进方向 */
 export const lanePt = (q: Float32Array, i: number): [number, number, number, number] => { const n = q.length / 2, k = (i % n + n) % n, a = ((k + n - 1) % n) * 2, b = (k + 1) % n * 2, x = q[b] - q[a], z = q[b + 1] - q[a + 1], l = Math.hypot(x, z) || 1; return [q[k * 2], q[k * 2 + 1], x / l, z / l]; };
 /** base 是街区中心的地面海拔，整圈车道是平的 */
