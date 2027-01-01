@@ -9,5 +9,6 @@ import { watch } from './watch.ts';
 import { bay, navy } from './navy.ts';
 import { towns } from './town.ts';
 import { yard } from './yard.ts';
+import { hallShip } from './hall.ts';
 const bare = (p: Place): Place => ({ ...p, poly: [] });
-export const places: Place[] = [...towns, ...civic, ...grounds, front, navy, bay, yard, ...works, ...coasts, ...watch].map(bare);
+export const places: Place[] = [...towns, ...civic, ...grounds, front, navy, bay, yard, hallShip, ...works, ...coasts, ...watch].map(bare);

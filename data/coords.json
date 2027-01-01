@@ -1011,5 +1011,6 @@
 "yy_power":{"from":"yongye","e":6.15,"n":-1.96},
 "yy_desal":{"from":"yongye","e":-1.5,"n":-3},
 "yy_battery":{"from":"yongye","e":-5.85,"n":-3.84},
-"yy_marshal":{"from":"yongye","e":1.04,"n":2.21}
+"yy_marshal":{"from":"yongye","e":1.04,"n":2.21},
+"yangliu_xiadi":{"from":"shutiao","e":-2,"n":-9.6}
 }
