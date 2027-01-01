@@ -3,7 +3,7 @@ export const LAYERS = ['concrete', 'concrete_worn', 'concrete_panel', 'brick', '
 export type Layer = typeof LAYERS[number];
 export const LY = Object.fromEntries(LAYERS.map((n, i) => [n, i])) as Record<Layer, number>;
 
-export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown, Glow, Ground }
+export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown, Glow, Ground, Post }
 export interface Sty {
   k: K; /** 层高、开间（米） */ fh: number; bay: number; /** 底层高度，0 表示没有底商 */ gf: number;
   /** 窗宽、窗高占比，窗中心在层高中的位置，窗洞进深（米） */ ww: number; wh: number; wy: number; rec: number;
@@ -44,7 +44,7 @@ export const STY = {
   // 巨壁：混凝土浇筑分格与对拉孔（band = 1 时画分格）
   bigwall: s({ k: K.Plain, fh: 3, bay: 6, band: 1 }), panelwall: s({ k: K.Plain, fh: 3, bay: 3, band: 1 }),
   // 战前科幻构件：合金件、装甲板、磁轨翼缘、肉质、发光面。band 是着色器里的花纹编号
-  metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), /** 磨得照出人影的钢板（天都的天宫，697） */ mirror: s({ k: K.Plain, fh: 6, bay: 9, band: 5 }), glow: s({ k: K.Glow }),
+  metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), /** 磨得照出人影的钢板（天都的天宫，697） */ mirror: s({ k: K.Plain, fh: 6, bay: 9, band: 5 }), glow: s({ k: K.Glow }), /** 招牌、广告的图片（city/posters.ts），贴图坐标就是图集里的位置 */ post: s({ k: K.Post }),
   // 清泉市市中心的楼（85）：层高五米，和外墙上的车道一一对应。flow 是通长的幕墙带和流动的白色陶瓷带（gf 写 −1 是花样编号，曲线见 core/form.ts 的 rib），flowE 是荒了以后；nestW 是楼头的停车格
   flow: s({ k: K.Curtain, fh: 5, bay: 7.5, gf: -1, ww: 1, wh: .93, wy: .5, rec: .3, frame: [.6, .63, .66], mull: 0, glass: [.03, .085, .125], refl: 1, brk: -4, lit: .55, cur: 0 }), flowE: s({ k: K.Curtain, fh: 5, bay: 5, gf: -1, ww: 1, wh: .86, wy: .5, rec: .8, frame: [.3, .31, .32], mull: 1, glass: [.03, .05, .06], refl: .8, brk: 1.1, lit: 0, cur: 0 }), sectionF: s({ k: K.Section, fh: 5, bay: 7.5, rec: 7 }), nestW: s({ k: K.Window, fh: 2.5, bay: 4.25, ww: .84, wh: .7, wy: .5, rec: 1.8, frame: [.3, .31, .33], mull: 0, brk: 1.3, lit: .12, cur: 0 }),
   // 新城的另外几种（sites/qingquan/new）：flowT 扭转塔、flowR 环楼，和 flow 只差玻璃颜色；pod 是挂在骨架上的住宅舱；lumeC 是走车的磁悬浮道，白天看得到车，夜里是流动的灯
@@ -75,6 +75,7 @@ export const STY = {
   // 理想城：8 是磁悬浮道；pave 是人行区的大块复合板；seam 是嵌在构件里的光带，和 glow 一样发光，但不折算成灯
   lume2: s({ k: K.Road, fh: 4, bay: 1, gf: 8 }), lume6: s({ k: K.Road, fh: 4.33, bay: 3, gf: 8 }), lume8: s({ k: K.Road, fh: 3.75, bay: 4, gf: 8 }), lume12: s({ k: K.Road, fh: 4, bay: 6, gf: 8 }), pave: s({ k: K.Plain, fh: 3.2, bay: 6.4, band: 2 }), seam: s({ k: K.Glow }),
   road1: s({ k: K.Road, fh: 3.4, bay: 1, gf: 1 }), road2: s({ k: K.Road, fh: 3.4, bay: 1, gf: 0 }), road4: s({ k: K.Road, fh: 3.5, bay: 2, gf: 0 }), road6: s({ k: K.Road, fh: 3.6, bay: 3, gf: 0 }),
+  /* 布格拉：旧沥青里嵌着充电导轨和计费线 */ wire2: s({ k: K.Road, fh: 3.5, bay: 2, gf: 10 }), wire3: s({ k: K.Road, fh: 3.6, bay: 3, gf: 10 }), wire4: s({ k: K.Road, fh: 3.7, bay: 4, gf: 10 }), wire6: s({ k: K.Road, fh: 4, bay: 6, gf: 10 }),
   road8: s({ k: K.Road, fh: 3.6, bay: 4, gf: 0 }), deck12: s({ k: K.Road, fh: 3.6, bay: 6, gf: 2 }), rail: s({ k: K.Road, fh: 1.5, bay: 1, gf: 3 }), zebra: s({ k: K.Road, fh: 3.5, bay: 2, gf: 4 }), junction: s({ k: K.Road, fh: 3.5, bay: 2, gf: 5 }), dirtroad: s({ k: K.Road, fh: 3, bay: 1, gf: 6 }), newroad: s({ k: K.Road, fh: 3.6, bay: 1, gf: 7 }),
   // 凯旋城的古典石楼：竖长的窗，底层高一截；marbleS 底层是一排拱廊铺面
   marble: s({ k: K.Window, fh: 3.7, bay: 3.3, ww: .36, wh: .58, wy: .5, rec: .3, frame: [.36, .33, .28], mull: 1, brk: 0, lit: .5, cur: .5 }), marbleS: s({ k: K.Window, fh: 3.7, bay: 3.3, gf: 4.9, ww: .36, wh: .58, wy: .5, rec: .3, frame: [.33, .28, .2], mull: 1, brk: 0, lit: .55, cur: .4 }),

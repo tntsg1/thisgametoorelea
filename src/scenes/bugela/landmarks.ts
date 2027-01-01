@@ -1,11 +1,12 @@
 // 布格拉的地标：火石集团大厦（653 章，转述：高楼，顶层办公室有落地窗，能俯瞰城区和天边的荒原）、西南城区的巨蛋形生态公园（1062 章，转述）。
 // 尺寸和细部是推测。
+import { HUOSHI, corners } from '../city/posters.ts';
 import { rng } from '../../shared/noise.ts';
 import { jit, pick } from '../city/city.ts';
 import type { Item } from '../city/kit.ts';
 import type { Mesh } from '../city/mesh.ts';
 import { C as MC, mx, PAL } from '../city/pal.ts';
-import { BEACON, GLOW, lin3, row } from './signs.ts';
+import { BEACON, GLOW, lin3, row, image } from './signs.ts';
 import { steel } from './tower.ts';
 
 const T = Math.PI * 2;
@@ -22,6 +23,10 @@ export function huoshi(x: number, z: number): Item {
     steel(m, r, .3); m.box(27, H, 24, .8, H + 46, .8); m.mat('glow', 'concrete', BEACON, { lit: .9, green: 1, seed: 1 }); m.box(27, H + 46, 24, .6, H + 47.2, .6); if (far) return;
     // 斜撑框架包着转角
     steel(m, r, .3); const n = 9; for (let i = 0; i < n; i++) { const a = 42 + (H - 62) * i / n, b = 42 + (H - 62) * (i + 1) / n; for (const [s, t] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const X = s * 25.5, Z = t * 23.5; m.bar([X, a, Z], [X, b, Z], 1.5); m.bar([X, a, Z], [X * (i & 1 ? .2 : .2), b, Z], .7); m.bar([X, a, Z], [X, b, Z * .2], .7); } m.box(0, b - .6, 0, 25.8, b + .6, 23.8, { bottom: true }); }
+    // 四面的霓虹大字：隔着整座城也看得见（推测）
+    for (const [u, v, d, s, Y, h] of [[1, 0, 30.6, 0, 236, 80], [-1, 0, 30.6, 0, 262, 80], [0, 1, 34.1, 0, 268, 92], [0, -1, 34.1, 0, 236, 92]]) { m.frame(x, y, z, u, v); m.mat('metal', 'concrete', mx(MC.graphite, MC.alloy, .1), { wear: .4 }); m.box(s, Y - h / 2 - 1.5, d - .2, h / 4 + 1.5, Y + h / 2 + 1.5, .5, { bottom: true }); image(m, corners(HUOSHI), s, Y, d + .5, h / 2, h, GLOW[0], .6, 7); } m.frame(x, y, z);
+    // 每隔一段一圈冷白的设备层灯带
+    m.mat('glow', 'concrete', GLOW[4], { lit: .8, green: 0, seed: 2 }); for (let i = 1; i < 9; i++) { const Y = 42 + (H - 62) * i / 9; m.box(0, Y + .7, 0, 25.9, Y + 1.7, 23.9, { bottom: true }); }
     row(m, 0, 47, 28, 'HUOSHI', 7.5, GLOW[4], .9, 5, lod); row(m, 0, H * .72 + 4, 27.5, 'HUOSHI', 6, GLOW[0], .9, 6, lod); if (lod < 2) return;
     // 近景：落地窗的竖梃、停机坪栏杆、裙房绿化和旗杆
     m.mat('metal', 'concrete', mx(MC.ceramic, MC.alloy, .5), { wear: .1 }); for (let i = -8; i <= 8; i++) for (const d of [-1, 1]) { m.box(i * 4, H - 13, d * 32.1, .12, H - 3, .2); if (Math.abs(i) < 8) m.box(d * 34.1, H - 13, i * 4, .2, H - 3, .12); } for (let i = 0; i < 28; i++) { const a = i / 28 * T, b = (i + 1) / 28 * T; m.bar([Math.cos(a) * 19, H + 4.1, Math.sin(a) * 19], [Math.cos(b) * 19, H + 4.1, Math.sin(b) * 19], .08); m.bar([Math.cos(a) * 19, H + 3, Math.sin(a) * 19], [Math.cos(a) * 19, H + 4.1, Math.sin(a) * 19], .08); }

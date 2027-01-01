@@ -5,6 +5,10 @@ import { TexArray } from '../../engine/gl.ts';
 import { FRAG, FRAG_PARS, VERT, VERT_N, VERT_PARS } from './glsl.ts';
 import { rng } from '../../shared/noise.ts';
 import { LAYERS, SI, STYN, styleTable } from './styles.ts';
+
+/** 招牌图集。用得着的城在镜头靠近时换上真图，离开时换回这个暗点（见 bugela/index.ts） */
+const dim = new THREE.DataTexture(new Uint8Array([8, 9, 10, 255]), 1, 1); dim.needsUpdate = true;
+export const POST: { value: THREE.Texture } = { value: dim }, noPost = () => { if (POST.value !== dim) POST.value.dispose(); POST.value = dim; };
 import { cutKey, cutMark } from '../../engine/lighting.ts';
 
 export const TEX = 512, STEPS = 16;
@@ -26,7 +30,7 @@ export class CityMaterial {
     const st = new THREE.DataTexture(styleTable(), 5, STYN.length, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
     const none = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true; this.arr = [none]; const lay = this.lay = LAYERS.map(() => new THREE.Vector4(.4, .4, .4, 2.4));
     const nz = new Uint8Array(65536), r = rng(0x5eed); for (let i = 0; i < nz.length; i++) nz[i] = r() * 256; const nt = new THREE.DataTexture(nz, 256, 256, THREE.RedFormat); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true; const ft = fbm();
-    this.uniforms = { uSty: { value: st }, uNz: { value: nt }, uFb: { value: ft }, uC: { value: none }, uN: { value: none }, uR: { value: none }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+    this.uniforms = { uSty: { value: st }, uNz: { value: nt }, uFb: { value: ft }, uPost: POST, uC: { value: none }, uN: { value: none }, uR: { value: none }, uLay: { value: lay }, uReady: { value: 0 }, uDay: { value: 1 }, uCityT: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
     for (let i = 0; i <= STEPS * 2; i++) { const f = i === STEPS * 2 ? undefined : (i % STEPS + 1) / (STEPS + 1) * (i < STEPS ? 1 : -1); for (const k of KINDS) this.sets[k].push(this.make(f, k).m); }
     for (const k of KINDS) for (const m of this.sets[k]) Object.defineProperty(m.userData, 'kin', { value: this.sets[k], enumerable: false }); // 剖面打开时一族一起换版本，见 engine/swap.ts
   }

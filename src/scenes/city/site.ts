@@ -23,7 +23,7 @@ export const drawn = (l: Line): P[] => { if (!l.end) return l.pts; let k = 0, m 
 /** 过几个控制点的平滑路线 */
 export const road = (id: string, pts: P[], hw: number, cls: RoadCls, o: Partial<Line> = {}): Line => ({ id, pts: curve(pts, o.closed ? 140 : 120, o.closed), hw, cls, ...o });
 
-export interface Site {
+export interface Site { /** 十米宽以上、还有人修的路里嵌着充电导轨和计费线（布格拉） */ wired?: boolean;
   /** 市中心。默认的楼高、核爆倒伏方向按它算 */ center: P;
 
   // ── 地面 ──

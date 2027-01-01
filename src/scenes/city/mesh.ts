@@ -48,7 +48,7 @@ export class Mesh {
   /** 直接指定基向量（倒伏的楼、斜梁） */
   axes(o: number[], X: number[], Y: number[], Z: number[]): this { this.o = [o[0] - this.cx, o[1] - this.cy, o[2] - this.cz]; this.X = X; this.Y = Y; this.Z = Z; return this; }
   mat(sty: StyName, layer: Layer, tint: RGB | number[], o: { seed?: number; wear?: number; green?: number; soot?: number; lit?: number; hive?: number } = {}): this {
-    if (!this.bare) { this.shut(); if ((sty === 'lamp' || sty === 'glow' && !((o.green ?? 0) > .4)) && (o.lit ?? 0) > .05) this.lamp = { n: this.n, c: tint, J: (sty === 'lamp' ? 34 : 14) * o.lit! ** 1.6, warm: sty === 'lamp' }; }
+    if (!this.bare) { this.shut(); if ((sty === 'lamp' || sty === 'post' || sty === 'glow' && !((o.green ?? 0) > .4)) && (o.lit ?? 0) > .05) this.lamp = { n: this.n, c: tint, J: (sty === 'lamp' ? 34 : 14) * o.lit! ** 1.6, warm: sty === 'lamp' }; }
     this.sty = sty; this.S = SI[sty]; this.L = LY[layer]; this.stale = true; this.c = [b8(tint[0]), b8(tint[1]), b8(tint[2])]; if (o.seed !== undefined) this.seed = o.seed & 255; this.w = b8((o.wear ?? .5) * this.age); this.g = b8(o.green ?? 0); this.k = b8((o.soot ?? 0) * this.age); this.l = b8(o.lit ?? 0); this.m = b8(o.hive ?? this.film); if (this.snag) { /* 草木枯死的地方：没有绿苔和路缝里的草，路面发黑 */ this.g = this.g * .1 | 0; if (sty.startsWith('road')) this.c = this.c.map((v, i) => v * .5 + [6, 7, 5][i]) as [number, number, number]; } return this;
   }
   /** 材质表，nk 是一共几种；stale：换过材质，还没记进表里 */ private K: Uint8Array[] = []; private nk = 0; private stale = true;

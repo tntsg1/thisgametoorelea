@@ -35,7 +35,7 @@ vUp=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);
 export const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
-uniform sampler2D uSty,uNz,uFb;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT;uniform vec3 uSunV;
+uniform sampler2D uSty,uNz,uFb,uPost;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT;uniform vec3 uSunV;
 const vec3 TECH=${v3(EMIT.tech)},LIFE=${v3(EMIT.life)},FLESH=${v3(lin(MAT.flesh))},FLESHD=${v3(lin(MAT.fleshDark))},SCARLET=${v3(lin(MAT.scarlet))},GRAPH=${v3(lin(MAT.graphite))},RUST=${v3(lin(MAT.rust))},OLIVE=${v3(lin(MAT.olive))},STRAW=${v3(lin(MAT.straw))},SOIL=${v3(EARTH.map(v => v ** 2.2))};
 float cRough,cMetal,cAO;vec3 cN,cEm;
 float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -171,7 +171,7 @@ export const FRAG = /* glsl */`
   col=mix(col,cIn,M);cEm+=eIn*M;cEm+=seamC*1.7*seamL;cRough=mix(cRough,roIn,M);cN=normalize(mix(N,nIn,M*nr));cAO*=mix(1.,aoIn,M);vines=1.-M*.55;
  }
  else if(K==5){ // 路面：u 为到中线的距离，v 沿路
-  float lw=T0.y,n=T0.z,st=min(T0.w,8.),u=vM.x,v=vM.y,au=abs(u),wu=max(length(vec2(dx.x,dy.x)),.01),wv=max(length(vec2(dx.y,dy.y)),.01);float hw=lw*n;vec3 wh=vec3(.62,.61,.57),ye=vec3(.55,.40,.10);
+  float lw=T0.y,n=T0.z,st=T0.w>9.5?9.:min(T0.w,8.),u=vM.x,v=vM.y,au=abs(u),wu=max(length(vec2(dx.x,dy.x)),.01),wv=max(length(vec2(dx.y,dy.y)),.01);float hw=lw*n;vec3 wh=vec3(.62,.61,.57),ye=vec3(.55,.40,.10);
   float tr=st==8.?1.:1.-.10*(ln(mod(au,lw),lw*.27,.35,wu+.2)+ln(mod(au,lw),lw*.73,.35,wu+.2));col*=tr;col*=st==8.?.97+.06*fb(vM*.13+3.):.82+.36*fb(vM*.13+3.);
   if(st==6.){float rut=ln(au,.85,.4,wu+.3);float rn=fb(vM*vec2(.5,.17)+seed);col=mix(col,col*.7,rut*smoothstep(.3,.62,rn)*.85);col*=.86+.3*fb(vM*.45+seed*2.3);col=mix(col,vec3(.10,.115,.05),min(1.,((1.-smoothstep(.0,.4,au))*.55+smoothstep(1.5,2.7,au+(rn-.5)*2.4))*(.05+.8*green)));}
   else if(st==3.){float sl=pul(v/.62,.0,.42,wv/.62)*step(au,1.3);if(sl>0.)col=mix(col,vec3(.105,.085,.07)*(.7+.6*md(mg*.43+seed*1.7,px)),sl);}
@@ -180,13 +180,17 @@ export const FRAG = /* glsl */`
    float jt=ln(mod(v,12.),6.,.018,wv),k=floor(au/lw+.5),gv=ln(mod(au,lw),lw*.5,.11,wu+.02),sep=ln(au,k*lw,.05,wu)*step(.5,k)*step(k,n-.5),mid=ln(au,.75,.06,wu),eg=ln(au,hw-.3,.1,wu);col*=(1.-.22*jt)*(.97+.06*h1(vec3(floor(v/12.),floor(u/lw),seed)));col=mix(col,col*.62,gv*.7);
    float dr=u>0.?1.:-1.,fl=fract(v/90.-dr*uCityT*.24+.37*floor(au/lw)),pu=smoothstep(.0,.16,fl)*(1.-smoothstep(.16,.19,fl));cEm+=(vec3(.62,.86,1.)*(eg*1.1+mid*.8+sep*.42)*(T0.w>8.5?.25:1.)+vec3(.35,.8,1.)*gv*pu*.7)*NG*1.5;
    if(T0.w>8.5){/* 走车的那种：单向两道，车从 v 小的一头开往大的一头；夜里车后拖一道光 */float L1=step(0.,u),sp=fract(v/64.-uCityT*(.62+.2*L1)+h1(vec3(seed,L1,3.))),da=(sp-.6)*64.,cr=1.-smoothstep(.85,1.15,abs(abs(u)-2.5)),id2=h1(vec3(floor(v/64.-uCityT*(.62+.2*L1)+h1(vec3(seed,L1,3.))),seed,L1)),on2=step(.25,id2),fr=smoothstep(.45,.8,px),/* 近处是真的车（new/traffic.ts） */cm=(1.-smoothstep(2.3,2.6,abs(da)))*cr*on2*fr*(1.-smoothstep(.8,2.2,px));col=mix(col,id2<.6?vec3(.72,.74,.76):id2<.85?vec3(.035,.045,.055):vec3(.62,.2,.06),cm);cRough=mix(cRough,.2,cm);cEm+=mix(vec3(.6,.85,1.),vec3(1.,.5,.16),step(.25,fract(seed*.5)))*smoothstep(.02,.6,sp)*step(sp,.64)*on2*(1.-smoothstep(.9,2.6,abs(abs(u)-2.5)))*mix(.12,1.,fr)*NG*4.4*mix(1.,.07,uDay)*mix(.16,1.,lit);}}
+  else if(st==9.){ // 旧沥青里嵌的充电导轨：每条车道正中一道，光点顺着车流跑，有的段坏了不亮；路边红色的是计费线，分道是冷白的短灯
+   float ln0=floor(au/lw),dr=u>0.?1.:-1.,sg=floor(v/36.),ok=step(.24,h1(vec3(sg,ln0*dr+7.,seed))),gv=ln(mod(au,lw),lw*.5,.1,wu),bd=ln(mod(au,lw),lw*.5,.3,wu+.02),k=floor(au/lw+.5),sep=ln(au,k*lw,.07,wu)*step(.5,k)*step(k,n-.5)*pul(v/9.,.0,.3,wv/9.),mid=ln(au,.2,.06,wu),eg=ln(au,hw-.35,.11,wu);
+   float jt=ln(mod(v,6.),3.,.02,wv),pt=h1(vec3(floor((v+3.)/6.),floor(u/lw),seed+2.));col*=(.62+.2*pt)*(1.-.35*jt);col=mix(col,vec3(.12,.125,.13),bd*.8);
+   float fl=fract(v/54.-dr*uCityT*.42+.37*ln0),pu=smoothstep(.0,.3,fl)*(1.-smoothstep(.3,.33,fl));cEm+=(vec3(.3,.72,1.)*gv*ok*(.22+1.5*pu)+vec3(.75,.88,1.)*(sep*.9+mid*.7)+vec3(1.,.13,.05)*eg*1.15*step(.1,h1(vec3(sg,dr,seed+5.))))*mix(1.,.16,uDay)*1.5;}
   else if(st!=5.&&st!=1.){
    float m=0.,y=0.;float kk=floor(au/lw+.5);m=ln(au,kk*lw,.075,wu)*step(.5,kk)*step(kk,n-.5)*pul(v/10.,.0,.4,wv/10.);m=max(m,ln(au,hw-.12,.075,wu));if(st==7.){y=ln(u,0.,.07,wu)*pul(v/9.,.0,.45,wv/9.);float jt=ln(mod(v,5.),2.5,.015,wv);col*=1.-.4*jt;col*=.86+.28*h1(vec3(floor((v+2.5)/5.),floor(u/3.6),seed));}else if(n>1.5)y=max(ln(au,.16,.06,wu),0.);else y=ln(u,0.,.065,wu)*pul(v/8.,.0,.5,wv/8.);
    if(m+y>0.){float keep=KEEP;col=mix(col,wh,m*keep);col=mix(col,ye,y*keep);}}
   // 龟裂与修补
   float cr=abs(vn(vM*.55+vn(vM*1.9)*1.6+seed)-.5);float ck=(1.-smoothstep(.0,.02+px*.35,cr))*wear*(1.-smoothstep(.1,.5,px));col*=1.-.62*ck;if(wear>0.)col=mix(col,col*.7,smoothstep(.70,.72,vn(floor(vM*vec2(.35,.13)+seed)*.77+.5))*wear*.6);
   float nq=1.-smoothstep(.03,.12,px),tg=.80-green*.34;float lo=tg-mix(.06,.02,nq),gs=0.,gb=fb(vM*.21+seed*.3)+(1.-smoothstep(0.,.07,cr))*.18+smoothstep(hw*.55,hw*1.1,au)*.22;if(gb+nq*.27>lo){if(nq>0.)gb+=nq*(.22*(vn(vM*5.3)-.5)+.20*(vn(vM*17.)-.5)+.12*(vn(vM*47.)-.5));gs=smoothstep(lo,tg+mix(.06,.03,nq),gb);}
-  if(gs>.002&&green>=.05){vec3 gc=mix(vec3(.055,.082,.026),STRAW*.34,vn(vM*1.7)*.55)*(.6+.9*vn(vM*6.));if(nq>0.)gc*=mix(1.,.4+1.2*vn(vM*vec2(53.,21.)),nq);col=mix(col,gc,gs*.92);}cRough=st==8.?.3:mix(.86,.95,gs);
+  if(gs>.002&&green>=.05){vec3 gc=mix(vec3(.055,.082,.026),STRAW*.34,vn(vM*1.7)*.55)*(.6+.9*vn(vM*6.));if(nq>0.)gc*=mix(1.,.4+1.2*vn(vM*vec2(53.,21.)),nq);col=mix(col,gc,gs*.92);}cRough=st==8.?.3:st==9.?mix(.32,.8,smoothstep(.42,.6,fb(vM*.17+seed))):mix(.86,.95,gs);
  }
  else if(K==6){ // 屋面：卷材接缝、积水痕、碎石
   float sm=max(ln(mod(vM.x,1.05),.5,.02,px),0.)*(1.-smoothstep(.1,.4,px));T4=ST(4);float g2=md(mg*.43+seed*1.7,px);col*=1.-.25*sm;float pd=smoothstep(.56,.70,fb(vO.xz*.11+seed));col*=1.-.38*pd;cRough=mix(cRough,.35,pd*.5);col=mix(col,col*vec3(1.05,.98,.9),g2*.5);if(T4.w>.5){float gg=smoothstep(.25,.45,g1+g2*.4);col=mix(col,vec3(.06,.09,.028)*(.6+.9*vn(vM*3.)),gg);}
@@ -204,6 +208,10 @@ export const FRAG = /* glsl */`
 #endif
    gc*=.72+.55*n1;col=mix(col,gc,max(g,ck*green*.8));if(px<.5)cN=normalize(N+(Tg*(vn(vM*4.)-.5)+Bg*(vn(vM*4.+40.)-.5))*.8*g*(1.-smoothstep(.06,.5,px)));}
   cRough=.94;}
+ else if(K==15){ // 招牌和广告的图片。横坐标大于 1.5 的是大广告：每九秒换一张，换的时候横向错开几条
+  vec2 pu=vM,gx=dx,gy=dy;if(vM.x>1.5){float t=uCityT/9.+h1(vec3(seed,3.,1.))*9.,n=floor(t),sw=1.-smoothstep(0.,.05,fract(t)),i=min(8.,floor(h1(vec3(n,seed,7.))*9.));vec2 q=vec2(vM.x-2.,vM.y),sc=vec2(3.,4.)/16.;q.x=clamp(q.x+sw*(h1(vec3(floor(q.y*14.),n,seed))-.5)*.6,.004,.996);pu=(vec2(mod(i,5.),floor(i/5.))+q)*sc;gx*=sc;gy*=sc;}
+  vec3 c=textureGrad(uPost,pu,gx,gy).rgb;float lw=max(length(gx),length(gy))*1024.;c*=mix(mix(.5,1.4,smoothstep(.6,.28,length(fract(pu*1024.)-.5))),1.,smoothstep(.22,.6,lw)); /* 走近了看得见一颗颗灯珠 */
+  col=GRAPH*.6;cEm+=c*lit*4.*NG;cRough=.35;}
  else if(K==13){float e=lit*4.*NG;if(green>.5){float bl=fract(uCityT*.55+seed*.37);e*=smoothstep(0.,.08,bl)*(1.-smoothstep(.3,.5,bl))*1.4+.06;}if(soot>.5)e*=1.-uDay;/* 只在夜里亮的灯带 */col=soot>.5?GRAPH*2.6:GRAPH;cEm+=vT.rgb*e;cRough=.4;}
  else if(K==0){T4=ST(4);if(T4.w>4.5){ // 镜面钢板：接缝很细，每块板差一点点角度。反射的光线往上就取天空，往下就算它落在广场的哪一点：近处是石板和这面墙自己的影子，九十米外是一片片瓦顶
   vec2 q=vM/vec2(T0.z,T0.y),id=floor(q);float w=max(px/T0.y,.0015),j=max(pul(q.x,.0,.0035,w),pul(q.y,.0,.005,w));vec2 tl=(vec2(h1(vec3(id,seed)),h1(vec3(id.yx,seed+3.)))-.5)*vec2(.016,.010)+(vn(vM*.35+seed)-.5)*.004;vec3 Ng=normalize(N+normalize(Tg)*tl.x+normalize(Bg)*tl.y),R3=reflect(-V,Ng);
