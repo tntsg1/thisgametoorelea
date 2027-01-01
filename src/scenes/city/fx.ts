@@ -93,10 +93,12 @@ ${COMMON}
 #include <lighting>
 void main(){if(cutAway(eRel))discard;
  vec2 g=vec2(uBoard.x,uBoard.y)*vU,c=floor(g),f=fract(g)-.5;float fw=max(fwidth(g.x),fwidth(g.y)),far=smoothstep(.35,1.1,fw),n=uBoard.z,s=floor(uRun);
- vec2 q=vec2((mix(c.x+.5,g.x,far)+s)/n,mix(c.y+.5,g.y,far)/uBoard.y);float ink=textureGrad(uText,q,dFdx(g)/vec2(n,uBoard.y),dFdy(g)/vec2(n,uBoard.y)).r;ink=mix(smoothstep(.35,.6,ink),ink,far);
+ vec2 q=vec2((mix(c.x+.5,g.x,far)+s)/n,mix(c.y+.5,g.y,far)/uBoard.y);float ink=textureGrad(uText,q,dFdx(g)/vec2(n,uBoard.y),dFdy(g)/vec2(n,uBoard.y)).r;ink=mix(smoothstep(.45,.65,ink),smoothstep(.3,.75,ink),far);
  float bead=mix(smoothstep(.46,.3,length(f)),.55,far),night=nightF(normalize(eRel+uCam));vec3 col=vec3(.012,.013,.015)*(1.-.985*night)+uTint*ink*bead*mix(6.5,.16,night)+uTint*.012*bead*(1.-.9*night);gl_FragColor=vec4(air(col,eRel),1.);}`;
+/** 滚动屏竖着有多少行灯珠。少于四十行，笔画多的汉字会糊成一团 */
+const BEADS = 48;
 function strip(text: string, rows: number): { t: THREE.CanvasTexture; n: number } {
-  const c = document.createElement('canvas'), k = 4, H = rows * k, g = c.getContext('2d')!, font = `700 ${Math.round(H * .74)}px "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif`; g.font = font; const n = Math.ceil((g.measureText(text).width + H * 1.6) / k); c.width = n * k; c.height = H; g.font = font; g.fillStyle = 'black'; g.fillRect(0, 0, c.width, H); g.fillStyle = 'white'; g.textBaseline = 'middle'; g.fillText(text, H * .8, H * .53);
+  const c = document.createElement('canvas'), k = 3, H = rows * k, g = c.getContext('2d')!, font = `700 ${Math.round(H * .74)}px "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif`; g.font = font; const n = Math.ceil((g.measureText(text).width + H * 1.6) / k); c.width = n * k; c.height = H; g.font = font; g.fillStyle = 'black'; g.fillRect(0, 0, c.width, H); g.fillStyle = 'white'; g.textBaseline = 'middle'; g.fillText(text, H * .8, H * .53);
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return { t, n };
 }
 interface Cloud { mount: Mount; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; base?: Float32Array; from: number; to: number; dir: number[]; ox: number; oy: number; oz: number; f: number }
@@ -113,7 +115,7 @@ export class Fx {
   /** 各场地自己写的烟（SiteDef.smoke）。到了那几章才建，别的章没有开销 */
   private lit = new Set<object>(); private boards: { q: Ticker; mount: Mount; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; v: number }[] = [];
   private board(q: Ticker, key: string) {
-    const cell = q.h / 24, cols = Math.round(q.w / cell), { t, n } = strip(q.text, 24), mat = new THREE.ShaderMaterial({ uniforms: { ...LU, uText: { value: t }, uTint: { value: new THREE.Vector3(...q.c ?? [1, .42, .06]) }, uBoard: { value: new THREE.Vector4(cols, 24, n, 0) }, uRun: { value: 0 } }, vertexShader: BVS, fragmentShader: BFS }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(q.w, q.h), mat); mesh.castShadow = mesh.receiveShadow = false; const root = new THREE.Group(); mesh.rotation.y = q.a ?? 0; root.add(mesh);
+    const cell = q.h / BEADS, cols = Math.round(q.w / cell), { t, n } = strip(q.text, BEADS), mat = new THREE.ShaderMaterial({ uniforms: { ...LU, uText: { value: t }, uTint: { value: new THREE.Vector3(...q.c ?? [1, .42, .06]) }, uBoard: { value: new THREE.Vector4(cols, BEADS, n, 0) }, uRun: { value: 0 } }, vertexShader: BVS, fragmentShader: BFS }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(q.w, q.h), mat); mesh.castShadow = mesh.receiveShadow = false; const root = new THREE.Group(); mesh.rotation.y = q.a ?? 0; root.add(mesh);
     const mount = this.w.mount(root, key, q.at[0], this.w.groundAt(key, q.at[0], q.at[1]) + q.up, q.at[1], { radius: q.w, castShadow: false, minPx: 4 }); this.boards.push({ q, mount, mesh, mat, v: (q.speed ?? 2.4) / cell });
   }
   burn(defs: readonly { siteKey: string; smoke?: readonly Fire[]; tickers?: readonly Ticker[] }[], ch: number, c: [number, number, number][]) { for (const d of defs) for (const q of d.tickers ?? []) if (!this.lit.has(q) && ch >= q.from && ch < q.to) { this.lit.add(q); this.board(q, d.siteKey); }
