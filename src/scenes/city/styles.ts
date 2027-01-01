@@ -3,7 +3,7 @@ export const LAYERS = ['concrete', 'concrete_worn', 'concrete_panel', 'brick', '
 export type Layer = typeof LAYERS[number];
 export const LY = Object.fromEntries(LAYERS.map((n, i) => [n, i])) as Record<Layer, number>;
 
-export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown, Glow, Ground, Post }
+export const enum K { Plain = 0, Window, Curtain, Mega, Section, Road, Roof, Leaf, Lamp, Shed, Hive, Sign, Crown, Glow, Ground, Post, Text }
 export interface Sty {
   k: K; /** 层高、开间（米） */ fh: number; bay: number; /** 底层高度，0 表示没有底商 */ gf: number;
   /** 窗宽、窗高占比，窗中心在层高中的位置，窗洞进深（米） */ ww: number; wh: number; wy: number; rec: number;
@@ -44,7 +44,7 @@ export const STY = {
   // 巨壁：混凝土浇筑分格与对拉孔（band = 1 时画分格）
   bigwall: s({ k: K.Plain, fh: 3, bay: 6, band: 1 }), panelwall: s({ k: K.Plain, fh: 3, bay: 3, band: 1 }),
   // 战前科幻构件：合金件、装甲板、磁轨翼缘、肉质、发光面。band 是着色器里的花纹编号
-  metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), /** 磨得照出人影的钢板（天都的天宫，697） */ mirror: s({ k: K.Plain, fh: 6, bay: 9, band: 5 }), glow: s({ k: K.Glow }), /** 招牌、广告的图片（city/posters.ts），贴图坐标就是图集里的位置 */ post: s({ k: K.Post }),
+  metal: s({ k: K.Plain, fh: 6, bay: 9, band: 2 }), armor: s({ k: K.Plain, fh: 7.2, bay: 10.8, band: 3 }), maglev: s({ k: K.Plain, fh: 4.4, bay: 12, band: 4 }), /** 磨得照出人影的钢板（天都的天宫，697） */ mirror: s({ k: K.Plain, fh: 6, bay: 9, band: 5 }), glow: s({ k: K.Glow }), /** 招牌、广告的图片（city/posters.ts），贴图坐标就是图集里的位置 */ post: s({ k: K.Post }), /** 招牌上的字（city/hanzi.ts），形状取自字图 */ text: s({ k: K.Text }),
   // 清泉市市中心的楼（85）：层高五米，和外墙上的车道一一对应。flow 是通长的幕墙带和流动的白色陶瓷带（gf 写 −1 是花样编号，曲线见 core/form.ts 的 rib），flowE 是荒了以后；nestW 是楼头的停车格
   flow: s({ k: K.Curtain, fh: 5, bay: 7.5, gf: -1, ww: 1, wh: .93, wy: .5, rec: .3, frame: [.6, .63, .66], mull: 0, glass: [.03, .085, .125], refl: 1, brk: -4, lit: .55, cur: 0 }), flowE: s({ k: K.Curtain, fh: 5, bay: 5, gf: -1, ww: 1, wh: .86, wy: .5, rec: .8, frame: [.3, .31, .32], mull: 1, glass: [.03, .05, .06], refl: .8, brk: 1.1, lit: 0, cur: 0 }), sectionF: s({ k: K.Section, fh: 5, bay: 7.5, rec: 7 }), nestW: s({ k: K.Window, fh: 2.5, bay: 4.25, ww: .84, wh: .7, wy: .5, rec: 1.8, frame: [.3, .31, .33], mull: 0, brk: 1.3, lit: .12, cur: 0 }),
   // 新城的另外几种（sites/qingquan/new）：flowT 扭转塔、flowR 环楼，和 flow 只差玻璃颜色；pod 是挂在骨架上的住宅舱；lumeC 是走车的磁悬浮道，白天看得到车，夜里是流动的灯

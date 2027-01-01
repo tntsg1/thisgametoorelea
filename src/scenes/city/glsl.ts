@@ -35,7 +35,7 @@ vUp=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);
 export const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
-uniform sampler2D uSty,uNz,uFb,uPost;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT;uniform vec3 uSunV;
+uniform sampler2D uSty,uNz,uFb,uPost,uFont;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT;uniform vec3 uSunV;
 const vec3 TECH=${v3(EMIT.tech)},LIFE=${v3(EMIT.life)},FLESH=${v3(lin(MAT.flesh))},FLESHD=${v3(lin(MAT.fleshDark))},SCARLET=${v3(lin(MAT.scarlet))},GRAPH=${v3(lin(MAT.graphite))},RUST=${v3(lin(MAT.rust))},OLIVE=${v3(lin(MAT.olive))},STRAW=${v3(lin(MAT.straw))},SOIL=${v3(EARTH.map(v => v ** 2.2))};
 float cRough,cMetal,cAO;vec3 cN,cEm;
 float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -198,7 +198,13 @@ export const FRAG = /* glsl */`
  else if(K==9){ // 彩钢板：竖向压型槽，六米一道横向搭接缝，高处一条采光带
   float y=vM.y,rf=1.-smoothstep(.05,.13,px),rb=fract(vM.x*3.3333);col*=1.-rf*.2*smoothstep(.6,.66,rb)*(1.-smoothstep(.94,1.,rb))+rf*.07*smoothstep(.0,.06,rb)*(1.-smoothstep(.06,.14,rb));col*=1.-.16*rf*step(fract(y/5.8),.012);float win=pul(vM.x/6.,.1,.9,length(vec2(dx.x,dy.x))/6.+.002)*smoothstep(5.2,5.25,y)*(1.-smoothstep(6.6,6.65,y));vec3 R2=sky(reflect(-V,N));col=mix(col,vec3(.05),win);cEm+=R2*win*(.06+.3*pow(1.-clamp(dot(V,N),0.,1.),4.));float dr=step(abs(mod(vM.x+seed,37.)-18.),2.6)*step(y,4.4)*step(0.,y);col=mix(col,vec3(.05,.052,.055),dr*.9);cRough=.55;cMetal=.0;
  }
- else if(K==11){vec2 c=vM*vec2(1.3,1.);float b=step(.22,vM.y)*step(vM.y,.8)*step(.2,fract(c.x))*step(fract(c.x),.85);float s=step(.5,h2(floor(vec2(c.x*5.,vM.y*7.)+seed)));vec3 ink=vT.g>.4?vec3(.08):vec3(.55,.52,.42);col=mix(col,ink,b*s*.75*(1.-smoothstep(.05,.2,px)));cEm+=(mix(vT.rgb,ink,b*s)*lit*(1.-uDay))*.4;}
+ else if(K==16){ // 招牌上的字：边缘收紧，离远了按占多少面积抖着画
+  float w=max(length(dx),length(dy))*2048.,k=clamp(.17*w,.05,.5),a=smoothstep(.5-k,.5+k,textureGrad(uFont,vM,dx,dy).r),ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(a<=ig*.98+.01)discard;
+  cRough=.5;if(lit>0.){bool ni=soot>.5;float e=ni?lit*.4*(1.-uDay):lit*4.*NG;if(!ni&&green>.5){float bl=fract(uCityT*.55+seed*.37);e*=smoothstep(0.,.08,bl)*(1.-smoothstep(.3,.5,bl))*1.4+.06;}if(!ni)col=GRAPH;cEm+=vT.rgb*e;cRough=.4;}}
+ else if(K==11){ // 没有指名的小店：四十八个店名里挑一个。只有贴图坐标的 v 加过 4（横写）或 8（竖写）的板子写字，见 mass.ts 的 label
+  if(vM.y>3.5){bool up=vM.y>7.;vec2 c=up?vec2(vM.x/.8,(10.2-vM.y)/.55):vec2(vM.x,5.-vM.y),g=up?vec2(1.25,1./.55):vec2(1.,1.);float ck=floor(up?c.y:c.x),nm=floor(h1(vec3(seed,5.,2.))*47.99);vec2 cf=up?vec2((c.x-.16)/.68,(fract(c.y)-.02)/.96):vec2((fract(c.x)-.04)/.92,(c.y-.16)/.68);g*=(up?vec2(1./.68,1./.96):vec2(1./.92,1./.68))/32.;
+   float b=step(0.,ck)*step(ck,3.5)*step(0.,cf.x)*step(cf.x,1.)*step(0.,cf.y)*step(cf.y,1.),wf=max(length(dx*g),length(dy*g))*2048.,kf=clamp(.17*wf,.05,.5),s=smoothstep(.5-kf,.5+kf,textureGrad(uFont,(vec2(mod(nm,8.)*4.+ck,floor(nm/8.))+clamp(cf,.02,.98))/32.,dx*g,dy*g).r);vec3 ink=vT.g>.4?vec3(.08):vec3(.55,.52,.42);col=mix(col,ink,b*s*.85);cEm+=(mix(vT.rgb,ink,b*s)*lit*(1.-uDay))*.4;}
+  else cEm+=vT.rgb*lit*(1.-uDay)*.4;}
  else if(K==14){ // 院内地面：铺面老化后草从缝里长起来，铺面、泥土、枯草、青草按噪声交错；green 越大草越多
   float n0=fb(vO.xz*.055+seed),n1=fb(vO.xz*.31+seed*1.7),nq=1.-smoothstep(.03,.16,px),f=n0*.66+n1*.34;if(nq>0.)f+=nq*(.13*(vn(vM*3.1)-.5)+.11*(vn(vM*11.)-.5));float th=.80-green*.55,g=smoothstep(th,th+.09,f),so=smoothstep(th-.15,th-.02,f);
   float ck=max(ln(mod(vM.x,4.2),2.1,.05,px),ln(mod(vM.y,4.2),2.1,.05,px))*(1.-smoothstep(.15,.6,px))*smoothstep(.35,.55,vn(vM*.7+seed));col*=.80+.36*n1;col*=1.-.4*ck*(1.-so);col=mix(col,SOIL*(.65+.6*n1),so*.58);

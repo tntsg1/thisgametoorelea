@@ -3,18 +3,20 @@
 import * as THREE from 'three';
 import { CUT_GLSL, customised, LU } from './lighting.ts';
 
-const VS = `out highp vec3 vR;
+/** 城市网格里镂空的那种材质（招牌上的字）的编号：预绘时缩成一点，不挡后面的墙。别的网格没有 aA，读出来是 0 */
+export const SKIP = { value: -1 };
+const VS = `out highp vec3 vR;in vec4 aA;uniform float uSkip;
 void main(){
 #include <begin_vertex>
 #include <project_vertex>
  vR=(mvPosition.xyz-viewMatrix[3].xyz)*mat3(viewMatrix);
  // 往远处推万分之一，正式着色时同一个面不会因为舍入误差被自己挡掉
- gl_Position.z*=.9999;
+ gl_Position.z*=.9999;if(abs(aA.y*255.-uSkip)<.5)gl_Position=vec4(2.,2.,2.,1.);
 }`;
 /** 区块淡入淡出时按像素抖动镂空。各处着色器用的是同一个图案，f 为正是淡入，为负是与之互补的淡出 */
 const DITHER = 'uniform float uFadeP;void dither(){float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFadeP>0.?ig>=uFadeP:ig<-uFadeP)discard;}';
 const mk = (cut: boolean, fade = false) => {
-  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: `${cut ? `in highp vec3 vR;\n${CUT_GLSL}\n` : ''}${fade ? DITHER : ''}void main(){${fade ? 'dither();' : ''}${cut ? 'if(cutAway(vR)||seeAway(vR))discard;' : ''}}`, colorWrite: false }); m.uniforms = fade ? { ...LU, uFadeP: { value: 1 } } : LU;
+  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: `${cut ? `in highp vec3 vR;\n${CUT_GLSL}\n` : ''}${fade ? DITHER : ''}void main(){${fade ? 'dither();' : ''}${cut ? 'if(cutAway(vR)||seeAway(vR))discard;' : ''}}`, colorWrite: false }); m.uniforms = { ...LU, uSkip: SKIP, ...(fade ? { uFadeP: { value: 1 } } : {}) };
   if (fade) m.onBeforeRender = (_r, _s, _c, _g, o) => { m.uniforms.uFadeP.value = ((o as THREE.Mesh).material as THREE.Material).userData.fade; m.uniformsNeedUpdate = true; }; return m;
 };
 
