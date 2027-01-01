@@ -136,7 +136,8 @@ export class Controls {
   visit(b: Body, T?: number): Promise<void> { b.pick?.(); const c = b.at(), v = b.view ?? { distance: b.radius * 3, heading: 30, tilt: 82 }, L = len(c); const p = this.fly({ dir: scale(c, 1 / L), h: L - R, dist: v.distance, heading: v.heading * D2R, tilt: v.tilt * D2R }, T); if (this.flight) this.flight.body = b; return p; }
   constructor(readonly rig: Rig, private el: HTMLElement) { this.hit = (x, y) => rig.cast(rig.ray(x, y)); this.bind(); }
   get busy() { return !!this.flight; }
-  stop() { const f = this.flight; this.flight = undefined; this.vel = undefined; this.spin = [0, 0]; this.z = this.zv = 0; this.lastMove = performance.now(); f?.ok(); }
+  /** 自动镜头，见 World.film */ drive?: (dt: number) => void; lost?: () => void;
+  stop() { if (this.drive) { const l = this.lost; this.drive = this.lost = undefined; this.rig.fovY = 50 * D2R; this.rig.level(); l?.(); } const f = this.flight; this.flight = undefined; this.vel = undefined; this.spin = [0, 0]; this.z = this.zv = 0; this.lastMove = performance.now(); f?.ok(); }
   /** 飞行：对数距离插值，路程远时先抬高再落下；随时可被打断 */
   fly(b: View, T?: number): Promise<void> {
     this.stop(); this.hub = undefined; const a = this.rig.view(), w = Math.acos(Math.max(-1, Math.min(1, dot(a.dir, b.dir)))); a.heading = b.heading + wrapPi(a.heading - b.heading); const far = Math.max(0, Math.log(Math.max(1e-9, w) * R * .9 / Math.max(a.dist, b.dist, 1)));
@@ -157,7 +158,7 @@ export class Controls {
       this.mode = this.ptr.size === 1 ? 'pan' : ''; if (this.ptr.size === 1) { const q = [...this.ptr.values()][0]; this.g = rig.grab(q.x, q.y, this.hit(q.x, q.y)); this.hist = []; } };
     on('pointerup', up); on('pointercancel', up); on('contextmenu', e => e.preventDefault());
     // 滚轮在整个窗口上接：底部时间轴、坐标读数这些面板盖在画面上，光标落在它们上面也要能缩放。能滚动的面板和自己处理滚轮的控件除外
-    window.addEventListener('wheel', e => { if (!this.enabled || e.defaultPrevented || e.target !== el && scrolls(e.target as Element | null, el)) return; e.preventDefault(); const now = performance.now(), p = this.at(e), dz = clamp(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -160, 160) * .0023; if (this.flight || this.vel) this.stop(); const moved = Math.hypot(p[0] - this.za[0], p[1] - this.za[1]) > 4;
+    window.addEventListener('wheel', e => { if (!this.enabled || e.defaultPrevented || e.target !== el && scrolls(e.target as Element | null, el)) return; e.preventDefault(); const now = performance.now(), p = this.at(e), dz = clamp(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -160, 160) * .0023; if (this.flight || this.vel || this.drive) this.stop(); const moved = Math.hypot(p[0] - this.za[0], p[1] - this.za[1]) > 4;
       if (moved || now - this.zt > 400 || dz * this.z < 0) { this.za = p; if (!this.hub && dz < 0) { const b = this.aimed(...p); if (b) this.hold(b); } this.zg = this.hub ? undefined : this.hit(...p); if (dz * this.z < 0) this.z = 0; } this.zt = now; this.z = clamp(this.z + dz, -3.2, 3.2); }, { passive: false });
     on('dblclick', e => { const p = this.at(e); { const b = this.hub ? undefined : this.aimed(...p); if (b) return void this.visit(b); if (this.hub) { this.z = clamp(this.z + (e.shiftKey ? .9 : -.9), -3.2, 3.2); return; } } if (this.onDouble) return this.onDouble(...p); this.approach(...p, e.shiftKey ? 2.8 : .36); });
     window.addEventListener('keydown', e => { const t = e.target as HTMLElement | null; if (!this.enabled || e.altKey || e.metaKey || t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; const k = e.code; if (!KEYS.has(k) || e.ctrlKey) return; if (k.startsWith('Arrow') || k.startsWith('Page')) e.preventDefault(); if (!this.keys.has(k)) this.stop(); this.keys.add(k);
@@ -174,7 +175,7 @@ export class Controls {
   /** 离开天上的物体：回到俯看地球的视角 */
   private leave(): boolean { const c = this.hub!.c, L = len(c); void this.fly({ dir: scale(c, 1 / L), h: 0, dist: (L - R) * 1.15, heading: 0, tilt: 0 }, 2.4); return true; }
   step(dt: number, now: number): boolean {
-    const rig = this.rig; let moved = false;
+    const rig = this.rig; let moved = false; if (this.drive) { this.drive(dt); rig.collide(); this.lastMove = now; return true; }
     if (this.hub) { const h = this.hub, c = h.b.at(); if (h.b.on && !h.b.on()) return this.leave(); if (c[0] !== h.c[0] || c[1] !== h.c[1] || c[2] !== h.c[2]) { rig.carry(h.c, c); h.c = [...c]; moved = true; }
       if (h.lead) { if (this.mode || this.ptr.size || this.keys.size || Math.abs(this.z) > 1e-3) h.lead = false; else { const q = h.b.lead!(), k = 1 - Math.exp(-dt * .9), d = len(sub(rig.pos, h.c)), t = Math.acos(clamp(-dot(rig.F, norm(h.c)), -1, 1)); rig.swing(0, clamp((q.tilt * D2R - t) * k, -dt * .3, dt * .3), h.c); rig.near(Math.exp(clamp(Math.log(q.distance / d) * k, -dt, dt)), h.c, h.b.radius * .5); h.max = Math.max(h.max, q.distance * 1.5); moved = true; } } }
     if (this.flight?.body) { const f = this.flight, c = f.body!.at(), L = len(c); f.b.dir = scale(c, 1 / L); f.b.h = L - R; }

@@ -62,4 +62,5 @@ export function attach(d: Priv | undefined) {
   const titles: string[] = []; for (const t of d.titles) { const m = /^第(\d+)章\s*(.*)$/.exec(t); if (m) titles[+m[1]] = m[2]; }
   priv = { quotes, titles }; return true;
 }
-export const chapterName = (ch: number) => ch === -2 ? '战前' : ch === -1 ? '战时' : `第 ${ch} 章` + (priv?.titles[ch] ? ' ' + priv.titles[ch] : '');
+/** 大场面演的时候停在 401.5（见 scenes/battle），章名按整数取 */
+export const chapterName = (c: number, ch = Math.floor(c)) => ch === -2 ? '战前' : ch === -1 ? '战时' : `第 ${ch} 章` + (priv?.titles[ch] ? ' ' + priv.titles[ch] : '');

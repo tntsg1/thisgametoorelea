@@ -16,7 +16,7 @@ export interface Exhibit {
   /** 剖切平面 [nx, ny, nz, d]：n·p + d < 0 的一侧被切掉 */ cut?: [number, number, number, number];
   /** 先动后切：剖开的前一段（占全程的比例）只让部件归位，切面等着。shut、open 是合上和剖开时的外包盒 */ slide?: { ahead: number; shut: Box; open: Box; /** 归位以后各部件的位置，这些部件也按剖面分段 */ to: Record<string, [number, number, number]>; /** 剖开以后不画的部件（名字用竖线隔开，空串是不动的那块） */ gone?: string[] };
   /** 缓慢动作，t 为秒 */ tick?(t: number, cut?: number): void;
-  /** 悬空展示，不画地面 */ float?: boolean;
+  /** 悬空展示，不画地面 */ float?: boolean; /** 从下面补的光 */ under?: number;
   /** 舱内主灯，最多 8 盏 */ lights?: Lamp[];
   /** 每帧调用：按镜头看到的范围决定画哪几段、要不要载入舱室细节。px 是目标处每米几个像素，look 是镜头对准的点 */ near?(f: THREE.Frustum, cut: number, px: number, look: THREE.Vector3): void;
   /** 初始视角：水平角、俯角（度），镜头距离相对默认值的倍数 */ view?: [yaw: number, pitch: number, zoom?: number];

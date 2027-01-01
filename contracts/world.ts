@@ -48,7 +48,7 @@ export interface CameraState {
 export interface Mount { readonly object: THREE.Object3D; visible: boolean; /** 局部位置变化时调用 */ move(x: number, y: number, z: number): void; /** 直接给世界坐标和朝向（东、上、南三个单位向量，共九个数）：天上飞的东西用 */ put(w: V3, basis: number[]): void; dispose(): void }
 /** 天上的大物体。镜头飞到它跟前以后，拖动是绕着它转，滚轮是靠近或离开它；它移动，镜头也跟着移动 */
 export interface Body { /** 地点编号，资料卡的“前往”按它找 */ id: string; /** 半径（米） */ radius: number; /** 此刻的世界坐标。同一帧里必须前后一致，按 world.time 算 */ at(): V3; /** 这一章有没有它，默认有 */ on?(): boolean; /** 飞过去之前调用一次：选定跟哪一艘 */ pick?(): void; /** 飞到以后离多远、从哪边看 */ view?: { distance: number; heading: number; tilt: number }; /** 跟着走的时候镜头慢慢转到的俯仰（度，0 是正下方）和距离。用户一动镜头就不再管 */ lead?(): { distance: number; tilt: number } }
-export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开，默认会。地下设施要保持完整就传 false，并用自己单独的材质，不要和地上物体共用 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number }
+export interface MountOptions { /** 包围球半径（米），用于裁剪 */ radius: number; /** 默认投影；透明材质不投影 */ castShadow?: boolean; /** 是否被剖面挖开，默认会。地下设施要保持完整就传 false，并用自己单独的材质，不要和地上物体共用 */ cut?: boolean; /** 小于这个屏幕高度（像素）就不画 */ minPx?: number; /** 画在云的后面一遍：烟、火、曳光弹这些半透明的东西，写不了深度，先画会被云盖住。只能在云底以下用 */ late?: boolean }
 
 /** 一组灯，位置相对这一组的中心（东、上、南，米） */
 export interface LampSet { /** 昼夜都亮：隧道、谷底、厂房里的灯。不写就只在夜里亮 */ always?: boolean; /** 每盏四个数：x、y、z、光强 */ p: Float32Array; /** 每盏四个字节：颜色 */ c: Uint8Array; /** 每盏八个整数：32 个方向（从东往南转）上到最近墙面的距离，每个方向一字节，单位 0.25 米 */ o: Uint32Array }
@@ -156,6 +156,8 @@ export interface World {
   setChapter(ch: number): void;
   /** 飞过去；distance 不给时按目标大小自动取。飞行可被用户随时打断。 */
   flyTo(t: { siteKey: string; x: number; z: number; y?: number; distance?: number; heading?: number; tilt?: number; /** 飞行秒数，不给时按路程自动取 */ seconds?: number } | { lon: number; lat: number; distance: number; heading?: number; tilt?: number; /** 飞行秒数，不给时按路程自动取 */ seconds?: number }): Promise<void>;
+  /** 自动镜头：每帧问一次镜头在哪、看哪里（局部米，y 是海拔）、竖直视角多少度。用户拖动、滚轮或按键时停下来并调用 lost，之后镜头归用户；传 undefined 是主动停 */
+  film(f: ((dt: number) => { siteKey: string; eye: V3; at: V3; fov: number }) | undefined, lost?: () => void): void;
   /** 世界坐标 → 屏幕像素；被地球挡住或在背后时 visible 为 false。 */
   project(w: V3): { x: number; y: number; depth: number; visible: boolean };
   pick(px: number, py: number): Picked | undefined;

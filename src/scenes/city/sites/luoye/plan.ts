@@ -84,6 +84,7 @@ export const FENCE: P[] = [[-7790, -4560], [-7600, -4690], [-7330, -4745], [-708
 export const GATE_S: P = [-7440, -3880], GATE_E: P = [-6952, -4390], GATE_W: P = [-7846, -4290], CENTER: P = [-7420, -4230];
 /** 航空陆战队驻地：营地以东一公里的平台，中间隔着溪谷和树林（395、406）。飞艇停在正上方 */
 export const BASE = { x: -5990, z: -4760, r: 150, a: .35 } as const;
+/** 播放“跳伞抢飞艇”时用的章号：地上是 402 章开打以前的样子，飞艇不画在场地里，由 src/scenes/battle 另外画一艘会动的 */ export const SHOW = 401.5;
 /** 四个锚坑：飞艇四根粗锚链砸进地里的地方（377）。相对驻地中心，沿飞艇长轴 */
 export const ANCHORS: P[] = ([[-168, -86], [176, -82], [-160, 92], [170, 96]] as P[]).map(([s, t]) => { const c = Math.cos(BASE.a), d = Math.sin(BASE.a); return [BASE.x + s * c - t * d, BASE.z + s * d + t * c]; });
 /** 落叶岭上的纪念碑（407） */

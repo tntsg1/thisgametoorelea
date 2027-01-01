@@ -14,7 +14,7 @@ export function wing(m: Mesh, a: number[], c0: number, b: number[], c1: number, 
   if (!flat) { const w = d * .5; for (const e of [-1, 1]) face(m, [[a[0], a[1], a[2] + e * w], [a[0] - c0, a[1], a[2] + e * w], [b[0] - c1, b[1], b[2] + e * w * .6], [b[0], b[1], b[2] + e * w * .6]], [0, 0, e]); }
 }
 /** 螺旋桨：桨毂和 n 片桨叶 */
-const prop = (m: Mesh, s: number, y: number, t: number, R: number, n: number, seed: number) => { m.mat('plain', 'bark', T.dark, NEW); for (let i = 0; i < n; i++) { const a = seed + i / n * 6.283; m.bar([s, y, t], [s, y + Math.sin(a) * R, t + Math.cos(a) * R], .16, .05); } m.mat('metal', 'rust', T.red, NEW); m.limb([[s - .15, y, t], [s + .1, y, t], [s + .35, y, t]], [.2, .18, .03], 8, true); };
+export const prop = (m: Mesh, s: number, y: number, t: number, R: number, n: number, seed: number) => { m.mat('plain', 'bark', T.dark, NEW); for (let i = 0; i < n; i++) { const a = seed + i / n * 6.283; m.bar([s, y, t], [s, y + Math.sin(a) * R, t + Math.cos(a) * R], .16, .05); } m.mat('metal', 'rust', T.red, NEW); m.limb([[s - .15, y, t], [s + .1, y, t], [s + .35, y, t]], [.2, .18, .03], 8, true); };
 const tyre = (m: Mesh, s: number, t: number, R: number, w: number, n: number) => { m.mat('plain', 'asphalt', T.dark, { wear: .3 }); m.limb([[s, R, t - w], [s, R, t + w]], [R, R], n, true); };
 const disc = (m: Mesh, s: number, y: number, t: number, R: number) => { for (const [r, c, e] of [[R, BADGE, .01], [R * .55, T.white, .02]] as const) { m.mat('plain', 'plaster', c, NEW); m.cap(Array.from({ length: 12 }, (_, i): P => [s + Math.cos(i * .5236) * r, t + Math.sin(i * .5236) * r]), y + e); } };
 
@@ -26,10 +26,10 @@ export function mosquito(p: Pen, o: { seed?: number; armed?: boolean; engine?: b
   if (eng) prop(m, 3.55, 1.7, 0, 1.3, 2, seed); if (L > 1) { disc(m, .2, 2.86, 4.6, .5); disc(m, .2, 2.86, -4.6, .5); if (o.armed) for (const e of [-1, 1]) for (const t of [1.7, 2.3, 3.4]) { m.mat('metal', 'rust', T.iron, NEW); m.limb([[-.5, 2.24, e * t], [.7, 2.24, e * t], [1, 2.24, e * t]], [.09, .09, .02], 6, true); } }
 }
 /** 双发运输机：翼展 29 米，机身侧面有舱门 */
-export function hauler(p: Pen, o: { seed?: number; c?: RGB; open?: boolean } = {}) {
+export function hauler(p: Pen, o: { seed?: number; c?: RGB; open?: boolean; /** 在天上飞的：桨另外画，好让它转；轮子收起来 */ bare?: boolean } = {}) {
   const m = p.f(), L = p.lod, n = L > 2 ? 18 : L > 1 ? 10 : 5, { seed = 1, c = blend(MC.olive, MC.alloy, .3, .95) } = o; m.mat('metal', 'concrete', c, { seed, ...NEW }); m.limb([[-11, 3.6, 0], [-8, 3.2, 0], [-4, 2.8, 0], [4, 2.7, 0], [7.5, 2.7, 0], [9.2, 2.45, 0], [10, 2.3, 0]], [.25, .8, 1.35, 1.4, 1.3, .8, .2], n, true);
   for (const e of [-1, 1]) { wing(m, [2.6, 1.95, e * .9], 4.4, [1.2, 2.7, e * 14.5], 1.7, .55); wing(m, [-8.6, 3.7, e * .2], 2.4, [-9.4, 3.8, e * 4.6], 1.2, .25); m.limb([[-.8, 2.3, e * 4.2], [1.4, 2.3, e * 4.2], [3.8, 2.35, e * 4.2], [4.5, 2.35, e * 4.2]], [.15, .72, .74, .5], n, true); } wing(m, [-7.6, 4, 0], 3.2, [-9.8, 7.3, 0], 1.4, .3); if (L < 1) return;
-  for (const e of [-1, 1]) { prop(m, 4.7, 2.35, e * 4.2, 1.75, 3, seed + e); m.mat('metal', 'rust', T.steel, NEW); m.bar([1.4, 1.7, e * 4.2], [1.2, .6, e * 4.2], .18); tyre(m, 1.2, e * 4.2, .62, .2, L > 1 ? 14 : 7); } m.mat('metal', 'rust', T.steel, NEW); m.bar([7.4, 1.6, 0], [7.5, .5, 0], .14); tyre(m, 7.5, 0, .4, .14, 10);
+  for (const e of [-1, 1]) { if (!o.bare) prop(m, 4.7, 2.35, e * 4.2, 1.75, 3, seed + e); if (o.bare) continue; m.mat('metal', 'rust', T.steel, NEW); m.bar([1.4, 1.7, e * 4.2], [1.2, .6, e * 4.2], .18); tyre(m, 1.2, e * 4.2, .62, .2, L > 1 ? 14 : 7); } if (!o.bare) { m.mat('metal', 'rust', T.steel, NEW); m.bar([7.4, 1.6, 0], [7.5, .5, 0], .14); tyre(m, 7.5, 0, .4, .14, 10); }
   m.mat('plain', 'concrete', GLASS, { wear: 0 }); m.limb([[7.2, 3.35, 0], [8, 3.4, 0], [8.7, 3, 0]], [.3, .72, .25], n, true); if (L > 1) { for (const e of [-1, 1]) for (let i = 0; i < 6; i++) m.box(-3.4 + i * 1.5, 2.95, e * 1.34, .22, 3.35, .06); m.mat('plain', 'concrete', T.dark, { wear: 0 }); m.box(-5.2, 2, 1.24, .75, 3.7, .1); if (o.open) { m.mat('metal', 'rust', T.steel, NEW); for (let k = 0; k < 6; k++) m.box(-5.2, k * .34, 2.6 - k * .22, .6, .06 + k * .34, .12, { bottom: true }); } disc(m, -.2, 2.72, 9.4, .9); disc(m, -.2, 2.72, -9.4, .9); }
 }
 /** P-1“蝰蛇”：蜻蜓头一样的玻璃罩、前后两对短翼、腹部四台引擎、V 形尾、两条滑橇 */

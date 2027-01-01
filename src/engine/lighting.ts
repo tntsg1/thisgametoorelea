@@ -46,7 +46,7 @@ void seaSky(inout Sky s,vec3 rel){float y=max(0.,seaD(rel)),q=exp(-y/26.);vec3 k
 Sky skyAt(vec3 rel,vec3 up){Sky s=skyAt0(rel,up);/* 四周是白色高楼时，阳光在楼面之间来回反射，阴影里不只有蓝天光 */if(uBnc.w>0.){float b=1.-smoothstep(.86,1.,length(rel-uBnc.xyz)/uBnc.w);s.sky=mix(s.sky,vec3(lum(s.sky)),.37*b)+s.sun*max(0.,s.mu)*.085*b+uAmb*(b*(1.-smoothstep(-.09,.05,s.mu)));}float k=cloudSh(rel);s.sky=mix(s.sky,vec3(lum(s.sky)*.62+lum(s.sun)*max(0.,s.mu)*.17),uCOv);s.sun*=k;s.moon*=k;if(uDive.x>.5)seaSky(s,rel);return s;}
 /** 朝向 N 的面收到的天光，下半球换成地面反光 */
 vec3 skyDif(vec3 N,vec3 up,Sky s,vec3 near){vec3 gb=(s.sun*max(0.,s.mu)+s.moon*max(0.,s.mm)+s.sky)*mix(vec3(.15,.14,.12),near,.7);return mix(gb,s.sky,dot(N,up)*.5+.5);}
-vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uDive.x>.5)return d*(.12+.88*smoothstep(-.3,.9,dot(R,up)));if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));return mix(skyRad(R),d,max(uSpace,smoothstep(.15,.6,rgh)));}
+vec3 skySpec(vec3 R,vec3 up,Sky s,float rgh){vec3 d=s.sky*.3183;if(uDive.x>.5)return d*(.12+.88*smoothstep(-.3,.9,dot(R,up)));if(uSpace>=1.||rgh>.6)return d;R=normalize(R+up*max(0.,.015-dot(R,up)));/* 阴雨天头顶全是云，金属和玻璃里映出来的也是云，不是云上面的蓝天 */return mix(skyRad(R),d*mix(1.,mix(.55,1.25,dot(R,up)*.5+.5),uCOv),max(max(uSpace,uCOv*.96),smoothstep(.15,.6,rgh)));}
 /** 屏幕空间遮蔽，取自上一帧并按镜头位移对齐 */
 float pitV(vec3 rel){if(uCutOn<.5)return 1.;vec3 q=(uCutM*vec4(rel,1.)).xyz;if(max(abs(q.x),abs(q.z))>1.01||q.y>uCutS.w)return 1.;float d=(uCutS.w-q.y)*uCutS.y,w=min(uCutS.x,uCutS.z)*1.6;return max(.12,1.-d/sqrt(d*d+w*w));}
 /** 夜里坑内的弱补光，避免坑壁全黑看不出结构；白天和坑外为 0 */

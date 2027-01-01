@@ -13,7 +13,7 @@ import { crowd } from './camp.ts';
 import { curve } from '../../poly.ts';
 import { RoadCls } from '../../site.ts';
 import { face, DUST, GRAVEL, HUE, MC, MUD, Pen, Site, T, WARM, blaze, captive, goods, hearth, jig, legion, mx, noise2, person, rifle, rng, wire, type Era, type P, type RGB } from './lib.ts';
-import { ANCHORS, BASE, T as C } from './plan.ts';
+import { ANCHORS, BASE, SHOW, T as C } from './plan.ts';
 import { at as ground } from './terrain.ts';
 
 const BLACK: RGB = mx(MC.graphite, MC.asphalt, .4, .7), RED: RGB = mx(MC.rust, MC.graphite, .2, .9), TENT: RGB[] = [mx(T.olive, MC.graphite, .6, .85), mx(MC.graphite, T.khaki, .25, .85), mx(T.olive, MC.graphite, .4, .8)];
@@ -33,7 +33,7 @@ function pad(p: Pen, on: boolean, burnt: boolean) { const m = p.f(); m.mat('plai
 const G0 = { h: 0, water: 0, veg: 0, surf: 0, surfW: 0 }, padY = (ch: number) => { ground(BASE.x, BASE.z, ch, G0); return G0.h; };
 function base(ch: number, e: Era) {
   if (ch < C.ship || ch >= C.rail) return; const S = new Site(e, [BASE.x, BASE.z], BASE.a), y0 = padY(ch), r = rng(377), occ = new Occ(), here = ch < C.gone, legionnaire = ch < C.war, fire404 = ch === C.war, ours = ch >= C.name, dead = ch >= C.war, old = ch >= C.works;
-  if (here) airship(e, ch, y0);
+  if (here && ch !== SHOW) airship(e, ch, y0);
   // 踩秃的地
   const N = 20; for (let i = 0; i < N; i++) { const w = i * 2.399, d = 132 * Math.sqrt((i + .5) / N); S.spot(Math.cos(w) * d, Math.sin(w) * d, 16 + r() * 16, dead && i % 3 === 0 ? mx(T.char, MUD, old ? .65 : .3) : [MUD, jig(MUD, .84), mx(MUD, DUST, .4)][i % 3], old ? .2 : .36, .45, i, .7 + r() * .3); }
   occ.add(LIFT[0], LIFT[1], 26); PIT.forEach(([s, t]) => occ.add(s, t, 22));
@@ -74,4 +74,4 @@ function base(ch: number, e: Era) {
 }
 /** 407：一副搭在地上的脚手架，翼梁的样板在上面对孔 */
 const rig = (S: Site) => S.put(56, 30, .2, 12, 1, p => { const m = p.f(); m.mat('metal', 'rust', HUE.steel, { wear: .5 }); for (let i = 0; i < 6; i++) for (const e of [-1, 1]) { m.bar([-9 + i * 3.6, 0, e * 2.6], [-9 + i * 3.6, 2.2, e * 2.6], .14); if (i < 5) m.bar([-9 + i * 3.6, 2.2, e * 2.6], [-5.4 + i * 3.6, 2.2, e * 2.6], .12); } m.mat('armor', 'concrete', mx(MC.graphite, MC.alloy, .4), { wear: .3 }); for (const e of [-1.2, 1.2]) m.bar([-10, 2.5, e], [10, 2.5, e], .5, .5); for (let i = 0; i < 9; i++) m.bar([-9.5 + i * 2.3, 2.5, -1.2], [-9.5 + (i + 1) * 2.3 - .2, 2.5, 1.2], .24); });
-export const bases: Place[] = [place('ly:base', [[-6340, -5110], [-5640, -5110], [-5640, -4410], [-6340, -4410]], [C.ship, C.four, 400, 402, C.war, C.name, C.low, C.fix, C.gone, C.works, C.rail], base)];
+export const bases: Place[] = [place('ly:base', [[-6340, -5110], [-5640, -5110], [-5640, -4410], [-6340, -4410]], [C.ship, C.four, 400, SHOW, 402, C.war, C.name, C.low, C.fix, C.gone, C.works, C.rail], base)];

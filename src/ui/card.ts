@@ -11,9 +11,10 @@ import { badge } from './badge.ts';
 import { TOURS as CITY_TOURS, VIEWS, look, nest, toNest } from '../scenes/qingquan/views.ts';
 import { ZONE_TOURS } from '../scenes/waste/views.ts';
 import { LIXIANG_TOURS } from '../scenes/lixiang/views.ts';
+import { SHIP_TOURS } from '../scenes/ship/views.ts';
 import { dive } from '../shared/abyss.ts';
 
-const TOURS = [...CITY_TOURS, ...ZONE_TOURS, ...LIXIANG_TOURS];
+const TOURS = [...SHIP_TOURS, ...CITY_TOURS, ...ZONE_TOURS, ...LIXIANG_TOURS];
 export interface CardCtx { world: World; open(id: string, fly?: boolean): void; read(ch: number, quote?: string): void; gallery(id: string): void; close(): void }
 type Row = { f: Fact; quote?: string };
 export { REL };

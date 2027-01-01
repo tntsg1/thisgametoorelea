@@ -1,4 +1,6 @@
 import type { Tasks } from '../../contracts/world.ts';
+import { battleTasks } from './battle/tasks.ts';
+import { shipTasks } from './ship/tasks.ts';
 import { cityTasks } from './city/chunk.ts';
 import { bugelaTasks } from './bugela/lights.ts';
 import { typeTasks } from './city/hanzi.ts';
@@ -11,4 +13,4 @@ import { shanhuTasks } from './shanhu/tasks.ts';
 import { wasteTasks } from './waste/tasks.ts';
 import { yongdongTasks } from './yongdong/tasks.ts';
 import { spaceTasks } from '../space/tasks.ts';
-export const tasks: Tasks = { ...cityTasks, ...riftTasks, ...bugelaTasks, ...posterTasks, ...typeTasks, ...landTasks, ...lixiangTasks, ...coreTasks, ...yongdongTasks, ...spaceTasks, ...shanhuTasks, ...wasteTasks };
+export const tasks: Tasks = { ...cityTasks, ...riftTasks, ...bugelaTasks, ...posterTasks, ...typeTasks, ...landTasks, ...lixiangTasks, ...coreTasks, ...yongdongTasks, ...spaceTasks, ...shanhuTasks, ...wasteTasks, ...battleTasks, ...shipTasks };

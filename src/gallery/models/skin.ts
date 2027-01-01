@@ -11,7 +11,7 @@ export interface Skin extends MatOpt { /** 掉漆后露出的底材颜色 */ bar
 /** 喷涂或刻印的字 */
 export interface Mark { text: string; at: V3; /** 朝向 */ n: V3; up?: V3; /** 字高（米） */ h: number; color: string; font?: string; /** 磨掉的比例 */ worn?: number; draw?: (g: CanvasRenderingContext2D, w: number, h: number) => void; /** 宽高比，自己画图案时用 */ ratio?: number; glow?: number }
 export interface Model {
-  mats: Record<string, [Finish, Skin?]>; make(b: B): void | Promise<void>; rows?: Row[]; parts?: Part[]; cut?: Exhibit['cut']; slide?: Exhibit['slide']; float?: boolean; view?: Exhibit['view']; top?: number; marks?: Mark[]; /** 看得见的最小尺寸（米），控制面数，见 geo.ts 的 B.tol */ tol?: number; /** 毛发疏密，缺省 1；小于 1 时每根只用一片三角，并略加宽 */ fuzz?: number;
+  mats: Record<string, [Finish, Skin?]>; make(b: B): void | Promise<void>; rows?: Row[]; parts?: Part[]; cut?: Exhibit['cut']; slide?: Exhibit['slide']; float?: boolean; /** 从下面补的光。腹部有东西要看的飞行器用 */ under?: number; /** 合上和剖开时最多多少三角形，不写就按 pack.ts 的 LIMIT。只给少数要凑近看的大件放宽，放宽前先量帧时间 */ tris?: number; view?: Exhibit['view']; top?: number; marks?: Mark[]; /** 看得见的最小尺寸（米），控制面数，见 geo.ts 的 B.tol */ tol?: number; /** 毛发疏密，缺省 1；小于 1 时每根只用一片三角，并略加宽 */ fuzz?: number;
   /** 舱内主灯（最多 8 盏），对应真实灯具 */ lights?: Lamp[]; /** 舱内受光表的参数，见 glow.ts；false 表示不算 */ glow?: GlowOpt | false;
   /** 内部构造，剖开才画。fine 是走近才加载的细节：分成一块一块，每米超过 px 个像素时载入镜头附近的几块 */ inner?: { tol: number; make(b: B): void | Promise<void>; fine?: { tiles: { lo: V3; hi: V3; /** 这一块另用一条界线 */ px?: number }[]; near?: { tiles: number; tris: number }; px: number; tol: number; make(b: B, i: number): void | Promise<void> } };
   /** 缓慢动作；n(部件名) 取可动部件；cut 是剖开的程度，内部不跟着转的部件剖开时要停回原位 */ tick?(t: number, n: (name: string) => THREE.Object3D | undefined, cut: number): void;
@@ -103,7 +103,7 @@ export function mount(k: Kit, m: Model, id: string) {
 /** 模型说明 → 展台条目。几何在 Worker 里分步算：本地存过的直接用；没有就先出外形，再换成带细节和内部的成品，舱内灯光最后补上 */
 export function exhibit(id: string, m: Model): Exhibit {
   let q: ReturnType<typeof mount> | undefined;
-  return { rows: m.rows, parts: m.parts, cut: m.cut, slide: m.slide, float: m.float, view: m.view, top: m.top, lights: m.lights, near: m.cut && ((f, c, px, look) => q?.near(f, c, px, look)), tick: m.tick && ((t, cut = 0) => { if (q) { m.tick!(t, q.node, cut); q.sync(); } }), async build(k) {
+  return { rows: m.rows, parts: m.parts, cut: m.cut, slide: m.slide, float: m.float, under: m.under, view: m.view, top: m.top, lights: m.lights, near: m.cut && ((f, c, px, look) => q?.near(f, c, px, look)), tick: m.tick && ((t, cut = 0) => { if (q) { m.tick!(t, q.node, cut); q.sync(); } }), async build(k) {
     /* few：只占前几个 Worker，连着换展品时总有一个空着的能先出外形 */ const a = q = mount(k, m, id), run = <T>(task: string, priority: number, few = false) => { const o = { priority, few, signal: k.signal }; return k.jobs.run<T>('gallery:' + task, { id }, o); }, glow = !!m.cut && m.glow !== false && !!(m.glow || m.lights), n = glow ? 3 : 2, tell = (i: number) => k.tell?.(i > n ? '' : `${['正在生成外形', '正在补细节和内部', '正在算舱内灯光'][i - 1]}（${i}/${n}）`);
     const lost = (what: string) => (e: unknown) => { if (k.signal?.aborted) return; console.error('图鉴模型', id, what, e); k.tell?.(what + '没有算出来。回到地图再打开一次试试。'); };
     tell(1); const had = await run<Kept>('get', 99), light = () => { tell(3); run<Glows>('glow', 85, true).then(g => { a.shine(g); tell(4); }, lost('舱内灯光')); };

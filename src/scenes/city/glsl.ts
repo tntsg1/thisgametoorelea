@@ -35,7 +35,7 @@ vUp=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);
 export const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
 flat varying vec3 vS;flat varying vec3 vUp;varying float vAO;varying vec2 vM;varying vec4 vT;varying vec4 vW;varying vec3 vO;
-uniform sampler2D uSty,uNz,uFb,uPost,uFont;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT;uniform vec3 uSunV;
+uniform sampler2D uSty,uNz,uFb,uPost,uFont;uniform sampler2DArray uC,uN,uR;uniform vec4 uLay[NLAY];uniform float uReady,uDay,uFade,uCityT,uGrey;uniform vec3 uSunV;
 const vec3 TECH=${v3(EMIT.tech)},LIFE=${v3(EMIT.life)},FLESH=${v3(lin(MAT.flesh))},FLESHD=${v3(lin(MAT.fleshDark))},SCARLET=${v3(lin(MAT.scarlet))},GRAPH=${v3(lin(MAT.graphite))},RUST=${v3(lin(MAT.rust))},OLIVE=${v3(lin(MAT.olive))},STRAW=${v3(lin(MAT.straw))},SOIL=${v3(EARTH.map(v => v ** 2.2))};
 float cRough,cMetal,cAO;vec3 cN,cEm;
 float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -51,9 +51,11 @@ float pul(float x,float a,float b,float w){float d=b-a;vec2 X=vec2(x-w*.5,x+w*.5
 /* 理想城的霓虹色 */vec3 neo(float k){k=floor(k*7.);return k<2.?vec3(.10,.62,1.):k<3.?vec3(.55,.80,1.):k<4.?vec3(.40,.22,1.):k<5.?vec3(1.,.12,.42):k<6.?vec3(1.,.50,.12):vec3(.78,.14,1.);}
 float ln(float x,float c,float hw,float w){return clamp((hw+w*.5-abs(x-c))/w,0.,1.)*min(1.,2.*hw/w);}
 // 天空与对面楼群的反射，单位与场景辐亮度一致
-vec3 sky(vec3 R){float k=dot(R,vUp);vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*uDay*uDay*uDay);/* 夜里和引擎的星光、月光天空同一量级，否则没人住的楼窗户比墙亮，像开着灯 */vec3 a=normalize(R-vUp*k+1e-5);float az=a.x*3.+a.z*2.;float h=.05+.34*h2(vec2(floor(az*9.),3.))*step(.25,h2(vec2(floor(az*9.),8.)));return mix(vec3(.10,.105,.11)*(.004+uDay*uDay*uDay),s,smoothstep(h-.01,h+.015,k));}
+/** 阴雨天的天空是一片暗灰，玻璃和钢板里映出来的也是 */
+vec3 dull(vec3 s){return mix(s,vec3(.34,.36,.385)*dot(s,vec3(.33)),uGrey);}
+vec3 sky(vec3 R){float k=dot(R,vUp);vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*uDay*uDay*uDay);/* 夜里和引擎的星光、月光天空同一量级，否则没人住的楼窗户比墙亮，像开着灯 */s=dull(s);vec3 a=normalize(R-vUp*k+1e-5);float az=a.x*3.+a.z*2.;float h=.05+.34*h2(vec2(floor(az*9.),3.))*step(.25,h2(vec2(floor(az*9.),8.)));return mix(vec3(.10,.105,.11)*(.004+uDay*uDay*uDay)*(1.-.6*uGrey),s,smoothstep(h-.01,h+.015,k));}
 /** 朝上的石板、钢板用的反射：楼群只取平均的明暗。板面是哑光的，映出一栋栋边缘清楚的楼就成了地上一排跟着视角滑动的方块影子 */
-vec3 skyB(vec3 R){float k=dot(R,vUp),d=uDay*uDay*uDay;vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*d);return mix(s,vec3(.10,.105,.11)*(.004+d),.75*clamp((.39-k)/.34,0.,1.));}
+vec3 skyB(vec3 R){float k=dot(R,vUp),d=uDay*uDay*uDay;vec3 s=mix(vec3(.62,.72,.84),vec3(.13,.27,.56),sqrt(clamp(k,0.,1.)))*(.0022+.75*d);s=dull(s);return mix(s,vec3(.10,.105,.11)*(.004+d)*(1.-.6*uGrey),.75*clamp((.39-k)/.34,0.,1.));}
 vec4 T0,T1,T2,T3,T4;
 /** 中等尺度的明暗。取一次贴图，只在用到的地方调用；写成 if，免得显卡把两边都算一遍 */
 float md(vec2 p,float px){if(px<2.5)return mix(fb(p),.5,smoothstep(.6,2.5,px));return .5;}
@@ -226,7 +228,7 @@ export const FRAG = /* glsl */`
   vec3 rt=mix(vec3(.40,.15,.075),vec3(.24,.10,.065),rh5)*(rf5.y>.5?1.1:.72);rt=mix(rt,vec3(.55,.50,.42),step(.86,rh5));rt=mix(vec3(.17,.14,.11),rt,gp*step(.07,h2(ri+7.)));rt=mix(rt,vec3(.27,.15,.105),smoothstep(4.,16.,f5));
   float hs=dot(N,uSunV),up5=max(dot(uSunV,vUp),.05),sh=smoothstep(-3.,3.,g5.y+hs/up5*35.)*step(0.,1.);vec3 gd=mix(pv,rt,smoothstep(88.,96.,g5.y+8.*vn(vec2(g5.x*.06,1.))))*(hs<0.?mix(.36,1.,sh):1.);gd=mix(gd,vec3(.50,.52,.53),1.-exp(-t5/2600.));
   float ax5=dot(R3,normalize(Tg)),nz5=max(dot(R3,N),.02),up3=max(k3,0.),sk5=.004+.014*h2(vec2(floor(ax5/nz5*46.),3.))+.012*vn(vec2(ax5/nz5*9.,5.));vec2 cl5=vec2(ax5,nz5)/(up3+.16);float c5=smoothstep(.50,.70,fb(cl5*.17+3.)+.18*(vn(cl5*3.1)-.5))*smoothstep(.0,.10,up3);
-  vec3 s5=mix(vec3(.66,.72,.78),vec3(.13,.27,.56),sqrt(clamp(up3,0.,1.)));s5=mix(s5,mix(vec3(.55,.57,.62),vec3(.92,.90,.86),vn(cl5*1.7+9.)),c5*.85)*(.0022+.72*d3);s5=mix(vec3(.25,.15,.11)*(.004+.6*d3),s5,smoothstep(sk5-.002,sk5+.003,k3));
+  vec3 s5=mix(vec3(.66,.72,.78),vec3(.13,.27,.56),sqrt(clamp(up3,0.,1.)));s5=mix(s5,mix(vec3(.55,.57,.62),vec3(.92,.90,.86),vn(cl5*1.7+9.)),c5*.85)*(.0022+.72*d3);s5=dull(s5);s5=mix(vec3(.25,.15,.11)*(.004+.6*d3),s5,smoothstep(sk5-.002,sk5+.003,k3));
   vec3 rf=mix(gd*(.005+.50*d3),s5,smoothstep(-.006,.004,k3));col=mix(col*.10,col*.5,dt5)*(1.-.6*j);cEm+=rf*vT.rgb*(.9-.5*dt5)*(1.-.75*j);cRough=.22+.3*dt5;}
  else if(T4.w>3.5){ // 磁轨翼缘：上下两条导轨槽，中间一条电缆槽，不发光
   float wy=max(length(vec2(dx.y,dy.y)),.004),wx=max(length(vec2(dx.x,dy.x)),.01);col*=1.-.55*ln(vM.y,.7,.16,wy)-.55*ln(vM.y,3.3,.16,wy);float slot=ln(vM.y,1.98,.52,wy);col=mix(col,GRAPH*.5,slot*.9);col*=1.-.35*pul(vM.x/6.,.0,.02,wx/6.);
@@ -234,7 +236,7 @@ export const FRAG = /* glsl */`
  else if(T4.w>1.5){ // 合金件与装甲板：错缝板块、检修口、边缘磨亮
   bool ar=T4.w>2.5;vec2 q=vM/vec2(T0.z,T0.y);q.x+=.5*mod(floor(q.y),2.);float w=max(px/T0.y,.002);vec2 id=floor(q);float hh=h1(vec3(id,seed));float j=max(pul(q.x,.0,.016,w),pul(q.y,.0,.02,w));col*=.84+.3*hh;if(ar&&hh>.45){float k=pul(q.x,.5,.514,w)*step(.72,hh)+pul(q.y,.34,.354,w)*step(hh,.72);j=max(j,k);}col*=1.-.62*clamp(j,0.,1.);
   float ed=pul(q.x,.018,.034,w)+pul(q.y,.022,.04,w);col*=1.+.5*clamp(ed,0.,1.)*(1.-smoothstep(.05,.3,px));if(ar){vec2 c=abs(fract(q)-vec2(.76,.62));float v=step(max(c.x*T0.z,c.y*T0.y*1.6),1.5)*step(.6,hh)*step(hh,.8);col=mix(col,GRAPH*(.5+.8*pul(vM.y*2.2,.0,.5,px*2.2)),v*.85*(1.-smoothstep(.3,1.2,px)));}
-  cRough=.52;vec3 R2=reflect(-V,N);cEm+=(dot(N,vUp)>.8?skyB(R2):sky(R2))*(.03+.35*pow(1.-clamp(dot(N,V),0.,1.),4.))*(1.-.6*wear);}
+  cRough=.52;vec3 R2=reflect(-V,N);cEm+=(dot(N,vUp)>.8||T4.w>3.1?skyB(R2):sky(R2))*(.03+.35*pow(1.-clamp(dot(N,V),0.,1.),4.))*(1.-.6*wear);}
  else if(T4.w>.5){vec2 q=vM/vec2(T0.z,T0.y);float w=max(px/T0.y,.002);float j=max(pul(q.x,.0,.012,w),pul(q.y,.0,.016,w));col*=1.-.4*j;vec2 hq=abs(fract(q*vec2(2.,1.)+.25)-.5);float ho=1.-smoothstep(.012,.02+w,length(hq*vec2(T0.z*.5,T0.y)*.35));col*=1.-.6*ho*(1.-smoothstep(.03,.12,px));col*=.86+.28*h1(vec3(floor(q),seed));}}
  // ── 共用的老化：雨痕、泛碱、墙脚潮气、苔藓藤蔓、熏黑
  if(K!=7&&K!=12&&K!=8&&K!=5&&K!=13&&K!=10&&K!=14){

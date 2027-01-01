@@ -13,6 +13,7 @@ export const pack = (m: Pick<Model, 'mats'>, r: Built): Built => {
   for (const c of r.chunks) { const s = m.mats[c.mat]; if (!s) throw new Error('模型没有定义材质 ' + c.mat); const k = c.node + '|' + kind(s) + (c.inner && kind(s) === 's' ? '|i' : ''), g = G.get(k); if (g) g.push(c); else G.set(k, [c]); }
   const chunks = [...G].sort((a, b) => a[0].split('|')[1] < b[0].split('|')[1] ? -1 : 1).map(([k, L]): Chunk => {
     const [node, mat, inner] = k.split('|'), n = L.reduce((s, c) => s + c.pos.length / 3, 0), q = L.reduce((s, c) => s + c.idx.length, 0), o: Chunk = { node, mat, ...inner ? { inner: true } : {}, pos: new Float32Array(n * 3), nor: new Int16Array(n * 4), col: new Uint16Array(n * 4), aux: new Uint8Array(n * 4), idx: new Uint32Array(q) }; let v = 0, w = 0;
+    /* 可动部件按材质表排好，同样的部件才认得出是同样的 */ if (node && mat === 's') L.sort((a, b) => id.get(a.mat)! - id.get(b.mat)!);
     for (const c of L) { const e = id.get(c.mat)!; o.pos.set(c.pos, v * 3); o.nor.set(c.nor, v * 4); o.col.set(c.col, v * 4); o.aux.set(c.aux, v * 4); for (let i = v, z = v + c.pos.length / 3; i < z; i++) o.aux[i * 4 + 2] = e; for (let i = 0; i < c.idx.length; i++) o.idx[w + i] = c.idx[i] + v; v += c.pos.length / 3; w += c.idx.length; } return o;
   });
   // 完全相同的可动部件（成排的螺旋桨、轮子）只留一份，用实例一次画完

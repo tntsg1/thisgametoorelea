@@ -26,4 +26,6 @@ const mod: WorldModule = {
 };
 /** 城市那一套材质：天上的升降舱和空间站也用它，贴图不再占一份 */
 export const cityMat = () => city?.mat;
+/** 烟和云雾，飞艇的烟囱也用它 */
+export const cityFx = () => fx;
 export default mod;
