@@ -30,7 +30,7 @@ const ROWS: Record<number, [number, number][]> = { [-10]: [[-4, -2]], [-9]: [[-5
 /** 厂区：城和铁路中间 */ export const PLANTS: P[] = rect(1560, -1040, 1985, 560);
 /** 环路里面不排方块：旧城墙往外让四十米 */
 export const RING: P[] = WALL.map((q, i) => { const a = WALL[(i + WALL.length - 1) % WALL.length], b = WALL[(i + 1) % WALL.length], n = (u: P, v: P): P => { const L = Math.hypot(v[0] - u[0], v[1] - u[1]); return [(v[1] - u[1]) / L, -(v[0] - u[0]) / L]; }, p = n(a, q), r = n(q, b), k = 40 / Math.max(.6, 1 + p[0] * r[0] + p[1] * r[1]); return [q[0] + (p[0] + r[0]) * k, q[1] + (p[1] + r[1]) * k]; });
-export type Kind = 'dorm' | 'park' | 'school' | 'clinic' | 'mart' | 'field';
+export type Kind = 'dorm' | 'park' | 'school' | 'library' | 'clinic' | 'mart' | 'hall' | 'field';
 export interface Cell { i: number; j: number; s: number; t: number; /** 有没有一部分压在环路里 */ cut: boolean; kind: Kind; no: number; ord: number; seed: number }
 /** 先沿着大道盖，再往两边铺，最后填北边 */
 export const ordAt = (s: number, t: number): number => { const u = Math.max(700, Math.min(1500, t)), d = Math.hypot(s * .8, (t - u) * (t < 700 ? .62 : 1)); return d + 60 * noise2(s / 260, t / 260, 61); };
@@ -41,7 +41,7 @@ export const cellS = (i: number): number => (i < 0 ? -AVE.w : AVE.w) + (i + .5) 
 export function cells(): Cell[] {
   if (CELLS) return CELLS; const o: Cell[] = []; for (const [jj, spans] of Object.entries(ROWS)) for (const [i0, i1] of spans) for (let i = i0; i <= i1; i++) {
     const j = +jj, s = cellS(i), t = cellT(j), c = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]].map(([a, b]) => sdPoly(RING, s + a * PS * .46, t + b * PT * .46)), n = c.filter(d => d < 0).length; if (n > 6) continue;
-    /* 学校、门诊、商场、公园按固定的间隔出现：管城的是仿生人 */ const a = ((i % 5) + 5) % 5, b = ((j % 5) + 5) % 5, kind: Kind = n ? 'dorm' : a === 2 && b === 1 ? 'school' : a === 4 && b === 3 ? 'park' : a === 0 && b === 4 ? (i + j) % 2 ? 'mart' : 'clinic' : 'dorm'; o.push({ i, j, s, t, cut: n > 0, kind, no: 0, ord: ordAt(s, t), seed: ((i + 20) * 211 + (j + 20) * 37) & 65535 });
+    /* 学校、门诊、商场、公园按固定的间隔出现：管城的是仿生人 */ const a = ((i % 5) + 5) % 5, b = ((j % 5) + 5) % 5, kind: Kind = n ? 'dorm' : a === 2 && b === 1 ? (Math.floor(i / 5) + Math.floor(j / 5)) & 1 ? 'library' : 'school' : a === 4 && b === 3 ? 'park' : a === 0 && b === 4 ? i === 0 && j === 4 ? 'hall' /* 大道东边、离入口三分之一的地方 */ : (i + j) % 2 ? 'mart' : 'clinic' : 'dorm'; o.push({ i, j, s, t, cut: n > 0, kind, no: 0, ord: ordAt(s, t), seed: ((i + 20) * 211 + (j + 20) * 37) & 65535 });
   } o.sort((a, b) => a.ord - b.ord); let k = 0; for (const c of o) if (c.kind === 'dorm') c.no = ++k; GRID = new Map(o.map(c => [key(c.i, c.j), c])); return CELLS = o;
 }
 export const cellOf = (i: number, j: number): Cell | undefined => { if (!GRID) cells(); return GRID!.get(key(i, j)); };
@@ -65,6 +65,10 @@ export const LINES: Line[] = [
   road('hwy0', HWY, 3.4, RoadCls.Dirt, { from: T.farm, to: T.build, ruin: .1, lamps: false }), road('hwy', HWY, 7.6, RoadCls.New, { from: T.build, ruin: 0, through: true, lamps: true }), road('hwys', HWY2, 6, RoadCls.New, { from: T.rail, ruin: 0, through: true, lamps: false }),
   road('north0', NORTH, 3.2, RoadCls.Dirt, { from: T.farm, to: T.build, ruin: .1, lamps: false }), road('north', NORTH, 5.4, RoadCls.New, { from: T.build, ruin: 0, through: true, lamps: false }),
 ];
+/** 三台跨在田上的联合收割机（reaper.ts）：s 是现在割到哪儿，j 是从第几行田跨起，一台跨四行；out 是往哪一头卸粮，那一头有机耕路。往西割，东边已经割完 */
+export const REAPERS = [{ s: -1708, j: 20, out: 1 }, { s: -2196, j: 16, out: -1 }, { s: -2684, j: 12, out: 1 }] as const, SPAN = 280;
+/** 这块田归不归收割机：0 不归，1 还没割，2 割完了 */
+export const mown = (s: number, t: number): 0 | 1 | 2 => { if (s > -900 || s < -4200) return 0; const r = REAPERS.find(q => t > q.j * 70 && t < q.j * 70 + SPAN); return !r ? 0 : s > r.s ? 2 : 1; };
 const ph = new Path([HWY, HWY2, NORTH], 260), pd = new Path(DUST0, 200);
 export const hwyD = (x: number, z: number): number => ph.near(x, z)?.d ?? 1e4, dustD = (x: number, z: number): number => pd.near(x, z)?.d ?? 1e4;
 

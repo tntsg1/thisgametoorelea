@@ -20,12 +20,12 @@ const RAW: RGB = mx(MC.concrete, MC.ceramic, .34, 1.02), SILO: RGB = mx(MC.concr
 
 // ───────── 带洞的墙 ─────────
 /** 一面墙从下往上切成一条条，中间空出 w(y) 那么宽的洞。ax 0 是朝 ±t 的面，1 是朝 ±s 的面 */
-function wallHole(m: Mesh, ax: 0 | 1, e: number, W: number, D: number, ys: number[], w: (y: number) => number, skin: (y: number) => void): void {
+export function wallHole(m: Mesh, ax: 0 | 1, e: number, W: number, D: number, ys: number[], w: (y: number) => number, skin: (y: number) => void): void {
   const at = (u: number, y: number): V => ax ? [e * D, y, u] : [u, y, e * D], N = ax ? [e, 0, 0] : [0, 0, e]; for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1]; if (b - a < .01) continue; skin((a + b) / 2); const p = Math.max(0, w(a + .002)), q = Math.max(0, w(b - .002)); if (p < .02 && q < .02) { m.quad([at(-W, a), at(W, a), at(W, b), at(-W, b)], N, [[-W, a], [W, a], [W, b], [-W, b]]); continue; } for (const g of [-1, 1]) m.quad([at(g * p, a), at(g * W, a), at(g * W, b), at(g * q, b)], N, [[g * p, a], [g * W, a], [g * W, b], [g * q, b]]); }
 }
 /** 洞穿过去的内壁，从 −D 到 D */
-function bore(m: Mesh, D: number, ys: number[], w: (y: number) => number, c: RGB): void {
-  m.mat('plain', 'concrete_worn', c, { wear: .9, green: .25 }); for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1], p = Math.max(0, w(a + .002)), q = Math.max(0, w(b - .002)); if (p < .02 && q < .02 || b - a < .01) continue; const L = Math.hypot(b - a, q - p), ao = .74; for (const g of [-1, 1]) m.quad([[g * p, a, -D], [g * p, a, D], [g * q, b, D], [g * q, b, -D]], [-g * (b - a) / L, (q - p) / L, 0], [[0, a], [2 * D, a], [2 * D, b], [0, b]], ao); /* 圆的最高点和最低点合拢 */ for (const [y, h, s] of [[b, q, -1], [a, p, 1]] as const) if (h > .02 && w(y - s * .004) < .01) m.quad([[-h - .02, y, -D], [h + .02, y, -D], [h + .02, y, D], [-h - .02, y, D]], [0, s, 0], [[0, 0], [1, 0], [1, 2 * D], [0, 2 * D]], ao); }
+export function bore(m: Mesh, D: number, ys: number[], w: (y: number) => number, c: RGB, clean = false): void {
+  m.mat('plain', clean ? 'concrete' : 'concrete_worn', c, clean ? { wear: .1 } : { wear: .9, green: .25 }); for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1], p = Math.max(0, w(a + .002)), q = Math.max(0, w(b - .002)); if (p < .02 && q < .02 || b - a < .01) continue; const L = Math.hypot(b - a, q - p), ao = .74; for (const g of [-1, 1]) m.quad([[g * p, a, -D], [g * p, a, D], [g * q, b, D], [g * q, b, -D]], [-g * (b - a) / L, (q - p) / L, 0], [[0, a], [2 * D, a], [2 * D, b], [0, b]], ao); /* 圆的最高点和最低点合拢 */ for (const [y, h, s] of [[b, q, -1], [a, p, 1]] as const) if (h > .02 && w(y - s * .004) < .01) m.quad([[-h - .02, y, -D], [h + .02, y, -D], [h + .02, y, D], [-h - .02, y, D]], [0, s, 0], [[0, 0], [1, 0], [1, 2 * D], [0, 2 * D]], ao); }
 }
 const ring = (R: number, c: number, n: number): number[] => Array.from({ length: n + 1 }, (_, i) => c - R * Math.cos(PI * i / n));
 const merge = (...l: number[][]): number[] => [...new Set(l.flat().map(v => +v.toFixed(3)))].sort((a, b) => a - b);

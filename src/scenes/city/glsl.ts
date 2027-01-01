@@ -198,8 +198,8 @@ export const FRAG = /* glsl */`
  else if(K==9){ // 彩钢板：竖向压型槽，六米一道横向搭接缝，高处一条采光带
   float y=vM.y,rf=1.-smoothstep(.05,.13,px),rb=fract(vM.x*3.3333);col*=1.-rf*.2*smoothstep(.6,.66,rb)*(1.-smoothstep(.94,1.,rb))+rf*.07*smoothstep(.0,.06,rb)*(1.-smoothstep(.06,.14,rb));col*=1.-.16*rf*step(fract(y/5.8),.012);float win=pul(vM.x/6.,.1,.9,length(vec2(dx.x,dy.x))/6.+.002)*smoothstep(5.2,5.25,y)*(1.-smoothstep(6.6,6.65,y));vec3 R2=sky(reflect(-V,N));col=mix(col,vec3(.05),win);cEm+=R2*win*(.06+.3*pow(1.-clamp(dot(V,N),0.,1.),4.));float dr=step(abs(mod(vM.x+seed,37.)-18.),2.6)*step(y,4.4)*step(0.,y);col=mix(col,vec3(.05,.052,.055),dr*.9);cRough=.55;cMetal=.0;
  }
- else if(K==16){ // 招牌上的字：边缘收紧，离远了按占多少面积抖着画
-  float w=max(length(dx),length(dy))*2048.,k=clamp(.17*w,.05,.5),a=smoothstep(.5-k,.5+k,textureGrad(uFont,vM,dx,dy).r),ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(a<=ig*.98+.01)discard;
+ else if(K==16){ // 招牌上的字：字大的时候边缘干净地切，缩到二十来个像素以下才按占多少面积抖着画
+  float w=max(length(dx),length(dy))*2048.,k=clamp(.17*w,.05,.5),a=smoothstep(.5-k,.5+k,textureGrad(uFont,vM,dx,dy).r),ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(a<=mix(.5,ig*.98+.01,smoothstep(2.,4.5,w)))discard;
   cRough=.5;if(lit>0.){bool ni=soot>.5;float e=ni?lit*.4*(1.-uDay):lit*4.*NG;if(!ni&&green>.5){float bl=fract(uCityT*.55+seed*.37);e*=smoothstep(0.,.08,bl)*(1.-smoothstep(.3,.5,bl))*1.4+.06;}if(!ni)col=GRAPH;cEm+=vT.rgb*e;cRough=.4;}}
  else if(K==11){ // 没有指名的小店：四十八个店名里挑一个。只有贴图坐标的 v 加过 4（横写）或 8（竖写）的板子写字，见 mass.ts 的 label
   if(vM.y>3.5){bool up=vM.y>7.;vec2 c=up?vec2(vM.x/.8,(10.2-vM.y)/.55):vec2(vM.x,5.-vM.y),g=up?vec2(1.25,1./.55):vec2(1.,1.);float ck=floor(up?c.y:c.x),nm=floor(h1(vec3(seed,5.,2.))*47.99);vec2 cf=up?vec2((c.x-.16)/.68,(fract(c.y)-.02)/.96):vec2((fract(c.x)-.04)/.92,(c.y-.16)/.68);g*=(up?vec2(1./.68,1./.96):vec2(1./.92,1./.68))/32.;

@@ -11,4 +11,4 @@ const open = (): Site => ({ center: at(200, 600), wetland, weight: weightAt, gro
 /** 614–616 烧地的烟，汽水厂的蒸汽 */
 const smoke: Fire[] = [{ at: BURN.map(([s, t], i): [number, number, number, number] => [...at(s, t), 60 + i * 17 % 50, .7]), from: T.name, to: T.square, R: 1200 }, { at: [[...at(1690, -556), 10, .4]], from: T.big, to: 9999, steam: true, R: 260 }];
 const changes = new Set<number>([...patches.flatMap(p => p.changesAt ?? []), ...places.flatMap(p => p.changesAt), ...smoke.flatMap(f => [f.from, f.to]), ...LINES.flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined)]);
-export const qidian: SiteDef = { id: 'qidian', siteKey: SITE, bounds: [...BOX], top: 60, changesAt: [...changes].filter(c => c > 1 && c < 9000).sort((a, b) => a - b), patches, smoke, open };
+export const qidian: SiteDef = { id: 'qidian', siteKey: SITE, bounds: [...BOX], top: 80, changesAt: [...changes].filter(c => c > 1 && c < 9000).sort((a, b) => a - b), patches, smoke, open };

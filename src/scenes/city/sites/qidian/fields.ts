@@ -15,7 +15,7 @@ import { bin } from '../luoye/lib.ts';
 import { people } from '../xizhou/folk.ts';
 import { HUE, MC, Site, T as TT, jig, mx, rng, truck, type Mesh, type Pen, type P, type RGB } from '../haiya1/lib.ts';
 import { BAND, STEEL, site } from './kit.ts';
-import { ANG, BOX, DUST0, PLANTS, STATION, T, WALL, at, bank, boxD, cityD, dustD, far, grown, hwyD, line, railD, rect, sdPoly, un, weightAt } from './plan.ts';
+import { ANG, BOX, DUST0, PLANTS, STATION, T, WALL, at, bank, boxD, cityD, dustD, far, grown, hwyD, line, mown, railD, rect, sdPoly, un, weightAt } from './plan.ts';
 import { taken } from './build.ts';
 import { grove, slumD } from './terrain.ts';
 
@@ -26,7 +26,7 @@ const RICE: RGB = mx(MC.straw, MC.hazard, .09), EAR = (k: number, v: number): RG
 const C = {
   green: { c: mx(MC.olive, MC.straw, .22, 1.04), d: mx(MC.olive, MC.soil, .3, .8), s: 1, h: .62, w: .9, tex: 'foliage', tint: mx(MC.olive, MC.straw, .2, 1.3) },
   gold: { c: EAR(.12, 1.16), d: EAR(.3, .98), s: 1, h: .82, w: 1, tex: 'foliage', tint: EAR(.08, 1.42) },
-  stub: { c: mx(MC.straw, MC.soil, .3, .95), d: mx(MC.straw, MC.soil, .6, .78), s: 1.2, h: .2, w: .3, tex: 'foliage', tint: mx(MC.straw, MC.canvas, .4, 1.1) },
+  stub: { c: mx(MC.straw, MC.sand, .34, 1), d: mx(MC.straw, MC.soil, .36, .92), s: 1.2, h: .2, w: .3, tex: 'foliage', tint: mx(MC.straw, MC.canvas, .4, 1.1) },
   veg: { c: mx(MC.olive, MC.ceramic, .16, 1.05), d: jig(SOIL, .84), s: .85, h: .28, w: .66, tex: 'leaf_a', tint: mx(MC.olive, MC.ceramic, .2, 1.22), ridge: .12 },
   bean: { c: mx(MC.olive, MC.soil, .22, .98), d: jig(SOIL, .8), s: .95, h: .55, w: .7, tex: 'leaf_b', tint: mx(MC.olive, MC.straw, .1, 1.15), ridge: .1 },
   wheat: { c: mx(MC.straw, MC.olive, .4, .95), d: mx(MC.straw, MC.soil, .45, .8), s: 1, h: .7, w: .95, tex: 'foliage', tint: mx(MC.straw, MC.olive, .3, 1.25) },
@@ -77,8 +77,8 @@ const canal = (p: Pen, L: number): void => { const m = p.f(), y0 = p.h(-L, 0), y
 function newFields(ch: number, e: Era, sec?: Box): void {
   if (ch < T.square) return; const R = reach(ch), G = grown(ch), S = site(e), cx = sec ? (sec.x0 + sec.x1) / 2 : 0, cz = sec ? (sec.z0 + sec.z1) / 2 : 0; for (const q of grid()) {
     if (sec && (Math.abs(q.c[0] - cx) > 420 || Math.abs(q.c[1] - cz) > 420)) continue; if (far(q.s, q.t) > R || [[0, 0], [-q.a, -q.b], [q.a, -q.b], [q.a, q.b], [-q.a, q.b]].some(v => cityD(q.s + v[0], q.t + v[1], G) < 24)) continue;
-    const c = look(q.k, ch, q.seed), J = site(e, q.s, q.t); if (q.k === 'yard') { yard(e, q, ch); continue; } if (!sec) { const v = 1 + .07 * wn(q.s, q.t, 900, 73) + (q.seed % 7 - 3) * .012; e.areas.push({ p: q.p, c: jig(c.c, v), a: .96, rows: { u: [Math.cos(ANG), Math.sin(ANG)], s: c.s * 1.6, c: jig(c.d, v), o: q.c } }); if (q.k === 'orchard') orchard(J, q, 4.2); if (c === C.gold && q.seed % 17 === 5) { J.put(q.a * .3, 0, 0, 6, 1, p => combine(p, q.seed)); J.put(q.a * .3 - 4, 7, 0, 5, 1, p => truck(p, { kind: 'cargo', c: HUE.union, load: 'sacks' as never, seed: q.seed & 255 })); } continue; }
-    if (q.k !== 'orchard') near(J, q, c, sec); if (q.seed % 9 === 2) people(J, [[0, 0, q.seed % 2 ? 4 : 2, q.a * .7, q.seed % 5 ? 'worker' : 'droid']], q.seed & 255); if (Math.floor((q.t + 7000) / DT) % 4 === 0) for (const s of [-.5, .5]) J.put(s * q.a, -q.b - 2.3, 0, q.a * .55, 2, p => canal(p, q.a / 2 + 1.7));
+    const cut = ch >= T.gold ? mown(q.s, q.t) : 0, c = cut ? cut > 1 || ch >= T.reap ? C.stub : C.gold : look(q.k, ch, q.seed), J = site(e, q.s, q.t), kind = cut ? 'gold' : q.k; if (kind === 'yard') { yard(e, q, ch); continue; } if (!sec) { const v = 1 + .07 * wn(q.s, q.t, 900, 73) + (q.seed % 7 - 3) * .012; e.areas.push({ p: q.p, c: jig(c.c, v), a: .96, rows: { u: [Math.cos(ANG), Math.sin(ANG)], s: c.s * 1.6, c: jig(c.d, v), o: q.c } }); if (kind === 'orchard') orchard(J, q, 4.2); if (!cut && c === C.gold && q.seed % 17 === 5) { J.put(q.a * .3, 0, 0, 6, 1, p => combine(p, q.seed)); J.put(q.a * .3 - 4, 7, 0, 5, 1, p => truck(p, { kind: 'cargo', c: HUE.union, load: 'sacks' as never, seed: q.seed & 255 })); } continue; }
+    if (kind !== 'orchard') near(J, q, c, sec); if (q.seed % 9 === 2) people(J, [[0, 0, q.seed % 2 ? 4 : 2, q.a * .7, q.seed % 5 ? 'worker' : 'droid']], q.seed & 255); if (Math.floor((q.t + 7000) / DT) % 4 === 0) for (const s of [-.5, .5]) J.put(s * q.a, -q.b - 2.3, 0, q.a * .55, 2, p => canal(p, q.a / 2 + 1.7));
   }
   if (sec) return; /* 机耕路：每两块田一条南北向的，每八行一条东西向的；路边种一排防风林 */ const ok = (s: number, t: number): boolean => { const [x, z] = at(s, t); return far(s, t) < R - 20 && cityD(s, t, G) > 6 && weightAt(x, z) >= 1 && !bank(x, z) && railD(x, z) > 14 && boxD(PLANTS, s, t) > 6 && boxD(STATION, s, t) > 10; };
   const lane = (f: (u: number) => P, u0: number, u1: number, tall: boolean, seed: number): void => { let a: number | undefined; const end = (b: number): void => { if (a !== undefined && b - a > 90) { S.street([f(a), f(b)], 2.1, RoadCls.Dirt, { flat: true, lamps: false, h0: 0, h1: 0 }); if (tall) for (let u = a + 30; u < b - 20; u += 60) { const c = f(u), d = f(u + 1), g = Math.atan2(d[1] - c[1], d[0] - c[0]), k = seed * 97 + Math.round(u); S.put(c[0], c[1], g, 31, 1, p => { const r = rng(k); for (let i = 0; i < 5; i++) { const v = p.w(-24 + i * 12 + r() * 3, 3.6); if (p.lod < 1.5 && i % 2) continue; tree(p.m, p.lf, v[0], p.gy(v[0], v[1]), v[1], 8 + r() * 3, rng(k + i), p.lod); } }); } } a = undefined; }; for (let u = u0; u <= u1; u += 20) { const [s, t] = f(u); if (ok(s, t)) a ??= u; else end(u - 20); } end(u1); };

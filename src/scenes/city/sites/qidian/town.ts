@@ -15,6 +15,7 @@ import { HUE, MC, Site, jig, mx, neat, rng, type P, type RGB } from '../haiya1/l
 import { rowTrees } from '../yongdong/lib.ts';
 import { cabins } from '../luoye/town.ts';
 import { BAND, COURT, COURT2, DIRT, LAWN, PATH, PAVE, ROOFS, WALLS, bikeShed, canteen, dryers, gable, hoop, lamp2, notice, porch, seat, site, word } from './kit.ts';
+import { hall, hospital, library, school } from './cube.ts';
 import { ANG, AVE, PS, PT, RING, STAGES, T, T0, at, cellOf, cells, grown, line, rect, sdPoly, type Cell, type Lot } from './plan.ts';
 
 type Quad = [number, number, number, number];
@@ -63,18 +64,11 @@ function dorm(e: Era, c: Cell, sec: boolean, stage: number, lit: number): void {
   for (let i = 0; i < 5; i++) S.put((i % 2 ? 1 : -1) * 4, -62 + i * 30, 0, 1, 2, p => lamp2(p, 5)); bushes(S, -40, -hz + 3, 5, 6, c.seed & 255, .8, .7); bushes(S, 40, hz - 3, 5, 6, c.seed + 1 & 255, .8, .7);
   slim(e, () => people(S, [[F.hall[0], F.hall[1] + 14, 7, 14, 'civ'], [cx, cz, 5, Math.min(cw, cd) * .5 + 2, 'civ'], [0, 0, 6, 34, 'civ'], [-40, 24, 3, 20, 'civ'], [F.hall[0] - 10, F.hall[1] + 12, 1, 2, 'droid']], c.seed)); void stage;
 }
-/** 学校：U 形的三层教学楼、跑道和球场、旗杆 */
-function school(e: Era, c: Cell, sec: boolean, lit: number): void {
-  const S = site(e, c.s, c.t), W = WALLS[1], col = BAND[1]; if (!sec) { S.area(rect(-84, -70, 84, 70), LAWN, 1); S.area(rect(-80, -66, 80, -4), PAVE, 1); const R = (a: number, b: number): P[] => Array.from({ length: 40 }, (_, i) => { const w = i / 40 * 6.28318, x = Math.cos(w), z = Math.sin(w); return [Math.sign(x) * (a - b) + x * b - 14, 33 + z * b]; }); S.area(R(56, 31), COURT, 1); S.area(R(48, 23), LAWN, 1); S.area(rect(50, 6, 80, 34), COURT2, 1); S.area(rect(50, 38, 80, 64), COURT2, 1); }
-  S.bld(0, -54, 46, 7, 13.2, M.Slab, 'flat', 'plaster', W, { roof: 'concrete_worn', rtint: ROOFS[0], lit, wear: .08, green: 0, soot: 0, seed: c.seed }); for (const f of [-1, 1]) S.bld(f * 52, -36, 6.6, 25, 10.2, M.Box, 'flat', 'plaster', jig(W, .97), { roof: 'concrete_worn', rtint: ROOFS[0], lit, wear: .08, green: 0, soot: 0, seed: c.seed + 7 }); S.bld(0, -30, 11, 6, 7, M.Box, 'suite', 'plaster', jig(W, 1.03), { roof: 'concrete', rtint: col, lit, wear: .08, green: 0, seed: c.seed + 9 });
-  S.put(0, -47, 0, 40, 1, p => { const m = p.f(); m.mat('plain', 'plaster', col, { wear: .15 }); m.box(0, 13.2, -7, 47, 14, 7.6, { bottom: true }); m.mat('metal', 'concrete', HUE.union); word(m, '第' + '一二三四五六七八九十'[(c.no + c.i + 9) % 10] + '小学', 9.4, .3, 2.4, p.lod); }); S.put(0, -12, 0, 2, 1, p => flag(p, 11, HUE.union, HUE.white)); trees(S, Array.from({ length: 18 }, (_, i): [number, number, number] => [-80 + i * 9.4, 67, 6 + i % 3]), c.seed & 511); if (!sec) return;
-  for (const [s, t] of [[65, 8], [65, 40]] as P[]) { S.put(s, t, 0, 2, 2, p => hoop(p)); S.put(s, t + 23, Math.PI, 2, 2, p => hoop(p)); } slim(e, () => people(S, [[-14, 33, 14, 30, 'civ'], [65, 20, 7, 9, 'civ'], [0, -16, 12, 20, 'civ']], c.seed));
-}
-/** 门诊部和供销社：一栋四层主楼，前面一块广场 */
+/** 供销社：一栋两层的大店，前面一块广场 */
 function civic(e: Era, c: Cell, sec: boolean, lit: number): void {
-  const S = site(e, c.s, c.t), shop = c.kind === 'mart', col = shop ? BAND[3] : BAND[0], W = WALLS[shop ? 3 : 1]; if (!sec) { S.area(rect(-84, -70, 84, 70), PAVE, 1); for (const f of [-1, 1]) S.area(rect(f * 46 - 22, 30, f * 46 + 22, 62), LAWN, 1); }
-  S.bld(0, -30, 58, 17, shop ? 10.4 : 15.6, M.Box, shop ? 'podium' : 'hotel', 'plaster', W, { roof: 'concrete', rtint: ROOFS[shop ? 1 : 2], lit, wear: .06, green: 0, soot: 0, seed: c.seed }); S.bld(-46, -58, 30, 8, 7, M.Box, 'flat', 'plaster', jig(W, .97), { roof: 'concrete', rtint: ROOFS[0], lit, wear: .08, green: 0, seed: c.seed + 3 }); S.bld(44, -58, 26, 8, 10, M.Box, 'flat', 'plaster', jig(W, .97), { roof: 'concrete', rtint: ROOFS[0], lit, wear: .08, green: 0, seed: c.seed + 5 });
-  S.put(0, -13, 0, 50, 1, p => { const m = p.f(), H = shop ? 10.4 : 15.6; m.mat('plain', 'plaster', col, { wear: .12 }); m.box(0, H, -17, 59, H + .9, 18, { bottom: true }); m.mat('plain', 'concrete', PAVE, { wear: .2 }); m.box(0, 4.4, 3.4, 20, 4.9, 3.6, { bottom: true }); for (let i = 0; i < 6; i++) m.box(-18 + i * 7.2, -.2, 6.2, .28, 4.4, .28); m.box(0, -.3, 3.4, 21, .16, 4); m.mat('plain', 'plaster', HUE.white); const t = shop ? '供销社' : '门诊部'; m.box(0, 5, 6.4, 8.4, 8, .15, { bottom: true }); m.mat('metal', 'concrete', shop ? BAND[1] : HUE.union); word(m, t, 5.3, 6.62, 2.4, p.lod); });
+  const S = site(e, c.s, c.t), col = BAND[3], W = WALLS[3]; if (!sec) { S.area(rect(-84, -70, 84, 70), PAVE, 1); for (const f of [-1, 1]) S.area(rect(f * 46 - 22, 30, f * 46 + 22, 62), LAWN, 1); }
+  S.bld(0, -30, 58, 17, 10.4, M.Box, 'podium', 'plaster', W, { roof: 'concrete', rtint: ROOFS[1], lit, wear: .06, green: 0, soot: 0, seed: c.seed }); S.bld(-46, -58, 30, 8, 7, M.Box, 'flat', 'plaster', jig(W, .97), { roof: 'concrete', rtint: ROOFS[0], lit, wear: .08, green: 0, seed: c.seed + 3 }); S.bld(44, -58, 26, 8, 10, M.Box, 'flat', 'plaster', jig(W, .97), { roof: 'concrete', rtint: ROOFS[0], lit, wear: .08, green: 0, seed: c.seed + 5 });
+  S.put(0, -13, 0, 50, 1, p => { const m = p.f(), H = 10.4; m.mat('plain', 'plaster', col, { wear: .12 }); m.box(0, H, -17, 59, H + .9, 18, { bottom: true }); m.mat('plain', 'concrete', PAVE, { wear: .2 }); m.box(0, 4.4, 3.4, 20, 4.9, 3.6, { bottom: true }); for (let i = 0; i < 6; i++) m.box(-18 + i * 7.2, -.2, 6.2, .28, 4.4, .28); m.box(0, -.3, 3.4, 21, .16, 4); m.mat('plain', 'plaster', HUE.white); m.box(0, 5, 6.4, 8.4, 8, .15, { bottom: true }); m.mat('metal', 'concrete', BAND[1]); word(m, '供销社', 5.3, 6.62, 2.4, p.lod); });
   for (const f of [-1, 1]) trees(S, Array.from({ length: 6 }, (_, i): [number, number, number] => [f * 46 - 17 + (i % 3) * 17, 36 + (i > 2 ? 20 : 0), 6 + i % 3]), c.seed + f & 511); if (!sec) return; for (let i = 0; i < 8; i++) S.put(-70 + i * 20, 24, 0, 1.4, 2, p => seat(p)); S.put(30, 8, 0, 6, 2, p => bikeShed(p, 8, col, c.seed)); S.put(-30, 8, 0, 6, 2, p => bikeShed(p, 8, col, c.seed + 1)); slim(e, () => people(S, [[0, 4, 16, 26, 'civ'], [0, 40, 10, 40, 'civ'], [0, -4, 2, 6, 'droid']], c.seed));
 }
 function park(e: Era, c: Cell, sec: boolean): void {
@@ -103,8 +97,8 @@ function town(ch: number, e: Era, sec?: Box): void {
   if (!sec) W.street(line([...RING, RING[0]]), 4.6, RoadCls.St, { lamps: true });
   let n = 0; for (const c of on) {
     if (!hit(c.s - PS / 2, c.t - PT / 2, c.s + PS / 2, c.t + PT / 2)) continue; if (!(++n & 15)) { neat(e, .1); e.pack(); }
-    /* 刚开始的时候一格一格还在盖：有的是板房，有的是工地（617） */ const age = stage - STAGES.findIndex(q => c.ord < grown(q)); if (!age && ch < T.city && c.kind !== 'park') { const k = c.seed % 7; if (k < 2 && !c.cut) { works(e, lotOf(c) as never, 5, stage); continue; } if (k < 4 && ch < T.line && !c.cut) { cabins(e, lotOf(c) as never, 2); continue; } }
-    if (c.kind === 'school') school(e, c, !!sec, lit); else if (c.kind === 'park') park(e, c, !!sec); else if (c.kind === 'dorm') dorm(e, c, !!sec, stage, lit); else civic(e, c, !!sec, lit);
+    /* 刚开始的时候一格一格还在盖：有的是板房，有的是工地（617） */ const age = stage - STAGES.findIndex(q => c.ord < grown(q)); if (!age && ch < T.city && c.kind !== 'park' && c.kind !== 'hall') { const k = c.seed % 7; if (k < 2 && !c.cut) { works(e, lotOf(c) as never, 5, stage); continue; } if (k < 4 && ch < T.line && !c.cut) { cabins(e, lotOf(c) as never, 2); continue; } }
+    if (c.kind === 'hall') hall(e, c, !!sec, lit, ch); else if (c.kind === 'school') school(e, c, !!sec, lit, '第' + '一二三四五六七八九十'[((c.i + c.j * 3) % 10 + 10) % 10] + '小学'); else if (c.kind === 'library') library(e, c, !!sec, lit); else if (c.kind === 'clinic') hospital(e, c, !!sec, lit); else if (c.kind === 'park') park(e, c, !!sec); else if (c.kind === 'dorm') dorm(e, c, !!sec, stage, lit); else civic(e, c, !!sec, lit);
   }
   avenue(e, ch, sec, hit); neat(e, .1); void M0; void DIRT; void MC; void mx; void join;
 }
