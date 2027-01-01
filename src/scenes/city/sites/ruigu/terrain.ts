@@ -3,10 +3,11 @@ import { Surf, type Ground, type TerrainPatch } from '../../../../../contracts/w
 import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { wn } from '../../site.ts';
 import { city } from './dem.ts';
+import { duneAt, offAt } from './scrline.ts';
 import { LIFT, LOTS, SITE, TURN, XING, creekAt, outAt, riverAt, wildAt } from './plan.ts';
 
 /** 不含河道的地面 */
-export function base(x: number, z: number): number { return city(x, z) + noise2(x / 74, z / 74, 41) * .35 + noise2(x / 23, z / 23, 42) * .08; }
+export function base(x: number, z: number): number { return city(x, z) + duneAt(x, z) + noise2(x / 74, z / 74, 41) * .35 + noise2(x / 23, z / 23, 42) * .08; }
 /** 大房子脚下找平的一块：和盖楼时平场地一样，只比原来的坡高低一两米，四边各自接回原地面。s、t 是场地坐标，flat、run 按西北东南给 */
 export interface Pad { o: [number, number]; r: number; b: [number, number, number, number]; flat: number[]; run: number[]; y: number }
 export const PADS: Pad[] = [{ o: LIFT, r: TURN, b: [-3.5, -38, 127.5, 98], flat: [4, 3, 3, 3.2], run: [15, 14, 16, 6], y: 503.4 }, { o: [1500, -800], r: .06, b: [-66, -64, 66, 36], flat: [2, 3, 8, 6], run: [26, 20, 24, 40], y: 470.2 }];
@@ -36,6 +37,7 @@ export function ground(x: number, z: number, g: Ground): void {
   if (o < -40) { const e = smooth(-480, -170, o + 80 * n); g.veg = Math.max(.12 + .3 * w * smooth(-.1, .5, n), e * (.5 + .5 * smooth(-.4, .1, wn(x, z, 130, 48)))); g.surf = Surf.Auto; g.surfW = 0; /* 城里不指定草地：指定的草比四周亮一截，从楼缝里露出来刺眼 */ }
   else { g.veg = clamp(.72 + .4 * smooth(-60, 60, o + 60 * n + 60 * wn(x, z, 900, 45))); g.surf = Surf.Auto; g.surfW = 0; const f = smooth(.12, .34, wn(x, z, 620, 46)) * smooth(40, 200, o) * (1 - smooth(700, 1500, o)); if (f > 0) fields(x, z, f, g); }
   const l = inLot(x, z); if (l > 0) g.veg = mix(g.veg, .14, l);
+  { /* 防沙屏脚下：草和零散的树，迎风面的沙丘上长了灌木 */ const t = offAt(x, z); if (t < 1e3) { const k = smooth(-84, -58, t) * (1 - smooth(60, 96, t)); if (k > 0) { g.veg = mix(g.veg, t > 18 ? .34 + .3 * n : .16 + .16 * n, k); if (t > 16 && g.surfW < .2) { g.surf = Surf.DryGrass; g.surfW = .5 * smooth(16, 34, t) * (1 - smooth(62, 92, t)) * smooth(-.5, .2, n + .3 * wn(x, z, 60, 47)); } } } }
   const r = riverAt(x, z), c = creekAt(x, z);
   if (r && r.d < 130) h = shore(h, r.d, r.lv, 9 + 30 * (1 - wall(x, z)), Math.min(4, .5 - r.d / 6), g, wall(x, z));
   if (c && c.d < 40) { const q = shore(h, c.d, c.lv, 5, Math.min(1.1, .3 - c.d / 4), g, .5); h = r && r.d < 6 ? Math.min(h, q) : q; if (r && r.d < 0) { g.water = r.lv; g.surf = Surf.Gravel; g.surfW = .9; } }

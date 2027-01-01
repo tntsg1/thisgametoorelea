@@ -611,6 +611,7 @@
 "ruigu_balloon":{"from":"ruigu","e":-4.6,"n":8.88},
 "ruigu_cannon":{"from":"ruigu","e":1.04,"n":-5.8},
 "ruigu_inn":{"from":"ruigu","e":6.623,"n":1.247},
+"ruigu_screen":{"from":"ruigu","e":-4.975,"n":0.458},
 "shuguang_avenue":{"from":"v404","e":0.056,"n":9.13},
 "shuguang_yezhicheng":{"from":"v404","e":0.112,"n":10.73},
 "shuguang_ramen":{"from":"v404","e":0.072,"n":10.47},

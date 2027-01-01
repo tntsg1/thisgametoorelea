@@ -7,6 +7,7 @@ import { places } from './places.ts';
 import { LAND, LINES, LOTS, SITE, denseAt, linkAt, slices, turfAt, weightAt, wildAt, zoneAt } from './plan.ts';
 import { eastGround, eastPatches, eastWeight, spotOf } from './eastplan.ts';
 import { GUNS } from './dem.ts';
+import { clearAt } from './scrline.ts';
 import type { Fire } from '../../fx.ts';
 import { campPatch, creekD, ground as city, plain, riverD } from './terrain.ts';
 import type { Ground } from '../../../../../contracts/world.ts';
@@ -20,7 +21,7 @@ const open = (): Site => ({
   center: [600, -600], weight, ground, plain: (x, z) => hills(x, z) ? (eastGround(x, z, g0), g0.h) : plain(x, z), river: (x, z) => hills(x, z) ? 1e4 : riverD(x, z), creek: (x, z) => hills(x, z) ? 1e4 : creekD(x, z), region: REGION, lines: LINES, split: () => slices().reduce(cutBy, [{ p: REGION, e: REGION.map(() => 0) }]),
   zone: (x, z) => zoneAt(x, z, place(x, z)), dense: denseAt, wild: wildAt, turf: turfAt, marks: (x, z) => clamp(.3 + .22 * wn(x, z, 520, 61)), ruin: ruinAt, worn: (x, z) => clamp(.42 + .3 * wildAt(x, z)),
   // 引擎问街道时会给 240 米的外扩，那是给高架用的；这里的铁路和公路只要让开几十米
-  keepOut: (x, z, m) => hills(x, z) || linkAt(x, z) < 12 + Math.min(m, 24),
+  keepOut: (x, z, m) => hills(x, z) || linkAt(x, z) < 12 + Math.min(m, 24) || clearAt(x, z, Math.min(m, 16)),
   sizes: { [Z.Urban]: [3.4e5, 1.5e4], [Z.OldRes]: [3.2e5, 1.15e4], [Z.Estate]: [4e5, 3e4], [Z.Industry]: [4.4e5, 4.6e4], [Z.Village]: [6e5, 2.2e4], [Z.Place]: [3.4e5, 1.6e4] },
   // 出城以后有人走的只有几条：去小镇、驿站的和省道，别的路头都长满了草
   trail: (x, z, id) => !(id && OPEN.has(id)) && denseAt(x, z) < .64 + .16 * wn(x, z, 210, 47),
