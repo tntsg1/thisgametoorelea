@@ -83,6 +83,7 @@ export const station: Place = place('xz:tsta', TSSTA, [620], (ch, e: Era) => {
   const S = new Site(e, O, ANG), U = new At(e, O, ANG, () => Y), old = ch >= 620, mid = (i: number): number => S0 + (i + .5) * SEG; const gOf = (s: number, t: number, ground: Pen): number => { const w = ground.w(s, t); return ground.gy(w[0], w[1]) - Y; };
   /* 架空层的老铺装 */ for (const [a, b] of [[S0 - 6, -201], [-164, 108]]) oldPave(S, box(a, TC - 38, b, TC + 30), mx(PAVE, MC.sand, .35, 1.08), 360 + a, { a: .9, cell: 7.5, cracks: .7, weed: .5, amp: 3, stain: .25 });
   for (const s of DRUM) { S.area(Array.from({ length: 28 }, (_, i): P => [s + Math.cos(i / 28 * 6.28319) * 43, TC + Math.sin(i / 28 * 6.28319) * 43]), mx(TAR, PAVE, .4), .95); S.spot(s, TC, 15, mx(EARTH, GREEN, .5), .8, .3, 6, 1); }
+  /* 大街从门洞里穿过去 */ S.street([[-168, 8], [-172, -14], [-178, -51], [-185, -95], [-190, -126], [-194, -150]], 9, RoadCls.Art, { ruin: .5 });
   /* 上车道的引道：北边从大街进，南边的地势高，从半圈处接上 */ S.street([[-196, -104], [-222, -128], [-252, -126], [-266, -106], [-267, -76]], 5, RoadCls.St, { ruin: .6 }); S.street([[236, -168], [202, -160], [178, -132], [173, -104], [173, -78]], 5, RoadCls.St, { ruin: .6 });
   /* 大楼：标高是绝对的，柱子各自落到地面 */ const P0 = (s: number, t: number, da: number, r: number, min: number, f: (p: Pen) => void): void => S.put(s, t, da, r, min, q => f(new Pen(q.m, q.lf, q.lod, q.gy, q.x, q.z, q.a, Y)));
   for (let i = 0; i < N; i++) { P0(mid(i), TC, 0, 40, 0, p => seg(p, i, old)); e.items[e.items.length - 1].hi = Y + 34; }
