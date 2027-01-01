@@ -15,7 +15,9 @@ export const corners = ([x, y, w, h]: Cell): number[][] => { const e = 1.5 / SHE
 /** 大广告用的坐标：横坐标加 2，着色器据此认出来 */
 export const AD_UV: number[][] = [[2.004, .996], [2.996, .996], [2.996, .004], [2.004, .004]];
 
-const K = '#050607', W = '#eaf4ff', C = '#48c8ff', V = '#7a6bff', M = '#ff3d9a', A = '#ffab2e', R = '#ff3b22', F = '"Noto Sans SC","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif', N = 'Bahnschrift,"DIN Condensed","Arial Narrow",Arial,sans-serif';
+/** 霓虹灯和广告屏的颜色，和 bugela/signs.ts 的 GLOW 是同一组色相。画布只认字符串 */
+const css = (r: number, g: number, b: number): string => `rgb(${r}, ${g}, ${b})`;
+const K = css(5, 6, 7), W = css(234, 244, 255), C = css(72, 200, 255), V = css(122, 107, 255), M = css(255, 61, 154), A = css(255, 171, 46), R = css(255, 59, 34), F = '"Noto Sans SC","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif', N = 'Bahnschrift,"DIN Condensed","Arial Narrow",Arial,sans-serif';
 type G = OffscreenCanvasRenderingContext2D;
 /** 写一行字，超宽就压窄 */
 const say = (g: G, t: string, x: number, y: number, size: number, c: string, o: { w?: number; max?: number; font?: string; al?: CanvasTextAlign } = {}) => { g.font = `${o.w ?? 900} ${size}px ${o.font ?? F}`; g.fillStyle = c; g.textAlign = o.al ?? 'left'; g.textBaseline = 'alphabetic'; if (o.max) g.fillText(t, x, y, o.max); else g.fillText(t, x, y); };
