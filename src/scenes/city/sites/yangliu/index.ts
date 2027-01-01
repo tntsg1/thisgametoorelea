@@ -11,7 +11,7 @@ import { ALL, BOX, BUOY, SITE, T, UNITS, bed, reach, state, unitD, wild } from '
 
 const region: P[] = [[BOX[0], BOX[1]], [BOX[2], BOX[1]], [BOX[2], BOX[3]], [BOX[0], BOX[3]]], HUGE: [number, number] = [4e6, 4e6], open = (p: Place): Place => ({ ...p, poly: [] });
 /** 集电站：混凝土底板上一座密封的设备舱，三排机组的电缆都接到这里。炸过以后塌了半边 */
-function hub(p: Pen, dead: boolean): void {
+export function hub(p: Pen, dead: boolean): void {
   const m = p.f(), L = p.lod, w = { seed: 7, wear: dead ? .9 : .4, green: dead ? .5 : .2 }; m.mat('plain', 'concrete_worn', C.conc, w); m.box(0, -2, 0, 12, .8, 8); m.mat('metal', dead ? 'rust' : 'concrete', dead ? C.old : C.white, w);
   for (const s of dead ? [-5.5] : [-5.5, 0, 5.5]) { m.limb([[s, 4, -6.4], [s, 4, -5.6], [s, 4, 5.6], [s, 4, 6.4]], [1.2, 2.3, 2.3, 1.2], L > 1 ? 16 : 8, true); if (L > 1) for (const t of [-3.6, 3.6]) m.box(s, .8, t, 2, 2.4, .4); }
   if (dead) { m.frame(p.x, p.y + 1.6, p.z, Math.cos(p.a + .5), Math.sin(p.a + .5), .4, 1); m.limb([[4, 1, -5.6], [4, 1, -5], [4, 1, 2.5]], [1.2, 2.3, 2.3], L > 1 ? 16 : 8, false); p.f(); } m.mat('plain', 'concrete', C.cable, w); if (L > 1) for (let i = 0; i < 5; i++) { const x = -9 + i * 4.4, y = (s: number, t: number) => p.h(s, t) + .2; m.limb([[x, 1.6, 6.8], [x, 1.2, 8.4], [x + 1, y(x + 1, 12), 12], [x + (i - 2) * 3, y(x + (i - 2) * 3, 24), 24]], [.2, .2, .2, .2], 5); }

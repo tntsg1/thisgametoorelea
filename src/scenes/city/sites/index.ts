@@ -45,6 +45,7 @@ import { shanhu } from './shanhu/index.ts';
 import { beiyong } from './beiyong/index.ts';
 import { tianting } from './tianting/index.ts';
 import { yangliu } from './yangliu/index.ts';
+import { chaoliu } from './chaoliu/index.ts';
 import { qidian } from './qidian/index.ts';
 import { xiongshi } from './xiongshi/index.ts';
 import { fengrao } from './fengrao/index.ts';
@@ -104,4 +105,4 @@ import { kaituo } from './kaituo/index.ts';
 import { letu } from './letu/index.ts';
 import { lawenka } from './lawenka/index.ts';
 
-export const SITES: SiteDef[] = [ qingquan, xizhou, bugela, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, shachao, duanren, xueshan, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, guangtian, ...RELICS, ...YJTOWNS, laishantop, luosong, fushan, haiya1, haiya182, ...dings, haiya10, haiya10g, haiya10t, haoku, yanshan, haiya20, shengshu, shilong, dianti, weifu, chenai, xiwang, mafu, shutiao, youtiao, mantou, beidao, shanhu, yangliu, tianting, beiyong, saili, kaocha, leiqu, danhua, zhongli, bawei, shazhou, anle, huanxing, jinhe, qidian, xiongshi, fengrao, lieying, mihuan, yinyue, yygang, yyyard, luotuo, petra, shiluo, haojiao, bisite, gaodi, weilian, ying530, shao151, fg40, fg53, fgcamp, ...wudi, xifan, jinjialun, jiaotou, jiaotouS, jiaotouN, qianzhu, qianzhuE, tiandu, mengma, tasang, baihu, lima, shitou, heimang, shancun, kaixuan, yawente, shizhou, lidebuer, shuiba, liuxi, kaituo, yongye, lawenka, letu ];
+export const SITES: SiteDef[] = [ qingquan, xizhou, bugela, chaoliu, ruigu, luoye, honghe, huishou, laji, jiaogu, hangtian, duandian, sanfen, shachao, duanren, xueshan, lixiang, yunxia, yunshang, yongdong, yjind1, haibei, laishan, guangtian, ...RELICS, ...YJTOWNS, laishantop, luosong, fushan, haiya1, haiya182, ...dings, haiya10, haiya10g, haiya10t, haoku, yanshan, haiya20, shengshu, shilong, dianti, weifu, chenai, xiwang, mafu, shutiao, youtiao, mantou, beidao, shanhu, yangliu, tianting, beiyong, saili, kaocha, leiqu, danhua, zhongli, bawei, shazhou, anle, huanxing, jinhe, qidian, xiongshi, fengrao, lieying, mihuan, yinyue, yygang, yyyard, luotuo, petra, shiluo, haojiao, bisite, gaodi, weilian, ying530, shao151, fg40, fg53, fgcamp, ...wudi, xifan, jinjialun, jiaotou, jiaotouS, jiaotouN, qianzhu, qianzhuE, tiandu, mengma, tasang, baihu, lima, shitou, heimang, shancun, kaixuan, yawente, shizhou, lidebuer, shuiba, liuxi, kaituo, yongye, lawenka, letu ];

@@ -10,12 +10,16 @@ export const seaKm = (lon: number, lat: number): [number, number] => [(lon - DIV
 /** 第二处能下潜的地方：环形岛西北的海底火山带和雷区，薯条港到环形岛的淡水管道从中间穿过去（719）。坐标用公里：原点在这里，x 向东，y 向北 */
 export const RIFT = { lon: 105.72, lat: 3.226, r: 12, r1: 16 };
 const RX = KY * Math.cos(RIFT.lat * D2R), RC = llToDir(RIFT.lon, RIFT.lat);
+/** 第三处：薯条港南边海峡里的洋流发电站（717），水深五十来米，只开电站四周这一小块。公里 */
+export const STRAIT = { lon: 103.877, lat: 1.2067, r: 2, r1: 3.4 };
+const SC = llToDir(STRAIT.lon, STRAIT.lat);
 /** 是不是在火山带那一片：海床是黑的火山渣，三百米深没有光，不长海藻林 */
 export const barren = (d: ArrayLike<number>): boolean => Math.hypot(d[0] - RC[0], d[1] - RC[1], d[2] - RC[2]) * 6371 < 40;
 /** 这个方向上镜头能往下走多少：1 直到海床，0 停在海面。交界的十公里里像一段看不见的坡，镜头贴着底开出去会被慢慢托回海面 */
 export function dive(d: ArrayLike<number>): number {
-  const x = d[0] - C[0], y = d[1] - C[1], z = d[2] - C[2], q = Math.sqrt(x * x + y * y + z * z) * 6371; if (q < DIVE.r1) return 1 - smooth(DIVE.r, DIVE.r1, q); if (q > 1e3) return 0;
-  const p = Math.hypot(d[0] - RC[0], d[1] - RC[1], d[2] - RC[2]) * 6371; return p >= RIFT.r1 ? 0 : 1 - smooth(RIFT.r, RIFT.r1, p);
+  const x = d[0] - C[0], y = d[1] - C[1], z = d[2] - C[2], q = Math.sqrt(x * x + y * y + z * z) * 6371; if (q < DIVE.r1) return 1 - smooth(DIVE.r, DIVE.r1, q); if (q > 1.3e3) return 0;
+  const p = Math.hypot(d[0] - RC[0], d[1] - RC[1], d[2] - RC[2]) * 6371; if (p < RIFT.r1) return 1 - smooth(RIFT.r, RIFT.r1, p);
+  const t = Math.hypot(d[0] - SC[0], d[1] - SC[1], d[2] - SC[2]) * 6371; return t >= STRAIT.r1 ? 0 : 1 - smooth(STRAIT.r, STRAIT.r1, t);
 }
 
 /** 给别的场景留的平地：x、y 中心，r0 以内是平的，r1 处接回四周，h 海拔（米） */

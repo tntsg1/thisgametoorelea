@@ -58,12 +58,25 @@ export const LINES: Line[] = [
   road('yan', YAN, YANW, RoadCls.Art, { from: T.city, ruin: 0, through: true, lamps: false }), road('bei', BEI.filter(q => q[1] > -2280), 5, RoadCls.St, { from: T.city, ruin: 0, through: true, lamps: false }), /* 农田北头起是水泥路（1026） */ road('bei2', BEI.filter(q => q[1] < -2200), 4.6, RoadCls.New, { from: T.city, ruin: 0, through: true, lamps: false }), road('way', RUNWAY_ROAD, 3.6, RoadCls.New, { from: T.strip, ruin: 0, through: true, lamps: false }),
 ];
 
+// ───────── 电和水（717 起） ─────────
+/** 储氢站在海湾西边的岬角上，长面朝着城。y 是架子底板的标高，比林子的树梢高，柱子随山坡有长有短。位置是推测 */
+export const RACK = { x: -1900, z: 950, a: 1.318, y: 56 } as const;
+/** 从架子南端伸到海里的栈桥，沿架子的长轴：起点、终点、海上一段的标高 */
+export const TRESTLE = { s0: 156, s1: 754, y: 8 } as const;
+/** 涡轮检修平台 */ export const RIG = { x: -1180, z: 1880, a: .5 } as const;
+/** 阿布航天的总装厂房（972 起），工业区西头 */ export const ABU = { x: -5960, z: 1730, a: .1 } as const; export const abuD = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs(x - ABU.x - 8) - 72), Math.max(0, Math.abs(z - ABU.z - 20) - 62));
+/** 从沿海公路上岬角的路 */ export const capeRoad: P[] = curve([[-1792, 170], [-1820, 300], [-1900, 440], [-1960, 560], [-1985, 680], [-1975, 760]], 40);
+const pc = new Path([capeRoad], 320); /** 离这条路多远 */ export const capeD = (x: number, z: number): number => pc.near(x, z)?.d ?? 1e4;
+const spin = (o: { x: number; z: number; a: number }, x0: number, z0: number, x1: number, z1: number): P[] => { const c = Math.cos(o.a), d = Math.sin(o.a); return ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as P[]).map(([s, t]) => [o.x + c * s - d * t, o.z + d * s + c * t]); };
+export const rackLot = (): P[] => spin(RACK, -860, -130, 900, 320), rigLot = (): P[] => spin(RIG, -110, -90, 120, 90);
+
 // ───────── 手工场地 ─────────
 export const rect = (x0: number, z0: number, x1: number, z1: number): P[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 /** 市政厅和门前广场、滨海酒店和花园 */
-export const HALL = { x: -166, z: -436, a: -.13 } as const, HOTEL = { x: 1330, z: -300, a: -.13 } as const;
+export const HALL = { x: -166, z: -436, a: -.13 } as const, HOTEL = { x: 1330, z: -300, a: -.13 } as const
+/** 一组水塔（753 起，位置是推测）：离海六百多米，在两条往里走的路中间 */ export const WATER = { x: -880, z: -290, a: .28 } as const;
 const turn = (o: { x: number; z: number; a: number }, p: P[]): P[] => { const c = Math.cos(o.a), d = Math.sin(o.a); return p.map(([s, t]) => [o.x + c * s - d * t, o.z + d * s + c * t]); };
-export const LOT = { hall: turn(HALL, rect(-62, -46, 62, 78)), hotel: turn(HOTEL, rect(-92, -118, 92, 72)) } as const;
+export const LOT = { hall: turn(HALL, rect(-62, -46, 62, 78)), hotel: turn(HOTEL, rect(-92, -118, 92, 72)), /** 水塔广场 */ water: turn(WATER, rect(-66, -62, 66, 62)) } as const;
 /** 工业区：场地、两条混凝土码头、填平的标高 */
 export const IND = { p: [[-6120, 1560], [-5500, 1500], [-4700, 1560], [-4560, 1900], [-4680, 2290], [-5000, 2420], [-5330, 2470], [-5560, 2640], [-5760, 2900], [-6080, 2900]] as P[], y: 4.4, piers: [{ x: -5250, z: 2468, len: 330, w: 11 }, { x: -4960, z: 2404, len: 360, w: 9 }] } as const;
 
