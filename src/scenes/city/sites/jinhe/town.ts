@@ -32,7 +32,7 @@ const tone = (c: Ctx, p: RGB[], k = .08): RGB => { const [x, z] = c.bl.c, a = wn
 /** 高楼区：越靠中心越高，一栋一栋分得开；裙房连着街面，夹着老的水泥盒子 */
 function hub(c: Ctx): void {
   const { r, bl } = c, { h: H, k: k0 } = hubAt(bl.c[0], bl.c[1]); if (r() > .5 + k0 * .9) return mid(c); for (const q of lots(bl.lot, 1900 + r() * 1700 + k0 * 1500, 6 + r() * 8, r)) {
-    const f = fit(q, 38, 26, .9); if (!f || f.b < 7) continue; const k = clamp(hubAt(f.x, f.z).k), t = r(), u = r(), h = Math.min(H.h, 15 + 24 * u + k ** .8 * H.h * (.26 + .8 * u * u)), L = wall(r, h > 56 ? 'high' : 'mid'), o = old(c, { mat: L.m, tint: tone(c, L.p) });
+    const f = fit(q, 38, 26, .9); if (!f || f.b < 7) continue; const k = clamp(hubAt(f.x, f.z).k), t = r(), u = r(), h = Math.min(H.h * .52, 14 + 20 * u + k ** .8 * H.h * (.12 + .46 * u ** 5)) /* 大多几十米，零星几栋一百多米，把正中的塔让出来 */, L = wall(r, h > 56 ? 'high' : 'mid'), o = old(c, { mat: L.m, tint: tone(c, L.p) });
     if (h > 58 && f.b > 12) { if (r() < .62) put(c, f, 0, M.Podium, 'podiumE', { ...o, h: 5.6 * (2 + Math.floor(r() * 2)), keep: 1, lean: 0, fallen: false }); const g = { ...f, a: Math.min(f.a * .76, 15 + h * .055), b: Math.min(f.b * .82, 13 + h * .04) }; if (g.a > g.b * 1.7) g.a = g.b * 1.7; put(c, g, 0, h > 84 ? M.Tower : M.Box, L.s === 'shopE' ? 'officeE' : L.s, { ...o, h, fallen: false, lean: 0 }); continue; }
     if (t < .95) put(c, { ...f, b: Math.min(f.b, 15) }, 0, t < .2 && f.a > 16 ? M.Ell : M.Box, L.s, { ...o, h });
   }
