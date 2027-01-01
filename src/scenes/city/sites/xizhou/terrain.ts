@@ -5,6 +5,7 @@ import { clamp, mix, noise2, smooth } from '../../../../shared/noise.ts';
 import { Field, inside, sdPoly, type P } from '../../poly.ts';
 import { AIRBASE, CANAL, CLEAR, CREEK, DAM, DAWN2, DIKE, INDUSTRY, INDUSTRY2, LOTS, LV, NEWRIVER, OLD, POND, PORT, PORTFILL, QINGSHI, RUNWAY, SITE, SNAKE, T, TS, TSSQ, UNIV, tsD, dawnO, dawnR, WELL, XIONGYA, blob, digDepth, hill, inSixin, pathOf, pitCut, wildness, wn } from './plan.ts';
 import { TR, trib } from './river.ts';
+import { STEP, raise, renewed } from './terraces.ts';
 
 const S = { Grass: 1, DryGrass: 2, Forest: 3, Farmland: 4, Dirt: 5, Mud: 6, Sand: 7, Gravel: 8, Rock: 9, Concrete: 13, Rubble: 15 } as Record<string, Surf>;
 /** 改造范围：里面完全用设计地形，向外 3–7 公里过渡到真实山地 */
@@ -116,6 +117,7 @@ function lakeSide(x: number, z: number): number { if (z < -3350) { const [s, t] 
 export function ground(x: number, z: number, ch: number, g: Ground): void {
   let h = base(x, z); g.water = -Infinity; g.veg = 1; g.surf = 0; g.surfW = 0; const lake = x < -1200 && x > -23500 && z < 8000 && z > -10600, built = ch >= T.dam1;
   for (const q of PADS) if (ch >= q.from) { const b = q.p, d = Math.abs(x - b[0][0]) > 4200 || Math.abs(z - b[0][1]) > 2600 ? 1e4 : sdPoly(b, x, z); if (d < q.e) { h = mix(q.h, h, smooth(0, q.e, d)); if (d < q.e * .5) g.veg = Math.min(g.veg, .15 + smooth(0, q.e * .5, d) * .6); } }
+  const up = raise(x, z, h), lifted = up && up.h > h + .2; if (up) h = up.h; // 退台山
   const cr = creekH.near(x, z); if (cr) { const w = 5.5 + 2 * noise2(x / 60, z / 60, 77), d = cr.d - w; if (d < 120) { h = d < 0 ? cr.v - .15 - Math.min(1.1, -d * .3) : Math.min(h, mix(cr.v + .2, h, smooth(0, 70 + 40 * noise2(x / 300, z / 300, 78), d))); if (d < 1.2) { g.water = cr.v; g.surf = S.Mud; g.surfW = 1; g.veg = 0; } /* 河床是湿泥：几公里外看不到水面时，剩下的也是一条深色的水线，不是沙黄的路 */ else { if (d < 16 && h > cr.v) g.water = cr.v; /* 水面伸到岸坡下面，水边线由坡面切出来，不会是锯齿 */ /* 岸上不另铺材质：草和腐叶那两层在真实引擎里都偏黄，远看小溪会变成一条土路 */ } } }
   if (x > -4500 && x < -3200 && z > 2950 && z < 4300 && h < POND + 1.6) { if (h < POND + .8 && !(g.water > POND)) g.water = POND; const k = 1 - smooth(.2, 1.6, h - POND); g.surf = S.Mud; g.surfW = Math.max(g.surfW, k); g.veg *= 1 - k; } // 洼地积水塘
   if (lake) {
@@ -153,6 +155,7 @@ export function ground(x: number, z: number, ch: number, g: Ground): void {
   if (z > 4200 && z < 9000 && x > -2700 && x < 2600 && ch >= T.dawn) { const d = Math.max(sdPoly(DAWN2, x, z) - 20, dawnO(x, z, 190) - dawnR(ch) - 150 + 50 * wn(x, z, 300, 106)); if (d < 60) { const k = smooth(0, 60, d); g.veg = Math.min(g.veg, mix(.05, 1, k));
     // 露土的只有街坊周围和被车碾过的地方，外圈砍掉树以后是草和树桩
     if (g.surfW < .5 && ch < T.big) { const e = Math.max(d, dawnO(x, z, 60) - dawnR(ch) + 70 * wn(x, z, 150, 107) + 30 * wn(x, z, 46, 108)), w = .62 * (1 - smooth(-90, 50, e)) * (.7 + .5 * wn(x, z, 70, 109)); if (w > .05) { g.surf = S.Dirt; g.surfW = Math.min(.7, w); } } } }
+  if (up && lifted) { const w = up.q.n * STEP.run; g.veg = renewed(up.q, x, z, ch) ? up.d > w + 4 ? .7 : 0 : up.d > w ? 1 : .5; g.surf = S.Grass; g.surfW = .6; } // 台地上的树：翻新过的由模型自己种
   // 街区里长多少草木
   if (g.surfW < .5 && x > 14500 && z < -3300 && z > -10000 && tsD(x, z) < 250) g.veg = Math.min(g.veg, .25 + .75 * wildness(x, z));
   if (g.surfW < .5 && x > -6700 && x < 9600 && z > -3500 && z < 3900) g.veg = Math.min(g.veg, .25 + .75 * wildness(x, z));

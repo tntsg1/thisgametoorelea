@@ -22,4 +22,6 @@ import { beipo } from './beipo.ts';
 import { slhN, slhS } from './hills.ts';
 import { hosp, newriver, refit, square, tv, villa, well, yashi } from './sixin.ts';
 import { metro, port, snake, songN, songS, tankway, xiongya } from './war.ts';
-export const places: Place[] = [xingfu, dam, dawn, industry, industry2, airbase, camp101, vault101, square, villa, hosp, refit, tv, yashi, newriver, well, metro, songN, songS, tankway, xiongya, snake, port, mall, printing, mine, pows, lagrange, xzMall, xzAmmo, xzEstn, xzHope, power, haotian, school, maglev, geology, ts, beipo, slhN, slhS];
+import { recast } from './recast.ts';
+import { hills2 } from './hillside.ts';
+export const places: Place[] = [recast, ...hills2, xingfu, dam, dawn, industry, industry2, airbase, camp101, vault101, square, villa, hosp, refit, tv, yashi, newriver, well, metro, songN, songS, tankway, xiongya, snake, port, mall, printing, mine, pows, lagrange, xzMall, xzAmmo, xzEstn, xzHope, power, haotian, school, maglev, geology, ts, beipo, slhN, slhS];
