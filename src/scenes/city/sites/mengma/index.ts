@@ -16,4 +16,4 @@ const open = (): Site => ({
   farm: (x, z) => ward(x, z) === 'field' ? 'crop' : 'none', build, places, place: lotAt, lit: () => true,
 });
 const at = new Set<number>([...Object.values(T), 779, 787, 789, 791, 793, 796, 805, 810, 816, 830, 924, 934, 938, 942, 946, 950, 996, 1002, 1008, 1014, ...places.flatMap(p => p.changesAt), ...LINES.flatMap(l => [l.from, l.to]).filter((c): c is number => c !== undefined)]);
-export const mengma: SiteDef = { id: 'mengma', siteKey: SITE, bounds: BOX, top: 60, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), patches: [natural, flood], smoke, open };
+export const mengma: SiteDef = { id: 'mengma', siteKey: SITE, bounds: BOX, top: 200, changesAt: [...at].filter(c => c > 1).sort((a, b) => a - b), patches: [natural, flood], smoke, open };

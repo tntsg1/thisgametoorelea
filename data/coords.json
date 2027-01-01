@@ -597,6 +597,7 @@
 "battery_nursery":{"from":"v404","e":13.258,"n":14.04},
 "pioneer_stop":{"from":"v404","e":0,"n":10.158},
 "liumin_home_farm":{"from":"v404","e":0.007,"n":10.096},
+"mm_slabs":{"from":"mengma_city","e":-0.095,"n":0.207},
 "ruigu_ambush":{"from":"ruigu","e":3.33,"n":-0.33},
 "ruigu_comms":{"from":"ruigu","e":2.42,"n":-0.86},
 "ruigu_hq":{"from":"ruigu","e":-4,"n":0},

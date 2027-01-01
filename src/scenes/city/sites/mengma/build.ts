@@ -8,12 +8,14 @@ import type { Layer, StyName } from '../../styles.ts';
 import { curb, strips } from '../laji/curb.ts';
 import './face.ts';
 import { BOARD, BRICK, CEM, CEM2, MC, MUDW, PLASTIC, PRED, PTILE, PWALL, PWHITE, THATCH, TIN, WASH, mx } from './kit.ts';
+import { slabAt } from './slabs.ts';
 import { CROSS, DEEP, LONG, PORT, T, lotAt, mainD, millAt, outAt, ps, pw, railD, redAt, shoreD, ward, washAt, wn } from './plan.ts';
 
 const CG = Math.cos(PORT.g), SG = Math.sin(PORT.g), FLAT: RGB[] = [mx(MC.concrete, MC.sand, .4, .95), mx(MC.concrete, MC.canvas, .3, .95), mx(MC.concrete, MC.graphite, .15, .95)], HEAP: RGB[] = [mx(MC.soil, MC.sand, .3, .8), mx(MC.soil, MC.graphite, .2, .8), mx(MC.rust, MC.soil, .5, .8)];
 type F = { x: number; z: number; ux: number; uz: number; a: number; b: number }; interface Span { from?: number; to?: number }
 const barred = (f: F, m = 2): boolean => { const R = Math.max(f.a, f.b); return shoreD(f.x, f.z) < R + 8 || lotAt(f.x, f.z, R * .85 + m) !== undefined || railD(f.x, f.z) < R * .8 + 7; };
 function put(c: Ctx, f: F, h: number, m: M, sty: StyName, o: Partial<Bld> = {}): Bld | undefined {
+  const [s, t] = ps(f.x, f.z), up = slabAt(s, t, Math.max(f.a, f.b) * .8); if (up !== undefined) o = { ...o, to: Math.min(o.to ?? 9999, up) };
   if (barred(f) || o.from !== undefined && o.to !== undefined && o.to <= o.from) return undefined; const { r } = c, b: Bld = { ...f, h, m, sty, mat: 'plaster', tint: jit(r, pick(r, WASH), .08), roof: 'concrete_worn', rtint: jit(r, pick(r, FLAT), .1), seed: Math.floor(r() * 65535), keep: 1, lean: 0, dir: 0, wear: .35 + r() * .4, green: 0, soot: r() * .1, lit: .3, hive: 0, ...o }; c.out.push(b); return b;
 }
 const spin = (r: () => number, f: F, k: number): F => { const a = (r() - .5) * k, C = Math.cos(a), S = Math.sin(a); return { ...f, ux: f.ux * C - f.uz * S, uz: f.uz * C + f.ux * S }; };

@@ -8,8 +8,8 @@ import { RoadCls, Z, road, wn, type Line } from '../../site.ts';
 import { dem } from './dem.ts';
 
 export const SITE = 'll:87.9,21.81';
-/** 洪水、退水、教区动工、深水港和铁路、大理石街区、李斯特的工厂、保障住宅、大学、红白水泥房、市政厅开枪、戒严、格子楼 */
-export const T = { flood: 778, drain: 780, parish: 781, port: 785, marble: 800, works: 803, flats: 808, dam: 848, uni: 862, red: 930, siege: 954, law: 957, calm: 962, grid: 990 } as const;
+/** 洪水、退水、教区动工、深水港和铁路、大理石街区、李斯特的工厂、保障住宅、大学、红白水泥房、市政厅开枪、戒严、格子楼、教区背后的长条格子楼开工和立齐 */
+export const T = { flood: 778, drain: 780, parish: 781, port: 785, marble: 800, works: 803, flats: 808, dam: 848, uni: 862, red: 930, siege: 954, law: 957, calm: 962, grid: 990, slab: 1012, slabs: 1031 } as const;
 export const BOX: [number, number, number, number] = [-7400, -7000, 4300, 5200];
 /** 码头前沿的地坪 */ export const YQ = 4;
 
